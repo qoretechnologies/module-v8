@@ -136,6 +136,13 @@ public class TypeScriptAppRestClient inherits RestClient {
         *hash<auto> oauth1_opts;
         #! Custom token path (saved for auth error mapping)
         *string custom_token_path_saved;
+        #! The connection that the client was created with, which no subclass can change
+        TypeScriptAppRestConnection created_conn;
+
+        #! Gives the connection of a client to the module's own code
+        static bool internal_set = TsaiProcessState::setInternal({
+            "clientGetConnection": \TypeScriptAppRestClient::getCreatedConnection(),
+        });
 
         #! Guards the members below; no other code runs with it held
         transient Mutex login_lock();
@@ -152,6 +159,7 @@ public class TypeScriptAppRestClient inherits RestClient {
             : RestClient(TypeScriptAppRestClient::getRestClientOptions(opts, conn.getAppName()), True) {
         # a strong reference: for code that was lent the connection, only the client has the copy that it is made from
         self.conn = conn;
+        created_conn = conn;
         register_app_functions(conn.getAppName());
         post_auth = TsaiProcessState::getPostAuthCall(conn.getAppName());
         post_auth_code = TsaiProcessState::getPostAuthCodeCall(conn.getAppName());
@@ -1452,6 +1460,11 @@ hash<auto> metadata = client.introspectOAuth2Token(
         return conn;
     }
 
+    #! Returns the connection that a client was created with, whatever a subclass returns
+    private:internal static TypeScriptAppRestConnection getCreatedConnection(TypeScriptAppRestClient client) {
+        return client.created_conn;
+    }
+
     #! Copies a client whose constructor also requires the TypeScript connection
     private AbstractRestClient copySelf(hash<auto> opts) {
         if (token_header) {
@@ -2014,7 +2027,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         transient bool data_checked = checkRestoredData();
         #! @ref True for a connection that getProbe() made, whose configuration is checked by the code that uses it
         transient bool probe = False;
-        #! the owner if restricted code created or deserialized the connection: used in place of \c owner
+        #! the owner if a tenant's code created or deserialized the connection: used in place of \c owner
         transient *hash<auto> restricted_owner = TypeScriptAppRestConnection::getRestrictedOwner();
 
         #! Gives the methods for the owner of a connection to the module's own code
@@ -2319,11 +2332,11 @@ public class TypeScriptAppRestConnection inherits RestConnection {
 
         @param config the configuration of the connection that is being created
 
-        @return the tenant, or @ref nothing if the connection is not a tenant's, restricted code creates it, no
+        @return the tenant, or @ref nothing if the connection is not a tenant's, a tenant's code creates it, no
         resolver is set, or the resolver gives no tenant
     */
     private:internal static *string getCreationTenant(hash<auto> config) {
-        if (_tsrc_probe || !TypeScriptAppRestConnection::isTenantOwner(config) || SandboxManager::isRestricted()
+        if (_tsrc_probe || !TypeScriptAppRestConnection::isTenantOwner(config) || TenantActionRunner::isTenantCode()
             || !TsaiProcessState::Internal.runnerHasResolver()) {
             return;
         }
@@ -2404,12 +2417,13 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         }
     }
 
-    #! Returns the owner of a connection that restricted code creates or deserializes, or @ref nothing
-    /** The host can govern its own code with a sandbox too: such code may use uncontrolled APIs
-        (SandboxManager::isRestricted()), and its configuration counts as that of code that no sandbox governs
+    #! Returns the owner of a connection that a tenant's code creates or deserializes, or @ref nothing
+    /** The host can govern its own code with a sandbox too: such code may use uncontrolled APIs and has no isolation
+        domain (TenantActionRunner::isTenantCode()), and its configuration counts as that of code that no sandbox
+        governs
     */
     private:internal static *hash<auto> getRestrictedOwner() {
-        if (SandboxManager::isRestricted()) {
+        if (TenantActionRunner::isTenantCode()) {
             return {
                 "restricted": True,
                 "sandboxed": True,
@@ -3349,7 +3363,9 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         configuration's keys \c sandboxed and \c group_namespace, as they are, in the connection's \c internal_info
         (see @ref typescriptactioninterface_connection_owner); they are not read for sandboxed code, which wrote the
         configuration itself, except for a connection of the host that the host's own code creates under a sandbox that
-        does not restrict it: its call is made as one of trusted code.
+        does not restrict it: its call is made as one of trusted code.  The other connections that the main system's
+        code creates (TenantActionRunner::isHostCaller()) are those of trusted code here: a configuration that does not
+        tell the owner is refused.
 
         @param config the configuration of the connection being created
         @param as_host set to @ref True if the call is made as one of trusted code for the host's own sandboxed code
@@ -3368,9 +3384,11 @@ public class TypeScriptAppRestConnection inherits RestConnection {
                 as_host = True;
                 return;
             }
-            return TypeScriptAppRestConnection::getProbe(config);
+            if (!TsaiProcessState::Internal.runnerIsHostCaller()) {
+                return TypeScriptAppRestConnection::getProbe(config);
+            }
         }
-        bool resolver = TenantActionRunner::hasTenantContextResolver();
+        bool resolver = TsaiProcessState::Internal.runnerHasResolver();
         if (!resolver && !TypeScriptAppRestConnection::isTenantOwner(config)) {
             # a host without tenants
             return;
@@ -3378,7 +3396,10 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         TypeScriptAppRestConnection probe = TypeScriptAppRestConnection::getProbe(
             config - ("sandboxed", "group_namespace"));
         probe.internal_info += config{"sandboxed", "group_namespace"};
-        if (TenantActionRunner::isTenantCall(probe)) {
+        # isTenantCall() is True for each connection if a sandbox governs the code
+        if (SandboxManager::isSandboxed()
+            ? TsaiProcessState::Internal.runnerIsTenantSource(probe)
+            : TenantActionRunner::isTenantCall(probe)) {
             if (TypeScriptAppRestConnection::isHostOwner(config)) {
                 TypeScriptAppRestConnection::refuseHostConfig(config);
             }

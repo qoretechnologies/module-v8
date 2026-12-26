@@ -37,6 +37,8 @@ public class TypeScriptBulkRecordProxyInterface inherits AbstractDataProviderBul
         bool have_first_block;
         # the code and the text of the error that ended the search
         *hash<auto> failure;
+        # True when the search has returned its last records
+        bool complete;
     }
 
     #! Creates the object from the arguments
@@ -52,6 +54,9 @@ public class TypeScriptBulkRecordProxyInterface inherits AbstractDataProviderBul
         first_block = rv.rv;
         proxy = rv.proxy;
         have_first_block = True;
+        # a search ends with an empty block; it can have no proxy although it has more records, as the proxies are
+        # deleted with the process server, which can be stopped at any time
+        complete = !first_block.firstValue().lsize();
     }
 
     destructor() {
@@ -68,6 +73,7 @@ public class TypeScriptBulkRecordProxyInterface inherits AbstractDataProviderBul
         available
 
         @throw INVALID-ITERATOR the iterator is not pointing at a valid element
+        @throw SEARCH-ERROR the process server was stopped before the search returned its last records
 
         @note
         - This call moves the internal record pointer forward, therefore multiple calls of this methods will
@@ -88,8 +94,12 @@ public class TypeScriptBulkRecordProxyInterface inherits AbstractDataProviderBul
             # an empty hash would count as a record
             return block.firstValue().lsize() ? block : NOTHING;
         }
-        if (!proxy) {
+        if (complete) {
             return;
+        }
+        # the proxies are deleted with the process server
+        if (!proxy) {
+            throw "SEARCH-ERROR", sprintf("Search %y was interrupted as the process server was stopped", id);
         }
         *hash<auto> rv;
         # the search counts as failed until the block is there; see TypeScriptBulkRecordInterface::getValueImpl()
@@ -104,6 +114,7 @@ public class TypeScriptBulkRecordProxyInterface inherits AbstractDataProviderBul
             rethrow;
         }
         if (!rv.firstValue().lsize()) {
+            complete = True;
             TSAI::info("Search %y complete", id);
             release();
             # an empty hash would count as a record
@@ -119,6 +130,42 @@ public class TypeScriptBulkRecordProxyInterface inherits AbstractDataProviderBul
             # nothing can raise an exception between the two: the pool gets the proxy back whatever the release raises
             TsaiProcessState::server.releaseSearch(remove proxy, id);
         }
+    }
+}
+
+#! A search of the main system's own code, which a sandbox governs, in the process server
+/** The class is not public: only the module makes searches with it (TenantActionRunner::searchHost()).  The functions
+    call the server as trusted code; the search itself is not visible to the code that reads the records.
+*/
+class HostBulkRecordInterface inherits AbstractDataProviderBulkRecordInterface {
+    private:internal {
+        TypeScriptActionRecordBasedDataProvider prov;
+        code next_block;
+        code release;
+    }
+
+    constructor(TypeScriptActionRecordBasedDataProvider prov, int block_size, code next_block, code release)
+            : AbstractDataProviderBulkRecordInterface(block_size) {
+        self.prov = prov;
+        self.next_block = next_block;
+        self.release = release;
+    }
+
+    destructor() {
+        # nothing to release if the constructor has failed
+        if (release) {
+            release();
+        }
+    }
+
+    #! Returns the record description, if available
+    *hash<string, AbstractDataField> getRecordType() {
+        return prov.getRecordType();
+    }
+
+    #! Returns the next records
+    *hash<auto> getValueImpl() {
+        return next_block();
     }
 }
 }

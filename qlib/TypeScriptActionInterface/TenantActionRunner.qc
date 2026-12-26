@@ -408,6 +408,9 @@ public class TenantActionRunner {
             "runnerPositionCopy": \TenantActionRunner::positionCopy(),
             "runnerSetProgramCall": \TenantActionRunner::setProgramCall(),
             "runnerIsHostCode": \TenantActionRunner::isHostCode(),
+            "runnerIsHostCaller": \TenantActionRunner::isHostCaller(),
+            "runnerDispatchHost": \TenantActionRunner::dispatchHost(),
+            "runnerSearchHost": \TenantActionRunner::searchHost(),
             "runnerIsTenantSource": \TenantActionRunner::isTenantSource(),
             "runnerHostPostAuth": \TenantActionRunner::callHostPostAuth(),
             "runnerHasResolver": \TenantActionRunner::hasResolver(),
@@ -431,6 +434,19 @@ public class TenantActionRunner {
         #! ends a request of a tenant's event source as trusted code (it clears the cancellation of the stop); created
         #! when the module is initialized
         static code leave_call;
+
+        #! runs a call of the main system's own code as trusted code; created when the module is initialized
+        static code host_call;
+
+        #! reads the records of a search of the main system's own code as trusted code; created when the module is
+        #! initialized
+        static code host_records_call;
+
+        #! starts, reads and ends a search of the main system's own code in the process server as trusted code; created
+        #! when the module is initialized
+        static code host_search_call;
+        static code host_block_call;
+        static code host_release_call;
 
         #! starts a tenant's single poll as trusted code; created when the module is initialized
         static code poll_call;
@@ -528,6 +544,12 @@ public class TenantActionRunner {
         leave_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::leaveSourceRequest());
         # the threads of a single poll, for the same reason
         poll_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::startPollThreads());
+        # the calls of the main system's own code are those of trusted code; the functions take no code of the caller
+        host_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::execHostCall());
+        host_records_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::readHostRecords());
+        host_search_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::startHostSearch());
+        host_block_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::readHostBlock());
+        host_release_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::endHostSearch());
         # every event source stops before the library waits for the threads of the process when it ends: an event
         # function runs until it is stopped, and its thread would keep the process from ending
         register_exit_hook(\TenantActionRunner::exitHook());
@@ -872,6 +894,243 @@ public class TenantActionRunner {
         return TenantActionRunner::runTenantCall(conn, ctx, api, call_args);
     }
 
+    #! Returns @ref True if the calling code is the main system's own code, whose calls are those of trusted code
+    /** It is the host's own code that a sandbox governs (isHostCode()), and it could do with JavaScript itself all that
+        an app's function does in the full runtime, which no sandbox controls:
+        - its parse options do not refuse uncontrolled APIs, embedded logic, external processes, the network or the file
+          system; they may refuse process control.  An object that the host lent to the code (a data provider, a
+          connection) lends it nothing here: it lends the network only for its own requests, not for an app's function
+        - no sandbox that governs it restricts connections or the file system, or denies binds.  A sandbox whose policy
+          for binds is not set does not count here
+
+        Code that a sandbox governs cannot loosen one of these conditions for itself: it cannot change the sandbox that
+        the host gave it, and a sandbox that it adds only restricts it more.
+
+        Without isolation domains in the %Qore library, a tenant's code that may use uncontrolled APIs could not be told
+        from the host's, so no code is the main system's then.
+    */
+    private:internal static bool isHostCaller() {
+        if (!TenantActionRunner::isHostCode() || !V8::SandboxCapture::hasIsolationDomains()
+            || SandboxManager::isLentToRestricted(DOM_UNCONTROLLED_API | DOM_EMBEDDED_LOGIC | DOM_EXTERNAL_PROCESS
+                | DOM_NETWORK | DOM_FILESYSTEM)) {
+            return False;
+        }
+        foreach hash<auto> policy in (SandboxManager::getGoverningPolicies()) {
+            hash<auto> net = policy.network;
+            hash<auto> fs = policy.filesystem;
+            if (net.default_policy != "allow" || net.allowed_ranges_count || net.denied_ranges_count
+                || net.allowed_ports || net.bind_policy == "deny" || fs.default_policy != "allow" || fs.sandbox_root
+                || fs.allowed_paths || fs.denied_paths) {
+                return False;
+            }
+        }
+        return True;
+    }
+
+    #! Makes a call of the main system's own code, which a sandbox governs, as a call of trusted code is made
+    /** Called by TypeScriptActionDataProviderBase::execAsyncValueArgs() if isHostCaller() returns @ref True: the
+        services, jobs and workflows of a host's main system call the actions of the apps in the current process,
+        although their parse options do not allow process control.  A tenant's code never gets here.
+
+        The connection decides as for each call of trusted code (dispatchTrusted()): the app's function for a tenant's
+        connection runs in the tenant's own program, under the sandbox that the host gives for it.
+
+        The function of the call is the registered one, which is found by its key; the calling code cannot give one.
+
+        @param src the object that makes the call: a data provider or a connection of the module, or its REST client
+        @param api the call; only its key and its type are used
+        @param args the arguments of the call; plain data only (see @ref tenant_plain_data "the plain-data rule")
+
+        @return the answer as plain data; for a search a function that returns the next records as plain data
+
+        @throw TS-TENANT-ERROR the calling code is not the main system's own (isHostCaller()), the call is not a
+        registered one, it is an event function, or \a args contains a value that is not plain data (args: \c path and
+        \c type)
+    */
+    private:internal static auto dispatchHost(*object src, hash<AsyncCallInfo> api, *softlist<auto> args) {
+        if (!TenantActionRunner::isHostCaller()) {
+            throw ErrorContext, "the calling code is not the main system's own";
+        }
+        int used;
+        *list<auto> call_args = TenantActionRunner::plainCopyMembers(args, "args", \used);
+        if (api.type == "get_records") {
+            # the function that a search returned below; it is called here with the rights of the caller, as the
+            # function is the caller's to give
+            return call_function_args(api.async_call, call_args);
+        }
+        *hash<AsyncCallInfo> call = TsaiProcessState::acmap{api.key};
+        if (!call) {
+            throw ErrorContext, "the call is not a registered one";
+        }
+        if (call.unlimited) {
+            throw ErrorContext, sprintf("%s: events are not available to sandboxed code", call.label);
+        }
+        # waited for here, where the caller can be interrupted
+        if (call.type != "search_records" && TsaiProcessState::needsServerStart()
+                && !TenantActionRunner::isTenantSource(src)) {
+            TsaiProcessState::waitForServer();
+        }
+        return call_function(host_call, src, call, call_args);
+    }
+
+    #! Makes a registered call for the main system's own code; runs as trusted code (see init())
+    /** No live object leaves the call: its answer and the argument of its error are plain data
+    */
+    private:internal static auto execHostCall(*object src, hash<AsyncCallInfo> call, *softlist<auto> args) {
+        *bool host_call_before = _ts_host_call;
+        _ts_host_call = True;
+        on_exit _ts_host_call = host_call_before;
+        try {
+            if (call.type != "search_records") {
+                return TenantActionRunner::plainData(TypeScriptActionDataProviderBase::execAsyncValueArgs(src, call,
+                    args));
+            }
+            # a search that the process server does not make (searchHost()): the function that reads the records exists
+            # only in this process, in a program of the in-process pool if the host uses it
+            auto rv;
+            if (TSAI::checkInProcessServer()) {
+                rv = TypeScriptActionDataProviderBase::execAsyncValueArgs(src, call, args);
+            } else {
+                bool tenant;
+                rv = TenantActionRunner::dispatchTrusted(src, call, args, \tenant);
+                if (!tenant) {
+                    rv = TypeScriptActionDataProviderBase::execAsyncValueDirect(NOTHING, call, args);
+                }
+            }
+            if (!rv.callp()) {
+                return;
+            }
+            call.type = "get_records";
+            call.label += " (records)";
+            call.async_call = rv;
+            return TenantActionRunner::hostRecords(call);
+        } catch (hash<ExceptionInfo> ex) {
+            rethrow ex.err, ex.desc, TenantActionRunner::plainData(ex.arg);
+        }
+    }
+
+    #! Returns the function that reads the records of a search of the main system's own code
+    /** The function of the app stays in it; the caller gets only the records
+    */
+    private:internal static code hostRecords(hash<AsyncCallInfo> call) {
+        return auto sub (auto cctx, auto block_size) {
+            if (SandboxManager::isSandboxed() && !TenantActionRunner::isHostCaller()) {
+                throw ErrorContext, "the calling code is not the main system's own";
+            }
+            int used;
+            return call_function(host_records_call, call,
+                TenantActionRunner::plainCopyMembers((cctx, block_size), "args", \used));
+        };
+    }
+
+    #! Reads the next records of a search of the main system's own code; runs as trusted code (see init())
+    private:internal static auto readHostRecords(hash<AsyncCallInfo> call, list<auto> args) {
+        try {
+            return TenantActionRunner::plainData(TypeScriptActionDataProviderBase::execAsyncValueDirect(NOTHING, call,
+                args));
+        } catch (hash<ExceptionInfo> ex) {
+            rethrow ex.err, ex.desc, TenantActionRunner::plainData(ex.arg);
+        }
+    }
+
+    #! Makes a search of the main system's own code in the process server, as a search of trusted code is made
+    /** Called by the data provider of a table for each search that is not a tenant's
+
+        @param src the data provider
+        @param conn_name the name of the provider's connection
+        @param conn_opts the options of the connection
+        @param block_size the number of records in a block
+        @param where_cond the search criteria
+        @param search_options the search options
+        @param cctx the context of the search
+
+        @return the search, or @ref nothing if the process server does not make it: the calling code is not the main
+        system's own (isHostCaller()), the connection is a tenant's, or the server is not used
+
+        @throw TS-TENANT-ERROR an argument contains a value that is not plain data
+    */
+    private:internal static *AbstractDataProviderBulkRecordInterface searchHost(
+            TypeScriptActionRecordBasedDataProvider src, string conn_name, *hash<auto> conn_opts, int block_size,
+            *hash<DataProviderExpression> where_cond, *hash<auto> search_options, hash<DataContextInfo> cctx) {
+        if (_ts_tenant_calls || !TenantActionRunner::isHostCaller()) {
+            return;
+        }
+        int used;
+        list<auto> args = TenantActionRunner::plainCopyMembers((conn_opts, where_cond, search_options, cctx), "args",
+            \used);
+        # waited for here, where the caller can be interrupted
+        if (TsaiProcessState::needsServerStart() && !TenantActionRunner::isTenantSource(src)) {
+            TsaiProcessState::waitForServer();
+        }
+        *TypeScriptBulkRecordProxyInterface search = call_function(host_search_call, src, conn_name, args[0] ?? {},
+            block_size, args[1], args[2] ?? {}, args[3]);
+        if (!search) {
+            return;
+        }
+        # the code and the text of the first error, with which the search has ended
+        *hash<auto> failure;
+        return new HostBulkRecordInterface(src, search.getBlockSize(), auto sub () {
+            if (SandboxManager::isSandboxed() && !TenantActionRunner::isHostCaller()) {
+                throw ErrorContext, "the calling code is not the main system's own";
+            }
+            if (failure) {
+                throw failure.err, failure.desc;
+            }
+            # the app has moved on when a call ends early, for example as its thread is cancelled: the search has
+            # failed until the block is there, or the next call would leave the block out without an error
+            failure = {"err": "SEARCH-ERROR", "desc": "an earlier call of this search did not end normally"};
+            try {
+                *hash<auto> rv = call_function(host_block_call, search);
+                remove failure;
+                return rv;
+            } catch (hash<ExceptionInfo> ex) {
+                if (ex.err == "MAX-RECORDS-EXCEEDED" || ex.err == "NO-DATA") {
+                    # raised by the class of all searches when the block has arrived; they do not end a search
+                    remove failure;
+                } else if (ex.err != "THREAD-CANCELLED" && ex.err != "PROGRAM-INTERRUPTED") {
+                    # the codes of a call that was stopped would tell a later caller that it is stopped itself
+                    failure = {"err": ex.err, "desc": ex.desc};
+                }
+                rethrow;
+            }
+        }, sub () {
+            # any code can let go of the search
+            call_function(host_release_call, search);
+        });
+    }
+
+    #! Starts a search of the main system's own code in the process server; runs as trusted code (see init())
+    private:internal static *TypeScriptBulkRecordProxyInterface startHostSearch(
+            TypeScriptActionRecordBasedDataProvider src, string conn_name, hash<auto> conn_opts, int block_size,
+            *hash<auto> where_cond, hash<auto> search_options, hash<auto> cctx) {
+        *bool host_call_before = _ts_host_call;
+        _ts_host_call = True;
+        on_exit _ts_host_call = host_call_before;
+        try {
+            if (TSAI::checkInProcessServer() || TenantActionRunner::isTenantSource(src) || !TSAI::checkServer()) {
+                return;
+            }
+            return new TypeScriptBulkRecordProxyInterface(block_size, src, conn_name, conn_opts,
+                cast<*hash<DataProviderExpression>>(where_cond), search_options, cast<hash<DataContextInfo>>(cctx));
+        } catch (hash<ExceptionInfo> ex) {
+            rethrow ex.err, ex.desc, TenantActionRunner::plainData(ex.arg);
+        }
+    }
+
+    #! Reads the next records of a search in the process server; runs as trusted code (see init())
+    private:internal static *hash<auto> readHostBlock(TypeScriptBulkRecordProxyInterface search) {
+        try {
+            return TenantActionRunner::plainData(search.getValue());
+        } catch (hash<ExceptionInfo> ex) {
+            rethrow ex.err, ex.desc, TenantActionRunner::plainData(ex.arg);
+        }
+    }
+
+    #! Gives the process of a search back to the server; runs as trusted code (see init())
+    private:internal static endHostSearch(TypeScriptBulkRecordProxyInterface search) {
+        delete search;
+    }
+
     #! Makes a call of trusted code for a tenant's connection in the tenant's own program, if the host says so
     /** Called by TypeScriptActionDataProviderBase::execAsyncValueArgs() for every call of trusted code: a host can
         make calls for a tenant's connection from its own trusted threads (a REST handler, a test engine, a flow
@@ -909,8 +1168,15 @@ public class TenantActionRunner {
         if (api.type == "get_records") {
             return;
         }
+        # a data provider that a tenant's code made: its call is made for a tenant's connection or not at all
+        bool tenant_provider = TsaiProcessState::Internal.baseIsTenantProvider(src);
         *AbstractConnection conn = TenantActionRunner::getCallConnection(src);
         if (!conn) {
+            if (tenant_provider) {
+                tenant = True;
+                throw ErrorContext, sprintf("%s: the data provider was created by sandboxed code and has no connection; "
+                    "the call is refused", api.label);
+            }
             return;
         }
         *hash<auto> ctx = TenantActionRunner::getTrustedContext(conn, api.label, \tenant);
@@ -1002,7 +1268,7 @@ public class TenantActionRunner {
             AutoLock al(lock);
             resolver = context_resolver;
         }
-        bool marked = TsaiProcessState::Internal.isTenantMarked(conn, exists resolver);
+        bool marked = TsaiProcessState::Internal.isTenantMarked(conn, exists resolver) || tenant_provider;
         if (!resolver) {
             if (marked) {
                 tenant = True;
@@ -1185,20 +1451,20 @@ public class TenantActionRunner {
         raised to the caller
     */
     static bool canUseKeptAnswer(object src) {
-        if (_ts_tenant_calls || SandboxManager::isRestricted()
-            || (SandboxManager::isSandboxed() && (new V8::SandboxCapture()).getIsolationDomain().val())) {
+        if (_ts_tenant_calls || TenantActionRunner::isTenantCode()) {
             return False;
         }
         return !TenantActionRunner::isTenantSource(src);
     }
 
-    #! Refuses a connection that restricted code gives a data provider, unless it was created as its own tenant's
+    #! Refuses a connection that a tenant's code gives a data provider, unless it was created as its own tenant's
     /** The provider can be one that the host uses too, whose calls are made for the connection that it has then
 
-        @throw TS-TENANT-ERROR the calling code is restricted, and the connection was not created as its tenant's
+        @throw TS-TENANT-ERROR the calling code is a tenant's (isTenantCode()), and the connection was not created as
+        its tenant's
     */
     static checkGivenConnection(AbstractConnection conn) {
-        if (!SandboxManager::isRestricted()) {
+        if (!TenantActionRunner::isTenantCode()) {
             return;
         }
         *code resolver;
@@ -1230,8 +1496,20 @@ public class TenantActionRunner {
         }
     }
 
-    #! Returns @ref True if the connection of a call is a tenant's
+    #! Returns @ref True if the calling code is a tenant's: it is restricted, or its sandbox has an isolation domain
+    /** Code with an isolation domain can have a sandbox that allows uncontrolled APIs; isRestricted() is @ref False
+        for it
+    */
+    static bool isTenantCode() {
+        return SandboxManager::isRestricted()
+            || (SandboxManager::isSandboxed() && (new V8::SandboxCapture()).getIsolationDomain().val());
+    }
+
+    #! Returns @ref True if the connection or the data provider of a call is a tenant's
     private:internal static bool isTenantSource(*object src) {
+        if (TsaiProcessState::Internal.baseIsTenantProvider(src)) {
+            return True;
+        }
         *AbstractConnection conn = TenantActionRunner::getCallConnection(src);
         if (!conn) {
             return False;
@@ -1280,6 +1558,10 @@ public class TenantActionRunner {
         if (!TenantActionRunner::isHostCode()) {
             throw ErrorContext, "the calling code is not the host's own";
         }
+        # waited for here, where the caller can be interrupted
+        if (TsaiProcessState::needsServerStart()) {
+            TsaiProcessState::waitForServer();
+        }
         return call_function(host_post_auth_call, app, type, args);
     }
 
@@ -1291,6 +1573,9 @@ public class TenantActionRunner {
         if (!call) {
             throw ErrorContext, sprintf("app %y has no function of type %y", app, type);
         }
+        *bool host_call_before = _ts_host_call;
+        _ts_host_call = True;
+        on_exit _ts_host_call = host_call_before;
         return TypeScriptActionDataProviderBase::getAsyncValueArgs(NOTHING, call, args);
     }
 
@@ -1315,15 +1600,17 @@ public class TenantActionRunner {
     }
 
     #! Returns the connection of a call
+    /** The member that the module's own code set is read: a subclass of the caller's can override the public methods
+    */
     private:internal static *AbstractConnection getCallConnection(*object src) {
         if (src instanceof AbstractConnection) {
             return src;
         }
         if (src instanceof TypeScriptActionDataProviderBase) {
-            return cast<TypeScriptActionDataProviderBase>(src).getConnection() ?? _thread_conn;
+            return TsaiProcessState::Internal.baseGetCallConnection(src) ?? _thread_conn;
         }
         if (src instanceof TypeScriptAppRestClient) {
-            return cast<TypeScriptAppRestClient>(src).getAppConnection();
+            return TsaiProcessState::Internal.clientGetConnection(src);
         }
         return _thread_conn;
     }

@@ -409,11 +409,29 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       update in a response goes to the host's handler
       (@ref TypeScriptActionInterface::TenantActionRunner::setConnectionUpdateHandler()
       "setConnectionUpdateHandler()")
-    - an action with a REST schema sends its request without the app's code, but the app can have functions that convert
-      the request or the answer.  If the parse options of the calling code do not allow process control, it may not run
-      them: such a call is refused with \c INVALID-FUNCTION-ACCESS before the login of the connection is renewed and
-      before anything is sent; an action without such a function is available to this code if the app needs no other
-      function for the call
+    - the code of the host's main system can call the actions of the apps, search their tables and use their connections
+      directly, also if its parse options do not allow process control; the calls run in the full runtime, as those of
+      trusted code.  This is the code that a sandbox governs which allows uncontrolled APIs
+      (@ref Qore::SandboxManager::setUncontrolledApiPolicy() "setUncontrolledApiPolicy()") and has no isolation domain,
+      in a host that has set a tenant context resolver.  Code whose sandbox restricts the network or the file system, or
+      whose parse options refuse one of them, external processes or %JavaScript, is not the main system's code here, as
+      an app's function in the full runtime is not restricted.  The arguments and the answers are plain data (see
+      @ref tenant_plain_data "the plain-data rule"): an object, a closure or a call reference as an argument is refused
+      with \c TS-TENANT-ERROR, and the functions in an answer are left out.  For a tenant's connection the
+      functions of the app run in the tenant's own program, under the sandbox that the host gives for the tenant
+      (@ref TypeScriptActionInterface::TenantActionRunner::setTrustedCallSandbox() "setTrustedCallSandbox()").  A
+      closure or a reference to a function or method that the main system's code gives to other code runs as the main
+      system's code: code that is not restricted (@ref Qore::SandboxManager::isRestricted() "isRestricted()") makes the
+      call with it, also if it belongs to a tenant.  Give such a function to a tenant's code only if the tenant may make
+      this call
+    - the code of a tenant whose parse options do not allow process control, and all other restricted code with such
+      options, cannot call these functions of an app directly: the call is refused with \c INVALID-FUNCTION-ACCESS.  The
+      host makes the calls for a tenant (@ref TypeScriptActionInterface::TenantActionRunner::exec() "exec()")
+    - an action with a REST schema sends its request without the app's code, but the app can have functions that
+      convert the request or the answer.  If the parse options of the calling code do not allow process control and it
+      is not the code of the host's main system, it may not run them: such a call is refused with
+      \c INVALID-FUNCTION-ACCESS before the login of the connection is renewed and before anything is sent; an action
+      without such a function is available to this code if the app needs no other function for the call
     - the event actions of the apps run for tenants as event sources whose events the host pulls:
       @ref TypeScriptActionInterface::TenantActionRunner::startEvents() "startEvents()" runs the app's event function in
       a restricted program of the tenant's own until
@@ -542,16 +560,22 @@ TypeScriptAppRestConnection own({"name": "crm", "url": "tsrest-freshdesk://x", "
     context of the isolation domain of that code.  A host creates its connections from their configuration.
 
     The keys of a connection that restricted code creates (see
-    @ref Qore::SandboxManager::isRestricted() "SandboxManager::isRestricted()") are not read: the connection is a
-    tenant's, the resolver gets the connection itself, and the context must be the one of the isolation domain of that
-    code; without an isolation domain, the calls for the connection are refused.  A sandbox that governs the host's own
-    code does not make it restricted: the connection that such code creates has the owner that the keys give.  The
+    @ref Qore::SandboxManager::isRestricted() "SandboxManager::isRestricted()"), or code whose sandbox has an isolation
+    domain, are not read: the connection is a tenant's, the resolver gets the connection itself, and the context must
+    be the one of the isolation domain of that code; without an isolation domain, the calls for the connection are
+    refused.  A sandbox without an isolation domain that allows uncontrolled APIs, as one that governs the host's own
+    code, does not change this: the connection that such code creates has the owner that the keys give.  The
     function that is called while a connection of the host is created is then called as for other code of the host, not
     under that sandbox, if a resolver is set and gives the connection no context.  Any other call of an app's function
     by code that a sandbox governs needs a tenant context.  The host's code gets the options and types that depend on
     option values if a data provider of the host's own connection has them from an earlier call.
 
-    Restricted code can give a data provider only a connection that was created as its own tenant's
+    A call with a data provider of a class that the code of a tenant declares, or that this code has created with
+    \c new, is made only for a tenant's connection too: it is refused (\c TS-TENANT-ERROR) without a connection, and
+    with a connection of the host.
+
+    Restricted code, and code whose sandbox has an isolation domain, can give a data provider only a connection that was
+    created as its own tenant's
     (@ref TypeScriptActionInterface::TypeScriptActionDataProviderBase::setConnection() "setConnection()").
 
     @section typescriptactioninterface_data_terms Data Processing and Billing Declarations
@@ -1066,6 +1090,20 @@ rest_modifiers: {
       call waited for each other without end; while the server is shut down, a call that would start it on demand,
       and @ref TypeScriptActionInterface::TypeScriptActionInterface::startServer() "startServer()", are refused with
       \c TS-SERVER-ERROR, where they waited for the shutdown before
+    - a connection or a data provider that code whose sandbox has an isolation domain creates is a tenant's, also if the
+      sandbox allows uncontrolled APIs, and such code can give a data provider only a connection of its own tenant (see
+      @ref typescriptactioninterface_connection_owner)
+    - the process server and its further child processes are started with the rights of the module, not with those of
+      the code whose call needs them: a call of code that may not control processes can start them on demand if the
+      code is that of the host's main system.  If the start fails, such code gets the error's code and a fixed text;
+      the reason is in the module's log
+    - the searches of the main system's code that a sandbox governs run in the process server or in a program of the
+      in-process pool as those of other code of the host, so that no other call waits for them
+    - a search whose process server is stopped before the last records are read fails with \c SEARCH-ERROR; before, it
+      ended as if there were no more records
+    - the code of a host's main system that a sandbox governs can call the actions of the apps and search their tables
+      directly again, also if its parse options do not allow process control; the code of a tenant cannot (see
+      @ref typescriptactioninterface_tenants)
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
       (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)

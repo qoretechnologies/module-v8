@@ -1,0 +1,1069 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# The code of a host's main system calls the actions of the apps in the current process, although its parse options do
+# not allow process control; the calls of a tenant's code and of other restricted code are not made there
+# (TenantActionRunner::isHostCaller() and dispatchHost())
+%modern
+%no-child-restrictions
+
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires FsUtil
+%requires HttpServer
+%requires ConnectionProvider
+%requires DataProvider
+%requires v8
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires TypeScriptActionInterface
+%endif
+%exec-class HostDirectCallsTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! Answers each request and counts the requests
+class CountingHandler inherits AbstractHttpRequestHandler {
+    public {
+        Sequence requests(0);
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        requests.next();
+        return makeResponse(200, make_json({"v": "sent"}), {"Content-Type": "application/json"});
+    }
+}
+
+class HostDirectCallsTest inherits QUnit::Test {
+    private {
+        #! the options of the services and jobs of a server's main system
+        const ServerOptions = PO_MODERN | PO_REQUIRE_OUR | PO_NO_TOP_LEVEL_STATEMENTS | PO_NO_THREAD_CONTROL
+            | PO_NO_PROCESS_CONTROL | PO_NO_INHERIT_USER_FUNC_VARIANTS | PO_NO_INHERIT_GLOBAL_VARS
+            | PO_NO_INHERIT_USER_CLASSES | PO_NO_INHERIT_USER_HASHDECLS | PO_ALLOW_WEAK_REFERENCES
+            | PO_NO_INHERIT_PROGRAM_DATA;
+
+        #! the options of its workflows
+        const WorkflowOptions = ServerOptions | PO_NO_GLOBAL_VARS;
+
+        #! the options of the services, jobs and workflows of a workspace
+        const WorkspaceOptions = ServerOptions
+            | (PO_LOCKDOWN & ~(PO_NO_MODULES | PO_NO_THREAD_CLASSES | PO_NO_NETWORK | PO_NO_DATABASE))
+            | PO_NO_UNCONTROLLED_APIS | PO_NO_EMBEDDED_LOGIC;
+
+        #! the callers whose calls are not made in the current process
+        const Others = (
+            "the main system's code whose options refuse the network",
+            "the main system's code whose options refuse files",
+            "the main system's code whose options refuse external processes",
+            "the main system's code whose options refuse embedded logic",
+            "the main system's code whose options refuse uncontrolled APIs",
+            "the main system's code whose sandbox denies the network",
+            "the main system's code whose sandbox denies private networks",
+            "the main system's code whose sandbox denies binds",
+            "the main system's code whose sandbox denies files",
+            "the main system's code whose sandbox denies a path",
+            "the main system's code whose sandbox has a root directory",
+            "the main system's code whose sandbox has a list of paths",
+            "the main system's code whose sandbox has a list of addresses",
+            "the main system's code whose sandbox has a list of ports",
+            "a workspace's code",
+            "a workspace's code without an isolation domain",
+            "a workspace's code whose sandbox allows uncontrolled APIs",
+            "restricted code without an owner",
+            "code of two workspaces",
+            "code that no sandbox governs",
+        );
+
+        #! the code of each caller
+        const CallerCode = "
+hash<auto> sub attempt(code c) {
+    try {
+        return {'v': c()};
+    } catch (hash<ExceptionInfo> ex) {
+        return {'err': ex.err, 'desc': ex.desc, 'arg': ex.arg};
+    }
+}
+hash<auto> sub call(DataProvider::AbstractDataProvider prov, auto req) {
+    return attempt(auto sub () { return prov.doRequest(req); });
+}
+hash<auto> sub callInherited(object o) {
+    return attempt(auto sub () {
+        return o.getAsyncValue(<TypeScriptActionInterface::AsyncCallInfo>{
+            'key': 'app-host-direct-function-api_function', 'app': 'host-direct', 'type': 'api_function',
+            'label': 'given'}, {}, {}, {});
+    });
+}
+hash<auto> sub callEntry(object o) {
+    return entry(o, 'app-host-direct-function-api_function', 'api_function', auto sub () { return 'given'; },
+        ({}, {}, {'conn_opts': {'url': 'x'}}));
+}
+hash<auto> sub search(DataProvider::AbstractDataProvider prov) {
+    return attempt(auto sub () { return map $1.id, prov.searchRecords(); });
+}
+hash<auto> sub blocks(DataProvider::AbstractDataProvider prov, int size) {
+    return attempt(auto sub () {
+        list<auto> rv;
+        DataProvider::AbstractDataProviderBulkRecordInterface i = prov.searchRecordsBulk(size);
+        while (*hash<auto> block = i.getValue()) {
+            rv += block;
+        }
+        return rv;
+    });
+}
+hash<auto> sub create(DataProvider::AbstractDataProvider prov, hash<auto> rec) {
+    return attempt(auto sub () { return prov.createRecord(rec); });
+}
+hash<auto> sub run(code c, auto a, auto b) {
+    return attempt(auto sub () { return c(a, b); });
+}
+hash<auto> sub entry(*object src, string key, string type, code c, *softlist<auto> args) {
+    return attempt(auto sub () {
+        return TypeScriptActionInterface::TypeScriptActionDataProviderBase::execAsyncValueArgs(src,
+            <TypeScriptActionInterface::AsyncCallInfo>{'key': key, 'app': 'host-direct', 'type': type,
+                'label': 'given', 'async_call': c}, args);
+    });
+}
+code sub maker(DataProvider::AbstractDataProvider prov) {
+    return auto sub () { return prov.doRequest({}); };
+}
+class Caller {
+    private { DataProvider::AbstractDataProvider prov; }
+    constructor(DataProvider::AbstractDataProvider prov) { self.prov = prov; }
+    auto run() { return prov.doRequest({}); }
+    code reference() { return \\self.run(); }
+}
+class Kept { public { static object prov; static object caller; } }
+object sub callerObject(DataProvider::AbstractDataProvider prov) { return new Caller(prov); }
+code sub methodReference(DataProvider::AbstractDataProvider prov) {
+    Kept::caller = new Caller(prov);
+    return Kept::caller.reference();
+}
+auto sub runKept() { return Kept::prov.doRequest({}); }
+code sub functionReference(DataProvider::AbstractDataProvider prov) { Kept::prov = prov; return \\runKept(); }
+code sub providerReference(DataProvider::AbstractDataProvider prov) { Kept::prov = prov; return \\prov.doRequest(); }
+hash<auto> sub attemptMethod(object o) { return attempt(auto sub () { return o.run(); }); }
+hash<auto> sub attemptArgument(code c) { return attempt(auto sub () { return c({}); }); }
+hash<auto> sub makeProvider(hash<auto> config) {
+    return attempt(auto sub () {
+        return (new TypeScriptActionInterface::TypeScriptAppRestConnection(config)).getDataProvider()
+            .getChildProviderPath('function');
+    });
+}
+# a connection of the calling code: as created, and as a copy
+hash<auto> sub makeConnections(hash<auto> config) {
+    return attempt(auto sub () {
+        TypeScriptActionInterface::TypeScriptAppRestConnection c(config);
+        return {'created': c, 'copied': c.copy()};
+    });
+}
+hash<auto> sub restore(binary data) {
+    return attempt(auto sub () { return Serializable::deserialize(data); });
+}
+hash<auto> sub create(hash<auto> config) {
+    return attempt(auto sub () {
+        TypeScriptActionInterface::TypeScriptAppRestConnection c(config);
+        return c.getRealOptions().where;
+    });
+}
+";
+
+        #! providers of a workspace's own classes, whose getConnection() gives what the workspace wants
+        const OwnProviderCode = "
+our *object given_conn;
+class OwnBase inherits TypeScriptActionInterface::TypeScriptActionDataProviderBase {
+    constructor() : TypeScriptActionDataProviderBase('own', 'host-direct') {}
+    *RestClient::RestConnection getConnection() { return given_conn; }
+    private hash<DataProvider::DataProviderInfo> getStaticInfoImpl() { return <DataProvider::DataProviderInfo>{}; }
+}
+class OwnAction inherits TypeScriptActionInterface::TypeScriptActionApiDataProvider {
+    constructor(object fctx) : TypeScriptActionInterface::TypeScriptActionApiDataProvider('own',
+            <TypeScriptActionInterface::AsyncCallInfo>{'key': 'app-host-direct-function-api_function',
+            'app': 'host-direct', 'type': 'api_function', 'label': 'given'}, NOTHING, NOTHING, fctx) {}
+    *RestClient::RestConnection getConnection() { return given_conn; }
+}
+class MemberBase inherits OwnBase { constructor() { if (given_conn) { conn = given_conn; } } }
+class MemberAction inherits OwnAction {
+    constructor(object fctx) : OwnAction(fctx) { if (given_conn) { conn = given_conn; } }
+}
+sub giveHost(DataProvider::AbstractDataProvider prov, object conn) {
+    prov.setConnection(conn);
+}
+# gives a provider a connection of another class, which has no owner
+sub giveOther(DataProvider::AbstractDataProvider prov, string url) {
+    prov.setConnection(new RestClient::RestConnection({'name': 'host', 'url': url}));
+}
+object sub copyOther(DataProvider::AbstractDataProvider prov, string url) {
+    return cast<TypeScriptActionInterface::TypeScriptActionDataProviderBase>(prov).copyForConnection(
+        new RestClient::RestConnection({'name': 'host', 'url': url}));
+}
+object sub ownBase(object fctx, *object conn) { given_conn = conn; return new OwnBase(); }
+object sub ownAction(object fctx, *object conn) { given_conn = conn; return new OwnAction(fctx); }
+object sub memberBase(object fctx, *object conn) { given_conn = conn; return new MemberBase(); }
+object sub memberAction(object fctx, *object conn) { given_conn = conn; return new MemberAction(fctx); }
+";
+
+        #! how a workspace makes a provider of its own class, and how the main system's code uses it
+        const OwnProviders = {
+            "the base class": ("ownBase", ("callInherited", "callEntry")),
+            "the class of an action": ("ownAction", ("callInherited", "callEntry", "call")),
+            "the base class, whose connection it sets": ("memberBase", ("callInherited", "callEntry")),
+            "the class of an action, whose connection it sets": ("memberAction",
+                ("callInherited", "callEntry", "call")),
+        };
+
+        #! what code can give to other code to make a call: the function that makes it, the function that uses it, and
+        #! if what the main system's code gives away makes the call for code that is not restricted
+        const Forms = {
+            "closure": ("maker", "attempt", True),
+            "function reference": ("functionReference", "attempt", True),
+            "method reference": ("methodReference", "attempt", True),
+            "method": ("callerObject", "attemptMethod", False),
+            "reference to the provider's method": ("providerReference", "attemptArgument", False),
+        };
+
+        #! how a workspace gets a module of its own
+        const ModuleWays = ("in its source", "while it runs", "through the main system's code",
+            "before its sandbox is set");
+
+        #! the code of the callers that can create programs
+        const ChildCode = "
+Qore::Program sub child() {
+    Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+    p.loadModule('TypeScriptActionInterface');
+    p.parse('auto sub call(object prov, auto req) { return prov.doRequest(req); } '
+        'auto sub search(object prov) { return map $1.id, prov.searchRecords(); }', 'child');
+    return p;
+}
+hash<auto> sub restrictedChild(object prov) {
+    Program p = child();
+    p.setSandboxManager(new SandboxManager());
+    return attempt(auto sub () { return p.callFunction('call', prov, {}); });
+}";
+
+        #! the code of the callers that may use uncontrolled APIs
+        const SystemPolicyCode = "
+hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
+    return attempt(auto sub () {
+        return SandboxManager::callWithSystemPolicy(auto sub () { return prov.doRequest({}); });
+    });
+}";
+
+        const App = "host-direct";
+
+        HttpServer server;
+        CountingHandler handler();
+        TmpDir dir();
+        JavaScriptProgramPool pool;
+        #! the URLs of the service
+        string url;
+        string http_url;
+
+        #! has a character for each call of an app's function in the full runtime
+        string calls_file;
+
+        #! the code of a service of the main system, and that of a workflow
+        Program main_system;
+        Program workflow;
+
+        #! the callers that are not the main system's code, all with options that do not allow process control
+        hash<string, Program> others;
+
+        #! the tenants for which the host's sandbox was used
+        list<string> sandboxed_for = ();
+        #! the number of the last module of a workspace
+        Sequence modules(1);
+        Mutex m();
+    }
+
+    constructor() : Test("HostDirectCalls", "1.0", \ARGV) {
+        addTestCase("without a tenant context resolver no caller is the main system's", \noResolverTest());
+        addTestCase("the host sets its hooks", \setHooksTest());
+        foreach string mode in ("direct", "server", "in-process") {
+            addTestCase(mode + ": start", \startTest(), mode);
+            addTestCase(mode + ": the main system's code calls an action", \actionTest(), mode);
+            addTestCase(mode + ": the main system's code calls an action that sends a request itself",
+                \ownRequestTest());
+            addTestCase(mode + ": the main system's code calls an action with converters", \converterTest());
+            addTestCase(mode + ": the main system's code uses a table", \tableTest());
+            addTestCase(mode + ": the main system's workflow", \workflowTest());
+            map addTestCase(mode + ": no call in the current process: " + $1, \otherTest(), $1), Others;
+            addTestCase(mode + ": a workspace's code with the right to control processes", \ownProgramTest());
+            addTestCase(mode + ": the main system's code creates connections", \createTest());
+            addTestCase(mode + ": code that no sandbox governs creates connections", \ungovernedCreateTest());
+            addTestCase(mode + ": the main system's code with the right to control processes",
+                \processControlTest());
+            # the second sandbox allows uncontrolled APIs, so that only its isolation domain refuses the calls
+            foreach hash<auto> i in ({
+                "a workspace's code": \restrictedSandbox(),
+                "a workspace's code whose sandbox allows uncontrolled APIs": \trustedSandbox(),
+            }.pairIterator()) {
+                foreach string form in (keys Forms) {
+                    addTestCase(sprintf("%s: a %s of %s, used by the main system's", mode, form, i.key),
+                        \workspaceFunctionTest(), (i.value, form));
+                    # a function that the main system's code gives away runs as its code
+                    addTestCase(sprintf("%s: a %s of the main system's code, used by %s", mode, form, i.key),
+                        \hostFunctionTest(), (i.value, form, i.key != "a workspace's code" && Forms{form}[2]));
+                }
+                addTestCase(sprintf("%s: a thread of %s", mode, i.key), \workspaceThreadTest(), i.value);
+                foreach string cls in (keys OwnProviders) {
+                    addTestCase(sprintf("%s: a provider of a class of %s that inherits %s, used by the main system's "
+                        "code", mode, i.key, cls), \ownProviderTest(), (i.value, cls));
+                }
+            }
+            foreach hash<auto> i in ({
+                "a workspace": \restrictedSandbox(),
+                "a workspace whose sandbox allows uncontrolled APIs": \trustedSandbox(),
+                "a workspace without an isolation domain": SandboxManager sub (string domain) {
+                    return restrictedSandbox();
+                },
+            }.pairIterator()) {
+                foreach string way in (ModuleWays) {
+                    addTestCase(sprintf("%s: a module that %s loads, %s, used by the main system's code", mode, i.key,
+                        way), \workspaceModuleTest(), (i.value, way));
+                }
+            }
+            addTestCase(mode + ": connections that a workspace's code creates", \workspaceConnectionTest(),
+                \restrictedSandbox());
+            addTestCase(mode + ": connections that a workspace's code creates, uncontrolled APIs allowed",
+                \workspaceConnectionTest(), \trustedSandbox());
+            addTestCase(mode + ": a call of the main system's code with the system's policy", \systemPolicyTest());
+            addTestCase(mode + ": an error of the host's hook", \hookErrorTest());
+            addTestCase(mode + ": an app whose I/O a sandbox does not control", \appAccessTest());
+            addTestCase(mode + ": the main system's code with a tenant's connection", \tenantConnectionTest());
+            addTestCase(mode + ": the arguments are plain data", \argumentsTest());
+            addTestCase(mode + ": the answer is plain data", \answerTest(), mode);
+            addTestCase(mode + ": stop", \stopTest(), mode);
+        }
+        addTestCase("the function of a call is the registered one", \functionTest());
+        addTestCase("the function that reads records refuses other code", \recordsFunctionTest());
+        addTestCase("the entry refuses other code", \entryTest());
+        addTestCase("a sandbox that the main system's code adds restricts its calls", \addedSandboxTest());
+        set_return_value(main());
+    }
+
+    private globalSetUp() {
+        server = new HttpServer(<HttpServerOptionInfo>{});
+        server.setDefaultHandler("count", handler);
+        string path = dir.path + DirSep;
+        writeFile(path + "openssl.cnf", "[req]\ndistinguished_name = dn\n[dn]\n");
+        assertEq(0, system(sprintf("openssl req -config %sopenssl.cnf -x509 -newkey rsa:2048 -keyout %skey.pem "
+            "-out %scert.pem -days 1 -nodes -subj /CN=localhost 2>/dev/null", path, path, path)),
+            "openssl creates the fixture's key and certificate");
+        int port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0,
+            "key": new SSLPrivateKey(ReadOnlyFile::readTextFile(path + "key.pem")),
+            "cert": new SSLCertificate(ReadOnlyFile::readTextFile(path + "cert.pem")), "enable_h3": False}).port;
+        url = sprintf("https://127.0.0.1:%d", port);
+        http_url = sprintf("http://127.0.0.1:%d", server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1",
+            "service": 0}).port);
+
+        calls_file = path + "calls";
+        writeFile(calls_file, "");
+        writeFile(path + "schema.json", make_json({"openapi": "3.0.3", "info": {"title": App, "version": "1"},
+            "paths": {"/items": {"post": {"operationId": "create", "responses": {"200": {"description": "ok",
+                "content": {"application/json": {"schema": {"type": "object",
+                    "properties": {"v": {"type": "string"}}}}}}}}}}}));
+        string source = sprintf("exports.actionsCatalogue = {registerAppActions: (api) => {
+    const app = %s;
+    const url = %s;
+    const calls_file = %s;
+    // records a call in the full runtime; the program of a tenant has no access to files
+    const called = () => { if (where() === 'full') { require('fs').appendFileSync(calls_file, '.'); } };
+    const where = () => { try { require('child_process'); return 'full'; } catch (e) { return 'restricted'; } };
+    api.registerApp({name: app, display_name: 'A', short_desc: 'A', desc: 'A', groups: ['Other'], logo: 'PHN2Zy8+',
+        logo_file_name: 'test.svg', logo_mime_type: 'image/svg+xml', openapi: %s, rest: {data: 'json', url},
+        get_table_list: async () => ['items'],
+        get_record_type: async () => ({type: 'hash', fields: {id: {type: 'string', desc: 'id', short_desc: 'id',
+            display_name: 'id'}, where: {type: '*string', desc: 'w', short_desc: 'w', display_name: 'w'}}}),
+        search_records: async () => {
+            called();
+            const ids = ['one', 'two', 'three'];
+            return async (ctx, size) => {
+                const id = ids.splice(0, size);
+                return id.length ? {id, where: id.map(() => where())} : undefined;
+            };
+        },
+        create_records: async () => { called(); }});
+    const action = (name, more) => api.registerAction({app, action: name, display_name: name, short_desc: name,
+        desc: name, action_code: 2, ...more});
+    action('function', {api_function: async (obj, opts, ctx) => {
+        called();
+        return {where: where(), given: obj, url: ctx.conn_opts.url};
+    }});
+    action('fetch', {api_function: async (obj) => ({status: (await fetch(obj.url)).status})});
+    action('own-request', {api_function: async () => await new Promise((ok, no) => {
+        require('http').get(%s, (r) => { r.resume(); ok({status: r.statusCode}); }).on('error', no);
+    })});
+    action('live', {api_function: async () => ({v: 1, f: () => 1, l: [2, () => 2], h: {f: () => 3, w: 4}})});
+    action('fail', {api_function: async () => {
+        const e = new Error('made to fail');
+        e.live = () => 1;
+        throw e;
+    }});
+    const convert = {openapi_path: '/items/POST', request_data_converter: (req) => req,
+        response_data_converter: () => ({body: {v: 'converted-' + where()}})};
+    action('converted', convert);
+    api.registerAction({app, action: 'events', display_name: 'e', short_desc: 'e', desc: 'e', action_code: 1,
+        event_info: {desc: 'e', type: {type: 'hash', fields: {n: {type: 'int', display_name: 'n', short_desc: 'n',
+            desc: 'n'}}}},
+        event_function: async () => {}});
+    // an app whose I/O a sandbox does not control
+    const open_app = app + '-open';
+    api.registerApp({name: open_app, display_name: 'O', short_desc: 'O', desc: 'O', groups: ['Other'],
+        logo: 'PHN2Zy8+', logo_file_name: 'test.svg', logo_mime_type: 'image/svg+xml', external_io: true,
+        rest: {data: 'json', url}});
+    // an app with a function that runs when a connection is created
+    api.registerApp({name: app + '-login', display_name: 'L', short_desc: 'L', desc: 'L', groups: ['Other'],
+        logo: 'PHN2Zy8+', logo_file_name: 'test.svg', logo_mime_type: 'image/svg+xml', rest: {data: 'json', url},
+        rest_modifiers: {
+            options: {where: {type: 'string', display_name: 'w', short_desc: 'w', desc: 'w'}},
+            set_options_post_auth: async () => { called(); return {where: where()}; },
+        }});
+    api.registerAction({app: open_app, action: 'function', display_name: 'f', short_desc: 'f', desc: 'f',
+        action_code: 2, api_function: async () => { called(); return {where: where()}; }});
+}};
+", make_json(App), make_json(url), make_json(calls_file), make_json(path + "schema.json"), make_json(http_url));
+        string script = path + "catalogue.js";
+        writeFile(script, source);
+        # the server's child processes load the app from the script
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        setenv("PATH", get_script_dir() + "/../bin:" + getenv("PATH"));
+        pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + source, script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (dir.path,), pool);
+        TypeScriptActionInterface::initApp(App, True);
+        TypeScriptActionInterface::initApp(App + "-open", True);
+        TypeScriptActionInterface::initApp(App + "-login", True);
+
+        main_system = caller(ServerOptions, mainSandbox());
+        workflow = caller(WorkflowOptions, mainSandbox());
+        # both sandboxes of the program govern its code: that of the code that creates it, and the one that it gets
+        Program mixed = caller(ServerOptions, trustedSandbox("a")).callFunction("child");
+        mixed.setSandboxManager(trustedSandbox("b"));
+        mixed.setParseOptions(PO_NO_PROCESS_CONTROL);
+        SandboxManager no_network = mainSandbox();
+        no_network.setNetworkDefaultPolicy(False);
+        SandboxManager no_files = mainSandbox();
+        no_files.setFilesystemDefaultPolicy(False);
+        SandboxManager denied_path = mainSandbox();
+        denied_path.addFilesystemDeniedPath("/made-up");
+        SandboxManager no_private_networks = mainSandbox();
+        no_private_networks.blockPrivateNetworks();
+        SandboxManager no_binds = mainSandbox();
+        no_binds.setNetworkBindDefaultPolicy(False);
+        SandboxManager root = mainSandbox();
+        root.setFilesystemSandboxRoot("/");
+        SandboxManager allowed_path = mainSandbox();
+        allowed_path.addFilesystemAllowedPath("/", QSEC_READ | QSEC_WRITE);
+        SandboxManager allowed_range = mainSandbox();
+        allowed_range.addNetworkAllowedIPRange("0.0.0.0/0");
+        SandboxManager allowed_port = mainSandbox();
+        allowed_port.addNetworkAllowedPortRange(1, 65535);
+        SandboxManager workspace = restrictedSandbox("a");
+        workspace.blockPrivateNetworks();
+        SandboxManager no_domain = restrictedSandbox();
+        no_domain.blockPrivateNetworks();
+        others = {
+            "the main system's code whose sandbox denies files": caller(ServerOptions, no_files),
+            "the main system's code whose sandbox denies a path": caller(ServerOptions, denied_path),
+            "the main system's code whose sandbox has a root directory": caller(ServerOptions, root),
+            "the main system's code whose sandbox has a list of paths": caller(ServerOptions, allowed_path),
+            "the main system's code whose sandbox has a list of addresses": caller(ServerOptions, allowed_range),
+            "the main system's code whose sandbox has a list of ports": caller(ServerOptions, allowed_port),
+            "the main system's code whose sandbox denies the network": caller(ServerOptions, no_network),
+            "the main system's code whose sandbox denies private networks": caller(ServerOptions, no_private_networks),
+            "the main system's code whose sandbox denies binds": caller(ServerOptions, no_binds),
+            "the main system's code whose options refuse the network": caller(ServerOptions | PO_NO_NETWORK,
+                mainSandbox()),
+            "the main system's code whose options refuse files": caller(ServerOptions | PO_NO_FILESYSTEM,
+                mainSandbox()),
+            "the main system's code whose options refuse external processes": caller(ServerOptions
+                | PO_NO_EXTERNAL_PROCESS, mainSandbox()),
+            "the main system's code whose options refuse embedded logic": caller(ServerOptions
+                | PO_NO_EMBEDDED_LOGIC, mainSandbox()),
+            "the main system's code whose options refuse uncontrolled APIs": caller(ServerOptions
+                | PO_NO_UNCONTROLLED_APIS, mainSandbox()),
+            "a workspace's code": caller(WorkspaceOptions, workspace),
+            "a workspace's code without an isolation domain": caller(WorkspaceOptions, no_domain),
+            "a workspace's code whose sandbox allows uncontrolled APIs": caller(ServerOptions, trustedSandbox("a")),
+            "restricted code without an owner": caller(ServerOptions, restrictedSandbox()),
+            "code of two workspaces": mixed,
+            "code that no sandbox governs": caller(ServerOptions),
+        };
+    }
+
+    private globalTearDown() {
+        delete server;
+    }
+
+    private writeFile(string path, string text) {
+        File f();
+        f.open2(path, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+        f.write(text);
+    }
+
+    #! Returns the sandbox of code that the host trusts, which has it only for interrupts and limits
+    private SandboxManager trustedSandbox(*string domain) {
+        SandboxManager rv = restrictedSandbox(domain);
+        rv.setUncontrolledApiPolicy(True);
+        return rv;
+    }
+
+    #! Returns the sandbox of the main system's code
+    private SandboxManager mainSandbox() {
+        SandboxManager rv = trustedSandbox();
+        # the level that a host sets for code that it trusts, if the library has enforcement levels
+        if (rv.hasCallableMethod("setEnforcementLevel")) {
+            # QSEL_CODE_SAFETY
+            call_object_method(rv, "setEnforcementLevel", 0);
+        }
+        return rv;
+    }
+
+    #! Returns the sandbox of code that the host does not trust
+    private SandboxManager restrictedSandbox(*string domain) {
+        SandboxManager rv();
+        rv.setNetworkDefaultPolicy(True);
+        rv.setFilesystemDefaultPolicy(True);
+        if (domain) {
+            rv.setIsolationDomain(domain);
+        }
+        return rv;
+    }
+
+    private Program caller(int options, *SandboxManager sm) {
+        Program rv(options);
+        rv.loadModule("DataProvider");
+        rv.loadModule("TypeScriptActionInterface");
+        rv.parse(CallerCode + (options & PO_NO_EMBEDDED_LOGIC ? "" : ChildCode)
+            + (options & PO_NO_UNCONTROLLED_APIS ? "" : SystemPolicyCode), "caller");
+        if (sm) {
+            rv.setSandboxManager(sm);
+        }
+        return rv;
+    }
+
+    #! Returns a data provider of a connection; the connection "own" is the one of workspace "a"
+    private AbstractDataProvider provider(string path, string name = "host", string app = App) {
+        TypeScriptAppRestConnection conn({"name": name, "url": "tsrest-" + app + "://" + url.substr(8),
+            "opts": {"token": "made-up", "ssl_verify_cert": False}});
+        return conn.getDataProvider().getChildProviderPath(path);
+    }
+
+    #! Returns the number of requests that the service got and of calls that the app got in the full runtime
+    private int requests() {
+        return handler.requests.getCurrent() + ReadOnlyFile::readTextFile(calls_file).size();
+    }
+
+    noResolverTest() {
+        assertEq(sort(Others), sort(keys others));
+        int before = requests();
+        assertEq("INVALID-FUNCTION-ACCESS", main_system.callFunction("call", provider("function"), {}).err);
+        assertEq(before, requests());
+    }
+
+    setHooksTest() {
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            if (conn.name == "failing") {
+                throw "HOOK-ERROR", "made to fail", {"object": new Mutex(), "n": 1};
+            }
+            return conn.name == "own"
+                ? {"tenant": "a", "connection": conn.name, "conn_opts": {"url": "https://tenant.example.com"}}
+                : NOTHING;
+        });
+        # the sandbox of a tenant: it refuses the range that the test uses
+        SandboxManager sm = restrictedSandbox();
+        sm.addNetworkDeniedIPRange("10.0.0.0/8");
+        Program host_sandbox(PO_NEW_STYLE);
+        host_sandbox.parse("auto sub run(code c) { return call_function(c); }", "host-sandbox");
+        host_sandbox.setSandboxManager(sm);
+        TenantActionRunner::setTrustedCallSandbox(auto sub (hash<TsTenantContext> ctx, code call) {
+            {
+                AutoLock al(m);
+                sandboxed_for += ctx.tenant;
+            }
+            return host_sandbox.callFunction("run", call);
+        });
+        assertTrue(TenantActionRunner::hasTenantContextResolver());
+    }
+
+    startTest(string mode) {
+        switch (mode) {
+            case "server":
+                # only a guard against a hang
+                JavaScriptProgramProxy::setStartupTimeout(2m);
+                assertTrue(TypeScriptActionInterface::startServer());
+                break;
+            case "in-process":
+                TypeScriptActionInterface::setInProcessServer(new JavaScriptInProcessPool(pool, 2));
+                break;
+        }
+        assertEq(mode == "server", TypeScriptActionInterface::checkServer());
+        assertEq(mode == "in-process", exists TypeScriptActionInterface::checkInProcessServer());
+    }
+
+    stopTest(string mode) {
+        switch (mode) {
+            case "server":
+                TypeScriptActionInterface::shutdownServer();
+                assertFalse(TypeScriptActionInterface::checkServer());
+                break;
+            case "in-process":
+                TypeScriptActionInterface::shutdownInProcessServer();
+                assertNothing(TypeScriptActionInterface::checkInProcessServer());
+                break;
+        }
+    }
+
+    actionTest(string mode) {
+        int before = requests();
+        hash<auto> req = {"n": 1, "s": "text", "l": (1, {"a": 2})};
+        hash<auto> h = main_system.callFunction("call", provider("function"), req);
+        assertEq({"where": "full", "given": req, "url": url}, h.v, h.desc);
+        assertEq(before + 1, requests());
+        # as the host's own trusted code gets it
+        assertEq(h.v, provider("function").doRequest(req));
+    }
+
+    ownRequestTest() {
+        int before = requests();
+        hash<auto> h = main_system.callFunction("call", provider("own-request"), {});
+        assertEq({"status": 200}, h.v, h.desc);
+        assertEq(before + 1, requests());
+    }
+
+    converterTest() {
+        int before = requests();
+        hash<auto> h = main_system.callFunction("call", provider("converted"), {});
+        assertEq({"v": "converted-full"}, h.v, h.desc);
+        assertEq(before + 1, requests());
+    }
+
+    tableTest() {
+        AbstractDataProvider items = provider("tables/items");
+        hash<auto> h = main_system.callFunction("search", items);
+        assertEq(("one", "two", "three"), h.v, h.desc);
+        # the records are read block by block
+        h = main_system.callFunction("blocks", items, 2);
+        assertEq(({"id": ("one", "two"), "where": ("full", "full")}, {"id": ("three",), "where": ("full",)}), h.v,
+            h.desc);
+        # another function of the app for records
+        int before = requests();
+        h = main_system.callFunction("create", items, {"id": "four"});
+        assertNothing(h.err, h.desc);
+        assertEq(before + 1, requests());
+    }
+
+    workflowTest() {
+        int before = requests();
+        hash<auto> h = workflow.callFunction("call", provider("function"), {});
+        assertEq("full", h.v.where, h.desc);
+        h = workflow.callFunction("search", provider("tables/items"));
+        assertEq(("one", "two", "three"), h.v, h.desc);
+        h = workflow.callFunction("call", provider("converted"), {});
+        assertEq({"v": "converted-full"}, h.v, h.desc);
+        assertEq(before + 3, requests());
+    }
+
+    otherTest(string name) {
+        Program p = others{name};
+        int before = requests();
+        foreach string conn in ("host", "own") {
+            hash<auto> h = callOther(p, provider("function", conn));
+            assertEq("INVALID-FUNCTION-ACCESS", h.err, conn);
+            h = searchOther(p, provider("tables/items", conn));
+            assertEq("INVALID-FUNCTION-ACCESS", h.err, conn);
+        }
+        assertEq(before, requests());
+    }
+
+    #! Such code's call for its own connection runs in the workspace's own program
+    ownProgramTest() {
+        Program own = caller(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS, restrictedSandbox("a"));
+        assertEq("restricted", own.callFunction("call", provider("function", "own"), {}).v.where);
+        assertEq("TS-TENANT-ERROR", own.callFunction("call", provider("function"), {}).err);
+    }
+
+    #! The function that runs when a connection is created is called as for trusted code
+    createTest() {
+        hash<auto> config = {"url": "tsrest-" + App + "-login://" + url.substr(8), "opts": {"token": "made-up"}};
+        code trusted = hash<auto> sub (hash<auto> c) {
+            return attempt(auto sub () { return (new TypeScriptAppRestConnection(c)).getRealOptions().where; });
+        };
+        foreach hash<auto> i in ((
+            # the configuration does not tell the owner
+            {"c": {"name": "host"}, "err": "TS-TENANT-ERROR"},
+            {"c": {"name": "host", "sandboxed": 0}, "err": "TS-TENANT-ERROR"},
+            {"c": {"name": "host", "sandboxed": False, "group_namespace": 7}, "err": "TS-TENANT-ERROR"},
+            {"c": {"name": "own", "sandboxed": False}, "err": "TS-TENANT-ERROR"},
+            # no tenant context for a tenant's connection
+            {"c": {"name": "host", "sandboxed": True}, "err": "TYPESCRIPT-POST-AUTH-ERROR"},
+            {"c": {"name": "host", "sandboxed": False}, "v": "full"},
+            {"c": {"name": "own", "sandboxed": True}, "v": "restricted"},
+            {"c": {"name": "own"}, "v": "restricted"},
+        )) {
+            string label = sprintf("%y", i.c);
+            int before = requests();
+            hash<auto> h = main_system.callFunction("create", config + i.c);
+            assertEq(i.err, h.err, label + ": " + h.desc);
+            assertEq(i.v, h.v, label);
+            assertEq(before + (i.v == "full" ? 1 : 0), requests(), label);
+            hash<auto> th = trusted(config + i.c);
+            assertEq((i.err, i.v), (th.err, th.v), label + ": trusted code: " + th.desc);
+        }
+    }
+
+    #! Code that no sandbox governs and whose options refuse process control is still refused
+    ungovernedCreateTest() {
+        hash<auto> config = {"url": "tsrest-" + App + "-login://" + url.substr(8), "opts": {"token": "made-up"}};
+        int before = requests();
+        foreach hash<auto> i in ((
+            {"c": {"name": "host"}, "err": "TS-TENANT-ERROR"},
+            {"c": {"name": "host", "sandboxed": False}, "err": "TYPESCRIPT-POST-AUTH-ERROR"},
+            {"c": {"name": "own", "sandboxed": True}, "err": "TYPESCRIPT-POST-AUTH-ERROR"},
+        )) {
+            hash<auto> h = others."code that no sandbox governs".callFunction("create", config + i.c);
+            assertEq(i.err, h.err, sprintf("%y: %s", i.c, h.desc));
+        }
+        assertEq(before, requests());
+    }
+
+    #! The right to control processes changes nothing for the main system's code
+    processControlTest() {
+        Program p = caller(ServerOptions & ~PO_NO_PROCESS_CONTROL, mainSandbox());
+        int before = requests();
+        hash<auto> h = p.callFunction("call", provider("function"), {});
+        assertEq("full", h.v.where, h.desc);
+        assertEq(before + 1, requests());
+        h = p.callFunction("call", provider("function", "own"), {});
+        assertEq("restricted", h.v.where, h.desc);
+        assertEq(before + 1, requests());
+    }
+
+    #! What a workspace's code has made does not become the main system's by its use there
+    workspaceFunctionTest(code sandbox, string form) {
+        int before = requests();
+        # the program lives as long as what it has made is used
+        Program workspace = caller(ServerOptions, sandbox("a"));
+        auto given = workspace.callFunction(Forms{form}[0], provider("function"));
+        assertEq("INVALID-FUNCTION-ACCESS", main_system.callFunction(Forms{form}[1], given).err);
+        assertEq(before, requests());
+    }
+
+    #! A function that the main system's code gives to a workspace's code runs as the main system's code
+    /** Restricted code is still refused.  Code whose sandbox allows uncontrolled APIs makes the call if \a served is
+        @ref True: the function has no isolation domain, as it is the main system's.  A method that the workspace's
+        code calls itself, and a reference to the provider's own method, are refused.
+    */
+    hostFunctionTest(code sandbox, string form, bool served) {
+        int before = requests();
+        Program workspace = caller(ServerOptions, sandbox("a"));
+        auto given = main_system.callFunction(Forms{form}[0], provider("function"));
+        hash<auto> h = workspace.callFunction(Forms{form}[1], given);
+        assertEq(served ? NOTHING : "INVALID-FUNCTION-ACCESS", h.err, h.desc);
+        assertEq(served ? "full" : NOTHING, h.v.where);
+        assertEq(before + (served ? 1 : 0), requests());
+    }
+
+    #! A provider of a workspace's own class makes no call for the main system's code, whatever connection it gives
+    ownProviderTest(code sandbox, string cls) {
+        int before = requests();
+        Program workspace(ServerOptions);
+        map workspace.loadModule($1), ("DataProvider", "ConnectionProvider", "RestClient",
+            "TypeScriptActionInterface");
+        workspace.parse(OwnProviderCode, "workspace");
+        workspace.setSandboxManager(sandbox("a"));
+        AbstractDataProvider prov = provider("function");
+        foreach hash<auto> conn in ({"no connection": NOTHING, "the host's connection": prov.getConnection()}
+                .pairIterator()) {
+            # an action of the main system gives the names of the functions
+            object given = workspace.callFunction(OwnProviders{cls}[0], prov, conn.value);
+            foreach string use in (OwnProviders{cls}[1]) {
+                hash<auto> h = use == "call" ? main_system.callFunction(use, given, {})
+                    : main_system.callFunction(use, given);
+                assertTrue(h.err == "INVALID-FUNCTION-ACCESS" || h.err == "TS-TENANT-ERROR",
+                    sprintf("%s: %s: %s: %s: %y", conn.key, use, h.err, h.desc, h.v));
+            }
+        }
+        # a workspace gives a provider of the main system neither the main system's connection nor one without an owner
+        foreach string func in ("giveOther", "giveHost") {
+            object changed = provider("function");
+            try {
+                workspace.callFunction(func, changed, func == "giveHost" ? provider("function", "other").getConnection()
+                    : "rest" + url.substr(5));
+                fail(func + ": no error");
+            } catch (hash<ExceptionInfo> ex) {
+                assertEq("TS-TENANT-ERROR", ex.err, func + ": " + ex.desc);
+            }
+            assertEq("host", changed.getConnection().name);
+        }
+        # a copy that the workspace makes with a connection without an owner
+        object copied = workspace.callFunction("copyOther", provider("function"), "rest" + url.substr(5));
+        foreach string use in ("callEntry", "call") {
+            hash<auto> h = use == "call" ? main_system.callFunction(use, copied, {})
+                : main_system.callFunction(use, copied);
+            assertEq("TS-TENANT-ERROR", h.err, sprintf("%s: %s: %y", use, h.desc, h.v));
+        }
+        assertEq(before, requests());
+        # the same calls with a provider of the main system
+        hash<auto> h = main_system.callFunction("callEntry", prov);
+        assertEq("full", h.v.where, sprintf("%y", h));
+        assertEq(before + 1, requests());
+    }
+
+    #! Code of a module of a workspace's own, which the main system's code calls
+    workspaceModuleTest(code sandbox, string way) {
+        # a module belongs to the whole process, so each case has a module of its own
+        string name = "WorkspaceModule" + modules.next();
+        string path = dir.path + DirSep + name + ".qm";
+        writeFile(path, sprintf("%%modern\n%%requires DataProvider\n%%requires TypeScriptActionInterface\n"
+            "module %s { version = '1.0'; desc = 'test'; author = 'test'; url = 'http://localhost'; license = 'MIT'; }\n"
+            "%s%s", name, CallerCode, foldl $1 + $2, (map sprintf("public auto sub given_%s("
+                "DataProvider::AbstractDataProvider prov) { return %s(prov); }\n", $1[0], $1[0]), Forms.iterator())));
+        Program workspace(ServerOptions);
+        if (way !~ /^before/) {
+            workspace.setSandboxManager(sandbox("a"));
+        }
+        switch (way) {
+            case "in its source":
+                workspace.parse(sprintf("%%requires %s\nsub f() {}\n", path), "workspace");
+                break;
+            case "while it runs":
+                workspace.parse(sprintf("sub load() { load_module('%s'); }\n", path), "workspace");
+                workspace.callFunction("load");
+                break;
+            default:
+                workspace.loadModule(path);
+                break;
+        }
+        if (way =~ /^before/) {
+            workspace.setSandboxManager(sandbox("a"));
+        }
+        int before = requests();
+        foreach hash<auto> i in (Forms.pairIterator()) {
+            auto given = workspace.callFunction("given_" + i.value[0], provider("function"));
+            hash<auto> h = main_system.callFunction(i.value[1], given);
+            assertEq("INVALID-FUNCTION-ACCESS", h.err, i.key + ": " + h.desc);
+            assertEq(before, requests(), i.key);
+        }
+    }
+
+    #! A thread that a workspace's code starts is that code's
+    workspaceThreadTest(code sandbox) {
+        int before = requests();
+        Program p(PO_NEW_STYLE | PO_NO_PROCESS_CONTROL);
+        p.loadModule("DataProvider");
+        p.loadModule("TypeScriptActionInterface");
+        p.parse(CallerCode + "sub start(object prov, Queue q) { background sub () { q.push(call(prov, {})); }(); }",
+            "threads");
+        p.setSandboxManager(sandbox("a"));
+        Queue q();
+        p.callFunction("start", provider("function"), q);
+        assertEq("INVALID-FUNCTION-ACCESS", q.get(60s).err);
+        assertEq(before, requests());
+    }
+
+    #! A connection that a workspace's code creates belongs to a sandboxed caller, whatever its name is
+    workspaceConnectionTest(code sandbox) {
+        Program workspace = caller(ServerOptions, sandbox("a"));
+        int before = requests();
+        hash<auto> config = {"url": "tsrest-" + App + "://" + url.substr(8),
+            "opts": {"token": "made-up", "ssl_verify_cert": False}};
+        hash<auto> h = workspace.callFunction("makeProvider", config + {"name": "host"});
+        assertNothing(h.err, h.desc);
+        assertEq("TS-TENANT-ERROR", main_system.callFunction("call", h.v, {}).err);
+        # also as a copy that the main system's code makes, or restored from its data
+        h = workspace.callFunction("makeConnections", config + {"name": "host"});
+        assertNothing(h.err, h.desc);
+        hash<string, object> given_conns = {"copied by the main system": h.v.created.copy()} + h.v;
+        # the tenant's code restores a connection of the main system from its data
+        h = workspace.callFunction("restore", provider("function").getConnection().serialize());
+        if (sandbox("a").getUncontrolledApiPolicy()) {
+            assertNothing(h.err, h.desc);
+            given_conns.restored = h.v;
+        } else {
+            assertEq("DESERIALIZATION-ERROR", h.err, h.desc);
+        }
+        foreach hash<auto> i in (given_conns.pairIterator()) {
+            AbstractDataProvider given = i.value.getDataProvider().getChildProviderPath("function");
+            assertEq("TS-TENANT-ERROR", main_system.callFunction("call", given, {}).err, i.key);
+            # and with a provider of the main system that gets the connection
+            given = provider("function").copyForConnection(i.value);
+            assertEq("TS-TENANT-ERROR", main_system.callFunction("call", given, {}).err, i.key);
+        }
+        h = workspace.callFunction("makeProvider", config + {"name": "own"});
+        assertNothing(h.err, h.desc);
+        h = main_system.callFunction("call", h.v, {});
+        assertEq("restricted", h.v.where, h.desc);
+        assertEq(before, requests());
+    }
+
+    #! A call with the system's policy does not hide the restrictions of the code that makes it
+    systemPolicyTest() {
+        int before = requests();
+        foreach string name in ("the main system's code whose sandbox denies the network",
+            "the main system's code whose sandbox denies files",
+            "a workspace's code whose sandbox allows uncontrolled APIs") {
+            assertEq("INVALID-FUNCTION-ACCESS",
+                others{name}.callFunction("systemPolicyCall", provider("function")).err, name);
+        }
+        assertEq(before, requests());
+        # the refusal does not come from the kind of the call
+        hash<auto> h = main_system.callFunction("systemPolicyCall", provider("function"));
+        assertEq("full", h.v.where, h.desc);
+        assertEq(before + 1, requests());
+    }
+
+    #! No live object of the host's hook leaves the call with its error
+    hookErrorTest() {
+        hash<auto> h = main_system.callFunction("call", provider("function", "failing"), {});
+        assertEq("HOOK-ERROR", h.err, h.desc);
+        assertEq({"object": NOTHING, "n": 1}, h.arg);
+    }
+
+    #! The calls of restricted code are refused if it may not use the app; the main system's are not
+    appAccessTest() {
+        int before = requests();
+        Program own = caller(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS, restrictedSandbox("a"));
+        foreach string conn in ("host", "own") {
+            assertEq("APP-SANDBOX-ACCESS-DENIED",
+                callOther(own, provider("function", conn, App + "-open")).err, conn);
+        }
+        assertEq(before, requests());
+        hash<auto> h = main_system.callFunction("call", provider("function", "host", App + "-open"), {});
+        assertEq({"where": "full"}, h.v, h.desc);
+        assertEq(before + 1, requests());
+    }
+
+    private hash<auto> callOther(Program p, AbstractDataProvider prov) {
+        return attempt(auto sub () { return p.callFunction("call", prov, {}); });
+    }
+
+    private hash<auto> searchOther(Program p, AbstractDataProvider prov) {
+        return attempt(auto sub () { return p.callFunction("search", prov); });
+    }
+
+    #! Returns the caller's own answer, or the error that the caller did not catch
+    private hash<auto> attempt(code c) {
+        try {
+            auto rv = c();
+            return rv.typeCode() == NT_HASH && (rv.hasKey("err") || rv.hasKey("v")) ? rv : {"v": rv};
+        } catch (hash<ExceptionInfo> ex) {
+            return {"err": ex.err, "desc": ex.desc, "arg": ex.arg};
+        }
+    }
+
+    tenantConnectionTest() {
+        sandboxed_for = ();
+        # in the workspace's own program, with the options that the host gives for the connection
+        hash<auto> h = main_system.callFunction("call", provider("function", "own"), {});
+        assertEq("restricted", h.v.where, h.desc);
+        assertEq(("a",), sandboxed_for);
+        # the workspace's network rules hold
+        h = main_system.callFunction("call", provider("fetch", "own"), {"url": http_url});
+        assertEq({"status": 200}, h.v, h.desc);
+        h = main_system.callFunction("call", provider("fetch", "own"), {"url": "http://10.1.2.3/"});
+        assertEq("TS-TENANT-EGRESS-DENIED", h.err);
+        # a table of the workspace
+        h = main_system.callFunction("blocks", provider("tables/items", "own"), 1000);
+        assertEq({"id": ("one", "two", "three"), "where": ("restricted", "restricted", "restricted")}, h.v[0], h.desc);
+        assertEq(("a", "a", "a", "a"), sandboxed_for);
+    }
+
+    argumentsTest() {
+        int before = requests();
+        Sequence called(0);
+        foreach hash<auto> i in (({"f": sub () { called.next(); }}, {"o": new Mutex()}, {"l": (1, \called.next())})) {
+            hash<auto> h = main_system.callFunction("call", provider("function"), {"deep": i});
+            assertEq("TS-TENANT-ERROR", h.err);
+            assertEq("args[0].deep." + (keys i)[0] + (i.l ? "[1]" : ""), h.arg.path);
+        }
+        assertEq(before, requests());
+        assertEq(0, called.getCurrent());
+    }
+
+    answerTest(string mode) {
+        hash<auto> h = main_system.callFunction("call", provider("live"), {});
+        if (mode == "server") {
+            # no function leaves the server's process, whoever calls
+            assertTrue(exists h.err);
+            assertEq(attempt(auto sub () { return provider("live").doRequest({}); }).err, h.err);
+        } else {
+            assertEq({"v": 1, "f": NOTHING, "l": (2, NOTHING), "h": {"f": NOTHING, "w": 4}}, h.v, h.desc);
+        }
+        h = main_system.callFunction("call", provider("fail"), {});
+        assertRegex("made to fail", h.desc);
+        assertEq(h.arg, TenantActionRunner::plainData(h.arg), "the argument of the error has no live object");
+    }
+
+    functionTest() {
+        code given = auto sub () { throw "GIVEN", "the caller's function ran"; };
+        hash<auto> h = main_system.callFunction("entry", NOTHING, "no-such-key", "api_function", given, ());
+        assertEq("TS-TENANT-ERROR", h.err);
+        assertRegex("not a registered one", h.desc);
+        # with a registered key, the registered function runs and not the caller's
+        h = main_system.callFunction("entry", NOTHING, "app-" + App + "-live-api_function", "api_function", given, ());
+        assertEq(1, h.v.v, h.desc);
+        # an event function would run without a time limit
+        h = main_system.callFunction("entry", NOTHING, "app-" + App + "-events-event_function", "event_function",
+            given, ());
+        assertEq("TS-TENANT-ERROR", h.err);
+        assertRegex("events are not available", h.desc);
+        # a function that is given as that of a search gets the rights of its creator only
+        h = main_system.callFunction("entry", NOTHING, "any", "get_records", given, ());
+        assertEq("GIVEN", h.err);
+    }
+
+    recordsFunctionTest() {
+        hash<auto> h = main_system.callFunction("entry", NOTHING, "app-" + App + "-search_records", "search_records",
+            sub () {}, ({},));
+        assertTrue(h.v.callp(), h.desc);
+        code records = h.v;
+        assertEq({"id": ("one",), "where": ("full",)}, main_system.callFunction("run", records, {}, 1).v);
+        assertEq("TS-TENANT-ERROR", main_system.callFunction("run", records, {"f": sub () {}}, 1).err);
+        foreach string name in ("a workspace's code", "a workspace's code whose sandbox allows uncontrolled APIs",
+                "restricted code without an owner") {
+            assertEq("TS-TENANT-ERROR", others{name}.callFunction("run", records, {}, 1).err, name);
+        }
+    }
+
+    entryTest() {
+        foreach hash<auto> i in ((others - "code of two workspaces").pairIterator()) {
+            hash<auto> h = i.value.callFunction("entry", NOTHING, "app-" + App + "-live-api_function", "api_function",
+                sub () {}, ());
+            assertEq("INVALID-FUNCTION-ACCESS", h.err, i.key);
+        }
+    }
+
+    addedSandboxTest() {
+        int before = requests();
+        hash<auto> h = main_system.callFunction("restrictedChild", provider("function"));
+        # the call goes to the entry for tenants' code, which the options of the program refuse
+        assertEq("INVALID-FUNCTION-ACCESS", h.err);
+        assertEq(before, requests());
+    }
+}
+%else
+class HostDirectCallsTest inherits QUnit::Test {
+    constructor() : Test("HostDirectCalls", "1.0", \ARGV) {
+        addTestCase("host direct calls", \skipTest());
+        set_return_value(main());
+    }
+
+    skipTest() {
+        testSkip("a module that the test needs is not available");
+    }
+}
+%endif
