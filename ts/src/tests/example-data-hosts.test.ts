@@ -41,7 +41,7 @@ const HOSTS: Record<string, string> = {
   odoo: 's.odoo.com',
   'open-weather-map': 'api.openweathermap.org',
   outlook: 'graph.microsoft.com',
-  patreon: 'patreon.com',
+  patreon: 'www.patreon.com',
   paypal: 'sandbox.paypal.com',
   pipedrive: 'api.pipedrive.com',
   quickbooks: 'sandbox-quickbooks.api.intuit.com',
