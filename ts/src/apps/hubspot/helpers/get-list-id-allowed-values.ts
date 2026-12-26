@@ -9,6 +9,7 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { delay } from '../../../global/helpers';
 import { HUBSPOT_ALLOWED_VALUES_FETCH_DELAY, HUBSPOT_ALLOWED_VALUES_TIMEOUT } from './constants';
+import { nextListPosition } from '../../../global/helpers/list-position';
 
 type THubspotList = {
   listId: string;
@@ -23,6 +24,7 @@ export const fetchHubspotLists = async (token: string): Promise<THubspotList[]> 
   let offset: number | undefined = undefined;
   let hasMore: boolean = true;
   const startTime = Date.now();
+  const seen = new Set<string>();
   const maxResults = 1000;
   const limit = 100;
 
@@ -75,7 +77,8 @@ export const fetchHubspotLists = async (token: string): Promise<THubspotList[]> 
 
     items.push(...responseData.lists);
 
-    if (offset) {
+    if (hasMore && items.length < maxResults) {
+      nextListPosition(offset ? String(offset) : undefined, seen, 'HubSpot, lists');
       await delay(HUBSPOT_ALLOWED_VALUES_FETCH_DELAY);
     }
   } while (hasMore);

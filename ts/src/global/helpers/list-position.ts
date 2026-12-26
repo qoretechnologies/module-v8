@@ -26,3 +26,10 @@ export const nextListPositionIfAny = (
   seen: Set<string>,
   list: string
 ): string | undefined => (position ? nextListPosition(position, seen, list) : undefined);
+
+/** Names a list for the error by the last fixed word of its path; the rest of a path can have IDs */
+export const nameListByPath = (app: string, path: string): string =>
+  `${app}, ${path
+    .split('/')
+    .filter((part) => part && part !== 'query')
+    .pop()}`;

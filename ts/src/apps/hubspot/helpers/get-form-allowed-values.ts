@@ -9,6 +9,7 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { delay } from '../../../global/helpers';
 import { HUBSPOT_ALLOWED_VALUES_FETCH_DELAY, HUBSPOT_ALLOWED_VALUES_TIMEOUT } from './constants';
+import { nextListPosition } from '../../../global/helpers/list-position';
 
 export type THubspotFormSummary = {
   id: string;
@@ -31,6 +32,7 @@ export const fetchHubspotForms = async (token: string): Promise<THubspotFormSumm
   const items: THubspotFormSummary[] = [];
   let after: string | undefined = undefined;
   const startTime = Date.now();
+  const seen = new Set<string>();
 
   do {
     if (Date.now() - startTime >= HUBSPOT_ALLOWED_VALUES_TIMEOUT) {
@@ -74,7 +76,8 @@ export const fetchHubspotForms = async (token: string): Promise<THubspotFormSumm
 
     after = responseData.paging?.next?.after;
 
-    if (after) {
+    if (after && items.length < FORMS_MAX_RESULTS) {
+      nextListPosition(after, seen, 'HubSpot, forms');
       await delay(HUBSPOT_ALLOWED_VALUES_FETCH_DELAY);
     }
   } while (after);

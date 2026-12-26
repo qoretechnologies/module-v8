@@ -6,6 +6,7 @@ import { get } from 'lodash';
 import { delay } from '../../../global/helpers';
 import { Debugger } from '../../../utils/Debugger';
 import { TODOIST_APP_NAME } from '../constants';
+import { nameListByPath, nextListPositionIfAny } from '../../../global/helpers/list-position';
 
 export const TODOIST_ALLOWED_VALUES_TIMEOUT = 60_000;
 export const TODOIST_ALLOWED_VALUES_FETCH_DELAY = 300;
@@ -134,6 +135,7 @@ export const fetchTodoistPaginatedRecords = async <
 
   const items: ItemType[] = [];
   const startTime = Date.now();
+  const seen = new Set<string>();
   let cursor: string | undefined;
 
   do {
@@ -166,6 +168,7 @@ export const fetchTodoistPaginatedRecords = async <
     cursor = response.next_cursor;
 
     if (items.length < maxResults) {
+      cursor = nextListPositionIfAny(cursor, seen, nameListByPath('Todoist', path));
       await delay(fetchDelay);
     } else {
       cursor = undefined;

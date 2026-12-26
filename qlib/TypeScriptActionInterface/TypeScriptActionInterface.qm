@@ -961,6 +961,8 @@ rest_modifiers: {
     - Airtable, Google Contacts, Google Meet, Google Tasks, Notion, Outlook, Shopify, Teams and Twilio: a list or
       a choice ends with an error that says that it is incomplete if the service gives the position of an earlier page
       again; before, it was read without an end
+    - Attio, Canva, Figma, HubSpot (lists, forms), Notion (items of a data source), Sentry, Todoist and Zoho CRM: such a
+      choice ends with the same error; before, it had some of its entries several times
 
     @section TypeScriptActionInterface_v1_6 TypeScriptActionInterface v1.6
     - the module requires DataProvider 3.71

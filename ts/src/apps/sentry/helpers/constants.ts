@@ -7,6 +7,7 @@ import { get } from 'lodash';
 import { delay } from '../../../global/helpers';
 import { Debugger } from '../../../utils/Debugger';
 import { SENTRY_APP_NAME } from '../constants';
+import { nameListByPath, nextListPositionIfAny } from '../../../global/helpers/list-position';
 
 export const SENTRY_ALLOWED_VALUES_TIMEOUT = 60_000;
 export const SENTRY_ALLOWED_VALUES_FETCH_DELAY = 300;
@@ -172,6 +173,7 @@ export const fetchSentryPaginatedRecords = async <
 
   const items: ItemType[] = [];
   const startTime = Date.now();
+  const seen = new Set<string>();
   let cursor: string | undefined;
 
   do {
@@ -204,6 +206,7 @@ export const fetchSentryPaginatedRecords = async <
     cursor = response.links?.next?.results === 'true' ? response.links?.next?.cursor : undefined;
 
     if (items.length < maxResults) {
+      cursor = nextListPositionIfAny(cursor, seen, nameListByPath('Sentry', path));
       await delay(fetchDelay);
     } else {
       cursor = undefined;

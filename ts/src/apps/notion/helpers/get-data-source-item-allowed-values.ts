@@ -6,6 +6,7 @@ import {
 import { delay, getQoreContextRequiredValues } from '../../../global/helpers';
 import { NotionError } from '../constants';
 import { createNotionClient, NOTION_FETCH_DELAY } from './constants';
+import { nextListPosition } from '../../../global/helpers/list-position';
 
 const MAX_ITEMS = 500;
 
@@ -24,6 +25,7 @@ export const getNotionDataSourceItemAllowedValues: TQoreGetAllowedValuesFunction
     const client = createNotionClient(token);
     const allDataSourceItems: IQoreAllowedValue<string>[] = [];
     let nextCursor: string | undefined = undefined;
+    const seen = new Set<string>();
 
     do {
       const response = await client.dataSources.query({
@@ -64,7 +66,8 @@ export const getNotionDataSourceItemAllowedValues: TQoreGetAllowedValuesFunction
 
       nextCursor = response.next_cursor || undefined;
 
-      if (nextCursor) {
+      if (nextCursor && allDataSourceItems.length < MAX_ITEMS) {
+        nextListPosition(nextCursor, seen, 'Notion, items of a data source');
         await delay(NOTION_FETCH_DELAY);
       }
     } while (nextCursor && allDataSourceItems.length < MAX_ITEMS);

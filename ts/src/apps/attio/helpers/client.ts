@@ -7,6 +7,7 @@ import { get } from 'lodash';
 import { delay } from '../../../global/helpers';
 import { Debugger } from '../../../utils/Debugger';
 import { AttioEndpointData } from '../constants';
+import { nameListByPath, nextListPositionIfAny } from '../../../global/helpers/list-position';
 
 export const ATTIO_ALLOWED_VALUES_TIMEOUT = 60_000;
 export const ATTIO_ALLOWED_VALUES_FETCH_DELAY = 300;
@@ -156,6 +157,7 @@ export const fetchAttioPaginatedRecords = async <
 
   const items: ItemType[] = [];
   const startTime = Date.now();
+  const seen = new Set<string>();
 
   let cursor: string | undefined;
   let currentPage = 1;
@@ -202,7 +204,11 @@ export const fetchAttioPaginatedRecords = async <
       }
       if (items.length < maxResults && moreRecords) {
         await delay(fetchDelay);
-        cursor = response?.pagination?.next_cursor;
+        cursor = nextListPositionIfAny(
+          response?.pagination?.next_cursor,
+          seen,
+          nameListByPath('Attio', path)
+        );
       }
     }
   } while (items.length < maxResults && moreRecords);

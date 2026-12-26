@@ -20,6 +20,8 @@ const context: any = {
     username: 'ACmade-up',
     password: 'made-up',
     shop: 'made-up',
+    organization: 'made-up',
+    url: 'https://www.example.com',
   },
   opts: {
     taskList: 't',
@@ -30,6 +32,9 @@ const context: any = {
     flowSid: 'FW1',
     recordingSid: 'RE1',
     messageSid: 'MM1',
+    team: 't',
+    module: 'm',
+    data_source_id: 'd',
   },
 };
 
@@ -42,6 +47,7 @@ interface IList {
   path?: RegExp;
   other?: (url: string) => object;
   page: (ids: string[], position?: string) => object;
+  headers?: (position?: string) => Record<string, string>;
 }
 
 const choice = (file: string, name: string, opts = {}) => {
@@ -109,6 +115,14 @@ const twilio = (list: string, key: string, read: IList['read'], meta = false): I
     };
   },
 });
+
+/** Lists that end after some hundred entries */
+const limited = (
+  label: string,
+  read: IList['read'],
+  page: IList['page'],
+  headers?: IList['headers']
+): IList => ({ name: `${label} (limited)`, label, read, page, headers });
 
 const MEETING = { conference: 'conferenceRecords/1' };
 const lists: IList[] = [
@@ -263,18 +277,101 @@ const lists: IList[] = [
   ).map(([list, key, file, meta]) =>
     twilio(`${list} (action)`, key, action(`twilio/actions/list-${file}.action`), meta)
   ),
+  limited(
+    'Attio, workspace_members',
+    choice(
+      'attio/helpers/get-workspace-member-allowed-values',
+      'getAttioWorkspaceMemberIdAllowedValues'
+    ),
+    (ids, position) => ({
+      data: ids.map((id) => ({ id: { workspace_member_id: id } })),
+      pagination: { next_cursor: position ?? null },
+    })
+  ),
+  limited(
+    'Canva, designs',
+    choice('canva/helpers/get-design-allowed-values', 'getCanvaDesignAllowedValues'),
+    (ids, position) => ({ items: objects(ids), continuation: position })
+  ),
+  limited(
+    'Figma, projects',
+    choice('figma/helpers/get-project-allowed-values', 'getFigmaProjectAllowedValues'),
+    (ids, position) => ({
+      projects: objects(ids),
+      pagination: {
+        next_page: position && `https://api.figma.com/v1/teams/t/projects?cursor=${position}`,
+      },
+    })
+  ),
+  limited(
+    'HubSpot, lists',
+    choice('hubspot/helpers/get-list-id-allowed-values', 'getHubspotListAllowedValues'),
+    (ids, position) => ({
+      lists: ids.map((id) => ({ listId: id, name: id })),
+      hasMore: Boolean(position),
+      offset: position?.charCodeAt(0),
+    })
+  ),
+  limited(
+    'HubSpot, forms',
+    choice('hubspot/helpers/get-form-allowed-values', 'getHubspotFormAllowedValues'),
+    (ids, position) => ({
+      results: objects(ids),
+      paging: position ? { next: { after: position } } : undefined,
+    })
+  ),
+  {
+    ...notion(
+      'choice of an item (limited)',
+      'items of a data source',
+      choice(
+        'notion/helpers/get-data-source-item-allowed-values',
+        'getNotionDataSourceItemAllowedValues'
+      )
+    ),
+  },
+  limited(
+    'Sentry, projects',
+    choice('sentry/helpers/get-project-allowed-values', 'getSentryProjectAllowedValues'),
+    objects,
+    (position) => ({
+      link: `<https://sentry.io/next>; rel="next"; results="${Boolean(position)}"; cursor="${position}"`,
+    })
+  ),
+  limited(
+    'Todoist, labels',
+    choice('todoist/helpers/get-label-allowed-values', 'getTodoistLabelAllowedValues'),
+    (ids, position) => ({ results: objects(ids), next_cursor: position ?? null })
+  ),
+  limited(
+    'Zoho CRM, tags',
+    choice('zohocrm/helpers/get-tag-allowed-values', 'getZohoCRMTagsAllowedValues'),
+    (ids, position) => ({
+      tags: objects(ids),
+      info: { more_records: Boolean(position), next_page_token: position ?? null },
+    })
+  ),
 ];
 
 /** Reads the list from a service that gives these positions one after the other, and then none, so that a read ends */
-const readList = async ({ read, page, path, other }: IList, positions: (string | undefined)[]) => {
+const readList = async (
+  { read, page, path, other, headers }: IList,
+  positions: (string | undefined)[],
+  size = 2
+) => {
   let pages = 0;
+  const sent: Record<string, string> = {};
   const { result, error } = await service.run(
     {
+      headers: sent,
       answer: (_method, url) => {
         if (path && !path.test(url)) {
           return other?.(url) ?? {};
         }
-        return page([`${pages}a`, `${pages}b`], positions[pages++]);
+        const ids = ['a', 'b', ...Array(size - 2).keys()].map((id) => `${pages}${id}`);
+        const position = positions[pages++];
+        Object.assign(sent, headers?.(position));
+        return page(ids, position);
       },
     },
     read
@@ -334,5 +431,14 @@ describe('a limit of a Twilio list', () => {
     const { error, pages } = await listCalls({ limit: 0 }, [undefined]);
     expect(error?.message).toContain('Parameter limit must be a positive integer');
     expect(pages).toBe(0);
+  });
+});
+
+describe.each(lists.filter(({ name }) => name.endsWith('(limited)')))('$name', (list) => {
+  it('ends without an error at its limit, whatever the last position is', async () => {
+    const { result, error, pages } = await readList(list, ['p', 'q', 'p', 'p'], 500);
+    expect(error).toBeUndefined();
+    expect(pages).toBe(list.name.startsWith('HubSpot') ? 2 : 1);
+    expect(result).toContain('0a');
   });
 });
