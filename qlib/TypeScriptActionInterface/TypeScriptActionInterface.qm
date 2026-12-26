@@ -792,7 +792,7 @@ rest_modifiers: {
       (<a href="https://github.com/qoretechnologies/qore/issues/10091">qore issue 10091</a>)
     - an error of an app's library is given with its class, message and status: the argument of the exception has only
       \c name, \c message, \c status, \c err and \c option, each one if the error has it, and the records that a call
-      created
+      created, also if the process server runs: a refused connection option then has its own error code there as well
 
     @section TypeScriptActionInterface_v1_5 TypeScriptActionInterface v1.5
     - a connection that code creates while another thread starts its app for the first time has all of the app's

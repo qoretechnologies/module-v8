@@ -245,9 +245,7 @@ public class AppErrorsTest inherits QUnit::Test {
             }
             assertEq("JAVASCRIPT-ASYNC-ERROR", ex.err, label);
             assertTrue(ex.desc.find("Error in async request" + text) >= 0, label + ": " + ex.desc);
-            if (c == "host") {
-                assertEq(arg ?? {}, ex.arg ?? {}, label);
-            }
+            assertEq(arg ?? {}, ex.arg ?? {}, label);
         }
     }
 
@@ -261,9 +259,7 @@ public class AppErrorsTest inherits QUnit::Test {
             assertEq(c == "workspace" ? "TS-TENANT-ACTION-ERROR" : "JAVASCRIPT-EXCEPTION", ex.err, label);
             assertTrue(ex.desc.find(c == "workspace" ? (text =~ x/^(?:\w*Error: )?(.*)$/)[0] : text) >= 0,
                 label + ": " + ex.desc);
-            if (c != "process") {
-                assertEq((c == "host" ? arg : arg{"created", "not_created"}) ?? {}, ex.arg ?? {}, label);
-            }
+            assertEq((c == "workspace" ? arg{"created", "not_created"} : arg) ?? {}, ex.arg ?? {}, label);
         }
     }
 
@@ -279,6 +275,7 @@ public class AppErrorsTest inherits QUnit::Test {
         assertFalse(all.find("made-up-") >= 0);
         switch (c) {
             case "host":
+            case "process":
                 assertEq(more + {"err": "CONNECTION-OPTION-ERROR", "option": "shop"}, ex.arg);
                 break;
             case "workspace":

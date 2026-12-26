@@ -349,8 +349,9 @@ class TsProxy inherits TypeScriptProxy {
                         "desc": get_exception_string(ex),
                         # for the log of the parent (see exceptionText())
                         "text": TypeScriptProxy::exceptionText(ex),
-                        # which records a call created before its error; no other args are sent
-                        "arg": TypeScriptActionDataProviderBase::getCreationArg(ex.arg),
+                        # the checked properties of an app's error, and which records a call created before it; no
+                        # other args are sent
+                        "arg": TypeScriptActionDataProviderBase::getSentErrorArg(ex.err, ex.arg),
                     }
                 });
                 if (!safeSendParent(yaml)) {

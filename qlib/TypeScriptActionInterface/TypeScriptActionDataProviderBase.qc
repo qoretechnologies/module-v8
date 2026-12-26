@@ -1208,6 +1208,25 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         return rv ?: NOTHING;
     }
 
+    #! Returns the part of an exception's argument that a process of the server sends to the main process
+    /** Both processes call it: only the values described in getErrorArgument() are given, each one in its form
+
+        @param err the code of the exception; only that of an error of an app has more than the created records
+        @param arg the argument of the exception
+
+        @return the checked argument, or @ref nothing "NOTHING" if nothing is left
+    */
+    static *hash<auto> getSentErrorArg(auto err, auto arg) {
+        if (err !== "JAVASCRIPT-ASYNC-ERROR" && err !== "JAVASCRIPT-EXCEPTION") {
+            return TypeScriptActionDataProviderBase::getCreationArg(arg);
+        }
+        hash<auto> rv = TypeScriptActionDataProviderBase::getErrorArgument(
+            TypeScriptActionDataProviderBase::getErrorString(arg, "name", MaxErrorName),
+            TypeScriptActionDataProviderBase::getErrorString(arg, "message"),
+            TypeScriptActionDataProviderBase::getErrorStatus(arg), arg);
+        return rv ?: NOTHING;
+    }
+
     #! Returns the argument of the exception for an error; it has only values that were checked
     /** @param name the class of the error
         @param message the error's own message, for callers that report it to the user (qoretechnologies/qore#8493)

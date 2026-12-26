@@ -118,6 +118,7 @@ class TsProxyUnansweredTest inherits QUnit::Test {
         addTestCase("a call that is cancelled before it is sent leaves the child", \notSentTest());
         addTestCase("an error of the app is a complete answer", \errorAnswerTest());
         addTestCase("a command whose answer is an error is not sent again", \reportedErrorTest());
+        addTestCase("the argument of an app's error from the child", \childErrorTest());
         addTestCase("a command whose answer has started to arrive is not sent again", \cutAnswerTest());
         addTestCase("a call whose child ends before its answer", \endedChildTest());
         addTestCase("a call whose child ends before it has read the command", \unreadCommandTest());
@@ -314,13 +315,50 @@ class TsProxyUnansweredTest inherits QUnit::Test {
             } catch (hash<ExceptionInfo> ex) {
                 err = ex;
             }
-            assertEq((i.key, "Broken pipe: write EPIPE", i.value), (err.err, err.desc, err.arg));
+            # the argument of such an error is not taken from the child
+            assertEq((i.key, "Broken pipe: write EPIPE", NOTHING), (err.err, err.desc, err.arg));
             assertEq(("APP-CALL",), getLog(), i.key);
             # the child stays
             setenv("TS_PROXY_UNANSWERED_MODE", "right");
             assertEq(pid, proxy.getInfo()."proxy-pid", i.key);
             assertThrows(i.key, "write EPIPE", \call(), (proxy, "b"));
             assertEq(pid, proxy.getInfo()."proxy-pid", i.key);
+        }
+    }
+
+    #! The argument of an app's error is checked again: the child can have another version of the module
+    childErrorTest() {
+        string long = strmul("m", 10001);
+        foreach hash<auto> i in ({
+            # an older child sends no argument
+            "none": (NOTHING, NOTHING),
+            "right": ({"name": "Error", "message": "text", "status": 404, "err": "MADE-UP-CODE", "option": "shop"},
+                {"name": "Error", "message": "text", "status": 404, "err": "MADE-UP-CODE", "option": "shop"}),
+            "created": ({"created": ({"record": 1, "id": "7"},), "not_created": (2,)},
+                {"created": ({"record": 1, "id": "7"},), "not_created": (2,)}),
+            "more": ({"message": "text", "request": {"headers": {"x": "made-up-login"}}}, {"message": "text"}),
+            "types": ({"name": {"x": 1}, "message": ("text",), "status": "404", "err": 7, "option": True}, NOTHING),
+            "form": ({"message": "text", "status": 7, "err": "made-up login", "option": "made up"},
+                {"message": "text"}),
+            "size": ({"message": long, "name": long, "option": long},
+                {"name": strmul("m", 197) + "...", "message": strmul("m", 9997) + "..."}),
+            "list": ((1, 2), NOTHING),
+            "text": ("made-up-login", NOTHING),
+        }.pairIterator()) {
+            foreach string code in (("JAVASCRIPT-ASYNC-ERROR", "JAVASCRIPT-EXCEPTION", "ANOTHER-ERROR")) {
+                setenv("TS_PROXY_UNANSWERED_ERROR", make_yaml({"err": code, "desc": "text"}
+                    + (exists i.value[0] ? {"arg": i.value[0]} : {})));
+                *hash<ExceptionInfo> err;
+                try {
+                    call(standIn("error"), "a");
+                } catch (hash<ExceptionInfo> ex) {
+                    err = ex;
+                }
+                assertEq(code, err.err, i.key);
+                # another error has only the created records
+                assertEq(code == "ANOTHER-ERROR" && i.key != "created" ? NOTHING : i.value[1], err.arg,
+                    code + ": " + i.key);
+            }
         }
     }
 
