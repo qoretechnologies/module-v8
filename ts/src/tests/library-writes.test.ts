@@ -248,6 +248,34 @@ it.each<[...TCall, unknown, string]>([
   expect(error?.message).toBe(text);
 });
 
+it.each<TCall>([
+  ['quickbooks', 'create_customer', { display_name: 'n' }],
+  ['airtable', 'create_record', { ...RECORD, name: 'n' }],
+  ['airtable', 'delete_record', { ...RECORD, record_id: 'r' }],
+])('%s %s: a success without data is unconfirmed', async (...call) => {
+  for (const outcome of ['bare 202', 'bare 204'] as const) {
+    const { writes, error } = await run(...call, { write: () => outcome });
+    expect(writes).toHaveLength(1);
+    expect(error?.message).toContain(`${TEXT} (the answer can't be read)`);
+  }
+});
+
+it.each<TCall>([
+  ['quickbooks', 'create_customer', { display_name: 'n' }],
+  ['airtable', 'create_record', { ...RECORD, name: 'n' }],
+  ['typeform', 'create_form', { title: 't' }],
+])('%s %s: an answer that ends too early is unconfirmed, whatever its type', async (...call) => {
+  const send = jest.spyOn(global, 'fetch').mockImplementation(
+    async () =>
+      new Response(new ReadableStream({ start: (body) => body.error(new Error('reset')) }), {
+        headers: { 'content-type': 'text/html' },
+      })
+  );
+  const { error } = await run(...call, {});
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(error?.message).toContain(`${TEXT} (the answer can't be read)`);
+});
+
 it('Typeform: an answer without a body is a success', async () => {
   const { result, error } = await run(
     'typeform',
