@@ -57,6 +57,45 @@ class LockingAppender inherits LoggerAppenderWithLayout {
     }
 }
 
+#! Runs code once, for the first message that matches
+class HookAppender inherits LoggerAppenderWithLayout {
+    public {
+        *code hook;
+        string pattern;
+    }
+
+    constructor(string pattern, code hook) : LoggerAppenderWithLayout("hook", new LoggerLayoutPattern("%m")) {
+        self.pattern = pattern;
+        self.hook = hook;
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG && params.toString().regex(pattern) && (*code c = remove hook)) {
+            c();
+        }
+    }
+}
+
+#! Raises an error for each message that matches
+class BadAppender inherits LoggerAppenderWithLayout {
+    public {
+        string pattern;
+        #! the threads whose message was refused
+        Queue raised();
+    }
+
+    constructor(string pattern) : LoggerAppenderWithLayout("bad", new LoggerLayoutPattern("%m")) {
+        self.pattern = pattern;
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG && params.toString().regex(pattern)) {
+            raised.push(gettid());
+            throw "LOGGER-ERROR", "the disk is full";
+        }
+    }
+}
+
 #! The service: a token endpoint that replaces the refresh token, and a resource that repeats the credential
 class ServiceHandler inherits AbstractHttpRequestHandler {
     public {
@@ -66,6 +105,8 @@ class ServiceHandler inherits AbstractHttpRequestHandler {
         static bool grace;
         #! the refresh tokens of the requests, in the order received
         static list<string> requests;
+        #! the next answer has no refresh token: the client keeps the one that it has
+        static bool keep;
         static int issued;
         static Mutex m();
     }
@@ -76,18 +117,35 @@ class ServiceHandler inherits AbstractHttpRequestHandler {
         ServiceHandler::grace = grace;
         requests = ();
         issued = 0;
+        keep = False;
     }
 
     hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
         hash<auto> json = {"Content-Type": MimeTypeJson};
         if (hdr.path !~ /^\/?token/) {
+            if (hdr.path =~ /refused/ && hdr.authorization != "Bearer access-KEEP") {
+                return makeResponse(401, make_json({"error": "invalid_token"}), json);
+            }
             return makeResponse(200, make_json({"authorization": hdr.authorization ?? ""}), json);
         }
-        string token = mime_parse_form_urlencoded_string(body).refresh_token;
+        hash<auto> form = mime_parse_form_urlencoded_string(body);
         AutoLock al(m);
+        if (form.grant_type != "refresh_token") {
+            # a first login
+            requests += form.grant_type;
+            valid = "FIRST";
+            return makeResponse(200, make_json({"access_token": "access-FIRST", "token_type": "Bearer",
+                "expires_in": 3600, "refresh_token": valid}), json);
+        }
+        string token = form.refresh_token;
         requests += token;
         if (token != valid && !(grace && token == "R")) {
             return makeResponse(400, make_json({"error": "invalid_grant"}), json);
+        }
+        if (keep) {
+            keep = False;
+            return makeResponse(200, make_json({"access_token": "access-KEEP", "token_type": "Bearer",
+                "expires_in": 3600}), json);
         }
         valid = sprintf("R%d", ++issued);
         return makeResponse(200, make_json({"access_token": "access-" + valid, "token_type": "Bearer",
@@ -133,6 +191,36 @@ class StoppedClient inherits TypeScriptAppRestClient {
     }
 }
 
+#! A client that runs code once when options of a login are there, before or after it handles them
+class BetweenClient inherits TypeScriptAppRestClient {
+    public {
+        *code before;
+        *code after;
+    }
+
+    constructor(TypeScriptAppRestConnection conn, hash<auto> opts) : TypeScriptAppRestClient(conn, opts, True) {
+    }
+
+    private doUpdateOptions(*LoggerInterface logger, hash<auto> new_opts) {
+        if (*code c = remove before) {
+            c();
+        }
+        TypeScriptAppRestClient::doUpdateOptions(logger, new_opts);
+        if (*code c = remove after) {
+            c();
+        }
+    }
+
+    #! As RestClient does at the end of a refresh, with the members that it read
+    giveOptions(hash<auto> opts) {
+        doUpdateOptions(self, opts);
+    }
+
+    *string getRefreshToken() {
+        return refresh_token;
+    }
+}
+
 #! What the owner of a connection does with the options that it is given
 class Store {
     public {
@@ -169,6 +257,8 @@ public class RefreshedLoginTest inherits QUnit::Test {
         const PlainApp = "RefreshedPlain";
         const HookApp = "RefreshedHook";
         const SlowApp = "RefreshedSlow";
+        # an app whose function exchanges the token of the login for another one
+        const TokenApp = "RefreshedToken";
 
         HttpServer server;
         string url;
@@ -201,6 +291,35 @@ public class RefreshedLoginTest inherits QUnit::Test {
         addTestCase("a store of restricted code", \restrictedStoreTest());
         addTestCase("a client of a class of restricted code", \restrictedClassTest());
         addTestCase("a login that no thread can store", \noThreadTest());
+        foreach string message in (("login info keys", "set OAuth2 auth header")) {
+            foreach bool refresh in ((False, True)) {
+                foreach string who in (("another", "the same")) {
+                    addTestCase(sprintf("the logger makes %s client take a login, at %y, refresh: %y", who, message,
+                        refresh), \loggerLoginTest(), (message, refresh, who == "the same"));
+                }
+            }
+        }
+        foreach string message in (("login info keys", "set OAuth2 auth header")) {
+            foreach bool refresh in ((False, True)) {
+                foreach string who in (("another", "the same")) {
+                    addTestCase(sprintf("a stop while the logger makes %s client take a login, at %y, refresh: %y",
+                        who, message, refresh), \loggerStopTest(), (message, refresh, who == "the same"));
+                }
+            }
+        }
+        addTestCase("the app's function replaces the token of a first login", \replacedTokenTest());
+        addTestCase("a login that the logger left before the answer was refused", \refusedAnswerTest());
+        addTestCase("a logger of restricted code makes a lent client log in", \lentClientTest());
+        addTestCase("the callback and the logger raise errors", \badLoggerTest());
+        addTestCase("the logger raises an error, newer options come", \badLoggerNewerTest());
+        addTestCase("options that were stored in the end are not given again", \storedOnceTest());
+        addTestCase("a newer answer without a refresh token", \keptRefreshTokenTest(), False);
+        addTestCase("a newer answer without a refresh token, asynchronous operations", \keptRefreshTokenTest(),
+            True);
+        addTestCase("a newer answer with a refresh token of its own", \newerRefreshTokenTest());
+        addTestCase("options that were read while another login was set", \mixedOptionsTest());
+        addTestCase("the app's function after a refresh, without a callback", \functionTest(), False);
+        addTestCase("the app's function after a refresh, with a callback", \functionTest(), True);
         # the app's functions run in helper processes, as with a host that uses the process server
         addTestCase("with the process server: a store in a thread that is not stopped", \serverTest(), "normal");
         addTestCase("with the process server: a login is kept and stored", \serverTest(), "stopped");
@@ -225,7 +344,8 @@ public class RefreshedLoginTest inherits QUnit::Test {
             "'X-Fixture-Pid': String(process.pid)}};";
         string script = "async function runWithTimeout(p, d) { return await (typeof p === 'function' ? p() : p); }\n"
             "exports.actionsCatalogue = {registerAppActions: function(api) {\n" + app(PlainApp) + app(HookApp, ret)
-            + app(SlowApp, "const t = Date.now(); while (Date.now() - t < 5000) {} " + ret) + "}};\n";
+            + app(SlowApp, "const t = Date.now(); while (Date.now() - t < 5000) {} " + ret)
+            + app(TokenApp, "return {token: 'app-' + context.conn_opts.token};") + "}};\n";
         path = dir.path + "/catalogue.js";
         File f();
         f.open2(path, O_CREAT | O_WRONLY | O_TRUNC);
@@ -234,7 +354,7 @@ public class RefreshedLoginTest inherits QUnit::Test {
         pool = new JavaScriptProgramPool("var exports = {};\n" + script, path, sub (JavaScriptProgram pgm) {
             pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
         });
-        map TypeScriptActionInterface::initApp($1, True), (PlainApp, HookApp, SlowApp);
+        map TypeScriptActionInterface::initApp($1, True), (PlainApp, HookApp, SlowApp, TokenApp);
         # the calls of a governed thread are those of a tenant
         TenantActionRunner::setCatalogue(path, (dir.path,), pool);
         TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
@@ -694,5 +814,362 @@ public class RefreshedLoginTest inherits QUnit::Test {
             assertEq((token, token.substr(7)), (store.kept.token, store.kept.oauth2_refresh_token), label);
             assertEq(token, (select (map $1.token, store.calls), exists $1).last(), label);
         }
+    }
+
+    private static Logger makeLogger(LoggerAppender appender) {
+        appender.open();
+        Logger rv("refreshed-login", LoggerLevel::getLevelDebug());
+        rv.addAppender(appender);
+        return rv;
+    }
+
+    #! The logger is host code, which can use any client in the thread that takes a login
+    private loggerLoginTest(string message, bool refresh, bool same) {
+        Store store();
+        Store other_store();
+        *StoppedClient client;
+        StoppedClient other = makeClient(PlainApp, \other_store.update());
+        HookAppender appender(message, sub () {
+            (same ? client : other).gotOAuth2LoginInfo(RefreshedLoginTest::login("OTHER"), refresh);
+        });
+        client = makeClient(PlainApp, \store.update(), NOTHING, RefreshedLoginTest::makeLogger(appender));
+        # many services send a refresh token only when they replace it
+        client.gotOAuth2LoginInfo(RefreshedLoginTest::login("MINE") - "refresh_token", True);
+        assertNothing(appender.hook, "the other login was taken");
+        if (same) {
+            # the login that was set last is the one of the client, and it has the only new refresh token
+            string last = message =~ /keys/ ? "access-MINE" : "access-OTHER";
+            assertEq(last, client.getToken());
+            assertEq((last, "OTHER"), (store.kept.token, store.kept.oauth2_refresh_token));
+            return;
+        }
+        assertEq(("access-MINE", "access-OTHER"), (client.getToken(), other.getToken()));
+        assertEq(("access-MINE", NOTHING), (store.kept.token, store.kept.oauth2_refresh_token));
+        assertEq(("access-OTHER", "OTHER"), (other_store.kept.token, other_store.kept.oauth2_refresh_token));
+        assertEq((1, 1), (store.calls.size(), other_store.calls.size()));
+    }
+
+    #! The client's callback does not run while the stop is deferred, also not if its logger took another login
+    private loggerStopTest(string message, bool refresh, bool same) {
+        Store store();
+        Store other_store();
+        Mutex m();
+        *StoppedClient client;
+        StoppedClient other = makeClient(PlainApp, \other_store.update());
+        HookAppender appender(message, sub () {
+            (same ? client : other).gotOAuth2LoginInfo(RefreshedLoginTest::login("OTHER"), refresh);
+        });
+        string result = start("THREAD-CANCELLED", string sub (code stop) {
+            int tid = gettid();
+            HookAppender stopper(message, sub () {
+                Queue stopped();
+                background sub () {
+                    cancel_thread(tid);
+                    stopped.push(True);
+                }();
+                stopped.get(Guard);
+            });
+            Logger logger = RefreshedLoginTest::makeLogger(stopper);
+            appender.open();
+            logger.addAppender(appender);
+            client = makeClient(PlainApp, sub (hash<auto> opts) {
+                # raises the error of a stop that is not deferred
+                {
+                    AutoLock al(m);
+                }
+                store.update(opts);
+            }, NOTHING, logger);
+            client.gotOAuth2LoginInfo(RefreshedLoginTest::login("MINE") - "refresh_token", True);
+            assertNothing(appender.hook, "the other login was taken");
+            assertNothing(stopper.hook, "the thread was stopped");
+            assertEq((), (select store.tids, $1 == tid), "the stopped thread stored nothing");
+            return RefreshedLoginTest::call(client);
+        }).get(Guard);
+        assertEq("THREAD-CANCELLED", result);
+        store.done.get(Guard);
+        if (!same) {
+            other_store.done.get(Guard);
+            assertEq(("access-MINE", NOTHING), (store.kept.token, store.kept.oauth2_refresh_token));
+            assertEq(("access-OTHER", "OTHER"), (other_store.kept.token, other_store.kept.oauth2_refresh_token));
+            return;
+        }
+        string last = message =~ /keys/ ? "access-MINE" : "access-OTHER";
+        assertEq((last, "OTHER"), (store.kept.token, store.kept.oauth2_refresh_token));
+    }
+
+    #! The token of the options is not the one of the login then; they are stored as the options of any first login
+    private replacedTokenTest() {
+        Store store();
+        StoppedClient client = makeClient(TokenApp, \store.update());
+        client.gotOAuth2LoginInfo(RefreshedLoginTest::login("R1"));
+        assertEq(("app-access-R1", "R1"), (store.kept.token, store.kept.oauth2_refresh_token));
+    }
+
+    #! The client refuses an answer after it logged its keys
+    private refusedAnswerTest() {
+        Store store();
+        *StoppedClient client;
+        HookAppender appender("login info keys", sub () {
+            client.gotOAuth2LoginInfo(RefreshedLoginTest::login("R1"), True);
+        });
+        client = makeClient(PlainApp, \store.update(), NOTHING, RefreshedLoginTest::makeLogger(appender));
+        assertThrows("REST-LOGIN-ERROR", sub () {
+            client.gotOAuth2LoginInfo({"token_type": "Bearer", "access_token": 1}, True);
+        });
+        assertEq("access-R1", client.getToken());
+        assertEq(("access-R1", "R1"), (store.kept.token, store.kept.oauth2_refresh_token));
+    }
+
+    #! The login of a lent client comes from the service; it is made while a client of restricted code takes a login
+    private lentClientTest() {
+        Store host();
+        TypeScriptAppRestConnection conn = connection(PlainApp);
+        # a client without a token, which logs in with its first request
+        TypeScriptAppRestClient lent(conn, conn.getRealOptions() - ("token", "oauth2_refresh_token",
+            "oauth2_token_expiry") + {
+            "url": rest_url,
+            "oauth2_grant_type": "client_credentials",
+            "oauth2_token_url": url + "/token",
+            "update_options": \host.update(),
+        }, True);
+        Program pgm(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS | PO_NO_THREAD_CONTROL);
+        pgm.parse("%modern\n"
+            "%requires TypeScriptActionInterface\n"
+            "%requires Logger\n"
+            "class LoginAppender inherits LoggerAppenderWithLayout {\n"
+            "    public { *TypeScriptAppRestClient lent; auto result; }\n"
+            "    constructor(TypeScriptAppRestClient lent)\n"
+            "            : LoggerAppenderWithLayout('login', new LoggerLayoutPattern('%m')) {\n"
+            "        self.lent = lent;\n"
+            "    }\n"
+            "    processEventImpl(int type, auto params) {\n"
+            "        if (type == EVENT_LOG && params.toString() =~ /login info keys/\n"
+            "                && (*TypeScriptAppRestClient c = remove lent)) {\n"
+            "            result = c.restGet('/whoami').body.authorization;\n"
+            "        }\n"
+            "    }\n"
+            "}\n"
+            "hash<auto> sub run(TypeScriptAppRestClient lent, TypeScriptAppRestConnection conn, hash<auto> opts) {\n"
+            "    LoginAppender appender(lent);\n"
+            "    appender.open();\n"
+            "    Logger logger('restricted', LoggerLevel::getLevelDebug());\n"
+            "    logger.addAppender(appender);\n"
+            "    hash<auto> got;\n"
+            "    TypeScriptAppRestClient own(conn, opts + {\n"
+            "        'logger': logger,\n"
+            "        'update_options': sub (hash<auto> o) { got += o; },\n"
+            "    }, True);\n"
+            "    own.gotOAuth2LoginInfo({'token_type': 'Bearer', 'access_token': 'access-OWN', 'expires_in': 3600},\n"
+            "        True);\n"
+            "    return {'got': got, 'result': appender.result};\n"
+            "}\n", "restricted logger");
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        sm.setFilesystemDefaultPolicy(True);
+        sm.setIsolationDomain(Domain);
+        pgm.setSandboxManager(sm);
+        tenant = True;
+        hash<auto> rv = pgm.callFunction("run", lent, conn, conn.getRealOptions() + {"url": rest_url});
+        tenant = False;
+        assertEq("Bearer access-FIRST", rv.result, "the lent client logged in with its request");
+        assertEq(("client_credentials",), ServiceHandler::requests);
+        assertEq(("access-OWN", NOTHING), (rv.got.token, rv.got.oauth2_refresh_token));
+        assertEq(("access-FIRST", "FIRST"), (host.kept.token, host.kept.oauth2_refresh_token));
+    }
+
+    #! A store and a log that fail for some time: later logins are stored, and so are the options that were not
+    private badLoggerTest() {
+        BadAppender bad("Error updating options");
+        Store store();
+        bool fail = True;
+        Counter gone(1);
+        StoppedClient client = makeClient(PlainApp, sub (hash<auto> opts) {
+            if (fail) {
+                throw "DB-ERROR", "no connection";
+            }
+            store.update(opts);
+        }, NOTHING, RefreshedLoginTest::makeLogger(bad));
+        client.gotOAuth2LoginInfo(RefreshedLoginTest::login("R1"), True);
+        assertEq("access-R1", client.getToken());
+        assertEq(gettid(), bad.raised.get(Guard));
+        int tid = bad.raised.get(Guard);
+        assertNeq(gettid(), tid, "a new thread tried it again");
+        fail = False;
+        # an answer without a refresh token: the one that was not stored is still that of the client
+        client.gotOAuth2LoginInfo(RefreshedLoginTest::login("R2") - "refresh_token", True);
+        store.done.get(Guard);
+        assertEq(("access-R2", "R1"), (store.kept.token, store.kept.oauth2_refresh_token));
+        client.gotOAuth2LoginInfo(RefreshedLoginTest::login("R3"), True);
+        store.done.get(Guard);
+        assertEq(("access-R3", "R3"), (store.kept.token, store.kept.oauth2_refresh_token));
+        # no thread is left with the client
+        client.gone = gone;
+        remove client;
+        assertEq(0, gone.waitForZero(Guard));
+    }
+
+    #! The logger's error is one of a new thread that has more options to store
+    private badLoggerNewerTest() {
+        BadAppender bad("Error updating options");
+        Store store();
+        Queue entered();
+        Counter gate(1);
+        int calls = 0;
+        StoppedClient client = makeClient(PlainApp, sub (hash<auto> opts) {
+            if (++calls == 2) {
+                entered.push(True);
+                gate.waitForZero(Guard);
+            }
+            if (calls < 3) {
+                throw "DB-ERROR", "no connection";
+            }
+            store.update(opts);
+        }, NOTHING, RefreshedLoginTest::makeLogger(bad));
+        client.gotOAuth2LoginInfo(RefreshedLoginTest::login("R1"), True);
+        # the new thread calls the callback; this login leaves its options to it
+        entered.get(Guard);
+        client.gotOAuth2LoginInfo(RefreshedLoginTest::login("R2") - "refresh_token", True);
+        gate.dec();
+        store.done.get(Guard);
+        assertEq(("access-R2", "R1"), (store.kept.token, store.kept.oauth2_refresh_token));
+        assertEq(2, bad.raised.size());
+        assertEq((1, False), (store.calls.size(), store.tids[0] == gettid()), "one call, by the new thread");
+    }
+
+    #! A new thread gives options again after an error; once stored, nothing of them is left for the next login
+    private storedOnceTest() {
+        BadAppender bad("Error updating options");
+        Store store();
+        Queue entered();
+        Counter gate(1);
+        int calls = 0;
+        StoppedClient client = makeClient(PlainApp, sub (hash<auto> opts) {
+            if (++calls == 2) {
+                entered.push(True);
+                gate.waitForZero(Guard);
+            }
+            if (calls < 3) {
+                throw "DB-ERROR", "no connection";
+            }
+            store.update(opts);
+        }, NOTHING, RefreshedLoginTest::makeLogger(bad));
+        client.gotOAuth2LoginInfo(RefreshedLoginTest::login("R1"), True);
+        # the new thread calls the callback, which refuses the options again; then it stores those of both logins
+        entered.get(Guard);
+        client.gotOAuth2LoginInfo(RefreshedLoginTest::login("R2"), True);
+        gate.dec();
+        store.done.get(Guard);
+        assertNeq(gettid(), store.tids[0], "stored by the new thread");
+        assertEq(("access-R2", "R2"), (store.kept.token, store.kept.oauth2_refresh_token));
+        # an answer without a refresh token: the store keeps the one that it has
+        client.gotOAuth2LoginInfo(RefreshedLoginTest::login("R3") - "refresh_token", True);
+        store.done.get(Guard);
+        assertEq(("access-R3", "R2"), (store.kept.token, store.kept.oauth2_refresh_token));
+    }
+
+    #! Runs an asynchronous request, which takes a new login without the lock of the token requests
+    private static *string poll(RestClient client) {
+        AbstractPollOperation op = client.startPollGet("/refused");
+        while (*hash<SocketPollInfo> info = op.continuePoll()) {
+            Socket::poll((info,), Guard);
+        }
+        return op.getOutput().body.authorization;
+    }
+
+    #! The client keeps its refresh token if an answer has none (RFC 6749 section 6), so the owner must get it
+    /** @param async if the logins are those of asynchronous requests
+    */
+    private keptRefreshTokenTest(bool async) {
+        foreach string when in (("before", "after")) {
+            ServiceHandler::reset();
+            Store store();
+            TypeScriptAppRestConnection conn = connection(PlainApp);
+            BetweenClient client(conn, conn.getRealOptions() + {"url": rest_url, "update_options": \store.update()});
+            Queue ended();
+            code other = sub () {
+                background sub () {
+                    try {
+                        if (async) {
+                            ServiceHandler::keep = True;
+                            ended.push(RefreshedLoginTest::poll(client));
+                        } else {
+                            client.gotOAuth2LoginInfo(RefreshedLoginTest::login("KEEP") - "refresh_token", True);
+                            ended.push("Bearer access-KEEP");
+                        }
+                    } catch (hash<ExceptionInfo> ex) {
+                        ended.push(ex.err + ": " + ex.desc);
+                    }
+                }();
+                assertEq("Bearer access-KEEP", ended.get(Guard), when);
+            };
+            if (when == "before") {
+                client.before = other;
+            } else {
+                client.after = other;
+            }
+            if (async) {
+                assertEq("Bearer access-KEEP", RefreshedLoginTest::poll(client), when);
+                assertEq(("R", "R1"), ServiceHandler::requests, when);
+            } else {
+                client.gotOAuth2LoginInfo(RefreshedLoginTest::login("R1"), True);
+            }
+            assertEq(("access-KEEP", "R1"), (client.getToken(), client.getRefreshToken()), when);
+            assertEq(("access-KEEP", "R1"), (store.kept.token, store.kept.oauth2_refresh_token), when);
+        }
+    }
+
+    #! The refresh token of an older login must not replace the one of a newer login
+    private newerRefreshTokenTest() {
+        foreach string when in (("before", "after")) {
+            Store store();
+            TypeScriptAppRestConnection conn = connection(PlainApp);
+            BetweenClient client(conn, conn.getRealOptions() + {"url": rest_url, "update_options": \store.update()});
+            code other = sub () {
+                Queue ended();
+                background sub () {
+                    try {
+                        client.gotOAuth2LoginInfo(RefreshedLoginTest::login("R2"), True);
+                        ended.push("taken");
+                    } catch (hash<ExceptionInfo> ex) {
+                        ended.push(ex.err + ": " + ex.desc);
+                    }
+                }();
+                assertEq("taken", ended.get(Guard), when);
+            };
+            if (when == "before") {
+                client.before = other;
+            } else {
+                client.after = other;
+            }
+            client.gotOAuth2LoginInfo(RefreshedLoginTest::login("R1"), True);
+            assertEq(("access-R2", "R2"), (client.getToken(), client.getRefreshToken()), when);
+            assertEq(("access-R2", "R2"), (store.kept.token, store.kept.oauth2_refresh_token), when);
+        }
+    }
+
+    #! RestClient reads the token and the refresh token one after the other, without a lock
+    private mixedOptionsTest() {
+        Store store();
+        TypeScriptAppRestConnection conn = connection(PlainApp);
+        BetweenClient client(conn, conn.getRealOptions() + {"url": rest_url, "update_options": \store.update()});
+        client.gotOAuth2LoginInfo(RefreshedLoginTest::login("R1"), True);
+        client.gotOAuth2LoginInfo(RefreshedLoginTest::login("R2"), True);
+        int calls = store.calls.size();
+        client.giveOptions({"token": "access-R2", "token_type": "Bearer", "oauth2_refresh_token": "R1"});
+        assertEq((calls, "R2"), (store.calls.size(), store.kept.oauth2_refresh_token), "the mixed options are dropped");
+        client.giveOptions({"token": "access-R2", "token_type": "Bearer", "oauth2_refresh_token": "R2"});
+        assertEq((calls + 1, "R2"), (store.calls.size(), store.kept.oauth2_refresh_token));
+    }
+
+    #! The function gives options for the callback, so it is not called without one
+    private functionTest(bool callback) {
+        CaptureAppender capture();
+        Store store();
+        StoppedClient client = makeClient(HookApp, callback ? \store.update() : NOTHING, NOTHING,
+            RefreshedLoginTest::makeLogger(capture));
+        client.gotOAuth2LoginInfo(RefreshedLoginTest::login("R1"), True);
+        assertEq("access-R1", client.getToken());
+        assertEq(callback ? 1 : 0, (select capture.lines, $1 =~ /post-auth adding options/).size());
+        assertEq(callback ? "access-R1" : NOTHING, store.kept.ping_headers."X-Fixture-Token");
     }
 }
