@@ -112,7 +112,9 @@ of the host, `TypeScriptActionInterface::finishAppInit()`:
 1. records the failure (`app_start_failures`): from then on, restricted code is refused the app by name;
 2. clears the marker of the start (`app_init_inprogress`);
 3. takes the app out of the catalogue with `DataProviderActionCatalog::deregisterDynamicApp()`, which only removes the
-   catalogue's records in memory (`TypeScriptActionInterface::deregisterDynamicApp()` also deletes the app's directory);
+   catalogue's records in memory (`TypeScriptActionInterface::deregisterDynamicApp()` also deletes the app's directory),
+   if the entry of the catalogue is the one that the module registered (see below). An app that another module registers
+   (`registerExistingApp()`) stays, too: this module could not register it again;
 4. takes the app's connection scheme out if it is still pending: a caller that loads all schemes
    (`ConnectionSchemeCache::getLoadAll()`) would fail each time;
 5. reports the failure again, as the removal also removes it: hosts show the reason from there.
@@ -154,8 +156,49 @@ scheme are out of the registries, a lookup of the app, of its actions or of its 
 The error of a scheme lookup has no reason, as it could have
 paths of the host; the pending scheme is registered again, so the next lookup finds it.
 
-A start registers the app's connection scheme only when the options of its connections are in place, as users can look
-the scheme up while the module starts the app in the background.
+## The last step of a start
+
+A start prepares everything first and registers the app in one step (`publishApp()`), so an app is registered
+completely or not at all, wherever the thread of the start is stopped. `defer_thread_cancel()` holds a stop back until
+the step ends. The step runs no code of the app, makes no request and holds no lock that a start needs:
+`RestClientDataProvider`, which gives the catalogue the generic API call action, is loaded at the end of this module's
+initialization, and a stop is held back meanwhile: the catalogue would load it at the start of the first app, and a
+stop of that start would end the load. Qore does not load a module again whose load failed, so no app of the process
+would have the action any more. This module does not require it with `%requires`: if other code's load of it was
+stopped before, the apps must still start, without the action. The catalogue then tries the load at each start, also
+in this step, and reports the error. The order in the step:
+1. the start is still the current one: an app that was removed since the start began (`app_removal_counts`) can be
+   registered again as a newer version. The old start ends with `APP-START-OVERTAKEN` and changes nothing, also not the
+   state of the newer app;
+2. the catalogue has no app of other code with the name;
+3. the root provider's child, and the maps that the connections of the app need;
+4. the connection scheme: the catalogue adds the generic API call action only if the scheme is registered;
+5. the actions that wait for their first use, the app with the generic API call action, and the actions for tables;
+6. the maps of the module that say that the app has started.
+
+If the catalogue refuses the app or an action, 3 and 4 are taken back (`unpublishConnection()`): the scheme only if it
+is still the one that the step registered, and it is pending again if it was pending before. The catalogue keeps an
+app that is not a dynamic one when it refuses an action of it; the app counts as failed, and the next start registers
+the rest.
+
+`AppChangeHelper` keeps other threads from a step or a removal of the same app meanwhile. The step takes the lock of the
+connection schemes and that of the catalogue one after the other and never holds both; the writer of the provider index
+takes the first and then the second. A change of the catalogue calls its listeners on the thread of the step, so a stop
+is held back while they run.
+
+A connection that is created between 4 and 5 waits for the start at its first use. If the start fails, that use starts
+the app again, and gets the error of this start.
+
+The entry of the catalogue is the module's if the module registered it (`app_catalogue_entries`) and the app there has
+the same definition (`ownsCatalogueEntry()`). Restricted code cannot register or remove an app, so only code of the host
+can take a name. Known limits:
+- the comparison and the removal are two calls: an app that other code puts in the place of the module's between them is
+  removed;
+- the catalogue does not tell who registered an entry that waits for its first use: one that other code puts in the
+  place of the module's is taken for the module's.
+
+`deregisterDynamicApp()` of the module, the replacement of a dynamic app and the undoing of a failed dynamic
+registration remove the app by its name.
 
 The module checks the app's own declarations, too (`checkAppAccess()`): restricted code
 (`SandboxManager::isRestricted()`) is refused an app with `external_io` and without `sandbox_aware`. The checks:
@@ -171,7 +214,11 @@ The module checks the app's own declarations, too (`checkAppAccess()`): restrict
   `dispatch()`;
 - `TenantActionRunner::getAction()`, for the runner's functions that take the name of an app.
 
-Tests: `test/ts-failed-app.qtest`, `test/ts-app-first-use.qtest`.
+The type of a request or a response only describes an action and stays readable.
+
+Tests: `test/ts-failed-app.qtest`, `test/ts-app-first-use.qtest`, `test/ts-app-last-step.qtest`,
+`test/ts-app-stopped-start.qtest`, `test/ts-app-stopped-workspace.qtest`, `test/ts-app-stopped-twice-*.qtest`,
+`test/ts-app-first-load.qtest`, `test/ts-app-module-load.qtest`.
 
 ## Transparency acceptance test
 

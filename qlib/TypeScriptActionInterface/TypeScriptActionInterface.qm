@@ -81,6 +81,9 @@ module TypeScriptActionInterface {
 
         # the runner of tenants' calls: its trusted build capability is created now, before any tenant code runs
         TenantActionRunner::init();
+
+        # last: a stop that comes meanwhile is raised after it, and must not end the initialization of this module
+        TypeScriptActionInterfacePriv::loadGenericActionModule();
     };
     # every tenant's event source is stopped and its program freed when the module is unloaded
     del = sub () {
@@ -186,6 +189,14 @@ api.registerApp({ ...myApp, external_io: true });
     the background; the app and its connection scheme are not registered until it has started.  Set the
     \c QORE_TYPESCRIPT_APP_RETRY_SECS environment variable to a positive number of seconds before the module is loaded
     to change the time.  Any other value, also 0, is reported on stderr, and the 10 minutes apply.
+
+    A start prepares the app first and registers it in one last step, so an app is registered completely or not at all,
+    also if the thread of the start is stopped.  A stop that comes in the last step takes effect after it.  An app that
+    is removed or replaced while it starts is not registered by that start, which raises an \c APP-START-OVERTAKEN
+    exception.
+
+    An app is refused with an \c APP-ERROR exception while other code has registered another app with its name in the
+    catalog; the app of the other code stays registered.
 
     A connection that the application marked as invalid because its app could not be started stays invalid until the
     application loads it again.
@@ -728,6 +739,9 @@ rest_modifiers: {
       action that it names; before, it also registered the other pending actions of the app
 
     @section typescriptactioninterfaceupcoming Upcoming release
+    - an app is registered in one step at the end of its start: a start that is stopped or fails no longer leaves a part
+      of the app registered, a removed or replaced app is no longer registered by a start that began before, and an app
+      of other code with the same name stays registered; see @ref typescriptactioninterface_failed_apps
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
       (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)

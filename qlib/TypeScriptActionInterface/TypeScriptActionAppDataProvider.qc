@@ -77,7 +77,7 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
             "appDeregisterChild": \TypeScriptActionAppDataProvider::deregisterChildInternal(),
             "appRemoveRequestTypes": \TypeScriptActionAppDataProvider::removeRequestTypesInternal(),
             "appBuildRequestType": \TypeScriptActionAppDataProvider::buildRequestTypeInternal(),
-            "appRegisterGoogleAppActions": \TypeScriptActionAppDataProvider::registerGoogleAppActionsInternal(),
+            "appPrepareGoogleAppActions": \TypeScriptActionAppDataProvider::prepareGoogleAppActionsInternal(),
         });
     }
 
@@ -214,10 +214,10 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
         }
     }
 
-    #! Registers the actions of a Google app for the module's own code
-    private:internal static registerGoogleAppActionsInternal(TypeScriptActionAppDataProvider p, string app,
-            hash<GoogleAppInfo> google_app) {
-        p.registerGoogleAppActionsIntern(app, google_app);
+    #! Prepares the actions of a Google app for the module's own code, which registers them
+    private:internal static list<hash<DataProviderActionInfo>> prepareGoogleAppActionsInternal(
+            TypeScriptActionAppDataProvider p, string app, hash<GoogleAppInfo> google_app) {
+        return p.prepareGoogleAppActionsIntern(app, google_app);
     }
 
     #! Register a new child (action) data provider
@@ -280,11 +280,12 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
     registerGoogleAppActions(string app, hash<GoogleAppInfo> google_app) {
         # process-wide (qoretechnologies/qore#6749)
         TsaiProcessState::checkHostScope("register the actions of a TypeScript Google app");
-        (parent ?? self).registerGoogleAppActionsIntern(app, google_app);
+        DataProviderActionCatalog::registerActions((parent ?? self).prepareGoogleAppActionsIntern(app, google_app));
     }
 
-    #! Register actions for the given Google app
-    private:internal registerGoogleAppActionsIntern(string app, hash<GoogleAppInfo> google_app) {
+    #! Sets the Google provider and returns the actions of the given Google app
+    private:internal list<hash<DataProviderActionInfo>> prepareGoogleAppActionsIntern(string app,
+            hash<GoogleAppInfo> google_app) {
         if (google_api_provider) {
             throw "TYPESCRIPT-CHILD-ERROR", sprintf("Google API provider %y already registered",
                 google_api_provider.getDesc());
@@ -299,11 +300,13 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
         # set a dummy REST client
         google_api_provider.setRestClient(new RestClientIo({"url": "https://www.googleapis.com"}));
 
-        # register actions
-        registerActions(app, google_api_provider);
+        list<hash<DataProviderActionInfo>> actions = ();
+        addActions(\actions, app, google_api_provider);
+        return actions;
     }
 
-    private registerActions(string app, GoogleApiParentDataProvider provider, *string parent_path) {
+    private:internal addActions(reference<list<hash<DataProviderActionInfo>>> actions, string app,
+            GoogleApiParentDataProvider provider, *string parent_path) {
         foreach string child in (provider.getChildProviderNames()) {
             AbstractDataProvider p = provider.getChildProvider(child);
             hash<DataProviderInfo> info = p.getInfo();
@@ -354,10 +357,10 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
                     "mutates_state": info.mutates_state,
                     "options": options,
                 };
-                DataProviderActionCatalog::registerAction(action);
+                push actions, action;
             }
             if (info.supports_children) {
-                registerActions(app, p, path);
+                addActions(\actions, app, p, path);
             }
         }
     }

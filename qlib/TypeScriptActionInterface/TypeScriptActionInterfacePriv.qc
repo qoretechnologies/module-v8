@@ -26,6 +26,29 @@
 namespace TypeScriptActionInterfacePriv {
 #! Internal interface class
 class TypeScriptActionInterfacePriv {
+    #! Loads the module that gives the catalog the generic API call action
+    /** The catalog would load it at the start of the first app: a stop of that start would end the load, and Qore does
+        not load a module again whose load was ended.  Here a cancellation, an interrupt or a limit of a sandbox is held
+        back until the module is loaded.
+
+        The apps can start without the action, so an error is logged and does not end the load of this module.  The
+        catalog tries the load again with each app, and reports the action that is missing and the reason
+    */
+    static loadGenericActionModule() {
+        *hash<ExceptionInfo> error;
+        defer_thread_cancel(sub () {
+            try {
+                load_module("RestClientDataProvider");
+            } catch (hash<ExceptionInfo> ex) {
+                error = ex;
+            }
+        });
+        if (error) {
+            TSAI::logArgs(LoggerLevel::LevelError, "the generic API call action is not available: "
+                "cannot load module \"RestClientDataProvider\": %s: %s", (error.err, error.desc));
+        }
+    }
+
     private {
         #! Master pool for registering dynamic apps
         static JavaScriptProgramPool master;
@@ -1372,6 +1395,64 @@ class CatalogueRegistrationHelper {
 
     static *bool get() {
         return _tsai_catalogue_registration;
+    }
+}
+
+#! The start of an app that this thread runs: \c app, \c removals and \c info; see AppStartHelper
+thread_local *hash<auto> _app_start;
+
+#! Records the start of an app that the thread runs; see TypeScriptActionInterface::checkCurrentStart()
+class AppStartHelper {
+    private {
+        *hash<auto> old;
+    }
+
+    constructor(string app, int removals) {
+        old = _app_start;
+        _app_start = {"app": app, "removals": removals};
+    }
+
+    destructor() {
+        _app_start = old;
+    }
+
+    #! Stores the information of the app for the objects that the start prepares before the app is registered
+    static setInfo(hash<AppInfo> info) {
+        if (_app_start.app == info.app.name) {
+            _app_start.info = info;
+        }
+    }
+
+    #! Returns the information of the app that the thread's start prepares, if there is one
+    static *hash<AppInfo> getInfo(string app) {
+        return _app_start.app == app ? _app_start.info : NOTHING;
+    }
+
+    #! Returns the number of removals of the app when the thread's start of it began, or @ref nothing without a start
+    static *int getRemovals(string app) {
+        return _app_start.app == app ? _app_start.removals : NOTHING;
+    }
+}
+
+#! Changes the registration of an app in one step: no other thread starts, registers or removes the app meanwhile
+/** The thread of the step can use the class again for the same app, as a listener of the catalogue can that runs in the
+    step.  A step is short and runs no code of an app: a stop of a thread that waits for one is deferred
+*/
+class AppChangeHelper {
+    private {
+        string app;
+        bool claimed;
+    }
+
+    constructor(string app) {
+        self.app = app;
+        claimed = defer_thread_cancel(TsaiProcessState::Internal.beginAppChange, app);
+    }
+
+    destructor() {
+        if (claimed) {
+            defer_thread_cancel(TsaiProcessState::Internal.endAppChange, app);
+        }
     }
 }
 

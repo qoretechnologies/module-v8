@@ -1,0 +1,373 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires ConnectionProvider
+%requires DataProvider
+%requires FsUtil
+%requires Logger
+%requires ProviderIndexUtil
+%requires QUnit
+%requires reflection
+
+%exec-class AppStoppedStartTest
+
+%include ts-app-stopped-start.qc
+
+#! A start of an app can be repeated after a stop: the next start completes the app
+class AppStoppedStartTest inherits AppStoppedStartTestBase {
+    public {
+        #! the errors of a start of an app that was stopped: the second one is that of a stop in the app's own code
+        const StoppedInApp = "^(THREAD-CANCELLED|JAVASCRIPT-EXCEPTION)$";
+    }
+
+    constructor() : AppStoppedStartTestBase("App stopped start", {
+        "Plain": 900,
+        "Tables": 900,
+        "Slow": 4,
+        "Broken": 4,
+    }) {
+        addTestCase("a start that is not stopped", \cleanTest());
+        addTestCase("a start of the host that is cancelled at each place", \hostTest());
+        addTestCase("a start for a workspace that is cancelled at each place", \governedTest());
+        addTestCase("a start of a workspace that is interrupted at each place", \interruptTest());
+        addTestCase("a start of a workspace that reaches its time limit", \limitTest());
+        addTestCase("the generic API call action", \genericActionTest());
+        addTestCase("each action of an app with tables", \tableActionsTest());
+        addTestCase("a lookup of the host that is stopped", \schemeTest());
+        addTestCase("an app that cannot start", \brokenTest());
+        addTestCase("a provider of the app is kept", \providerTest());
+        addTestCase("a second caller while a start is stopped", \secondCallerTest());
+        addTestCase("a cancelled caller does not wait for a slow app", \slowTest());
+        addTestCase("a start that is refused to a workspace", \refusedTest());
+        set_return_value(main());
+    }
+
+    cleanTest() {
+        foreach string kind in ("Plain", "Tables") {
+            assertEq("", checkApp(nextApp(kind)), kind);
+        }
+    }
+
+    hostTest() {
+        foreach string kind in ("Plain", "Tables") {
+            sweep(kind, StoppedInApp, hash<auto> sub (string app) {
+                return {
+                    "start": auto sub () { return AppStoppedStartTest::start(app); },
+                    "stop": \cancel(),
+                };
+            });
+        }
+    }
+
+    #! A lookup of the host that is stopped leaves the connection scheme to the next one
+    schemeTest() {
+        foreach hash<auto> i in ({"Plain": "host", "Tables": "workspace"}.pairIterator()) {
+            sweep(i.key, StoppedInApp, hash<auto> sub (string app) {
+                return {
+                    "start": auto sub () { return AppStoppedStartTest::hostLookup(app); },
+                    "stop": \cancel(),
+                };
+            }, False, i.value);
+        }
+        # another lookup waits for the one that is stopped
+        foreach string second in ("host", "workspace") {
+            string app = nextApp("Plain");
+            Queue result();
+            Queue waiting();
+            Program p = AppStoppedStartTest::getWorkspace();
+            StopPlace stop(NOTHING, sub (int tid) {
+                background sub () {
+                    try {
+                        int waiter = gettid();
+                        locks[1].notify = sub () {
+                            # the lookup finds the one that runs, and gives up the lock of the cache to wait
+                            if (gettid() == waiter) {
+                                waiting.push(True);
+                            }
+                        };
+                        result.push(second == "host" ? AppStoppedStartTest::hostLookup(app)
+                            : AppStoppedStartTest::lookup(p, app));
+                    } catch (hash<ExceptionInfo> ex) {
+                        result.push(ex.err + ": " + ex.desc);
+                    }
+                }();
+                waiting.get(60s);
+                remove locks[1].notify;
+                cancel(tid);
+            }, bool sub () { return exists AppStoppedStartTest::getMember("app_init_inprogress"){app}; });
+            hash<auto> rv = runStopped(stop, auto sub () { return AppStoppedStartTest::hostLookup(app); });
+            assertRegex(StoppedInApp, rv.error, second);
+            assertEq(app, result.get(60s), second);
+            assertEq("", checkApp(app), second);
+        }
+    }
+
+    #! An app that cannot start: a lookup that is stopped leaves it to the next one, which fails
+    /** The number of its starts is the same as without a stop
+    */
+    brokenTest() {
+        # the module starts an app itself after a failed lookup, which would change the number of starts
+        StaticMember retry = Class::forName(Interface).getStaticMember("app_retry_start");
+        auto saved = retry.getValue();
+        retry.setValue(NOTHING);
+        on_exit retry.setValue(saved);
+        string app = nextApp("Broken");
+        string file = tmp.path + "/cat/apps/" + app + "/started";
+        StopPlace stop(NOTHING, \cancel(),
+            bool sub () { return exists AppStoppedStartTest::getMember("app_init_inprogress"){app}; });
+        hash<auto> rv = runStopped(stop, auto sub () { return AppStoppedStartTest::hostLookup(app); });
+        assertTrue(stop.reached);
+        assertTrue(exists rv.error);
+        int before = is_file(file) ? hstat(file).size : 0;
+        assertThrows("JAVASCRIPT-EXCEPTION", "could not be started", \AppStoppedStartTest::hostLookup(), app);
+        assertEq(before + 1, hstat(file).size, "one start");
+        # as for an app that was not stopped before
+        string other = nextApp("Broken");
+        assertThrows("JAVASCRIPT-EXCEPTION", "could not be started", \AppStoppedStartTest::hostLookup(), other);
+        # the start that the host makes itself tells that the app is broken: nobody else starts it then
+        foreach string name in (app, other) {
+            assertThrows("JAVASCRIPT-EXCEPTION", "made-up fault", \AppStoppedStartTest::start(), name);
+        }
+        assertEq(before + 2, hstat(file).size, "the start of the host");
+        hash<string, string> next = map {$1: AppStoppedStartTest::lookup(AppStoppedStartTest::getWorkspace(), $1)},
+            (app, other);
+        assertEq(replace(next{other}, other.lwr(), app.lwr()), next{app});
+        assertEq(before + 2, hstat(file).size, "no other start");
+    }
+
+    governedTest() {
+        Program p = AppStoppedStartTest::getWorkspace(True);
+        sweep("Tables", StoppedInApp, hash<auto> sub (string app) {
+            return {
+                "start": auto sub () { return AppStoppedStartTest::governedLookup(p, app); },
+                "stop": \cancel(),
+            };
+        });
+    }
+
+    #! An interrupt stops the workspace's own code, and not the start once the module's code runs
+    interruptTest() {
+        sweep("Tables", "^(PROGRAM-INTERRUPTED|JAVASCRIPT-EXCEPTION)$", hash<auto> sub (string app) {
+            Program p = AppStoppedStartTest::getWorkspace();
+            SandboxManager sm = p.getSandboxManager();
+            return {
+                "start": auto sub () {
+                    string rv = AppStoppedStartTest::lookup(p, app);
+                    if (rv != app) {
+                        throw (rv =~ x/^([A-Z-]+)/)[0], rv;
+                    }
+                    return rv;
+                },
+                "stop": sub (int tid) { sm.requestInterrupt(); },
+            };
+        }, True);
+    }
+
+    limitTest() {
+        # before the actions of the tables, which are registered together, and after them
+        foreach string action in ("search", "") {
+            string app = nextApp("Tables");
+            Program p = AppStoppedStartTest::getWorkspace(False, "
+public string sub scheme_and_work(string app) {
+    string rv = scheme(app);
+    # more work than the time limit allows
+    while (rv == app) {
+        sleep(10ms);
+    }
+    return rv;
+}
+");
+            p.getSandboxManager().setWallTimeLimit(3000);
+            StopPlace stop(NOTHING, sub (int tid) {
+                # the thread waits here until the limit is reached, which does not end a wait of the module's own code
+                try {
+                    usleep(3100ms);
+                } catch (hash<ExceptionInfo> ex) {
+                }
+            }, bool sub () { return AppStoppedStartTest::isBefore(app, action); });
+            hash<auto> rv = runStopped(stop, string sub () {
+                return SandboxManager::callGoverned(string sub () {
+                    return p.callFunction("scheme_and_work", app);
+                }, p);
+            });
+            assertTrue(stop.reached, action);
+            # the last step of the start is completed, and then the limit ends the code of the workspace
+            assertRegex("^SANDBOX-TIMEOUT", rv.error ?? rv.result, action);
+            assertEq("", checkApp(app), "after a stop before " + action);
+        }
+    }
+
+    #! Returns True if the action before the given one, in the order of their registration, is registered
+    private static bool isBefore(string app, string action) {
+        hash<string, bool> actions = map {$1.action: True}, DataProviderActionCatalog::getActionsNoInit(app);
+        *string before = {
+            "search": "make-api-call",
+            "": "delete",
+        }{action};
+        return actions{before} && !actions{action};
+    }
+
+    genericActionTest() {
+        # the app is registered, and the action is not
+        foreach string kind in ("Plain", "Tables") {
+            string app = nextApp(kind);
+            StopPlace stop(NOTHING, \cancel(), bool sub () {
+                return (select DataProviderActionCatalog::getAllAppsNoInit(), $1.name == app)
+                    && !DataProviderActionCatalog::getActionsNoInit(app);
+            });
+            hash<auto> rv = runStopped(stop, auto sub () { return AppStoppedStartTest::start(app); });
+            assertTrue(stop.reached, kind);
+            assertEq("THREAD-CANCELLED", rv.error, kind);
+            assertEq("", checkApp(app), kind);
+        }
+    }
+
+    tableActionsTest() {
+        foreach string action in ("search", "") {
+            string app = nextApp("Tables");
+            StopPlace stop(NOTHING, \cancel(), bool sub () { return AppStoppedStartTest::isBefore(app, action); });
+            hash<auto> rv = runStopped(stop, auto sub () { return AppStoppedStartTest::start(app); });
+            assertTrue(stop.reached, action);
+            assertEq("THREAD-CANCELLED", rv.error, action);
+            # the last step of the start is completed before the stop takes effect
+            assertTrue(AppStoppedStartTest::getMember("initmap"){app}, action);
+            assertEq("", checkApp(app), "after a stop before " + action);
+        }
+    }
+
+    providerTest() {
+        string app = nextApp("Tables");
+        StopPlace stop(NOTHING, \cancel(), bool sub () { return AppStoppedStartTest::isBefore(app, "search"); });
+        hash<auto> rv = runStopped(stop, auto sub () { return AppStoppedStartTest::start(app); });
+        assertEq("THREAD-CANCELLED", rv.error);
+        code<object()> provider = object sub () {
+            return Class::getClass(AppStoppedStartTest::getMember("root"))
+                .getStaticMember("childMap").getValue(){app.lwr()};
+        };
+        object before = provider();
+        assertEq("", checkApp(app));
+        assertTrue(before == provider(), "the same provider");
+        assertEq("action1", before.getChildProviderEx("action1").getName());
+    }
+
+    #! A second caller, also a workspace, waits for a start that is stopped, and gets the app
+    secondCallerTest() {
+        WaitCondition cond();
+        StaticMember member = Class::forName(Interface).getStaticMember("app_init_cond");
+        auto saved = member.getValue();
+        member.setValue(cond);
+        on_exit member.setValue(saved);
+        Program p = AppStoppedStartTest::getWorkspace();
+        Program full = AppStoppedStartTest::getWorkspace(True);
+        hash<string, code> starts = {
+            "host": auto sub (string app) { AppStoppedStartTest::start(app); return app; },
+            "workspace": auto sub (string app) { return AppStoppedStartTest::governedLookup(full, app); },
+        };
+        # the catalogue uses a thread of its own for the code of a workspace: this thread waits then
+        hash<string, code> callers = starts{"host",} + {
+            "workspace": auto sub (string app) {
+                return SandboxManager::callGoverned(auto sub () {
+                    return DataProviderActionCatalog::getAppEx(app).name;
+                }, p);
+            },
+        };
+        foreach string first in (keys starts) {
+            foreach string second in (keys callers) {
+                foreach bool stopped_start in (True, False) {
+                    string label = sprintf("%s, then %s, %s", first, second, stopped_start ? "stopped" : "not stopped");
+                    string app = nextApp("Tables");
+                    Queue result();
+                    StopPlace stop(NOTHING, sub (int tid) {
+                        background sub () {
+                            try {
+                                result.push(call_function(callers{second}, app));
+                            } catch (hash<ExceptionInfo> ex) {
+                                result.push(ex.err + ": " + ex.desc);
+                            }
+                        }();
+                        # until it waits for the start
+                        cond.waiting.get(60s);
+                        if (stopped_start) {
+                            cancel(tid);
+                        }
+                    }, bool sub () { return AppStoppedStartTest::isBefore(app, "search"); });
+                    hash<auto> rv = runStopped(stop, auto sub () { return call_function(starts{first}, app); });
+                    # the last step is completed before the stop takes effect, and the stop is not lost
+                    assertEq(stopped_start, rv.error == "THREAD-CANCELLED" || (rv.pending ?? False), label);
+                    assertEq(app, result.get(60s), label);
+                    assertEq("", checkApp(app), label);
+                }
+            }
+        }
+    }
+
+    #! A caller that is stopped while an app is loaded slowly
+    /** A caller that waits for the app ends at once.  The thread that loads the app ends as soon as the app's code
+        returns, and the caller that waits starts the app
+    */
+    slowTest() {
+        foreach bool stop_waiting in (True, False) {
+            string label = stop_waiting ? "the thread that waits" : "the thread that starts the app";
+            string app = nextApp("Slow");
+            WaitCondition cond();
+            StaticMember member = Class::forName(Interface).getStaticMember("app_init_cond");
+            auto saved = member.getValue();
+            member.setValue(cond);
+            on_exit member.setValue(saved);
+            Queue tids();
+            hash<string, Queue> results;
+            for (int i = 0; i < 2; ++i) {
+                Queue result();
+                background sub () {
+                    tids.push(gettid());
+                    string rv;
+                    try {
+                        AppStoppedStartTest::start(app);
+                        rv = app;
+                    } catch (hash<ExceptionInfo> ex) {
+                        rv = ex.err + ": " + ex.desc;
+                    }
+                    defer_thread_cancel(sub () { result.push(rv); });
+                }();
+                results{tids.get(60s)} = result;
+            }
+            # one of them starts the app, and the other waits
+            string waiting = cond.waiting.get(60s).toString();
+            assertTrue(exists results{waiting}, label);
+            string starting = (keys (results - waiting))[0];
+            string stopped = stop_waiting ? waiting : starting;
+            code release = sub () {
+                File f();
+                f.open2(tmp.path + "/cat/apps/" + app + "/go", O_CREAT | O_WRONLY | O_TRUNC, 0644);
+                f.close();
+            };
+            date now = now_us();
+            cancel(stopped.toInt());
+            if (!stop_waiting) {
+                release();
+            }
+            assertRegex("THREAD-CANCELLED", results{stopped}.get(60s), label);
+            assertLt(5s, now_us() - now, label);
+            if (stop_waiting) {
+                release();
+            }
+            assertEq(app, results{stop_waiting ? starting : waiting}.get(60s), label);
+            assertEq("", checkApp(app), label);
+        }
+    }
+
+    refusedTest() {
+        Program p = AppStoppedStartTest::getWorkspace(True);
+        foreach string kind in ("Plain", "Tables", "Tables") {
+            string app = nextApp(kind);
+            assertRegex("^(INVALID-FUNCTION-ACCESS|SCHEME-ERROR): ", AppStoppedStartTest::lookup(p, app), app);
+            assertEq("", checkApp(app), app);
+        }
+    }
+}

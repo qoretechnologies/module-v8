@@ -62,8 +62,8 @@ These stay unconditional on every app load:
 - app-scoped closures: `post_auth`, `post_auth_code`, connection `conn_update`
   code (`TypeScriptActionInterface.qc:1332,1348,1372`);
 - record-based actions, already registered separately and always when
-  `get_table_list` is set (`initAppIntern` → `registerRecordBasedActions`,
-  `TypeScriptActionInterface.qc:1099`);
+  `get_table_list` is set (`prepareApp` → `prepareRecordBasedActions`; registered in
+  `publishApp`);
 - the **requested** action(s), including their action-scoped
   `webhook_register` / `webhook_deregister` closures
   (`TypeScriptActionInterface.qc:1978,2226`).

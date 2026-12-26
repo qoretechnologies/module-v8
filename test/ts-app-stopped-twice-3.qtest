@@ -1,0 +1,18 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%include ts-app-stopped-twice.qc
+
+%exec-class AppStoppedTwicePart3
+
+#! runs part 3 of 4 of the cases (see ts-app-stopped-twice.qc)
+class AppStoppedTwicePart3 inherits AppStoppedTwiceTest {
+    constructor() : AppStoppedTwiceTest(3) {
+    }
+}
