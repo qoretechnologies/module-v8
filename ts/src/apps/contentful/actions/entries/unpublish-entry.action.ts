@@ -5,6 +5,7 @@ import { getContentfulScopedClient } from '../../client';
 import { CONTENTFUL_APP_NAME, ContentfulError } from '../../constants';
 import { getContentfulEntryAllowedValues } from '../../helpers/get-entry-allowed-values';
 import { contentfulBaseWithContentTypeOptions } from '../../helpers/shared-options';
+import { getGivenOption } from '../../../../global/helpers/given-option';
 
 const action = 'unpublish_entry';
 
@@ -36,7 +37,8 @@ const UnpublishEntry = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: ContentfulError,
     });
 
-    const environmentId = obj?.environment_id || 'master';
+    const environmentId =
+      getGivenOption(obj, 'environment_id', 'use "master"', ContentfulError) || 'master';
 
     try {
       const client = getContentfulScopedClient(context, space_id, environmentId);

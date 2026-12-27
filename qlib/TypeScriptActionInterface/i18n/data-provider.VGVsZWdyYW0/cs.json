@@ -952,12 +952,12 @@
           "message": "ID zprávy"
         },
         "app.VGVsZWdyYW0.action.dW5waW5fY2hhdF9tZXNzYWdl.option.bWVzc2FnZV9pZA.short_desc": {
-          "source": "The ID of the message to unpin (leave empty to unpin all)",
-          "message": "ID zprávy k odepnutí (ponechte prázdné pro odepnutí všech)"
+          "source": "The ID of the message to unpin; without this option, all pinned messages are unpinned",
+          "message": "ID zprávy k odepnutí; bez této volby se odepnou všechny připnuté zprávy"
         },
         "app.VGVsZWdyYW0.action.dW5waW5fY2hhdF9tZXNzYWdl.option.bWVzc2FnZV9pZA.desc": {
-          "source": "The unique identifier of the specific message to unpin. Leave empty to unpin all pinned messages",
-          "message": "Jedinečný identifikátor konkrétní zprávy k odepnutí. Ponechte prázdné pro odepnutí všech připnutých zpráv"
+          "source": "The unique identifier of the specific message to unpin. Without this option, all pinned messages are unpinned; an empty value is an error.",
+          "message": "Jedinečný identifikátor konkrétní zprávy k odepnutí. Bez této volby se odepnou všechny připnuté zprávy; prázdná hodnota je chyba."
         },
         "app.VGVsZWdyYW0.action.ZGVsZXRlX21lc3NhZ2U.display_name": {
           "source": "Delete message",

@@ -8,6 +8,7 @@ import {
   getGoogleAdsErrorMessage,
   toMicros,
 } from '../helpers/constants';
+import { getGivenOption } from '../../../global/helpers/given-option';
 
 const action = 'create_campaign';
 
@@ -100,8 +101,6 @@ const createCampaign = QoreAppCreator.createLocalizedAction<typeof options>({
       daily_budget,
       bidding_strategy,
       contains_eu_political_advertising,
-      target_google_search = true,
-      target_search_network = true,
     } = obj || {};
 
     if (
@@ -116,6 +115,13 @@ const createCampaign = QoreAppCreator.createLocalizedAction<typeof options>({
         'Name, channel type, daily budget, bidding strategy, and the statement on EU political advertising are required'
       );
     }
+
+    // both are on without the option
+    const target_google_search =
+      getGivenOption(obj, 'target_google_search', 'target Google Search', GoogleAdsError) ?? true;
+    const target_search_network =
+      getGivenOption(obj, 'target_search_network', 'target the search network', GoogleAdsError) ??
+      true;
 
     const customerId = customer.customer_id;
 
@@ -139,8 +145,8 @@ const createCampaign = QoreAppCreator.createLocalizedAction<typeof options>({
         status: status || 'PAUSED',
         campaign_budget: `customers/${customerId}/campaignBudgets/-1`,
         network_settings: {
-          target_google_search: target_google_search ?? true,
-          target_search_network: target_search_network ?? true,
+          target_google_search,
+          target_search_network,
           target_content_network: false,
           target_partner_search_network: false,
         },

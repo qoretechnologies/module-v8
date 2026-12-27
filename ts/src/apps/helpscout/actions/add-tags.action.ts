@@ -80,7 +80,12 @@ const addHelpScoutTags = QoreAppCreator.createLocalizedAction<typeof options>({
 
       // the request replaces all tags of the conversation, so it must name the current ones too; the service has no
       // condition for it: a tag that another client adds between the two requests is lost
-      const all = conversation.tags.flatMap(({ tag }) => (tag ? [tag] : []));
+      const all = conversation.tags.map(({ tag }) => {
+        if (!tag) {
+          throw new HelpScoutError('the answer of the service has a tag without a name');
+        }
+        return tag;
+      });
       const current = all.length;
       for (const tag of added) {
         if (!all.some((name) => name.toLowerCase() === tag.toLowerCase())) {

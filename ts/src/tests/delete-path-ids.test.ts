@@ -597,6 +597,24 @@ const ROWS: TRow[] = [
   ),
   row(
     'zohocrm',
+    'create_record',
+    (id) => ({ module: id, properties: { a: 'b' } }),
+    (id) => `POST /crm/v8/${id}`
+  ),
+  row(
+    'browse-ai',
+    'run_task',
+    (id) => ({ robot: id }),
+    (id) => `POST /v2/robots/${id}/tasks`
+  ),
+  row(
+    'browse-ai',
+    'run_bulk_task',
+    (id) => ({ robot: id, title: 't' }),
+    (id) => `POST /v2/robots/${id}/bulk-runs`
+  ),
+  row(
+    'zohocrm',
     'delete_record',
     (id) => ({ module: id, record_id: 'r' }),
     (id) => `DELETE /crm/v8/${id}/r`
@@ -1100,7 +1118,6 @@ describe('Contentful: the environment', () => {
 
   it.each([
     [undefined, 'master'],
-    ['', 'master'],
     ['dev', 'dev'],
     ['../../b', '..%2F..%2Fb'],
   ])('%j is %s', async (environment, name) => {
@@ -1113,7 +1130,7 @@ describe('Contentful: the environment', () => {
     expect(requests.at(-1)).toBe('DELETE /spaces/sp/environments/master%23/assets/a');
   });
 
-  it.each(['  ', '.', '..'])('refuses %j before any request', async (environment) => {
+  it.each(['', '  ', '.', '..'])('refuses %j before any request', async (environment) => {
     await expect(unpublish(environment)).rejects.toThrow(/"environment_id"/);
     expect(requests).toEqual([]);
   });

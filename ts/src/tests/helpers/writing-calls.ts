@@ -338,6 +338,7 @@ export const VALUES: Record<string, Record<string, any>> = {
     firstName: 'a',
     lastName: 'b',
   },
+  'brevo/remove_contacts_from_list': { listId: 7, emails: ['a@example.com', 'b@example.com'] },
   'browse-ai/run_task': { robot: 'r', inputParameters: {} },
   'browse-ai/run_bulk_task': { robot: 'r', title: 't', inputParameters: [{ a: 'b' }] },
   'google-sheets/add_spreadsheet_rows': {
@@ -347,6 +348,8 @@ export const VALUES: Record<string, Record<string, any>> = {
     insert_at_start: true,
   },
   'google-sheets/create_spreadsheet': { title: 't', headers: ['a'] },
+  'sendgrid/delete_blocks': { emails: ['a@example.com', 'b@example.com'] },
+  'sendgrid/delete_bounces': { emails: ['a@example.com', 'b@example.com'] },
   'sendgrid/remove_contacts_from_list': { listId: 'l', contactIds: ['a', 'b'] },
   'google-sheets/clear_spreadsheet_rows': { spreadsheet_id: 's', sheet_id: '7' },
   'google-sheets/update_spreadsheet_rows': {

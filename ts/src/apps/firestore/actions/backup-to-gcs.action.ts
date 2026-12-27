@@ -9,6 +9,7 @@ import { FIRESTORE_APP_NAME, FirestoreError, getFirestoreErrorMessage } from '..
 import { encodePathName } from '../helpers/constants';
 import { getFirestoreProjectIdAllowedValues } from '../helpers/get-project-id-allowed-values';
 import { getFirestoreCollectionIdAllowedValues } from '../helpers/get-collection-id-allowed-values';
+import { getGivenOption } from '../../../global/helpers/given-option';
 
 const options = {
   project_id: {
@@ -46,14 +47,19 @@ const backupToGCS = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: FirestoreError,
     });
 
-    const collection_ids = obj?.collection_ids;
+    const collection_ids = getGivenOption(
+      obj,
+      'collection_ids',
+      'back up all collections',
+      FirestoreError
+    );
 
     try {
       const requestBody: any = {
         outputUriPrefix: output_uri_prefix,
       };
 
-      if (collection_ids && collection_ids.length > 0) {
+      if (collection_ids) {
         requestBody.collectionIds = collection_ids;
       }
 

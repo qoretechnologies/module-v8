@@ -5,6 +5,7 @@ import { zohoCrmApiClient } from '../helpers/constants';
 import { extractZohoCrmErrorMessage } from '../helpers/extract-error';
 import { getZohoCRMModuleApiNameAllowedValues } from '../helpers/get-module-allowed-values';
 import { getZohoCrmModuleFieldsOptions } from '../helpers/get-module-fields';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'create_record';
 
@@ -53,7 +54,7 @@ const CreateRecord = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const response = await zohoCrmApiClient<TCreateRecordResponse>({
-        path: `${module}`,
+        path: encodePathId(module, 'module', ZohoCrmError),
         method: 'POST',
         token,
         url,

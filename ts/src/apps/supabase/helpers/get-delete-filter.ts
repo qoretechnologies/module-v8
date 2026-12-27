@@ -115,6 +115,17 @@ export const getSupabaseDeleteFilter = (filter: any): TDeleteFilter => {
     );
   }
 
+  // these name every row that has a number or a date, but for the infinite ones
+  const infinite = /^\s*([+-]?)inf(inity)?\s*$/i.exec(String(value));
+  if (
+    infinite &&
+    (operator === 'neq' || (infinite[1] === '-' ? ['gt', 'gte'] : ['lt', 'lte']).includes(operator))
+  ) {
+    return refuse(
+      `the filter's value is infinite, so the operator "${operator}" would name nearly every row`
+    );
+  }
+
   // such a pattern names no text, only a length at most: "%" and "%%" name every row that has a text
   if (['like', 'ilike'].includes(operator) && isBlank(String(value).replace(/[%*_]/g, ''))) {
     return refuse(`the filter's pattern has only wildcards (%, * and _)`);

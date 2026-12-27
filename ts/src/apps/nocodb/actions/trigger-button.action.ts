@@ -9,6 +9,7 @@ import { getNocoDBTableIdAllowedValues } from '../helpers/get-table-allowed-valu
 import { getNocoDBTableColumnsResponseType } from '../helpers/get-table-columns';
 import { getNocoDBWorkspaceAllowedValues } from '../helpers/get-workspace-allowed-values';
 import { apiPath } from '../../../global/helpers/path-id';
+import { getGivenOption } from '../../../global/helpers/given-option';
 
 const action = 'trigger_button';
 
@@ -83,7 +84,9 @@ const TriggerButton = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: NocoDBError,
     });
 
-    const preview = (obj?.preview as boolean) ?? false;
+    const preview =
+      getGivenOption(obj, 'preview', 'run the action without the preview mode', NocoDBError) ??
+      false;
     const rowIds = recordIds as string[];
 
     if (!rowIds || rowIds.length === 0) {

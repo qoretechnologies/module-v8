@@ -7,6 +7,7 @@ import { contentfulBaseOptions } from '../../helpers/shared-options';
 import { getContentfulAssetAllowedValues } from '../../helpers/get-asset-allowed-values';
 import { flattenAsset, getDefaultLocale } from '../../helpers/contentful-type-mapping';
 import { ContentfulAssetResponseType } from '../../response-types';
+import { getGivenOption } from '../../../../global/helpers/given-option';
 
 const action = 'update_asset';
 
@@ -42,7 +43,8 @@ const UpdateAsset = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: ContentfulError,
     });
 
-    const environmentId = obj?.environment_id || 'master';
+    const environmentId =
+      getGivenOption(obj, 'environment_id', 'use "master"', ContentfulError) || 'master';
 
     try {
       // the ID is checked before the first request, which reads the default locale
@@ -60,13 +62,10 @@ const UpdateAsset = QoreAppCreator.createLocalizedAction<typeof options>({
         fields.description = { [defaultLocale]: obj.description };
       }
 
-      const updatedAsset = await client.asset.update(
-        { assetId },
-        {
-          sys: { version: currentAsset.sys.version },
-          fields,
-        } as any
-      );
+      const updatedAsset = await client.asset.update({ assetId }, {
+        sys: { version: currentAsset.sys.version },
+        fields,
+      } as any);
 
       return flattenAsset(updatedAsset, defaultLocale);
     } catch (error) {

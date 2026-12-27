@@ -1,4 +1,3 @@
-
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { PUSHOVER_APP_NAME, PushoverError } from '../constants';
@@ -9,6 +8,7 @@ import {
   PUSHOVER_PRIORITIES,
   PUSHOVER_SOUNDS,
 } from '../helpers';
+import { getGivenOption } from '../../../global/helpers/given-option';
 
 const action = 'push_notification';
 
@@ -81,7 +81,6 @@ const pushNotification = QoreAppCreator.createLocalizedAction<typeof options>({
 
     const {
       title,
-      device,
       priority = 0,
       sound = 'pushover',
       format = 'plain',
@@ -100,6 +99,7 @@ const pushNotification = QoreAppCreator.createLocalizedAction<typeof options>({
     if (title) {
       body.title = title;
     }
+    const device = getGivenOption(obj, 'device', 'send to all devices', PushoverError);
     if (device) {
       body.device = device;
     }

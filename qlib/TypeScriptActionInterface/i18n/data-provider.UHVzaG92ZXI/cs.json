@@ -384,8 +384,8 @@
           "message": "Cílit na konkrétní zařízení"
         },
         "app.UHVzaG92ZXI.action.cHVzaF9ub3RpZmljYXRpb24.option.ZGV2aWNl.desc": {
-          "source": "Send to a specific device name, or leave blank to send to all devices. Multiple devices can be separated by commas.",
-          "message": "Odeslat na konkrétní název zařízení nebo ponechte prázdné pro odeslání na všechna zařízení. Více zařízení lze oddělit čárkami."
+          "source": "Send to a specific device name. Without this option, the notification goes to all devices; an empty value is an error. Multiple devices can be separated by commas.",
+          "message": "Odeslat na konkrétní název zařízení. Bez této volby se oznámení odešle na všechna zařízení; prázdná hodnota je chyba. Více zařízení lze oddělit čárkami."
         },
         "app.UHVzaG92ZXI.action.cHVzaF9ub3RpZmljYXRpb24.option.cHJpb3JpdHk.display_name": {
           "source": "Priority",
@@ -660,8 +660,8 @@
           "message": "Cílit na konkrétní zařízení"
         },
         "app.UHVzaG92ZXI.action.cHVzaF9lbWVyZ2VuY3lfbm90aWZpY2F0aW9u.option.ZGV2aWNl.desc": {
-          "source": "Send to a specific device name, or leave blank to send to all devices.",
-          "message": "Odeslat na konkrétní název zařízení nebo ponechte prázdné pro odeslání do všech zařízení."
+          "source": "Send to a specific device name. Without this option, the notification goes to all devices; an empty value is an error.",
+          "message": "Odeslat na konkrétní název zařízení. Bez této volby se oznámení odešle na všechna zařízení; prázdná hodnota je chyba."
         },
         "app.UHVzaG92ZXI.action.cHVzaF9lbWVyZ2VuY3lfbm90aWZpY2F0aW9u.option.c291bmQ.display_name": {
           "source": "Sound",

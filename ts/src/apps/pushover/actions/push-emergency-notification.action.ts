@@ -7,6 +7,7 @@ import {
   PUSHOVER_MESSAGE_FORMATS,
   PUSHOVER_SOUNDS,
 } from '../helpers';
+import { getGivenOption } from '../../../global/helpers/given-option';
 
 const action = 'push_emergency_notification';
 
@@ -86,7 +87,7 @@ const pushEmergencyNotification = QoreAppCreator.createLocalizedAction<typeof op
       ErrorClass: PushoverError,
     });
 
-    const {retry = 60, expire = 3600} = obj || {};
+    const { retry = 60, expire = 3600 } = obj || {};
 
     // Validate retry (minimum 30 seconds)
     if (retry < 30) {
@@ -100,7 +101,6 @@ const pushEmergencyNotification = QoreAppCreator.createLocalizedAction<typeof op
 
     const {
       title,
-      device,
       sound = 'pushover',
       format = 'plain',
       url,
@@ -121,6 +121,7 @@ const pushEmergencyNotification = QoreAppCreator.createLocalizedAction<typeof op
     if (title) {
       body.title = title;
     }
+    const device = getGivenOption(obj, 'device', 'send to all devices', PushoverError);
     if (device) {
       body.device = device;
     }

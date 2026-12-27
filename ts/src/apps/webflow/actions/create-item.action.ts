@@ -8,6 +8,7 @@ import { omit } from 'lodash';
 import { getWebflowCmsLocaleIdAllowedValues } from '../helpers/get-locale-id-allowed-values';
 import { getWebflowCollectionAllowedValues } from '../helpers/get-collection-allowed-values';
 import { getWebflowSiteIdAllowedValues } from '../helpers/get-site-id-allowed-values';
+import { getGivenOption } from '../../../global/helpers/given-option';
 
 const action = 'create_item';
 const options = {
@@ -56,7 +57,7 @@ const createItem = QoreAppCreator.createLocalizedAction<typeof options>({
 
     const isArchived = obj?.isArchived || false;
     const isDraft = obj?.isDraft || true;
-    const cmsLocaleId = obj?.cmsLocaleId;
+    const cmsLocaleId = getGivenOption(obj, 'cmsLocaleId', 'use the primary locale', WebflowError);
     const data = omit(obj, ['collection', 'isArchived', 'isDraft', 'cmsLocaleId']) as Record<
       string,
       any

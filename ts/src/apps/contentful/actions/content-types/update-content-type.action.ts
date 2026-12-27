@@ -5,6 +5,7 @@ import { getContentfulScopedClient } from '../../client';
 import { CONTENTFUL_APP_NAME, ContentfulError } from '../../constants';
 import { contentfulBaseWithContentTypeOptions } from '../../helpers/shared-options';
 import { ContentfulContentTypeResponseType } from '../../response-types';
+import { getGivenOption } from '../../../../global/helpers/given-option';
 
 const action = 'update_content_type';
 
@@ -35,7 +36,8 @@ const UpdateContentType = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: ContentfulError,
     });
 
-    const environmentId = obj?.environment_id || 'master';
+    const environmentId =
+      getGivenOption(obj, 'environment_id', 'use "master"', ContentfulError) || 'master';
 
     try {
       const client = getContentfulScopedClient(context, space_id, environmentId);

@@ -7,6 +7,7 @@ import { getContentfulFieldAllowedValues } from '../../helpers/get-field-allowed
 import { contentfulBaseWithContentTypeOptions } from '../../helpers/shared-options';
 import { ContentfulContentTypeResponseType } from '../../response-types';
 import { writeAfter } from '../../../../global/helpers/unconfirmed-request';
+import { getGivenOption } from '../../../../global/helpers/given-option';
 
 const action = 'delete_field_from_content_type';
 
@@ -33,7 +34,8 @@ const DeleteField = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: ContentfulError,
     });
 
-    const environmentId = obj?.environment_id || 'master';
+    const environmentId =
+      getGivenOption(obj, 'environment_id', 'use "master"', ContentfulError) || 'master';
 
     try {
       const contentTypeId = encodePathId(content_type_id, 'content_type_id', ContentfulError);

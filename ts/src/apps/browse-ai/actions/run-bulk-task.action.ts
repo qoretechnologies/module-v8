@@ -4,6 +4,7 @@ import { BROWSE_AI_APP_NAME, BrowseAiError } from '../constants';
 import { browseAiApiClient } from '../helpers/constants';
 import { getBrowseAiRobotIdAllowedValues } from '../helpers/get-robot-id-allowed-values';
 import { mapBrowseAiInputParameterToQoreOptions } from '../helpers/get-robot-input-params';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'run_bulk_task';
 
@@ -75,7 +76,7 @@ const runBulkTask = QoreAppCreator.createLocalizedAction<
       const response = await browseAiApiClient({
         token,
         method: 'POST',
-        path: `robots/${robot}/bulk-runs`,
+        path: apiPath`robots/${robot}/bulk-runs`,
         body: {
           title,
           inputParameters,

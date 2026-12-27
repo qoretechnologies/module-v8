@@ -3,9 +3,14 @@ import { getQoreContextRequiredValues } from '../../../../global/helpers';
 import { getContentfulScopedClient } from '../../client';
 import { CONTENTFUL_APP_NAME, ContentfulError } from '../../constants';
 import { contentfulBaseOptions } from '../../helpers/shared-options';
-import { ensureAssetProcessed, flattenAsset, getDefaultLocale } from '../../helpers/contentful-type-mapping';
+import {
+  ensureAssetProcessed,
+  flattenAsset,
+  getDefaultLocale,
+} from '../../helpers/contentful-type-mapping';
 import { ContentfulAssetResponseType } from '../../response-types';
 import { writeAfter } from '../../../../global/helpers/unconfirmed-request';
+import { getGivenOption } from '../../../../global/helpers/given-option';
 
 const action = 'create_asset';
 
@@ -66,7 +71,8 @@ const CreateAsset = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: ContentfulError,
     });
 
-    const environmentId = obj?.environment_id || 'master';
+    const environmentId =
+      getGivenOption(obj, 'environment_id', 'use "master"', ContentfulError) || 'master';
     const description = obj?.description as string | undefined;
     const shouldPublish = obj?.publish === true;
 

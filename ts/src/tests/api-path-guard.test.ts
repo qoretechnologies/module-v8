@@ -125,7 +125,9 @@ describe('apiPath()', () => {
   it.each([undefined, null, '', '  ', '.', '..', '%2e%2E', {}, [], true, NaN])(
     'refuses %j',
     (value) => {
-      expect(() => apiPath`/tasks/${value}/comments`).toThrow('/tasks/...');
+      expect(() => apiPath`/tasks/${value}/comments`).toThrow(
+        'The value after "/tasks/" in the address needs an ID'
+      );
     }
   );
 

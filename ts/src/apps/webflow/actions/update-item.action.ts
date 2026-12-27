@@ -10,6 +10,7 @@ import { getWebflowItemFieldsResponseType } from '../helpers/get-item-response-t
 import { getWebflowCmsLocaleIdAllowedValues } from '../helpers/get-locale-id-allowed-values';
 import { getWebflowCollectionAllowedValues } from '../helpers/get-collection-allowed-values';
 import { getWebflowSiteIdAllowedValues } from '../helpers/get-site-id-allowed-values';
+import { getGivenOption } from '../../../global/helpers/given-option';
 
 const action = 'update_item';
 const options = {
@@ -67,7 +68,12 @@ const updateItem = QoreAppCreator.createLocalizedAction<typeof options>({
 
       const isArchived = obj?.isArchived;
       const isDraft = obj?.isDraft;
-      const cmsLocaleId = obj?.cmsLocaleId;
+      const cmsLocaleId = getGivenOption(
+        obj,
+        'cmsLocaleId',
+        'use the primary locale',
+        WebflowError
+      );
 
       const data = omit(obj, ['collection', 'isArchived', 'isDraft', 'cmsLocaleId']) as Record<
         string,

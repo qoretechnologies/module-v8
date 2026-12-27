@@ -6,6 +6,7 @@ import { contentfulBaseOptions } from '../../helpers/shared-options';
 import { getContentfulAssetAllowedValues } from '../../helpers/get-asset-allowed-values';
 import { isUnconfirmedRequest } from '../../../../global/helpers/unconfirmed-request';
 import { encodePathId } from '../../../../global/helpers/path-id';
+import { getGivenOption } from '../../../../global/helpers/given-option';
 
 const action = 'delete_asset';
 
@@ -37,7 +38,8 @@ const DeleteAsset = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: ContentfulError,
     });
 
-    const environmentId = obj?.environment_id || 'master';
+    const environmentId =
+      getGivenOption(obj, 'environment_id', 'use "master"', ContentfulError) || 'master';
 
     try {
       const client = getContentfulScopedClient(context, space_id, environmentId);

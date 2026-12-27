@@ -58,6 +58,10 @@ const deleteSendGridBounces = QoreAppCreator.createLocalizedAction<typeof option
 
     const { deleteAll, emails } = obj || {};
 
+    if (deleteAll && emails?.length) {
+      throw new SendGridError('The options deleteAll and emails exclude each other');
+    }
+
     if (!deleteAll && (!emails || emails.length === 0)) {
       throw new SendGridError(
         'Either deleteAll must be true or at least one email must be provided'

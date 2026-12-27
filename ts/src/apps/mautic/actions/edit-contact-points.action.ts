@@ -47,12 +47,17 @@ const editContactPoints = QoreAppCreator.createLocalizedAction<typeof options>({
   options,
   response_type: responseType,
   api_function: async (obj, _opts, context) => {
-    const { instance_url, username, password, contact, operation, points } = getQoreContextRequiredValues({
-      context: { ...context, opts: obj },
-      connectionFields: ['instance_url', 'username', 'password'],
-      optionFields: ['contact', 'operation', 'points'],
-      ErrorClass: MauticError,
-    });
+    const { instance_url, username, password, contact, operation, points } =
+      getQoreContextRequiredValues({
+        context: { ...context, opts: obj },
+        connectionFields: ['instance_url', 'username', 'password'],
+        optionFields: ['contact', 'operation', 'points'],
+        ErrorClass: MauticError,
+      });
+
+    if (operation !== 'add' && operation !== 'subtract') {
+      throw new MauticError('The option "operation" must be "add" or "subtract"');
+    }
 
     try {
       const modifier = operation === 'subtract' ? 'minus' : 'plus';

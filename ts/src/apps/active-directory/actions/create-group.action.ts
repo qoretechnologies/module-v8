@@ -3,6 +3,7 @@ import { omit } from 'lodash';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
 import { ACTIVE_DIRECTORY_APP_NAME, ActiveDirectoryError } from '../constants';
 import { createActiveDirectoryClient } from '../helpers/constants';
+import { getGivenOption } from '../../../global/helpers/given-option';
 
 const action = 'create_group';
 
@@ -98,7 +99,13 @@ const createGroup = QoreAppCreator.createLocalizedAction<typeof options>({
         ErrorClass: ActiveDirectoryError,
       });
 
-    const { description, groupTypes = [], isAssignableToRole, visibility } = obj || {};
+    const { description, groupTypes = [], isAssignableToRole } = obj || {};
+    const visibility = getGivenOption(
+      obj,
+      'visibility',
+      'use the default of the service',
+      ActiveDirectoryError
+    );
 
     try {
       const client = createActiveDirectoryClient(token);

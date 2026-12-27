@@ -5,6 +5,7 @@ import { CONTENTFUL_APP_NAME, ContentfulError } from '../../constants';
 import { contentfulBaseOptions } from '../../helpers/shared-options';
 import { getContentfulAssetAllowedValues } from '../../helpers/get-asset-allowed-values';
 import { encodePathId } from '../../../../global/helpers/path-id';
+import { getGivenOption } from '../../../../global/helpers/given-option';
 
 const action = 'archive_asset';
 
@@ -41,7 +42,8 @@ const ArchiveAsset = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: ContentfulError,
     });
 
-    const environmentId = obj?.environment_id || 'master';
+    const environmentId =
+      getGivenOption(obj, 'environment_id', 'use "master"', ContentfulError) || 'master';
     const shouldArchive = obj?.archive !== false;
 
     try {

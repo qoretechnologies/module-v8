@@ -15,6 +15,7 @@ import {
   getContentfulEntryDynamicResponseType,
 } from '../../helpers/get-dynamic-entry-type';
 import { ContentfulEntryResponseType } from '../../response-types';
+import { getGivenOption } from '../../../../global/helpers/given-option';
 
 const action = 'update_entry';
 
@@ -49,7 +50,8 @@ const UpdateEntry = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: ContentfulError,
     });
 
-    const environmentId = obj?.environment_id || 'master';
+    const environmentId =
+      getGivenOption(obj, 'environment_id', 'use "master"', ContentfulError) || 'master';
 
     try {
       // the ID is checked before the first request, which reads the default locale

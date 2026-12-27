@@ -13,6 +13,7 @@ import {
 } from '../constants';
 import { createLambdaClient } from '../helpers/constants';
 import { getAWSLambdaFunctionAllowedValues } from '../helpers/get-function-allowed-values';
+import { getGivenOption } from '../../../global/helpers/given-option';
 
 const options = {
   region: {
@@ -69,7 +70,13 @@ const invokeFunction = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     const region = obj?.region || context?.conn_opts?.region;
-    const { invocation_type, log_type, payload, qualifier } = obj || {};
+    const { invocation_type, log_type, payload } = obj || {};
+    const qualifier = getGivenOption(
+      obj,
+      'qualifier',
+      'invoke the latest version',
+      AmazonLambdaError
+    );
 
     try {
       const lambdaClient = createLambdaClient({

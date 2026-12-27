@@ -3,6 +3,45 @@
 
 type TPathIdErrorClass = new (message: string) => Error;
 
+/** The check of checkPathId(); the label names the value in the error */
+const checkId = (id: unknown, label: string, ErrorClass: TPathIdErrorClass): string => {
+  const isText = typeof id === 'string' || typeof id === 'bigint' || Number.isFinite(id);
+  const text = isText ? String(id) : '';
+
+  if (!text.trim()) {
+    throw new ErrorClass(`${label} needs an ID; it is empty`);
+  }
+
+  if (['.', '..'].includes(text.trim())) {
+    throw new ErrorClass(`${label} needs an ID; "${text}" is not one`);
+  }
+
+  return text;
+};
+
+/** The encoding of encodePathId(); the label names the value in the error */
+const encodeId = (id: unknown, label: string, ErrorClass: TPathIdErrorClass): string => {
+  const text = checkId(id, label, ErrorClass).trim();
+
+  // a URL treats "%2E" in "." and ".." as the character
+  checkId(text.replace(/%2e/gi, '.'), label, ErrorClass);
+
+  try {
+    return text
+      .split(/(%[0-9a-f]{2})/i)
+      .map((part, index) =>
+        // every second part is an encoded character
+        index % 2
+          ? part
+          : encodeURIComponent(part).replace(/%(?:3A|40|2C|3B|3D|2B|24|26)/g, decodeURIComponent)
+      )
+      .join('');
+  } catch {
+    // encodeURIComponent() refuses half of a surrogate pair
+    throw new ErrorClass(`${label} has text that cannot be sent in an address`);
+  }
+};
+
 /**
  * Checks an ID that chooses what a request changes, and returns it as text.
  *
@@ -18,20 +57,7 @@ export const checkPathId = (
   id: unknown,
   name: string,
   ErrorClass: TPathIdErrorClass = Error
-): string => {
-  const isText = typeof id === 'string' || typeof id === 'bigint' || Number.isFinite(id);
-  const text = isText ? String(id) : '';
-
-  if (!text.trim()) {
-    throw new ErrorClass(`The option "${name}" needs an ID; it is empty`);
-  }
-
-  if (['.', '..'].includes(text.trim())) {
-    throw new ErrorClass(`The option "${name}" needs an ID; "${text}" is not one`);
-  }
-
-  return text;
-};
+): string => checkId(id, `The option "${name}"`, ErrorClass);
 
 /**
  * Returns an ID as one name in the path of a request.
@@ -49,27 +75,7 @@ export const encodePathId = (
   id: unknown,
   name: string,
   ErrorClass: TPathIdErrorClass = Error
-): string => {
-  const text = checkPathId(id, name, ErrorClass).trim();
-
-  // a URL treats "%2E" in "." and ".." as the character
-  checkPathId(text.replace(/%2e/gi, '.'), name, ErrorClass);
-
-  try {
-    return text
-      .split(/(%[0-9a-f]{2})/i)
-      .map((part, index) =>
-        // every second part is an encoded character
-        index % 2
-          ? part
-          : encodeURIComponent(part).replace(/%(?:3A|40|2C|3B|3D|2B|24|26)/g, decodeURIComponent)
-      )
-      .join('');
-  } catch {
-    // encodeURIComponent() refuses half of a surrogate pair
-    throw new ErrorClass(`The option "${name}" has text that cannot be sent in an address`);
-  }
-};
+): string => encodeId(id, `The option "${name}"`, ErrorClass);
 
 /**
  * Checks a resource name such as "people/<ID>", which a client library puts into the address of a request as it is.
@@ -146,5 +152,7 @@ export const apiPath = (fixed: TemplateStringsArray, ...values: unknown[]): stri
       return `${path}${value.text}${text}`;
     }
 
-    return `${path}${encodePathId(value, `${fixed[index - 1]}...`)}${text}`;
+    const label = `The value after "${fixed[index - 1]}" in the address`;
+
+    return `${path}${encodeId(value, label, Error)}${text}`;
   });

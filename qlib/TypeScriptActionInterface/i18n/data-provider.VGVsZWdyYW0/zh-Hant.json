@@ -952,12 +952,12 @@
           "message": "訊息 ID"
         },
         "app.VGVsZWdyYW0.action.dW5waW5fY2hhdF9tZXNzYWdl.option.bWVzc2FnZV9pZA.short_desc": {
-          "source": "The ID of the message to unpin (leave empty to unpin all)",
-          "message": "要取消置頂的訊息 ID（保留為空可取消置頂全部）"
+          "source": "The ID of the message to unpin; without this option, all pinned messages are unpinned",
+          "message": "要取消置頂的訊息 ID；若未指定此選項，將取消所有訊息的置頂"
         },
         "app.VGVsZWdyYW0.action.dW5waW5fY2hhdF9tZXNzYWdl.option.bWVzc2FnZV9pZA.desc": {
-          "source": "The unique identifier of the specific message to unpin. Leave empty to unpin all pinned messages",
-          "message": "要取消置頂的特定訊息唯一識別碼。保留為空可取消置頂所有置頂訊息"
+          "source": "The unique identifier of the specific message to unpin. Without this option, all pinned messages are unpinned; an empty value is an error.",
+          "message": "要取消置頂的特定訊息唯一識別碼。若未指定此選項，將取消所有訊息的置頂；空值會產生錯誤。"
         },
         "app.VGVsZWdyYW0.action.ZGVsZXRlX21lc3NhZ2U.display_name": {
           "source": "Delete message",

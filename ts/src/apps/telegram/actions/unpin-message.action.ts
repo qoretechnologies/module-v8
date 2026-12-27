@@ -3,6 +3,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { TELEGRAM_APP_NAME, TelegramError } from '../constants';
 import { createTelegramClient } from '../helpers/constants';
 import { GetTelegramRecentChatsAllowedValues } from '../helpers/get-recent-chats-allowed-values';
+import { getGivenOption } from '../../../global/helpers/given-option';
 
 const action = 'unpin_chat_message';
 
@@ -15,7 +16,6 @@ const options = {
   },
   message_id: {
     required: false,
-    preselected: true,
     type: 'integer',
   },
 } satisfies TQoreOptions;
@@ -35,7 +35,17 @@ const unpinChatMessage = QoreAppCreator.createLocalizedAction<typeof options>({
 
     const client = createTelegramClient(token);
 
-    const { message_id } = obj || {};
+    // without an ID, all messages are unpinned
+    const message_id = getGivenOption(
+      obj,
+      'message_id',
+      'unpin all messages',
+      TelegramError,
+      'a message ID'
+    );
+    if (message_id !== undefined && !(Number(message_id) > 0)) {
+      throw new TelegramError(`The option "message_id" is not the ID of a message: ${message_id}`);
+    }
 
     try {
       let response;

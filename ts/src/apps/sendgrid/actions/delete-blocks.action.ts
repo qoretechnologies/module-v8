@@ -58,6 +58,10 @@ const deleteSendGridBlocks = QoreAppCreator.createLocalizedAction<typeof options
 
     const { deleteAll, emails } = obj || {};
 
+    if (deleteAll && emails?.length) {
+      throw new SendGridError('The options deleteAll and emails exclude each other');
+    }
+
     if (!deleteAll && (!emails || emails.length === 0)) {
       throw new SendGridError(
         'Either deleteAll must be true or at least one email must be provided'
@@ -86,9 +90,7 @@ const deleteSendGridBlocks = QoreAppCreator.createLocalizedAction<typeof options
         deleteAll: deleteAll || false,
       };
     } catch (error) {
-      throw new SendGridError(
-        `Failed to ${humanizeNameTitle(action)}: ${error.message || error}`
-      );
+      throw new SendGridError(`Failed to ${humanizeNameTitle(action)}: ${error.message || error}`);
     }
   },
 });

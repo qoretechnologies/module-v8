@@ -5,6 +5,7 @@ import { browseAiApiClient } from '../helpers/constants';
 import { getBrowseAiRobotIdAllowedValues } from '../helpers/get-robot-id-allowed-values';
 import { mapBrowseAiInputParameterToQoreOptions } from '../helpers/get-robot-input-params';
 import { omit } from 'lodash';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'run_task';
 
@@ -47,7 +48,7 @@ const runTask = QoreAppCreator.createLocalizedAction<typeof options>({
       const response = await browseAiApiClient({
         token,
         method: 'POST',
-        path: `robots/${robot}/tasks`,
+        path: apiPath`robots/${robot}/tasks`,
         body: {
           inputParameters,
         },

@@ -10,7 +10,7 @@ import { getTeamsTeamIdAllowedValues } from '../helpers/get-team-id-allowed-valu
 import { getTeamsChannelIdDependentOptions } from '../helpers/get-channel-id-dependent-options';
 import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
 import { stopIfUnconfirmed } from '../../../global/helpers/unconfirmed-request';
-import { apiPath, encodePathId, rawPath } from '../../../global/helpers/path-id';
+import { apiPath, checkPathId, encodePathId, rawPath } from '../../../global/helpers/path-id';
 
 const options = {
   teamId: {
@@ -125,6 +125,10 @@ const UpdateTeamsChannel = QoreAppCreator.createLocalizedAction<
       );
     }
 
+    // a member that the service refuses is skipped, but an ID that is none is an error before anything is changed
+    addMembers.forEach((userId) => checkPathId(userId, 'addMembers'));
+    removeMembers.forEach((userId) => checkPathId(userId, 'removeMembers'));
+
     const client = createMicrosoftGraphClient(token!);
 
     try {
@@ -170,13 +174,17 @@ const UpdateTeamsChannel = QoreAppCreator.createLocalizedAction<
           try {
             const memberships = await client
               .api(apiPath`${rawPath(channelPath)}/members`)
-              .filter(`microsoft.graph.aadUserConversationMember/userId eq '${String(userId).replace(/'/g, "''")}'`)
+              .filter(
+                `microsoft.graph.aadUserConversationMember/userId eq '${String(userId).replace(/'/g, "''")}'`
+              )
               .get();
 
             if (memberships.value && memberships.value.length > 0) {
               const membershipId = memberships.value[0].id;
               await client
-                .api(apiPath`${rawPath(channelPath)}/members/${encodePathId(membershipId, 'removeMembers')}`)
+                .api(
+                  apiPath`${rawPath(channelPath)}/members/${encodePathId(membershipId, 'removeMembers')}`
+                )
                 .delete();
               removedMembers.push(userId);
             }

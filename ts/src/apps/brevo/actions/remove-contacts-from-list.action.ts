@@ -53,6 +53,10 @@ const removeContactsFromList = QoreAppCreator.createLocalizedAction<typeof optio
 
     const { emails, ids, all } = obj || {};
 
+    if (all && (emails?.length || ids?.length)) {
+      throw new BrevoError('The option all cannot be used with emails or contact IDs');
+    }
+
     if (!emails?.length && !ids?.length && !all) {
       throw new BrevoError('Either emails, contact IDs, or all flag must be provided');
     }

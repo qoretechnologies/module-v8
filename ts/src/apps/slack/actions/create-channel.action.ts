@@ -1,13 +1,10 @@
-import {
-  EQoreAppActionCode,
-  QoreAppCreator,
-  TQoreOptions,
-} from '@qoretechnologies/ts-toolkit';
+import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { slackClient } from '../client';
 import { SLACK_APP_NAME, SlackError } from '../constants';
 import { invalidateSlackAllowedValues } from '../helpers';
 import { SlackCreateChannelResponseType } from '../response-types';
+import { getGivenOption } from '../../../global/helpers/given-option';
 
 const action = 'create_channel';
 
@@ -37,7 +34,8 @@ const CreateChannel = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: SlackError,
     });
 
-    const isPrivate = obj?.isPrivate ?? false;
+    const isPrivate =
+      getGivenOption(obj, 'isPrivate', 'create a public channel', SlackError) ?? false;
 
     try {
       const result = await slackClient.post<{ ok: boolean; channel: any }>(

@@ -76,6 +76,8 @@ describe('Help Scout: add tags', () => {
   it('changes nothing if the current tags are not known', async () => {
     answer = { id: 5 };
     await expect(add(['new'])).rejects.toThrow(/no list of the current tags/);
+    answer = { id: 5, tags: [{ id: 1, tag: 'vip' }, { id: 2 }] };
+    await expect(add(['new'])).rejects.toThrow(/a tag without a name/);
     expect(changes()).toEqual([]);
   });
 });

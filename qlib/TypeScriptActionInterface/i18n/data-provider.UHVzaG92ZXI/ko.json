@@ -384,8 +384,8 @@
           "message": "특정 기기 지정"
         },
         "app.UHVzaG92ZXI.action.cHVzaF9ub3RpZmljYXRpb24.option.ZGV2aWNl.desc": {
-          "source": "Send to a specific device name, or leave blank to send to all devices. Multiple devices can be separated by commas.",
-          "message": "특정 기기 이름으로 보내거나, 모든 기기로 보내려면 비워 두세요. 여러 기기는 쉼표로 구분할 수 있습니다."
+          "source": "Send to a specific device name. Without this option, the notification goes to all devices; an empty value is an error. Multiple devices can be separated by commas.",
+          "message": "특정 기기 이름으로 보냅니다. 이 옵션이 없으면 알림이 모든 기기로 전송되며, 빈 값은 오류입니다. 여러 기기는 쉼표로 구분할 수 있습니다."
         },
         "app.UHVzaG92ZXI.action.cHVzaF9ub3RpZmljYXRpb24.option.cHJpb3JpdHk.display_name": {
           "source": "Priority",
@@ -660,8 +660,8 @@
           "message": "특정 기기 지정"
         },
         "app.UHVzaG92ZXI.action.cHVzaF9lbWVyZ2VuY3lfbm90aWZpY2F0aW9u.option.ZGV2aWNl.desc": {
-          "source": "Send to a specific device name, or leave blank to send to all devices.",
-          "message": "특정 기기 이름으로 전송하거나, 모든 기기로 전송하려면 비워 두세요."
+          "source": "Send to a specific device name. Without this option, the notification goes to all devices; an empty value is an error.",
+          "message": "특정 기기 이름으로 보냅니다. 이 옵션이 없으면 알림이 모든 기기로 전송되며, 빈 값은 오류입니다."
         },
         "app.UHVzaG92ZXI.action.cHVzaF9lbWVyZ2VuY3lfbm90aWZpY2F0aW9u.option.c291bmQ.display_name": {
           "source": "Sound",
