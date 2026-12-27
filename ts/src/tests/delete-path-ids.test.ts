@@ -12,6 +12,7 @@ import { checkPathId, encodePathId } from '../global/helpers/path-id';
 
 let server: Server;
 let liked = false;
+let published = false;
 let port: number;
 let requests: string[];
 
@@ -64,6 +65,9 @@ const answer = (method: string, target: string): any => {
       ),
     ];
     return method === 'OPTIONS' ? { count: 2, value: places } : { count: 0, value: [] };
+  }
+  if (published && method === 'GET' && /\/(assets|entries)\//.test(target)) {
+    return { sys: { version: 1, publishedVersion: 1 } };
   }
   if (method === 'GET' && /\/assets\//.test(target)) {
     return { sys: { version: 1 }, fields: { file: { 'en-US': { url: '//x' } } } };
@@ -431,6 +435,24 @@ const ROWS: TRow[] = [
   ),
   row(
     'mautic',
+    'remove_contact_from_company',
+    (id) => ({ company: id, contact: 1 }),
+    (id) => `POST /api/companies/${id}/contact/1/remove`
+  ),
+  row(
+    'mautic',
+    'remove_contact_from_campaign',
+    (id) => ({ campaign: 1, contact: id }),
+    (id) => `POST /api/campaigns/1/contact/${id}/remove`
+  ),
+  row(
+    'mautic',
+    'remove_contact_from_segment',
+    (id) => ({ segment: 1, contact: id }),
+    (id) => `POST /api/segments/1/contact/${id}/remove`
+  ),
+  row(
+    'mautic',
     'remove_contact_from_campaign',
     (id) => ({ campaign: id, contact: 1 }),
     (id) => `POST /api/campaigns/${id}/contact/1/remove`
@@ -522,6 +544,12 @@ const ROWS: TRow[] = [
   row(
     'teams',
     'update-channel',
+    (id) => ({ teamId: id, channelId: 'c', removeMembers: ['u'] }),
+    (id) => `DELETE /v1.0/teams/${id}/channels/c/members/member=1`
+  ),
+  row(
+    'teams',
+    'update-channel',
     (id) => ({ teamId: 't', channelId: id, removeMembers: ['u'] }),
     (id) => `DELETE /v1.0/teams/t/channels/${id}/members/member=1`
   ),
@@ -546,6 +574,12 @@ const ROWS: TRow[] = [
   row(
     'twilio',
     'delete_execution',
+    (id) => ({ flowSid: id, executionSid: 'e' }),
+    (id) => `DELETE /v2/Flows/${id}/Executions/e`
+  ),
+  row(
+    'twilio',
+    'delete_execution',
     (id) => ({ flowSid: 'f', executionSid: id }),
     (id) => `DELETE /v2/Flows/f/Executions/${id}`
   ),
@@ -560,6 +594,12 @@ const ROWS: TRow[] = [
     'delete_image',
     (id) => ({ image_id: id }),
     (id) => `DELETE /images/${id}`
+  ),
+  row(
+    'zohocrm',
+    'delete_record',
+    (id) => ({ module: id, record_id: 'r' }),
+    (id) => `DELETE /crm/v8/${id}/r`
   ),
   row(
     'zohocrm',
@@ -849,6 +889,12 @@ const LITERAL_ROWS: TRow[] = [
   row(
     'webflow',
     'delete_item',
+    (id) => ({ site: 's', collection: id, item: 'i' }),
+    (id) => `DELETE /v2/collections/${id}/items/i`
+  ),
+  row(
+    'webflow',
+    'delete_item',
     (id) => ({ site: 's', collection: 'c', item: id }),
     (id) => `DELETE /v2/collections/c/items/${id}`
   ),
@@ -857,6 +903,12 @@ const LITERAL_ROWS: TRow[] = [
     'update_distribution_status',
     (id) => ({ distribution_id: id, enabled: false }),
     (id) => `GET /2020-05-31/distribution/${id}/config`
+  ),
+  row(
+    'webflow',
+    'update_item',
+    (id) => ({ site: 's', collection: id, item: 'i', isArchived: true }),
+    (id) => `PATCH /v2/collections/${id}/items/i`
   ),
   row(
     'webflow',
@@ -1014,6 +1066,31 @@ describe('Active Directory: the user that is added to a group', () => {
     expect(JSON.parse(init.body)).toEqual({
       '@odata.id': `https://graph.microsoft.com/v1.0/users/${name}`,
     });
+  });
+});
+
+describe('Contentful: a published item is unpublished before it is deleted', () => {
+  beforeEach(() => {
+    published = true;
+  });
+  afterEach(() => {
+    published = false;
+  });
+
+  it.each([
+    ['delete_asset', 'asset_id', 'assets'],
+    ['delete_entry', 'entry_id', 'entries'],
+  ])('%s: the ID is one name in every request', async (action, option, items) => {
+    for (const [id, name] of IDS) {
+      requests = [];
+      await run('contentful', action, { [option]: id });
+      const address = `/spaces/sp/environments/master/${items}/${name}`;
+      expect(requests).toEqual([
+        `GET ${address}`,
+        `DELETE ${address}/published`,
+        `DELETE ${address}`,
+      ]);
+    }
   });
 });
 
