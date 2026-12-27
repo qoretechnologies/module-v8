@@ -1,0 +1,477 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+%modern
+%no-child-restrictions
+%requires qore >= 3.0
+%requires QUnit
+%requires Mime
+%requires json
+%requires v8
+%requires TypeScriptActionInterface
+%requires HttpServer
+%requires ConnectionProvider
+%requires DataProvider
+%exec-class TenantRequestCallersTest
+
+#! Records the requests of one server; "/hop/<status>/<the location in hexadecimal>" redirects
+class CallersHandler inherits AbstractHttpRequestHandler {
+    public {
+        #! the number of requests to "/together" that wait for each other
+        Counter together();
+        #! the requests to "/held" are answered when this counter is zero
+        Counter held();
+        #! the requests to "/held" that have not arrived yet
+        Counter arriving();
+        # the time limit of the waits, so that a failure does not hang the test
+        const HangGuard = 1m;
+    }
+
+    private {
+        # the address and the port of the server
+        string address;
+        list<hash<auto>> received = ();
+        Mutex lck();
+    }
+
+    setAddress(string address) {
+        self.address = address;
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        {
+            AutoLock al(lck);
+            received += {
+                "address": address,
+                "host": hdr.host,
+                # as it was sent
+                "target": cx.raw_path,
+                "body": body ? body.toString() : NOTHING,
+                "hdr": hdr,
+            };
+        }
+        if (cx.raw_path == "/together") {
+            together.dec();
+            together.waitForZero(HangGuard);
+        } else if (cx.raw_path == "/held") {
+            arriving.dec();
+            held.waitForZero(HangGuard);
+        } else if (*list<*string> m = (cx.raw_path =~ x/^\/hop\/(\d+)\/([0-9a-f]+)$/)) {
+            return makeResponse(m[0].toInt(), "moved", {"Location": binary_to_string(parse_hex_string(m[1]))});
+        }
+        return makeResponse(200, "end", {"Content-Type": MimeTypeText});
+    }
+
+    #! returns the requests that arrived since the last call
+    list<hash<auto>> take() {
+        AutoLock al(lck);
+        on_exit received = ();
+        return received;
+    }
+}
+
+#! The requests of each kind of call that the host makes for a tenant: where they go, and what ends them
+/** The kinds are the ones that make requests for a tenant; an update and a delete of records are refused before the
+    app's function is called (tenant-table-conditions-<n>.qtest).
+
+    The second server listens on 127.0.0.2, an address that the loopback interface has by default on Linux only, as in
+    the module's CI
+*/
+class TenantRequestCallersTest inherits QUnit::Test {
+    public {
+        const App = "request-callers-test";
+
+        const Source = "%modern
+%requires TypeScriptActionInterface
+auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn, string kind) {
+    DataProvider::AbstractDataProvider prov = conn.getDataProvider();
+    switch (kind) {
+        case 'an action': return prov.getChildProviderEx('options').doRequest({}).text;
+        case 'allowed values': return prov.getChildProviderEx('options').getReferenceData('list')[0].value;
+        case 'dependent options':
+            return prov.getChildProviderEx('options').getRequestTypeWithOptions({'key': 'A'}).getFields()
+                .hasKey('dep_end') ? 'end' : 'no option';
+        case 'a list of tables':
+            return inlist('end', prov.getChildProviderEx('tables').getChildProviderNames()) ? 'end' : 'no table';
+        case 'the type of a record':
+            return prov.getChildProviderPath('tables/items').getRecordType().hasKey('end') ? 'end' : 'no field';
+        case 'a search': return (map $1.text, prov.getChildProviderPath('tables/items').searchRecords())[0];
+        # these two give no answer of the server
+        case 'a create': prov.getChildProviderPath('tables/items').createRecord({'text': 'x'}); return 'end';
+        case 'an upsert': prov.getChildProviderPath('tables/items').upsertRecord({'text': 'x'}); return 'end';
+    }
+    return prov.getChildProviderEx('go').doRequest();
+}
+";
+        #! the kinds of calls beside the event sources and the polls
+        const Kinds = ("an action", "allowed values", "dependent options", "a list of tables", "the type of a record",
+            "a search", "a create", "an upsert");
+        #! the functions that make the request only if it names them, as other calls call them first
+        const In = {"a list of tables": "tables", "the type of a record": "type"};
+        const Auth = {"headers": {"Authorization": "Bearer made-up"}};
+    }
+
+    private {
+        # static: the host's code that the module keeps must not hold the test object
+        static JavaScriptProgramPool catalogue_pool;
+        #! the addresses, the target and the connection that the host's policy was asked about
+        static list<hash<auto>> asked = ();
+        static Mutex lck();
+
+        list<HttpServer> servers = ();
+        #! the server that the requests are for, and another one at another address
+        CallersHandler server;
+        CallersHandler other;
+        #! the addresses and the ports of these
+        string authority;
+        string other_authority;
+    }
+
+    constructor() : QUnit::Test("TenantRequestCallers", "1.0", \ARGV) {
+        map addTestCase("the host of a request: " + $1, \hostTest(), $1), Kinds + ("an event source", "a poll");
+        addTestCase("the policy is asked about the address that gets the request", \addressTest());
+        addTestCase("an IPv6 address", \ipv6Test());
+        addTestCase("the headers at another origin", \headerTest());
+        addTestCase("the error of a redirect that is refused", \redirectErrorTest());
+        map addTestCase("a callback throws: " + $1, \throwTest(), $1), Kinds;
+        addTestCase("a callback throws: an event source", \eventThrowTest());
+        addTestCase("a callback throws: a poll", \throwTest(), "a poll");
+        addTestCase("callbacks of two calls throw at the same time", \togetherTest());
+        addTestCase("a callback throws while another call waits", \besideTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        (server, authority) = serve("127.0.0.1");
+        (other, other_authority) = serve("127.0.0.2");
+
+        string script = get_script_dir() + "/tenant-request-callers.js";
+        catalogue_pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), catalogue_pool);
+        TypeScriptActionInterface::initApp(App, True);
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            return {"tenant": "a", "connection": conn.name,
+                "conn_opts": conn.getRealOptions() + {"url": "https://conn.example.com"}};
+        });
+        TenantActionRunner::setEgressPolicy(bool sub (string tenant, *string connection, hash<UrlInfo> url,
+                list<string> ips) {
+            AutoLock al(lck);
+            asked += {
+                "addresses": (map TenantRequestCallersTest::getAddress($1, url.port ?? 80), ips),
+                "target": url.path,
+                "connection": connection,
+            };
+            return True;
+        });
+    }
+
+    globalTearDown() {
+        map $1.stop(), servers;
+    }
+
+    setUp() {
+        server.take();
+        other.take();
+        takeAsked();
+    }
+
+    #! starts a server at an address; returns its handler, and its address and port
+    private list<auto> serve(string node) {
+        CallersHandler handler();
+        HttpServer http(<HttpServerOptionInfo>{});
+        servers += http;
+        http.setDefaultHandler("callers", handler);
+        string rv = TenantRequestCallersTest::getAddress(node, http.addListener(<HttpListenerOptionInfo>{
+            "node": node, "service": 0}).port);
+        handler.setAddress(rv);
+        return (handler, rv);
+    }
+
+    #! An address and a port as in a URL; an IPv4 address that is mapped to IPv6 is the same address
+    private static string getAddress(string ip, int port) {
+        if (*list<*string> l = (ip =~ x/^\[?::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})\]?$/i)) {
+            int hi = strtoint(l[0], 16);
+            int lo = strtoint(l[1], 16);
+            ip = sprintf("%d.%d.%d.%d", hi >> 8, hi & 255, lo >> 8, lo & 255);
+        } else if (l = (ip =~ x/^\[?::ffff:([0-9.]+)\]?$/i)) {
+            ip = l[0];
+        }
+        return sprintf(ip =~ /^[^\[].*:/ ? "[%s]:%d" : "%s:%d", ip, port);
+    }
+
+    private static list<hash<auto>> takeAsked() {
+        AutoLock al(lck);
+        on_exit asked = ();
+        return asked;
+    }
+
+    private static hash<TsTenantContext> getContext(hash<auto> request) {
+        return <TsTenantContext>{"tenant": "a", "connection": "a-one",
+            "conn_opts": {"url": "https://conn.example.com", "request": make_json(request)}};
+    }
+
+    #! makes a call as a tenant's code whose sandbox allows every address; a poll is made as the host makes it
+    private static auto call(string kind, hash<auto> request, string name = "a-one") {
+        if (In{kind}) {
+            request += {"in": In{kind}};
+        }
+        if (kind == "a poll") {
+            hash<TsTenantContext> ctx = TenantRequestCallersTest::getContext(request);
+            string id = TenantActionRunner::startPoll(ctx, App, "poll", NOTHING, NOTHING, <TsTenantPollOptions>{});
+            return TenantActionRunner::waitPoll(ctx, id).events[0].text;
+        }
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(Source, "run");
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            call_object_method(sm, "setIsolationDomain", "a");
+        }
+        p.setSandboxManager(sm);
+        TypeScriptAppRestConnection conn({"name": name, "url": sprintf("tsrest-%s://conn.example.com", App),
+            "opts": {"request": make_json(request)}});
+        return p.callFunction("run", conn, kind);
+    }
+
+    #! starts an event source; returns its events and its error when it has ended
+    /** The error is raised by the poll that finds it
+    */
+    private static hash<auto> watch(hash<auto> request) {
+        hash<TsTenantContext> ctx = TenantRequestCallersTest::getContext(request);
+        string id = TenantActionRunner::startEvents(ctx, App, "events");
+        on_exit TenantActionRunner::stopEvents(ctx, id);
+        list<auto> events = ();
+        while (True) {
+            # each poll waits for an event or for the end; the time is only a guard against a hang
+            hash<auto> r;
+            try {
+                r = TenantActionRunner::pollEvents(ctx, id, 10, 1m);
+            } catch (hash<ExceptionInfo> ex) {
+                return {"events": events, "err": ex.err, "desc": ex.desc};
+            }
+            events += r.events;
+            if (!r.running && !r.events) {
+                return {"events": (map $1.text, events), "err": NOTHING};
+            }
+            if (!r.events) {
+                return {"events": events, "err": "the source neither ended nor gave an event"};
+            }
+        }
+    }
+
+    private string hop(int status, string location) {
+        return sprintf("http://%s/hop/%d/%s", authority, status, make_hex_string(location));
+    }
+
+    #! A request goes to the host that its URL names, whatever its path and its query have
+    hostTest(string kind) {
+        foreach string target in ((
+                "/teams/11-22/channels/19:abc@thread.example/messages",
+                "/x?t=12:30&m=me@x.example",
+                "/a:b@" + other_authority + "/x",
+                "/x?u=http://" + other_authority + "/x",
+                "//" + other_authority + "/x")) {
+            hash<auto> request = {"url": "http://" + authority + target, "init": Auth};
+            string label = kind + " " + target;
+            assertEq("end", kind == "an event source"
+                ? TenantRequestCallersTest::watch(request).events[0]
+                : TenantRequestCallersTest::call(kind, request), label);
+            assertEq((), other.take(), label);
+            assertEq(((target, authority, "Bearer made-up"),),
+                (map ($1.target, $1.host, $1.hdr.authorization), server.take()), label);
+            # the host's policy is asked about this request, for the tenant's connection
+            assertEq(({"addresses": (authority,), "target": target, "connection": "a-one"},),
+                TenantRequestCallersTest::takeAsked(), label);
+        }
+    }
+
+    #! Each request arrives at the address that the policy was asked about for it
+    addressTest() {
+        string port = authority.split(":")[1];
+        string other_port = other_authority.split(":")[1];
+        int requests = 0;
+        code check = sub (string via, auto url, string label) {
+            hash<auto> r = TenantRequestCallersTest::call("go", {"via": via, "url": url, "init": Auth});
+            list<string> got = map $1.address, server.take() + other.take();
+            list<hash<auto>> l = TenantRequestCallersTest::takeAsked();
+            requests += got.size();
+            # the order of the two servers' lists does not matter, how often an address is in them does
+            list<string> addresses = map $1.addresses[0], l;
+            if (r.text == "end") {
+                assertEq(sort(addresses), sort(got), label);
+                return;
+            }
+            # a request that is refused after the question does not arrive; each one that arrives was asked about
+            foreach string address in (got) {
+                *int i = (select (map $#, addresses), addresses[$1] == address)[0];
+                assertTrue(exists i, sprintf("%s: %s is not in %y", label, address, addresses));
+                splice addresses, i ?? 0, 1;
+            }
+        };
+        foreach string host in (
+                authority,
+                other_authority,
+                authority + "\\@" + other_authority,
+                "127.1:" + port,
+                "2130706434:" + other_port,
+                "0177.0.0.1:" + port,
+                "[::ffff:127.0.0.1]:" + port,
+                "[::ffff:7f00:2]:" + other_port,
+                port) {
+            foreach string via in ("fetch", "http") {
+                check(via, "http://" + host + "/x", via + " " + host);
+            }
+            check("options", {"host": host, "path": "/x"}, "options " + host);
+            foreach string start in ("http://", "//") {
+                check("fetch", hop(302, start + host + "/x"), "redirect to " + start + host);
+            }
+        }
+        # the plain addresses and the first request of each redirect at least: the case is not empty
+        assertGe(2 * 5 + 7 * 2 + 4, requests);
+    }
+
+    ipv6Test() {
+        # only a host without the address skips the case: any other error of the server fails it
+        try {
+            Socket s();
+            s.bindINET("::1", "0");
+        } catch (hash<ExceptionInfo> ex) {
+            if (ex.err == "SOCKET-BIND-ERROR") {
+                testSkip("no address ::1 here: " + ex.desc);
+            }
+            rethrow;
+        }
+        (CallersHandler ipv6, string ipv6_authority) = serve("::1");
+        foreach string target in ("/end", "/x@" + other_authority + "/x", "/?a:b@" + other_authority) {
+            foreach string via in ("fetch", "http") {
+                assertEq("end", TenantRequestCallersTest::call("go", {"via": via, "url": "http://" + ipv6_authority
+                    + target, "init": Auth}).text, target);
+                assertEq(((ipv6_authority, target),), (map ($1.host, $1.target), ipv6.take()), target);
+                assertEq(({"addresses": (ipv6_authority,), "target": target, "connection": "a-one"},),
+                    TenantRequestCallersTest::takeAsked(), target);
+            }
+        }
+        # a relative location keeps the address and its brackets
+        string first = "/hop/302/" + make_hex_string("/a@b/end");
+        hash<auto> r = TenantRequestCallersTest::call("go", {"url": "http://" + ipv6_authority + first});
+        assertEq(("end", "http://" + ipv6_authority + "/a@b/end"), (r.text, r.url));
+        assertEq(((ipv6_authority, first), (ipv6_authority, "/a@b/end")), (map ($1.host, $1.target), ipv6.take()));
+        assertEq(((ipv6_authority,), (ipv6_authority,)), (map $1.addresses, TenantRequestCallersTest::takeAsked()));
+        assertEq((), other.take());
+    }
+
+    #! Only the headers with credentials are left out at another origin
+    headerTest() {
+        hash<auto> credentials = {"Authorization": "a", "X-Auth-Token": "b", "ocp-apim-subscription-key": "c",
+            "X-Goog-Api-Key": "d", "Proxy-Authorization": "e"};
+        hash<auto> others = {"Accept": "text/plain", "Accept-Language": "cs", "Notion-Version": "2022-06-28",
+            "If-Match": "f", "X-Request": "g"};
+        code got = hash<auto> sub (hash<auto> request) {
+            return map {$1: request.hdr{$1.lwr()}}, keys (credentials + others), exists request.hdr{$1.lwr()};
+        };
+        assertEq("end", TenantRequestCallersTest::call("go", {"url": hop(302, "http://" + other_authority + "/end"),
+            "init": {"headers": credentials + others}}).text);
+        assertEq((credentials + others,), (map got($1), server.take()));
+        list<hash<auto>> l = other.take();
+        assertEq((others,), (map got($1), l));
+        # the server gets its own name
+        assertEq((other_authority,), (map $1.host, l));
+    }
+
+    #! The error that reaches the caller has neither the address nor the body
+    redirectErrorTest() {
+        foreach hash<auto> init in ({"method": "POST", "body": "the body"}, {"redirect": "error"}) {
+            foreach int status in (307, 308) {
+                string label = sprintf("%d %y", status, init);
+                try {
+                    TenantRequestCallersTest::call("an action", {"url": hop(status, "http://" + other_authority
+                        + "/end"), "init": init});
+                    fail("no exception: " + label);
+                } catch (hash<ExceptionInfo> ex) {
+                    assertEq("TS-TENANT-EGRESS-DENIED", ex.err, label);
+                    assertNRegex("127\\.0\\.0|/end|the body", ex.desc, label);
+                }
+                assertEq((1, 0), (server.take().size(), other.take().size()), label);
+            }
+        }
+    }
+
+    #! the error of a call whose callback throws; the call before it has made no request or the given one
+    private static *string thrown(string kind, *string url) {
+        try {
+            TenantRequestCallersTest::call(kind, {"then": "throw", "url": url});
+        } catch (hash<ExceptionInfo> ex) {
+            return TenantRequestCallersTest::getThrown(ex.err, ex.desc);
+        }
+        return NOTHING;
+    }
+
+    #! The code of an error, with its text if it is not the one of an exception that ended the wait for the call
+    /** The code stands for other errors of a call too.  The caller does not get the text of the exception, which is in
+        the module's log, but that the wait ended with one; an error of the function itself has its own text
+    */
+    private static *string getThrown(*string err, *string desc) {
+        # a data provider's create raises its own code with the first one in the text
+        if (err == "CREATE-RECORD-ERROR" && (*string first = (desc =~ x/^([A-Z-]+): /)[0])) {
+            err += " " + first;
+        }
+        return desc =~ /promise wait|the callback failed/ ? err : sprintf("%s: %s", err, desc);
+    }
+
+    #! the tenant's next call gives its result
+    private checkNext(string label) {
+        assertEq("end", TenantRequestCallersTest::call("an action", {"url": "http://" + authority + "/next"}), label);
+    }
+
+    throwTest(string kind) {
+        *string err = TenantRequestCallersTest::thrown(kind);
+        assertEq({
+            "allowed values": "REFERENCE-DATA-ERROR",
+            "a create": "CREATE-RECORD-ERROR TS-TENANT-ACTION-ERROR",
+        }{kind} ?? "TS-TENANT-ACTION-ERROR", err);
+        checkNext(kind);
+    }
+
+    eventThrowTest() {
+        hash<auto> r = TenantRequestCallersTest::watch({"then": "throw"});
+        assertEq(((), "TS-TENANT-ACTION-ERROR"), (r.events, TenantRequestCallersTest::getThrown(r.err, r.desc)));
+        checkNext("an event source");
+    }
+
+    togetherTest() {
+        # the server answers when the requests of both calls have arrived
+        server.together.inc();
+        server.together.inc();
+        string url = "http://" + authority + "/together";
+        Queue first();
+        background sub () { first.push(TenantRequestCallersTest::thrown("an action", url)); }();
+        assertEq("TS-TENANT-ACTION-ERROR", TenantRequestCallersTest::thrown("a search", url));
+        assertEq("TS-TENANT-ACTION-ERROR", first.get(CallersHandler::HangGuard));
+        assertEq(2, server.take().size());
+        checkNext("together");
+    }
+
+    besideTest() {
+        # the request of the other call is answered after the callback's exception has ended its call
+        server.held.inc();
+        server.arriving.inc();
+        Queue waiting();
+        background sub () {
+            try {
+                waiting.push(TenantRequestCallersTest::call("an action", {"url": "http://" + authority + "/held"}));
+            } catch (hash<ExceptionInfo> ex) {
+                waiting.push(ex.err);
+            }
+        }();
+        {
+            on_exit server.held.dec();
+            assertEq(0, server.arriving.waitForZero(CallersHandler::HangGuard));
+            assertEq("TS-TENANT-ACTION-ERROR", TenantRequestCallersTest::thrown("an action"));
+        }
+        assertEq("end", waiting.get(CallersHandler::HangGuard));
+    }
+}
