@@ -993,11 +993,12 @@ rest_modifiers: {
       in the address of the request: \c "/", \c "?" and \c "#" in them are encoded, and an ID that is already encoded
       is sent as before; an empty ID, \c "." and \c ".." are errors
     - the Google Chat action to delete a message requires the full name of the message
-    - @b Behaviour @b change: an option that chooses what an action changes keeps its documented meaning when it is left
-      out, but is an error when it is given without a value: the amount of a PayPal refund, the message that Telegram
-      unpins, the collections of a Firestore backup or restore, the Contentful environment, the Pushover device, and
-      others; the error names the option, and no request is sent.  A saved flow in which the Telegram message ID is
-      open gets this error until the option is removed or has an ID
+    - @b Behaviour @b change: an option that chooses what an action changes, or when, keeps its documented meaning when
+      it is left out, but is an error when it is given without a value: the amount of a PayPal refund, the message that
+      Telegram unpins, the collections of a Firestore backup or restore, the Contentful environment, the Pushover
+      device, the invoices of a QuickBooks payment, the time of a scheduled Twilio or 360Messenger message, and others;
+      the error names the option, and no request is sent.  A saved flow in which the Telegram message ID is open gets
+      this error until the option is removed or has an ID
     - other actions that change an item send its ID as one name in the address too, and refuse empty or unknown values
       where they would change more than the caller named, such as the operation of the Mautic contact actions
     - the Help Scout action to add tags keeps the tags that the conversation has; it reads them first

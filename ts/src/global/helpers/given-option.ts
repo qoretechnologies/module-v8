@@ -3,11 +3,13 @@
 
 type TOptionErrorClass = new (message: string) => Error;
 
-/** null, a text without any character but spaces, an empty list and an empty hash */
+/** null, a text without any character but spaces, an empty list and an empty hash; a date is a value */
 const isEmpty = (value: unknown): boolean =>
   value === null ||
   (typeof value === 'string' && !value.trim()) ||
-  (typeof value === 'object' && !Object.keys(value).length);
+  (typeof value === 'object' &&
+    Object.prototype.toString.call(value) !== '[object Date]' &&
+    !Object.keys(value).length);
 
 /**
  * Returns an option that chooses what an action changes, or undefined if it is left out.

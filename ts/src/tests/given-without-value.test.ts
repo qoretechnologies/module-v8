@@ -62,6 +62,9 @@ const changing = (app: string, option: string): [string, string, string][] =>
 
 const ENVIRONMENTS = changing('contentful', 'environment_id');
 
+/** null is the declared default there, which is what the service does without the option */
+const DEFAULT_FOR_NULL = ['shopify create-blog-entry published'];
+
 const ROWS: [app: string, action: string, option: string][] = [
   ...ENVIRONMENTS,
   ['active-directory', 'create_group', 'visibility'],
@@ -69,13 +72,20 @@ const ROWS: [app: string, action: string, option: string][] = [
   ['clickup', 'create_document', 'visibility'],
   ['firestore', 'backup_to_google_cloud_storage', 'collection_ids'],
   ['firestore', 'restore_from_google_cloud_storage', 'collection_ids'],
+  ['messenger360', 'send_group_text_message', 'delay'],
+  ['messenger360', 'send_text_message', 'delay'],
   ['nocodb', 'trigger_button', 'preview'],
   ['paypal', 'refund_payment', 'amount'],
   ['pushover', 'push_emergency_notification', 'device'],
   ['pushover', 'push_notification', 'device'],
+  ['quickbooks', 'create_payment', 'invoice_ids'],
+  ['shopify', 'create-blog-entry', 'published'],
+  ['shopify', 'create-gift-card', 'expiresOn'],
   ['slack', 'create_channel', 'isPrivate'],
   ['slack', 'update_profile', 'userId'],
   ['telegram', 'unpin_chat_message', 'message_id'],
+  ['twilio', 'create_message', 'scheduleType'],
+  ['twilio', 'create_message', 'sendAt'],
   ['webflow', 'create_item', 'cmsLocaleId'],
   ['webflow', 'update_item', 'cmsLocaleId'],
 ];
@@ -85,12 +95,18 @@ it('covers every changing action with an environment', () => {
 });
 
 describe.each(ROWS)('%s %s: %s', (app, action, option) => {
-  it.each([null, '', '  ', [], {}])('given as %j: an error before any request', async (value) => {
+  const empty = DEFAULT_FOR_NULL.includes(`${app} ${action} ${option}`)
+    ? ['', '  ', [], {}]
+    : [null, '', '  ', [], {}];
+
+  it.each(empty)('given as %j: an error before any request', async (value) => {
     const { error, reads, writes } = await run(app, action, { [option]: value });
-    expect(error?.message).toContain(
-      `The option "${option}" is given without a value; remove the option to `
-    );
-    expect([...reads, ...writes]).toEqual([]);
+    expect({ error: error?.message, requests: [...reads, ...writes] }).toEqual({
+      error: expect.stringContaining(
+        `The option "${option}" is given without a value; remove the option to `
+      ),
+      requests: [],
+    });
   });
 
   it('left out: the request is sent', async () => {
@@ -113,7 +129,7 @@ const GIVEN_OPTIONS = (() => {
       return [];
     }
     const action = /^(?:const action = |  action: )'([^']+)'/m.exec(text)?.[1];
-    const options = [...text.matchAll(/getGivenOption\(\s*obj,\s*'(\w+)'/g)].map(
+    const options = [...text.matchAll(/getGivenOption\(\s*(?:obj|data),\s*'(\w+)'/g)].map(
       ([, option]) => option
     );
     // a call in another form would not be checked here
@@ -149,7 +165,7 @@ describe('an option that is an error without a value', () => {
 });
 
 describe('getGivenOption()', () => {
-  it.each([false, 0, 'a', [0], { a: null }])('returns %j', (value) => {
+  it.each([false, 0, 'a', [0], { a: null }, new Date(0)])('returns %j', (value) => {
     expect(getGivenOption({ a: value }, 'a', 'do more')).toEqual(value);
   });
 
@@ -203,6 +219,71 @@ describe('what is sent with a value and without the option', () => {
     expect(writes).toEqual([expect.stringMatching(request)]);
   });
 
+  const AT = '2030-01-02T03:04:05Z';
+  const MESSAGE = { to: '+1', from: '+2', body: 'b' };
+
+  // a date comes as a text or as a Date; the answers have no values, so only the request is checked
+  it.each<[string, string, Record<string, any>, RegExp[], string[]]>([
+    [
+      'quickbooks',
+      'create_payment',
+      { invoice_ids: ['8', '9'] },
+      [/"TxnId":"8"/, /"TxnId":"9"/],
+      [],
+    ],
+    ['quickbooks', 'create_payment', {}, [], ['LinkedTxn', '"Line"']],
+    ['messenger360', 'send_text_message', { delay: AT }, [/"delay":"01-0\d-2030 \d\d:04"/], []],
+    [
+      'messenger360',
+      'send_text_message',
+      { delay: new Date(AT) },
+      [/"delay":"01-0\d-2030 \d\d:04"/],
+      [],
+    ],
+    ['messenger360', 'send_text_message', {}, [], ['delay']],
+    [
+      'messenger360',
+      'send_group_text_message',
+      { delay: new Date(AT) },
+      [/"delay":"01-0\d-2030 \d\d:04"/],
+      [],
+    ],
+    ['messenger360', 'send_group_text_message', {}, [], ['delay']],
+    [
+      'twilio',
+      'create_message',
+      { ...MESSAGE, scheduleType: 'fixed', sendAt: new Date(AT) },
+      [/ScheduleType=fixed/, /SendAt=2030-01-02T03%3A04%3A05Z/],
+      [],
+    ],
+    // the service decides on one without the other
+    [
+      'twilio',
+      'create_message',
+      { ...MESSAGE, scheduleType: 'fixed' },
+      [/ScheduleType=fixed/],
+      ['SendAt'],
+    ],
+    ['twilio', 'create_message', { ...MESSAGE, sendAt: AT }, [/SendAt=2030/], ['ScheduleType']],
+    ['twilio', 'create_message', MESSAGE, [], ['SendAt', 'ScheduleType']],
+    ['shopify', 'create-gift-card', { expiresOn: AT }, [/"expiresOn":"2030-01-02"/], []],
+    ['shopify', 'create-gift-card', { expiresOn: new Date(AT) }, [/"expiresOn":"2030-01-02"/], []],
+    ['shopify', 'create-gift-card', {}, [], ['"expiresOn":']],
+    ['shopify', 'create-blog-entry', { published: false }, [/"isPublished":false/], []],
+    ['shopify', 'create-blog-entry', { published: true }, [/"isPublished":true/], []],
+    ['shopify', 'create-blog-entry', { published: null }, [/"isPublished":true/], []],
+    ['shopify', 'create-blog-entry', {}, [/"isPublished":true/], []],
+  ])('%s %s %j: what the request has', async (app, action, opts, has, hasNot) => {
+    const { writes } = await run(app, action, opts);
+    expect(writes).toHaveLength(1);
+    for (const part of has) {
+      expect(writes[0]).toMatch(part);
+    }
+    for (const part of hasNot) {
+      expect(writes[0]).not.toContain(part);
+    }
+  });
+
   it.each([
     [{ region: 'us-east-2' }, 'sqs.us-east-2.amazonaws.com'],
     // the region of the connection
@@ -215,7 +296,7 @@ describe('what is sent with a value and without the option', () => {
 
 it('Telegram: the error says how to unpin all messages', async () => {
   const { error } = await run('telegram', 'unpin_chat_message', { message_id: null });
-  expect(error?.message).toContain(
+  expect(String(error?.message)).toContain(
     'The option "message_id" is given without a value; remove the option to unpin all messages, or give a message ID'
   );
 });
@@ -304,8 +385,10 @@ describe('values that name something else than what is meant', () => {
     ['teams', 'update-channel', { removeMembers: ['..'] }, /"removeMembers" needs an ID/],
   ])('%s %s %j: an error before any request', async (app, action, opts, message) => {
     const { error, reads, writes } = await run(app, action, opts);
-    expect(error?.message).toMatch(message);
-    expect([...reads, ...writes]).toEqual([]);
+    expect({ error: error?.message, requests: [...reads, ...writes] }).toEqual({
+      error: expect.stringMatching(message),
+      requests: [],
+    });
   });
 
   it.each(['target_google_search', 'target_search_network'])(
@@ -327,7 +410,7 @@ describe('values that name something else than what is meant', () => {
           { conn_opts: inventedConnection, opts }
         )
       );
-      expect(error?.message).toContain(`The option "${option}" is given without a value`);
+      expect(String(error?.message)).toContain(`The option "${option}" is given without a value`);
       expect([...reads, ...writes]).toEqual([]);
     }
   );
@@ -362,7 +445,7 @@ describe('Shopify: add tags to a customer', () => {
     'changes nothing if the current tags cannot be read: %j',
     async (answer) => {
       const { error, writes } = await add(answer);
-      expect(error?.message).toMatch(/current tags of the customer could not be read/);
+      expect(String(error?.message)).toMatch(/current tags of the customer could not be read/);
       expect(updates(writes)).toEqual([]);
     }
   );

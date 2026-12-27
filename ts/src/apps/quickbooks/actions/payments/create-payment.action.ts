@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../../global/helpers';
+import { getGivenOption } from '../../../../global/helpers/given-option';
 import { QUICKBOOKS_APP_NAME, QuickbooksError } from '../../constants';
 import { createQuickbooksClient, getQuickbooksErrorMessage } from '../../helpers/constants';
 import { getQuickbooksCustomerIdAllowedValues } from '../../helpers/get-customer-id-allowed-values';
@@ -46,7 +47,12 @@ const createPayment = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: QuickbooksError,
     });
 
-    const invoiceIds = obj?.invoice_ids;
+    const invoiceIds = getGivenOption(
+      obj,
+      'invoice_ids',
+      'link the payment to no invoice',
+      QuickbooksError
+    );
     const paymentDate = obj?.payment_date;
     const memo = obj?.memo;
 
@@ -62,7 +68,7 @@ const createPayment = QoreAppCreator.createLocalizedAction<typeof options>({
         TotalAmt: total_amount,
       };
 
-      if (invoiceIds && invoiceIds.length > 0) {
+      if (invoiceIds) {
         paymentData.Line = invoiceIds.map((invoiceId) => ({
           Amount: total_amount / invoiceIds.length,
           LinkedTxn: [

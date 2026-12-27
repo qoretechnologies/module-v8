@@ -5,6 +5,7 @@ import {
   MessageScheduleType,
 } from 'twilio/lib/rest/api/v2010/account/message';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { getGivenOption } from '../../../global/helpers/given-option';
 import { TWILIO_APP_NAME, TwilioError } from '../constants';
 import { createTwilioClient } from '../helpers/constants';
 import { TwilioMessageResponseType } from '../response-types/message';
@@ -90,16 +91,15 @@ const createTwilioMessage = QoreAppCreator.createLocalizedAction<typeof options>
 
     const client = createTwilioClient(username, password);
 
-    const {
-      body,
-      maxPrice,
-      mediaUrl,
-      messagingServiceSid,
-      sendAt,
-      statusCallback,
-      validityPeriod,
-    } = obj || {};
-    const scheduleType = obj?.scheduleType as MessageScheduleType | undefined;
+    const { body, maxPrice, mediaUrl, messagingServiceSid, statusCallback, validityPeriod } =
+      obj || {};
+    const scheduleType = getGivenOption(
+      obj,
+      'scheduleType',
+      'send the message at once',
+      TwilioError
+    ) as MessageScheduleType | undefined;
+    const sendAt = getGivenOption(obj, 'sendAt', 'send the message at once', TwilioError);
     try {
       const messageData: TCreateMessageRequest = {
         ...requiredActionOptions,

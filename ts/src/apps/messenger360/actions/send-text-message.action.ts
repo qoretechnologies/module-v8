@@ -1,6 +1,7 @@
 import { messageFormats } from '../../../global/models/message-formats';
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { getGivenOption } from '../../../global/helpers/given-option';
 import { MESSENGER360_APP_NAME, Messenger360Error } from '../constants';
 import { fetch360MessengerData, format360MessengerDelay } from '../helpers/constants';
 import { getMessenger360ContactNumberAllowedValues } from '../helpers/get-contact-number-allowed-values';
@@ -44,7 +45,7 @@ const sendTextMessage = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     const url = obj?.url;
-    const delay = obj?.delay;
+    const delay = getGivenOption(obj, 'delay', 'send the message at once', Messenger360Error);
     const formattedDelay = delay ? format360MessengerDelay(new Date(delay)) : undefined;
 
     try {

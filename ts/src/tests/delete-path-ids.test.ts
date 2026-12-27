@@ -989,9 +989,20 @@ describe('encodePathId()', () => {
   });
 });
 
-describe.each(['delete_list', 'remove_contacts_from_list'])('Brevo: %s', (action) => {
+describe.each([
+  ['delete_list', 'DELETE /v3/contacts/lists/7'],
+  ['remove_contacts_from_list', 'POST /v3/contacts/lists/7/contacts/remove'],
+])('Brevo: %s', (action, target) => {
+  const change = (listId: unknown) => run('brevo', action, { listId, emails: ['a@example.com'] });
+
+  it('sends the request for a list', async () => {
+    // an answer that the action cannot use does not matter here
+    await change(7).catch(() => undefined);
+    expect(requests).toEqual([target]);
+  });
+
   it.each(REFUSED)('refuses the list %j before any request', async (listId) => {
-    await expect(run('brevo', action, { listId, emails: ['a@example.com'] })).rejects.toThrow();
+    await expect(change(listId)).rejects.toThrow();
     expect(requests).toEqual([]);
   });
 });
