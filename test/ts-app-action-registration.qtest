@@ -1510,7 +1510,7 @@ class AppActionRegistrationTest inherits AppStoppedStartTestBase {
         }
     }
 
-    #! A tenant's program has the functions of the app's own code only: another function never runs instead
+    #! A tenant's program has the functions of the app's own code only: none of them runs for an action of the host
     /** There is no process server and no in-process pool: the calls of the host are made in its own program.  With one
         of them, the call of the host does not run the registered function; see design/lazy-app-loading.md
 

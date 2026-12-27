@@ -211,12 +211,19 @@ A second registration of an action:
 - the app's own code has an action with the name of one that other code registered first: the catalogue keeps the one of
   the other code, and the app starts without its own, with a line in the log. An error would end each start of the app.
 
-The functions of an action that code other than the app's own registered exist only in the host's program. A tenant's
-program loads the app's own code, which can have an action with the same name. `host_actions` says which registered
-actions are not the app's own (`isHostAction()`), and a tenant's call of one is refused like the call of an action that
-the program does not have (`TenantActionRunner::getFunction()`): another function never runs instead. The record is made
-before the action is stored, so that no call comes between; while a registration that then fails is made, a tenant's
-call of the app's own action with the name is refused, too.
+The functions of an action that the host's own code registered with `registerAction()` exist only in the host's program.
+A tenant's program loads the app's own code, which can have an action with the same name. `host_actions` says which
+registered actions are the host's (`isHostAction()`), and a tenant's call of one is refused like the call of an action
+that the program does not have (`TenantActionRunner::getFunction()`). The record is made before the action is stored, so
+that no call comes between; while a registration that then fails is made, a tenant's call of the app's own action with
+the name is refused, too.
+
+Known limit: all registrations by the code of apps and scripts count as the app's own, also those by the code of another
+app. A tenant's call runs the function that the app's own code gives the action when a tenant's program loads it. This
+can be another one than the registered function, for example if the code of another app registered the action, if the
+code of an app or a script replaced the action, or if an upload replaced the app and a tenant's program still loads the
+app's former code. All of this code was loaded by the host.
+
 If the registration ends with an error before the action is stored, the former record comes back, unless the app was
 removed since. An error after the store, such as a stop of the thread in the delivery to the listeners, leaves the
 action registered: its record and its provider stay. The owner of the registration notes the store (`ActionStoreOwner`).

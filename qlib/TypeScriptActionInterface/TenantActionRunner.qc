@@ -3078,9 +3078,8 @@ globalThis.qoreTenantScan = function (entry, root_list) {
     }
 
     #! Returns the function of a call in a tenant's program
-    /** @return @ref nothing if the program has none, also if it has one of the name that is not the registered one: the
-        program has the functions of the app's own code only, and other code can have registered an action with the
-        name of one of the app's own
+    /** @return @ref nothing if the program has none, also if it has one of the name but the host's own code registered
+        the action: the program has the functions of the app's own code only
     */
     private:internal static *code getFunction(hash<auto> pgm, string key) {
         *hash<AsyncCallInfo> api = TsaiProcessState::acmap{key};

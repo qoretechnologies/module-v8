@@ -515,7 +515,7 @@ public class TypeScriptActionInterface {
         #! The number of the last call that gave an action to the catalogue; guarded by @ref app_init_lock
         static int action_hand_overs = 0;
 
-        #! The registered actions that code other than the app's own registered: app name -> action name -> True
+        #! The registered actions that the host's own code registered: app name -> action name -> True
         /** Guarded by @ref app_init_lock; the programs of tenants have only the functions of the app's own code (see
             isHostAction())
         */
@@ -1686,7 +1686,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
 
     #! Registers an action given as a JavaScript object
     /** @param action the action
-        @param host the action is not registered by the app's own code
+        @param host the action is registered by the host's own code, not by the code of an app or a script
     */
     private:internal static registerActionObject(JavaScriptObject action, bool host) {
         JavaScriptProgram pgm = action.getProgram();
@@ -4183,7 +4183,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
     #! The unchecked implementation of registerAction(), for the module's own code
     /** @param action the action
         @param pool the program pool of the action
-        @param host the action is not registered by the app's own code
+        @param host the action is registered by the host's own code, not by the code of an app or a script
     */
     private:internal static registerActionUnchecked(hash<auto> action, JavaScriptProgramPool pool,
             bool host = False) {
@@ -4408,7 +4408,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         # the app is not removed between the check and the store: what the catalogue does there needs no lock that a
         # removing thread can hold, if it has its worker; see design/lazy-app-loading.md
         *ActionStoreHelper ash = first_use ? new ActionStoreHelper(action.app, info.removals) : NOTHING;
-        # known before the action can be used: a tenant's call never runs another function than the registered one
+        # known before the action can be used: a tenant's call never runs another function for an action of the host
         hash<auto> old = defer_thread_cancel(\TypeScriptActionInterface::setHostAction(), action.app, action.action,
             info.host);
         on_error defer_thread_cancel(\TypeScriptActionInterface::restoreHostAction(), action.app, action.action, old,
@@ -4435,7 +4435,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         return owner.isStored() ?? (!known && TypeScriptActionInterface::isActionRegistered(app, action));
     }
 
-    #! Records if an action that is registered was registered by code other than the app's own
+    #! Records if an action that is registered was registered by the host's own code
     /** @return what was recorded before, for restoreHostAction()
     */
     private:internal static hash<auto> setHostAction(string app, string action, bool host) {
@@ -4477,7 +4477,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         }
     }
 
-    #! Returns True if the registered action with the name was registered by code other than the app's own
+    #! Returns True if the registered action with the name was registered by the host's own code
     /** The functions of such an action exist only in the host's program.  A program that loads the app's code can have
         an action of the app's own with the name, whose functions are not those of the registered one
     */
@@ -7820,7 +7820,7 @@ hashdecl ActionInfo {
     # A start that loaded the app's code entered the action
     bool loaded = False;
 
-    # Code other than the app's own registered the action
+    # The host's own code registered the action, not the code of an app or a script
     bool host = False;
 
     # The number of removals of the app when the entry was taken to register the action

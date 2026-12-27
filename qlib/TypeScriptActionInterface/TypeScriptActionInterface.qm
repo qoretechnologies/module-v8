@@ -205,11 +205,18 @@ api.registerApp({ ...myApp, external_io: true });
     no worker, and the removal waits for a \c get_dynamic_options function of the action.  Such a listener or function
     must not wait for a thread that removes or replaces the app, and not for a lock that this thread holds.
 
-    The functions of an action that other code registered exist only in the host's own program.  A tenant's call of such
-    an action is refused with \c TS-TENANT-ERROR, also if the app's own code has an action with the name.  With a
-    process server or an in-process pool, a call of the host is made in a program that loaded the app's own code: it
-    runs the app's function of that name, or fails if there is none.  Only a call made in the host's own program runs
-    the registered function.
+    An action that the host's own code registered with
+    @ref TypeScriptActionInterface::TypeScriptActionInterface::registerAction() "registerAction()" has its functions
+    only in the host's own program.  A tenant's call of it is refused with \c TS-TENANT-ERROR, also if the app's own
+    code has an action with the name.  For an action that the code of an app or a script registered, a tenant's call
+    runs the function that the app's own code gives the action when a tenant's program loads it, and is refused with the
+    same error if there is none.  This can be another function than the registered one, for example if the code of
+    another app registered the action, if the code of an app or a script replaced the action, or if an upload replaced
+    the app and a tenant's program still loads the app's former code.  All of this code was loaded by the host.
+
+    With a process server or an in-process pool, a call of the host is made in a program that loaded the app's own code,
+    too: it runs the app's function of that name, or fails if there is none.  Only a call made in the host's own program
+    runs the registered function.
 
     An app is refused with an \c APP-ERROR exception while other code has registered another app with its name in the
     catalog; the app of the other code stays registered.
@@ -594,8 +601,8 @@ rest_modifiers: {
     - a second registration of an action gets an error until the app has started, and the catalog keeps the data of
       the first one; in an app that has started, it replaces an action that was not used yet as a whole.  For the calls
       of such an action with a process server or an in-process pool, see @ref typescriptactioninterface_failed_apps
-    - a tenant's call of an action that code other than the app's own registered is refused, also if the app's own code
-      has an action with the name
+    - a tenant's call of an action that the host's own code registered is refused, also if the app's own code has an
+      action with the name; see @ref typescriptactioninterface_failed_apps
     - an app that has started during the upload of another app, as by a change listener of the catalog, is not a part of
       that upload, and stays if the upload is refused
 
