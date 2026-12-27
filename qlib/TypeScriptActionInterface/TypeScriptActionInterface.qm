@@ -610,6 +610,10 @@ rest_modifiers: {
       compressed one while it is unpacked.  It was refused after the whole body had been received and unpacked; the
       error is the same.  A redirect whose own body is larger than 64 MiB is refused as well (see
       @ref typescriptactioninterface_tenants)
+    - Zoom: the description of the event type of the "new meeting" trigger names the choices that there are, and not
+      "any", and says that only scheduled meetings are found, and that a meeting that is planned further ahead than Zoom
+      lists (6 months) is not reported when it is created; the description of the "new webinar" trigger does not name a
+      registration URL any more, which the trigger does not return
 
     @section TypeScriptActionInterface_v1_4 TypeScriptActionInterface v1.4
     - an app is registered in one step at the end of its start: a start that is stopped or fails no longer leaves a part

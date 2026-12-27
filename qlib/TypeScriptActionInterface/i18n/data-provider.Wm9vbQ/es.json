@@ -600,8 +600,8 @@
           "message": "Tipo de evento de reunión a monitorear"
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.option.bWVldGluZ19ldmVudF90eXBl.desc": {
-          "source": "Specifies which type of meeting event should trigger this action. Choose \"any\" to trigger on all meeting creations, \"live\" for when meetings start, or \"previous_meetings\" for when meetings end.",
-          "message": "Especifica qué tipo de evento de reunión debe activar esta acción. Elija \"any\" para activarla en todas las creaciones de reuniones, \"live\" para cuando las reuniones inicien, o \"previous_meetings\" para cuando las reuniones finalicen."
+          "source": "Specifies which type of meeting event triggers this action: \"upcoming\" (the default) when a meeting is created, \"live\" when a meeting starts, or \"previous_meetings\" when a meeting ends. Only scheduled meetings are found, not meetings started with \"New meeting\" in Zoom. Zoom lists at most 6 months of upcoming meetings, so a meeting that is planned further ahead is not reported when it is created, but once Zoom lists it. \"live\" finds the meetings that are running at the time of each check, so a short meeting can be missed.",
+          "message": "Especifica qué tipo de evento de reunión activa esta acción: \"upcoming\" (predeterminado) cuando se crea una reunión, \"live\" cuando comienza una reunión o \"previous_meetings\" cuando finaliza una reunión. Solo se encuentran las reuniones programadas, no las iniciadas con \"Nueva reunión\" en Zoom. Zoom muestra como máximo 6 meses de reuniones próximas, por lo que una reunión programada para más adelante no se notifica cuando se crea, sino cuando Zoom la incluye en la lista. \"live\" encuentra las reuniones que están en curso en el momento de cada comprobación, por lo que una reunión corta puede pasar inadvertida."
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.option.bWVldGluZ19ldmVudF90eXBl.allowed-value.c3RyaW5nOnVwY29taW5n.display_name": {
           "source": "Triggers when a meeting is created",
@@ -624,8 +624,8 @@
           "message": "Se activa cuando se crea un nuevo seminario web de Zoom."
         },
         "app.Wm9vbQ.action.bmV3X3dlYmluYXI.desc": {
-          "source": "Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, registration URL, and webinar type.",
-          "message": "Monitorea seminarios web de Zoom y se activa cuando se crean nuevos seminarios web. Devuelve detalles del seminario web, incluidos el tema, la duración, la URL para unirse, la URL de registro y el tipo de seminario web."
+          "source": "Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, and webinar type.",
+          "message": "Monitorea seminarios web de Zoom y se activa cuando se crean nuevos seminarios web. Devuelve detalles del seminario web, incluidos el tema, la duración, la URL para unirse y el tipo de seminario web."
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmdfc3VtbWFyeQ.display_name": {
           "source": "New meeting summary",

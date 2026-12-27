@@ -600,8 +600,8 @@
           "message": "Typ události schůzky k monitorování"
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.option.bWVldGluZ19ldmVudF90eXBl.desc": {
-          "source": "Specifies which type of meeting event should trigger this action. Choose \"any\" to trigger on all meeting creations, \"live\" for when meetings start, or \"previous_meetings\" for when meetings end.",
-          "message": "Určuje, který typ události schůzky má tuto akci spustit. Zvolte „any“ pro spuštění při vytvoření libovolné schůzky, „live“ pro zahájení schůzek nebo „previous_meetings“ pro ukončení schůzek."
+          "source": "Specifies which type of meeting event triggers this action: \"upcoming\" (the default) when a meeting is created, \"live\" when a meeting starts, or \"previous_meetings\" when a meeting ends. Only scheduled meetings are found, not meetings started with \"New meeting\" in Zoom. Zoom lists at most 6 months of upcoming meetings, so a meeting that is planned further ahead is not reported when it is created, but once Zoom lists it. \"live\" finds the meetings that are running at the time of each check, so a short meeting can be missed.",
+          "message": "Určuje, který typ události schůzky spustí tuto akci: „upcoming“ (výchozí) při vytvoření schůzky, „live“ při zahájení schůzky nebo „previous_meetings“ při ukončení schůzky. Vyhledávají se pouze naplánované schůzky, nikoli schůzky zahájené v Zoomu pomocí „Nová schůzka“. Zoom uvádí nadcházející schůzky nejvýše na 6 měsíců, takže schůzka naplánovaná na pozdější dobu se neohlásí při vytvoření, ale až když ji Zoom uvede v seznamu. „live“ najde schůzky, které probíhají v okamžiku každé kontroly, takže krátká schůzka může být vynechána."
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.option.bWVldGluZ19ldmVudF90eXBl.allowed-value.c3RyaW5nOnVwY29taW5n.display_name": {
           "source": "Triggers when a meeting is created",
@@ -624,8 +624,8 @@
           "message": "Spustí se při vytvoření nového webináře Zoom."
         },
         "app.Wm9vbQ.action.bmV3X3dlYmluYXI.desc": {
-          "source": "Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, registration URL, and webinar type.",
-          "message": "Monitoruje webináře Zoom a spouští se při vytvoření nových webinářů. Vrací podrobnosti o webináři včetně tématu, trvání, adresy URL pro připojení, registrační adresy URL a typu webináře."
+          "source": "Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, and webinar type.",
+          "message": "Monitoruje webináře Zoom a spouští se při vytvoření nových webinářů. Vrací podrobnosti o webináři včetně tématu, trvání, adresy URL pro připojení a typu webináře."
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmdfc3VtbWFyeQ.display_name": {
           "source": "New meeting summary",
