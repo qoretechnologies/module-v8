@@ -11,6 +11,7 @@
 %requires QUnit
 %requires Util
 %requires FsUtil
+%requires FileLocationHandler
 %requires TypeScriptActionInterface
 %requires CallerFileAccessRegistrar
 
@@ -86,6 +87,9 @@ sub register(string dir) { TypeScriptActionInterface::registerDynamicAppsFromJav
     }
 
     private {
+        #! schemes that the test registers with the handler of http locations
+        const OtherSchemes = ("x-caller-file-access", "x.caller+file");
+
         #! the test directory
         string dir;
         #! the custom apps directory given to registerDynamicAppsFromJavaScript()
@@ -97,6 +101,7 @@ sub register(string dir) { TypeScriptActionInterface::registerDynamicAppsFromJav
     }
 
     constructor() : QUnit::Test("CallerFileAccess", "1.0", \ARGV) {
+        map FileLocationHandler::registerHandler($1, FileLocationHandler::getHandler("http")), OtherSchemes;
         foreach string mode in (keys Modes) {
             string m = mode;
             addTestCase("restricted callers, " + m, sub () { testRestricted(m); });
@@ -107,6 +112,7 @@ sub register(string dir) { TypeScriptActionInterface::registerDynamicAppsFromJav
         addTestCase("other paths and locations, " + "jit", sub () { testOther("jit"); });
         addTestCase("direct calls are refused when parsed", \testParse());
         addTestCase("unrestricted callers use the directories", \testUnrestricted());
+        addTestCase("unrestricted callers give the options of a location", \testUnrestrictedOptions());
         set_return_value(main());
     }
 
@@ -205,7 +211,81 @@ sub register(string dir) { TypeScriptActionInterface::registerDynamicAppsFromJav
         # a network location for code restricted only from the file system: not refused by the module
         string err = p.callFunction("call", \TypeScriptActionInterface::getRestSchema(), "x", "http://127.0.0.1:1/x");
         assertFalse(inlist(err, Refusals), "getRestSchema http " + mode + ": " + err);
+        testOptions(r, p, "nofs " + mode, True);
+        # the same for code restricted only from the network
+        p = getProgram("nonet", mode);
+        assertEq("PERMISSION-DENIED", p.callFunction("call", \TypeScriptActionInterface::getRestSchema(), "x",
+            "http://127.0.0.1:1/x"), "getRestSchema http nonet " + mode);
+        testOptions(r, p, "nonet " + mode, False);
+        # the locations of an app are used later, also for other callers, so only the check of the call refuses them
+        foreach string loc in (map $1 + "://127.0.0.1:1/x", OtherSchemes + "http") {
+            hash<auto> app = {"name": "CallerFileAccessSchema", "openapi": loc};
+            assertEq("PERMISSION-DENIED", p.callFunction("call", \TypeScriptActionInterface::registerApp(), app, pool),
+                sprintf("registerApp %s nonet %s", loc, mode));
+            assertEq("PERMISSION-DENIED", p.callFunction("lent_call", r, "registerApp", app, pool),
+                sprintf("lent registerApp %s nonet %s", loc, mode));
+        }
         checkUnchanged("other " + mode);
+    }
+
+    #! the options at the end of a location: literal values, which decide with the scheme whether it is refused
+    private testOptions(Registrar r, Program p, string desc, bool http_allowed) {
+        # returns the errors of the call and of the call through a lent object, which have to be the same
+        code<string(string)> load = string sub (string loc) {
+            string err = p.callFunction("call", \TypeScriptActionInterface::getRestSchema(), "x", loc);
+            assertEq(err, p.callFunction("lent_call", r, "schema", loc), "lent getRestSchema " + loc + " " + desc);
+            return err;
+        };
+        # a value that is not a literal is refused before anything else is decided
+        foreach string loc in ("http://127.0.0.1:1/x{timeout=(%EVAL=1+2)}", "file://" + dir
+                + "/schema.yaml{encoding=(%EVAL=1+2)}", "conn://nosuchconnection{timeout=(%EVAL=1+2)}") {
+            assertEq("PARSE-ERROR", load(loc), "getRestSchema " + loc + " " + desc);
+        }
+        # the handler of these locations hands the options on to another one
+        foreach string scheme in ("conn", "connection") {
+            assertEq("PERMISSION-DENIED", load(scheme + "://nosuchconnection{timeout=1000}"),
+                sprintf("getRestSchema %s with options %s", scheme, desc));
+            # also with an option that has a domain which the caller is not restricted from
+            string opt = http_allowed ? "proxy=http://127.0.0.1:1" : "ssl_cert_path=/x";
+            assertEq("PERMISSION-DENIED", load(scheme + "://nosuchconnection{" + opt + ",timeout=1000}"),
+                sprintf("getRestSchema %s with options %s and timeout %s", scheme, opt, desc));
+            string err = load(scheme + "://nosuchconnection");
+            assertFalse(inlist(err, Refusals), sprintf("getRestSchema %s without options %s: %s", scheme, desc, err));
+        }
+        if (http_allowed) {
+            # an option that names a file, with a value and as a single word
+            foreach string opt in ("ssl_cert_path=/x", "ssl_cert_path") {
+                assertEq("PERMISSION-DENIED", load("http://127.0.0.1:1/x{" + opt + "}"),
+                    sprintf("getRestSchema http with option %s %s", opt, desc));
+            }
+        }
+        # the handler of a scheme with any character that FileLocationHandler accepts decides
+        foreach string scheme in (OtherSchemes) {
+            string err = load(scheme + "://127.0.0.1:1/x");
+            if (http_allowed) {
+                assertFalse(inlist(err, Refusals), sprintf("getRestSchema %s %s: %s", scheme, desc, err));
+            } else {
+                assertEq("PERMISSION-DENIED", err, sprintf("getRestSchema %s %s", scheme, desc));
+            }
+        }
+        # an unknown scheme is refused when the location is used, whatever its options are
+        foreach string opt in ("", "{timeout=1000}", "{timeout=(%EVAL=1+2)}") {
+            assertEq("LOCATION-ERROR", load("nosuchscheme://x" + opt), "getRestSchema of an unknown scheme " + opt
+                + " " + desc);
+        }
+    }
+
+    #! unrestricted callers give options: one with a value, a single word, and one without a literal value
+    private testUnrestrictedOptions() {
+        string loc = "file://" + dir + "/no-such-schema.yaml";
+        Program p = getProgram("unrestricted", "ast");
+        code<string(string)> load = string sub (string opts) {
+            return p.callFunction("call", \TypeScriptActionInterface::getRestSchema(), "x", loc + opts);
+        };
+        assertEq("FILE-OPEN2-ERROR", load(""), "no options");
+        assertEq("FILE-OPEN2-ERROR", load("{encoding=utf-8}"), "an option with a value");
+        assertEq("LOCATION-ERROR", load("{nosuchoption}"), "a single word is the name of an option");
+        assertEq("PARSE-ERROR", load("{encoding=(%EVAL=1+2)}"), "an option without a literal value");
     }
 
     #! initApp() without a directory is not refused for code restricted from the file system
@@ -261,6 +341,9 @@ sub register(string dir) { TypeScriptActionInterface::registerDynamicAppsFromJav
         switch (kind) {
             case "nofs":
                 p = new Program(PO_NEW_STYLE | PO_NO_FILESYSTEM);
+                break;
+            case "nonet":
+                p = new Program(PO_NEW_STYLE | PO_NO_NETWORK);
                 break;
             case "sandbox": {
                 SandboxManager sm();

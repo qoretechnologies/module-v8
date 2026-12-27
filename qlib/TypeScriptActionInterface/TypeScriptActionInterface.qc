@@ -1740,14 +1740,14 @@ TypeScriptActionInterface::registerDiscoveryInventory((
     #! Refuses a location given by the calling code if that code is restricted from a functional domain of its handler
     /** As checkCallerPath(), with the functional domains that the handler of the location's scheme uses (see
         @ref FileLocationHandler::AbstractFileLocationHandler::getCallerDomains()
-        "AbstractFileLocationHandler::getCallerDomains()"); the handler of \c conn locations has no domains of its
-        own and gives the options of the location to another handler, so they are refused if the calling code is
-        restricted from the file system or the network
+        "AbstractFileLocationHandler::getCallerDomains()"); the handler of \c conn locations gives the options of the
+        location to another handler, which it does not know here, so they are refused, whatever they are, if the
+        calling code is restricted from the file system or the network
 
         @param arg the name of the argument, for the error message
         @param location the location; no check is made if it is not set
 
-        @throw LOCATION-ERROR the options of the location cannot be parsed
+        @throw LOCATION-ERROR, PARSE-ERROR the options of the location cannot be parsed or are not literal values
         @throw PERMISSION-DENIED the calling code is restricted from a functional domain of the location's handler
     */
     private:internal static checkCallerLocation(string arg, auto location) {
@@ -1755,7 +1755,8 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             return;
         }
         string loc = location;
-        string scheme = (loc =~ x/^(\w+):\/\//)[0] ?? "file";
+        # the scheme as FileLocationHandler reads it
+        string scheme = (loc =~ x/^([A-Za-z0-9_][A-Za-z0-9_+.-]*):\/\//)[0] ?? "file";
         AbstractFileLocationHandler handler;
         try {
             handler = FileLocationHandler::getHandler(scheme);
@@ -1767,22 +1768,12 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             rethrow;
         }
         # the options at the end of the location, as FileLocationHandler takes them
-        *hash<auto> opts;
-        *string opt_str = (loc =~ x/((?:{).*(?:}))$/)[0];
-        if (opt_str) {
-            auto v = parse_to_qore_value(opt_str);
-            if (v.typeCode() == NT_HASH) {
-                opts = v;
-            } else if (v.strp()) {
-                opts = {v: True};
-            } else {
-                throw "LOCATION-ERROR", sprintf("the options of the location in the %y argument cannot be parsed",
-                    arg);
-            }
-        }
+        *hash<auto> opts = get_location_options(loc);
         int dom = handler.getCallerDomains(scheme, opts);
+        # the domains of a conn location are only those of the options that name a file or a proxy; the caller is
+        # restricted from the file system or the network here
         if ((dom && SandboxManager::isLentToRestricted(dom))
-            || (!dom && opts && (scheme == "conn" || scheme == "connection"))) {
+            || (opts && (scheme == "conn" || scheme == "connection"))) {
             throw "PERMISSION-DENIED", sprintf("the %y argument cannot be used: the calling code is restricted from a "
                 "functional domain of the handler of %y locations", arg, scheme);
         }
@@ -1793,7 +1784,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         schemas (\c openapi, \c swagger and those of \c openapi_schema_map and \c swagger_schema_map), which the
         module reads when the app is initialized, also for other callers
 
-        @throw LOCATION-ERROR the options of a location cannot be parsed
+        @throw LOCATION-ERROR, PARSE-ERROR the options of a location cannot be parsed or are not literal values
         @throw PERMISSION-DENIED the calling code is restricted from the \c FILESYSTEM functional domain or from a
         functional domain of a location's handler
     */
