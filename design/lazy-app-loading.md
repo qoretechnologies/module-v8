@@ -272,8 +272,10 @@ holds; that wait has no time limit and cannot be cancelled:
   registration, and that one can call functions of the app. The catalogue has no worker if the module DataProvider was
   first loaded by restricted code.
 
-A first use by a tenant is no such case: the registration runs as the module's own code (`init_action_registration`), so
-the catalogue takes the owner and calls no function of the app.
+A first use by a tenant is no such case. Normally the worker of the catalogue registers the action, in a thread that no
+sandbox governs. If the first use has failed, and was not only stopped, the action waits in the module only: the next
+call that lists or looks up the app's actions in its provider registers it on the caller's thread, as the module's own
+code (`init_action_registration`). The catalogue takes the owner in both cases.
 
 The load of a waiting app on the thread that uploads another one, as by a listener, suspends the context of the upload
 (`DynamicAppContextSuspendHelper`): the app is not a part of that upload, and what its load registered stays if the

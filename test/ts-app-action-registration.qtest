@@ -123,6 +123,8 @@ class AppActionRegistrationTest inherits AppStoppedStartTestBase {
         addTestCase("a removal that waits looks again when it is woken", \wokenRemovalTest(), (True,));
         addTestCase("a removal that waits goes on when the action is stored", \wokenRemovalTest(), (False,));
         addTestCase("a removal waits for two stores, but not for their listeners", \twoStoresTest());
+        addTestCase("a removal by a thread that stores an action waits for another store", \ownStoreTest());
+        addTestCase("the mark of a store ends when the catalogue has the action", \markEndTest());
         addTestCase("a first use that ends late keeps the provider of the newer version", \lateEndTest());
         addTestCase("a first use that goes on late adds no provider to the newer version", \lateProviderTest());
         addTestCase("a removal at each place of the registration of a provider", \providerPlacesTest());
@@ -172,6 +174,7 @@ class AppActionRegistrationTest inherits AppStoppedStartTestBase {
         # catalogue start all apps that wait, and use their actions
         addTestCase("a first use by governed code: a lookup", \governedStoreTest(), (False,));
         addTestCase("a first use by governed code: a connection", \governedStoreTest(), (True,));
+        addTestCase("a second try by governed code after a first use that failed", \governedRetryTest());
         # last: a thread that waits for good would stop the other cases
         addTestCase("a listener asks for an app that is removed while it starts", \removalListenerTest(), (False,));
         addTestCase("a listener asks for a failed app that is removed", \removalListenerTest(), (True,));
@@ -912,6 +915,80 @@ class AppActionRegistrationTest inherits AppStoppedStartTestBase {
         return go;
     }
 
+    #! A listener removes the app on a thread that stores an action, while another thread stores a second one
+    /** With the lock of a REST schema, the mark of a store stays until the listeners have ended: the removal does not
+        wait for the store of its own thread, which has the first mark, but for the one of the other thread
+    */
+    ownStoreTest() {
+        string app = newApp({"dynamic": True});
+        map register(app, $1), ("action1", "action2");
+        call_static_method(Interface, "initApp", app);
+        StaticMember member = Class::forName(Interface).getStaticMember("app_init_cond");
+        Condition saved = member.getValue();
+        WaitCondition cond();
+        member.setValue(cond);
+        on_exit member.setValue(saved);
+        Queue results();
+        *Queue go;
+        int tid = gettid();
+        *list<int> marks;
+        Queue first();
+        *string removed;
+        listener.changed = sub () {
+            if (gettid() != tid || go || !AppActionRegistrationTest::isStored(app, "action1")) {
+                return;
+            }
+            go = holdStore(app, "action2", results);
+            marks = map $1, AppActionRegistrationTest::findMember("action_stores"){app}.iterator();
+            background sub () {
+                # the removal waits, or it has ended
+                first.push(cond.waiting.get(OtherTime));
+                go.push(True);
+            }();
+            removed = AppActionRegistrationTest::getError(sub () {
+                call_static_method(Interface, "deregisterDynamicApp", app);
+            });
+            cond.waiting.push(0);
+        };
+        on_exit remove listener.changed;
+        SchemaLock::run(auto sub () { return call_static_method(Interface, "initAppAction", app, "action1"); });
+        remove listener.changed;
+        assertTrue(exists go);
+        assertEq(2, marks.size());
+        assertEq(tid, marks[0]);
+        assertEq(tid, first.get(OtherTime));
+        assertEq("ok", removed);
+        assertTrue(results.get(OtherTime).reached);
+        assertFalse(AppActionRegistrationTest::inCatalogue(app));
+        newApp({"dynamic": True}, app);
+        register(app, "action1");
+        checkComplete(app, ("action1",), "a newer version");
+    }
+
+    #! The mark of a store ends when the catalogue has the action, and not before
+    markEndTest() {
+        string app = newApp();
+        register(app, "action1");
+        call_static_method(Interface, "initApp", app);
+        int tid = gettid();
+        *bool stored;
+        foreach PlaceMutex m in (locks) {
+            m.notify = sub () {
+                if (!exists stored && gettid() == tid && AppActionRegistrationTest::inCall("endActionStore")) {
+                    stored = AppActionRegistrationTest::isStored(app, "action1");
+                }
+            };
+        }
+        on_exit {
+            foreach PlaceMutex m in (locks) {
+                remove m.notify;
+            }
+        }
+        call_static_method(Interface, "initAppAction", app, "action1");
+        assertEq(True, stored);
+        checkComplete(app, ("action1",), "after the store");
+    }
+
     #! A removal waits until the catalogue has the actions of two stores, and for no listener of them
     twoStoresTest() {
         string app = newApp({"dynamic": True});
@@ -1200,14 +1277,41 @@ class AppActionRegistrationTest inherits AppStoppedStartTestBase {
     #! The app is replaced at each place of the step that registers the provider of an action
     providerPlacesTest() {
         int places = 0;
+        # how often the newer version was used while the late first use still ran
+        int uses = 0;
         while (True) {
             string app = newApp({"dynamic": True});
             register(app, "action1", "old");
             call_static_method(Interface, "initApp", app);
             int count = 0;
-            StopPlace stop(NOTHING, sub (int tid) { replaceApp(app); }, bool sub () {
-                return AppActionRegistrationTest::inCall("registerActionProvider") && ++count > places;
+            bool replaced = False;
+            *string used;
+            StopPlace stop(NOTHING, sub (int tid) {
+                replaceApp(app);
+                replaced = True;
+            }, bool sub () {
+                if (replaced || !AppActionRegistrationTest::inCall("registerActionProvider")) {
+                    return False;
+                }
+                return ++count > places;
             });
+            # before the clean-up of the late first use: the newer version has no provider of it
+            foreach PlaceMutex m in (locks) {
+                m.notify = sub () {
+                    if (replaced && !used && stop.tid == gettid()
+                        && AppActionRegistrationTest::inCall("beginActionStore")) {
+                        used = "no answer";
+                        used = AppActionRegistrationTest::runOther(sub () {
+                            call_static_method(Interface, "initAppAction", app, "action1");
+                        });
+                    }
+                };
+            }
+            on_exit {
+                foreach PlaceMutex m in (locks) {
+                    remove m.notify;
+                }
+            }
             stop.at_owner = True;
             runStopped(stop, auto sub () {
                 return DataProviderActionCatalog::getAppAction(app, "action1").desc;
@@ -1216,11 +1320,20 @@ class AppActionRegistrationTest inherits AppStoppedStartTestBase {
                 break;
             }
             ++places;
+            # without an entry, the late first use ended before
+            assertEq("ok", used ?? "ok", "place " + places);
+            if (used) {
+                ++uses;
+            } else {
+                # once the check of the removals is over, the late first use goes on to its store at every place
+                assertEq(0, uses, "place " + places);
+            }
             checkComplete(app, ("action1",), "place " + places);
             assertEq("first", AppActionRegistrationTest::callAction(app, "action1"), "place " + places);
         }
         # at least before and after the check of the removals
         assertGe(2, places);
+        assertGe(1, uses);
     }
 
     #! A registration that is refused as another thread has registered its provider does not remove that provider
@@ -1306,6 +1419,57 @@ class AppActionRegistrationTest inherits AppStoppedStartTestBase {
         # the catalogue calls no function of the app in the registration, and it uses the owner
         assertEq(False, sandboxed);
         assertNeq(True, marked);
+    }
+
+    #! Governed code registers an action whose first use failed: on its own thread, without the worker of the catalogue
+    /** The registration is the module's own also there, so the action is complete for every caller
+    */
+    governedRetryTest() {
+        string app = newApp();
+        register(app, "action1");
+        call_static_method(Interface, "initApp", app);
+        *int tid;
+        bool raised = False;
+        *bool sandboxed;
+        bool with_owner = False;
+        foreach PlaceMutex m in (locks) {
+            m.notify = sub () {
+                if (gettid() != tid || !AppActionRegistrationTest::inCall("DataProviderActionCatalog::registerActions")
+                    || AppActionRegistrationTest::isStored(app, "action1")) {
+                    return;
+                }
+                if (!raised) {
+                    raised = True;
+                    throw "MADE-UP-ERROR", "raised before the store";
+                }
+                sandboxed = sandboxed || SandboxManager::isSandboxed();
+                with_owner = with_owner || AppActionRegistrationTest::inCall("runPublication");
+            };
+        }
+        on_exit {
+            foreach PlaceMutex m in (locks) {
+                remove m.notify;
+            }
+        }
+        tid = gettid();
+        # through the catalogue, which does not try the action again: only the module has it then
+        AppActionRegistrationTest::getError(sub () { DataProviderActionCatalog::getAppActionEx(app, "action1"); });
+        assertTrue(raised);
+        assertFalse(AppActionRegistrationTest::waitsInCatalogue(app, "action1"));
+        assertFalse(AppActionRegistrationTest::isStored(app, "action1"));
+        assertTrue(AppActionRegistrationTest::isEntered(app, "action1"));
+        auto prov = AppActionRegistrationTest::getProvider(app);
+        Program p = AppStoppedStartTestBase::getWorkspace();
+        *list<string> names = SandboxManager::callGoverned(auto sub () { return prov.getChildProviderNames(); }, p);
+        list<string> errors = map $1.error + ": " + $1.description,
+            DataProviderActionCatalog::getInitializationFailures((app,));
+        assertTrue(inlist("action1", names ?? ()), sprintf("%y, failures: %y", names, errors));
+        assertTrue(AppActionRegistrationTest::isStored(app, "action1"));
+        # it was registered on this thread, and the catalogue used the owner of the registration
+        assertEq(False, sandboxed);
+        assertTrue(with_owner);
+        checkComplete(app, ("action1",), "after the second try");
+        assertEq("first", AppActionRegistrationTest::callAction(app, "action1"));
     }
 
     #! The mark of a store goes away however the store ends
