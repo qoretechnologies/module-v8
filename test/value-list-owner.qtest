@@ -1,0 +1,193 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# A value list that the host's code gets for a workspace's connection is not kept for others
+%modern
+%no-child-restrictions
+
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires FsUtil
+%requires HttpServer
+%requires ConnectionProvider
+%requires DataProvider
+%requires RestClient
+%requires v8
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires TypeScriptActionInterface
+%endif
+%exec-class ValueListOwnerTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! Each answer has a value of its own: the number of the request
+class ListHandler inherits AbstractHttpRequestHandler {
+    private {
+        int requests = 0;
+        Mutex m();
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        AutoLock al(m);
+        return makeResponse(200, make_json({"values": (sprintf("answer-%d", ++requests),)}),
+            {"Content-Type": "application/json"});
+    }
+
+    int getRequests() {
+        AutoLock al(m);
+        return requests;
+    }
+}
+
+class ValueListOwnerTest inherits QUnit::Test {
+    private {
+        const App = "value-list-owner";
+
+        HttpServer server;
+        ListHandler handler();
+        TmpDir dir();
+        JavaScriptProgramPool pool;
+
+        #! the address of all connections
+        string address;
+
+        #! the programs with the rules of the workspaces; workspace -> program
+        hash<string, Program> workspaces;
+    }
+
+    constructor() : Test("ValueListOwner", "1.0", \ARGV) {
+        addTestCase("the main system first", \ownerTest(), ("main", (NOTHING, 7)));
+        addTestCase("the workspace first", \ownerTest(), ("workspace", (7, NOTHING)));
+        addTestCase("two workspaces", \ownerTest(), ("both", (7, 8)));
+        set_return_value(main());
+    }
+
+    private globalSetUp() {
+        server = new HttpServer(<HttpServerOptionInfo>{});
+        server.setDefaultHandler("account", handler);
+        address = sprintf("127.0.0.1:%d", server.addListener(<HttpListenerOptionInfo>{
+            "node": "127.0.0.1",
+            "service": 0,
+        }).port);
+
+        foreach int group in (7, 8) {
+            string workspace = "group-" + group;
+            SandboxManager sm();
+            sm.setNetworkDefaultPolicy(True);
+            sm.setFilesystemDefaultPolicy(True);
+            sm.setIsolationDomain(workspace);
+            workspaces{workspace} = new Program(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+            workspaces{workspace}.setSandboxManager(sm);
+        }
+
+        string path = dir.path + DirSep;
+        string source = "exports.actionsCatalogue = {registerAppActions: (api) => {
+    const text = (name) => ({display_name: name, short_desc: name, desc: name});
+    api.registerApp({name: 'value-list-owner', ...text('app'), groups: ['Other'], logo: 'PHN2Zy8+',
+        logo_file_name: 'test.svg', logo_mime_type: 'image/svg+xml',
+        rest: {data: 'json', url: 'https://app.example', oauth2_grant_type: 'none'},
+        rest_modifiers: {options: {url: {type: 'string', ...text('url')}}}});
+    api.registerAction({app: 'value-list-owner', action: 'choose', ...text('choose'), action_code: 2,
+        options: {choice: {type: 'string', ...text('choice'),
+            rest_get_allowed_values: {method: 'GET', path: '/values', values: 'body.values'}}},
+        api_function: async () => ({})});
+}};
+";
+        string script = path + "catalogue.js";
+        writeFile(script, source);
+        pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + source, script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (dir.path,), pool);
+        TypeScriptActionInterface::initApp(App, True);
+
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            *int group = conn.internal_info.group_namespace;
+            return exists group
+                ? {"tenant": "group-" + group, "connection": conn.name, "conn_opts": conn.getRealOptions()}
+                : NOTHING;
+        });
+        TenantActionRunner::setTrustedCallSandbox(auto sub (hash<TsTenantContext> ctx, code run) {
+            return SandboxManager::callGoverned(run, workspaces{ctx.tenant});
+        });
+    }
+
+    private globalTearDown() {
+        if (server) {
+            server.stop();
+        }
+    }
+
+    private static writeFile(string path, string text) {
+        File f();
+        f.open2(path, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+        f.write(text);
+    }
+
+    #! Returns a connection without a login; the ones with the same name differ only in their owner
+    /** @param name the name of the connection
+        @param group the workspace; if not set, the connection is the main system's
+    */
+    private TypeScriptAppRestConnection connection(string name, *int group) {
+        hash<auto> owner = exists group ? {"sandboxed": True, "group_namespace": group} : {"sandboxed": False};
+        TypeScriptAppRestConnection rv({
+            "name": name,
+            "url": "tsrest-" + App + "://",
+            "opts": {"url": "http://" + address},
+        } + owner);
+        if (exists group) {
+            rv.internal_info += owner;
+        }
+        return rv;
+    }
+
+    #! Returns the value list for a connection, as the host's code gets it
+    private static list<string> getValues(TypeScriptAppRestConnection conn) {
+        return map $1.value, conn.getDataProvider().getChildProviderEx("choose").getReferenceData("choice");
+    }
+
+    #! Each owner gets the list of its own request; the main system's is kept, and only for the main system
+    /** @param label a part of the name of the connections, so that the cases share no list
+        @param groups the owners of the two connections, in the order of the requests
+    */
+    ownerTest(string label, list<auto> groups) {
+        list<TypeScriptAppRestConnection> conns = map connection("list-" + label, $1), groups;
+        assertEq(conns[0].getRealOptions(), conns[1].getRealOptions());
+        assertEq(conns[0].real_url, conns[1].real_url);
+        int before = handler.getRequests();
+        list<list<string>> first = map ValueListOwnerTest::getValues($1), conns;
+        assertEq(((sprintf("answer-%d", before + 1),), (sprintf("answer-%d", before + 2),)), first);
+        assertEq(before + 2, handler.getRequests());
+        foreach auto group in (groups) {
+            int count = handler.getRequests();
+            list<string> again = ValueListOwnerTest::getValues(conns[$#]);
+            if (exists group) {
+                assertEq((sprintf("answer-%d", count + 1),), again, "a workspace's list is not kept");
+            } else {
+                assertEq(first[$#], again, "the main system's list is kept");
+                assertEq(count, handler.getRequests());
+            }
+        }
+    }
+}
+%else
+class ValueListOwnerTest inherits QUnit::Test {
+    constructor() : Test("ValueListOwner", "1.0", \ARGV) {
+        addTestCase("missing external modules", sub () { testSkip("json, process and uuid are required"); });
+        set_return_value(main());
+    }
+}
+%endif
