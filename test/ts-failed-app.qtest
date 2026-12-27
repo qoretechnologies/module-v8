@@ -94,6 +94,49 @@ exports.actionsCatalogue = {
     },
 };
 ";
+
+        #! a module that starts something at the first lookup of a connection type, as the module of the apps does
+        /** The start must be a trusted build call, as the start of an app is: newer versions of Qore set the
+            restrictions of the caller aside only there, so without it the answer would be wrong.  It calls the
+            JavaScript program as the load of an app does: the variant is found when the call is made, as the type is
+            not declared
+        */
+        const LazyStart = "%modern
+%requires v8
+%requires ConnectionProvider
+module LazyStart {
+    version = \"1.0\";
+    desc = \"a start at the first lookup\";
+    author = \"test\";
+    url = \"http://qore.org\";
+    init = sub () {
+        LazyStart::register();
+    };
+}
+class LazyStart {
+    private {
+        static JavaScriptProgram pgm;
+        static code start;
+    }
+    static register() {
+        pgm = new JavaScriptProgram(\"1\", \"lazy-start\");
+        start = SandboxManager::createTrustedBuildCall(\\LazyStart::build());
+        ConnectionSchemeCache::registerPendingScheme(\"tsrest-lazystart\", sub () { LazyStart::run(); });
+    }
+    static run() {
+        code call = start;
+        call();
+    }
+    static build() {
+        auto p = LazyStart::get();
+        p.getGlobal();
+        throw \"LAZY-START\", \"the call was made\";
+    }
+    static auto get() {
+        return pgm;
+    }
+}
+";
     }
 
     private {
@@ -570,25 +613,44 @@ exports.actionsCatalogue = {
     }
 
     restrictedStartTest() {
-        # the restrictions of the caller make the start fail: the app is not closed for others, and the module starts it
-        # itself at once
+        string modules = tmp.path + "/modules";
+        mkdir(modules);
+        writeFile(modules + "/LazyStart.qm", LazyStart);
+        *string saved = getenv("QORE_MODULE_DIR");
+        on_exit saved ? setenv("QORE_MODULE_DIR", saved) : unsetenv("QORE_MODULE_DIR");
+        setenv("QORE_MODULE_DIR", (saved ? saved + ":" : "") + modules);
+
+        # in some versions of Qore, the restrictions of the caller make the start fail: the app is not closed for
+        # others, and the module starts it itself at once.  In newer ones, they do not reach the start.  The last step
+        # asks Qore which of the two applies
         list<auto> rv = run(("restricted:scheme:GoodOne", "recover:restricted:scheme:GoodOne", "failures", "kept",
-            "sandboxed:scheme:GoodOne", "connect:GoodOne", "restricted:client:GoodOne"));
-        assertRegex("^[A-Z-]+: app \"GoodOne\" could not be started$", rv[0]);
+            "sandboxed:scheme:GoodOne", "connect:GoodOne", "restricted:client:GoodOne", "restrictions"));
+        assertEq(NT_BOOLEAN, rv[7].typeCode(), sprintf("%y", rv[7]));
+        bool reached = rv[7] === True;
+        if (reached) {
+            assertRegex("^[A-Z-]+: app \"GoodOne\" could not be started$", rv[0]);
+        } else {
+            assertEq("GoodOne", rv[0]);
+        }
         assertEq("GoodOne", rv[1]);
         assertEq((), rv[2] ?? (), "no failure of the app");
         assertEq((), rv[3].app_start_failures);
         assertEq("GoodOne", rv[4]);
         assertEq("client", rv[6]);
 
-        # the first use of a broken app by a lookup: no path of the host
-        foreach string user in ("sandboxed", "host") {
+        # the first use of a broken app by a lookup: no path of the host.  The app's own code fails, so the start fails
+        # for every caller; if the restrictions of the caller reach the start, it fails for them before that code runs
+        foreach string user in ("restricted", "sandboxed", "host") {
             rv = run((user + ":scheme:Broken", "until:2:" + user + ":scheme:Broken", "repair:Broken",
                 "recover:" + user + ":scheme:Broken"), NOTHING, "1");
-            assertEq(FailedAppTest::refused("JAVASCRIPT-EXCEPTION", "Broken"), rv[0], user);
+            assertEq(FailedAppTest::refused(reached && user == "restricted"
+                ? "INVALID-FUNCTION-ACCESS" : "JAVASCRIPT-EXCEPTION", "Broken"), rv[0], user);
             assertEq("Broken", rv[3], user);
-            # the reason is in the log once
-            assertEq(2, output.split('app "Broken" could not be started: JAVASCRIPT-EXCEPTION').size(), output);
+            # the reason is in the log once; the console, which is the log here, gets no message from code that may not
+            # use the terminal, so this is not checked for the restricted code
+            if (user != "restricted") {
+                assertEq(2, output.split('app "Broken" could not be started: JAVASCRIPT-EXCEPTION').size(), output);
+            }
         }
     }
 
