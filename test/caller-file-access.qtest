@@ -11,11 +11,28 @@
 %requires QUnit
 %requires Util
 %requires FsUtil
+%requires DataProvider
 %requires FileLocationHandler
+%requires Logger
+%requires v8
 %requires TypeScriptActionInterface
 %requires CallerFileAccessRegistrar
 
 %exec-class CallerFileAccessTest
+
+#! an object with members of the names that an app definition uses
+class AppValue {
+    public {
+        *string path;
+        *string openapi;
+        *string swagger;
+        *hash<auto> a;
+    }
+
+    constructor(hash<auto> h) {
+        map self{$1.key} = $1.value, h.pairIterator();
+    }
+}
 
 #! Tests that the directories that restricted callers give TypeScriptActionInterface are refused (module-v8#290)
 /** The code of the module runs with its own Program's options, so registerDynamicAppsFromJavaScript(), which writes
@@ -90,6 +107,9 @@ sub register(string dir) { TypeScriptActionInterface::registerDynamicAppsFromJav
         #! schemes that the test registers with the handler of http locations
         const OtherSchemes = ("x-caller-file-access", "x.caller+file");
 
+        #! a location whose scheme has no handler
+        const NoHandler = "x-caller-no-handler://127.0.0.1:1/x";
+
         #! the test directory
         string dir;
         #! the custom apps directory given to registerDynamicAppsFromJavaScript()
@@ -102,6 +122,8 @@ sub register(string dir) { TypeScriptActionInterface::registerDynamicAppsFromJav
 
     constructor() : QUnit::Test("CallerFileAccess", "1.0", \ARGV) {
         map FileLocationHandler::registerHandler($1, FileLocationHandler::getHandler("http")), OtherSchemes;
+        # the refused registrations are not logged
+        DataProvider::setGlobalLogger(new Logger("caller-file-access", LoggerLevel::getLevelFatal()));
         foreach string mode in (keys Modes) {
             string m = mode;
             addTestCase("restricted callers, " + m, sub () { testRestricted(m); });
@@ -110,6 +132,13 @@ sub register(string dir) { TypeScriptActionInterface::registerDynamicAppsFromJav
         }
         addTestCase("other paths and locations, " + "ast", sub () { testOther("ast"); });
         addTestCase("other paths and locations, " + "jit", sub () { testOther("jit"); });
+        foreach string mode in (keys Modes) {
+            string m = mode;
+            addTestCase("values that are not hashes, " + m, sub () { testAppValues(m); });
+            addTestCase("locations without a handler, " + m, sub () { testNoHandler(m); });
+            addTestCase("apps given as JavaScript objects, " + m, sub () { testJavaScriptApps(m); });
+        }
+        addTestCase("apps of unrestricted callers", \testUnrestrictedApps());
         addTestCase("direct calls are refused when parsed", \testParse());
         addTestCase("unrestricted callers use the directories", \testUnrestricted());
         addTestCase("unrestricted callers give the options of a location", \testUnrestrictedOptions());
@@ -226,6 +255,152 @@ sub register(string dir) { TypeScriptActionInterface::registerDynamicAppsFromJav
                 sprintf("lent registerApp %s nonet %s", loc, mode));
         }
         checkUnchanged("other " + mode);
+    }
+
+    #! the methods that register an app
+    private hash<auto> getRegisterMethods() {
+        return {
+            "registerApp": \TypeScriptActionInterface::registerApp(),
+            "registerExistingApp": \TypeScriptActionInterface::registerExistingApp(),
+        };
+    }
+
+    #! no app of the name is registered, also not pending
+    private assertNoApp(string name, string desc) {
+        assertThrows("APP-ERROR", "has been registered", \TypeScriptActionInterface::getCamelCaseAppName(),
+            (name.lwr(),), "no app is registered: " + desc);
+    }
+
+    #! the values that hold paths and locations must be hashes, for every caller, before anything is registered
+    private testAppValues(string mode) {
+        JavaScriptProgramPool pool("1;", dir + "/pool.js", sub (auto p) {});
+        string name = "CallerFileAccessValues";
+        string file = dir + "/schema.yaml";
+        string url = "http://127.0.0.1:1/x";
+        list<hash<auto>> defs = (
+            {"info": new AppValue({"path": apps})},
+            {"info": (apps,)},
+            {"info": apps},
+        );
+        foreach string key in ("openapi_schema_map", "swagger_schema_map") {
+            string k = key =~ /^openapi/ ? "openapi" : "swagger";
+            foreach string loc in (file, url) {
+                defs += {key: new AppValue({"a": {k: loc}})};
+                defs += {key: {"a": new AppValue({k: loc})}};
+                # an entry after one that is a hash
+                defs += {key: {"b": {}, "a": new AppValue({k: loc})}};
+            }
+            defs += {key: ({"openapi": file},)};
+            defs += {key: {"a": file}};
+        }
+        foreach string kind in ("nofs", "nonet", "unrestricted") {
+            Program p = getProgram(kind, mode);
+            foreach hash<auto> i in (getRegisterMethods().pairIterator()) {
+                foreach hash<auto> def in (defs) {
+                    hash<auto> app = {"name": name, "module": "Swagger", "dynamic": True} + def;
+                    string desc = sprintf("%s %d %s %s %s", i.key, $#, def.firstKey(), kind, mode);
+                    assertEq("APP-ERROR", p.callFunction("call", i.value, app, pool), desc);
+                    assertNoApp(name, desc);
+                }
+            }
+        }
+        checkUnchanged("values " + mode);
+        assertTrue(is_dir(apps), "the directory is not removed " + mode);
+    }
+
+    #! restricted code cannot register a location whose scheme has no handler, as the location is used later
+    private testNoHandler(string mode) {
+        JavaScriptProgramPool pool("1;", dir + "/pool.js", sub (auto p) {});
+        string name = "CallerFileAccessNoHandler";
+        list<hash<auto>> defs = (
+            {"openapi": NoHandler}, {"swagger": NoHandler},
+            {"openapi_schema_map": {"a": {"openapi": NoHandler}}},
+            {"swagger_schema_map": {"b": {}, "a": {"swagger": NoHandler}}},
+        );
+        foreach string kind in ("nofs", "nonet") {
+            Program p = getProgram(kind, mode);
+            foreach hash<auto> i in (getRegisterMethods().pairIterator()) {
+                foreach hash<auto> def in (defs) {
+                    string desc = sprintf("%s %d %s %s %s", i.key, $#, def.firstKey(), kind, mode);
+                    assertEq("PERMISSION-DENIED", p.callFunction("call", i.value, {"name": name, "module": "Swagger"}
+                        + def, pool), desc);
+                    assertNoApp(name, desc);
+                }
+            }
+        }
+    }
+
+    #! an app given as a JavaScript object is converted once: what was checked is registered
+    private testJavaScriptApps(string mode) {
+        string name = "CallerFileAccessScript";
+        string victim = dir + "/victim";
+        mkdir(victim);
+        on_exit rmdir(victim);
+        # a property that gives another value each time that it is read
+        string source = sprintf("var count = 0;
+var app = { name: '%s', module: 'Swagger', dynamic: true, get info() { return ++count == 1 ? {} : { path: '%s' }; } };
+var list_app = { name: '%s', module: 'Swagger', info: ['%s'] };
+var entry_app = { name: '%s', module: 'Swagger', openapi_schema_map: { a: '%s' } };
+var path_app = { name: '%s', module: 'Swagger', dynamic: true, info: { path: '%s' } };", name, victim, name, victim,
+            name, dir + "/schema.yaml", name, victim);
+        foreach string kind in ("nofs", "nonet", "unrestricted") {
+            Program p = getProgram(kind, mode);
+            foreach hash<auto> i in (getRegisterMethods().pairIterator()) {
+                JavaScriptProgramPool pool(source, dir + "/app.js", sub (auto p) {});
+                JavaScriptObject g = pool.getProgram().getGlobal();
+                string desc = sprintf("%s %s %s", i.key, kind, mode);
+                assertEq("APP-ERROR", p.callFunction("call", i.value, g.list_app), "a list " + desc);
+                assertNoApp(name, "a list " + desc);
+                assertEq("APP-ERROR", p.callFunction("call", i.value, g.entry_app), "an entry " + desc);
+                assertNoApp(name, "an entry " + desc);
+                if (kind == "nofs") {
+                    assertEq("PERMISSION-DENIED", p.callFunction("call", i.value, g.path_app), "a path " + desc);
+                    assertNoApp(name, "a path " + desc);
+                }
+                if (i.key == "registerApp") {
+                    assertEq("ok", p.callFunction("call", i.value, g.app), desc);
+                    assertEq(name, TypeScriptActionInterface::getCamelCaseAppName(name.lwr()), desc);
+                    assertEq(1, g.count, "converted once " + desc);
+                    # the directory of the app that is registered is removed: there is none
+                    TypeScriptActionInterface::deregisterDynamicApp(name);
+                    assertTrue(is_dir(victim), "the directory is not that of the app " + desc);
+                    assertNoApp(name, desc);
+                } else {
+                    # the app is not complete, so it cannot be initialized
+                    assertNeq("ok", p.callFunction("call", i.value, g.app), desc);
+                    assertEq(1, g.count, "converted once " + desc);
+                    TypeScriptActionInterface::deregisterDynamicApp(name);
+                    assertTrue(is_dir(victim), "the directory is not that of the app " + desc);
+                }
+            }
+        }
+    }
+
+    #! an app of unrestricted code with hashes is registered, also with a location whose scheme has no handler yet
+    private testUnrestrictedApps() {
+        JavaScriptProgramPool pool("1;", dir + "/pool.js", sub (auto p) {});
+        string name = "CallerFileAccessTrusted";
+        string own = dir + "/own";
+        list<hash<auto>> defs = (
+            {"dynamic": True, "info": {"path": own}},
+            {"info": NOTHING, "openapi_schema_map": NOTHING, "swagger_schema_map": NULL},
+            {"info": {}, "openapi_schema_map": {}},
+            {"openapi": NoHandler},
+            {"openapi_schema_map": {"a": {"openapi": dir + "/schema.yaml"}}},
+            {"swagger_schema_map": {"a": {"swagger": "http://127.0.0.1:1/x"}, "b": {"swagger": NoHandler}}},
+        );
+        foreach hash<auto> def in (defs) {
+            string desc = sprintf("%d %y", $#, keys def);
+            mkdir(own);
+            TypeScriptActionInterface::registerApp({"name": name} + def, pool);
+            assertEq(name, TypeScriptActionInterface::getCamelCaseAppName(name.lwr()), desc);
+            TypeScriptActionInterface::deregisterDynamicApp(name);
+            assertNoApp(name, desc);
+            assertEq(exists def.dynamic, !is_dir(own), "the app's own directory is removed with it " + desc);
+            if (is_dir(own)) {
+                rmdir(own);
+            }
+        }
     }
 
     #! the options at the end of a location: literal values, which decide with the scheme whether it is refused

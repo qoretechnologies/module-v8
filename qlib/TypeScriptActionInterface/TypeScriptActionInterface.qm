@@ -517,13 +517,17 @@ billing: { model: 'metered', unit: 'page', source: 'https://vendor.example.com/t
       "getRestSchema()" a schema location, with \c PERMISSION-DENIED if the calling code is restricted from a
       functional domain of the location's handler (\c FILESYSTEM for files); the module reads them when the app is
       initialized, also for other callers, and a cached schema is not given for a location that the calling code
-      could not read
+      could not read.  The two methods also refuse a location whose scheme has no handler when they are called by such
+      code, as the location is used later
     - the options at the end of such a location are read with @ref FileLocationHandler::get_location_options()
       "get_location_options()", as they are when the location is used: an option whose value is not a literal is
       refused with \c PARSE-ERROR
     - a \c conn or \c connection location with any option is refused with \c PERMISSION-DENIED if the calling code is
       restricted from the \c FILESYSTEM or \c NETWORK functional domain, as its handler gives the options to the
       handler of the connection's location; without options it is not refused here
+
+    For every caller, \c registerApp() and \c registerExistingApp() accept only hashes for \c info,
+    \c openapi_schema_map, \c swagger_schema_map and each entry of these maps (\c APP-ERROR).
 
     The module's own code loads a dynamic app on demand from the directory that the host configured for it, also for a
     caller restricted from the file system.  The file-system policy of a sandbox that governs the calling code applies
@@ -782,8 +786,11 @@ rest_modifiers: {
       action that it names; before, it also registered the other pending actions of the app
 
     @section typescriptactioninterfaceupcoming Upcoming release
-    - the options at the end of a schema location that restricted code gives are literal values, and a \c conn
-      location with any option is refused if that code is restricted from the file system or the network (see
+    - the options at the end of a schema location that restricted code gives are literal values, and a \c conn or
+      \c connection location with any option is refused if that code is restricted from the file system or the network
+      (see @ref typescriptactioninterface_caller_paths)
+    - \c info, \c openapi_schema_map, \c swagger_schema_map and the entries of the maps of an app definition must be
+      hashes, and restricted code cannot register an app with a schema location whose scheme has no handler (see
       @ref typescriptactioninterface_caller_paths)
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
