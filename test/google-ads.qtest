@@ -243,8 +243,8 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn, string
                 pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
             });
         list<string> roots = (dir.path, catalogue);
-        # the packages of the catalogue
-        foreach string path in (normalize_dir(catalogue + "/../node_modules"), ENV.QORE_V8_TEST_NODE_MODULES) {
+        # the packages of the catalogue; CI does not set the variable, as it has them beside the catalogue
+        foreach *string path in (normalize_dir(catalogue + "/../node_modules"), ENV.QORE_V8_TEST_NODE_MODULES) {
             if (path && is_dir(path)) {
                 roots += path;
             }
