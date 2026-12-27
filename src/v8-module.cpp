@@ -28,6 +28,7 @@
 #include "QC_SandboxCapture.h"
 #include "QoreV8Program.h"
 #include "QoreV8Environment.h"
+#include "QoreV8Platform.h"
 
 #include <dlfcn.h>
 
@@ -35,13 +36,13 @@
 #include <string>
 
 //static std::unique_ptr<v8::Platform> platform;
-std::unique_ptr<node::MultiIsolatePlatform> platform;
+std::unique_ptr<QoreV8Platform> platform;
 std::shared_ptr<node::InitializationResult> init_result;
 
 //! set in a child process created with fork(); see qore_v8_forked_child()
 static bool forked_child = false;
 //! the platform in a child process created with fork(), which is never destroyed
-static node::MultiIsolatePlatform* forked_platform = nullptr;
+static QoreV8Platform* forked_platform = nullptr;
 //! the registration of the fork handler of the module
 static QoreForkHandlerRegistration* fork_reg = nullptr;
 
@@ -408,6 +409,47 @@ static QoreValue f_dbg_heap_check_hook(const QoreListNode* args, RuntimeConfig& 
     return QoreValue();
 }
 
+//! Sets the code that a thread calls before it takes the isolate lock of a program that it uses
+/** Debug builds only, for tests: the thread is counted as a user of the program already.  It is called for each entry
+    into any program, also for nested ones
+
+    @param hook the code to call, or no value to remove it
+*/
+static QoreValue f_dbg_entry_hook(const QoreListNode* args, RuntimeConfig& rc, ExceptionSink* xsink) {
+    qore_v8_dbg_set_entry_hook(get_param_value(args, 0).get<const ResolvedCallReferenceNode>(), xsink);
+    return QoreValue();
+}
+
+//! Makes an unused object in the C++ heap of a program that tells when it is finalized
+/** Debug builds only, for tests (see qore_v8_dbg_cleanup_probe())
+
+    @param js the program
+    @param in_cleanup the object stays used until Node.js cleans up the environment of the program
+*/
+static QoreValue f_dbg_cleanup_probe(const QoreListNode* args, RuntimeConfig&, ExceptionSink* xsink) {
+    const QoreObject* js = get_param_value(args, 0).get<const QoreObject>();
+    ReferenceHolder<QoreV8ProgramData> pgm(static_cast<QoreV8ProgramData*>(
+        js->getReferencedPrivateData(CID_JAVASCRIPTPROGRAM, xsink)), xsink);
+    if (!pgm) {
+        if (!*xsink) {
+            xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "The test JavaScript program has been deleted");
+        }
+        return QoreValue();
+    }
+    QoreV8ProgramHelper v8h(xsink, *pgm);
+    if (v8h) {
+        qore_v8_dbg_cleanup_probe(v8h.getIsolate(), get_param_value(args, 1).getAsBool());
+    }
+    return QoreValue();
+}
+
+//! Returns the state of the object of dbg_cleanup_probe()
+/** Debug builds only, for tests (see qore_v8_dbg_cleanup_probe_state())
+*/
+static QoreValue f_dbg_cleanup_probe_state(const QoreListNode*, RuntimeConfig&, ExceptionSink*) {
+    return new QoreStringNode(qore_v8_dbg_cleanup_probe_state());
+}
+
 //! Returns the heap check counts of a program: interrupts requested, their callbacks run, and checks made
 /** Debug builds only, for tests (qoretechnologies/qore#9288)
 */
@@ -515,6 +557,15 @@ static QoreStringNode* v8_module_init_intern(bool repeat) {
         V8NS->addBuiltinVariant("dbg_heap_check_hook", f_dbg_heap_check_hook, QCF_NO_FLAGS,
             QDOM_PROCESS | QDOM_UNCONTROLLED_API, nothingTypeInfo, 1, codeOrNothingTypeInfo, QORE_PARAM_NO_ARG,
             "hook");
+        V8NS->addBuiltinVariant("dbg_entry_hook", f_dbg_entry_hook, QCF_NO_FLAGS,
+            QDOM_PROCESS | QDOM_UNCONTROLLED_API, nothingTypeInfo, 1, codeOrNothingTypeInfo, QORE_PARAM_NO_ARG,
+            "hook");
+        V8NS->addBuiltinVariant("dbg_cleanup_probe", f_dbg_cleanup_probe, QCF_NO_FLAGS,
+            QDOM_EMBEDDED_LOGIC | QDOM_UNCONTROLLED_API, nothingTypeInfo, 2,
+            QC_JAVASCRIPTPROGRAM->getTypeInfo(), QORE_PARAM_NO_ARG, "js", boolTypeInfo, QORE_PARAM_NO_ARG,
+            "in_cleanup");
+        V8NS->addBuiltinVariant("dbg_cleanup_probe_state", f_dbg_cleanup_probe_state, QCF_NO_FLAGS,
+            QDOM_EMBEDDED_LOGIC | QDOM_UNCONTROLLED_API, stringTypeInfo, 0);
         V8NS->addBuiltinVariant("dbg_heap_check_stats", f_dbg_heap_check_stats, QCF_NO_FLAGS,
             QDOM_EMBEDDED_LOGIC | QDOM_UNCONTROLLED_API, hashTypeInfo, 1,
             QC_JAVASCRIPTPROGRAM->getTypeInfo(), QORE_PARAM_NO_ARG, "js");
@@ -581,7 +632,8 @@ static QoreStringNode* v8_module_init_intern(bool repeat) {
     // to create a v8::Platform instance that Node.js can use when creating
     // Worker threads. When no `MultiIsolatePlatform` instance is present,
     // Worker threads are disabled.
-    platform = node::MultiIsolatePlatform::Create(4);
+    // Node's platform is wrapped, so that the tasks of a program end with it (see QoreV8Platform)
+    platform = std::make_unique<QoreV8Platform>(node::MultiIsolatePlatform::Create(4));
 
     // Initialize V8.
     v8::V8::InitializePlatform(platform.get());
@@ -625,6 +677,7 @@ static void v8_module_delete() {
         ExceptionSink xsink;
         qore_v8_dbg_set_env_write_hook(nullptr, &xsink);
         qore_v8_dbg_set_heap_check_hook(nullptr, &xsink);
+        qore_v8_dbg_set_entry_hook(nullptr, &xsink);
     }
 #endif
     if (V8NS) {

@@ -1,0 +1,86 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+# test-platform: macos - the task queues, worker threads and terminations of V8 and Node.js in child processes
+
+%modern
+%no-child-restrictions
+
+%requires QUnit
+%requires FsUtil
+%requires v8
+
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+
+%exec-class JsProgramEndTest
+
+#! The code of a JavaScript program no longer runs after the program is stopped or destroyed
+/** Each case runs in a process of its own, which must end by itself
+*/
+class JsProgramEndTest inherits QUnit::Test {
+    public {
+        #! a guard only: a process that is still there then does not end by itself
+        const HangGuard = 3m;
+    }
+
+    constructor() : Test("js program end test", "1.0", \ARGV) {
+%ifndef MISSING_EXTERNAL_MODULE
+        foreach string way in ("deleted", "deleted, two contexts", "deleted after terminate()",
+                "deleted after an exit", "the end of the module", "several programs",
+                "a program that is not stopped", "a finished request", "a request that is stopped",
+                "stopped in a callback", "nothing runs after the stop",
+                "stopped in nested scripts", "scripts of a program that is not stopped",
+                "stopped in other code", "a call that waits", "a call that waits and does not return",
+                "spinOnce() that waits", "spinEventLoop() that waits", "worker threads",
+                # the four rows of the memory clean-up are skipped with a Release build; CI builds a Debug build
+                "memory clean-up, deleted", "memory clean-up, deleted after terminate()",
+                "memory clean-up, a collection while the environment is cleaned up",
+                "memory clean-up after an uncaught error, a collection while the environment is cleaned up") {
+            addTestCase(way, \endTest(), (way, "js-program-end-child.q"));
+        }
+        foreach string way in ("a tenant's call that returns", "a tenant's call that reaches its time limit",
+                "a tenant's call that reaches its time limit when it is made again",
+                "a tenant's call that is cancelled", "modules that a tenant's program does not have") {
+            addTestCase(way, \endTest(), (way, "js-program-end-tenant-child.q"));
+        }
+%else
+        addTestCase("module process", sub () { testSkip("the process module is not available"); });
+%endif
+        set_return_value(main());
+    }
+
+%ifndef MISSING_EXTERNAL_MODULE
+    private endTest(string way, string child_script) {
+        # the output goes to a file: a process that does not end keeps a pipe open
+        TmpDir dir();
+        string file = dir.path + "/out";
+        File out();
+        out.open2(file, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+        # the interpreter: this one, unless this test runs as an executable that qcc compiled
+        string qore = ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        # the child runs in the execution mode of this process
+        *string mode = (select QORE_ARGV, $1 =~ /^--exec-mode=/)[0];
+        Process child(qore, ("-b",) + (mode ? (mode,) : ()) + (get_script_dir() + "/" + child_script, way),
+            {"stdout": out, "stderr": out});
+        bool ended = child.wait(HangGuard);
+        if (!ended) {
+            child.terminate();
+            child.wait();
+        }
+        string text = ReadOnlyFile::readTextFile(file);
+        assertTrue(ended, "the process ended by itself: " + text);
+        assertEq(0, ended ? child.exitCode() : -1, text);
+        if (text =~ /^NOT REACHED/m) {
+            testSkip(text);
+        }
+        assertRegex("ENDED\n", text);
+        if (way == "stopped in other code") {
+            assertEq("14", (text =~ x/KINDS ([0-9]+)/)[0], text);
+        }
+    }
+%endif
+}

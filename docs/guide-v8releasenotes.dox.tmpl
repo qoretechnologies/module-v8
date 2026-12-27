@@ -4,6 +4,12 @@
 
     @tableofcontents
 
+    @section v8_2_2_1 v8 Module Version 2.2.1
+    - the code of a JavaScript program no longer runs after the program is stopped (see
+      @ref V8::JavaScriptProgram::terminate() "JavaScriptProgram::terminate()") or destroyed; worker threads that the
+      program started end when it is destroyed and no value of it, such as a promise, is left
+    - a JavaScript program's memory clean-up is finished before its environment is freed
+
     @section v8_2_2 v8 Module Version 2.2
     - @b Behaviour @b change: an update or a delete of records through a table of a TypeScript app is refused with the
       error \c APP-TABLE-CONDITION-UNSUPPORTED before anything is changed, with and without a condition; use one of the

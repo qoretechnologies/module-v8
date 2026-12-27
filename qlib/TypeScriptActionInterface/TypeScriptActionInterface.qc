@@ -1593,16 +1593,22 @@ TypeScriptActionInterface::registerDiscoveryInventory((
 
     static registerApp(JavaScriptObject app) [dom=PROCESS_CONTROL] {
         # the paths and locations of the app are the caller's input (issue #290)
-        if (SandboxManager::isLentToRestricted(DOM_FILESYSTEM | DOM_NETWORK)) {
-            TypeScriptActionInterface::checkCallerAppPaths(app.toData());
-        }
+        *hash<auto> app_data = TypeScriptActionInterface::checkCallerApp(app);
         # process-wide (qoretechnologies/qore#6749)
         TsaiProcessState::checkHostScope("register an app in the TypeScript action interface");
-        TypeScriptActionInterface::registerAppUnchecked(app);
+        TypeScriptActionInterface::registerAppObject(app, app_data);
     }
 
     #! The unchecked implementation of registerApp(), for the module's own code
     private:internal static registerAppUnchecked(JavaScriptObject app) {
+        TypeScriptActionInterface::registerAppObject(app);
+    }
+
+    #! Registers an app given as a JavaScript object
+    /** @param app the app
+        @param checked_data the data of the app that checkCallerApp() has checked, if the calling code is restricted
+    */
+    private:internal static registerAppObject(JavaScriptObject app, *hash<auto> checked_data) {
         JavaScriptProgram pgm = app.getProgram();
         JavaScriptProgramPool pool;
         bool first;
@@ -1621,7 +1627,8 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         if (first || _pool_clone_mode) {
             hash<auto> app_data;
             try {
-                app_data = app.toData();
+                # what was checked is registered: another conversion could give other values
+                app_data = checked_data ?? app.toData();
             } catch (hash<ExceptionInfo> ex) {
                 TypeScriptActionInterface::reportProducerRegistrationFailure(
                     "app", app.name, NOTHING, ex);
@@ -1634,16 +1641,22 @@ TypeScriptActionInterface::registerDiscoveryInventory((
 
     static registerExistingApp(JavaScriptObject app) [dom=PROCESS_CONTROL] {
         # the paths and locations of the app are the caller's input (issue #290)
-        if (SandboxManager::isLentToRestricted(DOM_FILESYSTEM | DOM_NETWORK)) {
-            TypeScriptActionInterface::checkCallerAppPaths(app.toData());
-        }
+        *hash<auto> app_data = TypeScriptActionInterface::checkCallerApp(app);
         # process-wide (qoretechnologies/qore#6749)
         TsaiProcessState::checkHostScope("register an existing app in the TypeScript action interface");
-        TypeScriptActionInterface::registerExistingAppUnchecked(app);
+        TypeScriptActionInterface::registerExistingAppObject(app, app_data);
     }
 
     #! The unchecked implementation of registerExistingApp(), for the module's own code
     private:internal static registerExistingAppUnchecked(JavaScriptObject app) {
+        TypeScriptActionInterface::registerExistingAppObject(app);
+    }
+
+    #! Registers an existing app given as a JavaScript object
+    /** @param app the app
+        @param checked_data the data of the app that checkCallerApp() has checked, if the calling code is restricted
+    */
+    private:internal static registerExistingAppObject(JavaScriptObject app, *hash<auto> checked_data) {
         JavaScriptProgram pgm = app.getProgram();
         JavaScriptProgramPool pool;
         bool first;
@@ -1662,7 +1675,8 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         if (first || _pool_clone_mode) {
             hash<auto> app_data;
             try {
-                app_data = app.toData();
+                # what was checked is registered: another conversion could give other values
+                app_data = checked_data ?? app.toData();
             } catch (hash<ExceptionInfo> ex) {
                 TypeScriptActionInterface::reportProducerRegistrationFailure(
                     "app", app.name, NOTHING, ex);
@@ -1740,49 +1754,48 @@ TypeScriptActionInterface::registerDiscoveryInventory((
     #! Refuses a location given by the calling code if that code is restricted from a functional domain of its handler
     /** As checkCallerPath(), with the functional domains that the handler of the location's scheme uses (see
         @ref FileLocationHandler::AbstractFileLocationHandler::getCallerDomains()
-        "AbstractFileLocationHandler::getCallerDomains()"); the handler of \c conn locations has no domains of its
-        own and gives the options of the location to another handler, so they are refused if the calling code is
-        restricted from the file system or the network
+        "AbstractFileLocationHandler::getCallerDomains()"); the handler of \c conn locations gives the options of the
+        location to another handler, which it does not know here, so they are refused, whatever they are, if the
+        calling code is restricted from the file system or the network
 
         @param arg the name of the argument, for the error message
         @param location the location; no check is made if it is not set
+        @param used_later if @ref True, the location is used after the call: a location whose scheme has no handler is
+        refused, as one could be registered until then; if @ref False, it is refused when the location is used
 
-        @throw LOCATION-ERROR the options of the location cannot be parsed
-        @throw PERMISSION-DENIED the calling code is restricted from a functional domain of the location's handler
+        @throw LOCATION-ERROR, PARSE-ERROR the options of the location cannot be parsed or are not literal values
+        @throw PERMISSION-DENIED the calling code is restricted from a functional domain of the location's handler, or
+        the scheme has no handler and the location is used later
     */
-    private:internal static checkCallerLocation(string arg, auto location) {
+    private:internal static checkCallerLocation(string arg, auto location, bool used_later = False) {
         if (!exists location || !SandboxManager::isLentToRestricted(DOM_FILESYSTEM | DOM_NETWORK)) {
             return;
         }
         string loc = location;
-        string scheme = (loc =~ x/^(\w+):\/\//)[0] ?? "file";
+        # the scheme as FileLocationHandler reads it
+        string scheme = (loc =~ x/^([A-Za-z0-9_][A-Za-z0-9_+.-]*):\/\//)[0] ?? "file";
         AbstractFileLocationHandler handler;
         try {
             handler = FileLocationHandler::getHandler(scheme);
         } catch (hash<ExceptionInfo> ex) {
-            if (ex.err == "SCHEME-ERROR") {
-                # an unknown scheme is refused when the location is used
-                return;
+            if (ex.err != "SCHEME-ERROR") {
+                rethrow;
             }
-            rethrow;
-        }
-        # the options at the end of the location, as FileLocationHandler takes them
-        *hash<auto> opts;
-        *string opt_str = (loc =~ x/((?:{).*(?:}))$/)[0];
-        if (opt_str) {
-            auto v = parse_to_qore_value(opt_str);
-            if (v.typeCode() == NT_HASH) {
-                opts = v;
-            } else if (v.strp()) {
-                opts = {v: True};
-            } else {
-                throw "LOCATION-ERROR", sprintf("the options of the location in the %y argument cannot be parsed",
+            if (used_later) {
+                throw "PERMISSION-DENIED", sprintf("the %y argument cannot be used: the scheme of the location has no "
+                    "handler, and the calling code is restricted from the FILESYSTEM or NETWORK functional domain",
                     arg);
             }
+            # refused when the location is used
+            return;
         }
+        # the options at the end of the location, as FileLocationHandler takes them
+        *hash<auto> opts = get_location_options(loc);
         int dom = handler.getCallerDomains(scheme, opts);
+        # the domains of a conn location are only those of the options that name a file or a proxy; the caller is
+        # restricted from the file system or the network here
         if ((dom && SandboxManager::isLentToRestricted(dom))
-            || (!dom && opts && (scheme == "conn" || scheme == "connection"))) {
+            || (opts && (scheme == "conn" || scheme == "connection"))) {
             throw "PERMISSION-DENIED", sprintf("the %y argument cannot be used: the calling code is restricted from a "
                 "functional domain of the handler of %y locations", arg, scheme);
         }
@@ -1793,29 +1806,77 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         schemas (\c openapi, \c swagger and those of \c openapi_schema_map and \c swagger_schema_map), which the
         module reads when the app is initialized, also for other callers
 
-        @throw LOCATION-ERROR the options of a location cannot be parsed
+        @throw APP-ERROR see checkAppValues()
+        @throw LOCATION-ERROR, PARSE-ERROR the options of a location cannot be parsed or are not literal values
         @throw PERMISSION-DENIED the calling code is restricted from the \c FILESYSTEM functional domain or from a
-        functional domain of a location's handler
+        functional domain of a location's handler, or the scheme of a location has no handler
     */
     private:internal static checkCallerAppPaths(hash<auto> app) {
         if (!SandboxManager::isLentToRestricted(DOM_FILESYSTEM | DOM_NETWORK)) {
             return;
         }
-        TypeScriptActionInterface::checkCallerPath("info.path",
-            app.info.typeCode() == NT_HASH ? app.info.path : NOTHING);
+        TypeScriptActionInterface::checkAppValues(app);
+        TypeScriptActionInterface::checkCallerPath("info.path", app.info.path);
         foreach string key in ("openapi", "swagger") {
-            TypeScriptActionInterface::checkCallerLocation(key, app{key});
+            TypeScriptActionInterface::checkCallerLocation(key, app{key}, True);
         }
         foreach string key in ("openapi_schema_map", "swagger_schema_map") {
-            if (app{key}.typeCode() != NT_HASH) {
+            *hash<auto> schema_map = app{key};
+            if (!schema_map) {
                 continue;
             }
-            foreach hash<auto> i in (app{key}.pairIterator()) {
-                if (i.value.typeCode() == NT_HASH) {
-                    foreach string k in ("openapi", "swagger") {
-                        TypeScriptActionInterface::checkCallerLocation(sprintf("%s.%s.%s", key, i.key, k),
-                            i.value{k});
-                    }
+            foreach hash<auto> i in (schema_map.pairIterator()) {
+                foreach string k in ("openapi", "swagger") {
+                    TypeScriptActionInterface::checkCallerLocation(sprintf("%s.%s.%s", key, i.key, k), i.value{k},
+                        True);
+                }
+            }
+        }
+    }
+
+    #! Checks an app given as a JavaScript object if the calling code is restricted
+    /** @param app the app
+
+        @return the data of the app that was checked, which must be what is registered, as the values of the object can
+        change; @ref nothing if the calling code is not restricted from the file system or the network
+
+        @throw APP-ERROR see checkAppValues()
+        @throw LOCATION-ERROR, PARSE-ERROR, PERMISSION-DENIED see checkCallerAppPaths()
+    */
+    private:internal static *hash<auto> checkCallerApp(JavaScriptObject app) {
+        if (!SandboxManager::isLentToRestricted(DOM_FILESYSTEM | DOM_NETWORK)) {
+            return;
+        }
+        hash<auto> app_data = app.toData();
+        TypeScriptActionInterface::checkCallerAppPaths(app_data);
+        return app_data;
+    }
+
+    #! Checks that the values of an app definition that hold paths and locations are hashes
+    /** \c info, \c openapi_schema_map and \c swagger_schema_map, if they are given, and each entry of the maps, for
+        every caller: the module reads their members when the app is initialized or deregistered, and the members of an
+        object could change until then
+
+        @param app the app definition
+
+        @throw APP-ERROR one of the values is not a hash
+    */
+    private:internal static checkAppValues(hash<auto> app) {
+        foreach string key in ("info", "openapi_schema_map", "swagger_schema_map") {
+            auto v = app{key};
+            if (!exists v || v === NULL) {
+                continue;
+            }
+            if (v.typeCode() != NT_HASH) {
+                throw "APP-ERROR", sprintf("App %y: \"%s\" must be a hash; got type %y", app.name, key, v.type());
+            }
+            if (key == "info") {
+                continue;
+            }
+            foreach hash<auto> i in (v.pairIterator()) {
+                if (i.value.typeCode() != NT_HASH) {
+                    throw "APP-ERROR", sprintf("App %y: entry %y of \"%s\" must be a hash; got type %y", app.name,
+                        i.key, key, i.value.type());
                 }
             }
         }
@@ -1872,6 +1933,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             on_error TypeScriptActionInterface::reportRegistrationFailure(
                 "app", app.name, NOTHING, $1);
             TypeScriptActionInterface::checkDynamicAppName(app.name);
+            TypeScriptActionInterface::checkAppValues(app);
             *hash<auto> dynamic_info = DynamicAppContextHelper::get(app.name);
             if (dynamic_info && DynamicAppContextHelper::replacing()) {
                 # The JavaScript caller has already published the complete
@@ -2118,6 +2180,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         on_error DataProviderActionCatalog::reportInitializationFailure(
             "app", app.name, NOTHING, $1,
             TypeScriptActionInterface::getModulePath());
+        TypeScriptActionInterface::checkAppValues(app);
         TypeScriptActionInterface::normalizeProviderSchemaVersion(\app,
             "existing app", app.name);
         if (app."module".typeCode() != NT_STRING || !app."module".val()) {

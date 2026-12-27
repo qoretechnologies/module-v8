@@ -307,11 +307,12 @@ premature garbage collection. By default, references are stored in thread-local 
 When a `QoreV8Program` is destroyed, `deleteIntern()` performs deterministic cleanup of all
 tracked resources:
 
-0. **Platform tasks**: the node environment is stopped with `node::Stop()`, then
-   `drainPlatformTasks()` calls `MultiIsolatePlatform::DrainTasks()` (under the isolate's
-   `Locker`, with JavaScript execution disallowed and no context entered). This waits for all
-   concurrent platform tasks, such as an async `WebAssembly.compile()`, and runs the foreground
-   tasks they post. It has to happen while the isolate is still registered with the platform.
+0. **Platform tasks**: the program's end mark is set (see [The End of a Program](#the-end-of-a-program)),
+   the node environment is stopped with `node::Stop()`, then `drainPlatformTasks()` calls
+   `MultiIsolatePlatform::DrainTasks()` (under the isolate's `Locker`, with JavaScript execution
+   disallowed and no context entered). This waits for all concurrent platform tasks, such as an
+   async `WebAssembly.compile()`, and takes the foreground tasks they post from the queue without
+   running them. It has to happen while the isolate is still registered with the platform.
    The `node::CommonEnvironmentSetup` destructor calls `UnregisterIsolate()` before
    `Isolate::Dispose()`, and only `Dispose()` cancels and joins concurrent tasks. A task that
    finishes in between posts to a per-isolate task runner whose async handle is being torn down
@@ -326,6 +327,46 @@ tracked resources:
    `QoreV8MemberHandlerData` structs are deleted.
 
 This ensures no leaks even if V8's GC hasn't run before program destruction.
+
+`finish_garbage_collection()` finishes an open garbage collection of V8 while the environment still exists, with
+`CppHeap::CollectStatistics()`. It is an exit function of the environment that `QoreV8SetupDeleter` registers with
+`node::AtExit()` directly before it frees the environment, as Node.js can call exit functions earlier. No JavaScript
+code runs. **When a new Node.js version is supported, check that `CollectStatistics()` with the detailed level still
+finishes the collection**: V8 does so, but its header does not promise it.
+
+### The End of a Program
+
+`terminate()` and `deleteIntern()` end a program for good: it is never used again, and none of its code
+runs after that.
+
+- **Foreground tasks of V8**: `QoreV8Platform` (`src/QoreV8Platform.cpp`) wraps Node's
+  `MultiIsolatePlatform`. The task runners that it returns wrap each foreground task, and the task checks
+  the **end mark** of its isolate (`QoreV8EndMark`) directly before it runs.
+  - `terminate()` sets the mark before it requests the termination: a task has either not started,
+    and is not run, or it runs, and the termination ends it.
+  - Tasks are accepted at any time. Node's platform destroys every task, whether it was run or not: when
+    the queue is drained, when the environment is freed, or when the isolate is unregistered, then
+    without the isolate's lock. The wrapper adds only the posted task and a reference to the mark, so
+    its own part needs neither the isolate nor its lock.
+  - Worker isolates are registered through the wrapper too; their mark is never set.
+  - The wrapper overrides every virtual function of `node::MultiIsolatePlatform` and
+    `v8::Platform`, also those with a default implementation, which V8 would use silently instead of
+    Node's. **When a new Node.js version is supported, compare both headers** (`node.h`,
+    `v8-platform.h`) with `src/QoreV8Platform.h`.
+- **Callbacks of Node.js**: `node::Stop()` marks the environment as stopping, and Node.js calls none of
+  them from then on.
+- **Code that runs**: `node::Stop()` requests its termination, and `terminateAgain()`, an interrupt
+  callback of V8, requests it as long as code of the program runs.
+- **Threads that wait for the isolate's lock**: each entry that runs code of the program looks at its state
+  twice (`checkUsableLocked()`), before it is counted in `opcount` and again with the lock held, before any
+  code runs. It then raises the same errors as an entry made after the end. This covers a termination, a
+  fatal error, an exceeded heap limit, `process.exit()` and a destruction that was requested. Code that runs
+  already is ended by a termination only: a call that runs when the program is destroyed completes, and the
+  destruction follows it; `process.exit()` and the heap limit refuse new entries and do not stop the event loop
+  that runs.
+- **Worker threads** (`worker_threads`) that the program started are stopped when its environment is
+  freed, not by `terminate()`: once the program is destroyed and the last value that refers to it, such
+  as a `JavaScriptPromise`, is released (see below). A restricted program has no worker threads.
 
 ### Handles That Outlive the Program
 

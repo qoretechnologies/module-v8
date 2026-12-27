@@ -96,6 +96,10 @@ nothing JavaScriptProgram::seal() {
 /** The code that runs ends with an exception, and the program cannot be used any more: a caller that enforces a
     time limit on a call terminates the program and discards it
 
+    No code of the program runs afterwards.  Worker threads (the \c worker_threads module of
+    Node.js) that the program started end when the program is destroyed and no value of it, such as a
+    @ref JavaScriptPromise, is left.
+
     @since v8 2.2
 */
 nothing JavaScriptProgram::terminate() {
@@ -135,6 +139,9 @@ nothing JavaScriptProgram::requestHeapCheck(int cap) {
     @param cap the heap cap in bytes
 
     @return @ref True if the heap was over the cap, and the program was terminated
+
+    @throw JAVASCRIPT-PROGRAM-ERROR the program was terminated before, also by a check that was requested with
+    requestHeapCheck(); isOverHeap() returns @ref True after such a check
 
     @since v8 2.2
 */
