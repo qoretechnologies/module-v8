@@ -822,11 +822,9 @@ class ConnectionClientRulesTest inherits QUnit::Test {
         };
         # neither the host's connection nor one without an owner is used for a tenant's provider
         foreach string server in (allowed, denied) {
-            # (an action with a schema needs the options of a connection of the module, and sends nothing without)
             refused(sub () {
                 providerCall(way, tenant.callFunction("copyOther", host(server), "rest://" + server));
-            }, way + ": a connection without an owner: " + server, (),
-                info[1] == "plain" && way != "a generic call" ? "getConnectionUpdateOptions" : err);
+            }, way + ": a connection without an owner: " + server, (), err);
             refused(sub () {
                 AbstractDataProvider prov = host(server);
                 providerCall(way, tenant.callFunction("copyAgain", prov, "rest://" + server,
@@ -872,8 +870,7 @@ class ConnectionClientRulesTest inherits QUnit::Test {
         foreach string server in (allowed, denied) {
             # neither the host's connection nor one without an owner is used
             refused(sub () { call(tenant.callFunction("appOther", host(server), "rest://" + server), info); },
-                way + ": a connection without an owner: " + server, (),
-                info[1] == "plain" || info[1] == "converted" ? "getConnectionUpdateOptions|" + err : err);
+                way + ": a connection without an owner: " + server, (), err);
             refused(sub () {
                 AbstractDataProvider prov = host(server);
                 call(tenant.callFunction("appAgain", prov, "rest://" + server, prov.getConnection()), info);
