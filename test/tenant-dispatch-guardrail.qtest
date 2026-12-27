@@ -305,11 +305,11 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
         assertGt(-1, entry);
         assertRegex("^[^\\n]*\\{\\s*if \\(!TenantActionRunner::isHostCaller\\(\\)\\) \\{\\s*throw ",
             runner.substr(entry, 400));
-        # a search in the process server is started only for the main system's own code
+        # a search in the process server is started only for the main system's own code, with a connection
         entry = runner.find("private:internal static *AbstractDataProviderBulkRecordInterface searchHost(");
         assertGt(-1, entry);
-        assertRegex("^[^{]*\\{\\s*if \\(_ts_tenant_calls \\|\\| !TenantActionRunner::isHostCaller\\(\\)\\) \\{\\s*return;",
-            runner.substr(entry, 600));
+        assertRegex("^[^{]*\\{\\s*if \\(!conn \\|\\| _ts_tenant_calls \\|\\| !TenantActionRunner::isHostCaller\\(\\)\\) \\{"
+            "\\s*return;", runner.substr(entry, 600));
         # sandboxed code is refused before a function of the tenant's program is called without dispatch()
         int tenant_call = src.find("if (_ts_tenant_calls) {", start);
         int refused = src.find("if (SandboxManager::isSandboxed()\n                || (!(logger instanceof "
