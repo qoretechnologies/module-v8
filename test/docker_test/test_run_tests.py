@@ -77,6 +77,17 @@ class RunTestsTest(unittest.TestCase):
         self.assertEqual(status, process.returncode, stdout + stderr)
         return subprocess.CompletedProcess(args, process.returncode, stdout, stderr)
 
+    def run_changed(self, change, status=0):
+        """Run every file with a runner that the given code has changed."""
+        code = ("import importlib.util, pathlib, sys\n"
+                f"spec = importlib.util.spec_from_file_location('run_tests', {str(RUNNER)!r})\n"
+                "module = importlib.util.module_from_spec(spec)\nspec.loader.exec_module(module)\n"
+                f"{change}sys.argv[1:] = []\nsys.exit(module.main())\n")
+        result = subprocess.run([sys.executable, "-I", "-B", "-c", code], cwd=self.directory, env=self.env,
+                                capture_output=True, text=True, timeout=TIMEOUT)
+        self.assertEqual(status, result.returncode, result.stdout + result.stderr)
+        return result
+
     def read(self, descriptor, end):
         """Read from a FIFO until the given text, or until the last writer has ended if there is none."""
         data = b""
@@ -239,6 +250,30 @@ class RunTestsTest(unittest.TestCase):
                 self.assertEqual(4, run_tests.job_count("auto", run_tests.job_cpus(cgroup, 64)[0]))
                 self.assertEqual(16384, run_tests.job_memory(cgroup, meminfo)[0])
 
+    def test_the_limit_of_the_job_is_printed_and_used(self):
+        # the files on a machine that has 64 GiB available, except for the last one, which has 8 GiB
+        limit = "memory_DOT_max"
+        for name, files, available, printed, used in (
+                ("twelve", {limit: "12884901888\n"}, 65536,
+                 "memory.max: 12884901888", (11264, 12288, "by the limit of")),
+                ("sixteen", {limit: "17179869184\n"}, 65536,
+                 "memory.max: 17179869184", (15360, 16384, "by the limit of")),
+                ("max", {limit: "max\n"}, 65536, "memory.max: max", (15360, 16384, "no limit for")),
+                ("missing", {}, 65536, "memory.max: cannot be read", (15360, 16384, "no limit for")),
+                ("v1", {"memory__memory_DOT_limit_in_bytes": "8589934592\n"}, 65536,
+                 "memory/memory.limit_in_bytes: 8589934592", (7168, 8192, "by the limit of")),
+                ("less-available", {limit: "17179869184\n"}, 8192, "memory.max: 17179869184",
+                 (7168, 8192, "by the limit of"))):
+            with self.subTest(name=name):
+                cgroup = self.cgroup(name, **files)
+                meminfo = self.directory / f"meminfo-{name}"
+                meminfo.write_text(f"MemAvailable: {available * 1024} kB\n")
+                output = self.run_changed(f"module.CGROUP = pathlib.Path({str(cgroup)!r})\n"
+                                          f"module.MEMINFO = pathlib.Path({str(meminfo)!r})\n").stdout
+                self.assertIn(f"-- the memory limit of the job: {cgroup}/{printed}\n", output)
+                self.assertRegex(output, rf" at a time in {used[0]} MiB \(CPUs: .*; memory: {used[1]} MiB, "
+                                         rf"{used[2]} the job\), for ")
+
     def test_the_number_of_jobs(self):
         self.assertEqual([1, 1, 1, 2, 4, 4], [run_tests.job_count("auto", cpus) for cpus in (1, 2, 3, 4, 8, 64)])
         self.assertEqual(7, run_tests.job_count("7", 1))
@@ -321,15 +356,9 @@ class RunTestsTest(unittest.TestCase):
     def test_a_file_that_did_not_run_is_an_error(self):
         # the runner loses a file, by a fault that is put in here
         self.script("lost", "echo ran > ran", " exclusive - why")
-        code = ("import importlib.util, sys\n"
-                f"spec = importlib.util.spec_from_file_location('run_tests', {str(RUNNER)!r})\n"
-                "module = importlib.util.module_from_spec(spec)\nspec.loader.exec_module(module)\n"
-                "run = module.TestRun.run\n"
-                "module.TestRun.run = lambda self, test: None if 'lost' in test.path else run(self, test)\n"
-                "sys.argv[1:] = []\nsys.exit(module.main())\n")
-        result = subprocess.run([sys.executable, "-I", "-B", "-c", code], cwd=self.directory, env=self.env,
-                                capture_output=True, text=True, timeout=TIMEOUT)
-        self.assertEqual(1, result.returncode, result.stderr)
+        result = self.run_changed(
+            "run = module.TestRun.run\n"
+            "module.TestRun.run = lambda self, test: None if 'lost' in test.path else run(self, test)\n", status=1)
         self.assertIn("-- 10 test files, 9 ran, 0 failed, ", result.stdout)
         self.assertTrue(result.stdout.endswith("Tests that did not run:\n  test/lost.qtest\n"), result.stdout)
 

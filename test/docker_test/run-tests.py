@@ -78,6 +78,12 @@ MARKER = re.compile(rb"^# test-(parallel|memory):(.*)$", re.MULTILINE)
 EXCLUSIVE = re.compile(rb" exclusive - \S.*")
 MEMORY = re.compile(rb" ([1-9][0-9]*) - \S.*")
 
+# where the limits of the job are read
+CGROUP = Path("/sys/fs/cgroup")
+MEMINFO = Path("/proc/meminfo")
+# the memory limit in the second and in the first version of control groups
+MEMORY_LIMITS = ("memory.max", "memory/memory.limit_in_bytes")
+
 DURATIONS = Path(__file__).with_name("test-durations.tsv")
 # the duration in seconds of a file that is not in the list
 UNKNOWN_DURATION = 60.0
@@ -163,6 +169,14 @@ def read_words(path):
         return []
 
 
+def memory_limit_text(cgroup):
+    """Return the memory limit of the job as its control group has it, with the file that it is read from."""
+    for name in MEMORY_LIMITS:
+        if words := read_words(cgroup / name):
+            return f"{cgroup / name}: {' '.join(words)}"
+    return f"{cgroup / MEMORY_LIMITS[0]}: cannot be read"
+
+
 def job_cpus(cgroup, online):
     """Return the CPUs that the job may use, and whether that is a limit of its control group (else all online)."""
     words = read_words(cgroup / "cpu.max")
@@ -183,7 +197,7 @@ def job_memory(cgroup, meminfo):
     for line in meminfo.read_text().splitlines():
         if line.startswith("MemAvailable:"):
             available = int(line.split()[1]) // 1024
-    words = read_words(cgroup / "memory.max") or read_words(cgroup / "memory/memory.limit_in_bytes")
+    words = read_words(cgroup / MEMORY_LIMITS[0]) or read_words(cgroup / MEMORY_LIMITS[1])
     # no limit is "max", or for the first version of control groups a number that no machine has
     if words and words[0].isdigit() and int(words[0]) < 1 << 60:
         return min(int(words[0]) >> 20, available), True
@@ -549,13 +563,12 @@ def main():
                         help="write the seconds that each passed file took, in the form of test-durations.tsv")
     parser.add_argument("runner", nargs=argparse.REMAINDER, help="the prefix of each command")
     args = parser.parse_args()
-    cgroup = Path("/sys/fs/cgroup")
     try:
         if args.runner and not shutil.which(args.runner[0]):
             raise UsageError(f"{args.runner[0]}: no such program")
         tests = find_tests(read_durations())
-        cpus, cpu_limit = job_cpus(cgroup, len(os.sched_getaffinity(0)))
-        memory, memory_limit = job_memory(cgroup, Path("/proc/meminfo"))
+        cpus, cpu_limit = job_cpus(CGROUP, len(os.sched_getaffinity(0)))
+        memory, memory_limit = job_memory(CGROUP, MEMINFO)
         seconds = run_time(os.environ, time.time())
     except UsageError as error:
         print(f"ERROR: {error}", file=sys.stderr)
@@ -563,12 +576,13 @@ def main():
     signal.signal(signal.SIGTERM, stop_on_signal)
     begun = time.monotonic()
     run = TestRun(args.runner, job_count(args.jobs, cpus), max(0, memory - RESERVED_MEMORY), args.time_limit)
+    run.say(f"the memory limit of the job: {memory_limit_text(CGROUP)}")
     run.say(f"{len(tests)} test files, at most {run.jobs} at a time in {run.memory} MiB "
             f"(CPUs: {cpus}, {'the limit of the job' if cpu_limit else 'no limit for the job'}; "
             f"memory: {memory} MiB, {'by the limit of the job' if memory_limit else 'no limit for the job'}), "
             f"for at most {seconds / 60:.0f} minutes")
     run.run_all(tests, seconds)
-    peak = read_words(cgroup / "memory.peak")
+    peak = read_words(CGROUP / "memory.peak")
     if peak and peak[0].isdigit():
         run.say(f"the job's highest use of memory until now: {int(peak[0]) >> 20} MiB")
     if args.write_durations:
