@@ -255,7 +255,7 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
 
         The event function is started again with the new connection, which sandboxed code cannot do.  So a tenant's
         code is refused before anything changes, whatever connection it gives: the provider keeps its connection, and
-        its events go on.  Such code gives a provider that generates no events its own connection with setConnection()
+        its events go on.  Such code gets a provider with a connection of its own from copyForConnection()
 
         @throw TS-TENANT-ERROR the calling code is a tenant's (it is restricted, or its sandbox has an isolation
         domain); the host updates the connection
