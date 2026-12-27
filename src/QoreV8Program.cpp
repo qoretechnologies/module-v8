@@ -38,6 +38,14 @@
 #pragma GCC visibility pop
 
 #include <uv.h>
+#include <v8-cppgc.h>
+#include <cppgc/heap-statistics.h>
+#ifdef DEBUG
+#include <cppgc/allocation.h>
+#include <cppgc/garbage-collected.h>
+#include <cppgc/persistent.h>
+#include <cppgc/visitor.h>
+#endif
 
 #include <algorithm>
 #include <iterator>
@@ -83,6 +91,119 @@ static node::Environment* CreateEnvironment(node::IsolateData* isolate_data, v8:
     return node::CreateEnvironment(isolate_data, context, env_args.args, env_args.exec_args, env_args.flags);
 }
 
+#ifdef DEBUG
+namespace {
+//! an object in V8's heap for C++ objects, whose destructor tells when it is finalized; see qore_v8_dbg_cleanup_probe()
+class QoreV8CleanupProbe : public cppgc::GarbageCollected<QoreV8CleanupProbe> {
+public:
+    ~QoreV8CleanupProbe();
+
+    void Trace(cppgc::Visitor*) const {
+    }
+};
+
+//! the state of the only probe of the process; used with the lock of its isolate, except for the atomic members
+struct QoreV8CleanupProbeState {
+    cppgc::WeakPersistent<QoreV8CleanupProbe> weak;
+    //! keeps the probe until Node.js cleans up the environment
+    cppgc::Persistent<QoreV8CleanupProbe> strong;
+    //! the isolate until finish_garbage_collection() has run for it
+    std::atomic<v8::Isolate*> isolate{nullptr};
+    std::atomic<bool> finalized{false};
+    //! the probe was not finalized before finish_garbage_collection() ended
+    std::atomic<bool> late{false};
+    //! no garbage collection has found that the probe is unused when Node.js cleaned up the environment
+    std::atomic<bool> missed{false};
+    //! Node.js has called the exit functions of the environment, and so forgotten them
+    std::atomic<bool> exit_called{false};
+};
+
+//! never freed: V8 can finalize the probe at any time
+QoreV8CleanupProbeState& probe_state = *new QoreV8CleanupProbeState;
+
+QoreV8CleanupProbe::~QoreV8CleanupProbe() {
+    probe_state.late = !probe_state.isolate.load();
+    probe_state.finalized = true;
+}
+
+//! Allocates until a garbage collection has found that the probe is not used any more
+/** Called when Node.js cleans up the environment, with the isolate's lock held; no JavaScript code can run then
+*/
+void collect_probe(void* arg) {
+    v8::Isolate* isolate = static_cast<v8::Isolate*>(arg);
+    probe_state.strong.Clear();
+    std::vector<v8::Local<v8::Value>> elements(40000, v8::Local<v8::Value>(v8::Null(isolate)));
+    // some arrays are kept for a while: V8 releases those that are unused at once without a full collection
+    std::vector<v8::Global<v8::Value>> ring(40);
+    // the limit is a guard only
+    for (int i = 0; probe_state.weak && i < 20000; ++i) {
+        v8::HandleScope handle_scope(isolate);
+        ring[i % ring.size()].Reset(isolate, v8::Array::New(isolate, elements.data(), elements.size()));
+    }
+    probe_state.missed = (bool)probe_state.weak;
+}
+}
+
+void qore_v8_dbg_cleanup_probe(v8::Isolate* isolate, bool in_cleanup) {
+    assert(v8::Locker::IsLocked(isolate));
+    assert(!probe_state.isolate.load());
+    probe_state.finalized = false;
+    probe_state.late = false;
+    probe_state.missed = false;
+    probe_state.exit_called = false;
+    probe_state.isolate = isolate;
+    QoreV8CleanupProbe* probe
+        = cppgc::MakeGarbageCollected<QoreV8CleanupProbe>(isolate->GetCppHeap()->GetAllocationHandle());
+    probe_state.weak = probe;
+    if (in_cleanup) {
+        probe_state.strong = probe;
+        node::AddEnvironmentCleanupHook(isolate, collect_probe, isolate);
+        node::AtExit(node::GetCurrentEnvironment(isolate->GetCurrentContext()), [](void*) {
+            probe_state.exit_called = true;
+        }, nullptr);
+    }
+}
+
+const char* qore_v8_dbg_cleanup_probe_state() {
+    if (probe_state.missed) {
+        return "not found";
+    }
+    if (probe_state.finalized) {
+        return probe_state.late ? "finalized late" : "finalized";
+    }
+    if (v8::Isolate* isolate = probe_state.isolate) {
+        v8::Locker locker(isolate);
+        if (!probe_state.weak) {
+            return "unused";
+        }
+        return probe_state.exit_called ? "used, exit functions called" : "used";
+    }
+    return "not finalized";
+}
+#endif
+
+//! Finishes a garbage collection of V8 that is still in progress, while the environment still exists
+/** An exit function of the environment (node::AtExit()), called with the isolate's lock held.  It is registered
+    directly before the environment is freed, as Node.js can call exit functions earlier.  Only destructors of C++
+    objects are run, no JavaScript code.
+
+    V8 has no function of its own for this.  That CppHeap::CollectStatistics() with the detailed level finishes the
+    collection first is what V8 does, not a promise of its header: check it with each new version of Node.js
+    (js-program-end.qtest does in a Debug build).
+*/
+static void finish_garbage_collection(void* arg) {
+    v8::Isolate* isolate = static_cast<v8::Isolate*>(arg);
+    assert(v8::Locker::IsLocked(isolate));
+    if (v8::CppHeap* heap = isolate->GetCppHeap()) {
+        heap->CollectStatistics(cppgc::HeapStatistics::DetailLevel::kDetailed);
+    }
+#ifdef DEBUG
+    if (probe_state.isolate == isolate) {
+        probe_state.isolate = nullptr;
+    }
+#endif
+}
+
 QoreV8Program::QoreV8Program() : save_ref_callback(nullptr) {
     //printd(5, "QoreV8Program::QoreV8Program() this: %p\n", this);
     if (qore_v8_forked_child()) {
@@ -117,6 +238,7 @@ QoreV8Program::QoreV8Program() : save_ref_callback(nullptr) {
     }
 
     isolate = setup->isolate();
+    end_mark = platform->getEndMark(isolate);
 #if 0
     isolate->SetPromiseHook(qore_promise_hook);
 #endif
@@ -198,11 +320,52 @@ QoreV8Program::QoreV8Program(const QoreString& source_code, const QoreString& so
     initProgram(xsink);
 }
 
+//! Requests the interrupt that ends the code of a stopped program again, from a worker thread of the platform
+class QoreV8StopTask : public v8::Task {
+public:
+    DLLLOCAL QoreV8StopTask(v8::Isolate* isolate, v8::InterruptCallback callback, QoreV8Program* pgm)
+            : isolate(isolate), callback(callback), pgm(pgm) {
+    }
+
+    DLLLOCAL void Run() override {
+        isolate->RequestInterrupt(callback, pgm);
+    }
+
+private:
+    v8::Isolate* isolate;
+    v8::InterruptCallback callback;
+    QoreV8Program* pgm;
+};
+
+void QoreV8Program::terminateAgain(v8::Isolate* isolate, void* data) {
+    // called by V8 in the thread of the isolate while code of the stopped program runs: a program stays stopped, so
+    // the termination is requested as long as its code runs.  V8 handles a requested termination before its other
+    // interrupts
+    // V8 is not used in a child process created with fork(), and the platform does not exist there
+    if (qore_v8_forked_child()) {
+        return;
+    }
+    QoreV8Program* pgm = static_cast<QoreV8Program*>(data);
+    assert(pgm->terminated.load());
+    if (pgm->tasks_drained) {
+        // no code of the program runs any more, and nothing waits for a new task
+        return;
+    }
+    isolate->TerminateExecution();
+    // the next one is requested in another thread, as V8 runs all interrupts that are requested in this call before the
+    // code goes on.  The program and its isolate exist while its code runs, and drainPlatformTasks() waits for the task
+    platform->runInWorkerThread(std::make_unique<QoreV8StopTask>(isolate, terminateAgain, pgm));
+}
+
 void QoreV8Program::terminate() {
     // the code that runs in the program ends with a termination exception; the program is not used again
     // the flag is checked by every entry into the program (QoreV8ProgramHelper); valid is not changed here, as it is
     // guarded by the program's lock, which the thread that runs the code can hold
-    terminated.store(true);
+    bool first = !terminated.exchange(true);
+    // set before the termination is requested: it ends the task that runs, and no other task is started after it
+    if (end_mark) {
+        end_mark->set();
+    }
     // a forked child does not stop the environment it abandons, and takes no lock that another thread of the parent
     // could have held when the process was copied
     if (!qore_v8_forked_child()) {
@@ -215,6 +378,11 @@ void QoreV8Program::terminate() {
             // (qoretechnologies/qore#7284), while one of a stopping environment closes without the check.
             // node::Stop() may be called from any thread
             node::Stop(env);
+            // the isolate exists while the environment does; the interrupt requests itself again while code runs, so
+            // that one is enough for a program that is terminated more than once
+            if (first) {
+                isolate->RequestInterrupt(terminateAgain, this);
+            }
             return;
         }
     }
@@ -265,6 +433,10 @@ std::mutex heap_check_hook_lock;
 */
 std::atomic<ResolvedCallReferenceNode*> heap_check_hook{nullptr};
 
+std::mutex entry_hook_lock;
+//! the code that a thread calls before it takes the isolate lock; see qore_v8_dbg_set_entry_hook()
+std::atomic<ResolvedCallReferenceNode*> entry_hook{nullptr};
+
 //! Calls the hook of qore_v8_dbg_set_heap_check_hook(), if any, with the cap of the check
 void qore_v8_dbg_heap_check(int64 cap) {
     ExceptionSink xsink;
@@ -300,6 +472,37 @@ void qore_v8_dbg_set_heap_check_hook(const ResolvedCallReferenceNode* hook, Exce
     }
     std::lock_guard<std::mutex> l(heap_check_hook_lock);
     old = heap_check_hook.exchange(new_hook);
+}
+
+void qore_v8_dbg_set_entry_hook(const ResolvedCallReferenceNode* hook, ExceptionSink* xsink) {
+    ResolvedCallReferenceNode* new_hook = hook ? hook->refRefSelf() : nullptr;
+    ReferenceHolder<ResolvedCallReferenceNode> old(xsink);
+    if (qore_v8_forked_child()) {
+        old = entry_hook.exchange(new_hook);
+        return;
+    }
+    std::lock_guard<std::mutex> l(entry_hook_lock);
+    old = entry_hook.exchange(new_hook);
+}
+
+void qore_v8_dbg_entry() {
+    ExceptionSink xsink;
+    {
+        ReferenceHolder<ResolvedCallReferenceNode> hook(&xsink);
+        {
+            std::lock_guard<std::mutex> l(entry_hook_lock);
+            ResolvedCallReferenceNode* h = entry_hook.load();
+            if (!h) {
+                return;
+            }
+            hook = h->refRefSelf();
+        }
+        ValueHolder rv(hook->execValue(nullptr, &xsink), &xsink);
+    }
+    if (xsink) {
+        printd(0, "qore_v8_dbg_entry(): the hook raised %s\n", xsink.getExceptionErr().getTypeName());
+        xsink.clear();
+    }
 }
 #endif
 
@@ -1159,6 +1362,8 @@ int QoreV8Program::initProgram(ExceptionSink* xsink) {
     } init_opcount_helper(this, xsink);
 
     {
+        // no other thread knows the program before its code runs, so that it cannot have ended when the lock is taken
+        // (see checkUsable())
         v8::Locker locker(isolate);
         // the handles of the objects destroyed by other threads while this thread runs the program's code; declared
         // after the isolate lock, so that it runs before the lock is released
@@ -1451,16 +1656,20 @@ bool QoreV8Program::shutdown() {
 
 void QoreV8Program::drainPlatformTasks() {
     assert(isolate);
+    assert(end_mark && end_mark->get());
     // NOTE: the node::CommonEnvironmentSetup destructor unregisters the isolate from the platform before disposing
     // of the isolate, and only Isolate::Dispose() cancels and joins the isolate's concurrent tasks (ex: an async
     // WebAssembly compilation started with WebAssembly.compile()).  A concurrent task that completes in between
     // posts a foreground task to the per-isolate task runner, which unregistering the isolate is concurrently
     // tearing down; the unsynchronized access to its async handle crashes the process in uv_async_send().  Node
     // no longer drains the platform when the environment is freed (nodejs/node#51290), so all concurrent tasks
-    // are waited for here, and the foreground tasks they post are run, while the isolate is still registered.
+    // are waited for here while the isolate is still registered.  The foreground tasks are taken from the queue
+    // without being run, as the program's end mark is set (see QoreV8Platform).  The mark holds for all tasks that
+    // are posted later, too.
     // JavaScript execution is disallowed, as the environment has been stopped; no context is entered, so
-    // foreground tasks are run outside of a node callback scope, which would otherwise drain the tick queue
+    // the tasks are taken outside of a node callback scope, which would otherwise drain the tick queue
     v8::Locker locker(isolate);
+    tasks_drained = true;
     v8::Isolate::Scope isolate_scope(isolate);
     setStackLimit();
     v8::Isolate::DisallowJavascriptExecutionScope disallow_js(isolate,
@@ -1642,6 +1851,11 @@ bool QoreV8Program::deleteIntern(ExceptionSink* xsink, bool wait_done) {
         private:
             QoreV8Program* pgm;
         } destroy_done_helper(this);
+
+        // no foreground task of the program is run from here on (see drainPlatformTasks())
+        if (end_mark) {
+            end_mark->set();
+        }
 
         // the environment is taken under its lock, so that terminate() in another thread never stops one being freed
         node::Environment* stop_env;
@@ -2121,6 +2335,19 @@ int QoreV8Program::checkSpinValid(ExceptionSink* xsink) {
     // a thread that runs no code of the isolate and resets pending handles is not made to wait for this thread's
     // run of the event loop (qoretechnologies/qore#7963)
     waitForResetsLocked();
+    if (checkUsableLocked(xsink)) {
+        return -1;
+    }
+    ++opcount;
+    return 0;
+}
+
+int QoreV8Program::checkUsable(ExceptionSink* xsink) {
+    AutoLocker al(m);
+    return checkUsableLocked(xsink);
+}
+
+int QoreV8Program::checkUsableLocked(ExceptionSink* xsink) const {
     if (!valid || fatal_error || heap_limit || to_destroy) {
         if (xsink) {
             if (fatal_error) {
@@ -2149,7 +2376,6 @@ int QoreV8Program::checkSpinValid(ExceptionSink* xsink) {
         }
         return -1;
     }
-    ++opcount;
     return 0;
 }
 
@@ -2189,14 +2415,22 @@ void QoreV8Program::decrementOpcount(ExceptionSink* xsink) {
 }
 
 void QoreV8SetupDeleter::operator()(node::CommonEnvironmentSetup* setup) const {
+    v8::Isolate* isolate = setup->isolate();
     {
-        v8::Isolate* isolate = setup->isolate();
         v8::Locker locker(isolate);
         QoreV8Program::setStackLimit(isolate);
+        node::AtExit(setup->env(), finish_garbage_collection, isolate);
     }
     // the lock cannot be held here, as the destructor disposes of the isolate after giving its own lock back; the
     // program has been destroyed, so no other thread uses the isolate in between
     delete setup;
+#ifdef DEBUG
+    // finish_garbage_collection() was not called: the probe was not finalized before the environment was freed
+    if (probe_state.isolate == isolate) {
+        probe_state.late = true;
+        probe_state.isolate = nullptr;
+    }
+#endif
 }
 
 void QoreV8Program::setStackLimit(v8::Isolate* isolate) {
@@ -2258,6 +2492,9 @@ int QoreV8Program::spinOnce(ExceptionSink* xsink, bool wait) {
     if (qore_v8_check_stack(xsink, QORE_V8_LOOP_STACK_MARGIN) || checkSpinValid(xsink)) {
         return -1;
     }
+#ifdef DEBUG
+    qore_v8_dbg_entry();
+#endif
 
     int rv;
     {
@@ -2273,6 +2510,9 @@ int QoreV8Program::spinOnce(ExceptionSink* xsink, bool wait) {
         if (!heap_check_scope) {
             // the heap checks of the program cannot be run: it was terminated, and no code is run
             raiseHeapCheckFailedError(xsink);
+            rv = -1;
+        } else if (checkUsable(xsink)) {
+            // the program ended while this thread waited for the isolate lock: no code is run
             rv = -1;
         } else {
             v8::Context::Scope context_scope(ctx.Get(isolate));
@@ -2314,6 +2554,9 @@ int QoreV8Program::spinEventLoop(ExceptionSink* xsink) {
     if (qore_v8_check_stack(xsink, QORE_V8_LOOP_STACK_MARGIN) || checkSpinValid(xsink)) {
         return -1;
     }
+#ifdef DEBUG
+    qore_v8_dbg_entry();
+#endif
 
     int rv;
     {
@@ -2329,6 +2572,9 @@ int QoreV8Program::spinEventLoop(ExceptionSink* xsink) {
         if (!heap_check_scope) {
             // the heap checks of the program cannot be run: it was terminated, and no code is run
             raiseHeapCheckFailedError(xsink);
+            rv = -1;
+        } else if (checkUsable(xsink)) {
+            // the program ended while this thread waited for the isolate lock: no code is run
             rv = -1;
         } else {
             v8::Context::Scope context_scope(ctx.Get(isolate));

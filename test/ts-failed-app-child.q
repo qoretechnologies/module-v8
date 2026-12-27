@@ -338,6 +338,18 @@ public auto sub catalogue(string app) {
                 return "connected";
             }
             case "tree": return FailedAppChild::getTree(dir);
+            # if the restrictions of the code that looks up a connection type first reach the start that a module makes
+            case "restrictions": {
+                load_module("LazyStart");
+                string rv = programs.restricted.callFunction("scheme", "LazyStart");
+                if (rv == "LAZY-START: the call was made") {
+                    return False;
+                }
+                if (rv !~ /^INVALID-FUNCTION-ACCESS: /) {
+                    throw "TEST-ERROR", rv;
+                }
+                return True;
+            }
             case "init": return call_static_method(Interface, "initApp", app, True);
             # another app has the name in the catalogue: the start of the app fails in its last step, and the other app
             # stays, until the step "free" removes it

@@ -30,7 +30,7 @@ class AppModuleLoadTest inherits QUnit::Test {
         #! the message of the module if it cannot load the other one
         const Message = "the generic API call action is not available: cannot load module \"RestClientDataProvider\": ";
 
-        #! the error of the catalog if the module of the action could not be initialized; a reason can follow
+        #! what the code of a sandbox gets for the module of the action if Qore does not give it the reason
         const NotLoaded = "LOAD-MODULE-ERROR: module 'RestClientDataProvider' cannot be loaded because its "
             "initialization failed";
     }
@@ -73,7 +73,7 @@ class AppModuleLoadTest inherits QUnit::Test {
         } else {
             string reason = "initialization failed on a prior attempt: THREAD-CANCELLED";
             assertTrue(rv.second.find(reason) >= 0, rv.second);
-            checkWithout(rv, reason, NotLoaded);
+            checkWithout(rv, reason);
         }
     }
 
@@ -90,13 +90,13 @@ class AppModuleLoadTest inherits QUnit::Test {
     }
 
     errorTest() {
-        checkWithout(run("plain", getBrokenModule("modules")), "MADE-UP-ERROR: the reason", NotLoaded);
+        checkWithout(run("plain", getBrokenModule("modules")), "MADE-UP-ERROR: the reason");
     }
 
     earlierErrorTest() {
         hash<auto> rv = run("failed", getBrokenModule("earlier"));
         assertEq("MADE-UP-ERROR: the reason", rv.first, "the host's load");
-        checkWithout(rv, "initialization failed on a prior attempt: MADE-UP-ERROR: the reason", NotLoaded);
+        checkWithout(rv, "initialization failed on a prior attempt: MADE-UP-ERROR: the reason");
     }
 
     #! Returns a directory with a module of the generic action that cannot be initialized
@@ -128,7 +128,7 @@ class AppModuleLoadTest inherits QUnit::Test {
         setenv("QORE_MODULE_DIR_ONLY", "1");
         hash<auto> rv = run("plain", dir, False);
         assertFalse(rv.generic);
-        checkWithout(rv, "no module with this name could be found", "no module with this name could be found");
+        checkWithout(rv, "no module with this name could be found");
     }
 
     #! Everybody gets all actions of each app
@@ -147,10 +147,15 @@ class AppModuleLoadTest inherits QUnit::Test {
     #! Everybody gets the actions of each app but the generic one, and the reason is reported
     /** @param rv the report of the child
         @param reason what the log and the host's explicit start of an app say
-        @param recorded what the record of the catalog says: a workspace uses each app first, and Qore does not give the
-        code of a sandbox the reason for which a module could not be initialized
+
+        A workspace uses each app first, so the record of the catalog must not say more than the code of a sandbox gets
+        for the module itself: newer versions of Qore do not give it the reason
     */
-    private checkWithout(hash<auto> rv, string reason, string recorded) {
+    private checkWithout(hash<auto> rv, string reason) {
+        bool hidden = rv.sandboxed.find(reason) < 0;
+        if (hidden) {
+            assertEq(NotLoaded, rv.sandboxed);
+        }
         assertEq("loaded", rv.interface);
         assertFalse(rv.builder);
         assertTrue(rv.out.find(Message) >= 0, rv.out);
@@ -163,7 +168,11 @@ class AppModuleLoadTest inherits QUnit::Test {
             assertTrue(rv.apps{i.key}.host.start.find(reason) >= 0, rv.apps{i.key}.host.start);
             *list<auto> failures = rv.apps{i.key}.failures;
             assertEq(1, failures.size(), i.key);
-            assertTrue(failures[0].find(Generic + ": ") == 0 && failures[0].find(recorded) >= 0, failures[0]);
+            if (hidden) {
+                assertEq(Generic + ": " + NotLoaded, failures[0], i.key);
+            } else {
+                assertTrue(failures[0].find(Generic + ": ") == 0 && failures[0].find(reason) >= 0, failures[0]);
+            }
         }
     }
 

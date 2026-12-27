@@ -70,6 +70,20 @@ class AppModuleLoadChild inherits AppStoppedStartTestBase {
                     DataProviderActionCatalog::getInitializationFailures((app,)),
             };
         }
+        # what the code of a sandbox gets for the module of the action
+        {
+            Program p = AppModuleLoadChild::getRestricted("
+public string sub load() {
+    try {
+        load_module('RestClientDataProvider');
+        return 'loaded';
+    } catch (hash<ExceptionInfo> ex) {
+        return ex.err + ': ' + ex.desc;
+    }
+}
+");
+            report.sandboxed = SandboxManager::callGoverned(string sub () { return p.callFunction("load"); }, p);
+        }
         report.files = map {$1.key: $1.value.filename}, get_module_hash().pairIterator(), $1.value.filename =~ /^\//;
         print("RESULT " + make_json(report) + "\n");
         flush();

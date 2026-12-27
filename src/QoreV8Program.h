@@ -34,6 +34,7 @@
 #define _QORE_QOREV8PROGRAM
 
 #include "v8-module.h"
+#include "QoreV8Platform.h"
 
 //! the part of a thread's stack below the limit of JavaScript that V8 takes for its own frames
 /** V8's wasm::StackMemory::kJSLimitOffsetKB: V8 takes the frames of a thread to lie between the limit of JavaScript
@@ -549,6 +550,18 @@ public:
     */
     DLLLOCAL int runQueuedJobs(ExceptionSink* xsink);
 
+    //! Returns 0 if the program can be used, or -1 with an exception if it ended or takes no more calls
+    /** \a xsink can be null: no exception is raised then
+
+        Each entry that runs code of the program calls this twice: before the thread is counted in \c opcount, and with
+        the isolate lock held, before any code runs.  The second call decides for everything that ended the program
+        before the thread got the lock; V8 ends the code for a termination that is requested later
+    */
+    DLLLOCAL int checkUsable(ExceptionSink* xsink);
+
+    //! As checkUsable(); called with \c m held
+    DLLLOCAL int checkUsableLocked(ExceptionSink* xsink) const;
+
     //! Runs the promise jobs that are queued, unless the program was terminated
     /** terminate() stops the code that runs then, once: jobs that are queued at that time would run without a limit
 
@@ -933,6 +946,10 @@ protected:
     ResolvedCallReferenceNode* restricted_bridge = nullptr;
     //! set when the program's code is terminated, from another thread (qoretechnologies/qore#6845)
     std::atomic<bool> terminated{false};
+    //! the end mark of the program: no foreground task of its isolate is run once it is set (see QoreV8Platform)
+    std::shared_ptr<QoreV8EndMark> end_mark;
+    //! set when the platform's tasks are drained at the end of the program; guarded by the isolate's lock
+    bool tasks_drained = false;
     //! guards the environment pointer between terminate(), which another thread calls, and deleteIntern(), which
     //! clears it before the environment is stopped and freed (qoretechnologies/qore#7284)
     std::mutex env_lock;
@@ -1018,6 +1035,9 @@ protected:
 
     //! Frees the program's environment once its resources are destroyed, while the module shuts down
     DLLLOCAL void freeEnvironmentForShutdown();
+
+    //! Ends the code of a program that still runs after terminate(); an interrupt callback of V8
+    DLLLOCAL static void terminateAgain(v8::Isolate* isolate, void* data);
 
     //! True once the module shuts down, when the thread that destroys a program also frees its environment
     DLLLOCAL static std::atomic<bool> shutting_down;
@@ -1139,6 +1159,29 @@ DLLLOCAL QoreListNode* qore_v8_program_check_values(AbstractPrivateData* pd);
 #ifdef DEBUG
 //! Sets the code that a heap check of requestHeapCheck() calls with its cap after it read the cap; debug builds only
 DLLLOCAL void qore_v8_dbg_set_heap_check_hook(const ResolvedCallReferenceNode* hook, ExceptionSink* xsink);
+
+//! Sets the code that a thread calls after it is counted as a user of a program and before it takes the isolate lock
+/** Debug builds only, for tests; the hook must not call fork()
+*/
+DLLLOCAL void qore_v8_dbg_set_entry_hook(const ResolvedCallReferenceNode* hook, ExceptionSink* xsink);
+
+//! Calls the hook of qore_v8_dbg_set_entry_hook(), if any
+DLLLOCAL void qore_v8_dbg_entry();
+
+//! Makes an unused object in V8's heap for C++ objects that tells when it is finalized; debug builds only, for tests
+/** @param isolate the isolate of a program, with its lock held; the process has one such object at a time
+    @param in_cleanup the object stays used until Node.js cleans up the environment, where a garbage collection finds
+    that it is unused
+*/
+DLLLOCAL void qore_v8_dbg_cleanup_probe(v8::Isolate* isolate, bool in_cleanup);
+
+//! Returns the state of the object of qore_v8_dbg_cleanup_probe(); no other thread may end the program meanwhile
+/** @return "used" or "used, exit functions called" (by Node.js, although the environment is not being freed; only
+    recorded with in_cleanup), "unused" (found by a garbage collection, but not finalized), "finalized", "finalized
+    late" (not by the clean-up directly before the environment is freed), "not finalized" (although that clean-up has
+    ended) or "not found" (no garbage collection found that it is unused while Node.js cleaned up the environment)
+*/
+DLLLOCAL const char* qore_v8_dbg_cleanup_probe_state();
 #endif
 
 class QoreV8HeapCheckScope {
@@ -1239,6 +1282,10 @@ public:
             this->xsink = xsink;
         }
 
+#ifdef DEBUG
+        qore_v8_dbg_entry();
+#endif
+
         // Now opcount > 0, so deleteIntern() will defer destruction — safe to create
         // V8 objects without the Qore mutex (V8 Locker provides its own synchronization)
         locker.emplace(pgm->isolate);
@@ -1261,6 +1308,10 @@ public:
 
         {
             AutoLocker al(pgm->m);
+            // the program can have ended while this thread waited for the isolate lock
+            if (pgm->checkUsableLocked(silent ? nullptr : xsink)) {
+                return;
+            }
             if (pgm->ctx.IsEmpty()) {
                 if (!silent) {
                     xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR",
