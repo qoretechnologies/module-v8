@@ -1274,7 +1274,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         holds the \c ts-app-dirs.yaml map)
         @return the number of apps registered pending (0 if the map is missing/empty,
         e.g. before the index has ever been built — the caller then falls back to a
-        full load)
+        full load); a map that cannot be used is logged and counts as missing
 
         @throw PERMISSION-DENIED the calling code, or the code that a host-created object whose method calls this
         method was lent to, is restricted from the \c FILESYSTEM functional domain (see
@@ -1295,11 +1295,8 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         # "active-directory" -> app "AzureActiveDirectory", "esignature" ->
         # "DocuSignESignature"), so use the directory <-> app-name map written by a
         # previous full load (loadAllAppsFromDir, run during `qctl update-index`).
-        string map_file = dirname(apps_dir) + DirSep + AppDirMapFile;
-        if (!is_readable(map_file)) {
-            return 0;
-        }
-        *hash<auto> dirmap = parse_yaml(File::readTextFile(map_file));
+        *hash<string, string> dirmap = TypeScriptActionInterfacePriv::readAppDirMap(
+            dirname(apps_dir) + DirSep + AppDirMapFile);
         if (!dirmap) {
             return 0;
         }

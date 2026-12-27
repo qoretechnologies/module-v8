@@ -78,6 +78,13 @@ These are the exact closures `checkAppModule` already relies on, so catalogue
 drill-in and connection resolution trigger `initApp` with **zero caller
 changes** — that is what makes it transparent.
 
+The directory of an app cannot be derived from its name, so a complete load writes the names of the apps by directory to
+`ts-app-dirs.yaml` next to the catalogue's script. `readAppDirMap()` reads this map for the registration above and for
+the programs of tenants. A map that cannot be read or parsed, or that is not a hash of app names, is logged and counts
+as no map: every app is loaded, and the map is written anew. A map that is cut off is not mistaken for a whole one: it
+is one YAML flow mapping, which cannot be parsed without its closing brace. Any other error is raised, such as the one
+of a thread that was cancelled.
+
 ### 3. On-demand load completes the pending entry
 `initApp(name)` for a pending entry (`AppInfo.pending_path` set) calls
 `TypeScriptActionInterfacePriv::loadAppFromPath(path)` → master

@@ -589,7 +589,7 @@ public class TenantActionRunner {
 
         # the app directories of the catalogue's distribution, read once, as trusted code
         if ((*string script = getenv("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT")).val()) {
-            TenantActionRunner::readAppDirs(script);
+            app_dirs += TenantActionRunner::readAppDirs(script);
         }
     }
 
@@ -716,26 +716,24 @@ public class TenantActionRunner {
     */
     static setCatalogue(string script, *list<string> roots, *JavaScriptProgramPool pool) [dom=PROCESS_CONTROL] {
         TenantActionRunner::checkTrusted("setCatalogue");
+        # read before anything is changed, and without the lock, as a map that cannot be used is logged
+        hash<string, string> dirs = TenantActionRunner::readAppDirs(script);
         AutoLock al(lock);
         catalogue_script = script;
         catalogue_roots = roots;
         catalogue_pool = pool;
-        TenantActionRunner::readAppDirs(script);
+        app_dirs += dirs;
     }
 
-    #! Reads the app directories of a catalogue's distribution (ts-app-dirs.yaml next to its script)
-    private:internal static readAppDirs(string script) {
-        string map_file = dirname(script) + DirSep + "ts-app-dirs.yaml";
-        if (!is_readable(map_file)) {
-            return;
-        }
-        *hash<auto> dirmap = parse_yaml(ReadOnlyFile::readTextFile(map_file));
+    #! Returns the app directories of a catalogue's distribution (ts-app-dirs.yaml next to its script)
+    /** @return app name -> directory; empty if there is no map that can be used
+    */
+    private:internal static hash<string, string> readAppDirs(string script) {
+        *hash<string, string> dirmap = TypeScriptActionInterfacePriv::readAppDirMap(
+            dirname(script) + DirSep + TypeScriptActionInterface::AppDirMapFile);
         string apps_dir = dirname(script) + DirSep + "apps";
-        foreach hash<auto> i in (dirmap.pairIterator()) {
-            if (i.value.typeCode() == NT_STRING) {
-                app_dirs{i.value} = apps_dir + DirSep + i.key;
-            }
-        }
+        hash<string, string> rv = map {$1.value: apps_dir + DirSep + $1.key}, dirmap.pairIterator();
+        return rv;
     }
 
     #! Returns the directory of an app, if the catalogue loads apps from directories

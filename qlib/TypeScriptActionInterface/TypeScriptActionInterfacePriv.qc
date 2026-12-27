@@ -78,6 +78,17 @@ class TypeScriptActionInterfacePriv {
         */
         static *LoggerInterface logger;
 
+        #! The errors of reading a file that is damaged or cannot be read; any other error is not the file's
+        const MapReadErrors = (
+            "FILE-OPEN2-ERROR", "FILE-READ-ERROR", "INVALID-ENCODING", "ENCODING-CONVERSION-ERROR",
+        );
+
+        #! The errors of parse_yaml() for data that it refuses: no YAML, a limit of the parser, and a wrong tagged value
+        const MapParseErrors = ("YAML-PARSER-ERROR", "YAML-LIMIT-ERROR", "BASE64-PARSE-ERROR");
+
+        #! The errors of File::sync() on a file system that does not support it
+        const SyncNotSupported = (EINVAL, ENOSYS, EOPNOTSUPP);
+
         #! Default code in each JavaScriptProgram object, after the script's file name and directory
         /** @see getDefaultCode()
         */
@@ -501,7 +512,7 @@ function setenv(vr, value) {
                 string map_data = make_yaml(dirmap);
                 # Packages can ship this generated map in a read-only catalogue directory.
                 # Preserve identical maps instead of opening an installed resource for writing.
-                if (is_readable(map_file) && File::readTextFile(map_file) == map_data) {
+                if (TypeScriptActionInterfacePriv::hasData(map_file, map_data)) {
                     return;
                 }
                 TypeScriptActionInterfacePriv::replaceFile(map_file, map_data);
@@ -509,6 +520,52 @@ function setenv(vr, value) {
                 TSAI::error("Failed to write app-dir map %y: %s: %s", map_file, ex.err, ex.desc);
             }
         }
+    }
+
+    #! Reads the map of a catalogue's app directories: directory name -> app name
+    /** A map that cannot be read or parsed, or that is not a hash of app names, is logged and counts as no map: the
+        apps are then loaded from their directories, and the complete load writes the map anew.  Without this, such a
+        map would keep the module from loading in every process until somebody removes it.
+
+        Any other error is raised, such as the one of a thread that was cancelled, as it says nothing about the map
+
+        @return @ref nothing if there is no map that can be used
+    */
+    static *hash<string, string> readAppDirMap(string map_file) {
+        if (!hstat(map_file)) {
+            return;
+        }
+        string reason;
+        try {
+            auto dirmap = parse_yaml(ReadOnlyFile::readTextFile(map_file));
+            if (dirmap.typeCode() == NT_HASH && dirmap
+                && !(select dirmap.iterator(), $1.typeCode() != NT_STRING || !$1.val())) {
+                return cast<hash<string, string>>(map {$1.key: $1.value}, dirmap.pairIterator());
+            }
+            reason = "it is not a hash of app names";
+        } catch (hash<ExceptionInfo> ex) {
+            if (!inlist(ex.err, MapReadErrors + MapParseErrors)) {
+                rethrow;
+            }
+            reason = ex.err + ": " + ex.desc;
+        }
+        TSAI::warn("Ignoring the app-dir map %y, which cannot be used: %s", map_file, reason);
+    }
+
+    #! Returns True if a file can be read and has exactly the given data
+    private static bool hasData(string path, string file_data) {
+        if (!is_readable(path)) {
+            return False;
+        }
+        try {
+            # the bytes are compared, as a damaged file can have some that are no text
+            return ReadOnlyFile::readBinaryFile(path) == binary(file_data);
+        } catch (hash<ExceptionInfo> ex) {
+            if (!inlist(ex.err, MapReadErrors)) {
+                rethrow;
+            }
+        }
+        return False;
     }
 
     #! Replaces a file, or creates it, so that other processes read the previous data or the new data, never a part
@@ -544,6 +601,9 @@ function setenv(vr, value) {
     /** A file system can report a full disk only when the data is synchronized or the file is closed; File::sync() and
         File::close() return this error and raise no exception, unlike File::write()
 
+        A file system that does not support the synchronization reports nothing about the data: this is not an error,
+        as no file could ever be written there otherwise (see @ref SyncNotSupported)
+
         @throw FILE-WRITE-ERROR the data could not be written
         @throw FILE-SYNC-ERROR the data may not be on the disk
         @throw FILE-CLOSE-ERROR the file could not be closed without an error
@@ -552,7 +612,9 @@ function setenv(vr, value) {
         f.write(file_data);
         if (f.sync()) {
             int err = errno();
-            throw "FILE-SYNC-ERROR", sprintf("cannot write %y to the disk: %s", path, strerror(err)), err;
+            if (!inlist(err, SyncNotSupported)) {
+                throw "FILE-SYNC-ERROR", sprintf("cannot write %y to the disk: %s", path, strerror(err)), err;
+            }
         }
         if (f.close()) {
             int err = errno();
