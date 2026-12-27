@@ -142,7 +142,8 @@ scheme are out of the registries, a lookup of the app, of its actions or of its 
   does not depend on a user. Its failure is one of the host's start: steps 1 - 5 run again, and the time begins again.
 - Restricted code and lookups of the app do not wait for it: until the app has started, they are refused at once. A
   caller can hold the lock of a module load that the start needs. Only the host's own `initApp()` of the same app waits
-  until the start has ended, as for a start by any other thread.
+  until the start has ended, as for a start by any other thread, and so does a use by the host that makes a client of
+  the app (`register_app_functions()`).
 - There is one thread, and only while an app has failed; it starts one app after the other. It waits for the time of the
   next app; the end of the process wakes and cancels it (`stopAppRetries()`).
 - The same thread starts an app at once after a lookup of its scheme has failed, which can be due to the restrictions of

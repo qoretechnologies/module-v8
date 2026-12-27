@@ -87,7 +87,10 @@ const MaxLoggedTlsOption = 64;
 #! Registers an app, if it is not registered yet, before its post-auth functions are looked up
 /** A connection can come from another process with its serialized data, and an app is registered when it is used first
 
-    @throw APP-ERROR the app is not known in this process; its functions are never left out
+    If the app cannot be started, the host's own code gets the error of the start.  Other code is refused an app whose
+    start has failed, without the reason: by the check of its sandbox before this call, or here with \c APP-START-ERROR
+
+    @throw APP-ERROR the app is not known in this process
 */
 sub register_app_functions(string app) {
     TsaiProcessState::Internal.initApp(app);

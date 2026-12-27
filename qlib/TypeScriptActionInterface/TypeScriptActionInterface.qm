@@ -193,6 +193,7 @@ api.registerApp({ ...myApp, external_io: true });
     An app that cannot be started does not make the other apps unavailable.  The app itself is refused by its name, and
     the reason is in the log.  Trusted code can start it again at any time with
     @ref TypeScriptActionInterface::TypeScriptActionInterface::initApp() "TypeScriptActionInterface::initApp()".
+    Making a client of the app in trusted code starts it again as well, and gives the error of that start if it fails.
 
     The module starts it again itself 10 minutes after the last start, as the cause can be temporary.  The start runs in
     the background; the app and its connection scheme are not registered until it has started.  Set the
@@ -1021,6 +1022,8 @@ rest_modifiers: {
     - a connection of an app with post-auth functions can be serialized: the functions are looked up by the app's name
       in the process that uses the connection, and values that the app caches for the connection are not serialized, nor
       taken from the data of an earlier version, nor is the state of the cache
+      (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
+    - a client of an app that cannot be started, made in trusted code, is refused with the error of the start
       (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
     - the serialized data of a TypeScriptAppRestConnection must name one app, and can have no functions; other data is
       refused with a \c DESERIALIZATION-ERROR when the connection is restored
