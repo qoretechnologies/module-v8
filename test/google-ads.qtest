@@ -107,6 +107,8 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn, string
 ";
 
         const Customer = {"customer_id": "123-456-7890"};
+        #! the requests for this account go to an address that refuses each connection
+        const UnreachableAccount = "5555555555";
         const Search = ("v26/customers/1234567890/googleAds:search",);
         const Mutate = ("v26/customers/1234567890/googleAds:mutate",);
         const Contacts = (
@@ -175,6 +177,7 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn, string
         # static: the host's code that the module keeps must not hold the test object
         static JavaScriptProgramPool catalogue_pool;
         HttpServer server;
+        Socket unreachable();
         GoogleAdsHandler handler();
         TmpDir dir;
         TypeScriptAppRestConnection system;
@@ -196,7 +199,6 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn, string
             addTestCase("each action without a developer token", \noDeveloperTokenTest());
             addTestCase("an error of the API in a tenant's program", \errorTest());
             addTestCase("a report for a custom range of dates", \customRangeTest());
-            # the last one: it stops the server
             addTestCase("no connection to the API", \noConnectionTest());
         } else {
             addTestCase("Google Ads", sub () {
@@ -224,8 +226,13 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn, string
 
         dir = new TmpDir();
         string script = dir.path + "/google-ads.js";
+        # nothing listens at a port that is only bound: each connection is refused, and no other test can use the port
+        unreachable.bindINET("127.0.0.1", "0");
         string text = sprintf("const CATALOGUE = %s;\nconst SERVER = \"http://127.0.0.1:%d/\";\n", make_json(catalogue),
-            port) + ReadOnlyFile::readTextFile(get_script_dir() + "/google-ads.js");
+            port)
+            + sprintf("const UNREACHABLE = \"http://127.0.0.1:%d/\";\nconst UNREACHABLE_ACCOUNT = \"%s\";\n",
+                unreachable.getSocketInfo().port, UnreachableAccount)
+            + ReadOnlyFile::readTextFile(get_script_dir() + "/google-ads.js");
         {
             File f();
             f.open2(script, O_CREAT | O_TRUNC | O_WRONLY);
@@ -389,9 +396,10 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn, string
     }
 
     noConnectionTest() {
-        remove server;
         foreach string action in ("list_campaigns", "update_campaign", "add_contacts_to_customer_list") {
-            checkErrors("No answer from the Google Ads API: ", action, Customer + Actions{action}[0]);
+            checkErrors("No answer from the Google Ads API: ", action,
+                {"customer_id": UnreachableAccount} + Actions{action}[0]);
         }
+        assertEq((), handler.takeRequests(), "nothing is sent to the server");
     }
 }
