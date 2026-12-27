@@ -11,6 +11,8 @@
     - a JavaScript program's memory clean-up is finished before its environment is freed
 
     @section v8_2_2 v8 Module Version 2.2
+    - Fixed a bug where Webflow's action that lists the items of a collection ended with an error before it sent a request
+      when a limit for the time of publication was given
     - Contentful: entries and assets are written and read in the default language of the chosen environment, which is
       read from the service for each call, where the default language that was read first for a space was used for all
       its environments
