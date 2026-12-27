@@ -475,16 +475,19 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
         }
         # the client of a connection is given to the constructors: the client of an existing provider can be set only by
         # its owner; a sandboxed caller without a connection gets a client of its own too, as the provider returns it
+        bool sandboxed = !SandboxManager::isProcessWideRegistrationAllowed();
+        # code that may not use the network cannot create a client: it gets a provider without one
+        bool no_client = !conn && sandboxed && SandboxManager::isLentToRestricted(DOM_NETWORK);
         *object client = conn
             ? TenantActionRunner::getConnectionClient(conn, True, True, self)
-            : (SandboxManager::isProcessWideRegistrationAllowed()
-                ? NOTHING
-                : TypeScriptActionAppDataProvider::newDummyClient());
+            : (sandboxed && !no_client ? TypeScriptActionAppDataProvider::newDummyClient() : NOTHING);
         GoogleApiParentDataProvider google = client
             ? GoogleApiParentDataProviderClass.newObjectArgs((client,) + google_api_args)
             : google_api_provider;
         if ((*AbstractDataProvider p = google.getChildProvider(name)) && (p instanceof GoogleDataProviderBase)) {
-            if (!conn) {
+            if (no_client) {
+                p = GoogleApiParentDataProviderWithoutClient::getWithoutClient(cast<GoogleDataProviderBase>(p));
+            } else if (!conn) {
                 p = p.copy();
             }
             # the child has no logger: the Google provider of the app, whose logger is all that getChildProvider()
@@ -510,6 +513,90 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
             rv.children_can_support_records = True;
         }
         return rv;
+    }
+}
+
+#! A Google action for sandboxed code without a connection that may not use the network
+/** It has the description and the types of the action.  It has no client, so it makes no request
+*/
+class GoogleApiDataProviderWithoutClient inherits GoogleApiDataProvider {
+    #! Creates the object with the description and the types of the given provider
+    constructor(GoogleApiDataProvider from)
+            : GoogleApiDataProvider(from.rest, from.api, from.resource_action, from.path_args) {
+        # the base class needs a client for the description only
+        remove rest;
+    }
+
+    #! Returns the client that the owner of the provider has set
+    /** @throw PERMISSION-DENIED the provider has no client
+    */
+    RestClientIo::RestClientIo getRestClient() {
+        GoogleApiDataProviderWithoutClient::checkClient(rest, getName());
+        return rest;
+    }
+
+    #! Makes a request if the owner of the provider has set a client
+    /** @throw PERMISSION-DENIED the provider has no client
+    */
+    private auto doRequestImpl(auto req, *hash<auto> request_options) {
+        GoogleApiDataProviderWithoutClient::checkClient(rest, getName());
+        return GoogleApiDataProvider::doRequestImpl(req, request_options);
+    }
+
+    #! Raises the error of a provider without a client
+    static checkClient(*RestClientIo::RestClientIo rest, string name) {
+        if (!rest) {
+            throw "PERMISSION-DENIED", sprintf("Google data provider %y has no REST client and makes no requests: it "
+                "was created without a connection for code that is restricted from the NETWORK functional domain",
+                name);
+        }
+    }
+}
+
+#! A Google resource with child providers for sandboxed code without a connection that may not use the network
+class GoogleApiParentDataProviderWithoutClient inherits GoogleApiParentDataProvider {
+    private:internal {
+        #! The provider of the module that has the children; no code of the caller can reach it
+        transient GoogleApiParentDataProvider from;
+    }
+
+    #! Creates the object with the description and the children of the given provider
+    constructor(GoogleApiParentDataProvider from)
+            : GoogleApiParentDataProvider(from.api, from.resource_path.join("/"), from.path_args) {
+        self.from = from;
+        desc = from.desc;
+        subpaths = from.subpaths;
+    }
+
+    #! Returns a provider without a client for the given one
+    static GoogleDataProviderBase getWithoutClient(GoogleDataProviderBase prov) {
+        if (prov instanceof GoogleApiParentDataProvider) {
+            return new GoogleApiParentDataProviderWithoutClient(cast<GoogleApiParentDataProvider>(prov));
+        }
+        return new GoogleApiDataProviderWithoutClient(cast<GoogleApiDataProvider>(prov));
+    }
+
+    #! Returns the client that the owner of the provider has set
+    /** @throw PERMISSION-DENIED the provider has no client
+    */
+    RestClientIo::RestClientIo getRestClient() {
+        GoogleApiDataProviderWithoutClient::checkClient(rest, getName());
+        return rest;
+    }
+
+    #! Returns the summary information of the children, as the given provider has it
+    *list<hash<DataProviderSummaryInfo>> getChildProviderSummaryInfo() {
+        return rest ? GoogleApiParentDataProvider::getChildProviderSummaryInfo() : from.getChildProviderSummaryInfo();
+    }
+
+    #! Returns the given child provider without a client, or @ref nothing if the given child is unknown
+    private *DataProvider::AbstractDataProvider getChildProviderImpl(string name) {
+        if (rest) {
+            return GoogleApiParentDataProvider::getChildProviderImpl(name);
+        }
+        *AbstractDataProvider rv = from.getChildProvider(name);
+        return rv ? GoogleApiParentDataProviderWithoutClient::getWithoutClient(cast<GoogleDataProviderBase>(rv))
+            : NOTHING;
     }
 }
 }
