@@ -59,10 +59,11 @@ struct QoreV8ObjectRef {
 class QoreV8ClassWrapper {
 public:
     //! Creates a V8 constructor function for the given Qore class
-    /** Returns the constructor function (callable with 'new')
+    /** Returns the constructor function (callable with 'new'), or an empty value if it cannot be made; then a Qore
+        exception is raised in \a xsink or a JavaScript exception is pending
     */
     DLLLOCAL static v8::Local<v8::Value> create(v8::Isolate* isolate, v8::Local<v8::Context> context,
-        QoreV8Program* pgm, const QoreClass& cls);
+        QoreV8Program* pgm, const QoreClass& cls, ExceptionSink* xsink);
 
     //! Wraps an existing QoreObject as a V8 object with the class's methods on its prototype
     DLLLOCAL static v8::Local<v8::Object> wrapExistingObject(v8::Isolate* isolate,
@@ -70,8 +71,23 @@ public:
 
 private:
     //! Creates or retrieves the FunctionTemplate for a class
+    /** The templates of the class and of the first parents that have none yet are made in a loop, the farthest
+        ancestor first, so that the stack that is used does not depend on the number of ancestors.  Only a complete
+        template is kept, so that a class that was refused is made whole by a later call.
+
+        @return the template, or an empty value if it cannot be made: \c STACK-LIMIT-EXCEEDED is raised if the stack of
+        the thread is nearly used up; if no Qore exception is raised, a JavaScript exception is pending
+    */
     static v8::Local<v8::FunctionTemplate> getOrCreateTemplate(v8::Isolate* isolate,
-        v8::Local<v8::Context> context, QoreV8Program* pgm, const QoreClass& cls);
+        v8::Local<v8::Context> context, QoreV8Program* pgm, const QoreClass& cls, ExceptionSink* xsink);
+
+    //! Creates and keeps the FunctionTemplate for a class
+    /** @param parent_tmpl the template of the first accessible parent, or an empty value if there is none
+
+        @return as getOrCreateTemplate()
+    */
+    static v8::Local<v8::FunctionTemplate> createTemplate(v8::Isolate* isolate, v8::Local<v8::Context> context,
+        QoreV8Program* pgm, const QoreClass& cls, v8::Local<v8::FunctionTemplate> parent_tmpl, ExceptionSink* xsink);
 
     //! Constructor callback - called when JS does "new ClassName(...)"
     static void constructor_callback(const v8::FunctionCallbackInfo<v8::Value>& info);
@@ -82,11 +98,18 @@ private:
     //! Static method callback
     static void static_method_callback(const v8::FunctionCallbackInfo<v8::Value>& info);
 
-    //! Recursively adds methods, static methods, and constants from a class and its ancestors
-    static void addAncestorMethods(v8::Isolate* isolate, v8::Local<v8::Context> context,
-        QoreV8Program* pgm, v8::Local<v8::FunctionTemplate> tmpl, const QoreClass& cls,
-        std::set<std::string>& instance_methods, std::set<std::string>& static_methods,
-        std::set<std::string>& constants);
+    //! Adds the methods, static methods, and constants of an ancestor of a class
+    /** @return 0 if OK, -1 if \c STACK-LIMIT-EXCEEDED was raised
+    */
+    static int addAncestorMethods(v8::Isolate* isolate, QoreV8Program* pgm, v8::Local<v8::FunctionTemplate> tmpl,
+        const QoreClass& cls, std::set<std::string>& instance_methods, std::set<std::string>& static_methods,
+        std::set<std::string>& constants, ExceptionSink* xsink);
+
+    //! Adds a constant of a class to a template; a value that JavaScript cannot have is left out
+    /** @return 0 if OK, -1 if \c STACK-LIMIT-EXCEEDED was raised
+    */
+    static int addConstant(QoreV8Program* pgm, v8::Local<v8::FunctionTemplate> tmpl, v8::Local<v8::String> name,
+        const QoreExternalConstant& c, ExceptionSink* xsink);
 
     //! Weak callback to clean up QoreObject ref when JS object is GC'd
     static void weak_callback(const v8::WeakCallbackInfo<QoreV8ObjectRef>& data);

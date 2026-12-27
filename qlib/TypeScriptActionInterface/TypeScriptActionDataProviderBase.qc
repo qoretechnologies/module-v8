@@ -67,27 +67,102 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         #! Data cache for retrieving allowed values
         static TypeScriptDataCache cache();
 
+        #! The declared functions, if the provider has functions of an answer; see keepDeclaredFunctions()
+        *hash<string, *hash<string, hash<AsyncCallInfo>>> declared_functions;
+
         #! Gives the unchecked implementations of the checked methods to the module's own code
         static bool internal_set = TsaiProcessState::setInternal({
             "execAsyncValueDirect": \TypeScriptActionDataProviderBase::execAsyncValueDirectUnchecked(),
             "clearAppCache": \TypeScriptActionDataProviderBase::clearAppCacheUnchecked(),
+            "getLogins": \TypeScriptActionDataProviderBase::getLogins(),
+            "getCleanText": \TypeScriptActionDataProviderBase::getCleanText(),
+            "baseCheckCallerAccess": \TypeScriptActionDataProviderBase::checkCallerAccessInternal(),
         });
+
+        #! The logins that are removed from the text of an error, in the order in which they are applied
+        /** A value that was removed before can be a part of what a pattern matches; each repetition is
+            possessive, as the text can have the whole answer of a service
+        */
+        const CleanPatterns = (
+            # the user information of an address, also of one with escaped slashes
+            {
+                "pattern": '(:(?:\\?/){2})(?:(?:[^\s"\x27<>@:]|:(?!\\?/\\?/)|<masked>)*+@)++',
+                "subst": '$1<masked>@',
+            },
+            # the query and the fragment of an address
+            {
+                "pattern": '(:(?:\\?/){2}(?:[^\s"\x27<>?#:]|:(?!\\?/\\?/)|<masked>)*+[?#])(?:[^\s"\x27<>]|<masked>)++',
+                "subst": '$1<masked>',
+            },
+            # a login or cookie header, to the end of its value
+            {
+                "pattern": '((?:authorization|cookie)["\x27]?\s*+[:=]\s*+)'
+                    '(?:"(?:[^"\\]++|\\.)*+"?|\x27(?:[^\x27\\]++|\\.)*+\x27?|[^\r\n]++)',
+                "subst": '$1<masked>',
+            },
+            # the value of a header without its name; the words "basic" and "bearer" in a sentence are kept
+            {
+                "pattern": '\b(basic|bearer)\s++(?=(?-i:[a-z0-9+/._~-]*[A-Z0-9+/=_]))[a-z0-9+/=._~-]{4,}+',
+                "subst": '$1 <masked>',
+            },
+            # a named password, key or token: a quoted value, a number, or any value after "="
+            {
+                "pattern": '((?:password|passwd|passphrase|secret|token|(?:api|private)[-_]?key)'
+                    '\\?["\x27]?\s*+(?:=|:(?=\s*+[\\"\x27\d]))\s*+)'
+                    '(?:\\"(?:(?!\\").)*+(?:\\")?|"(?:[^"\\]++|\\.)*+"?'
+                    '|\x27(?:[^\x27\\]++|\\.)*+\x27?|[^\s,;&"\x27})\]]++)',
+                "subst": '$1<masked>',
+            },
+            # a header such as "x-api-key" or "xc-token", also with a value that is not quoted
+            {
+                "pattern": '(-(?:key|token|secret|password)["\x27]?\s*+:\s*+)(?!<masked>)[^\s,;&"\x27})\]]++',
+                "subst": '$1<masked>',
+            },
+        );
+
+        #! The names of the options of a connection that hold a login, and the exceptions
+        const LoginOption = "(?i)pass|secret|token|key|auth|credential|cookie";
+        const NoLoginOption = "(?i)(url|type|expiry|expires|path|method|scopes?|header|mode|pkce|location|char|app)$";
+        #! The options of an app that hold a login without a name that shows it: app -> options
+        const AppLoginOptions = {
+            "craft": {"url": True},
+            "odoo": {"ping_body": True},
+            "pushover": {"user": True},
+        };
+        #! The minimum length of a value that is removed as a login
+        const MinLoginLength = 4;
+        #! The minimum length of a value that is removed also as a part of a word
+        const MinLoginLengthInWord = 8;
+        #! The most work for one text: its bytes times the number of searches; a text with more is not given
+        /** The time of the check grows with both, and a service or an app can write a text of any length
+        */
+        const MaxCleanWork = 128 * 1024 * 1024;
+        #! The number of levels of the options of a connection that are searched for logins
+        const MaxArgumentDepth = 8;
+    }
+
+    private:internal {
+        #! The app that the callers of the provider must be allowed to use; unlike "app", no caller can change it
+        string access_app;
     }
 
     #! Creates the object from the arguments
     constructor(string name, string app) : ActionFunctionContext(app) {
         self.name = name;
+        access_app = self.app;
     }
 
     #! Creates the object from the arguments
     constructor(RestConnection conn, string name) : ActionFunctionContext(conn.getAppName()) {
         self.name = name;
+        access_app = self.app;
         self.conn = conn;
     }
 
     #! Creates the object from the arguments
     constructor(string name, ActionFunctionContext fctx) : ActionFunctionContext(fctx) {
         self.name = name;
+        access_app = self.app;
     }
 
     #! Copies the object
@@ -131,6 +206,9 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         drmap = TsaiProcessState::callsForCaller(drmap);
         dtmap = TsaiProcessState::callsForCaller(dtmap);
         dvmap = TsaiProcessState::callsForCaller(dvmap);
+        foreach string k in (keys declared_functions) {
+            declared_functions{k} = TsaiProcessState::callsForCaller(declared_functions{k});
+        }
         foreach string k in (keys dtcache) {
             dtcache{k} = TsaiProcessState::typeForCaller(dtcache{k});
         }
@@ -143,16 +221,23 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     /** If the provider has no logger, it gets the logger of the connection, if any, with setLogger(); the logger is
         set first, so a refused change leaves the provider unchanged
 
+        The types and options that the provider retrieved with another connection are removed.  A provider has one
+        connection at a time: threads that use different connections need a provider each, as
+        @ref copyForConnection() returns
+
         @throw SANDBOX-OBJECT-ACCESS-ERROR the provider has no logger, the connection has one, and the calling code is
         sandboxed or acts for sandboxed code whose sandbox did not create the provider (such as a copy that the module
         made for it, which copyForConnection() gives a connection), with a %Qore library whose setLogger() refuses
         such code (qoretechnologies/qore#6842)
+        @throw TS-TENANT-ERROR the calling code is restricted, and the connection was not created as its tenant's
     */
     setConnection(RestConnection conn) {
+        TenantActionRunner::checkGivenConnection(conn);
         if (!logger && (*LoggerInterface clogger = conn.getLogger())) {
             setLogger(clogger);
         }
         self.conn = conn;
+        resetConnectionData();
         connectionSet();
     }
 
@@ -165,7 +250,61 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             logger = conn.getLogger();
         }
         self.conn = conn;
+        resetConnectionData();
         connectionSet();
+    }
+
+    #! Removes what was retrieved with another connection; subclasses that keep more of it override it
+    private resetConnectionData() {
+        remove rest;
+        remove dtcache;
+        remove docache;
+        # the functions of the answers of the other connection
+        omap = getDeclaredFunctions("omap", omap);
+        eomap = getDeclaredFunctions("eomap", eomap);
+        dmap = getDeclaredFunctions("dmap", dmap);
+        drmap = getDeclaredFunctions("drmap", drmap);
+        dtmap = getDeclaredFunctions("dtmap", dtmap);
+        dvmap = getDeclaredFunctions("dvmap", dvmap);
+        remove declared_functions;
+    }
+
+    #! Returns the functions without those of an answer, which can have replaced a declared one
+    private:internal *hash<string, hash<AsyncCallInfo>> getDeclaredFunctions(string name,
+            *hash<string, hash<AsyncCallInfo>> calls) {
+        foreach string k in (keys calls) {
+            if (AnswerFunctionsHelper::isAnswerKey(calls{k}.key)) {
+                *hash<AsyncCallInfo> declared = declared_functions{name}{k};
+                if (declared && !AnswerFunctionsHelper::isAnswerKey(declared.key)) {
+                    calls{k} = declared;
+                } else {
+                    remove calls{k};
+                }
+            }
+        }
+        return calls;
+    }
+
+    #! Keeps the declared functions before those of the first answer are added; see resetConnectionData()
+    private keepDeclaredFunctions() {
+        if (!declared_functions) {
+            declared_functions = {
+                "omap": omap,
+                "eomap": eomap,
+                "dmap": dmap,
+                "drmap": drmap,
+                "dtmap": dtmap,
+                "dvmap": dvmap,
+            };
+        }
+    }
+
+    #! Returns the type to its declaration
+    private static resetTypeInfo(reference<hash<DynamicTypeInfo>> type_info) {
+        remove type_info.resolved_type;
+        remove type_info.dtfields;
+        remove type_info.dynamic_type_done;
+        remove type_info.dtfields_done;
     }
 
     #! Called after the connection has been set; subclasses that process the connection override it
@@ -184,11 +323,22 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         app-specific grant checks and signing as calls from the app root.
     */
     private *object getRestClientForGenericCallImpl() {
+        checkCallerAccess();
         return conn ? conn.get(False) : NOTHING;
     }
 
     #! Returns the logger interface for logging
+    /** As for a connection and its clients, code that may not receive the logger itself gets it in a
+        \c RestrictedLogger, with which it can log but not change the logger.  The logging of the provider itself is not
+        affected.
+    */
     *LoggerInterface getLogger() {
+        # the immediate caller is read in this method, as the check needs the frame of its caller
+        return LoggerWrapper::getLoggerForCaller(logger, SandboxManager::getImmediateCaller());
+    }
+
+    #! Returns the logger for the logging of the provider itself, whoever calls it
+    private *LoggerInterface getInternalLogger() {
         return logger;
     }
 
@@ -250,10 +400,12 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     }
 
     auto getAsyncValueWithCache(hash<AsyncCallInfo> api, *hash<auto> cache_opts, ...) {
+        # the connection that getCallContextInfo() gives to the function
+        *RestConnection conn = self.conn ?? _thread_conn;
         return getAsyncValueArgs(self, api, argv, cache_opts + {
-            "conn_opts": conn.getRealOptions() + {
+            "conn_opts": conn ? conn.getRealOptions() + {
                 "url": conn.real_url,
-            },
+            } : NOTHING,
         }, True);
     }
 
@@ -262,10 +414,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         on_error rethrow $1.err, sprintf("%s (context: %s)", $1.desc, api.label);
 
         TSAI::debug("TypeScriptActionDataProviderBase::getAsyncValueArgs(): api: %y args: %y cache_opts keys: %y "
-            "use_cache: %y _ts_no_io: %y", api.label, TSAI::argSummary(args), keys cache_opts,
+            "use_cache: %y _ts_no_io: %y", api.label, TypeScriptProxy::valueNames(args), keys cache_opts,
             use_cache, _ts_no_io);
         # a tenant's call never uses the cache: its entries are shared by all callers
-        if (_ts_no_io || _ts_tenant_calls || SandboxManager::isSandboxed() || (!cache_opts && !use_cache)) {
+        if (_ts_no_io || (!cache_opts && !use_cache) || TenantActionRunner::isTenantCall(logger)) {
             TSAI::debug("Executing; no cache");
             return TypeScriptActionDataProviderBase::execAsyncValueArgs(logger, api, args);
         }
@@ -275,10 +427,11 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         bool new_entry;
         CacheEntry entry = cache.get(key, \new_entry, api.app);
         if (new_entry) {
-            on_error entry.cancel($1);
+            # also when the thread is cancelled: every reader of the entry waits for its value or its error
+            on_error defer_thread_cancel(\entry.cancel(), $1);
             TSAI::debug("Executing; cache key: %y", key);
             entry.setValue(TypeScriptActionDataProviderBase::execAsyncValueArgs(logger, api, args));
-            TSAI::debug("GOT: %N", entry.getValue());
+            TSAI::debug("GOT: %y", TypeScriptProxy::valueNames(entry.getValue()));
         } else {
             TSAI::debug("Using cached value; cache key: %y", key);
         }
@@ -340,8 +493,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         }
         date start = now_us();
         on_exit TSAI::debug("perf: %y get async value: %y (args: %y)", api.label, now_us() - start,
-            TSAI::argSummary(args));
-        on_error TSAI::error("%s", get_exception_string($1));
+            TypeScriptProxy::valueNames(args));
+        on_error TSAI::error("%s", TypeScriptActionDataProviderBase::getLoggedException($1, args, api.app));
 
         # sandboxed code: the call is made by TenantActionRunner, in the tenant's own program, or refused; this is the
         # module's single path into an app's code for sandboxed code (see TenantActionRunner::dispatch())
@@ -360,12 +513,24 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
 
         # a tenant's call: only the functions of the tenant's own program run (TenantActionRunner)
         if (_ts_tenant_calls) {
+            # only the runner's own provider, whose class is not public, gives them values: the copies of the call's
+            # values.  The module calls a function of a field without values; no other object, no other code of the
+            # host and no sandboxed code gives a value or a function (qoretechnologies/qore#9266)
+            if (SandboxManager::isSandboxed()
+                || (!(logger instanceof TenantRecordProvider) && (args || api.type == "get_records"))) {
+                throw "TS-TENANT-ERROR", sprintf("%s: a tenant's call takes no other call", api.label);
+            }
             if (*code c = _ts_tenant_calls{api.key}) {
                 api.async_call = c;
             } else if (api.type != "get_records") {
                 # a get_records() function is returned by the tenant's own search function
                 throw "TS-TENANT-ERROR", sprintf("the tenant's program has no function %y", api.key);
             }
+            return execAsyncValueDirectUnchecked(logger, api, args);
+        }
+
+        # the records function that a search returned, and a function of an answer, exist only in this process
+        if (api.type == "get_records" || AnswerFunctionsHelper::isAnswerKey(api.key)) {
             return execAsyncValueDirectUnchecked(logger, api, args);
         }
 
@@ -380,8 +545,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             # the length of a summary is no protection; the arguments are in the module's debug messages
             TSAI::info("%y: acquiring proxy for %y", api.label, api.key);
             JavaScriptProgramProxy proxy = TsaiProcessState::server.get();
-            TSAI::info("%y: proxy (%y) acquired for %y", api.label, proxy.getInfo(), api.key);
             on_exit TsaiProcessState::server.release(proxy);
+            TSAI::info("%y: proxy (%y) acquired for %y", api.label, proxy.getInfo(), api.key);
             return proxy.getAsyncValue(api, args);
         }
 
@@ -409,6 +574,39 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         return TypeScriptActionDataProviderBase::execAsyncValueDirectUnchecked(logger, api, args);
     }
 
+    #! Runs the callbacks that are ready in a program after a call has ended
+    /** An error here is not an error of the call, which has its result or its error already: it comes from work that is
+        left in the program.  It is not raised, and one message without its details is logged.  A thread with too little
+        stack left for the event loop skips the pass.
+
+        A stop of the program during this pass is raised.  The pass is not made in a program that was stopped before it:
+        the call then keeps its result, unless the program must still convert it.
+
+        A cancellation of the thread or an interrupt of the caller stays set.
+
+        @param js the program of the call
+        @param label the label of the call for the log message
+
+        @throw JAVASCRIPT-PROGRAM-ERROR the program was terminated
+    */
+    private:internal static spinAfterCall(JavaScriptProgram js, string label) {
+        try {
+            js.spinOnce();
+        } catch (hash<ExceptionInfo> ex) {
+            if (js.isTerminated()) {
+                throw "JAVASCRIPT-PROGRAM-ERROR", "The JavaScriptProgram was terminated and can no longer be used";
+            }
+            if (ex.err != "STACK-LIMIT-EXCEEDED") {
+                try {
+                    TSAI::error("%y: ignored an exception raised after the call by work left in the program", label);
+                } catch () {
+                    # the caller gets the result of the call also when the message cannot be logged; a cancellation stays
+                    # set, and is raised where the thread can next be cancelled
+                }
+            }
+        }
+    }
+
     #! The unchecked implementation of execAsyncValueDirect(), for the module's own code
     private:internal static auto execAsyncValueDirectUnchecked(*LoggerInterface logger, hash<AsyncCallInfo> api,
             *softlist<auto> args) {
@@ -416,14 +614,16 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             return;
         }
         date start = now_us();
-        on_exit TSAI::debug("perf: %y direct async value: %y (args: %y)", api.label, now_us() - start, args);
-        on_error TSAI::error("%s", get_exception_string($1));
+        on_exit TSAI::debug("perf: %y direct async value: %y (args: %y)", api.label, now_us() - start,
+            TypeScriptProxy::valueNames(args));
+        on_error TSAI::error("%s", TypeScriptActionDataProviderBase::getLoggedException($1, args, api.app));
 
         auto v;
         try {
             v = call_function_args(api.async_call, args);
         } catch (hash<ExceptionInfo> ex) {
-            TSAI::error("%y: error making async JavaScript request: %s", api.label, get_exception_string(ex));
+            TSAI::error("%y: error making async JavaScript request: %s", api.label,
+                TypeScriptActionDataProviderBase::getLoggedException(ex, args, api.app));
             rethrow;
         }
         auto rv;
@@ -464,8 +664,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             # upstream keep-alive idle timeout (~15s) when the connection is left open after the response
             # a terminated program (the call was stopped or timed out) is not spun again: it refuses every entry, and
             # the error that ended the wait is the one reported (qoretechnologies/qore#7284)
+            # an exception of work that is left in the program does not turn a call that has its result into an error,
+            # and a stop of the program does so only during this pass; see spinAfterCall()
             on_exit if (!js.isTerminated()) {
-                js.spinOnce();
+                TypeScriptActionDataProviderBase::spinAfterCall(js, api.label);
             }
 
             try {
@@ -504,11 +706,9 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                     if (err instanceof JavaScriptObject) {
                         err = err.toData();
                     }
-                    TSAI::debug("Async error result: %y", rv);
-                    TSAI::error("Async error: %y", err);
                 }
             } catch (hash<ExceptionInfo> ex) {
-                TSAI::error("Error waiting for async JavaScript request %y: %s", api.label, get_exception_string(ex));
+                TSAI::error("Error waiting for async JavaScript request %y: %s", api.label, TSAI::getExceptionText(ex));
                 rethrow;
             }
 
@@ -516,8 +716,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 string desc;
                 hash<auto> arg;
                 TypeScriptActionDataProviderBase::processError(\desc, \arg, errloc, err);
-                TSAI::error("JAVASCRIPT-ASYNC-ERROR: Async JavaScript request returned an error %y: %s (%y)",
-                    api.label, desc, arg);
+                # not the data of the error, which can have the request with its credentials
+                TSAI::error("JAVASCRIPT-ASYNC-ERROR: Async JavaScript request returned an error %y (%s): %s", api.label,
+                    errloc,
+                    TypeScriptActionDataProviderBase::getLoggedText(TypeScriptProxy::errorText(err), args, api.app));
                 throw "JAVASCRIPT-ASYNC-ERROR", desc, arg;
             }
         } else {
@@ -530,19 +732,144 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             rv = map $1.toData(), rv;
         }
 
-        TSAI::debug("Async result: %y", rv);
+        TSAI::debug("Async result: %y", TypeScriptProxy::valueNames(rv));
 
         if (!exists err && api.post_processing) {
             try {
                 api.post_processing(logger, api, args, \rv);
-                TSAI::debug("Post-processed async result: %y", rv);
+                TSAI::debug("Post-processed async result: %y", TypeScriptProxy::valueNames(rv));
             } catch (hash<ExceptionInfo> ex) {
-                TSAI::error("Error post processing call result %y: %s", api.label, get_exception_string(ex));
+                TSAI::error("Error post processing call result %y: %s", api.label, TSAI::getExceptionText(ex));
                 rethrow;
             }
         }
 
         return rv;
+    }
+
+    #! Returns a text of an error without the logins of addresses, headers and assignments in it
+    /** The user information of an address ends at the last \c "@" of the address, as a password can have each other
+        character of an address; the query of an address is removed, as it can hold a key
+
+        @param text the text, which can have several lines, such as a stack
+        @param logins the logins of the call; see getLogins()
+        @param code the start of the returned text if the text cannot be checked
+    */
+    private:internal static string getCleanText(*string text, *softlist<string> logins, string code = "") {
+        if (!text.val()) {
+            return text ?? "";
+        }
+        if (text.size() * (logins.lsize() + CleanPatterns.size()) > MaxCleanWork) {
+            return code + "<the text is too long to be checked for logins>";
+        }
+        try {
+            foreach string login in (logins) {
+                # a short login can be a word, or a part of one: only the whole word is removed
+                text = login.length() < MinLoginLengthInWord
+                    ? regex_subst(text, "(?<![a-zA-Z0-9])\\Q" + replace(login, "\\E", "\\E\\\\E\\Q")
+                        + "\\E(?![a-zA-Z0-9])", "<masked>", RE_Global)
+                    : replace(text, login, "<masked>");
+            }
+            foreach hash<auto> i in (CleanPatterns) {
+                text = regex_subst(text, i.pattern, i.subst, RE_Global | RE_Caseless);
+            }
+        } catch (hash<ExceptionInfo> ex) {
+            # the text is not given without the check; the error itself still reaches the caller
+            return sprintf("%s<the text could not be checked for logins: %s>", code, ex.err);
+        }
+        return text;
+    }
+
+    #! Returns the logins in the options of the connection that an app's function was called with, longest first
+    /** An app can write a login anywhere in the text of an error, such as in the path of an address
+    */
+    private:internal static *list<string> getLogins(*softlist<auto> args, *string app) {
+        hash<string, bool> rv = {};
+        foreach auto arg in (args) {
+            # a hash with a declared type raises an error for a member that it does not have
+            if (arg.typeCode() == NT_HASH && arg.hasKey("conn_opts") && arg.conn_opts.typeCode() == NT_HASH) {
+                TypeScriptActionDataProviderBase::addLogins(\rv, arg.conn_opts,
+                    app ? AppLoginOptions{app.lwr()} : NOTHING);
+            }
+        }
+        return sort_descending(keys rv, int sub (string l, string r) { return l.length() <=> r.length(); });
+    }
+
+    #! Returns the text of the error of a call for the log, without the logins in the options of its connection
+    private:internal static string getLoggedException(hash<ExceptionInfo> ex, *softlist<auto> args, *string app) {
+        return TypeScriptActionDataProviderBase::getLoggedText(TSAI::getExceptionText(ex), args, app, ex.err + ": ");
+    }
+
+    #! Returns a text of a call for the log, without the logins in the options of its connection
+    /** @param text the text
+        @param args the arguments of the call
+        @param app the app
+        @param code the start of the returned text if the text cannot be checked
+    */
+    private:internal static string getLoggedText(string text, *softlist<auto> args, *string app,
+            string code = "") {
+        try {
+            return TypeScriptActionDataProviderBase::getCleanText(text,
+                TypeScriptActionDataProviderBase::getLogins(args, app), code);
+        } catch (hash<ExceptionInfo> ex) {
+            # the text is not logged without the check; the caller gets the error itself
+            return sprintf("%s<the text could not be checked for logins: %s>", code, ex.err);
+        }
+    }
+
+    #! Returns the string as it is written in a JSON document, without the quotes around it
+    private:internal static string getJsonText(string str) {
+        string rv = make_json(str);
+        return rv.substr(1, rv.length() - 2);
+    }
+
+    #! Adds the logins in the given options, also in options that are hashes, such as the headers of a connection
+    private:internal static addLogins(reference<hash<string, bool>> logins, hash<auto> options,
+            *hash<auto> names, int depth = 0) {
+        foreach hash<auto> i in (options.pairIterator()) {
+            if (i.value.typeCode() == NT_HASH && depth < MaxArgumentDepth) {
+                TypeScriptActionDataProviderBase::addLogins(\logins, i.value, NOTHING, depth + 1);
+                continue;
+            }
+            if (i.value.typeCode() != NT_STRING) {
+                continue;
+            }
+            softlist<string> values = ();
+            if (names{i.key}) {
+                # the start of longer addresses
+                values = regex_subst(i.value, "/+$", "");
+            } else if (*string password = (i.value =~ x/:\/\/[^\/\s:]*:(\S*)@/)[0]) {
+                # the password in an address, as it is there and decoded
+                values = password;
+                try {
+                    values += decode_url(password);
+                } catch (hash<ExceptionInfo> ex) {
+                    TSAI::debug("the password of an address is not encoded: %s", ex.err);
+                }
+            } else if (regex(i.key, LoginOption) && !regex(i.key, NoLoginOption)) {
+                values = i.value;
+            }
+            # a value with several lines, such as a private key, can be written line by line
+            foreach string value in (values) {
+                foreach string line in (value.split("\n")) {
+                    trim line;
+                    if (line.length() >= MinLoginLengthInWord) {
+                        values += line;
+                    }
+                }
+            }
+            foreach string value in (values) {
+                if (value.length() >= MinLoginLength) {
+                    logins{value} = True;
+                    logins{encode_url(value, True)} = True;
+                    logins{encode_uri_request(value)} = True;
+                    # as a string in a JSON document, and in one that is a string in another one
+                    string json = TypeScriptActionDataProviderBase::getJsonText(value);
+                    logins{json} = True;
+                    logins{TypeScriptActionDataProviderBase::getJsonText(json)} = True;
+                }
+            }
+        }
     }
 
     static processError(reference<string> desc, reference<hash<auto>> arg, *string errloc, auto err) {
@@ -705,38 +1032,44 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     private *hash<string, hash<ActionOptionInfo>> getActionOptionsWithOptionsCached(hash<auto> options) {
         *hash<auto> slice = dmap{keys options};
         if (!slice) {
-            TSAI::debug("getActionOptionsWithOptions() options: %y dmap: %y no data in slice", options, keys dmap);
+            TSAI::debug("getActionOptionsWithOptions() options: %y dmap: %y no data in slice",
+                TypeScriptProxy::valueNames(options), keys dmap);
             return;
         }
+        # a tenant's call is made on the direct path, and its result is not kept with those of other calls
+        bool tenant = TenantActionRunner::isTenantCall(self);
         # cache key (opt[|opt...]=val[|val])
         string ckey = getCacheKey(keys slice, options);
-        if (docache.hasKey(ckey)) {
+        if (docache.hasKey(ckey) && (!tenant || TenantActionRunner::canUseKeptAnswer(self))) {
             return docache{ckey};
         }
 
         *hash<string, hash<ActionOptionInfo>> rv;
-        if (TSAI::checkInProcessServer()) {
+        if (tenant || TSAI::checkInProcessServer()) {
             # in-process pool uses the same path as direct execution
-            TSAI::debug("getActionOptionsWithOptions() in-process pool exec options: %y slice: %y", options,
+            TSAI::debug("getActionOptionsWithOptions() in-process pool exec options: %y slice: %y",
+                TypeScriptProxy::valueNames(options),
                 keys slice);
             rv = getActionOptionsWithOptionsIntern({
                 "app": app,
                 "action": action,
-            }, slice, options);
+            }, slice, options, tenant);
         } else if (TSAI::checkServer()) {
-            TSAI::debug("Starting proxy for app %y action %y: plain dynamic type with args: %y", app, action, options);
+            TSAI::debug("Starting proxy for app %y action %y: plain dynamic type with args: %y", app, action,
+                TypeScriptProxy::valueNames(options));
             JavaScriptProgramProxy proxy = TsaiProcessState::server.get();
-            TSAI::debug("Proxy started for app %y action %y: plain dynamic type with args", app, action);
             on_exit TsaiProcessState::server.release(proxy);
+            TSAI::debug("Proxy started for app %y action %y: plain dynamic type with args", app, action);
             rv = proxy.getDynamicOptions(app, action, conn.name, conn.getRealOptions(), options);
         } else {
-            TSAI::debug("getActionOptionsWithOptions() exec options: %y slice: %y", options, keys slice);
+            TSAI::debug("getActionOptionsWithOptions() exec options: %y slice: %y",
+                TypeScriptProxy::valueNames(options), keys slice);
             rv = getActionOptionsWithOptionsIntern({
                 "app": app,
                 "action": action,
             }, slice, options);
         }
-        return exists ckey
+        return !tenant
             ? docache{ckey} = rv
             : rv;
     }
@@ -759,28 +1092,31 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         if (!slice) {
             return rt;
         }
+        # a tenant's call is made on the direct path, and its result is not kept with those of other calls
+        bool tenant = TenantActionRunner::isTenantCall(self);
         # cache key (opt[|opt...]=val[|val])
         string ckey = getCacheKey(keys slice, req);
-        if (*AbstractDataProviderType rv = dtcache{ckey}) {
-            return rv;
+        if (dtcache{ckey} && (!tenant || TenantActionRunner::canUseKeptAnswer(self))) {
+            return dtcache{ckey};
         }
 
         *HashDataType type;
-        if (TSAI::checkInProcessServer()) {
-            # in-process pool uses the same path as direct execution
+        if (tenant || TSAI::checkInProcessServer()) {
+            # in-process pool uses the same path as direct execution; a sandboxed caller's calls are dispatched to the
+            # tenant runner (TenantActionRunner::dispatch())
             type = getDynamicOptionTypeIntern(rt, slice, req);
         } else if (TSAI::checkServer()) {
             TSAI::debug("Starting proxy for app %y action %y: dynamic type with args: %y", app, action,
-                TSAI::argSummary(req));
+                TypeScriptProxy::valueNames(req));
             JavaScriptProgramProxy proxy = TsaiProcessState::server.get();
-            TSAI::debug("Proxy started for app %y action %y: dynamic type with args", app, action);
             on_exit TsaiProcessState::server.release(proxy);
+            TSAI::debug("Proxy started for app %y action %y: dynamic type with args", app, action);
             type = proxy.getDynamicType(cmd, app, action, conn.name, conn.getRealOptions(), req);
         } else {
             type = getDynamicOptionTypeIntern(rt, slice, req);
         }
         AbstractDataProviderType rv = type ?? rt;
-        return !_ts_no_io
+        return !_ts_no_io && !tenant
             ? dtcache{ckey} = rv
             : rv;
     }
@@ -791,7 +1127,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         foreach hash<auto> i in (slice.pairIterator()) {
             auto val = req{i.key};
             debug("Retrieving options dependent on option %y, value %y for data provider %y type %y", i.key,
-                TSAI::argSummary(val), getName(), type);
+                TypeScriptProxy::valueNames(val), getName(), type);
             auto res = getAsyncValueWithCache(i.value, req, cinfo);
             if (!exists res) {
                 continue;
@@ -802,7 +1138,11 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             }
             if (!type) {
                 type = cast<HashDataType>(rt.copy());
+                # checkFieldDependencies() marks the fields that others depend on: not those of the action's own type
+                type.setFields(map {$1.key: $1.value.copy()}, type.getFields().pairIterator());
             }
+            keepDeclaredFunctions();
+            AnswerFunctionsHelper afh();
             map type.addField(TypeScriptActionInterface::getField("dynamic-type", $1.key, $1.value, self, True)),
                 res.pairIterator();
             TypeScriptActionInterface::checkFieldDependencies(type);
@@ -811,14 +1151,14 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     }
 
     private *hash<string, hash<ActionOptionInfo>> getActionOptionsWithOptionsIntern(hash<auto> action,
-            hash<auto> slice, hash<auto> options) {
+            hash<auto> slice, hash<auto> options, *bool tenant) {
         DataProviderDataContextHelper dch(options);
         *hash<DataContextInfo> cinfo = getCallContextInfo(options);
         *hash<string, hash<ActionOptionInfo>> rv;
         foreach hash<auto> i in (slice.pairIterator()) {
             auto val = options{i.key};
             info("Retrieving options dependent on option %y = %y for dynamic options for data provider %y",
-                i.key, TSAI::argSummary(val), getName());
+                i.key, TypeScriptProxy::valueNames(val), getName());
             auto res = getAsyncValueWithCache(i.value, options, cinfo);
             if (!exists res) {
                 continue;
@@ -827,12 +1167,17 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 throw "DATA-PROVIDER-DYNAMIC-TYPE-ERROR", sprintf("JavaScript 'get_dependent_options()' function "
                     "returned type %y; expecting \"hash\"", res.fullType());
             }
-            info("Got %y = %y", i.key, TSAI::argSummary(res));
+            info("Got %y = %y", i.key, TypeScriptProxy::valueNames(res));
+            keepDeclaredFunctions();
+            AnswerFunctionsHelper afh();
             foreach hash<auto> j in (res.pairIterator()) {
                 TsaiProcessState::Internal.getOptionAllowedValuesFunction(\action, self, j.key, \j.value);
                 TsaiProcessState::Internal.getOptionElementAllowedValuesFunction(\action, self, j.key, \j.value);
                 TsaiProcessState::Internal.getOptionDefaultValueFunction(\action, self, j.key, \j.value);
-                rv{j.key} = TypeScriptActionInterface::getOptionInfo("option", j.value, self, True);
+                # an option of strings only is a hash<string, string> in the result of a tenant's call
+                hash<auto!> wide_opt = j.value;
+                rv{j.key} = TypeScriptActionInterface::getOptionInfo("option", tenant ? wide_opt : j.value, self,
+                    True);
                 if (j.value.ref_data) {
                     rv{j.key}.allowed_values = getReferenceDataSafe(j.value.ref_data, options);
                 }
@@ -902,10 +1247,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         if (*hash<AsyncCallInfo> ref_api = omap{type}) {
             *hash<DataContextInfo> arg = getCallContextInfo(action_opts);
             debug("Retrieving %sreference data with JS for data provider %y type %y arg: %y (deps: %y)", rtype,
-                getName(), type, TSAI::argSummary(arg), depmap);
+                getName(), type, TypeScriptProxy::valueNames(arg), TypeScriptProxy::valueNames(depmap));
             *softlist<auto> l = getAsyncValueWithCache(ref_api, action_opts, arg);
             debug("Got %sreference data for data provider %y type %y: %y", rtype, getName(), type,
-                TSAI::argSummary(l));
+                TypeScriptProxy::valueNames(l));
             if (!l) {
                 return ();
             }
@@ -926,9 +1271,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                     h.desc = h.short_desc.val() ? h.short_desc : (h.display_name ?? h.value.toString());
                 }
             }
-            on_error rethrow $1.err, sprintf("%s (l: %y)", $1.desc, l);
+            on_error rethrow $1.err, sprintf("%s (l: %y)", $1.desc, TypeScriptProxy::valueNames(l));
             return map cast<hash<AllowedValueInfo>>($1), l;
         } else if (*hash<RestGetAllowedValuesInfo> ref_rest = romap{type}) {
+            checkCallerAccess();
             if (!rest) {
                 checkRestClient(action_opts);
             }
@@ -946,10 +1292,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 || !SandboxManager::isProcessWideRegistrationAllowed()) {
                 hash<auto> info;
                 debug("Retrieving %sreference data with REST for data provider %y type %y: %s %s", rtype, getName(),
-                    type, ref_rest.method, path);
+                    type, ref_rest.method, ref_rest.path);
                 on_error rethrow $1.err, sprintf("%s: info: %y", $1.desc, {
                     "request-uri": TypeScriptAppRestConnection::scrubRequestUri(conn, info."request-uri"),
-                    "response-uri": info."response-uri",
+                    "response-uri": TypeScriptAppRestConnection::scrubRequestUri(conn, info."response-uri"),
                 });
                 resp = rest.doRequest(ref_rest.method, path, ref_rest.body, \info, NOTHING, ref_rest.headers);
             } else {
@@ -960,14 +1306,14 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 bool new_entry;
                 CacheEntry entry = cache.get(key, \new_entry, app);
                 if (new_entry) {
-                    on_error entry.cancel($1);
+                    on_error defer_thread_cancel(\entry.cancel(), $1);
 
                     hash<auto> info;
                     debug("Retrieving %sreference data with REST for data provider %y type %y: %s %s", rtype,
-                        getName(), type, ref_rest.method, path);
+                        getName(), type, ref_rest.method, ref_rest.path);
                     on_error rethrow $1.err, sprintf("%s: info: %y", $1.desc, {
                         "request-uri": TypeScriptAppRestConnection::scrubRequestUri(conn, info."request-uri"),
-                        "response-uri": info."response-uri",
+                        "response-uri": TypeScriptAppRestConnection::scrubRequestUri(conn, info."response-uri"),
                     });
                     entry.setValue(rest.doRequest(ref_rest.method, path, ref_rest.body, \info, NOTHING,
                         ref_rest.headers));
@@ -976,7 +1322,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             }
 
             debug("Got %sreference data with REST for data provider %y type %y: %y", rtype, getName(), type,
-                TSAI::argSummary(resp));
+                TypeScriptProxy::valueNames(resp));
             *softlist<hash<AllowedValueInfo>> rv = getAllowedValues(resp, ref_rest.values.split(".")) ?? ();
             if (rv && ref_rest.display_names.val()) {
                 getAttributes("display_name", type, resp, ref_rest.display_names.split("."), \rv);
@@ -988,7 +1334,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 getAttributes("short_desc", type, resp, ref_rest.short_descs.split("."), \rv);
             }
             debug("Got %sreference data with REST for data provider %y type %y allowed values: %y", rtype, getName(),
-                type, TSAI::argSummary(rv));
+                type, TypeScriptProxy::valueNames(rv));
             return rv;
         }
     }
@@ -1008,10 +1354,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         if (*hash<AsyncCallInfo> ref_api = dvmap{type}) {
             *hash<DataContextInfo> arg = getCallContextInfo(action_opts);
             debug("Retrieving a reference data value with JS for data provider %y type %y arg: %y (deps: %y)",
-                getName(), type, TSAI::argSummary(arg), depmap);
+                getName(), type, TypeScriptProxy::valueNames(arg), TypeScriptProxy::valueNames(depmap));
             auto rv = getAsyncValueWithCache(ref_api, action_opts, arg);
             debug("Reference data value for data provider %y type %y: %y", getName(), type,
-                TSAI::argSummary(rv));
+                TypeScriptProxy::valueNames(rv));
             if (rv.typeCode() == NT_LIST && (rv[0] instanceof JavaScriptObject)) {
                 rv = map $1.toData(), rv;
             }
@@ -1098,30 +1444,32 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
 
     #! Processes a dynamic type and executes any dynamic type function to extend the type, if defined
     private *DataProvider::AbstractDataProviderType getDynamicTypeIntern(string dtype,
-            reference<hash<DynamicTypeInfo>> type_info, *hash<auto> opts = DataProviderDataContextHelper::get(),
+            reference<hash<DynamicTypeInfo>> type_info, *hash<auto> opts = TSAI::getDataContext(),
             *hash<string, hash<AsyncCallInfo>> dtmap) {
-        on_error LoggerWrapper::error("Error acquiring dynamic %s type: %s", dtype, get_exception_string($1));
-        bool new_type;
+        on_error LoggerWrapper::error("Error acquiring dynamic %s type: %s", dtype, TSAI::getExceptionText($1));
+        *AbstractDataProviderType type = type_info.resolved_type ?? type_info.type;
         if (type_info.get_dynamic_type && !type_info.dynamic_type_done) {
             auto res = callDynamicType(type_info.get_dynamic_type, opts);
             if (res) {
+                keepDeclaredFunctions();
+                AnswerFunctionsHelper afh();
                 AbstractDataProviderType t = TypeScriptActionInterface::getType("get_dynamic_" + dtype + "_type", res,
                     NOTHING, NOTHING, self);
                 if (!(t instanceof HashDataType)) {
                     throw "DYNAMIC-TYPE-ERROR", sprintf("Dynamic %s type for @%s/%s is type %y; expecting \"hash\"",
                         dtype, app, action, t.getName());
                 }
-                if (!type_info.type) {
-                    type_info.type = t;
+                if (!type) {
+                    type = t;
                 } else if (*hash<string, AbstractDataField> fields = t.getFields()) {
-                    if (!(type_info.type instanceof HashDataType)) {
+                    if (!(type instanceof HashDataType)) {
                         throw "DYNAMIC-TYPE-ERROR", sprintf("Cannot add dynamic type for @%s/%s to existing %s "
-                            "type %y; must be a hash to extend", app, action, dtype, type_info.type.getName());
+                            "type %y; must be a hash to extend", app, action, dtype, type.getName());
                     }
                     # do not modify the original type
-                    type_info.type = type_info.type.copyWithFields(type_info.type.getFields() + fields);
+                    type = type.copyWithFields(type.getFields() + fields);
                 }
-                new_type = True;
+                type_info.resolved_type = type;
             }
             type_info.dynamic_type_done = True;
         }
@@ -1133,11 +1481,11 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 debug("Retrieving dynamic %s type for option %y for data provider %y", dtype, i.key, getName());
 
                 # check for dependencies
-                if (type_info.type && (*hash<string, AbstractDataField> fields = type_info.type.getFields())
+                if (type && (*hash<string, AbstractDataField> fields = type.getFields())
                     && fields{i.key} && (*softlist<string> deps = fields{i.key}.getAttributes().depends_on)
                     && opts{deps}.size() != deps.size()) {
                     debug("Skipping dynamic %s type for option %y for data provider %y; deps %y not satisfied (%y)",
-                        dtype, i.key, getName(), deps, opts{deps});
+                        dtype, i.key, getName(), deps, keys opts{deps});
                     skipped = True;
                     continue;
                 }
@@ -1148,6 +1496,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                         continue;
                     }
 
+                    keepDeclaredFunctions();
+                    AnswerFunctionsHelper afh();
                     AbstractDataProviderType t = TypeScriptActionInterface::getType(dtype + " option " + i.key, res,
                         NOTHING, NOTHING, self);
                     debug("getDynamicTypeIntern() dtmap %y: got type %y fields: %y", i.key, t.getName(),
@@ -1159,7 +1509,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                     type_info.dtfields{i.key} = field;
                 } catch (hash<ExceptionInfo> ex) {
                     LoggerWrapper::error("Error acquiring dynamic %s type for option %y: %s", dtype, i.key,
-                        get_exception_string(ex));
+                        TSAI::getExceptionText(ex));
                     err = True;
                 }
             }
@@ -1168,23 +1518,42 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             }
         }
         if (type_info.dtfields) {
-            if (!type_info.type) {
-                type_info.type = new HashDataType(AutoHashType, dtype[0].upr() + dtype[1..] + "Type");
+            if (!type) {
+                type = new HashDataType(AutoHashType, dtype[0].upr() + dtype[1..] + "Type");
             } else {
-                type_info.type = type_info.type.copy();
+                type = type.copy();
             }
-            map type_info.type.addOrReplaceField($1), type_info.dtfields.iterator();
+            map type.addOrReplaceField($1), type_info.dtfields.iterator();
+            type_info.resolved_type = type;
             debug("Added / replaced dynamic fields: %y", keys type_info.dtfields);
         }
         debug("getDynamicTypeIntern() returning type: %y fields: %y dtfields: %y dtfields_done: %y",
-            type_info.type ? type_info.type.getName() : "n/a",
-            type_info.type ? keys type_info.type.getFields() : NOTHING,
+            type ? type.getName() : "n/a",
+            type ? keys type.getFields() : NOTHING,
             keys type_info.dtfields, type_info.dtfields_done);
-        return type_info.type;
+        return type;
+    }
+
+    #! Refuses a restricted caller a request of an app that it may not use
+    /** For the requests that the module makes itself with the connection, without a function of the app; the calls of
+        the app's functions are checked in TenantActionRunner::dispatch()
+
+        @throw APP-SANDBOX-ACCESS-DENIED the caller is restricted and may not use the app
+    */
+    private:internal checkCallerAccess() {
+        if (SandboxManager::isRestricted()) {
+            TsaiProcessState::Internal.checkAppAccess(access_app);
+        }
+    }
+
+    #! See checkCallerAccess(); for the other data providers of the module
+    private:internal static checkCallerAccessInternal(TypeScriptActionDataProviderBase prov) {
+        prov.checkCallerAccess();
     }
 
     #! Check and assign REST client
     private synchronized checkRestClient(*hash<auto> action_opts) {
+        checkCallerAccess();
         if (!rest) {
             rest = conn.get();
         }
@@ -1199,13 +1568,13 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             && (exists (auto v = action_opts{cuo.option}))) {
             *hash<DataContextInfo> arg = getCallContextInfo(action_opts);
             debug("Retrieving connection update data with JS for data provider %y option: %s = %y arg: %y",
-                getName(), cuo.option, TSAI::argSummary(v), TSAI::argSummary(arg));
+                getName(), cuo.option, TypeScriptProxy::valueNames(v), TypeScriptProxy::valueNames(arg));
             *string new_url = getAsyncValue(cuo."code", arg);
-            debug("Connection update data with JS for data provider %y new URL: %y", getName(), new_url);
+            debug("Connection update data with JS for data provider %y new URL: %y", getName(), exists new_url);
             if (exists new_url) {
                 string url = rest.getURL();
                 if (url != new_url) {
-                    debug("Connection update data with JS for data provider %y new URL: %y", getName(), new_url);
+                    debug("Connection update data with JS for data provider %y new URL: %y", getName(), exists new_url);
                     rest.setURL(new_url);
                 }
             }
@@ -1220,7 +1589,10 @@ hashdecl DynamicTypeInfo {
     bool dynamic_type_done;
     *hash<string, AbstractDataField> dtfields;
     bool dtfields_done;
+    #! The declared type
     *AbstractDataProviderType type;
+    #! The type with what the type functions returned
+    *AbstractDataProviderType resolved_type;
 }
 
 thread_local *bool _ts_no_io;

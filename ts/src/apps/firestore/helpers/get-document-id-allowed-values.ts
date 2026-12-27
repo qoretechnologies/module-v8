@@ -6,6 +6,7 @@ import {
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { FirestoreError, getFirestoreErrorMessage } from '../constants';
 import {
+  buildDocumentsPath,
   firestoreApiClient,
   extractDocumentId,
   firestoreDocumentToJs,
@@ -24,7 +25,7 @@ export const getFirestoreDocumentIdAllowedValues: TQoreGetAllowedValuesFunction<
   });
 
   try {
-    const basePath = `projects/${project_id}/databases/(default)/documents`;
+    const basePath = buildDocumentsPath(project_id);
     const collectionId = collection_path.split('/').pop();
 
     const response = await firestoreApiClient<any[]>({

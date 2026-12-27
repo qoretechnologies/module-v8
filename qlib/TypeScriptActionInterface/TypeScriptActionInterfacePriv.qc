@@ -253,7 +253,7 @@ function setenv(vr, value) {
             return pool;
         } catch (hash<ExceptionInfo> ex) {
             TsaiProcessState::Internal.reportDiscoverySourceFailure(path, ex);
-            TSAI::error("Error loading TypeScript action script %y: %s", path, get_exception_string(ex));
+            TSAI::error("Error loading TypeScript action script %y: %s", path, TSAI::getExceptionText(ex));
         }
     }
 
@@ -643,6 +643,17 @@ class TsaiProcessState {
         #! Server lock
         static Mutex sm();
 
+        #! Makes each registration in @ref acmap and @ref acmap_raw a single change
+        static Mutex acm();
+
+        #! Gives a number to each field that has functions of an answer; see TypeScriptDataField
+        static Sequence answer_seq(1);
+
+        #! The apps whose records can be updated and deleted through a table, by app name
+        /** Only with a condition; every other update or delete is refused: see checkTableChange()
+        */
+        const ConditionalChangeApps = cast<hash<string, bool>>({});
+
         #! Global async call map: call key -> call
         static hash<string, hash<AsyncCallInfo>> acmap = {};
 
@@ -713,6 +724,25 @@ class TsaiProcessState {
     */
     static bool canChangeProcessState() {
         return CatalogueRegistrationHelper::get() || SandboxManager::isProcessWideRegistrationAllowed();
+    }
+
+    #! Publishes the REST schema of an app for the whole process and returns it
+    /** Every caller of the process uses the schema.  It is published before a type is built from it: a published schema
+        does not keep the types that it builds for code in a sandbox, which the host and other sandboxes could not use
+        (qoretechnologies/qore#9872).
+
+        @param schema the schema, which no other code uses yet
+
+        @return \a schema
+
+        @throw SANDBOX-CAPABILITY-ERROR the calling code is restricted or acts for restricted code, so the schema cannot be
+        published; it must not be used for every caller then
+        @throw SANDBOX-REGISTRATION-ERROR the schema has an object that code in a sandbox created
+    */
+    static AbstractRestSchemaValidator publishSchema(AbstractRestSchemaValidator schema) {
+        LazySharedValue value(AbstractRestSchemaValidator sub () { return schema; }, True);
+        value.setPublicationClasses(DataProvider::PublishedObjectClasses);
+        return value.get();
     }
 
     #! Returns a call of the interface of tenants' programs that is refused outside pool clone mode
@@ -976,7 +1006,7 @@ class TsaiProcessState {
             # in pool clone mode, capture closures without modifying global state
             if (_pool_clone_mode) {
                 call.key = key;
-                _pool_clone_closures{key} = call.async_call;
+                _pool_clone_closures{key} = TsaiProcessState::guardTableChange(call);
                 return key;
             }
             # code that serves a sandboxed caller, outside the module's registration of its catalogues' apps (as for
@@ -985,9 +1015,17 @@ class TsaiProcessState {
             # only by trusted code (qoretechnologies/qore#7185)
             if (!TsaiProcessState::canChangeProcessState()) {
                 call.key = key;
-                call.async_call = TsaiProcessState::guardCall(call.async_call);
+                call.async_call = TsaiProcessState::guardCall(TsaiProcessState::guardTableChange(call));
                 return key;
             }
+            # a function of an answer belongs to the provider that got the answer; its key is never in the call map
+            if (AnswerFunctionsHelper::get()) {
+                key = AnswerFunctionsHelper::KeyPrefix + key;
+                call.key = key;
+                call.async_call = TsaiProcessState::guardCall(TsaiProcessState::guardTableChange(call));
+                return key;
+            }
+            AutoLock al(acm);
             if (acmap{key} && ((acmap{key} - ("key", "async_call")) == (call - ("key", "async_call")))
                 && (acmap_raw{key} == call.async_call || acmap{key}.async_call == call.async_call)) {
                 # function is being reused
@@ -998,7 +1036,7 @@ class TsaiProcessState {
             # function is being replaced
             call.key = key;
             acmap_raw{key} = call.async_call;
-            call.async_call = TsaiProcessState::guardCall(call.async_call);
+            call.async_call = TsaiProcessState::guardCall(TsaiProcessState::guardTableChange(call));
             acmap{key} = call;
         } catch (hash<ExceptionInfo> ex) {
             if (!ignore_dup || (ex.err != "ASYNC-CALL-ERROR")) {
@@ -1006,6 +1044,48 @@ class TsaiProcessState {
             }
         }
         return key;
+    }
+
+    #! Returns the condition of an update or a delete through a table of an app, or refuses the operation
+    /** This decides for the data provider of the table and, before each call, for the app's own function; see
+        guardTableChange()
+
+        @param app the name of the app
+        @param table the name of the table
+        @param where_cond the condition, if any was given
+
+        @return the condition
+
+        @throw APP-TABLE-CONDITION-UNSUPPORTED the app is not in @ref ConditionalChangeApps, or there is no condition or
+        an empty one: the caller can have lost it
+    */
+    static hash<auto> checkTableChange(string app, auto table, auto where_cond) {
+        if (where_cond.typeCode() == NT_HASH && where_cond && ConditionalChangeApps{app}) {
+            return where_cond;
+        }
+        throw "APP-TABLE-CONDITION-UNSUPPORTED", sprintf("App %y, table %y: records can't be updated or deleted "
+            "through the table yet, because a condition could be lost on the way and other records changed. Nothing "
+            "was changed. Use one of the app's single actions instead, if it has one.", app, table);
+    }
+
+    #! Returns the function of a call as it is registered: a function that changes records of a table checks each call
+    /** Every map of calls gets its functions from registerAsyncCallArgs(): the process-wide call map, also of the
+        process server's child, and the maps of the programs of the in-process pool and of a tenant's calls.  So the
+        app's own function is called only after checkTableChange(), whoever makes the call.  The function of an
+        action has the name of the action, and is not concerned.
+    */
+    static code guardTableChange(hash<AsyncCallInfo> call) {
+        code c = call.async_call;
+        if (exists call.action || (call.type != "update_records" && call.type != "delete_records")) {
+            return c;
+        }
+        string app = call.app;
+        # the arguments: the context, the values to set (only for an update), the condition, and the options
+        int cond = call.type == "update_records" ? 2 : 1;
+        return auto sub (...) {
+            TsaiProcessState::checkTableChange(app, argv[cond + 1].table, argv[cond]);
+            return call_function_args(c, argv);
+        };
     }
 
     #! Returns the function of an app's call as the module keeps it: it refuses code that is sandboxed
@@ -1028,6 +1108,11 @@ class TsaiProcessState {
         @throw ASYNC-CALL-ERROR no call with the given key is registered
     */
     static hash<AsyncCallInfo> findCall(*ActionFunctionContext fctx, string key) {
+        return TsaiProcessState::findOwnCall(fctx, key) ?? TsaiProcessState::getCall(key);
+    }
+
+    #! Returns a call from the maps of the given provider, if any
+    static *hash<AsyncCallInfo> findOwnCall(*ActionFunctionContext fctx, string key) {
         if (fctx) {
             foreach *hash<string, hash<AsyncCallInfo>> calls in ((fctx.omap, fctx.eomap, fctx.dmap, fctx.drmap,
                     fctx.dtmap, fctx.dvmap)) {
@@ -1038,7 +1123,6 @@ class TsaiProcessState {
                 }
             }
         }
-        return TsaiProcessState::getCall(key);
     }
 
     #! Returns a registered call; the module's own code uses it to make the call, also for sandboxed callers
@@ -1229,6 +1313,37 @@ class DynamicAppContextSuspendHelper {
     }
 }
 
+#! The override option of an action whose field is made in the current thread (see OverrideOptionHelper)
+thread_local *string _tsai_override_option;
+
+#! Marks the override option of an action whose field is made in the current thread
+/** The functions of a field are found by the path and the name of the field, which do not tell the override option that
+    defines it: two options can have such a field with the same name, as \c "from.kind" and \c "to.kind" do, or as two
+    options with a type of their own.  The name of the option makes the keys of their functions different in the data
+    provider and in the process-wide call map, also where the calls are registered without the REST schema (see
+    TypeScriptActionInterface::registerOverrideOptionCalls()).
+*/
+class OverrideOptionHelper {
+    private {
+        *string old;
+    }
+
+    constructor(string option) {
+        old = _tsai_override_option;
+        _tsai_override_option = option;
+    }
+
+    destructor() {
+        _tsai_override_option = old;
+    }
+
+    #! Returns the key of a field's functions: with the override option, if any
+    static string getFunctionKey(string path, string name) {
+        string key = sprintf("%s-%s", path, name);
+        return exists _tsai_override_option ? _tsai_override_option + "-" + key : key;
+    }
+}
+
 #! Thread-local flag for pool clone mode
 thread_local *bool _pool_clone_mode;
 
@@ -1259,6 +1374,44 @@ class CatalogueRegistrationHelper {
         return _tsai_catalogue_registration;
     }
 }
+
+#! Thread-local flag: the functions of an answer are registered (see AnswerFunctionsHelper)
+thread_local *bool _tsai_answer_functions;
+
+#! Marks the processing of an answer that can have functions, such as the options that depend on other options
+/** The functions stay in the provider that got the answer: they can hold values of its request.  They are not in the
+    process-wide call map, and their keys have a prefix, so that no other lookup finds them.
+*/
+class AnswerFunctionsHelper {
+    public {
+        #! The prefix of the key of a function of an answer
+        const KeyPrefix = "answer:";
+    }
+
+    private {
+        *bool old;
+    }
+
+    constructor() {
+        old = _tsai_answer_functions;
+        _tsai_answer_functions = True;
+    }
+
+    destructor() {
+        _tsai_answer_functions = old;
+    }
+
+    #! Returns True if the functions of an answer are registered; an app that is registered meanwhile is no answer
+    static bool get() {
+        return _tsai_answer_functions && !CatalogueRegistrationHelper::get();
+    }
+
+    #! Returns True for the key of a function of an answer
+    static bool isAnswerKey(*string key) {
+        return key.val() && key.equalPartial(KeyPrefix);
+    }
+}
+
 #! Thread-local storage for closures captured during pool clone mode
 thread_local *hash<string, code> _pool_clone_closures;
 

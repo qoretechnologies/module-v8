@@ -7,6 +7,7 @@ import {
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { FIRESTORE_APP_NAME, FirestoreError, getFirestoreErrorMessage } from '../constants';
 import {
+  buildDocumentsPath,
   extractCollectionPath,
   extractDocumentId,
   firestoreApiClient,
@@ -74,7 +75,7 @@ const listDocuments = QoreAppCreator.createLocalizedAction<typeof options>({
     const order_direction = obj?.order_direction || 'ASCENDING';
 
     try {
-      const basePath = `projects/${project_id}/databases/(default)/documents`;
+      const basePath = buildDocumentsPath(project_id);
       const collectionId = collection_path.split('/').pop();
 
       const structuredQuery: any = {

@@ -3,9 +3,10 @@ import {
   TCustomConnOptions,
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
-import { FacebookAdsApi, Page, Post } from 'facebook-nodejs-business-sdk';
+import { Page, Post } from 'facebook-nodejs-business-sdk';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { FacebookPagesError } from '../constants';
+import { createFacebookClient } from './constants';
 
 export const getFacebookCommentIdAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -19,12 +20,12 @@ export const getFacebookCommentIdAllowedValues: TQoreGetAllowedValuesFunction<
   });
 
   try {
-    let fb = FacebookAdsApi.init(token);
+    let fb = createFacebookClient(token);
     const page = new Page(page_id);
 
     const pageInfo = await page.read(['id', 'name', 'access_token']);
 
-    fb = FacebookAdsApi.init(pageInfo._data.access_token);
+    fb = createFacebookClient(pageInfo._data.access_token);
     const post = new Post(post_id, undefined, undefined, fb);
 
     const commentsResponse = await post.getComments(

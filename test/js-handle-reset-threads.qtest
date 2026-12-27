@@ -63,9 +63,45 @@ function work() {
     constructor() : QUnit::Test("JavaScript handle reset in threads", "1.0", \ARGV) {
         addTestCase("wrappers destroyed while another thread runs JavaScript", \otherThreadTest());
         addTestCase("wrappers destroyed while no thread runs JavaScript", \idleTest());
+        addTestCase("function references destroyed while other threads run JavaScript", \functionTest());
         addTestCase("wrappers destroyed while the program's code is loaded", \initTest());
         addTestCase("wrappers destroyed while a program destroyed in use is deleted", \destroyedInUseTest());
         set_return_value(main());
+    }
+
+    #! References to JavaScript functions destroyed in threads that hold no isolate lock
+    functionTest() {
+        const int Threads = 8;
+        const int Calls = 400;
+        JavaScriptProgram pgm(Source + "function makeFunctions(i) { return {i: i, f: function() { return i; }, "
+            "g: () => i + 1}; }", "handle-reset-functions.js");
+        Counter done(Threads);
+        Queue errors();
+        for (int t = 0; t < Threads; ++t) {
+            background sub (int base) {
+                on_exit done.dec();
+                try {
+                    for (int n = base; n < base + Calls; ++n) {
+                        # toData() gives a function as a call reference, which is destroyed at the end of each round
+                        hash<auto> h = pgm.getGlobal().makeFunctions(n).toData();
+                        list<auto> l = (h.i, h.f(), h.g(), pgm.getGlobal().makeObject(n).i);
+                        if (l != (n, n, n + 1, n)) {
+                            throw "TEST-ERROR", sprintf("%d: %y", n, l);
+                        }
+                    }
+                } catch (hash<ExceptionInfo> ex) {
+                    errors.push(ex.err + ": " + ex.desc);
+                }
+            }(t * 1000000);
+        }
+        done.waitForZero();
+        assertEq(0, errors.size(), errors.size() ? errors.get() : "each thread got its own values");
+        # a reference that is destroyed after its program
+        *hash<auto> h = pgm.getGlobal().makeFunctions(1).toData();
+        assertEq(1, h.f());
+        delete pgm;
+        assertThrows("JAVASCRIPT-PROGRAM-ERROR", h.f);
+        remove h;
     }
 
     #! Wrappers destroyed in a thread while the program's code is loaded, which uses wrappers itself

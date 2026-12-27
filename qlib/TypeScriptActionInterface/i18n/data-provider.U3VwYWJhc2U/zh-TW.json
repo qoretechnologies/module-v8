@@ -852,8 +852,8 @@
           "message": "要匹配的值"
         },
         "app.U3VwYWJhc2U.action.ZGVsZXRlX3Jvd3M.option.ZmlsdGVy.field.dmFsdWU.desc": {
-          "source": "The value to compare against. Rows matching this condition will be deleted.",
-          "message": "要比較的值。符合此條件的資料列將被刪除"
+          "source": "The value to compare against. Rows matching this condition will be deleted. Only \"Equals\" takes an empty value. In a pattern match, % and * stand for any characters and _ for one character; the pattern needs another character as well. For \"In list\", separate the values with commas; they cannot have double quotes or backslashes.",
+          "message": "要比較的值。符合此條件的資料列將被刪除。只有「等於」接受空值。在模式比對中，% 和 * 代表任意字元，_ 代表一個字元；模式中還必須有其他字元。使用「在清單中」時，請以逗號分隔各個值；值不可包含雙引號或反斜線。"
         },
         "app.U3VwYWJhc2U.action.dXBzZXJ0X3Jvdw.display_name": {
           "source": "Upsert row",

@@ -1,0 +1,592 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# The host's resolver gets the connection itself, so that a host can know its connections by the object, and the calls
+# for a tenant's connection are made only for the tenant that the resolver gave when the connection was created
+%modern
+%no-child-restrictions
+%allow-weak-references
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%requires TypeScriptActionInterface
+%requires ConnectionProvider
+%requires Logger
+%requires RestClient
+%exec-class TenantConnectionObjectTest
+
+#! Keeps the log messages
+class CaptureAppender inherits LoggerAppenderWithLayout {
+    private {
+        list<string> messages = ();
+        Mutex m();
+    }
+
+    constructor() : LoggerAppenderWithLayout("capture", new LoggerLayoutPattern("%m")) {
+        open();
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG) {
+            AutoLock al(m);
+            push messages, string(params);
+        }
+    }
+
+    #! Returns the entries that match and removes all
+    list<string> take(string pattern) {
+        AutoLock al(m);
+        list<string> rv = map $1, messages, $1.regex(pattern);
+        messages = ();
+        return rv;
+    }
+}
+
+class TenantConnectionObjectTest inherits QUnit::Test {
+    public {
+        #! only a guard against a hang
+        const HangGuard = 2m;
+
+        const Url = "tsrest-tenant-direct://conn.example.com";
+        const OAuthUrl = "tsrest-tenant-direct-oauth://conn.example.com";
+        const PlainUrl = "tsrest-tenant-direct-plain://conn.example.com";
+
+        const DefaultCode = "var exports = {};
+async function runWithTimeout(promise, delay) {
+  return typeof promise === 'function' ? promise() : promise;
+}
+";
+        #! a tenant's own code
+        const TenantCode = "%requires TypeScriptActionInterface
+auto sub call(object c) { return c.getDataProvider().getChildProviderEx('types').doRequest().runtime; }
+auto sub given(object c) {
+    object p = c.getDataProvider().getChildProviderEx('types');
+    p.setConnection(c);
+    return p.doRequest().runtime;
+}
+sub flip(object c, object a, object b, object d, object e) {
+    hash<auto> orig = c.internal_info;
+    on_exit e.dec();
+    a.waitForZero();
+    c.internal_info = orig + {'group_namespace': 8};
+    b.dec();
+    d.waitForZero();
+    c.internal_info = orig;
+}
+";
+    }
+
+    private {
+        JavaScriptProgramPool pool;
+        CaptureAppender log;
+        Program host_pgm;
+        #! tenant -> the program of its own code
+        hash<string, Program> code_of;
+
+        #! @ref True: the host knows its connections by the object; @ref False: it reads \c internal_info
+        bool by_object = True;
+        #! object hash -> \c object (weak) and \c group
+        hash<string, hash<auto>> owners;
+        #! the owner of the connection that this thread is making
+        *hash<auto> making;
+        #! the error of the next calls of the resolver, in turn; an empty string: none
+        list<string> errors = ();
+        #! the tenants that the host's sandbox was asked for
+        list<string> tenants = ();
+        #! the objects that the resolver got
+        list<AbstractConnection> given = ();
+        #! the steps of a change of \c internal_info during the next call of the resolver
+        *list<Counter> race;
+        #! put into the next answers
+        *hash<auto> extra;
+    }
+
+    constructor() : QUnit::Test("TenantConnectionObject", "1.0", \ARGV) {
+        addTestCase("a connection that is created before the resolver is set", \beforeResolverTest());
+        foreach string mode in ("direct", "server") {
+            addTestCase(mode + ": start", \startModeTest(), mode);
+            addTestCase(mode + ": the host knows its connections by the object", \objectTest());
+            addTestCase(mode + ": the host's own connection", \hostTest());
+            addTestCase(mode + ": internal_info is changed before the call", \changedInfoTest());
+            addTestCase(mode + ": internal_info is changed during the call", \raceTest());
+            addTestCase(mode + ": copies", \copyTest());
+            addTestCase(mode + ": the connection's options change", \changedOptionsTest());
+            addTestCase(mode + ": the connection's tenant changes", \movedTest());
+            addTestCase(mode + ": an object that the host does not know", \unknownObjectTest());
+            addTestCase(mode + ": the resolver has no answer at the creation", \noAnswerAtCreationTest());
+            addTestCase(mode + ": the resolver raises an exception for a call", \errorTest());
+            addTestCase(mode + ": a cancellation is raised", \stopErrorTest());
+            addTestCase(mode + ": the app does not get the object", \plainDataTest());
+            addTestCase(mode + ": a tenant's own and deserialized connections", \otherOwnersTest());
+            addTestCase(mode + ": stop", \stopModeTest(), mode);
+        }
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        log = new CaptureAppender();
+        Logger logger("test", LoggerLevel::getLevelError());
+        logger.addAppender(log);
+        SandboxManager::shareObject(log);
+        SandboxManager::shareObject(logger);
+        DataProvider::setGlobalLogger(logger);
+
+        string script = get_script_dir() + "/tenant-direct-catalogue.js";
+        # the server's child processes load the app from the script
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        setenv("PATH", get_script_dir() + "/../bin:" + getenv("PATH"));
+        pool = new JavaScriptProgramPool(DefaultCode + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), pool);
+        map TypeScriptActionInterface::initApp($1, True), ("tenant-direct", "tenant-direct-plain",
+            "tenant-direct-oauth");
+
+        foreach string tenant in ("7", "8") {
+            Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+            p.parse(TenantCode, "tenant-" + tenant);
+            SandboxManager sm();
+            if (V8::SandboxCapture::hasIsolationDomains()) {
+                call_object_method(sm, "setIsolationDomain", tenant);
+            }
+            p.setSandboxManager(sm);
+            code_of{tenant} = p;
+        }
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+    }
+
+    setUp() {
+        by_object = True;
+        owners = {};
+        remove making;
+        remove race;
+        remove extra;
+        errors = ();
+        tenants = ();
+        given = ();
+        log.take(".");
+    }
+
+    #! Creates a connection as a host that keeps a record of the objects that it makes
+    private TypeScriptAppRestConnection make(*int group, string url = PlainUrl, bool record = True,
+            *hash<auto> opts) {
+        hash<auto> owner = group ? {"sandboxed": True, "group_namespace": group} : {"sandboxed": False};
+        making = {"group": group};
+        on_exit remove making;
+        TypeScriptAppRestConnection c({"name": group ? "of-" + group : "of-host", "url": url,
+            "opts": {"token": "x"} + opts} + owner);
+        if (record) {
+            recordOwner(c, group);
+        }
+        c.internal_info += owner;
+        return c;
+    }
+
+    private recordOwner(AbstractConnection c, *int group) {
+        hash<auto> entry += {"group": group, "object": NOTHING};
+        entry.object := c;
+        owners{c.uniqueHash()} = entry;
+    }
+
+    #! The owner that the host knows for an object: from its record, the thread that makes one, or the calling code
+    private hash<auto> getOwner(AbstractConnection c) {
+        *hash<auto> entry = owners{c.uniqueHash()};
+        if (entry && entry.object === c) {
+            return entry;
+        }
+        if (making) {
+            return making;
+        }
+        if (*string domain = SandboxManager::getCallerIsolationDomain()) {
+            return {"group": domain.toInt()};
+        }
+        throw "TEST-UNKNOWN-OBJECT", "the host does not know the object";
+    }
+
+    private *hash<auto> resolve(AbstractConnection c) {
+        push given, c;
+        if (errors && (*string err = shift errors).val()) {
+            throw err, "the resolver has no answer";
+        }
+        *int group;
+        if (by_object) {
+            group = getOwner(c).group;
+        } else {
+            *list<Counter> steps = remove race;
+            if (steps) {
+                steps[0].dec();
+                steps[1].waitForZero();
+            }
+            group = c.internal_info.group_namespace;
+            if (steps) {
+                steps[2].dec();
+                steps[3].waitForZero();
+            }
+        }
+        if (!group) {
+            return NOTHING;
+        }
+        return {"tenant": group.toString(), "connection": c.name,
+            "conn_opts": c.getRealOptions() + {"url": c.real_url} + extra};
+    }
+
+    private setHooks() {
+        TenantActionRunner::setTenantContextResolver(\resolve());
+        host_pgm = new Program(PO_NEW_STYLE);
+        host_pgm.parse("auto sub run(code c) { return call_function(c); }", "host-sandbox");
+        host_pgm.setSandboxManager(new SandboxManager());
+        TenantActionRunner::setTrustedCallSandbox(auto sub (hash<TsTenantContext> ctx, code call) {
+            push tenants, ctx.tenant;
+            return host_pgm.callFunction("run", call);
+        });
+    }
+
+    private static string dependent(*hash<auto> fields) {
+        return (foldl $1 + "," + $2, (select keys fields, $1 =~ /^dep_/)) ?? "";
+    }
+
+    private static string request(TypeScriptAppRestConnection c) {
+        return c.getDataProvider().getChildProviderEx("types").doRequest().runtime;
+    }
+
+    #! Each kind of call that trusted code makes for a connection, with the runtime that the app's function runs in
+    private hash<string, code> getCalls() {
+        return {
+            "request": string sub (TypeScriptAppRestConnection c) { return request(c); },
+            "search": string sub (TypeScriptAppRestConnection c) {
+                AbstractDataProviderRecordIterator i = c.getDataProvider().getChildProviderPath("tables/items")
+                    .searchRecords();
+                return i.next() ? i.getValue().runtime : "no record";
+            },
+            "options": string sub (TypeScriptAppRestConnection c) {
+                return replace(dependent(cast<TypeScriptActionDataProviderBase>(c.getDataProvider()
+                    .getChildProviderEx("types")).getActionOptionsWithOptions({"key": "A"})), "dep_", "");
+            },
+            "type": string sub (TypeScriptAppRestConnection c) {
+                return replace(dependent(c.getDataProvider().getChildProviderEx("types")
+                    .getRequestTypeWithOptions({"key": "A"}).getFields()), "dep_", "");
+            },
+        };
+    }
+
+    #! The start of a tenant's event function by trusted code is refused
+    private checkNoEvents(TypeScriptAppRestConnection c) {
+        AbstractDataProvider p = c.getDataProvider().getChildProviderEx("events");
+        assertThrows("TS-TENANT-ERROR", "events are not available for a tenant's connection",
+            \cast<TypeScriptActionEventDataProvider>(p).observersReady());
+        assertFalse(cast<TypeScriptActionEventDataProvider>(p).isActive());
+        cast<TypeScriptActionEventDataProvider>(p).stopEvents();
+    }
+
+    #! Each kind of call is refused, and the host's sandbox is not asked for
+    private checkRefused(TypeScriptAppRestConnection c, string err, string desc) {
+        tenants = ();
+        foreach hash<auto> i in (getCalls().pairIterator()) {
+            assertThrows(err, desc, i.value, c, i.key);
+        }
+        assertEq((), tenants);
+    }
+
+    beforeResolverTest() {
+        TypeScriptAppRestConnection c = make(7);
+        TypeScriptAppRestConnection unrecorded = make(7, PlainUrl, False);
+        setHooks();
+        # a host that knows its objects: it does not know the copy
+        checkRefused(c, "TEST-UNKNOWN-OBJECT", "does not know the object");
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            assertEq("restricted", code_of."7".callFunction("call", c));
+            # the host gives an object that it does not know to the calling tenant: not if it knows the original
+            assertThrows("TS-TENANT-ERROR", "gives the connection and its copy different tenants",
+                \code_of."8".callFunction(), ("call", c));
+        }
+        # a host that reads internal_info
+        by_object = False;
+        assertEq("restricted", request(unrecorded));
+        assertEq(("7",), tenants);
+        unrecorded.internal_info = {"sandboxed": False};
+        assertEq("restricted", request(unrecorded));
+        unrecorded.internal_info = {"sandboxed": True, "group_namespace": 8};
+        checkRefused(unrecorded, "TS-TENANT-ERROR", "gives the connection and its copy different tenants");
+    }
+
+    startModeTest(string mode) {
+        if (mode == "server") {
+            JavaScriptProgramProxy::setStartupTimeout(HangGuard);
+            assertTrue(TypeScriptActionInterface::startServer());
+        }
+        assertEq(mode == "server", TypeScriptActionInterface::checkServer());
+    }
+
+    stopModeTest(string mode) {
+        if (mode == "server") {
+            TypeScriptActionInterface::shutdownServer();
+        }
+        assertFalse(TypeScriptActionInterface::checkServer());
+    }
+
+    objectTest() {
+        # the post-auth functions, while the connection is created
+        TypeScriptAppRestConnection c = make(7, Url);
+        assertEq(("restricted", "restricted"), (c.getRealOptions().marker, c.getRealOptions().code_marker));
+        assertEq(("7", "7"), tenants);
+        # the post-auth function after a login
+        tenants = ();
+        TypeScriptAppRestConnection login = make(7, OAuthUrl, True, {
+            "oauth2_client_id": "id", "oauth2_client_secret": "s", "oauth2_redirect_url": "https://host.example.com"});
+        assertEq("restricted", login.processOAuth2TokenResponse({"access_token": "t", "token_type": "bearer"})
+            .code_marker);
+        assertEq(("7",), tenants);
+
+        foreach hash<auto> i in (getCalls().pairIterator()) {
+            tenants = ();
+            given = ();
+            assertEq("restricted", call_function(i.value, c), i.key);
+            assertEq("7", tenants[0], i.key);
+            assertTrue(given.size() > 0, i.key);
+            assertEq(0, (select given, $1 !== c).size(), i.key + ": the resolver gets the connection itself");
+        }
+        checkNoEvents(c);
+
+        # a tenant's own code
+        if (!V8::SandboxCapture::hasIsolationDomains()) {
+            return;
+        }
+        given = ();
+        assertEq("restricted", code_of."7".callFunction("call", c));
+        assertEq("restricted", code_of."7".callFunction("given", c));
+        assertEq(0, (select given, $1 !== c).size());
+        assertThrows("TS-TENANT-ERROR", "is not the isolation domain of the calling code",
+            \code_of."8".callFunction(), ("call", c));
+        assertThrows("TS-TENANT-ERROR", "only a connection that was created as its own tenant's",
+            \code_of."8".callFunction(), ("given", c));
+    }
+
+    hostTest() {
+        TypeScriptAppRestConnection c = make(NOTHING, Url);
+        assertEq(("full", "full"), (c.getRealOptions().marker, c.getRealOptions().code_marker));
+        given = ();
+        assertEq("full", request(c));
+        assertEq("full", getCalls().search(c));
+        assertEq(0, (select given, $1 !== c).size());
+        assertEq((), tenants);
+        c.internal_info = {"sandboxed": True, "group_namespace": 7};
+        checkRefused(c, "TS-TENANT-ERROR", "it was created with the key \"sandboxed\" with False");
+    }
+
+    changedInfoTest() {
+        foreach bool obj in ((True, False)) {
+            by_object = obj;
+            TypeScriptAppRestConnection c = make(7);
+            foreach *hash<auto> info in (({}, {"sandboxed": False}, {"sandboxed": True, "group_namespace": 8},
+                    {"sandboxed": True, "group_namespace": "7"})) {
+                c.internal_info = info;
+                foreach hash<auto> i in (getCalls().pairIterator()) {
+                    tenants = ();
+                    assertEq("restricted", call_function(i.value, c), sprintf("%y %y %s", obj, info, i.key));
+                    assertEq("7", tenants[0]);
+                    assertFalse(tenants.contains("8"));
+                }
+                assertEq(info, c.internal_info, "the connection is not changed");
+            }
+        }
+    }
+
+    #! A tenant's thread writes another group while the resolver reads it, and the old one before the resolver ends
+    raceTest() {
+        by_object = False;
+        TypeScriptAppRestConnection c = make(7);
+        foreach hash<auto> i in (getCalls().pairIterator()) {
+            list<Counter> steps = map new Counter(1), xrange(4);
+            background code_of."7".callFunction("flip", c, steps[0], steps[1], steps[2], steps[3]);
+            tenants = ();
+            race = steps;
+            assertEq("restricted", call_function(i.value, c), i.key);
+            assertNothing(race, "the resolver was called during the change");
+            assertEq(7, c.internal_info.group_namespace);
+            assertEq("7", tenants[0], i.key);
+            assertFalse(tenants.contains("8"), i.key);
+        }
+    }
+
+    copyTest() {
+        TypeScriptAppRestConnection c = make(7);
+        TypeScriptAppRestConnection copy = c.copy();
+        # not recorded by the host
+        checkRefused(copy, "TEST-UNKNOWN-OBJECT", "does not know the object");
+        recordOwner(copy, 7);
+        assertEq("restricted", request(copy));
+        assertEq(("7",), tenants);
+        # a copy keeps the tenant of the creation
+        recordOwner(copy, 8);
+        checkRefused(copy, "TEST-UNKNOWN-OBJECT", "does not know the object");
+        by_object = False;
+        copy.internal_info = {"sandboxed": True, "group_namespace": 8};
+        assertEq("restricted", request(copy));
+        assertEq(("7",), tenants);
+    }
+
+    #! A connection whose options and URL are changed keeps its tenant
+    changedOptionsTest() {
+        TypeScriptAppRestConnection c = make(7);
+        c.opts += {"token": "other", "group_namespace": "8"};
+        c.orig_opts += {"token": "other", "group_namespace": "8"};
+        c.real_url = "https://other.example.com";
+        assertEq("other", c.getRealOptions().token);
+        foreach hash<auto> i in (getCalls().pairIterator()) {
+            tenants = ();
+            assertEq("restricted", call_function(i.value, c), i.key);
+            assertEq("7", tenants[0], i.key);
+            assertFalse(tenants.contains("8"), i.key);
+        }
+        recordOwner(c, 8);
+        checkRefused(c, "TEST-UNKNOWN-OBJECT", "does not know the object");
+    }
+
+    movedTest() {
+        TypeScriptAppRestConnection c = make(7);
+        recordOwner(c, 8);
+        checkRefused(c, "TEST-UNKNOWN-OBJECT", "does not know the object");
+        # also if the host answers for the copy too
+        making = {"group": 8};
+        checkRefused(c, "TS-TENANT-ERROR", "connection \"of-7\" is not used: the host's resolver gives another tenant "
+            "than when the connection was created");
+        assertGt(0, log.take("connection \"of-7\" is not used").size());
+        # the call of the first tenant's own code is made in that tenant's own program: the copy is answered with it
+        remove making;
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            assertEq("restricted", code_of."7".callFunction("call", c));
+            assertThrows("TS-TENANT-ERROR", "gives another tenant than when the connection was created",
+                \code_of."8".callFunction(), ("call", c));
+        }
+        # created again
+        c = make(8);
+        assertEq("restricted", request(c));
+        assertEq(("8",), tenants);
+        # the host does not call it a tenant's any more
+        recordOwner(c, NOTHING);
+        making = {"group": NOTHING};
+        checkRefused(c, "TS-TENANT-ERROR", "but the host gives it no tenant context");
+    }
+
+    unknownObjectTest() {
+        TypeScriptAppRestConnection c = make(7, PlainUrl, False);
+        checkRefused(c, "TEST-UNKNOWN-OBJECT", "does not know the object");
+        # the host answers with the connection that the thread is making
+        making = {"group": 8};
+        checkRefused(c, "TS-TENANT-ERROR", "gives another tenant than when the connection was created");
+        remove making;
+        # with the tenant whose code is calling
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            assertEq("restricted", code_of."7".callFunction("call", c));
+            foreach string func in ("call", "given") {
+                assertThrows("TS-TENANT-ERROR", "gives another tenant than when the connection was created",
+                    \code_of."8".callFunction(), (func, c), func);
+            }
+            assertEq((), tenants);
+        }
+    }
+
+    noAnswerAtCreationTest() {
+        # an app without a post-auth function: the connection is created
+        errors = ("TEST-NO-ANSWER",);
+        TypeScriptAppRestConnection c = make(7);
+        assertEq((), errors, "the resolver was called");
+        list<string> entries = log.take("connection \"of-7\": the host's resolver raised \"TEST-NO-ANSWER\" while the "
+            "connection was created");
+        assertEq(1, entries.size());
+        assertFalse(entries[0].regex("the resolver has no answer"));
+        assertEq("of-7", c.name);
+        checkRefused(c, "TEST-UNKNOWN-OBJECT", "does not know the object");
+        by_object = False;
+        assertEq("restricted", request(c));
+        assertEq(("7",), tenants);
+        # it gives no context
+        by_object = True;
+        on_exit remove making;
+        making = {"group": NOTHING};
+        c = new TypeScriptAppRestConnection({"name": "of-7", "url": PlainUrl, "opts": {"token": "x"},
+            "sandboxed": True, "group_namespace": 7});
+        recordOwner(c, NOTHING);
+        checkRefused(c, "TS-TENANT-ERROR", "but the host gives it no tenant context");
+        # an app with one: not created, as the function has no context
+        remove making;
+        assertThrows("TYPESCRIPT-POST-AUTH-ERROR", sub () {
+            new TypeScriptAppRestConnection({"name": "of-7", "url": Url, "opts": {"token": "x"},
+                "sandboxed": True, "group_namespace": 7});
+        });
+    }
+
+    errorTest() {
+        by_object = False;
+        TypeScriptAppRestConnection c = make(7);
+        # for the connection itself: the copy's answer is used, and the error is logged without its text
+        errors = ("TEST-NO-ANSWER",);
+        assertEq("restricted", request(c));
+        assertEq("7", tenants[0]);
+        list<string> entries = log.take("raised \"TEST-NO-ANSWER\" for the connection itself");
+        assertEq(1, entries.size());
+        assertFalse(entries[0].regex("the resolver has no answer"));
+        # for both
+        tenants = ();
+        errors = ("TEST-NO-ANSWER", "TEST-NO-ANSWER");
+        assertThrows("TEST-NO-ANSWER", \request(), c);
+        assertEq((), tenants);
+    }
+
+    stopErrorTest() {
+        foreach string err in ("THREAD-CANCELLED", "PROGRAM-INTERRUPTED", "SANDBOX-LIMIT", "STACK-LIMIT-EXCEEDED") {
+            errors = (err,);
+            assertThrows(err, \make(), 7);
+            errors = ();
+            TypeScriptAppRestConnection c = make(7);
+            errors = (err,);
+            given = ();
+            assertThrows(err, \request(), c);
+            assertEq(1, given.size(), "the resolver is not called again");
+        }
+        assertEq((), tenants);
+    }
+
+    plainDataTest() {
+        TypeScriptAppRestConnection c = make(7);
+        extra = {"object": c};
+        checkRefused(c, "TS-TENANT-ERROR", "object");
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            assertThrows("TS-TENANT-ERROR", "object", \code_of."7".callFunction(), ("call", c));
+        }
+    }
+
+    otherOwnersTest() {
+        if (!V8::SandboxCapture::hasIsolationDomains()) {
+            testSkip("this Qore version has no isolation domains");
+        }
+        # restricted code creates it: the resolver is not asked at the creation
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(TenantCode + "object sub create(hash<auto> config) { return new TypeScriptAppRestConnection(config); }",
+            "tenant-7-create");
+        SandboxManager sm();
+        call_object_method(sm, "setIsolationDomain", "7");
+        p.setSandboxManager(sm);
+        TypeScriptAppRestConnection c = p.callFunction("create", {"name": "own", "url": PlainUrl,
+            "opts": {"token": "x"}, "sandboxed": True, "group_namespace": 8});
+        assertEq(0, given.size());
+        assertEq("restricted", p.callFunction("call", c));
+        assertEq(0, (select given, $1 !== c).size());
+        assertThrows("TS-TENANT-ERROR", "created by the code of another tenant", \code_of."8".callFunction(),
+            ("call", c));
+        # deserialized: refused, whatever the resolver would give
+        c = Serializable::deserialize(make(7).serialize());
+        recordOwner(c, 7);
+        given = ();
+        checkRefused(c, "TS-TENANT-ERROR", "has no known owner");
+        assertEq(0, given.size());
+        assertEq("restricted", code_of."7".callFunction("call", c));
+        assertThrows("TS-TENANT-ERROR", "has no known owner", \code_of."8".callFunction(), ("call", c));
+    }
+}

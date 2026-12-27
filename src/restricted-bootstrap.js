@@ -19,6 +19,9 @@
 // - the network is reached only through the host bridge (fetch and the http/https modules), which the C++ side gives
 //   as _qoreBoot.bridge: the host makes the request under the caller's sandbox
 //
+// The loader uses only functions taken before the program's code runs, objects without a prototype as tables, and
+// values that only this file has.
+//
 // This file is the body of the LoadEnvironment() main script of a restricted program: it runs with Node's internal
 // require(), and _qoreBoot holds the data that the C++ side gave (see QoreV8Program::init())
 
@@ -28,16 +31,50 @@
 _qoreBoot.lockImports();
 
 const _qoreR = (() => {
+    // taken before any code of the program runs; the loader uses only these
+    const { apply, construct, defineProperty, getOwnPropertyDescriptor, getPrototypeOf, ownKeys,
+        setPrototypeOf } = Reflect;
+    const { create, freeze } = Object;
+    const { isArray } = Array;
+    // method(object, ...args) for a method of a prototype
+    const uncurry = (f) => (self, ...args) => apply(f, self, args);
+    const startsWith = uncurry(String.prototype.startsWith);
+    const sliceString = uncurry(String.prototype.slice);
+    const bind = uncurry(Function.prototype.bind);
+    const weakGet = uncurry(WeakMap.prototype.get);
+    const weakSet = uncurry(WeakMap.prototype.set);
+    const { Error, Proxy, TypeError } = globalThis;
+    const { parse: parseJson } = JSON;
+    // an object with the names as its own properties, used as a set
+    const table = (names) => names.reduce((o, n) => { o[n] = true; return o; }, create(null));
+
     // the real process object, which the minimal process replaces as the global once the load starts
     const realProcess = process;
-    const Module = require('module');
+    // the process object has its own event methods
+    {
+        const emitter = require('events').prototype;
+        const names = ownKeys(emitter);
+        for (let i = 0; i < names.length; ++i) {
+            if (typeof emitter[names[i]] === 'function' && names[i] !== 'constructor') {
+                defineProperty(realProcess, names[i], {
+                    __proto__: null,
+                    value: realProcess[names[i]],
+                    writable: true,
+                    configurable: true,
+                });
+            }
+        }
+    }
+    const { isBuiltin } = require('module');
     const vm = require('vm');
-    const fs = require('fs');
+    const { compileFunction } = vm;
+    const { readFileSync, realpathSync: { native: realpathSync }, Stats, statSync } = require('fs');
     const path = require('path');
+    const { basename, dirname, join, resolve, sep } = path;
 
     const boot = _qoreBoot;
     // the directories whose files the program may load (the module's distribution and its node_modules)
-    const roots = boot.roots.map((r) => fs.realpathSync(r));
+    const roots = boot.roots.map((r) => realpathSync(r));
     // the source of the main module
     const mainSource = boot.source;
     const mainFilename = boot.filename;
@@ -55,22 +92,83 @@ const _qoreR = (() => {
     };
 
     // the builtins that every restricted program gets: they reach no file, process or network
-    const allowed = new Set(['assert', 'assert/strict', 'buffer', 'events', 'stream', 'stream/promises',
+    const allowed = table(['assert', 'assert/strict', 'buffer', 'events', 'stream', 'stream/promises',
         'stream/web', 'string_decoder', 'url', 'util', 'util/types', 'querystring', 'punycode', 'zlib', 'crypto',
         'path', 'path/posix', 'timers', 'timers/promises', 'perf_hooks', 'async_hooks', 'diagnostics_channel']);
     // the builtins that the module's own code may use while it loads, through the membrane, until the seal
-    const loadPhase = new Set(['fs', 'fs/promises', 'child_process', 'net', 'tls', 'dns', 'dns/promises']);
+    const loadPhase = table(['fs', 'fs/promises', 'child_process', 'net', 'tls', 'dns', 'dns/promises']);
     // the builtins that the shims replace, from the start: the code keeps the modules that it loads, so a module
     // that it uses after the seal must be the shim already; the host bridge decides what a request may reach
-    const shims = new Map();
+    const shims = create(null);
+    // the program has its own path objects
+    {
+        const posix = {...path.posix};
+        const win32 = {...path.win32};
+        posix.posix = win32.posix = posix;
+        posix.win32 = win32.win32 = win32;
+        shims['path'] = shims['path/posix'] = posix;
+    }
 
     // the membrane: wraps a value of a load-phase builtin so that every use checks the seal
     const membraneCache = new WeakMap();
+    // the descriptor of an own property, without a prototype
+    const describe = (t, p) => {
+        const d = getOwnPropertyDescriptor(t, p);
+        if (d) {
+            setPrototypeOf(d, null);
+        }
+        return d;
+    };
+    // the getters of a file's times keep what they calculate in their object
+    const timeGetters = new WeakMap();
+    {
+        const names = ['atime', 'mtime', 'ctime', 'birthtime'];
+        for (let i = 0; i < names.length; ++i) {
+            const d = describe(Stats.prototype, names[i]);
+            if (d && d.get) {
+                weakSet(timeGetters, d.get, true);
+            }
+        }
+    }
+    // the value of a property of a builtin's object; an inherited getter gets the wrapped object
+    const read = (value, p, wrapped) => {
+        let o = value;
+        let d = describe(o, p);
+        while (!d) {
+            o = getPrototypeOf(o);
+            if (o === null) {
+                return undefined;
+            }
+            d = describe(o, p);
+        }
+        if ('value' in d) {
+            return d.value;
+        }
+        return d.get && apply(d.get, o === value || weakGet(timeGetters, d.get) ? value : wrapped, []);
+    };
+    // true for a primitive or an object of data, all of whose own values are primitives, such as fs.constants
+    const isData = (v) => {
+        if (v === null || (typeof v !== 'object' && typeof v !== 'function')) {
+            return true;
+        }
+        if (typeof v === 'function') {
+            return false;
+        }
+        const keys = ownKeys(v);
+        for (let i = 0; i < keys.length; ++i) {
+            const x = describe(v, keys[i]);
+            if (!x || !('value' in x) || (x.value !== null && (typeof x.value === 'object'
+                || typeof x.value === 'function'))) {
+                return false;
+            }
+        }
+        return true;
+    };
     const wrap = (value, name) => {
         if (value === null || (typeof value !== 'object' && typeof value !== 'function')) {
             return value;
         }
-        let w = membraneCache.get(value);
+        let w = weakGet(membraneCache, value);
         if (w) {
             return w;
         }
@@ -79,90 +177,87 @@ const _qoreR = (() => {
                 throw denied(name);
             }
         };
-        w = new Proxy(value, {
-            get(t, p, r) {
-                check();
-                const v = Reflect.get(t, p, t);
-                const d = Reflect.getOwnPropertyDescriptor(t, p);
-                if (d && !d.configurable && !d.writable && 'value' in d) {
-                    // the invariant of a proxy: such a property is reported as the target has it, unwrapped; only a
-                    // primitive or an object of data (all of whose own values are primitives, such as fs.constants;
-                    // each program has its own instance of the builtins) is given, as anything else would escape
-                    // the membrane
-                    if (v !== null && (typeof v === 'object' || typeof v === 'function')) {
-                        const data = typeof v === 'object' && Reflect.ownKeys(v).every((k) => {
-                            const x = Reflect.getOwnPropertyDescriptor(v, k);
-                            return x && 'value' in x && (x.value === null || (typeof x.value !== 'object'
-                                && typeof x.value !== 'function'));
-                        });
-                        if (!data) {
-                            throw denied(name);
-                        }
-                    }
-                    return v;
-                }
-                return wrap(v, name);
-            },
-            set(t, p, v) { check(); return Reflect.set(t, p, v); },
-            has(t, p) { check(); return Reflect.has(t, p); },
-            ownKeys(t) { check(); return Reflect.ownKeys(t); },
+        // the target is an empty object of the same kind, not the builtin's own: a proxy must report a fixed property of
+        // its target as it is.  A bound function has no prototype
+        const target = typeof value === 'function'
+            ? (describe(value, 'prototype') ? function () {} : bind(function () {}, undefined))
+            : isArray(value) ? [] : {};
+        // the value of a property: fixed data is given as it is, and stays usable once the program is sealed
+        const give = (d, v) => d && 'value' in d && !d.configurable && !d.writable && isData(v) ? v : wrap(v, name);
+        w = new Proxy(target, {
+            __proto__: null,
+            get(t, p) { check(); return give(describe(value, p), read(value, p, w)); },
+            set() { return false; },
+            has(t, p) { check(); return p in value; },
+            ownKeys() { check(); return ownKeys(value); },
             getOwnPropertyDescriptor(t, p) {
                 check();
-                const d = Reflect.getOwnPropertyDescriptor(t, p);
-                if (d && !d.configurable) {
-                    // a proxy must report a non-configurable property as the target has it
-                    return d;
-                }
+                const d = describe(value, p);
                 if (d) {
-                    if ('value' in d) d.value = wrap(d.value, name);
-                    if (d.get) d.get = wrap(d.get, name);
-                    if (d.set) d.set = wrap(d.set, name);
+                    if ('value' in d) {
+                        d.value = give(d, d.value);
+                    } else {
+                        d.get = wrap(d.get, name);
+                        d.set = wrap(d.set, name);
+                    }
+                    // as the target has it: the prototype of a function and the length of an array are fixed there, and
+                    // can be assigned
+                    const own = describe(t, p);
+                    if (own && !own.configurable) {
+                        d.writable = true;
+                    } else {
+                        d.configurable = true;
+                    }
                 }
                 return d;
             },
-            getPrototypeOf(t) { check(); return wrap(Reflect.getPrototypeOf(t), name); },
+            getPrototypeOf() { check(); return wrap(getPrototypeOf(value), name); },
             setPrototypeOf() { return false; },
+            preventExtensions() { return false; },
             defineProperty() { return false; },
             deleteProperty() { return false; },
-            apply(t, thisArg, args) { check(); return wrap(Reflect.apply(t, thisArg, args), name); },
-            construct(t, args, nt) { check(); return wrap(Reflect.construct(t, args), name); },
+            apply(t, thisArg, args) { check(); return wrap(apply(value, thisArg, args), name); },
+            construct(t, args) { check(); return wrap(construct(value, args), name); },
         });
-        membraneCache.set(value, w);
+        weakSet(membraneCache, value, w);
         return w;
     };
 
     // the modules that the loader has loaded, by file name
-    const cache = new Map();
+    const cache = create(null);
 
     const insideRoots = (file) => {
         let real;
         try {
-            real = fs.realpathSync(file);
+            real = realpathSync(file);
         } catch (e) {
             return null;
         }
-        for (const r of roots) {
-            if (real === r || real.startsWith(r + path.sep)) {
+        for (let i = 0; i < roots.length; ++i) {
+            if (real === roots[i] || startsWith(real, roots[i] + sep)) {
                 return real;
             }
         }
         return null;
     };
 
-    const isFile = (f) => { try { return fs.statSync(f).isFile(); } catch (e) { return false; } };
-    const isDir = (f) => { try { return fs.statSync(f).isDirectory(); } catch (e) { return false; } };
+    // S_IFMT, S_IFREG and S_IFDIR
+    const hasType = (f, type) => { try { return (statSync(f).mode & 0o170000) === type; } catch (e) { return false; } };
+    const isFile = (f) => hasType(f, 0o100000);
+    const isDir = (f) => hasType(f, 0o040000);
 
     const tryFile = (f) => {
-        for (const c of [f, f + '.js', f + '.cjs', f + '.json']) {
-            if (isFile(c)) {
-                return c;
+        const files = [f, f + '.js', f + '.cjs', f + '.json'];
+        for (let i = 0; i < files.length; ++i) {
+            if (isFile(files[i])) {
+                return files[i];
             }
         }
         if (isDir(f)) {
-            const pkgFile = path.join(f, 'package.json');
+            const pkgFile = join(f, 'package.json');
             if (isFile(pkgFile)) {
                 let pkg;
-                try { pkg = JSON.parse(fs.readFileSync(pkgFile, 'utf8')); } catch (e) { pkg = {}; }
+                try { pkg = parseJson(readFileSync(pkgFile, 'utf8')); } catch (e) { pkg = {}; }
                 let entry = pkg.main;
                 const ex = pkg.exports;
                 if (typeof ex === 'string') {
@@ -172,9 +267,10 @@ const _qoreR = (() => {
                     const pick = (v) => {
                         if (typeof v === 'string') return v;
                         if (v && typeof v === 'object') {
-                            for (const k of ['require', 'node', 'default']) {
-                                if (v[k] !== undefined) {
-                                    const r = pick(v[k]);
+                            const keys = ['require', 'node', 'default'];
+                            for (let i = 0; i < keys.length; ++i) {
+                                if (v[keys[i]] !== undefined) {
+                                    const r = pick(v[keys[i]]);
                                     if (r) return r;
                                 }
                             }
@@ -184,13 +280,14 @@ const _qoreR = (() => {
                     entry = pick(dot) || entry;
                 }
                 if (entry) {
-                    const r = tryFile(path.resolve(f, entry));
+                    const r = tryFile(resolve(f, entry));
                     if (r) return r;
                 }
             }
-            for (const c of ['index.js', 'index.cjs', 'index.json']) {
-                const i = path.join(f, c);
-                if (isFile(i)) return i;
+            const names = ['index.js', 'index.cjs', 'index.json'];
+            for (let i = 0; i < names.length; ++i) {
+                const c = join(f, names[i]);
+                if (isFile(c)) return c;
             }
         }
         return null;
@@ -198,25 +295,25 @@ const _qoreR = (() => {
 
     const resolveFile = (id, dir) => {
         let found = null;
-        if (id.startsWith('./') || id.startsWith('../') || id.startsWith('/') || id === '.' || id === '..') {
-            found = tryFile(path.resolve(dir, id));
+        if (startsWith(id, './') || startsWith(id, '../') || startsWith(id, '/') || id === '.' || id === '..') {
+            found = tryFile(resolve(dir, id));
         } else {
             // node_modules, walking up from the requiring directory, but only within the roots
             let d = dir;
             for (;;) {
-                if (path.basename(d) !== 'node_modules') {
-                    const c = tryFile(path.join(d, 'node_modules', id));
+                if (basename(d) !== 'node_modules') {
+                    const c = tryFile(join(d, 'node_modules', id));
                     if (c) { found = c; break; }
                 }
-                const up = path.dirname(d);
+                const up = dirname(d);
                 if (up === d) break;
                 d = up;
             }
             // a root that is a node_modules directory serves bare names, as NODE_PATH does
             if (!found) {
-                for (const r of roots) {
-                    if (path.basename(r) === 'node_modules') {
-                        const c = tryFile(path.join(r, id));
+                for (let i = 0; i < roots.length; ++i) {
+                    if (basename(roots[i]) === 'node_modules') {
+                        const c = tryFile(join(roots[i], id));
                         if (c) { found = c; break; }
                     }
                 }
@@ -234,22 +331,20 @@ const _qoreR = (() => {
         return real;
     };
 
-    const builtinName = (id) => id.startsWith('node:') ? id.slice(5) : id;
+    const builtinName = (id) => startsWith(id, 'node:') ? sliceString(id, 5) : id;
 
     const requireBuiltin = (name) => {
-        if (shims.has(name)) {
-            return shims.get(name);
+        if (name in shims) {
+            return shims[name];
         }
-        if (allowed.has(name)) {
+        if (name in allowed) {
             return require(name);
         }
-        if (!sealed && loadPhase.has(name)) {
+        if (!sealed && name in loadPhase) {
             return wrap(require(name), name);
         }
         throw denied(name);
     };
-
-    const isBuiltin = (name) => Module.isBuiltin(name);
 
     const makeRequire = (dir) => {
         const req = function require(id) {
@@ -257,46 +352,46 @@ const _qoreR = (() => {
                 throw new TypeError('require() expects a string');
             }
             const name = builtinName(id);
-            if (id.startsWith('node:') || isBuiltin(name)) {
+            if (startsWith(id, 'node:') || isBuiltin(name)) {
                 return requireBuiltin(name);
             }
             return loadFile(resolveFile(id, dir));
         };
         req.resolve = (id) => {
             const name = builtinName(id);
-            if (id.startsWith('node:') || isBuiltin(name)) return id;
+            if (startsWith(id, 'node:') || isBuiltin(name)) return id;
             return resolveFile(id, dir);
         };
-        req.cache = Object.freeze(Object.create(null));
-        return Object.freeze(req);
+        req.cache = freeze(create(null));
+        return freeze(req);
     };
 
     const loadFile = (file) => {
-        const cached = cache.get(file);
+        const cached = cache[file];
         if (cached) {
             return cached.exports;
         }
         if (sealed) {
-            throw denied(`loading a file once the program is sealed (${path.basename(file)})`);
+            throw denied(`loading a file once the program is sealed (${basename(file)})`);
         }
         // a plain module object: no constructor, no link to Node's loader
-        const mod = Object.create(null);
+        const mod = create(null);
         mod.exports = {};
         mod.id = file;
         mod.filename = file;
         mod.loaded = false;
         mod.children = [];
         mod.paths = [];
-        cache.set(file, mod);
+        cache[file] = mod;
         try {
-            const src = fs.readFileSync(file, 'utf8');
-            if (file.endsWith('.json')) {
-                mod.exports = JSON.parse(src);
+            const src = readFileSync(file, 'utf8');
+            if (sliceString(file, -5) === '.json') {
+                mod.exports = parseJson(src);
             } else {
                 runModule(mod, src, file);
             }
         } catch (e) {
-            cache.delete(file);
+            delete cache[file];
             throw e;
         }
         mod.loaded = true;
@@ -304,12 +399,13 @@ const _qoreR = (() => {
     };
 
     const runModule = (mod, src, file) => {
-        mod.require = makeRequire(path.dirname(file));
-        const fn = vm.compileFunction(src, ['exports', 'require', 'module', '__filename', '__dirname'], {
+        mod.require = makeRequire(dirname(file));
+        const fn = compileFunction(src, ['exports', 'require', 'module', '__filename', '__dirname'], {
+            __proto__: null,
             filename: file,
             // no host callback: a dynamic import() in the module is refused
         });
-        fn.call(mod.exports, mod.exports, mod.require, mod, file, path.dirname(file));
+        apply(fn, mod.exports, [mod.exports, mod.require, mod, file, dirname(file)]);
     };
 
     // ---- globals: removed or replaced before any code of the program runs ----
@@ -380,6 +476,52 @@ const _qoreR = (() => {
             throw err;
         }
         return JSON.parse(out);
+    };
+
+    // the URL that Node.js requests for a URL given as a string or a URL object (WHATWG URL Standard): the host sends its
+    // path and query as they are.  A value that is not an http or https URL is given to the host unchanged, which
+    // refuses it
+    const toRequestUrl = (input) => {
+        const s = String(input);
+        let u;
+        try {
+            u = new URL(s);
+        } catch (e) {
+            return s;
+        }
+        return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : s;
+    };
+
+    // the path option of http.request() is sent as it is; Node.js refuses the same characters.  It has no fragment, and
+    // it never continues the host and the port: a path that does not start with a slash gets one
+    const toRequestPath = (input) => {
+        const s = String(input || '/');
+        if (/[^\u0021-\u00ff]/.test(s)) {
+            const e = new TypeError('Request path contains unescaped characters');
+            e.code = 'ERR_UNESCAPED_CHARACTERS';
+            throw e;
+        }
+        return (s.startsWith('/') ? '' : '/') + s.replace(/#/g, '%23');
+    };
+
+    // the scheme, the host and the port of the options of http.request(): none of them can hold another part of a URL
+    const toRequestOrigin = (protocol, host, port, auth) => {
+        const refuse = (type, code, msg) => {
+            const e = new type(msg);
+            e.code = code;
+            throw e;
+        };
+        const origin = [protocol, host, port].map((v) => (v ? String(v) : ''));
+        if (!/^https?:$/i.test(origin[0])) {
+            refuse(TypeError, 'ERR_INVALID_PROTOCOL', 'Protocol "' + origin[0] + '" not supported');
+        }
+        if (/[\u0000-\u0020/\\@?#]/.test(origin[1])) {
+            refuse(TypeError, 'ERR_INVALID_URL', 'Invalid host in the options of the request');
+        }
+        if (/[^0-9]/.test(origin[2])) {
+            refuse(RangeError, 'ERR_SOCKET_BAD_PORT', 'The port in the options of the request must be a number');
+        }
+        return origin[0] + '//' + (auth || '') + origin[1] + (origin[2] ? ':' + origin[2] : '');
     };
 
     const toBuffer = (body) => {
@@ -468,7 +610,7 @@ const _qoreR = (() => {
     class Request {
         constructor(input, init = {}) {
             const base = input instanceof Request ? input : null;
-            this.url = base ? base.url : String(input);
+            this.url = base ? base.url : toRequestUrl(input);
             this.method = (init.method || (base && base.method) || 'GET').toUpperCase();
             this.headers = new Headers(init.headers || (base && base.headers));
             this.body = init.body !== undefined ? init.body : (base ? base.body : undefined);
@@ -609,13 +751,24 @@ const _qoreR = (() => {
 
     const makeHttp = (protocol) => {
         const toUrl = (input, options) => {
+            let o = input || {};
+            let auth;
             if (typeof input === 'string' || input instanceof URL) {
-                return {url: String(input), options: options || {}};
+                const given = Object.entries(options || {}).filter(([k, v]) => v !== undefined
+                    && ['protocol', 'hostname', 'host', 'port', 'path'].includes(k));
+                if (!given.length) {
+                    return {url: toRequestUrl(input), options: options || {}};
+                }
+                // the options replace the parts of the URL
+                const u = new URL(String(input));
+                o = {protocol: u.protocol, hostname: u.hostname, port: u.port, path: u.pathname + u.search,
+                    ...Object.fromEntries(given)};
+                if (u.username || u.password) {
+                    auth = u.username + (u.password ? ':' + u.password : '') + '@';
+                }
             }
-            const o = input || {};
-            const host = o.hostname || o.host || 'localhost';
-            const port = o.port ? ':' + o.port : '';
-            return {url: (o.protocol || protocol) + '//' + host + port + (o.path || '/'), options: o};
+            return {url: toRequestOrigin(o.protocol || protocol, o.hostname || o.host || 'localhost', o.port, auth)
+                + toRequestPath(o.path), options: o};
         };
         const request = (input, options, cb) => {
             if (typeof options === 'function') { cb = options; options = undefined; }
@@ -630,22 +783,22 @@ const _qoreR = (() => {
             validateHeaderName: () => {}, validateHeaderValue: () => {}});
     };
     // process: the minimal process that is also the global
-    shims.set('process', minimalProcess);
+    shims['process'] = minimalProcess;
     // tty: no terminal; os: neutral values, no information about the host
-    shims.set('tty', Object.freeze({isatty: () => false, ReadStream: class {}, WriteStream: class {}}));
-    shims.set('os', Object.freeze({EOL: '\n', platform: () => realProcess.platform, type: () => 'Linux',
+    shims['tty'] = Object.freeze({isatty: () => false, ReadStream: class {}, WriteStream: class {}});
+    shims['os'] = Object.freeze({EOL: '\n', platform: () => realProcess.platform, type: () => 'Linux',
         arch: () => realProcess.arch, release: () => '', version: () => '', hostname: () => 'localhost',
         homedir: () => '/', tmpdir: () => '/tmp', endianness: () => 'LE', cpus: () => [], totalmem: () => 0,
         freemem: () => 0, uptime: () => 0, loadavg: () => [0, 0, 0], networkInterfaces: () => ({}),
         userInfo: () => ({username: '', uid: -1, gid: -1, shell: null, homedir: '/'}),
         constants: Object.freeze({signals: Object.freeze({}), errno: Object.freeze({})}), availableParallelism: () => 1,
-        machine: () => realProcess.arch, devNull: '/dev/null'}));
+        machine: () => realProcess.arch, devNull: '/dev/null'});
     // http2: its constants (data only) for code that loads it, but no connection: requests use http/https or fetch
-    shims.set('http2', Object.freeze({constants: Object.freeze({...require('http2').constants}),
+    shims['http2'] = Object.freeze({constants: Object.freeze({...require('http2').constants}),
         connect: () => { throw denied('http2'); }, createSecureServer: () => { throw denied('http2'); },
-        createServer: () => { throw denied('http2'); }}));
-    shims.set('http', makeHttp('http:'));
-    shims.set('https', makeHttp('https:'));
+        createServer: () => { throw denied('http2'); }});
+    shims['http'] = makeHttp('http:');
+    shims['https'] = makeHttp('https:');
 
     globalThis.fetch = fetchShim;
     globalThis.Headers = Headers;
@@ -657,7 +810,7 @@ const _qoreR = (() => {
     // declarations are globals), with the loader's own require() as the global require(): it refuses what the loader
     // refuses, and once the program is sealed it gives only what is loaded already
     const runMain = () => {
-        globalThis.require = makeRequire(path.dirname(mainFilename));
+        globalThis.require = makeRequire(dirname(mainFilename));
         vm.runInThisContext(mainSource, {filename: mainFilename});
     };
 
@@ -679,8 +832,12 @@ const _qoreR = (() => {
 })();
 
 // the host seals the program before the first call for a caller (QoreV8Program::seal())
-globalThis[Symbol.for('qore.restricted.control')] = Object.freeze({
-    seal: () => _qoreR.seal(),
-    isSealed: () => _qoreR.isSealed(),
+// the object has a fixed definition
+Reflect.defineProperty(globalThis, Symbol.for('qore.restricted.control'), {
+    value: Object.freeze({
+        __proto__: null,
+        seal: () => _qoreR.seal(),
+        isSealed: () => _qoreR.isSealed(),
+    }),
 });
 _qoreR.load();

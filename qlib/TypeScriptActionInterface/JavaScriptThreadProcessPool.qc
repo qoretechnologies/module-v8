@@ -112,10 +112,17 @@ public class JavaScriptThreadProcessPool {
     */
     release(JavaScriptProgramProxy p) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use the TypeScript action process pool");
-        m.lock();
-        on_exit m.unlock();
+        giveBack(p);
+    }
 
-        releaseIntern(p);
+    #! Gives a proxy back to the pool, also when the thread is cancelled
+    /** The proxy can be used by any thread again: a command that ended without its complete reply has ended the child
+    */
+    private:internal giveBack(JavaScriptProgramProxy p) {
+        defer_thread_cancel(sub () {
+            AutoLock al(m);
+            releaseIntern(p);
+        });
     }
 
     private:internal releaseIntern(JavaScriptProgramProxy p) {
@@ -156,11 +163,7 @@ public class JavaScriptThreadProcessPool {
             amap{pkey} = info;
             proxy = info.p;
         }
-        on_error {
-            m.lock();
-            on_exit m.unlock();
-            releaseIntern(remove proxy);
-        }
+        on_error giveBack(proxy);
         *hash<auto> rv = proxy.searchRecords(app, id, conn_name, conn_opts, block_size, where_cond, search_options,
             options);
         if (!rv.firstValue().lsize()) {
@@ -179,12 +182,17 @@ public class JavaScriptThreadProcessPool {
     */
     releaseSearch(JavaScriptProgramProxy proxy, string id) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use the TypeScript action process pool");
+        # also when the release fails or the thread is cancelled: the search has ended with its child then
+        on_exit defer_thread_cancel(sub () {
+            AutoLock al(m);
+            string pkey = proxy.uniqueHash();
+            # a proxy that is not in use has been given back already
+            if (*hash<ProxyCacheInfo> info = remove amap{pkey}) {
+                info.atime = now_us();
+                imap{pkey} = info;
+            }
+        });
         proxy.releaseSearch(id);
-        AutoLock al(m);
-        string pkey = proxy.uniqueHash();
-        hash<ProxyCacheInfo> info = remove amap{pkey};
-        info.atime = now_us();
-        imap{pkey} = info;
     }
 
     #! Sets up a proxy as an event data source
@@ -227,12 +235,13 @@ public class JavaScriptThreadProcessPool {
             ++amap{pkey}.ecount;
             proxy = info.p;
         }
-        on_error {
+        # also when the thread is cancelled
+        on_error defer_thread_cancel(sub () {
             AutoLock al(m);
             if (!--amap{pkey}.ecount) {
                 releaseIntern(proxy);
             }
-        }
+        });
         proxy.setupEventSource(observable, app, action, key, options, commit);
         return proxy;
     }
@@ -294,7 +303,8 @@ public class JavaScriptThreadProcessPool {
     private:internal hash<ProxyCacheInfo> getProxyIntern(int tid, reference<string> pkey) {
         # do not create the proxy object with the lock locked; each thread will need its own object in any case
         m.unlock();
-        on_exit m.lock();
+        # also when the thread is cancelled: the caller releases the lock
+        on_exit defer_thread_cancel(\m.lock());
 
         hash<ProxyCacheInfo> info = <ProxyCacheInfo>{
             "p": new JavaScriptProgramProxy(),

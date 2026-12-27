@@ -4,10 +4,10 @@ import {
   QorusRequest,
   TQoreOptions,
 } from '@qoretechnologies/ts-toolkit';
-import { last } from 'lodash';
+import { cloneDeep, last } from 'lodash';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { CALENDLY_APP_NAME, CalendlyError } from '../constants';
-import { fetchCalendlyData } from '../helpers/constants';
+import { CALENDLY_EXAMPLE_INVITEE, fetchCalendlyData } from '../helpers/constants';
 import { getCalendlyGroupAllowedValues } from '../helpers/get-group-allowed-values';
 import { Debugger } from '../../../utils/Debugger';
 
@@ -39,6 +39,50 @@ const options = {
     on_change: ['refetch'],
   },
 } satisfies TQoreOptions;
+
+const EXAMPLE_EVENT = {
+  created_at: '2026-01-01T10:00:00.000000Z',
+  created_by: 'https://api.calendly.com/users/EXAMPLE-USER',
+  event: 'invitee_no_show.created',
+  payload: {
+    ...CALENDLY_EXAMPLE_INVITEE,
+    cancellation: {
+      canceled_by: 'Example Invitee',
+      reason: 'Example reason',
+      canceler_type: 'invitee',
+      created_at: '2026-01-01T10:00:00.000000Z',
+    },
+    payment: {
+      external_id: 'example-payment',
+      provider: 'stripe',
+      amount: 10,
+      currency: 'EUR',
+      terms: 'Example terms',
+      successful: true,
+    },
+    no_show: {
+      uri: 'https://api.calendly.com/invitee_no_shows/EXAMPLE-NO-SHOW',
+      created_at: '2026-01-02T10:00:00.000000Z',
+    },
+    reconfirmation: {
+      created_at: '2026-01-01T10:00:00.000000Z',
+      confirmed_at: '2026-01-01T11:00:00.000000Z',
+    },
+    scheduled_event: {
+      ...CALENDLY_EXAMPLE_INVITEE.scheduled_event,
+      location: {
+        ...CALENDLY_EXAMPLE_INVITEE.scheduled_event.location,
+        additional_info: 'Example information',
+      },
+      cancellation: {
+        canceled_by: 'Example Invitee',
+        reason: 'Example reason',
+        canceler_type: 'invitee',
+        created_at: '2026-01-01T10:00:00.000000Z',
+      },
+    },
+  },
+};
 
 const CalendlyInviteeNoShowCreated = QoreAppCreator.createLocalizedTrigger<
   typeof options & Partial<typeof groupRelatedOptions>
@@ -146,10 +190,7 @@ const CalendlyInviteeNoShowCreated = QoreAppCreator.createLocalizedTrigger<
         error
       );
 
-      return await fetchCalendlyData({
-        ...requestData,
-        useMockServer: true,
-      });
+      return cloneDeep(EXAMPLE_EVENT);
     }
   },
   event_info: {

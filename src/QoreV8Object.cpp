@@ -138,6 +138,11 @@ static QoreListNode* toList(QoreV8ProgramHelper& v8h, v8::Local<v8::Array> array
             }
             continue;
         }
+        // the conversion ends with the program, also that of data whose elements run no code: a list that is in many
+        // others is converted for each of them
+        if (v8h.getProgram()->raiseTerminated(xsink)) {
+            return nullptr;
+        }
         uint32_t index = key.As<v8::Uint32>()->Value();
         if (index > max_array_element) {
             xsink->raiseException("JAVASCRIPT-ARRAY-ERROR", "JavaScript array index %u exceeds the supported maximum of %u",
@@ -181,6 +186,11 @@ AbstractQoreNode* QoreV8Object::toData(QoreV8ProgramHelper& v8h, v8::Local<v8::V
         v8::Set& objset) const {
     // check for valid helper to avoid crashes with null isolate
     if (!v8h) {
+        return nullptr;
+    }
+    // a value nested too deeply is refused before each level
+    QoreV8ValueDepthHelper depth_helper(v8h.getExceptionSink());
+    if (!depth_helper) {
         return nullptr;
     }
     v8::Local<v8::Object> obj = get();
@@ -387,6 +397,10 @@ QoreHashNode* QoreV8Object::toHash(QoreV8ProgramHelper& v8h, v8::Local<v8::Value
                 return nullptr;
             }
             continue;
+        }
+        // the conversion ends with the program (see toList())
+        if (v8h.getProgram()->raiseTerminated(xsink)) {
+            return nullptr;
         }
         QoreStringValueHelper kstr(*qk);
         v8::MaybeLocal<v8::Value> value = obj->Get(v8h.getContext(), k);

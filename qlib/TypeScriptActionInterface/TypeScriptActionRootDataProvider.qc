@@ -54,6 +54,7 @@ class TypeScriptActionRootDataProvider inherits AbstractDataProvider {
         static bool internal_set = TsaiProcessState::setInternal({
             "rootRegisterChild": \TypeScriptActionRootDataProvider::registerChildInternal(),
             "rootDeregisterChild": \TypeScriptActionRootDataProvider::deregisterChildInternal(),
+            "rootGetShared": \TypeScriptActionRootDataProvider::getSharedInternal(),
         });
     }
 
@@ -96,16 +97,29 @@ class TypeScriptActionRootDataProvider inherits AbstractDataProvider {
     }
 
     #! Deregisters a child for the module's own code
-    private:internal static deregisterChildInternal(string pathname) {
-        remove childMap{pathname};
+    private:internal static *AbstractDataProvider deregisterChildInternal(string pathname) {
+        return remove childMap{pathname};
+    }
+
+    #! Returns the process-wide provider of an app, for the module's own code
+    private:internal static TypeScriptActionAppDataProvider getSharedInternal(string name) {
+        TsaiProcessState::Internal.initApp(name);
+        *TypeScriptActionAppDataProvider rv = childMap{name};
+        if (!rv) {
+            throw "INVALID-CHILD-PROVIDER", sprintf("app %y has no data provider", name);
+        }
+        return rv;
     }
 
     #! Return data provider summary info
     *list<hash<DataProviderSummaryInfo>> getChildProviderSummaryInfo() {
         # Return info from already-initialized apps
-        *list<hash<DataProviderSummaryInfo>> rv =
-            map cast<hash<DataProviderSummaryInfo>>($1.getInfo(){DataProviderSummaryInfoKeys}),
-                childMap.iterator();
+        # the complete information of an app has the names of its actions, which restricted code gets only from the
+        # apps that it may use; the summary has none
+        *list<hash<DataProviderSummaryInfo>> rv = SandboxManager::isRestricted()
+            ? (map $1.getSummaryInfo(), childMap.iterator())
+            : (map cast<hash<DataProviderSummaryInfo>>($1.getInfo(){DataProviderSummaryInfoKeys}),
+                childMap.iterator());
         # Also return summary info for pending (not-yet-initialized) apps from metadata
         rv += TsaiProcessState::Internal.getPendingAppSummaryInfo();
         return rv;
@@ -121,19 +135,26 @@ class TypeScriptActionRootDataProvider inherits AbstractDataProvider {
     }
 
     #! Returns the given child provider or @ref nothing if the given child is unknown
-    /** @return the given child provider or @ref nothing if the given child is unknown
+    /** Every caller gets the provider of an app here: from @ref TypeScriptActionInterface::getAppDataProvider(), from
+        @ref TypeScriptActionInterface::getDataProvider(), from a connection of the app or from the factories.  The
+        module's own code uses getSharedInternal()
+
+        @return the given child provider or @ref nothing if the given child is unknown
+
+        @throw APP-SANDBOX-ACCESS-DENIED the caller is restricted and may not use the app
 
         @see getChildProviderEx()
     */
     private *TypeScriptActionAppDataProvider getChildProviderImpl(string name) {
         TsaiProcessState::Internal.initApp(name);
         *TypeScriptActionAppDataProvider rv = childMap{name};
-        # the provider of an app is process-wide: code that is sandboxed or acts for sandboxed code gets a copy
-        # (qoretechnologies/qore#6749)
-        if (rv && !SandboxManager::isProcessWideRegistrationAllowed()) {
-            return rv.copyForCaller();
+        if (rv && SandboxManager::isRestricted()) {
+            # this call can have started the app, or waited for its start: its declarations are known only now
+            TsaiProcessState::Internal.checkAppAccess(name);
         }
-        return rv;
+        # the provider of an app is process-wide: every caller gets a copy, as the caller can set a connection
+        # (qoretechnologies/qore#6749)
+        return rv ? rv.copyForCaller() : NOTHING;
     }
 
     #! Returns data provider static info

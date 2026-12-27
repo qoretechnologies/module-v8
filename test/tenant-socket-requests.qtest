@@ -1,0 +1,213 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+%modern
+%no-child-restrictions
+%requires qore >= 3.0
+%requires QUnit
+%requires FsUtil
+%requires Mime
+%requires json
+%requires v8
+%requires TypeScriptActionInterface
+%requires HttpServer
+%requires ConnectionProvider
+%requires DataProvider
+%exec-class TenantSocketRequestsTest
+
+#! counts the requests of each server; "/hop/<status>/<the location in hexadecimal>" redirects
+class SocketTestHandler inherits AbstractHttpRequestHandler {
+    public {
+        static list<string> received = ();
+        static Mutex lck();
+        string name;
+    }
+
+    constructor(string name) {
+        self.name = name;
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        {
+            AutoLock al(lck);
+            received += name;
+        }
+        if (*list<*string> m = (hdr.path =~ x/\/?hop\/(\d+)\/([^\/?]+)/)) {
+            return makeResponse(m[0].toInt(), "moved", {
+                "Location": binary_to_string(parse_hex_string(m[1])),
+            });
+        }
+        return makeResponse(200, name, {"Content-Type": MimeTypeText});
+    }
+
+    static list<string> take() {
+        AutoLock al(lck);
+        on_exit received = ();
+        return received;
+    }
+}
+
+#! A tenant's program makes no request to a UNIX domain socket, whatever its sandbox allows
+class TenantSocketRequestsTest inherits QUnit::Test {
+    public {
+        const Source = "%modern
+%requires TypeScriptActionInterface
+auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
+    return conn.getDataProvider().getChildProviderEx(\"go\").doRequest();
+}
+";
+        const Refusal = "a request to a UNIX domain socket is refused";
+    }
+
+    private {
+        # static: the host's code that the module keeps must not hold the test object
+        static JavaScriptProgramPool catalogue_pool;
+        #! the hosts that the egress policy was asked about
+        static list<string> asked = ();
+
+        HttpServer tcp_server;
+        HttpServer unix_server;
+        string origin;
+        string dir;
+        #! the URLs of the socket by their form
+        hash<string, string> urls;
+    }
+
+    constructor() : QUnit::Test("TenantSocketRequests", "1.0", \ARGV) {
+        addTestCase("the socket answers the host's client", \serverTest());
+        addTestCase("a request to a socket", \directTest());
+        addTestCase("a redirect to a socket", \redirectTest());
+        addTestCase("other hosts", \otherTest());
+        # last: the policy cannot be removed
+        addTestCase("with an egress policy", \policyTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        dir = make_tmp_dir("v8-sock-");
+        string path = dir + "/s";
+        unix_server = new HttpServer(<HttpServerOptionInfo>{});
+        unix_server.setDefaultHandler("unix", new SocketTestHandler("unix"));
+        unix_server.addListener(<HttpListenerOptionInfo>{"node": path});
+        tcp_server = new HttpServer(<HttpServerOptionInfo>{});
+        tcp_server.setDefaultHandler("tcp", new SocketTestHandler("tcp"));
+        origin = sprintf("http://127.0.0.1:%d", tcp_server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1",
+            "service": 0}).port);
+        string host = replace(path, "/", "%2F");
+        urls = {
+            "http": "http://socket=" + host + "/x",
+            "https": "https://socket=" + host + "/x",
+            "upper case": "http://SOCKET=" + host + "/x",
+            "a user": "http://user:pass@socket=" + host + "/x",
+            "no scheme": "socket=" + host + "/x",
+        };
+
+        string script = get_script_dir() + "/tenant-redirects.js";
+        catalogue_pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), catalogue_pool);
+        TypeScriptActionInterface::initApp("redirect-test", True);
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            return {"tenant": "a", "connection": conn.name,
+                "conn_opts": conn.getRealOptions() + {"url": "https://conn.example.com"}};
+        });
+    }
+
+    globalTearDown() {
+        if (tcp_server) {
+            tcp_server.stop();
+        }
+        if (unix_server) {
+            unix_server.stop();
+        }
+        if (dir) {
+            remove_tree(dir);
+        }
+    }
+
+    setUp() {
+        SocketTestHandler::take();
+    }
+
+    #! makes the request as a tenant's code whose sandbox allows every address and every file
+    private hash<auto> run(string url, hash<auto> init = {}, string via = "fetch") {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(Source, "run");
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        sm.setFilesystemDefaultPolicy(True);
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            call_object_method(sm, "setIsolationDomain", "a");
+        }
+        p.setSandboxManager(sm);
+        TypeScriptAppRestConnection conn({"name": "a-one", "url": "tsrest-redirect-test://conn.example.com",
+            "opts": {"request": make_json({"via": via, "url": url, "init": init})}});
+        return p.callFunction("run", conn);
+    }
+
+    private string hop(int status, string location) {
+        return sprintf("%s/hop/%d/%s", origin, status, make_hex_string(location));
+    }
+
+    #! the other cases show something only if the socket can be reached
+    serverTest() {
+        HTTPClient hc({"url": urls.http});
+        assertEq("unix", hc.get("/x"));
+        assertEq(("unix",), SocketTestHandler::take());
+    }
+
+    directTest() {
+        foreach hash<auto> i in (urls.pairIterator()) {
+            string expected = Refusal;
+            if (i.value !~ /^https?:/i) {
+                expected = "not an http or https URL";
+            } else if (i.value =~ /@/) {
+                # a URL with user information is refused for that already
+                expected = "a URL with user information";
+            }
+            assertRegex(expected, run(i.value).error ?? "no error", i.key);
+            assertEq((), SocketTestHandler::take(), i.key);
+        }
+        assertRegex(Refusal, run(urls.http, {"method": "POST", "body": "b"}).error ?? "no error");
+        assertRegex(Refusal, run(urls.http, {"redirect": "manual"}).error ?? "no error");
+        assertEq((), SocketTestHandler::take());
+    }
+
+    redirectTest() {
+        foreach hash<auto> i in ((urls - "no scheme").pairIterator()) {
+            foreach int status in (301, 302, 303, 307, 308) {
+                string label = sprintf("%s %d", i.key, status);
+                # a URL with user information in a Location is refused for that already
+                assertRegex(i.value =~ /@/ ? "a URL with user information" : Refusal,
+                    run(hop(status, i.value)).error ?? "no error", label);
+                assertEq(("tcp",), SocketTestHandler::take(), label);
+            }
+        }
+        # a later redirect
+        assertRegex(Refusal, run(hop(302, hop(302, urls.http))).error ?? "no error");
+        assertEq(("tcp", "tcp"), SocketTestHandler::take());
+    }
+
+    otherTest() {
+        # the socket's URL in another part of the URL is data
+        assertEq("tcp", run(origin + "/x?u=" + urls.http).text);
+        assertEq("tcp", run(hop(302, "/x?u=" + urls.http)).text);
+        assertEq(("tcp", "tcp", "tcp"), SocketTestHandler::take());
+    }
+
+    policyTest() {
+        TenantActionRunner::setEgressPolicy(bool sub (string tenant, *string connection, hash<UrlInfo> url,
+                list<string> ips) {
+            asked += url.host ?? "";
+            return True;
+        });
+        assertRegex(Refusal, run(urls.http).error ?? "no error");
+        assertRegex(Refusal, run(hop(302, urls.http)).error ?? "no error");
+        # the policy is not asked about a socket
+        assertEq(("127.0.0.1",), asked);
+        assertEq(("tcp",), SocketTestHandler::take());
+    }
+}

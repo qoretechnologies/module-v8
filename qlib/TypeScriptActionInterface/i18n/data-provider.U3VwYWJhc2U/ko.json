@@ -852,8 +852,8 @@
           "message": "일치시킬 값"
         },
         "app.U3VwYWJhc2U.action.ZGVsZXRlX3Jvd3M.option.ZmlsdGVy.field.dmFsdWU.desc": {
-          "source": "The value to compare against. Rows matching this condition will be deleted.",
-          "message": "비교할 값. 이 조건과 일치하는 행은 삭제됩니다."
+          "source": "The value to compare against. Rows matching this condition will be deleted. Only \"Equals\" takes an empty value. In a pattern match, % and * stand for any characters and _ for one character; the pattern needs another character as well. For \"In list\", separate the values with commas; they cannot have double quotes or backslashes.",
+          "message": "비교할 값. 이 조건과 일치하는 행은 삭제됩니다. 빈 값은 \"등호\"에서만 사용할 수 있습니다. 패턴 일치에서 %와 *는 임의의 문자열을, _는 한 문자를 나타내며, 패턴에는 다른 문자도 있어야 합니다. \"목록 내 포함\"에서는 값을 쉼표로 구분하세요. 값에는 큰따옴표와 백슬래시를 사용할 수 없습니다."
         },
         "app.U3VwYWJhc2U.action.dXBzZXJ0X3Jvdw.display_name": {
           "source": "Upsert row",

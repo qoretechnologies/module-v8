@@ -63,11 +63,37 @@ static void qore_promise_hook(v8::PromiseHookType type, v8::Local<v8::Promise> p
 }
 #endif
 
+//! the arguments of the environment of a program; their type selects the CreateEnvironment() function below
+struct QoreV8EnvironmentArgs {
+    const std::vector<std::string>& args;
+    const std::vector<std::string>& exec_args;
+    node::EnvironmentFlags::Flags flags;
+};
+
+//! Creates the environment of a program with the stack limit of the current thread
+/** Called by node::CommonEnvironmentSetup::Create() (found by the type of the last argument) with the isolate's lock
+    held, after it has created the isolate and the context and before Node runs its bootstrap code, the first
+    JavaScript code in the isolate.  V8 derives the limit of a thread that takes the lock from the start of the
+    thread's stack and a fixed size (V8's --stack-size), which fits neither a thread that has used more of its stack
+    nor a stack at a low address; no code may run with that limit.
+*/
+static node::Environment* CreateEnvironment(node::IsolateData* isolate_data, v8::Local<v8::Context> context,
+        const QoreV8EnvironmentArgs& env_args) {
+    QoreV8Program::setStackLimit(context->GetIsolate());
+    return node::CreateEnvironment(isolate_data, context, env_args.args, env_args.exec_args, env_args.flags);
+}
+
 QoreV8Program::QoreV8Program() : save_ref_callback(nullptr) {
     //printd(5, "QoreV8Program::QoreV8Program() this: %p\n", this);
     if (qore_v8_forked_child()) {
         // no environment can be created in a child process created with fork(); the platform's threads do not
         // exist in it; initProgram() raises the exception
+        valid = false;
+        return;
+    }
+    if (qore_v8_check_stack(nullptr, QORE_V8_CREATE_STACK_MARGIN)) {
+        // no environment is created with too little stack for Node's bootstrap code; initProgram() raises the
+        // exception
         valid = false;
         return;
     }
@@ -78,8 +104,9 @@ QoreV8Program::QoreV8Program() : save_ref_callback(nullptr) {
         // Node.js reads the environment while it creates the environment and runs its own bootstrap code, which
         // runs no code of the program
         QoreEnvironmentReadLock env_lock;
-        setup = node::CommonEnvironmentSetup::Create(platform.get(), &errors, init_result->args(),
-            init_result->exec_args(), node::EnvironmentFlags::kNoCreateInspector);
+        setup = qore_v8_setup_t(node::CommonEnvironmentSetup::Create(platform.get(), &errors,
+            QoreV8EnvironmentArgs{init_result->args(), init_result->exec_args(),
+                node::EnvironmentFlags::kNoCreateInspector}).release());
     }
     if (!setup) {
         for (const std::string& err : errors) {
@@ -999,6 +1026,7 @@ static void qore_v8_restricted_bridge(const v8::FunctionCallbackInfo<v8::Value>&
         QoreV8Program::raiseV8Exception(xsink, isolate);
         return;
     }
+    QoreV8CallbackTermination termination(isolate, pgm);
     if (info.Length() != 1 || !info[0]->IsString()) {
         xsink.raiseException("JAVASCRIPT-PROGRAM-ERROR", "the network bridge takes one string");
         QoreV8Program::raiseV8Exception(xsink, isolate);
@@ -1101,6 +1129,10 @@ int QoreV8Program::initProgram(ExceptionSink* xsink) {
             "created with fork(): the V8 and Node.js threads of the parent process do not exist in the child");
         return -1;
     }
+    // the constructor created no environment with less stack left; the program's own code runs here
+    if (qore_v8_check_stack(xsink, QORE_V8_CREATE_STACK_MARGIN)) {
+        return -1;
+    }
     if (!valid || !isolate) {
         xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "Could not initialize JavaScript program");
         return -1;
@@ -1142,6 +1174,7 @@ int QoreV8Program::initProgram(ExceptionSink* xsink) {
         } init_pending_reset_helper(this);
 
         v8::Isolate::Scope isolate_scope(isolate);
+        setStackLimit();
         v8::HandleScope handle_scope(isolate);
         // a heap check requested while the program is created is made when its code runs; a new program has no
         // failed drain to recover from, so the scope's result needs no check here
@@ -1358,29 +1391,60 @@ int QoreV8Program::initProgram(ExceptionSink* xsink) {
     return 0;
 }
 
+std::atomic<bool> QoreV8Program::shutting_down(false);
+
+thread_local int QoreV8ValueDepthHelper::depth = 0;
+
+void QoreV8Program::freeEnvironmentForShutdown() {
+    qore_v8_setup_t s;
+    {
+        AutoLocker al(m);
+        s = std::move(setup);
+    }
+}
+
 bool QoreV8Program::shutdown() {
+    shutting_down.store(true);
     // NOTE: a snapshot of the program set is taken under the global lock rather than iterating the set
     // directly; other threads insert entries in init() and erase them in the destructor, and iterating the
     // set while another thread modifies it invalidates the iterator.  The global lock cannot be held across
     // deleteIntern(), because the program destructor acquires the global lock with the program lock held
-    pset_t progs;
+    // a reference is taken to each program, so that a thread that destroys it or releases it meanwhile cannot free
+    // it while it is used here; a program whose count is already 0 is being freed (its destructor waits for the
+    // global lock to remove it from the set), and it is left out
+    std::vector<QoreV8Program*> progs;
     {
         AutoLocker al(global_lock);
-        progs = pset;
+        progs.reserve(pset.size());
+        for (QoreV8Program* i : pset) {
+            if (i->weakRefs.optRef()) {
+                progs.push_back(i);
+            }
+        }
     }
 
     bool rv = true;
     ExceptionSink xsink;
-    for (auto& i : progs) {
-        i->deleteIntern(&xsink);
-        if (i->hasPendingOps()) {
+    for (QoreV8Program* i : progs) {
+        // the reference is released after the call, also if it throws
+        class WeakDerefHelper {
+        public:
+            WeakDerefHelper(QoreV8Program* pgm) : pgm(pgm) {
+            }
+
+            ~WeakDerefHelper() {
+                pgm->weakDeref();
+            }
+
+        private:
+            QoreV8Program* pgm;
+        } weak_deref_helper(i);
+        if (!i->deleteIntern(&xsink, true)) {
             // JavaScript code is still being executed in this program in another thread; deleteIntern() has
             // flagged the program for destruction when the operation in progress completes.  The node
             // environment must not be torn down here, as it is still in use
             rv = false;
-            continue;
         }
-        i->setup = nullptr;
     }
     return rv;
 }
@@ -1398,6 +1462,7 @@ void QoreV8Program::drainPlatformTasks() {
     // foreground tasks are run outside of a node callback scope, which would otherwise drain the tick queue
     v8::Locker locker(isolate);
     v8::Isolate::Scope isolate_scope(isolate);
+    setStackLimit();
     v8::Isolate::DisallowJavascriptExecutionScope disallow_js(isolate,
         v8::Isolate::DisallowJavascriptExecutionScope::THROW_ON_FAILURE);
     v8::HandleScope handle_scope(isolate);
@@ -1462,62 +1527,162 @@ void QoreV8Program::abandonInForkedChild() {
     }
 }
 
-void QoreV8Program::deleteIntern(ExceptionSink* xsink) {
+bool QoreV8Program::deleteIntern(ExceptionSink* xsink, bool wait_done) {
     printd(5, "QoreV8Program::deleteIntern() this: %p\n", this);
     if (qore_v8_forked_child()) {
         deleteInForkedChild(xsink);
-        return;
-    }
-    bool deferred = false;
-    QoreObject* old_self = nullptr;
-    ResolvedCallReferenceNode* old_save_cb = nullptr;
-    ResolvedCallReferenceNode* old_bridge = nullptr;
-    {
-        AutoLocker al(m);
-        std::lock_guard<std::mutex> guard(values_m);
-        old_self = self;
-        self = nullptr;
-        if (opcount) {
-            if (!to_destroy) {
-                to_destroy = true;
-            }
-            deferred = true;
-        } else {
-            if (valid) {
-                valid = false;
-                if (to_destroy) {
-                    to_destroy = false;
-                }
-            }
-            old_save_cb = save_ref_callback.release();
-            old_bridge = restricted_bridge;
-            restricted_bridge = nullptr;
-        }
-    }
-    if (old_self) {
-        old_self->tDeref();
-    }
-    if (deferred) {
-        return;
-    }
-    if (old_save_cb) {
-        old_save_cb->deref(xsink);
-    }
-    if (old_bridge) {
-        old_bridge->deref(xsink);
-    }
-    // the environment is taken under its lock, so that terminate() in another thread never stops one being freed
-    node::Environment* stop_env;
-    {
-        std::lock_guard<std::mutex> guard(env_lock);
-        stop_env = env;
-        env = nullptr;
-    }
-    if (stop_env) {
-        node::Stop(stop_env);
-        drainPlatformTasks();
+        return true;
     }
 
+    // the destroying thread's own reference to the program, released last: a thread that finds the destruction
+    // claimed returns at once and can release the program's last reference (see weakDeref())
+    class WeakRefHolder {
+    public:
+        ~WeakRefHolder() {
+            if (pgm) {
+                pgm->weakDeref();
+            }
+        }
+
+        QoreV8Program* pgm = nullptr;
+    } weak_holder;
+
+    // the Qore values that the program releases, which can run Qore code: they are released after the destruction
+    // is marked as done (declared before the helper that marks it, so that they are destroyed after it), so that no
+    // thread that waits for the destruction (shutdown()) depends on Qore code
+    ReferenceHolder<ResolvedCallReferenceNode> save_ref(xsink);
+    ReferenceHolder<ResolvedCallReferenceNode> bridge(xsink);
+    class QoreObjectsHolder {
+    public:
+        ~QoreObjectsHolder() {
+            for (QoreObject* qobj : qobjs) {
+                qobj->tDeref();
+            }
+            if (self) {
+                self->tDeref();
+            }
+        }
+
+        std::vector<QoreObject*> qobjs;
+        // the program's own object
+        QoreObject* self = nullptr;
+    } qobjs_holder;
+
+    // the environment of a program destroyed before, freed after the program's lock while the module shuts down
+    qore_v8_setup_t done_setup;
+    {
+        AutoLocker al(m);
+        {
+            // values_m is a leaf lock: it is not held while this thread waits for the destruction below
+            std::lock_guard<std::mutex> guard(values_m);
+            qobjs_holder.self = self;
+            self = nullptr;
+            if (opcount) {
+                to_destroy = true;
+            }
+        }
+        if (opcount) {
+            return false;
+        }
+        // exactly one thread destroys the program's V8 resources: the destruction can be started at the same time by
+        // the last thread that leaves the isolate (a deferred destruction; see decrementOpcount()) and by the release
+        // of the program's last reference (destructor() and deref() each call this function)
+        if (destroy_state == DestroyState::DESTROYING) {
+            // a thread that releases a reference needs nothing from the destruction, and it returns at once, as it can
+            // hold what the destroying thread needs; only shutdown() waits, as it frees the environment after the
+            // destruction (its caller holds a reference to the program); the destroying thread itself never waits for
+            // its own destruction
+            if (!wait_done || destroy_tid == q_gettid()) {
+                return true;
+            }
+            while (destroy_state == DestroyState::DESTROYING) {
+                destroy_done.wait(m);
+            }
+            // the destroying thread can have missed the shutdown, so the environment is freed below if it is left
+        }
+        if (destroy_state == DestroyState::DONE) {
+            // a program destroyed before the module shuts down keeps its environment until then
+            // (freed after the program's lock is released)
+            if (shutting_down.load() && setup) {
+                done_setup = std::move(setup);
+            }
+            return true;
+        }
+        destroy_state = DestroyState::DESTROYING;
+        destroy_tid = q_gettid();
+        weakRef();
+        weak_holder.pgm = this;
+        std::lock_guard<std::mutex> guard(values_m);
+        if (valid) {
+            valid = false;
+            if (to_destroy) {
+                to_destroy = false;
+            }
+        }
+        // the callbacks are taken out under the locks and released after the destruction
+        save_ref = save_ref_callback.release();
+        bridge = restricted_bridge;
+        restricted_bridge = nullptr;
+    }
+
+    {
+        // the destruction is marked as done however this block is left, and the threads that wait for it are woken
+        class DestroyDoneHelper {
+        public:
+            DestroyDoneHelper(QoreV8Program* pgm) : pgm(pgm) {
+            }
+
+            ~DestroyDoneHelper() {
+                AutoLocker al(pgm->m);
+                pgm->destroy_state = DestroyState::DONE;
+                pgm->destroy_tid = 0;
+                pgm->destroy_done.broadcast();
+            }
+
+        private:
+            QoreV8Program* pgm;
+        } destroy_done_helper(this);
+
+        // the environment is taken under its lock, so that terminate() in another thread never stops one being freed
+        node::Environment* stop_env;
+        {
+            std::lock_guard<std::mutex> guard(env_lock);
+            stop_env = env;
+            env = nullptr;
+        }
+        if (stop_env) {
+            node::Stop(stop_env);
+        }
+
+        {
+            // the handles are reset with the isolate lock held, as V8 requires of an isolate that more than one
+            // thread uses; no thread runs code of the isolate (opcount is 0 and the program is no longer valid),
+            // and no thread that releases a reference waits for this one (see above)
+            std::optional<v8::Locker> locker;
+            std::optional<v8::Isolate::Scope> isolate_scope;
+            if (isolate) {
+                locker.emplace(isolate);
+                isolate_scope.emplace(isolate);
+                // V8 keeps the part of the stack that it takes for a thread's frames with the isolate: the last thread
+                // that ran code can have had a smaller stack than this one
+                setStackLimit();
+            }
+            if (stop_env) {
+                drainPlatformTasks();
+            }
+            deleteHandles(qobjs_holder.qobjs);
+        }
+
+        // the environment is freed before the destruction is marked as done, so that shutdown() never frees it while
+        // this thread destroys the program
+        if (shutting_down.load()) {
+            freeEnvironmentForShutdown();
+        }
+    }
+    return true;
+}
+
+void QoreV8Program::deleteHandles(std::vector<QoreObject*>& qobjs) {
     // Clean up tracked object references (deref QoreObjects wrapped by JS)
     std::set<QoreV8ObjectRef*> refs_to_clean;
     {
@@ -1526,7 +1691,8 @@ void QoreV8Program::deleteIntern(ExceptionSink* xsink) {
     }
     for (auto* ref : refs_to_clean) {
         if (ref->qobj) {
-            ref->qobj->tDeref();
+            qobjs.push_back(ref->qobj);
+            ref->qobj = nullptr;
         }
         ref->persistent.Reset();
         delete ref;
@@ -1685,6 +1851,12 @@ int QoreV8Program::saveQoreReferenceDefault(const QoreValue& rv, ExceptionSink& 
 
 int QoreV8Program::checkException(ExceptionSink* xsink, const v8::TryCatch& tryCatch) const {
     if (tryCatch.HasCaught()) {
+        // the conversion of an exception can run JavaScript code in each step: toString(), the getters of the properties
+        // and that of the stack; a termination that was caught has no value and runs none
+        const bool runs_code = !tryCatch.HasTerminated();
+        if (runs_code && raiseTerminated(xsink)) {
+            return -1;
+        }
         v8::Local<v8::Value> ex = tryCatch.Exception();
         if (!*ex) {
             xsink->raiseException("JAVASCRIPT-EXCEPTION", "empty exception thrown at unknown source location");
@@ -1693,6 +1865,9 @@ int QoreV8Program::checkException(ExceptionSink* xsink, const v8::TryCatch& tryC
 
         // convert to a string
         v8::String::Utf8Value exception(isolate, ex);
+        if (runs_code && raiseTerminated(xsink)) {
+            return -1;
+        }
 
         v8::Local<v8::Context> context(isolate->GetCurrentContext());
 
@@ -1710,6 +1885,9 @@ int QoreV8Program::checkException(ExceptionSink* xsink, const v8::TryCatch& tryC
             }
         } else {
             arg = const_cast<QoreV8Program*>(this)->getQoreValue(xsink, ex);
+        }
+        if (runs_code && raiseTerminated(xsink)) {
+            return -1;
         }
 
         v8::Local<v8::Message> msg = tryCatch.Message();
@@ -1765,8 +1943,15 @@ QoreValue QoreV8Program::getQoreValue(ExceptionSink* xsink, v8::Local<v8::Value>
         if (lossless) {
             return v;
         }
-        // Convert the result to a UTF8 string
+        // Convert the result to a UTF8 string; there is none if the conversion was stopped with the program
         v8::String::Utf8Value utf8(isolate, val);
+        if (!*utf8) {
+            if (!raiseTerminated(xsink)) {
+                xsink->raiseException("JAVASCRIPT-TYPE-ERROR", "Cannot convert a JavaScript BigInt value to a Qore "
+                    "number: the value has no string representation");
+            }
+            return QoreValue();
+        }
         return new QoreNumberNode(*utf8);
     }
 
@@ -1797,6 +1982,10 @@ QoreValue QoreV8Program::getQoreValue(ExceptionSink* xsink, v8::Local<v8::Value>
     }
 
     if (val->IsArray()) {
+        QoreV8ValueDepthHelper depth_helper(xsink);
+        if (!depth_helper) {
+            return QoreValue();
+        }
         v8::Local<v8::Array> array = v8::Local<v8::Array>::Cast(val);
         if (!qore_v8_check_array_length(array->Length(), xsink)) {
             return QoreValue();
@@ -1804,6 +1993,10 @@ QoreValue QoreV8Program::getQoreValue(ExceptionSink* xsink, v8::Local<v8::Value>
         ReferenceHolder<QoreListNode> rv(new QoreListNode(autoTypeInfo), xsink);
         for (uint32_t i = 0, e = array->Length(); i < e; ++i) {
             v8::MaybeLocal<v8::Value> val = array->Get(context, i);
+            // the getter of an element that is terminated is no reason to read the next one
+            if (raiseTerminated(xsink)) {
+                return QoreValue();
+            }
             if (val.IsEmpty()) {
                 rv->push(QoreValue(), xsink);
                 continue;
@@ -1981,6 +2174,7 @@ void QoreV8Program::decrementOpcount(ExceptionSink* xsink) {
             // the isolate lock is taken without the program lock
             {
                 v8::Locker locker(isolate);
+                setStackLimit();
                 resetPendingHandles();
             }
             endResets();
@@ -1994,14 +2188,82 @@ void QoreV8Program::decrementOpcount(ExceptionSink* xsink) {
     }
 }
 
+void QoreV8SetupDeleter::operator()(node::CommonEnvironmentSetup* setup) const {
+    {
+        v8::Isolate* isolate = setup->isolate();
+        v8::Locker locker(isolate);
+        QoreV8Program::setStackLimit(isolate);
+    }
+    // the lock cannot be held here, as the destructor disposes of the isolate after giving its own lock back; the
+    // program has been destroyed, so no other thread uses the isolate in between
+    delete setup;
+}
+
+void QoreV8Program::setStackLimit(v8::Isolate* isolate) {
+    assert(v8::Locker::IsLocked(isolate));
+    // the bytes left on the stack of this thread before the end that Qore allows it
+    // NOTE: Isolate::SetStackLimit() also sets the part of the stack that V8 takes for the thread's frames (to the
+    // start of the stack less the limit, plus QORE_V8_STACK_MARGIN), which V8 checks in each garbage collection and
+    // when it unwinds an exception; a call into V8 below it aborts or crashes the process
+    size_t remaining = q_thread_stack_remaining();
+    // Qore has no stack management: V8's own limit is kept
+    if (!remaining && !q_thread_get_this_stack_size()) {
+        return;
+    }
+    // the end of the thread's stack that Qore allows is the same at each entry of the thread
+    uintptr_t sp = reinterpret_cast<uintptr_t>(__builtin_frame_address(0));
+    uintptr_t limit = sp - remaining + QORE_V8_STACK_MARGIN;
+    // the destruction of a program, the freeing of its environment and the reset of handles run no JavaScript and are
+    // not refused for their stack (each entry that runs code is refused with less than QORE_V8_ENTRY_STACK_MARGIN
+    // left): with less than QORE_V8_STACK_MARGIN left, the limit is put at this frame, so that V8's checked recursion
+    // stays above it and V8's own frames below it (QORE_V8_STACK_MARGIN, as V8 reserves for them) lie in the part
+    // that V8 takes, which then ends within Qore's stack guard (QORE_STACK_GUARD) at the end of the thread's stack
+    if (limit > sp) {
+        limit = sp;
+    }
+    // set again each time a thread takes the isolate's lock, as the part of the stack that V8 takes is kept by the
+    // isolate, not by the thread (no code of this module gives the lock up with a v8::Unlocker while it is used)
+    isolate->SetStackLimit(limit);
+}
+
+int QoreV8Program::runQueuedJobs(ExceptionSink* xsink) {
+    assert(v8::Locker::IsLocked(isolate));
+    {
+        v8::HandleScope handle_scope(isolate);
+        // closing the outermost callback scope runs the process.nextTick() callbacks and the promise jobs until none is
+        // left; code called by a callback of the loop is in such a scope already, and only the promise jobs run then
+        node::CallbackScope callback_scope(isolate, v8::Object::New(isolate), {0, 0});
+    }
+    return runPromiseJobs(xsink);
+}
+
+int QoreV8Program::runPromiseJobs(ExceptionSink* xsink) {
+    // the termination ends the callback that it hits, not the jobs that are queued then: they are not started
+    if (!terminated.load()) {
+        isolate->PerformMicrotaskCheckpoint();
+    }
+    if (terminated.load()) {
+        if (xsink) {
+            xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "The JavaScriptProgram was terminated and can no "
+                "longer be used");
+        }
+        return -1;
+    }
+    return raiseUncaughtError(xsink) ? -1 : 0;
+}
+
 int QoreV8Program::spinOnce(ExceptionSink* xsink, bool wait) {
-    if (checkSpinValid(xsink)) {
+    // the event loop needs more stack than a call (see QORE_V8_LOOP_STACK_MARGIN); checked before checkSpinValid(),
+    // which counts the program's use when it succeeds
+    if (qore_v8_check_stack(xsink, QORE_V8_LOOP_STACK_MARGIN) || checkSpinValid(xsink)) {
         return -1;
     }
 
     int rv;
     {
         v8::Locker locker(isolate);
+        // the limit of this thread is set before V8 is used in any way
+        setStackLimit();
         // the handles of the objects destroyed while another thread held the lock (qoretechnologies/qore#7963)
         resetPendingHandles();
         v8::Isolate::Scope isolate_scope(isolate);
@@ -2015,6 +2277,10 @@ int QoreV8Program::spinOnce(ExceptionSink* xsink, bool wait) {
         } else {
             v8::Context::Scope context_scope(ctx.Get(isolate));
             v8::TryCatch tryCatch(isolate);
+            // V8 must report an exception that leaves a callback to Node, as it does without this handler: Node then
+            // calls the uncaughtException listeners and clears its stack of async contexts, which it checks after the
+            // callback
+            tryCatch.SetVerbose(true);
 
             uv_loop_t* loop = setup->event_loop();
             // NOTE: do not use UV_RUN_DEFAULT here; it runs the loop until no active handles remain, which over-runs
@@ -2027,7 +2293,8 @@ int QoreV8Program::spinOnce(ExceptionSink* xsink, bool wait) {
             uv_run(loop, wait ? UV_RUN_ONCE : UV_RUN_NOWAIT);
 
             rv = 0;
-            if (xsink && tryCatch.HasCaught()) {
+            // the uncaughtException listeners got any other exception that left a callback
+            if (xsink && tryCatch.HasTerminated()) {
                 checkException(xsink, tryCatch);
                 rv = -1;
             } else if (raiseUncaughtError(xsink)) {
@@ -2042,13 +2309,17 @@ int QoreV8Program::spinOnce(ExceptionSink* xsink, bool wait) {
 }
 
 int QoreV8Program::spinEventLoop(ExceptionSink* xsink) {
-    if (checkSpinValid(xsink)) {
+    // the event loop needs more stack than a call (see QORE_V8_LOOP_STACK_MARGIN); checked before checkSpinValid(),
+    // which counts the program's use when it succeeds
+    if (qore_v8_check_stack(xsink, QORE_V8_LOOP_STACK_MARGIN) || checkSpinValid(xsink)) {
         return -1;
     }
 
     int rv;
     {
         v8::Locker locker(isolate);
+        // the limit of this thread is set before V8 is used in any way
+        setStackLimit();
         // the handles of the objects destroyed while another thread held the lock (qoretechnologies/qore#7963)
         resetPendingHandles();
         v8::Isolate::Scope isolate_scope(isolate);
@@ -2062,10 +2333,13 @@ int QoreV8Program::spinEventLoop(ExceptionSink* xsink) {
         } else {
             v8::Context::Scope context_scope(ctx.Get(isolate));
             v8::TryCatch tryCatch(isolate);
+            // see spinOnce()
+            tryCatch.SetVerbose(true);
 
             rv = node::SpinEventLoop(env).FromMaybe(1);
 
-            if (xsink && tryCatch.HasCaught()) {
+            // the uncaughtException listeners got any other exception that left a callback
+            if (xsink && tryCatch.HasTerminated()) {
                 checkException(xsink, tryCatch);
                 rv = -1;
             } else if (raiseUncaughtError(xsink)) {
@@ -2238,8 +2512,9 @@ static void call_callref(const v8::FunctionCallbackInfo<v8::Value>& info) {
     v8::Local<v8::External> ext = v8::Local<v8::External>::Cast(v);
     // valid while the function exists: the function owns it (qoretechnologies/qore#7955)
     QoreV8CallbackInfo* cbinfo = reinterpret_cast<QoreV8CallbackInfo*>(ext->Value());
+    QoreV8CallbackTermination termination(isolate, cbinfo->pgm);
     ExceptionSink xsink;
-    ReferenceHolder<ResolvedCallReferenceNode> call(cbinfo ? cbinfo->getCall(&xsink) : nullptr, &xsink);
+    ReferenceHolder<ResolvedCallReferenceNode> call(cbinfo->getCall(&xsink), &xsink);
     if (!call) {
         if (!xsink) {
             xsink.raiseException("CALLBACK-ERROR", "Cannot call a callback that has already gone out of scope");
@@ -2359,6 +2634,10 @@ v8::Local<v8::Value> QoreV8Program::getV8Value(const QoreValue val_arg, Exceptio
         }
 
         case NT_LIST: {
+            QoreV8ValueDepthHelper depth_helper(xsink);
+            if (!depth_helper) {
+                return v8::Null(isolate);
+            }
             const QoreListNode* l = val.get<const QoreListNode>();
             std::vector<v8::Local<v8::Value>> vec;
             vec.reserve(l->size());
@@ -2375,6 +2654,10 @@ v8::Local<v8::Value> QoreV8Program::getV8Value(const QoreValue val_arg, Exceptio
         }
 
         case NT_HASH: {
+            QoreV8ValueDepthHelper depth_helper(xsink);
+            if (!depth_helper) {
+                return v8::Null(isolate);
+            }
             const QoreHashNode* h = val.get<const QoreHashNode>();
             v8::Local<v8::Context> context = ctx.Get(isolate);
             v8::Local<v8::Object> obj = v8::Object::New(isolate);
@@ -2561,19 +2844,29 @@ bool is_plain_object(v8::Isolate* isolate, v8::Local<v8::Object> obj) {
     return proto->StrictEquals(get_prototype(v8::Object::New(isolate)));
 }
 
-// adds the method of the given name of the class and of all its parent classes, whose variants a call can reach
-void add_class_methods(std::vector<const QoreExternalFunction*>& fv, std::set<const QoreClass*>& seen,
-        const QoreClass& cls, const char* name, bool is_static) {
-    if (!seen.insert(&cls).second) {
-        return;
-    }
-    const QoreMethod* m = is_static ? cls.findLocalStaticMethod(name) : cls.findLocalMethod(name);
-    if (m) {
-        fv.push_back(m->getFunction());
-    }
-    QoreParentClassIterator i(cls);
-    while (i.next()) {
-        add_class_methods(fv, seen, i.getParentClass(), name, is_static);
+// adds the method of the given name of the class and of all its parent classes, whose variants a call can reach: each
+// class before its parents, in a loop, so that the stack that is used does not depend on the number of ancestors
+void add_class_methods(std::vector<const QoreExternalFunction*>& fv, const QoreClass& cls, const char* name,
+        bool is_static) {
+    std::set<const QoreClass*> seen;
+    // the next class is the last one
+    std::vector<const QoreClass*> classes = {&cls};
+    while (!classes.empty()) {
+        const QoreClass* c = classes.back();
+        classes.pop_back();
+        if (!seen.insert(c).second) {
+            continue;
+        }
+        const QoreMethod* m = is_static ? c->findLocalStaticMethod(name) : c->findLocalMethod(name);
+        if (m) {
+            fv.push_back(m->getFunction());
+        }
+        std::vector<const QoreClass*> parents;
+        QoreParentClassIterator i(*c);
+        while (i.next()) {
+            parents.push_back(&i.getParentClass());
+        }
+        classes.insert(classes.end(), parents.rbegin(), parents.rend());
     }
 }
 }
@@ -2584,8 +2877,7 @@ int QoreV8Program::convertMethodArgs(ExceptionSink* xsink, const QoreClass& cls,
         return 0;
     }
     std::vector<const QoreExternalFunction*> fv;
-    std::set<const QoreClass*> seen;
-    add_class_methods(fv, seen, cls, name, is_static);
+    add_class_methods(fv, cls, name, is_static);
     return convertObjectArgs(xsink, fv, info, args);
 }
 

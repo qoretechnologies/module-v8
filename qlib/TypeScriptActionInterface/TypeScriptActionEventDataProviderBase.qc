@@ -61,13 +61,22 @@ public class TypeScriptActionEventDataProviderBase inherits TypeScriptActionData
         }
     }
 
+    #! Removes what was retrieved with another connection
+    private resetConnectionData() {
+        TypeScriptActionDataProviderBase::resetConnectionData();
+        if (event_type_info.dynamic_type_done) {
+            event_info.type = TsaiProcessState::typeForCaller(event_type_info.type);
+            TypeScriptActionDataProviderBase::resetTypeInfo(\event_type_info);
+        }
+    }
+
     #! Returns a hash of all supported event types
     /** @return a hash of all supported event types
 
         @note only called if the provider supports the observer pattern / event API
     */
     private hash<string, hash<DataProviderMessageInfo>> getEventTypesImpl() {
-        *hash<auto> options = DataProviderDataContextHelper::getHash();
+        *hash<auto> options = TSAI::getDataContextHash();
         checkEventType(options);
         hash<DataProviderMessageInfo> event_info = self.event_info;
         if (dmap && options) {
@@ -98,7 +107,7 @@ public class TypeScriptActionEventDataProviderBase inherits TypeScriptActionData
         if (dmap && options.typeCode() == NT_HASH) {
             event_info.type = TsaiProcessState::typeForCaller(getDynamicDataType(PC_GET_EVENT_TYPE, event_info.type,
                 options));
-            TypeScriptActionInterface::resolveDynamicType(self, options, event_info.type);
+            event_info.type = TypeScriptActionInterface::getResolvedType(self, options, event_info.type);
         }
         return event_info;
     }
@@ -117,7 +126,7 @@ public class TypeScriptActionEventDataProviderBase inherits TypeScriptActionData
         if (id != event_id) {
             throw "INVALID-EVENT", sprintf("Event ID %y is unknown; expecting %y", id, event_id);
         }
-        *hash<auto> options = DataProviderDataContextHelper::getHash();
+        *hash<auto> options = TSAI::getDataContextHash();
         *hash<DataContextInfo> arg = getCallContextInfo(options);
         return getAsyncValue(get_example_event_data, arg);
     }
@@ -128,8 +137,8 @@ public class TypeScriptActionEventDataProviderBase inherits TypeScriptActionData
             return;
         }
         event_type_info.type = event_info.type;
-        getDynamicTypeIntern("event", \event_type_info, options && options.typeCode() == NT_HASH ? options : NOTHING);
-        event_info.type = event_type_info.type;
+        event_info.type = getDynamicTypeIntern("event", \event_type_info,
+            options && options.typeCode() == NT_HASH ? options : NOTHING);
     }
 }
 }

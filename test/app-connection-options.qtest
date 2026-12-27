@@ -1,0 +1,413 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# The options of an app's connection follow the rules of the base class: the callback for updated options and the logger
+# are given as RestConnection gives them, and the clients that the connection creates get both in any case.
+%modern
+# the Program of the sandboxed code is made with its own parse options
+%no-child-restrictions
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%requires TypeScriptActionInterface
+%requires ConnectionProvider
+%requires RestClient
+%requires Logger
+%requires Mime
+%requires json
+%requires HttpServer
+%exec-class AppConnectionOptionsTest
+
+#! A token endpoint that accepts each refresh token once, and a resource that repeats the credential
+class TokenHandler inherits AbstractHttpRequestHandler {
+    public {
+        static string valid = "";
+        static int count = 0;
+        static Mutex m();
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        hash<string, string> json_hdr = {"Content-Type": MimeTypeJson};
+        if (hdr.path =~ /^\/?token/) {
+            hash<auto> args = mime_parse_form_urlencoded_string(body);
+            AutoLock al(m);
+            if (args.refresh_token != valid) {
+                return makeResponse(400, make_json({"error": "invalid_grant"}), json_hdr);
+            }
+            valid = "refresh-" + ++count;
+            return makeResponse(200, make_json({"access_token": "access-" + count, "token_type": "Bearer",
+                "expires_in": 3600, "refresh_token": valid}), json_hdr);
+        }
+        return makeResponse(200, make_json({"authorization": hdr.authorization ?? ""}), json_hdr);
+    }
+
+    static reset() {
+        AutoLock al(m);
+        valid = "refresh-0";
+        count = 0;
+    }
+}
+
+#! Keeps the messages of the host's logger
+class CaptureAppender inherits LoggerAppenderWithLayout {
+    private {
+        list<string> lines = ();
+        Mutex m();
+    }
+
+    constructor() : LoggerAppenderWithLayout("capture", new LoggerLayoutPattern("%m")) {
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG) {
+            AutoLock al(m);
+            lines += params;
+        }
+    }
+
+    #! Returns the number of messages that match and forgets all messages
+    int take(string pattern) {
+        AutoLock al(m);
+        on_exit lines = ();
+        return (select lines, regex($1, pattern)).size();
+    }
+}
+
+class AppConnectionOptionsTest inherits QUnit::Test {
+    private {
+        HttpServer server;
+        string url;
+        string rest_url;
+        CaptureAppender appender();
+        Logger logger("host", LoggerLevel::getLevelDebug());
+
+        const App = "ConnectionOptionsFixture";
+        const TemplateApp = "ConnectionOptionsTemplateFixture";
+        const AwsApp = "ConnectionOptionsAwsFixture";
+        #! the name chooses the client of the HubSpot app
+        const HubspotApp = "hubspot";
+
+        #! the class of the connection and the options that it needs
+        const Connections = {
+            "app": {"cls": "TypeScriptAppRestConnection"},
+            "HubSpot": {"cls": "TypeScriptAppRestConnection", "app": HubspotApp},
+            "AWS": {"cls": "TypeScriptAwsAppRestConnection", "app": AwsApp, "opts": {"service": "s3", "region": "us-east-1",
+                "access_key_id": "fixture-key", "secret_access_key": "fixture-key-secret"}},
+        };
+
+        #! the parse options of the sandboxed Program
+        const SandboxOptions = PO_MODERN | PO_REQUIRE_OUR | PO_NO_TOP_LEVEL_STATEMENTS | PO_NO_THREAD_CONTROL
+            | PO_NO_PROCESS_CONTROL | PO_NO_INHERIT_USER_FUNC_VARIANTS | PO_NO_INHERIT_GLOBAL_VARS
+            | PO_NO_INHERIT_USER_CLASSES | PO_NO_INHERIT_USER_HASHDECLS | PO_ALLOW_WEAK_REFERENCES
+            | PO_NO_INHERIT_PROGRAM_DATA
+            | (PO_LOCKDOWN & ~(PO_NO_MODULES | PO_NO_THREAD_CLASSES | PO_NO_NETWORK | PO_NO_DATABASE))
+            | PO_NO_UNCONTROLLED_APIS | PO_NO_EMBEDDED_LOGIC;
+
+        const Code = "
+hash<auto> sub options(object conn, *hash<auto> rtopts) {
+    return conn.getConnectionOptions(rtopts);
+}
+
+hash<auto> sub client_options(object conn, bool async) {
+    return (async ? conn.getAsync(False) : conn.get(False)).getConstructorOptions();
+}
+
+# gives the callback of the connection's client other options, as a login does
+nothing sub store(object conn, bool async, hash<auto> new_opts) {
+    client_options(conn, async).update_options(new_opts);
+}
+
+hash<auto> sub copy_options(object conn, bool of_client) {
+    return (of_client ? conn.get(False).getAppConnection() : conn.copy()).getConnectionOptions();
+}
+
+hash<auto> sub login(object conn) {
+    return conn.getOAuth2Options();
+}
+
+string sub provider(object conn) {
+    return conn.getDataProvider().getName();
+}
+
+nothing sub log(object conn) {
+    conn.getConnectionOptions().logger.info('a message with %s', 'an argument');
+}
+
+hash<auto> sub request(object conn, bool async, *hash<auto> rtopts) {
+    return async ? conn.getAsync(False, rtopts).restGet('/r').body : conn.get(False, rtopts).get('/r').body;
+}
+
+# a connection that this code creates, with a callback of its own
+hash<auto> sub own(hash<auto> config, bool async) {
+    hash<auto> stored = {};
+    TypeScriptAppRestConnection conn(config);
+    conn.setLogger(new Logger('own', LoggerLevel::getLevelFatal()));
+    conn.setUpdateOptionsCode(sub (hash<auto> h) { stored += h; });
+    hash<auto> opts = conn.getConnectionOptions();
+    opts.update_options({'test': 1});
+    return {'called': remove stored.test, 'logger': opts.logger.className(), 'body': request(conn, async),
+        'stored': stored};
+}
+";
+    }
+
+    constructor() : Test("the options of an app's connection", "1.0", \ARGV) {
+        foreach string caller in ("host", "sandboxed") {
+            addTestCase(caller + ": connection options", \optionsTest(), caller);
+            addTestCase(caller + ": options of clients and copies", \derivedTest(), caller);
+            addTestCase(caller + ": log with the logger of the options", \logTest(), caller);
+            addTestCase(caller + ": options with a server in them", \templateTest(), caller);
+            foreach string kind in (keys Connections) {
+                addTestCase(sprintf("%s: updated options and log of the %s client", caller, kind), \clientTest(),
+                    (caller, kind, False));
+            }
+            addTestCase(caller + ": updated options and log of the asynchronous client", \clientTest(),
+                (caller, "app", True));
+            addTestCase(caller + ": runtime options", \runtimeOptionsTest(), caller);
+            addTestCase(caller + ": a connection of its own", \ownTest(), caller);
+            addTestCase(caller + ": what is stored for each of two connections", \storedTest(), caller);
+            addTestCase(caller + ": a copy that the host made", \hostCopyTest(), caller);
+        }
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        appender.open();
+        logger.addAppender(appender);
+        server = new HttpServer();
+        server.setDefaultHandler("fixture", new TokenHandler());
+        url = sprintf("http://127.0.0.1:%d",
+            server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port);
+        # an app's connection uses HTTPS; the certificate exists only in this process
+        string pem = backquote("openssl req -config /dev/null -x509 -newkey rsa:2048 -keyout /dev/stdout "
+            "-out /dev/stdout -days 1 -nodes -subj /CN=localhost 2>/dev/null");
+        SSLPrivateKey key((pem =~ x/(-----BEGIN PRIVATE KEY-----[\s\S]+?-----END PRIVATE KEY-----)/)[0]);
+        SSLCertificate cert((pem =~ x/(-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----)/)[0]);
+        rest_url = sprintf("https://127.0.0.1:%d", server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1",
+            "service": 0, "key": key, "cert": cert, "enable_h3": False}).port);
+        hash<auto> rest = {"url": rest_url, "data": "json", "oauth2_grant_type": "authorization_code",
+            "oauth2_auth_url": url + "/authorize", "oauth2_token_url": url + "/token"};
+        registerApp(App, rest);
+        registerApp(TemplateApp, rest + {"oauth2_token_url": "https://{{server}}/token"},
+            {"url_template_options": ("server",), "options": {"server": {"type": "string", "display_name": "Server",
+                "short_desc": "Server", "desc": "Server"}}});
+        registerApp(AwsApp, rest, {"aws_service": "s3"});
+        registerApp(HubspotApp, rest);
+    }
+
+    globalTearDown() {
+        delete server;
+        appender.close();
+    }
+
+    private registerApp(string app, hash<auto> rest, *hash<auto> rest_modifiers) {
+        JavaScriptProgramPool pool("var exports = {};", app + ".js", sub (JavaScriptProgram pgm) {});
+        TypeScriptActionInterface::registerApp({"name": app, "display_name": app, "short_desc": app,
+            "desc": "A local app.", "groups": ("Other",), "logo": make_base64_string(<00>),
+            "logo_file_name": "test.svg", "logo_mime_type": "image/svg+xml", "dynamic": True, "rest": rest}
+            + (rest_modifiers ? {"rest_modifiers": rest_modifiers} : NOTHING), pool);
+        TypeScriptActionInterface::initApp(app, True);
+    }
+
+    #! Returns the Program that uses the connection
+    private Program getProgram(string caller, string domain = "options-test") {
+        if (caller == "host") {
+            Program p(PO_NEW_STYLE);
+            map p.loadModule($1), ("TypeScriptActionInterface", "Logger");
+            p.parse(Code, "host");
+            return p;
+        }
+        Program p(SandboxOptions | PO_NO_CHILD_PO_RESTRICTIONS);
+        SandboxManager sm();
+        sm.setEnforcementLevel(QSEL_TENANT_ISOLATION);
+        sm.setFilesystemDefaultPolicy(False);
+        sm.setNetworkDefaultPolicy(True);
+        sm.setIsolationDomain(domain);
+        p.setSandboxManager(sm);
+        map p.loadModule($1), ("TypeScriptActionInterface", "Logger");
+        p.setParseOptions(PO_NO_MODULES);
+        p.disableParseOptions(PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(Code, "sandboxed");
+        return p;
+    }
+
+    #! Returns the configuration of a connection with an expired token
+    private hash<auto> getConfig(string app, *hash<auto> opts) {
+        return {
+            "name": "options", "url": "tsrest-" + app.lwr() + "://", "opts": {
+                "oauth2_client_id": "fixture-client",
+                "oauth2_client_secret": "fixture-secret",
+                "ssl_verify_cert": False,
+                "token": "access-0",
+                "token_type": "Bearer",
+                "oauth2_redirect_url": "https://callback.example.test/oauth",
+                "oauth2_refresh_token": "refresh-0",
+                "oauth2_token_expiry": now_us() - 1h,
+            } + opts,
+        };
+    }
+
+    #! Returns a connection with an expired token and the host's logger
+    private TypeScriptAppRestConnection getConnection(*code update, string kind = "app", *string app,
+            *hash<auto> opts) {
+        app = app ?? Connections{kind}.app ?? App;
+        TokenHandler::reset();
+        TypeScriptAppRestConnection conn = cast<TypeScriptAppRestConnection>(create_object(Connections{kind}.cls,
+            getConfig(app, Connections{kind}.opts + opts)));
+        conn.setLogger(logger);
+        if (update) {
+            conn.setUpdateOptionsCode(update);
+        }
+        return conn;
+    }
+
+    #! Checks the logger and the callback in options that the caller got
+    /** The options of a client have the callback for every caller; those of the connection have it only for code that
+        may change the stored options of the connection
+    */
+    private checkOptions(string caller, hash<auto> h, code update, string label, bool client = False) {
+        if (caller == "host") {
+            assertTrue(h.logger == logger, label);
+            assertTrue(h.update_options === update, label);
+        } else {
+            assertEq("RestrictedLogger", h.logger.className(), label);
+            if (client) {
+                assertTrue(h.update_options === update, label);
+            } else {
+                assertFalse(h.hasKey("update_options"), label);
+            }
+        }
+    }
+
+    optionsTest(string caller) {
+        Program p = getProgram(caller);
+        code update = sub (hash<auto> h) {};
+        TypeScriptAppRestConnection conn = getConnection(update);
+        hash<auto> h = p.callFunction("options", conn);
+        checkOptions(caller, h, update, caller);
+        # the login and the other options are the same for both
+        hash<auto> others = h - ("logger", "update_options");
+        assertEq({"url": rest_url} + conn.orig_opts, others);
+        assertEq(("access-0", "refresh-0", "fixture-secret"),
+            (others.token, others.oauth2_refresh_token, others.oauth2_client_secret));
+        # a connection without a logger
+        conn.setLogger();
+        assertNothing(p.callFunction("options", conn).logger);
+    }
+
+    derivedTest(string caller) {
+        Program p = getProgram(caller);
+        code update = sub (hash<auto> h) {};
+        TypeScriptAppRestConnection conn = getConnection(update);
+        foreach bool other in (False, True) {
+            checkOptions(caller, p.callFunction("client_options", conn, other), update, "client " + other, True);
+            checkOptions(caller, p.callFunction("copy_options", conn, other), update, "copy " + other);
+        }
+        # the options of the connection have neither
+        foreach *hash<auto> h in ((conn.opts, conn.orig_opts, conn.real_opts, conn.getRealOptions(),
+                conn.getInfo({"with_passwords": True}).opts)) {
+            assertEq((), (select keys h, $1 == "logger" || $1 == "update_options") ?? ());
+        }
+    }
+
+    logTest(string caller) {
+        Program p = getProgram(caller);
+        TypeScriptAppRestConnection conn = getConnection();
+        appender.take("");
+        p.callFunction("log", conn);
+        assertEq(1, appender.take("a message with an argument"));
+    }
+
+    templateTest(string caller) {
+        Program p = getProgram(caller);
+        TypeScriptAppRestConnection conn = getConnection(NOTHING, "app", TemplateApp, {"server": "login.example.test"});
+        assertEq("https://login.example.test/token", p.callFunction("options", conn).oauth2_token_url);
+        assertEq("https://login.example.test/token", p.callFunction("login", conn).oauth2_token_url);
+        assertEq(TemplateApp.lwr(), p.callFunction("provider", conn));
+    }
+
+    clientTest(string caller, string kind, bool async) {
+        Program p = getProgram(caller);
+        hash<auto> stored = {};
+        TypeScriptAppRestConnection conn = getConnection(sub (hash<auto> h) { stored += h; }, kind);
+        appender.take("");
+        hash<auto> body = p.callFunction("request", conn, async);
+        if (kind != "AWS") {
+            assertEq("Bearer access-1", body.authorization);
+        }
+        assertEq({"token": "access-1", "oauth2_refresh_token": "refresh-1"},
+            stored{"token", "oauth2_refresh_token"});
+        assertGt(now_us(), stored.oauth2_token_expiry);
+        assertGt(0, appender.take(""), "the client logs with the logger of the connection");
+    }
+
+    #! A copy of the connection reports a renewed token to the host as the connection does
+    hostCopyTest(string caller) {
+        Program p = getProgram(caller);
+        foreach bool async in (False, True) {
+            hash<auto> stored = {};
+            TypeScriptAppRestConnection conn = getConnection(sub (hash<auto> h) { stored += h; }).copy();
+            hash<auto> opts = p.callFunction("options", conn);
+            assertEq(caller == "host", exists opts.update_options);
+            assertEq(caller == "host" ? "Logger" : "RestrictedLogger", opts.logger.className());
+            appender.take("");
+            assertEq("Bearer access-1", p.callFunction("request", conn, async).authorization);
+            assertEq({"token": "access-1", "oauth2_refresh_token": "refresh-1"},
+                stored{"token", "oauth2_refresh_token"});
+            assertGt(now_us(), stored.oauth2_token_expiry);
+            assertGt(0, appender.take(""), "the client logs with the logger of the connection");
+        }
+    }
+
+    #! What a caller stores with the callback of a client reaches only the connection of the client, as do its renewals
+    /** Each of the two callers has a connection of its own; both sandboxed callers are workspaces of their own
+    */
+    storedTest(string caller) {
+        foreach bool async in (False, True) {
+            hash<string, hash<auto>> stored = {"first": {}, "second": {}};
+            hash<string, TypeScriptAppRestConnection> conns = {
+                "first": getConnection(sub (hash<auto> h) { stored.first += h; }),
+                "second": getConnection(sub (hash<auto> h) { stored.second += h; }),
+            };
+            hash<string, Program> callers = map {$1: getProgram(caller, "options-" + $1)}, keys conns;
+            callers.first.callFunction("store", conns.first, async, {"token": "stored-by-first"});
+            assertEq({"first": {"token": "stored-by-first"}, "second": {}}, stored);
+            callers.second.callFunction("store", conns.second, async, {"token": "stored-by-second"});
+            assertEq({"first": {"token": "stored-by-first"}, "second": {"token": "stored-by-second"}}, stored);
+
+            # a request of the first caller renews the token of its connection
+            assertEq("Bearer access-1", callers.first.callFunction("request", conns.first, async).authorization);
+            assertEq({"token": "access-1", "oauth2_refresh_token": "refresh-1"},
+                stored.first{"token", "oauth2_refresh_token"});
+            assertEq({"token": "stored-by-second"}, stored.second);
+        }
+    }
+
+    #! The creator of a connection gets its own callback, and the renewals reach it
+    ownTest(string caller) {
+        Program p = getProgram(caller);
+        foreach bool async in (False, True) {
+            TokenHandler::reset();
+            hash<auto> rv = p.callFunction("own", getConfig(App), async);
+            assertEq(1, rv.called);
+            assertEq(caller == "host" ? "Logger" : "RestrictedLogger", rv.logger);
+            assertEq("Bearer access-1", rv.body.authorization);
+            assertEq({"token": "access-1", "oauth2_refresh_token": "refresh-1"},
+                rv.stored{"token", "oauth2_refresh_token"});
+        }
+    }
+
+    #! The callback of the connection gets the updated options, whatever the caller gives
+    runtimeOptionsTest(string caller) {
+        Program p = getProgram(caller);
+        hash<auto> stored = {};
+        int other = 0;
+        TypeScriptAppRestConnection conn = getConnection(sub (hash<auto> h) { stored += h; });
+        assertEq("Bearer access-1", p.callFunction("request", conn, True,
+            {"timeout": 20000, "update_options": sub (hash<auto> h) { ++other; }}).authorization);
+        assertEq("refresh-1", stored.oauth2_refresh_token);
+        assertEq(0, other);
+        assertEq(20000, p.callFunction("options", conn, {"timeout": 20000}).timeout);
+    }
+}

@@ -1,0 +1,491 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+
+%modern
+%no-child-restrictions
+
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%requires TypeScriptActionInterface
+%requires DataProvider
+%requires HttpServer
+%requires FsUtil
+
+%exec-class TenantStoppedCallsTest
+
+#! the local server: a request to /block arrives and is never answered until the test ends
+class BlockingHandler inherits AbstractHttpRequestHandler {
+    public {
+        Queue arrived();
+        Counter release(1);
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        if (hdr.path =~ /block/) {
+            arrived.push(True);
+            release.waitForZero();
+        }
+        return makeResponse(200, "ok", {"Content-Type": MimeTypeText});
+    }
+}
+
+#! A stopped call gives its place back
+/** A call holds a place in the limit of concurrent calls and one in the limit of programs.  It gives both back when
+    it ends, exactly once, also if its thread is cancelled or the caller's sandbox is interrupted, and stays so.
+*/
+class TenantStoppedCallsTest inherits QUnit::Test {
+    public {
+        #! a deadlock guard only: every wait ends on an event of the test
+        const HangGuard = 1m;
+
+        const App = "tenant-test";
+
+        const TenantSource = "%modern
+%requires TypeScriptActionInterface
+hash<auto> sub call(string what, hash<auto> ctx, string action, auto arg) {
+    try {
+        hash<TypeScriptActionInterface::TsTenantContext> c = cast<hash<TypeScriptActionInterface::TsTenantContext>>(ctx);
+        return {\"result\": what == \"start\"
+            ? TypeScriptActionInterface::TenantActionRunner::startEvents(c, \"tenant-test\", action, arg)
+            : TypeScriptActionInterface::TenantActionRunner::exec(c, \"tenant-test\", action, arg)};
+    } catch (hash<ExceptionInfo> ex) {
+        return {\"err\": ex.err, \"desc\": ex.desc, \"arg\": ex.arg};
+    }
+}
+";
+
+        #! the data context of the calling thread, which is there again after a call
+        const DataContext = {"of": "the caller"};
+
+        #! a tenant's code that recurses to the end of its stack, and makes a call at each level on the way back until
+        #! one succeeds; returns the errors of the calls that failed
+        const DeepSource = "%modern
+%requires TypeScriptActionInterface
+our hash<auto> errs = {};
+our bool ok = False;
+our *string id;
+sub make(string what, hash<TypeScriptActionInterface::TsTenantContext> c) {
+    if (what != \"exec\") {
+        # the stop can be refused where the start was not: a later level, with more stack, repeats it
+        if (!id) {
+            id = TypeScriptActionInterface::TenantActionRunner::startEvents(c, \"tenant-test\", \"ticks\", {\"count\": 0});
+        }
+        TypeScriptActionInterface::TenantActionRunner::stopEvents(c, id);
+    } else {
+        TypeScriptActionInterface::TenantActionRunner::exec(c, \"tenant-test\", \"echo\", {\"x\": 1});
+    }
+}
+sub recurse(string what, hash<auto> ctx) {
+    try {
+        recurse(what, ctx);
+    } catch (hash<ExceptionInfo> ex) {
+    }
+    if (ok) {
+        return;
+    }
+    try {
+        make(what, cast<hash<TypeScriptActionInterface::TsTenantContext>>(ctx));
+        ok = True;
+    } catch (hash<ExceptionInfo> ex) {
+        errs{ex.err} = True;
+    }
+}
+hash<auto> sub deep(string what, hash<auto> ctx) {
+    if (what == \"stop\") {
+        id = TypeScriptActionInterface::TenantActionRunner::startEvents(
+            cast<hash<TypeScriptActionInterface::TsTenantContext>>(ctx), \"tenant-test\", \"ticks\", {\"count\": 0});
+    }
+    recurse(what, ctx);
+    return {\"ok\": ok, \"errs\": keys errs};
+}
+";
+
+        #! each limit is checked alone: the other one is never reached
+        const Limits = {
+            "concurrency": <TsTenantLimits>{"max_concurrent": 1, "max_programs": 50},
+            "programs": <TsTenantLimits>{"max_concurrent": 50, "max_programs": 1},
+        };
+    }
+
+    private {
+        static JavaScriptProgramPool catalogue_pool;
+        #! the tenant whose requests cancel the thread that makes them, before they are sent
+        static *string cancel_tenant;
+
+        string script = get_script_dir() + "/tenant-catalogue.js";
+        list<string> roots = (get_script_dir(),);
+        HttpServer server;
+        BlockingHandler handler();
+        string url;
+    }
+
+    constructor() : QUnit::Test("TenantStoppedCalls", "1.0", \ARGV) {
+        addTestCase("a call that ends by itself or by its time limit", \endedTest());
+        addTestCase("a call whose caller's sandbox is interrupted", \stoppedTest(), ("interrupt",));
+        addTestCase("a call whose thread is cancelled", \stoppedTest(), ("cancel",));
+        addTestCase("a program that cannot be built", \buildTest(), ("none",));
+        addTestCase("a program that cannot be built, for an interrupted caller", \buildTest(), ("interrupt",));
+        addTestCase("a program that cannot be built, in a cancelled thread", \buildTest(), ("cancel",));
+        addTestCase("calls made at the end of the caller's stack", \stackTest(), ("exec",));
+        addTestCase("event sources started at the end of the caller's stack", \stackTest(), ("events",));
+        addTestCase("event sources stopped at the end of the caller's stack", \stackTest(), ("stop",));
+        addTestCase("an event source whose sandbox is interrupted", \eventsTest(), ("interrupt",));
+        addTestCase("an event source whose thread is cancelled", \eventsTest(), ("cancel",));
+        addTestCase("an event source that a cancelled thread stops", \stopEventsTest(), (False,));
+        addTestCase("event sources when a cancelled thread shuts the runner down", \stopEventsTest(), (True,));
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        catalogue_pool = new JavaScriptProgramPool("var exports = {};\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, roots, catalogue_pool);
+        TenantActionRunner::setEgressPolicy(bool sub (string tenant, *string connection, hash<UrlInfo> ui,
+                list<string> ips) {
+            if (tenant == cancel_tenant) {
+                TenantStoppedCallsTest::cancelSelf();
+            }
+            return True;
+        });
+        server = new HttpServer(<HttpServerOptionInfo>{});
+        server.setDefaultHandler("block", handler);
+        url = sprintf("http://127.0.0.1:%d", server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1",
+            "service": 0}).port);
+    }
+
+    globalTearDown() {
+        handler.release.dec();
+        if (server) {
+            server.stop();
+        }
+    }
+
+    tearDown() {
+        TenantActionRunner::setTenantLimits(<TsTenantLimits>{});
+    }
+
+    #! Cancels the calling thread (a thread cannot cancel itself)
+    private static cancelSelf() {
+        int tid = gettid();
+        Counter done(1);
+        background sub () {
+            on_exit done.dec();
+            cancel_thread(tid);
+        }();
+        try {
+            done.waitForZero();
+        } catch (hash<ExceptionInfo> ex) {
+            # the cancellation arrived while this thread waited for it
+            if (ex.err != "THREAD-CANCELLED") {
+                rethrow;
+            }
+        }
+    }
+
+    #! Returns a new caller of the tenant: its Program and the sandbox that governs it
+    private hash<auto> caller(string tenant, string source = TenantSource, *int max_stack) {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(source, "tenant");
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            call_object_method(sm, "setIsolationDomain", tenant);
+        }
+        if (max_stack) {
+            sm.setMaxStackSize(max_stack);
+        }
+        p.setSandboxManager(sm);
+        return {"tenant": tenant, "p": p, "sm": sm};
+    }
+
+    private hash<TsTenantContext> tenantContext(string tenant, *timeout to) {
+        return <TsTenantContext>{"tenant": tenant, "conn_opts": {"url": "https://api.example.com"}, "timeout": to};
+    }
+
+    private hash<auto> call(hash<auto> c, string action, auto arg, *timeout to, string what = "exec") {
+        return c.p.callFunction("call", what, tenantContext(c.tenant, to), action, arg);
+    }
+
+    #! Checks that a new caller of the tenant can call an action, and so can another tenant
+    private checkFree(string tenant, string msg) {
+        foreach string t in ((tenant, "other")) {
+            hash<auto> rv = call(caller(t), "echo", {"x": 1});
+            assertEq({"x": 1}, rv.result.req, sprintf("%s: %s: %y", msg, t, rv));
+        }
+    }
+
+    #! As checkFree(), for a source that ends on its own thread, which nothing here can wait for
+    /** The source is no longer listed, or gives its places back just after it is reported as ended: the first call
+        that finds a place ends the loop, and a place that is lost ends it after the time limit
+    */
+    private checkSourceFree(string tenant, string msg) {
+        date end = now_us() + HangGuard;
+        while (now_us() < end && call(caller(tenant), "echo", {"x": 1}).err == "TS-TENANT-LIMIT") {
+            usleep(10ms);
+        }
+        checkFree(tenant, msg);
+    }
+
+    #! Checks that the only place is taken
+    private checkTaken(string tenant, string limit, string msg) {
+        hash<auto> rv = call(caller(tenant), "echo", {"x": 1});
+        assertEq("TS-TENANT-LIMIT", rv.err, sprintf("%s: %y", msg, rv));
+        assertEq(limit, rv.arg.limit, msg);
+    }
+
+    #! Checks that the limit is the limit: with one call running there is no place for another one
+    private checkLimit(string tenant, string limit, string msg) {
+        stopCall("interrupt", caller(tenant), "fetch-url", {"url": url + "/block"}, sub (code stop) {
+            handler.arrived.get(HangGuard);
+            checkTaken(tenant, limit, msg);
+            stop();
+        });
+        checkFree(tenant, msg + ", after the limit was reached");
+    }
+
+    #! Makes a call in a thread of its own and stops it; the stop is never taken back
+    /** @param reached waits until the call can be stopped, and returns after the stop only when the call can go on
+        @param ended called in the call's thread when the call has ended
+    */
+    private hash<auto> stopCall(string how, hash<auto> c, string action, auto arg, code reached, *code ended) {
+        Queue tid();
+        Queue result();
+        background sub () {
+            tid.push(gettid());
+            hash<auto> rv = {};
+            DataProviderDataContextHelper dch(DataContext);
+            try {
+                rv += call(c, action, arg);
+            } catch (hash<ExceptionInfo> ex) {
+                rv.err = ex.err;
+                rv.desc = ex.desc;
+            }
+            # the data context of the thread as the call left it
+            rv.data_context = DataProviderDataContextHelper::get();
+            # a cancellation is still pending: read without a wait before it is cleared for the queue
+            rv.cancelled = thread_cancelled();
+            clear_thread_cancel();
+            if (ended) {
+                ended();
+            }
+            result.push(rv);
+        }();
+        int t = tid.get(HangGuard);
+        reached(sub () {
+            if (how == "interrupt") {
+                c.sm.requestInterrupt();
+            } else if (how == "cancel") {
+                cancel_thread(t);
+            }
+        });
+        return result.get(HangGuard);
+    }
+
+    endedTest() {
+        DataProviderDataContextHelper dch(DataContext);
+        foreach hash<auto> i in (Limits.pairIterator()) {
+            TenantActionRunner::setTenantLimits(i.value);
+            hash<auto> c = caller("a");
+            for (int n = 0; n < 2; ++n) {
+                assertEq("TS-TENANT-ACTION-ERROR", call(c, "throw").err, i.key);
+                assertEq(DataContext, DataProviderDataContextHelper::get(), i.key);
+                assertEq("TS-TENANT-TIMEOUT", call(c, "spin", NOTHING, 200).err, i.key);
+                assertEq(DataContext, DataProviderDataContextHelper::get(), i.key);
+                checkFree("a", i.key);
+            }
+        }
+    }
+
+    stoppedTest(string how) {
+        string tenant = "stopped-" + how;
+        foreach hash<auto> i in (Limits.pairIterator()) {
+            TenantActionRunner::setTenantLimits(i.value);
+            # more than once: a place that is given back twice would let a second call run beside the next one
+            for (int n = 1; n <= 3; ++n) {
+                string msg = sprintf("%s, %s, call %d", how, i.key, n);
+                hash<auto> c = caller(tenant);
+                hash<auto> rv = stopCall(how, c, "fetch-url", {"url": url + "/block"}, sub (code stop) {
+                    handler.arrived.get(HangGuard);
+                    checkTaken(tenant, i.key, msg);
+                    stop();
+                });
+                # the first error is the one reported
+                assertEq(how == "interrupt" ? "PROGRAM-INTERRUPTED" : "THREAD-CANCELLED", rv.err,
+                    sprintf("%s: %y", msg, rv));
+                assertEq(how == "cancel", rv.cancelled, msg);
+                assertEq(DataContext, rv.data_context, msg);
+                checkFree(tenant, msg);
+                if (how == "interrupt") {
+                    # the interrupted Program stays interrupted: its next call is refused, and takes no place
+                    try {
+                        rv = call(c, "echo", {"x": 1});
+                    } catch (hash<ExceptionInfo> ex) {
+                        rv = {"err": ex.err};
+                    }
+                    assertNothing(rv.result, msg);
+                    assertTrue(rv.err.val(), msg);
+                    checkFree(tenant, msg + ", again");
+                }
+            }
+        }
+    }
+
+    buildTest(string how) {
+        string tenant = "build-" + how;
+        # the build reads the catalogue's script from a FIFO: the call is stopped while its program is being built
+        TmpDir dir();
+        string fifo = dir.path + "/catalogue.js";
+        assertEq(0, mkfifo(fifo));
+        foreach hash<auto> i in (Limits.pairIterator()) {
+            TenantActionRunner::setTenantLimits(i.value);
+            for (int n = 1; n <= 2; ++n) {
+                string msg = sprintf("%s, %s, call %d", how, i.key, n);
+                hash<auto> rv;
+                {
+                    TenantActionRunner::setCatalogue(fifo, roots, catalogue_pool);
+                    on_exit TenantActionRunner::setCatalogue(script, roots, catalogue_pool);
+                    File reader();
+                    rv = stopCall(how, caller(tenant), "echo", NOTHING, sub (code stop) {
+                        File f();
+                        # returns when the build has opened the FIFO
+                        f.open2(fifo, O_WRONLY);
+                        # a stopped build closes the FIFO at once: it keeps a reader until the script is written
+                        File keep();
+                        keep.open2(fifo, O_RDONLY | O_NONBLOCK);
+                        stop();
+                        f.write("throw new Error('cannot be built');\n");
+                    }, sub () {
+                        # a call that is refused before its build does not open the FIFO: do not wait for it
+                        reader.open2(fifo, O_RDONLY | O_NONBLOCK);
+                    });
+                }
+                assertRegex("^(TS-TENANT-|PROGRAM-INTERRUPTED|THREAD-CANCELLED)", rv.err, sprintf("%s: %y", msg, rv));
+                assertNeq("TS-TENANT-LIMIT", rv.err, sprintf("%s: %y", msg, rv));
+                checkFree(tenant, msg);
+                checkLimit(tenant, i.key, msg);
+            }
+        }
+    }
+
+    #! A call that finds too little stack takes no place that it cannot give back
+    stackTest(string what) {
+        # without a stack limit of the sandbox, and with limits in small steps, so that the calls are made at
+        # different distances from the end of the stack
+        foreach auto max in ((NOTHING, 262144, 263000, 264100, 265200, 266144, 600000)) {
+            foreach hash<auto> i in (Limits.pairIterator()) {
+                TenantActionRunner::setTenantLimits(i.value);
+                string tenant = sprintf("stack-%s-%s", what, i.key);
+                string msg = sprintf("%s, %s, stack limit %y", what, i.key, max);
+                hash<auto> rv = caller(tenant, DeepSource, max).p.callFunction("deep", what, tenantContext(tenant));
+                assertTrue(rv.ok, sprintf("%s: %y", msg, rv));
+                assertTrue(inlist("STACK-LIMIT-EXCEEDED", rv.errs), sprintf("%s: %y", msg, rv));
+                assertFalse(inlist("TS-TENANT-LIMIT", rv.errs), sprintf("%s: %y", msg, rv));
+                checkFree(tenant, msg);
+            }
+        }
+    }
+
+    #! Waits for the end of a source as the host
+    private hash<auto> waitEnd(string tenant, string id) {
+        hash<auto> rv = {};
+        rv.running = True;
+        try {
+            # each poll waits for an event, the end or the guard; the error comes after the events, so a source that has
+            # already ended returns its events first
+            for (int i = 0; i < 4 && (rv.running || rv.events); ++i) {
+                rv = TenantActionRunner::pollEvents(tenantContext(tenant), id, 100, 20s);
+            }
+        } catch (hash<ExceptionInfo> ex) {
+            rv.err = ex.err;
+            rv.desc = ex.desc;
+            # the error is given once: the state after it
+            rv.running = TenantActionRunner::pollEvents(tenantContext(tenant), id, 100).running;
+        }
+        return rv;
+    }
+
+    eventsTest(string how) {
+        string tenant = "events-" + how;
+        foreach hash<auto> i in (Limits.pairIterator()) {
+            TenantActionRunner::setTenantLimits(i.value);
+            for (int n = 1; n <= 2; ++n) {
+                string msg = sprintf("%s, %s, source %d", how, i.key, n);
+                hash<auto> c = caller(tenant);
+                if (how == "cancel") {
+                    cancel_tenant = tenant;
+                }
+                on_exit remove cancel_tenant;
+                hash<auto> rv = call(c, "blocked-events", {"url": url + "/block"}, NOTHING, "start");
+                assertNothing(rv.err, sprintf("%s: %y", msg, rv));
+                if (rv.err) {
+                    return;
+                }
+                if (how == "interrupt") {
+                    handler.arrived.get(HangGuard);
+                    checkTaken(tenant, i.key, msg);
+                    c.sm.requestInterrupt();
+                }
+                hash<auto> end = waitEnd(tenant, rv.result);
+                assertFalse(end.running, sprintf("%s: %y", msg, end));
+                # the error that ended the source is reported
+                assertRegex("^TS-TENANT-", end.err, sprintf("%s: %y", msg, end));
+                checkSourceFree(tenant, msg);
+                if (!end.running) {
+                    TenantActionRunner::stopEvents(tenantContext(tenant), rv.result);
+                }
+                remove cancel_tenant;
+                checkFree(tenant, msg + ", removed");
+                checkLimit(tenant, i.key, msg);
+            }
+        }
+    }
+
+    #! A stop in a cancelled thread leaves the source as it is, and a shutdown there tells every source to stop
+    stopEventsTest(bool all) {
+        list<string> tenants = all ? ("stop-all-1", "stop-all-2") : ("stop-events",);
+        foreach hash<auto> i in (Limits.pairIterator()) {
+            TenantActionRunner::setTenantLimits(i.value);
+            hash<string, string> ids = {};
+            foreach string tenant in (tenants) {
+                hash<auto> rv = call(caller(tenant), "blocked-events", {"url": url + "/block"}, NOTHING, "start");
+                assertNothing(rv.err, sprintf("%s: %y", i.key, rv));
+                ids{tenant} = rv.result;
+                handler.arrived.get(HangGuard);
+                checkTaken(tenant, i.key, i.key);
+            }
+            Queue result();
+            background sub () {
+                TenantStoppedCallsTest::cancelSelf();
+                string err = "none";
+                try {
+                    if (all) {
+                        TenantActionRunner::shutdown();
+                    } else {
+                        TenantActionRunner::stopEvents(tenantContext(tenants[0]), ids.firstValue());
+                    }
+                } catch (hash<ExceptionInfo> ex) {
+                    err = ex.err;
+                }
+                clear_thread_cancel();
+                result.push(err);
+            }();
+            assertEq("THREAD-CANCELLED", result.get(HangGuard), i.key);
+            foreach string tenant in (tenants) {
+                if (all) {
+                    # the source is no longer listed
+                    assertThrows("TS-TENANT-ERROR", \TenantActionRunner::stopEvents(),
+                        (tenantContext(tenant), ids{tenant}), i.key);
+                } else {
+                    # the cancelled stop did nothing: the source is still listed, and can be stopped
+                    TenantActionRunner::stopEvents(tenantContext(tenant), ids{tenant});
+                }
+                checkSourceFree(tenant, i.key);
+                checkLimit(tenant, i.key, i.key);
+            }
+        }
+    }
+}

@@ -8,17 +8,64 @@
 
 %requires qore >= 3.0
 %requires QUnit
+%requires json
+%requires reflection
 %requires v8
 %requires TypeScriptActionInterface
+%requires FsUtil
 %requires HttpServer
+%requires Logger
 %requires ConnectionProvider
 %requires RestClient
 
 %exec-class TenantActionRunnerTest
 
+#! Cancels the thread that logs a message with a text, once
+class CancelAppender inherits LoggerAppenderWithLayout {
+    public {
+        #! how often the thread was cancelled
+        int count = 0;
+    }
+
+    private {
+        string text;
+    }
+
+    constructor(string text) : LoggerAppenderWithLayout("cancel", new LoggerLayoutPattern("%m")) {
+        self.text = text;
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG && !count && params.toString().find(text) >= 0) {
+            ++count;
+            # a thread cannot cancel itself, and a wait here would be cancelled already
+            int tid = gettid();
+            bool done = False;
+            background sub () {
+                cancel_thread(tid, "cancelled by the test");
+                done = True;
+            }();
+            while (!done) {
+            }
+        }
+    }
+}
+
 #! the local server of the egress tests
 class EgressHandler inherits AbstractHttpRequestHandler {
+    public {
+        #! the requests to /late-work that the server got
+        static Counter late_requests();
+    }
+
     hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        # a request that work left by a call makes after the call returned: must never arrive
+        if (hdr.path =~ /refusal-text/) {
+            return makeResponse(200, "QORE_TENANT_DENIED_BUILTIN: any is not available in a restricted program");
+        }
+        if (hdr.path =~ /late-work/) {
+            late_requests.inc();
+        }
         if (hdr.path =~ /redirect-private/) {
             return makeResponse(302, "", {"Location": "http://10.255.255.1/secret"});
         }
@@ -76,8 +123,9 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
                 TypeScriptActionInterface::TypeScriptAppRestConnection own({\"name\": conn.name, \"url\": conn.url, \"opts\": {\"token\": \"x\"}});
                 *hash<auto> updated;
                 own.setUpdateOptionsCode(sub (hash<auto> opts) { updated = opts; });
-                own.get(False).gotOAuth2LoginInfo({\"token_type\": \"Bearer\", \"access_token\": \"t\"});
-                return {\"result\": updated.marker};
+                TypeScriptActionInterface::TypeScriptAppRestClient client = own.get(False);
+                client.gotOAuth2LoginInfo({\"token_type\": \"Bearer\", \"access_token\": \"t\"});
+                return {\"result\": updated{\"token\", \"marker\"}, \"client_token\": client.getToken()};
             }
             case \"create\": {
                 # a connection that the tenant creates: the app's post-auth function runs in the tenant's program
@@ -96,6 +144,48 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
     }
 }
 ";
+
+        #! the tenant's code that reads what the functions of an action's override options give
+        const OverrideSource = "%modern
+%requires TypeScriptActionInterface
+AbstractDataProvider sub provider(TypeScriptActionInterface::TypeScriptAppRestConnection conn, string action) {
+    return conn.getDataProvider().getChildProviderEx(action);
+}
+auto sub option(TypeScriptActionInterface::TypeScriptAppRestConnection conn, string action, string kind, string key, *hash<auto> opts) {
+    return read(provider(conn, action), kind, key, opts);
+}
+auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> opts) {
+    try {
+        # the functions of a field are called for the provider of the current context
+        DataProviderContextHelper pch(prov);
+        HashDataType type = prov.getRequestType();
+        # the field of the option, or of a field of an option or of the elements of a list: \"from.id\"
+        list<string> names = key.split(\".\");
+        AbstractDataField field = type.getFields(){shift names};
+        foreach string name in (names) {
+            AbstractDataProviderType ftype = field.getType();
+            field = cast<HashDataType>(ftype instanceof ListDataType ? ftype.getElementType() : ftype)
+                .getFields(){name};
+        }
+        switch (kind) {
+            case \"ref-data\": return {\"result\": field.getAttributes().ref_data};
+            case \"supported-elements\": return {\"result\": sort(keys prov.getSupportedElementReferenceData())};
+            case \"field\": return {\"result\": field.getName()};
+            case \"allowed\": return {\"result\": (map $1.value, prov.getReferenceData(field.getAttributes().ref_data, opts))};
+            case \"element\": return {\"result\": (map $1.value, prov.getElementReferenceData(field.getAttributes().element_ref_data, opts))};
+            case \"default\": return {\"result\": prov.getReferenceDataValue(key, opts)};
+            case \"field-default\": return {\"result\": field.getDefaultValue()};
+            case \"type\": return {\"result\": keys field.getType().getFields()};
+            case \"dependent\": return {\"result\": keys (prov.getRequestTypeWithOptions(opts).getFields() - keys type.getFields())};
+        }
+    } catch (hash<ExceptionInfo> ex) {
+        return {\"err\": ex.err, \"desc\": ex.desc};
+    }
+}
+";
+
+        #! the kinds of values that a data provider gives for a type that another one has made
+        const CachedKinds = ("allowed", "field-default", "type");
     }
 
     private {
@@ -111,21 +201,46 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
 
         HttpServer server;
         int port;
+        #! the port of the TLS listener, or @ref nothing without a certificate
+        *int tls_port;
+        #! the directory of the certificate
+        TmpDir tmp("tar-");
     }
 
     constructor() : QUnit::Test("TenantActionRunner", "1.0", \ARGV) {
+        # before a sandboxed caller uses the catalogue: the catalogue's worker would register the app for it
+        addTestCase("a cancelled registration of override options fails, and the next one registers all of them",
+            \overrideCancelTest());
+        addTestCase("a registration of override options that reaches a limit fails", \overrideStopTest());
+        addTestCase("a nested override option needs no larger stack for a tenant's program", \overrideStackTest());
+        addTestCase("the name of an override option is only in the names of its own functions",
+            \overrideNamesTest());
         addTestCase("a sandboxed tenant runs an action with plain data", \runTest());
         addTestCase("invalid contexts and unknown actions", \contextTest());
         addTestCase("tenants do not share programs", \isolationTest());
         addTestCase("a sandboxed caller with no isolation domain, or another tenant's, is refused",
             \callerDomainTest());
         addTestCase("errors carry no stack", \errorTest());
+        addTestCase("an exception that nothing catches in a callback ends only the call", \uncaughtTest());
         addTestCase("the time limit", \timeoutTest());
         addTestCase("a request through the tenant's own sandbox", \egressAllowedTest());
-        addTestCase("a private address is refused (fetch and axios)", \egressPrivateTest());
+        addTestCase("a private address is refused (fetch)", \egressPrivateTest());
+        addTestCase("a private address is refused (axios)", \egressPrivateAxiosTest());
         addTestCase("a host name that resolves to a private address is refused", \egressDnsTest());
         addTestCase("a redirect to a denied address is refused at the hop", \egressRedirectTest());
         addTestCase("the host's hook can only refuse more", \egressHookTest());
+        addTestCase("every request of a call is checked, also one after an await", \egressAfterAwaitTest());
+        addTestCase("a request after a timer and from the http module is checked", \egressResumedTest());
+        foreach string client in ("fetch", "axios", "http.get", "http.request", "https.get", "https.request") {
+            addTestCase("each request of a call is checked: " + client, \egressEachRequestTest(), (client,));
+        }
+        addTestCase("every request with axios is checked", \egressResumedAxiosTest());
+        addTestCase("a redirect of a request after an await is checked at the hop", \egressRedirectAfterAwaitTest());
+        addTestCase("work that a call left makes no request after the call returned", \lateWorkTest());
+        addTestCase("a call never gets the program, nor the rights, of an earlier call with another sandbox",
+            \sandboxSequenceTest());
+        addTestCase("every request of a record action is checked, also one after an await",
+            \recordEgressAfterAwaitTest());
         addTestCase("record actions run in the tenant's program", \recordTest());
         addTestCase("record actions have a record limit", \recordLimitTest());
         addTestCase("each kind of call of a sandboxed caller's provider runs in the tenant's program",
@@ -140,8 +255,48 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         addTestCase("with the module's in-process pool, a sandboxed caller's calls still run in its program",
             \inProcessPoolTest());
         addTestCase("the meter gets the bytes that were sent: none for a refused request", \egressMeterTest());
-        # last: the app is refused for every tenant once an action needs a builtin that tenants do not get
-        addTestCase("a builtin that tenants do not get", \unsupportedTest());
+        addTestCase("a value nested too deeply is refused with an error", \deepValueTest());
+        # the sandboxed caller first, in a case of its own, so that a failure of the trusted one cannot hide it
+        addTestCase("nested option functions run in a sandboxed caller's program",
+            \nestedOptionFunctionsSandboxedTest());
+        addTestCase("nested option functions run in trusted code's program", \nestedOptionFunctionsTrustedTest());
+        addTestCase("the requests of nested option functions after an await have the call's context",
+            \nestedEgressTest());
+        addTestCase("a nested option function that throws", \nestedErrorTest());
+        # the first of these cases makes the first call of the app; no trusted code reads the type of its action before
+        # overrideTrustedTest(), so the order of the cases matters
+        addTestCase("the first call of an app gives a sandboxed caller the allowed values of an override option",
+            \overrideFirstCallTest());
+        addTestCase("the functions of override options are registered with the action",
+            \overrideRegistrationTest());
+        addTestCase("an invalid override option does not keep the functions of the others from being registered",
+            \overrideInvalidTest());
+        addTestCase("each new provider of a sandboxed caller gives the values, for two tenants in turn",
+            \overrideNewProviderTest());
+        addTestCase("each kind of function of the override options runs in the tenant's program",
+            \overrideKindsTest());
+        addTestCase("a sandboxed caller gets dependent options while the in-process pool is enabled but not started",
+            \dependentOptionsPoolTest());
+        addTestCase("two tenants that read override options at the same time get their own values",
+            \overrideConcurrentTest());
+        addTestCase("a trusted caller gets the values of override options from trusted code",
+            \overrideTrustedTest());
+        addTestCase("a trusted caller gets the values of override options with the module's in-process pool",
+            \overrideTrustedPoolTest());
+        addTestCase("a sandboxed caller gets its own values after trusted code has read the type",
+            \overrideAfterTrustedTest());
+        addTestCase("a trusted caller's new provider gives every kind of value after the type was read",
+            \overrideCachedTypeTest());
+        addTestCase("a sandboxed caller's new provider gives every kind of value after the type was read",
+            \overrideCachedTypeSandboxedTest());
+        addTestCase("a function that needs another option's value is not called without it",
+            \overrideDependsTest());
+        addTestCase("a new provider knows the options whose elements have values from a REST call",
+            \overrideRestElementsTest());
+        addTestCase("fields with the same name in two override options have their own functions",
+            \overrideSameNameTest());
+        addTestCase("a builtin that tenants do not get is refused for the call that needs it", \unsupportedTest());
+        addTestCase("the error of a call changes nothing for other calls", \errorTextTest());
         set_return_value(main());
     }
 
@@ -150,7 +305,8 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         # the app is registered in the catalog as the module registers apps (a pool of the catalogue)
         # the catalogue only registers here; the runner's programs get the module's full default code
         # with the call helper that the module's own catalogue code has (a trusted caller's calls use it)
-        catalogue_pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+        catalogue_pool = new JavaScriptProgramPool("const __dirname = " + make_json(normalize_dir(get_script_dir()))
+            + ";\nvar exports = {};\nasync function runWithTimeout(p, d) { "
             "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
             sub (V8::JavaScriptProgram pgm) {
                 pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
@@ -162,6 +318,8 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         TenantActionRunner::setCatalogue(script, roots, catalogue_pool);
         # the connection app is initialized by the host, as when a connection of it is created
         TypeScriptActionInterface::initApp("tenant-conn", True);
+        # no trusted code reads a type of its action, so that a sandboxed caller makes the first call
+        TypeScriptActionInterface::initApp("tenant-oapi", True);
 
         # the host's hook refuses any path with "hook-deny"; the meter records the calls
         TenantActionRunner::setEgressPolicy(bool sub (string tenant, *string connection, hash<UrlInfo> url,
@@ -192,6 +350,19 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         server = new HttpServer(<HttpServerOptionInfo>{});
         server.setDefaultHandler("egress", new EgressHandler());
         port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port;
+        *string pem = backquote("openssl req -config /dev/null -x509 -newkey rsa:2048 -keyout /dev/stdout "
+            "-out /dev/stdout -days 1 -nodes -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 2>/dev/null");
+        if (*string cert_pem = (pem =~ x/(-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----)/)[0]) {
+            # trusted in this process, as the client of the bridge can check the certificate of the server
+            File f();
+            f.open2(tmp.path + DirSep + "cert.pem", O_CREAT | O_WRONLY | O_TRUNC, 0600);
+            f.write(cert_pem);
+            f.close();
+            setenv("SSL_CERT_FILE", tmp.path + DirSep + "cert.pem");
+            tls_port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0,
+                "key": new SSLPrivateKey((pem =~ x/(-----BEGIN PRIVATE KEY-----[\s\S]+?-----END PRIVATE KEY-----)/)[0]),
+                "cert": new SSLCertificate(cert_pem), "enable_h3": False}).port;
+        }
     }
 
     globalTearDown() {
@@ -238,6 +409,29 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
             action, req, app);
     }
 
+    deepValueTest() {
+        Program p = tenant("a");
+        foreach string kind in (("hash", "list")) {
+            auto v = 1;
+            for (int i = 0; i < 500; ++i) {
+                v = kind == "hash" ? {"a": v} : (v,);
+            }
+            # 500 levels go to the action and back as they are
+            assertEq({"req": {"opt": v}, "url": "https://api.example.com"}, run(p, "a", "echo", {"opt": v}).result,
+                kind);
+            for (int i = 500; i < 10000; ++i) {
+                v = kind == "hash" ? {"a": v} : (v,);
+            }
+            # 10,000 levels are refused with an error by the check of a call's values before they are converted; the
+            # process goes on
+            hash<auto> rv = run(p, "a", "echo", {"opt": v});
+            assertEq("TS-TENANT-ERROR", rv.err, kind);
+            assertEq("depth", rv.arg.limit, kind);
+        }
+        # the tenant's next call works
+        assertEq({"req": {"x": 1}, "url": "https://api.example.com"}, run(p, "a", "echo", {"x": 1}).result);
+    }
+
     runTest() {
         Program p = tenant("a");
         hash<auto> rv = run(p, "a", "echo", {"x": 1});
@@ -253,11 +447,13 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
     isolationTest() {
         Program p = tenant("a");
         assertEq({"v": 42}, run(p, "a", "set-global", {"v": 42}).result);
-        assertEq({"v": 42}, run(p, "a", "get-global", NOTHING).result);
+        # each call runs in a new program: work that a call left never meets a later call, which can have another
+        # sandbox, so nothing of a call's program is kept for the next
+        assertEq({"v": NOTHING}, run(p, "a", "get-global", NOTHING).result);
         # another tenant, in its own program and isolation domain, does not have tenant a's global
         assertEq({"v": NOTHING}, run(tenant("b"), "b", "get-global", NOTHING).result);
-        # the runner keeps a tenant's state by its tenant, not by the calling program: another caller of tenant a has it
-        assertEq({"v": 42}, run(tenant("a"), "a", "get-global", NOTHING).result);
+        # nor does another caller of tenant a
+        assertEq({"v": NOTHING}, run(tenant("a"), "a", "get-global", NOTHING).result);
     }
 
     callerDomainTest() {
@@ -278,18 +474,72 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
     }
 
     unsupportedTest() {
-        Program p = tenant("a");
-        hash<auto> info = TenantActionRunner::getActionInfo(<TsTenantContext>{"tenant": "a"}, App, "echo");
-        assertTrue(info.tenant_available);
+        checkAvailable();
+        # a file that exists and is outside of the program's directories, whose name comes from the call
+        string file = tmp.path + "/outside.js";
+        {
+            File f();
+            f.open2(file, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+            f.write("module.exports = 1;\n");
+        }
         # fs is a builtin of the load phase: the program is sealed before the tenant's first call, so it is refused
-        hash<auto> rv = run(p, "a", "need-fs", NOTHING);
-        assertEq("TS-TENANT-APP-UNSUPPORTED", rv.err, sprintf("%y", rv));
-        assertEq({"app": App, "builtin": "fs"}, rv.arg);
-        # the app is now marked unavailable for tenants, and refused for every tenant
-        info = TenantActionRunner::getActionInfo(<TsTenantContext>{"tenant": "a"}, App, "echo");
-        assertFalse(info.tenant_available);
-        assertEq("fs", info.tenant_unsupported_builtin);
-        assertEq("TS-TENANT-APP-UNSUPPORTED", run(tenant("z"), "z", "echo", NOTHING).err);
+        foreach hash<auto> c in (
+            {"action": "need-fs", "builtin": "^fs$"},
+            {"action": "need-fs-await", "builtin": "^fs$"},
+            {"action": "need-file", "req": {"file": file}, "builtin": "outside\\.js"},
+            {"action": "need-import", "builtin": "^import\\(\\)$"},
+            {"action": "need-exit", "builtin": "^process\\.exit$"},
+        ) {
+            hash<auto> rv = run(tenant("a"), "a", c.action, c.req);
+            assertEq("TS-TENANT-APP-UNSUPPORTED", rv.err, sprintf("%s: %y", c.action, rv));
+            assertEq(App, rv.arg.app, c.action);
+            assertRegex(c.builtin, rv.arg.builtin, c.action);
+            # the refusal is for that call only: the app stays available, for every tenant and for the host
+            checkAvailable("outside.js");
+        }
+    }
+
+    #! an error with the text of a refusal is for that call only, wherever the text comes from
+    errorTextTest() {
+        string text = "QORE_TENANT_DENIED_BUILTIN: any is not available in a restricted program";
+        hash<auto> rv = run(tenant("a"), "a", "throw-text", {"text": "ordinary"});
+        assertEq("TS-TENANT-ACTION-ERROR", rv.err, sprintf("%y", rv));
+        # an argument that the app repeats in its error
+        rv = run(tenant("a"), "a", "throw-text", {"text": text});
+        assertTrue(exists rv.err, sprintf("%y", rv));
+        assertRegex("any", rv.desc);
+        checkAvailable();
+        # the answer of a server
+        rv = run(tenant("a", netSandbox()), "a", "throw-text", {"url": sprintf("http://127.0.0.1:%d/refusal-text", port)});
+        assertTrue(exists rv.err, sprintf("%y", rv));
+        assertRegex("any", rv.desc);
+        checkAvailable();
+        # the error of a call of the host
+        try {
+            TenantActionRunner::exec(<TsTenantContext>{"tenant": "a"}, App, "throw-text", {"text": text});
+            fail("no exception");
+        } catch (hash<ExceptionInfo> ex) {
+            assertRegex("^TS-TENANT-", ex.err);
+        }
+        checkAvailable();
+    }
+
+    #! checks that another tenant and the host can use the app, and get nothing of the call before
+    private checkAvailable(*string text) {
+        hash<auto> info = TenantActionRunner::getActionInfo(<TsTenantContext>{"tenant": "z"}, App, "echo");
+        assertTrue(info.tenant_available, sprintf("%y", info));
+        assertFalse(exists info.tenant_unsupported_builtin);
+        hash<auto> rv = run(tenant("z"), "z", "echo", {"x": 1});
+        assertFalse(exists rv.err, sprintf("%y", rv));
+        assertEq({"x": 1}, rv.result.req, sprintf("%y", rv));
+        # an error of another call too: it is the one of that call
+        hash<auto> error = run(tenant("z"), "z", "throw", NOTHING);
+        assertEq("boom", error.desc, sprintf("%y", error));
+        auto host = TenantActionRunner::exec(<TsTenantContext>{"tenant": "h"}, App, "echo", {"x": 1});
+        assertEq({"x": 1}, host.req);
+        if (text) {
+            assertEq(-1, sprintf("%y", (info, rv, error, host)).find(text));
+        }
     }
 
     errorTest() {
@@ -298,6 +548,28 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         assertEq("TS-TENANT-ACTION-ERROR", rv.err, sprintf("%y", rv));
         assertEq("boom", rv.desc);
         assertNothing(rv.arg);
+    }
+
+    uncaughtTest() {
+        Program p = tenant("uc");
+        foreach string action in (("throw-timer", "throw-immediate", "throw-timer-immediate",
+                "emit-error-immediate")) {
+            hash<auto> rv = run(p, "uc", action, NOTHING);
+            assertEq("TS-TENANT-ACTION-ERROR", rv.err, sprintf("%s: %y", action, rv));
+            # the next call runs
+            rv = run(p, "uc", "echo", {"a": action});
+            assertEq(action, rv.result.req.a, sprintf("%s: %y", action, rv));
+        }
+        # an exception of work that a call left does not end the calls that run then
+        foreach int ms in (0, 1, 20) {
+            hash<auto> rv = run(p, "uc", "late-throw-immediate", {"ms": ms});
+            assertTrue(rv.result.left, sprintf("%d: %y", ms, rv));
+            for (int i = 0; i < 5; ++i) {
+                run(p, "uc", "timer-wait", {"ms": 10});
+            }
+            rv = run(p, "uc", "echo", {"a": ms});
+            assertEq(ms, rv.result.req.a, sprintf("%d: %y", ms, rv));
+        }
     }
 
     egressAllowedTest() {
@@ -317,11 +589,180 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         string url = sprintf("http://127.0.0.1:%d/hello", port);
         hash<auto> rv = run(p, "f", "fetch-url", {"url": url});
         assertEq("TS-TENANT-EGRESS-DENIED", rv.err, sprintf("%y", rv));
-        rv = run(p, "f", "axios-url", {"url": url});
+    }
+
+    egressPrivateAxiosTest() {
+        Program p = tenant("fa", netSandbox(True));
+        hash<auto> rv = run(p, "fa", "axios-url", {"url": sprintf("http://127.0.0.1:%d/hello", port)});
         if (rv.result.skip) {
             testSkip("axios is not available (QORE_V8_TEST_NODE_MODULES)");
         }
         assertEq("TS-TENANT-EGRESS-DENIED", rv.err, sprintf("%y", rv));
+    }
+
+    #! every request of a call is checked, also one that code after an await makes, which runs on another thread
+    egressAfterAwaitTest() {
+        Program p = tenant("aw", netSandbox(False, "10.0.0.0/8"));
+        string ok = sprintf("http://127.0.0.1:%d/hello", port);
+        hash<auto> rv = run(p, "aw", "fetch-urls", {"urls": (ok, ok, ok)}, {"connection": "conn-aw"});
+        assertEq({"statuses": (200, 200, 200)}, rv.result, sprintf("%y", rv));
+        # the meter got each request of the tenant's connection
+        {
+            AutoLock al(meter_lock);
+            list<hash<auto>> m = select metered, $1.tenant == "aw";
+            assertEq(3, m.size(), sprintf("%y", m));
+            assertEq(("conn-aw", "conn-aw", "conn-aw"), (map $1.connection, m));
+        }
+        # the host's hook refuses the second request
+        rv = run(p, "aw", "fetch-urls", {"urls": (ok, sprintf("http://127.0.0.1:%d/hook-deny", port))});
+        assertEq("TS-TENANT-EGRESS-DENIED", rv.err, sprintf("%y", rv));
+        # the sandbox's network policy refuses the second request
+        rv = run(p, "aw", "fetch-urls", {"urls": (ok, "http://10.1.2.3/")});
+        assertEq("TS-TENANT-EGRESS-DENIED", rv.err, sprintf("%y", rv));
+        # and a later call of the same program is checked as well
+        rv = run(p, "aw", "fetch-urls", {"urls": (ok, ok)});
+        assertEq({"statuses": (200, 200)}, rv.result, sprintf("%y", rv));
+    }
+
+    egressResumedTest() {
+        Program p = tenant("awt", netSandbox(False, "10.0.0.0/8"));
+        string ok = sprintf("http://127.0.0.1:%d/hello", port);
+        string deny = sprintf("http://127.0.0.1:%d/hook-deny", port);
+        # after a timer
+        assertEq({"status": 200}, run(p, "awt", "timer-fetch", {"url": ok}).result);
+        assertEq("TS-TENANT-EGRESS-DENIED", run(p, "awt", "timer-fetch", {"url": deny}).err);
+        assertEq("TS-TENANT-EGRESS-DENIED", run(p, "awt", "timer-fetch", {"url": "http://10.1.2.3/"}).err);
+        # the http module's shim sends from setImmediate(), with no await of the action
+        assertEq({"status": 200}, run(p, "awt", "http-url", {"url": ok}).result);
+        assertEq("TS-TENANT-EGRESS-DENIED", run(p, "awt", "http-url", {"url": deny}).err);
+        assertEq("TS-TENANT-EGRESS-DENIED", run(p, "awt", "http-url", {"url": "http://10.1.2.3/"}).err);
+    }
+
+    #! The first request, also after a timer, and the one after another request's end, are checked and metered
+    egressEachRequestTest(string client) {
+        bool tls = client =~ /^https/;
+        if (tls && !tls_port) {
+            testSkip("the openssl program is not available for a certificate");
+        }
+        if (client == "axios" && !ENV.QORE_V8_TEST_NODE_MODULES) {
+            testSkip("axios is not available (QORE_V8_TEST_NODE_MODULES)");
+        }
+        string scheme = tls ? "https" : "http";
+        string base = sprintf("%s://127.0.0.1:%d", scheme, tls ? tls_port : port);
+        string ok = base + "/hello";
+        string id = "each-" + regex_subst(client, "\\.", "-");
+        Program p = tenant(id, netSandbox(False, "10.0.0.0/8"));
+        hash<auto> one = {"out": client =~ /request$/ ? 5 : 0, "in": 5};
+
+        # allowed requests are made, and each one is metered for the connection
+        checkRequests(p, id, client, False, (ok, ok, ok), ("200", "200", "200"), "allowed");
+        checkRequests(p, id, client, True, (ok,), ("200",), "allowed after a timer");
+        assertEq((one, one, one, one), takeMetered(id), client + ": the requests are metered");
+
+        # refused by the host's policy function, by the sandbox's network rules, and at a redirect by the latter
+        string denied = "TS-TENANT-EGRESS-DENIED";
+        hash<string, string> targets = {
+            "the host's policy": base + "/hook-deny",
+            "the sandbox's rules": scheme + "://10.1.2.3/",
+            "a redirect": base + "/redirect-private",
+        };
+        foreach hash<auto> i in (targets.pairIterator()) {
+            # fetch() and axios send this one in the call itself, which egressPrivateTest() and others check
+            if (client !~ /^(fetch|axios)$/) {
+                checkRequests(p, id, client, False, (i.value,), (denied,), i.key + ", first request");
+            }
+            checkRequests(p, id, client, True, (i.value,), (denied,), i.key + ", first request after a timer");
+            checkRequests(p, id, client, False, (ok, i.value), ("200", denied), i.key + ", second request");
+            # a refused request does not end the checks: the next one is allowed, and the one after it is refused
+            checkRequests(p, id, client, False, (i.value, ok, i.value), (denied, "200", denied), i.key
+                + ", after a refused request");
+        }
+    }
+
+    #! Calls the action "requests" and checks the status or the error of each request
+    private checkRequests(Program p, string id, string client, bool timer, softlist<string> urls,
+            softlist<string> expected, string label) {
+        hash<auto> rv = run(p, id, "requests", {"client": client, "timer": timer, "urls": urls},
+            {"connection": "conn-" + id});
+        list<auto> l = map $1 =~ /TS-TENANT-EGRESS-DENIED/ ? "TS-TENANT-EGRESS-DENIED" : $1, rv.result.requests;
+        assertEq(expected, l, sprintf("%s: %s: %y", client, label, rv));
+    }
+
+    #! Returns the bytes of each metered request of the tenant's connection
+    private list<auto> takeMetered(string id) {
+        AutoLock al(meter_lock);
+        return map $1{"out", "in"}, metered, $1.tenant == id && $1.connection == "conn-" + id;
+    }
+
+    egressResumedAxiosTest() {
+        Program p = tenant("awx", netSandbox(False, "10.0.0.0/8"));
+        string ok = sprintf("http://127.0.0.1:%d/hello", port);
+        string deny = sprintf("http://127.0.0.1:%d/hook-deny", port);
+        hash<auto> rv = run(p, "awx", "axios-urls", {"urls": (ok, ok)});
+        if (rv.result.skip) {
+            testSkip("axios is not available (QORE_V8_TEST_NODE_MODULES)");
+        }
+        assertEq({"statuses": (200, 200)}, rv.result, sprintf("%y", rv));
+        assertEq("TS-TENANT-EGRESS-DENIED", run(p, "awx", "axios-urls", {"urls": (ok, deny)}).err);
+        assertEq("TS-TENANT-EGRESS-DENIED", run(p, "awx", "axios-urls", {"urls": (ok, "http://10.1.2.3/")}).err);
+    }
+
+    egressRedirectAfterAwaitTest() {
+        # the first hop of the second request (127.0.0.1) is allowed, its redirect to 10.255.255.1 is not
+        Program p = tenant("awd", netSandbox(False, "10.0.0.0/8"));
+        string ok = sprintf("http://127.0.0.1:%d/hello", port);
+        hash<auto> rv = run(p, "awd", "fetch-urls", {"urls": (ok, sprintf("http://127.0.0.1:%d/redirect-private",
+            port))});
+        assertEq("TS-TENANT-EGRESS-DENIED", rv.err, sprintf("%y", rv));
+    }
+
+    lateWorkTest() {
+        Program p = tenant("late", netSandbox());
+        string late = sprintf("http://127.0.0.1:%d/late-work", port);
+        string hello = sprintf("http://127.0.0.1:%d/hello", port);
+        int start = EgressHandler::late_requests.getCount();
+        # the call leaves a timer that is due in 20ms, after the call has returned
+        assertEq({"left": True}, run(p, "late", "late-fetch", {"url": late, "ms": 20}).result);
+        # later calls of the tenant run their event loops for 50ms each: in a program that the first call left, its
+        # timer would be due in them and run; each call has a new program, so it never runs
+        assertEq({"status": 200}, run(p, "late", "timer-fetch", {"url": hello, "ms": 50}).result);
+        assertEq({"status": 200}, run(p, "late", "timer-fetch", {"url": hello, "ms": 50}).result);
+        assertEq(start, EgressHandler::late_requests.getCount(), "the late request reached the server");
+    }
+
+    sandboxSequenceTest() {
+        # tenant "seq": a caller whose sandbox refuses 127.0.0.0/8, then one whose sandbox allows it
+        Program strict = tenant("seq", netSandbox(False, "127.0.0.0/8"));
+        Program open = tenant("seq", netSandbox());
+        string late = sprintf("http://127.0.0.1:%d/late-work", port);
+        string hello = sprintf("http://127.0.0.1:%d/hello", port);
+        int start = EgressHandler::late_requests.getCount();
+        # a timer that runs in the call itself has the call's sandbox: its request is refused
+        assertEq({"left": True}, run(strict, "seq", "late-fetch", {"url": late, "ms": 0}).result);
+        assertEq(start, EgressHandler::late_requests.getCount(), "the strict call's timer made its request");
+        # the strict caller's call leaves a request, due after the call, to an address that its sandbox refuses
+        assertEq({"left": True}, run(strict, "seq", "late-fetch", {"url": late, "ms": 20}).result);
+        assertEq({"v": 1}, run(strict, "seq", "set-global", {"v": 1}).result);
+        # the open caller's call runs in a new program: the strict call's work and state are not in it
+        assertEq({"v": NOTHING}, run(open, "seq", "get-global", NOTHING).result);
+        assertEq({"status": 200}, run(open, "seq", "timer-fetch", {"url": hello, "ms": 50}).result);
+        assertEq(start, EgressHandler::late_requests.getCount(), "the strict call's late request reached the server");
+        # and the strict caller's sandbox still governs its own requests
+        assertEq("TS-TENANT-EGRESS-DENIED", run(strict, "seq", "timer-fetch", {"url": hello}).err);
+    }
+
+    recordEgressAfterAwaitTest() {
+        Program p = tenant("awr", netSandbox(False, "10.0.0.0/8"));
+        string ok = sprintf("http://127.0.0.1:%d/hello", port);
+        hash<auto> rv = run(p, "awr", "create", {"table": "items", "records": ({"id": 1, "name": ok},
+            {"id": 2, "name": sprintf("http://127.0.0.1:%d/hook-deny", port)})}, NOTHING, "tenant-net-records");
+        assertEq("TS-TENANT-EGRESS-DENIED", rv.err, sprintf("%y", rv));
+        rv = run(p, "awr", "create", {"table": "items", "records": ({"id": 3, "name": ok},
+            {"id": 4, "name": "http://10.1.2.3/"})}, NOTHING, "tenant-net-records");
+        assertEq("TS-TENANT-EGRESS-DENIED", rv.err, sprintf("%y", rv));
+        rv = run(p, "awr", "create", {"table": "items", "records": ({"id": 5, "name": ok}, {"id": 6, "name": ok})},
+            NOTHING, "tenant-net-records");
+        assertNothing(rv.err, sprintf("%y", rv));
     }
 
     egressDnsTest() {
@@ -399,10 +840,11 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
 
     recordTest() {
         Program p = tenant("r1");
-        hash<auto> rv = rec(p, "r1", "create", {"table": "items", "records": ({"id": 1, "name": "a"}, {"id": 2,
-            "name": "b"})});
+        # each call runs in a new program, whose table starts with the records 1 ("a") and 2 ("b")
+        hash<auto> rv = rec(p, "r1", "create", {"table": "items", "records": ({"id": 3, "name": "c"}, {"id": 4,
+            "name": "d"})});
         assertNothing(rv.err, sprintf("%y", rv));
-        assertEq(({"id": 1, "name": "a"}, {"id": 2, "name": "b"}), rv.result);
+        assertEq(({"id": 3, "name": "c"}, {"id": 4, "name": "d"}), rv.result);
         # the app filters with the converted search expression; the tenant's own connection options
         rv = rec(p, "r1", "search", {"table": "items", "where": {"name": "b"}});
         assertEq(({"id": 2, "name": "b", "url": "https://api.example.com"},), rv.result, sprintf("%y", rv));
@@ -410,13 +852,18 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
             rec(p, "r1", "search-single", {"table": "items", "where": {"id": 1}}).result);
         assertEq(("updated", "inserted"), rec(p, "r1", "upsert", {"table": "items", "records": ({"id": 2,
             "name": "c"}, {"id": 3, "name": "d"})}).result);
-        assertEq(3, rec(p, "r1", "update", {"table": "items", "set": {"name": "x"}}).result);
-        # another tenant, in its own program and isolation domain, does not see the records of r1
-        assertEq((), rec(tenant("r2"), "r2", "search", {"table": "items"}).result);
-        # the records are r1's, not the calling program's: another caller of tenant r1 sees them
-        assertEq(3, rec(tenant("r1"), "r1", "search", {"table": "items"}).result.size());
-        assertEq(3, rec(p, "r1", "delete", {"table": "items"}).result);
-        assertEq((), rec(p, "r1", "search", {"table": "items"}).result);
+        # an update and a delete are refused
+        rv = rec(p, "r1", "update", {"table": "items", "set": {"name": "x"}});
+        assertEq("TS-TENANT-ACTION-ERROR", rv.err);
+        assertRegex("APP-TABLE-CONDITION-UNSUPPORTED", rv.desc);
+        # the records that a call created are not kept for the next call: nothing of a call's program is
+        assertEq(2, rec(p, "r1", "search", {"table": "items"}).result.size());
+        rv = rec(p, "r1", "delete", {"table": "items"});
+        assertEq("TS-TENANT-ACTION-ERROR", rv.err);
+        assertRegex("APP-TABLE-CONDITION-UNSUPPORTED", rv.desc);
+        assertEq(2, rec(p, "r1", "search", {"table": "items"}).result.size());
+        # another tenant, in its own program and isolation domain
+        assertEq(2, rec(tenant("r2"), "r2", "search", {"table": "items"}).result.size());
         # an invalid request
         assertEq("TS-TENANT-ERROR", rec(p, "r1", "search", {}).err);
         assertEq("TS-TENANT-ACTION-ERROR", rec(p, "r1", "search", {"table": "other"}).err);
@@ -430,9 +877,20 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         assertEq({"limit": "records", "max": 10000}, rv.arg);
     }
 
-    private TypeScriptAppRestConnection conn(string name) {
-        return new TypeScriptAppRestConnection({"name": name, "url": "tsrest-tenant-conn://conn.example.com",
-            "opts": {"token": "x"}});
+    private TypeScriptAppRestConnection conn(string name, *string probe) {
+        hash<auto> config = {"name": name, "url": "tsrest-tenant-conn://conn.example.com",
+            "opts": {"token": "x"} + (exists probe ? {"probe": probe} : NOTHING), "sandboxed": False};
+        if (name == "no-ctx" || name =~ /trusted/) {
+            # the host's own
+            return new TypeScriptAppRestConnection(config);
+        }
+        # this host has no sandbox for the calls of trusted code, so that the app's function cannot be called for a
+        # tenant's connection that trusted code creates: the tenant's code creates it
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse("%modern\n%requires TypeScriptActionInterface\nobject sub conn(hash<auto> config) { "
+            "return new TypeScriptActionInterface::TypeScriptAppRestConnection(config); }", "conn");
+        p.setSandboxManager(TenantActionRunnerTest::domainSandbox("conn-" + name));
+        return p.callFunction("conn", config);
     }
 
     #! returns the Program of the tenant that the host's resolver gives a connection: "conn-" + its name
@@ -455,10 +913,14 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         assertTrue(rv.result.contains("dep_restricted"), sprintf("%y", rv));
         rv = p.callFunction("kind", c, "type");
         assertEq(("f_restricted",), rv.result, sprintf("%y", rv));
+        # the search runs in a new program, whose table starts with record 1
         rv = p.callFunction("kind", c, "record");
-        assertEq({"id": 7, "name": "n", "url": "https://conn.example.com"}, rv.result, sprintf("%y", rv));
+        assertEq({"id": 1, "name": "a", "url": "https://conn.example.com"}, rv.result, sprintf("%y", rv));
+        # the callback that stores the options of the connection gets the token of the login and the options of the
+        # app's post-auth function, which ran for this tenant
         rv = p.callFunction("kind", c, "oauth");
-        assertEq("restricted", rv.result, sprintf("%y", rv));
+        assertEq({"token": "t", "marker": "restricted"}, rv.result, sprintf("%y", rv));
+        assertEq("t", rv.client_token, sprintf("%y", rv));
         AutoLock al(meter_lock);
         assertTrue(resolved.contains("k"));
     }
@@ -513,7 +975,7 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         # never run as trusted code
         TypeScriptAppRestConnection marked = conn("trusted-marked");
         marked.internal_info.sandboxed = True;
-        assertThrows("TS-TENANT-ERROR", "gives it no tenant context",
+        assertThrows("TS-TENANT-ERROR", "with False, but its internal_info has another value",
             \marked.getDataProvider().getChildProviderEx("info").doRequest());
         AutoLock al(meter_lock);
         assertTrue(resolved.contains("host-thread"));
@@ -521,18 +983,405 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
 
     inProcessPoolTest() {
         TypeScriptActionInterface::startInProcessServerOnDemand(catalogue_pool, 2);
-        on_exit TypeScriptActionInterface::shutdownInProcessServer();
+        on_exit {
+            TypeScriptActionInterface::shutdownInProcessServer();
+            TypeScriptActionInterface::disableInProcessServerOnDemand();
+        }
         # a trusted caller uses the pool
         assertEq("full", conn("ip-trusted").getDataProvider().getChildProviderEx("info").doRequest().where);
         Program p = connTenant("ip");
         TypeScriptAppRestConnection c = conn("ip");
         hash<auto> rv = p.callFunction("kind", c, "action");
         assertEq("restricted", rv.result.where, sprintf("%y", rv));
+        # the search runs in a new program, whose table starts with record 1
         rv = p.callFunction("kind", c, "record");
-        assertEq({"id": 7, "name": "n", "url": "https://conn.example.com"}, rv.result, sprintf("%y", rv));
+        assertEq({"id": 1, "name": "a", "url": "https://conn.example.com"}, rv.result, sprintf("%y", rv));
         # the in-process server is not given to sandboxed code (qoretechnologies/qore#6749)
         rv = p.callFunction("kind", c, "pool");
         assertEq("SANDBOX-REGISTRATION-ERROR", rv.err, sprintf("%y", rv));
+    }
+
+    private TypeScriptAppRestConnection overrideConn(string name) {
+        return new TypeScriptAppRestConnection({"name": name, "url": "tsrest-tenant-oapi://oapi.example.com",
+            "opts": {"token": "token-" + name}});
+    }
+
+    #! returns the Program of a connection's tenant that reads override options
+    private Program overrideTenant(string conn_name) {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(OverrideSource, "override-tenant");
+        p.setSandboxManager(TenantActionRunnerTest::domainSandbox("conn-" + conn_name));
+        return p;
+    }
+
+    #! what each kind of function gives, by where it runs: a list of action, kind, option, options, and result
+    private list<list<auto>> getOverrideCalls(string loc) {
+        return (
+            # allowed values: an option of the schema, a new option, a field of an option's type
+            ("transfer", "allowed", "currency", NOTHING, (loc,)),
+            ("transfer", "allowed", "channel", NOTHING, ("channel-" + loc,)),
+            ("transfer", "allowed", "address.country", NOTHING, ("country-" + loc,)),
+            # a field of the elements of a list, whose type is in "element_type" beside "type"
+            ("transfer", "allowed", "stops.code", NOTHING, ("code-" + loc,)),
+            # allowed values of the elements of a list
+            ("transfer", "element", "labels", NOTHING, ("label-" + loc,)),
+            ("transfer", "element", "address.zones", NOTHING, ("zone-" + loc,)),
+            # default values, by the name of the option and from its field
+            ("transfer", "default", "note", NOTHING, "note-" + loc),
+            ("transfer", "default", "added_note", NOTHING, "added-" + loc),
+            ("transfer", "field-default", "note", NOTHING, "note-" + loc),
+            ("transfer", "field-default", "added_note", NOTHING, "added-" + loc),
+            # dynamic types
+            ("transfer", "type", "payload", NOTHING, ("f_" + loc,)),
+            ("transfer", "type", "added_payload", NOTHING, ("f_" + loc,)),
+            # dependent options: those that the function adds to the action's
+            ("transfer", "dependent", "channel", {"channel": "x"}, ("dep_" + loc,)),
+        );
+    }
+
+    #! the same for the functions of fields of the schema's options
+    private list<list<auto>> getNestedOverrideCalls(string loc) {
+        return (
+            ("route", "allowed", "from.id", NOTHING, ("from-" + loc,)),
+            ("route", "element", "from.labels", NOTHING, ("from-label-" + loc,)),
+            ("route", "field-default", "to.kind", NOTHING, "to-kind-" + loc),
+            ("route", "type", "to.payload", NOTHING, ("to_" + loc,)),
+        );
+    }
+
+    #! checks what functions of override options give the caller; optionally only the given kinds
+    private checkOverrideCalls(Program p, TypeScriptAppRestConnection c, list<list<auto>> calls, *list<string> kinds) {
+        foreach list<auto> l in (calls) {
+            if (kinds && !inlist(l[1], kinds)) {
+                continue;
+            }
+            hash<auto> rv = p.callFunction("option", c, l[0], l[1], l[2], l[3]);
+            assertEq(l[4], rv.result, sprintf("%s of %y: %y", l[1], l[2], rv));
+        }
+    }
+
+    overrideFirstCallTest() {
+        hash<auto> rv = overrideTenant("o1").callFunction("option", overrideConn("o1"), "transfer", "allowed", "currency");
+        assertEq(("restricted",), rv.result, sprintf("%y", rv));
+    }
+
+    overrideRegistrationTest() {
+        # the calls are in the process-wide call map since the action was registered: the sandboxed caller above, which
+        # may not change the map, added none
+        foreach string key in (("currency-get_allowed_values", "labels-get_element_allowed_values",
+                "note-get_default_value", "channel-get_dependent_options", "payload-get_dynamic_type")) {
+            hash<auto> call = TypeScriptActionInterface::getCall("app-tenant-oapi-transfer-" + key);
+            assertEq(("tenant-oapi", "transfer"), (call.app, call.action));
+            assertTrue(call.async_call.callp());
+        }
+        # an option that has no such function has no call
+        assertThrows("ASYNC-CALL-ERROR", "Unknown call",
+            \TypeScriptActionInterface::getCall(), "app-tenant-oapi-transfer-currency-get_default_value");
+    }
+
+    overrideInvalidTest() {
+        foreach string name in (("currency", "account")) {
+            hash<auto> call = TypeScriptActionInterface::getCall("app-tenant-oapi-invalid-" + name
+                + "-get_allowed_values");
+            assertTrue(call.async_call.callp(), name);
+        }
+        # the definition is reported when the options are made
+        hash<auto> rv = overrideTenant("o8").callFunction("option", overrideConn("o8"), "invalid", "allowed",
+            "currency");
+        assertRegex("no-such-type", rv.desc, sprintf("%y", rv));
+    }
+
+    overrideCancelTest() {
+        code registered = *list<string> sub () {
+            return map $1, ("currency", "account"), exists TenantActionRunnerTest::tryGetCall(
+                "app-tenant-cancel-transfer-" + $1 + "-get_allowed_values");
+        };
+        *LoggerInterface old = DataProvider::getGlobalLogger();
+        Logger logger("cancel", LoggerLevel::LevelDebug);
+        # the message about the invalid option, which is between the two others
+        CancelAppender appender("override option \"note\"");
+        appender.open();
+        logger.addAppender(appender);
+        DataProvider::setGlobalLogger(logger);
+        *hash<ExceptionInfo> ex;
+        try {
+            TypeScriptActionInterface::initApp("tenant-cancel", True);
+        } catch (hash<ExceptionInfo> ex0) {
+            ex = ex0;
+        }
+        clear_thread_cancel();
+        if (old) {
+            DataProvider::setGlobalLogger(old);
+        } else {
+            logger.setLevel(LoggerLevel::LevelOff);
+        }
+        assertEq(1, appender.count);
+        assertEq("THREAD-CANCELLED", ex.err, sprintf("%y", ex));
+        # the options behind the cancelled one are not there yet
+        assertFalse(inlist("account", registered() ?? ()));
+        # the action is pending again: its next use registers it
+        TypeScriptActionInterface::checkAppActions("tenant-cancel");
+        assertEq(("currency", "account"), registered());
+    }
+
+    overrideStopTest() {
+        # a cancelled thread stays cancelled, so the next check raises the error again; the error of the stack limit is
+        # raised once: a registration must not pass over it and leave the functions of the option out
+        # the name of a function in the type of an option has the path of its field
+        code step = string sub (string kind, string name) {
+            return "/" + kind + "/" + regex_subst(make_base64_string(name), "=+$", "");
+        };
+        list<string> expected = (
+            "currency",
+            "note-option" + step("field", "note") + step("type", "hash")
+                + strmul(step("field", "deep") + step("type", "hash"), 20) + step("field", "code") + "-code",
+            "account",
+        );
+        code registered = list<string> sub () {
+            return (map $1, expected, exists TenantActionRunnerTest::tryGetCall(
+                "app-tenant-deep-transfer-" + $1 + "-get_allowed_values")) ?? ();
+        };
+        int stopped;
+        bool complete = False;
+        int old_size = get_default_thread_stack_size();
+        # a larger stack each time, as the need depends on the platform
+        for (int size = 192 * 1024; size <= 8192 * 1024; size += 32 * 1024) {
+            Queue result();
+            {
+                set_default_thread_stack_size(size);
+                on_exit set_default_thread_stack_size(old_size);
+                background sub () {
+                    try {
+                        TypeScriptActionInterface::initApp("tenant-deep", True);
+                        TypeScriptActionInterface::checkAppActions("tenant-deep");
+                        result.push("registered");
+                    } catch (hash<ExceptionInfo> ex) {
+                        result.push(ex.err);
+                    }
+                }();
+            }
+            string rv = result.get(1m);
+            if (rv == "registered") {
+                complete = True;
+                break;
+            }
+            assertEq("STACK-LIMIT-EXCEEDED", rv, sprintf("%d", size));
+            ++stopped;
+        }
+        assertTrue(complete);
+        assertGt(0, stopped);
+        # the first registration that does not fail has them all
+        assertEq(expected, registered());
+    }
+
+    overrideStackTest() {
+        # as small as the smallest stack in tenant-stopped-calls.qtest; making the nested type needs more
+        int old_size = get_default_thread_stack_size();
+        Queue result();
+        {
+            set_default_thread_stack_size(256 * 1024);
+            on_exit set_default_thread_stack_size(old_size);
+            background sub () {
+                try {
+                    hash<auto> p = Class::forName("TenantActionRunner").getStaticMethod("buildProgram")
+                        .call("tenant-deep");
+                    result.push({"calls": keys p.call_map});
+                } catch (hash<ExceptionInfo> ex) {
+                    result.push({"err": ex.err + ": " + ex.desc});
+                }
+            }();
+        }
+        hash<auto> rv = result.get(1m);
+        assertNothing(rv.err);
+        # the option, the option after it, and the function in the 21st level of the type of the one between them, which
+        # has a name for an option of the schema and one for a new option
+        list<string> calls = map $1, (rv.calls ?? ()), $1 =~ /^app-tenant-deep-transfer-/;
+        foreach string name in ("currency", "account") {
+            assertTrue(inlist("app-tenant-deep-transfer-" + name + "-get_allowed_values", calls), sprintf("%y", calls));
+        }
+        assertEq(2, (select calls, $1 =~ /-code-get_allowed_values$/).size(), sprintf("%y", calls));
+    }
+
+    #! returns a registered call, if any
+    private static *hash<auto> tryGetCall(string key) {
+        try {
+            return TypeScriptActionInterface::getCall(key);
+        } catch (hash<ExceptionInfo> ex) {
+            if (ex.err != "ASYNC-CALL-ERROR") {
+                rethrow;
+            }
+        }
+    }
+
+    overrideNamesTest() {
+        # an app that is registered in the thread that has registered override options
+        TypeScriptActionInterface::initApp("tenant-plain", True);
+        AbstractDataProvider prov = TypeScriptActionInterface::getAppDataProvider("tenant-plain")
+            .getChildProviderEx("plain");
+        AbstractDataField place = prov.getRequestType().getFields().place;
+        *string name = cast<HashDataType>(place.getType()).getFields().code.getAttributes().ref_data;
+        assertRegex("^provider-schema", name);
+        # a field of an override option has it
+        hash<auto> rv = overrideTrusted().callFunction("option", overrideConn("trusted-names"), "transfer", "ref-data",
+            "address.country");
+        assertRegex("^address-", rv.result, sprintf("%y", rv));
+    }
+
+    #! Calls code for a trusted caller and for a sandboxed one: each new provider gets the type that was read before
+    private forCachedType(code c) {
+        c(overrideTrusted(), overrideConn("trusted-new"));
+        c(overrideTenant("o9"), overrideConn("o9"));
+    }
+
+    overrideDependsTest() {
+        forCachedType(sub (Program p, TypeScriptAppRestConnection c) {
+            AbstractDataProvider prov = p.callFunction("provider", c, "transfer");
+            assertEq({"result": ("region-x",)}, p.callFunction("read", prov, "allowed", "region", {"currency": "x"}),
+                c.name);
+            assertEq({"result": NOTHING}, p.callFunction("read", prov, "allowed", "region"), c.name);
+        });
+    }
+
+    overrideRestElementsTest() {
+        forCachedType(sub (Program p, TypeScriptAppRestConnection c) {
+            hash<auto> rv = p.callFunction("option", c, "transfer", "supported-elements", "labels");
+            assertTrue(inlist("tags", rv.result), sprintf("%s: %y", c.name, rv));
+        });
+    }
+
+    overrideNewProviderTest() {
+        # as when the input type was read with one provider, and the values are read later with another one; no trusted
+        # code has read the type
+        list<string> names = ("o6", "o7");
+        hash<string, Program> programs = map {$1: overrideTenant($1)}, names;
+        hash<string, TypeScriptAppRestConnection> conns = map {$1: overrideConn($1)}, names;
+        for (int i = 0; i < 2; ++i) {
+            foreach string name in (names) {
+                AbstractDataProvider first = programs{name}.callFunction("provider", conns{name}, "transfer");
+                assertEq({"result": "account"}, programs{name}.callFunction("read", first, "field", "account"));
+                AbstractDataProvider second = programs{name}.callFunction("provider", conns{name}, "transfer");
+                assertNeq(first.uniqueHash(), second.uniqueHash());
+                # the provider that has read the type, and the new one
+                foreach AbstractDataProvider prov in ((second, first)) {
+                    hash<auto> rv = programs{name}.callFunction("read", prov, "allowed", "account",
+                        {"currency": sprintf("%s-%d", name, i)});
+                    assertEq({"result": (sprintf("token-%s/%s-%d", name, name, i), "seen:token-" + name)}, rv);
+                    rv = programs{name}.callFunction("read", prov, "element", "labels");
+                    assertEq({"result": ("label-restricted",)}, rv);
+                }
+            }
+        }
+    }
+
+    overrideKindsTest() {
+        checkOverrideCalls(overrideTenant("o2"), overrideConn("o2"), getOverrideCalls("restricted"));
+    }
+
+    dependentOptionsPoolTest() {
+        # the pool is started by the first call of trusted code; there is none here
+        TypeScriptActionInterface::startInProcessServerOnDemand(catalogue_pool, 2);
+        on_exit {
+            TypeScriptActionInterface::shutdownInProcessServer();
+            TypeScriptActionInterface::disableInProcessServerOnDemand();
+        }
+        # of an override option, and of an option of the action
+        checkOverrideCalls(overrideTenant("o9"), overrideConn("o9"), getOverrideCalls("restricted"), ("dependent",));
+        hash<auto> rv = connTenant("dep").callFunction("kind", conn("dep"), "option");
+        assertEq(True, (rv.result ?? ()).contains("dep_restricted"), sprintf("%y", rv));
+    }
+
+    overrideConcurrentTest() {
+        list<string> names = ("o3", "o4");
+        # programs and connections are created before the threads start, so that the calls overlap
+        hash<string, Program> programs = map {$1: overrideTenant($1)}, names;
+        hash<string, TypeScriptAppRestConnection> conns = map {$1: overrideConn($1)}, names;
+        Counter start(1);
+        Counter done();
+        Mutex m();
+        hash<string, list<auto>> results;
+        const int Calls = 10;
+        foreach string name in (names) {
+            done.inc();
+            background sub (string name) {
+                on_exit done.dec();
+                start.waitForZero();
+                for (int i = 0; i < Calls; ++i) {
+                    auto rv = programs{name}.callFunction("option", conns{name}, "transfer", "allowed", "account",
+                        {"currency": sprintf("%s-%d", name, i)});
+                    AutoLock al(m);
+                    push results{name}, rv;
+                }
+            }(name);
+        }
+        start.dec();
+        done.waitForZero();
+        foreach string name in (names) {
+            # its own token and options, and a program that has seen no other connection
+            list<auto> expected;
+            for (int i = 0; i < Calls; ++i) {
+                push expected, {"result": (sprintf("token-%s/%s-%d", name, name, i), "seen:token-" + name)};
+            }
+            assertEq(expected, results{name}, name);
+        }
+    }
+
+    #! returns a trusted Program that reads override options
+    private Program overrideTrusted() {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(OverrideSource, "override-trusted");
+        return p;
+    }
+
+    overrideTrustedTest() {
+        checkOverrideCalls(overrideTrusted(), overrideConn("trusted-oapi"),
+            getOverrideCalls("full") + getNestedOverrideCalls("full"), CachedKinds);
+    }
+
+    overrideTrustedPoolTest() {
+        # the programs of the module's in-process pool have the functions too
+        TypeScriptActionInterface::startInProcessServerOnDemand(catalogue_pool, 2);
+        on_exit {
+            TypeScriptActionInterface::shutdownInProcessServer();
+            TypeScriptActionInterface::disableInProcessServerOnDemand();
+        }
+        checkOverrideCalls(overrideTrusted(), overrideConn("trusted-pool"),
+            getOverrideCalls("full") + getNestedOverrideCalls("full"), CachedKinds);
+    }
+
+    overrideAfterTrustedTest() {
+        # the types come from the module's cache now; a field of a schema option has its functions too
+        checkOverrideCalls(overrideTenant("o5"), overrideConn("o5"),
+            getOverrideCalls("restricted") + getNestedOverrideCalls("restricted"), CachedKinds);
+    }
+
+    overrideCachedTypeTest() {
+        # trusted code has read the types, and each call makes a new provider
+        checkOverrideCalls(overrideTrusted(), overrideConn("trusted-cached"),
+            getOverrideCalls("full") + getNestedOverrideCalls("full"));
+    }
+
+    overrideCachedTypeSandboxedTest() {
+        checkOverrideCalls(overrideTenant("o7"), overrideConn("o7"),
+            getOverrideCalls("restricted") + getNestedOverrideCalls("restricted"));
+    }
+
+    overrideSameNameTest() {
+        foreach hash<auto> i in ({"full": overrideTrusted(), "restricted": overrideTenant("o6")}.pairIterator()) {
+            TypeScriptAppRestConnection c = overrideConn(i.key == "full" ? "trusted-names" : "o6");
+            list<list<auto>> calls = ();
+            # each kind of function that a field can have
+            foreach string name in (("from", "to")) {
+                calls += (
+                    ("route", "allowed", name + ".kind", NOTHING, (name + "-kind-" + i.key,)),
+                    ("route", "element", name + ".labels", NOTHING, (name + "-label-" + i.key,)),
+                    ("route", "field-default", name + ".kind", NOTHING, name + "-kind-" + i.key),
+                    ("route", "type", name + ".payload", NOTHING, (name + "_" + i.key,)),
+                );
+            }
+            # the types of two options of the schema that have a field with the same name
+            calls += map ("route", "allowed", $1 + ".region", NOTHING, ($1 + "-region-" + i.key,)), ("account", "note");
+            checkOverrideCalls(i.value, c, calls);
+        }
     }
 
     timeoutTest() {
@@ -541,10 +1390,141 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
         assertEq({"req": NOTHING, "url": "https://api.example.com"}, run(p, "d", "echo", NOTHING).result);
         # the action never returns by itself: the call returns only because the watchdog terminated the program, so no
         # time bound is checked (one would depend on the speed of the machine)
-        hash<auto> rv = run(p, "d", "spin", NOTHING, {"timeout": 500});
-        assertEq("TS-TENANT-TIMEOUT", rv.err, sprintf("%y", rv));
-        assertEq({"timeout_ms": 500}, rv.arg);
-        # the terminated program was discarded: the tenant's next call gets a new program, which works
-        assertEq({"req": NOTHING, "url": "https://api.example.com"}, run(p, "d", "echo", NOTHING).result);
+        # the watchdog terminates it once: work that the action has queued then must not run on
+        foreach string action in (("spin", "spin-tick", "spin-timer")) {
+            hash<auto> rv = run(p, "d", action, NOTHING, {"timeout": 500});
+            assertEq("TS-TENANT-TIMEOUT", rv.err, sprintf("%s: %y", action, rv));
+            assertEq({"timeout_ms": 500}, rv.arg, action);
+            # the terminated program was discarded: the tenant's next call gets a new program, which works
+            assertEq({"req": NOTHING, "url": "https://api.example.com"}, run(p, "d", "echo", NOTHING).result, action);
+        }
+    }
+
+    public {
+        #! the code that reads the values that the functions of the fields of an option's type give
+        const FieldsSource = "%modern
+%requires TypeScriptActionInterface
+hash<auto> sub fields(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
+    AbstractDataProvider prov = conn.getDataProvider().getChildProviderEx(\"dynamic-fields\");
+    return map {$1.key: (map $1.value, $1.value.getAllowedValues()) ?? (map $1.value, $1.value.getElementAllowedValues()) ?? $1.value.getDefaultValue()}, prov.getRequestType().getFields().fields.getType().getFields().pairIterator();
+}
+";
+    }
+
+    #! checks the values for a caller: a sandboxed one for a tenant, otherwise trusted code
+    private checkFieldValues(string runtime, TypeScriptAppRestConnection c, *string tenant) {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(FieldsSource, "fields");
+        if (tenant) {
+            p.setSandboxManager(TenantActionRunnerTest::domainSandbox(tenant));
+        }
+        assertEq({"allowed": ("allowed-" + runtime,), "list": ("element-" + runtime,), "default": "default-" + runtime},
+            p.callFunction("fields", c), c.name);
+    }
+
+    #! a tenant's sandboxed caller gets the values of its own restricted program
+    nestedOptionFunctionsSandboxedTest() {
+        # with the module's in-process pool, whose programs call the functions of trusted code
+        TypeScriptActionInterface::startInProcessServerOnDemand(catalogue_pool, 2);
+        on_exit {
+            TypeScriptActionInterface::shutdownInProcessServer();
+            TypeScriptActionInterface::disableInProcessServerOnDemand();
+        }
+        checkFieldValues("restricted", conn("fields"), "conn-fields");
+    }
+
+    #! trusted code gets the values of the full runtime
+    nestedOptionFunctionsTrustedTest() {
+        # with the module's in-process pool, whose programs call the functions of trusted code
+        TypeScriptActionInterface::startInProcessServerOnDemand(catalogue_pool, 2);
+        on_exit {
+            TypeScriptActionInterface::shutdownInProcessServer();
+            TypeScriptActionInterface::disableInProcessServerOnDemand();
+        }
+        checkFieldValues("full", conn("trusted-fields"));
+    }
+
+    public {
+        #! the code that reads the values of the fields of an action's option type, or the error
+        const NetFieldsSource = "%modern
+%requires TypeScriptActionInterface
+auto sub fields(TypeScriptActionInterface::TypeScriptAppRestConnection conn, string action) {
+    try {
+        AbstractDataProvider prov = conn.getDataProvider().getChildProviderEx(action);
+        return map {$1.key: (map $1.value, $1.value.getAllowedValues())}, prov.getRequestType().getFields().fields.getType().getFields().pairIterator();
+    } catch (hash<ExceptionInfo> ex) {
+        return {\"err\": ex.err, \"desc\": ex.desc};
+    }
+}
+";
+    }
+
+    #! the values of the fields of an action's option type, for a sandboxed caller of the connection's tenant
+    private auto netFields(TypeScriptAppRestConnection c, string action, *SandboxManager sm) {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(NetFieldsSource, "net-fields");
+        p.setSandboxManager(TenantActionRunnerTest::domainSandbox("conn-" + c.name, sm ?? netSandbox()));
+        return p.callFunction("fields", c, action);
+    }
+
+    #! a connection whose nested functions request the URLs
+    private TypeScriptAppRestConnection probeConn(string name, list<string> urls) {
+        return conn(name, urls.join(" "));
+    }
+
+    nestedEgressTest() {
+        nestedEgress("nf");
+        # with the module's in-process pool, whose programs call the functions of trusted code
+        TypeScriptActionInterface::startInProcessServerOnDemand(catalogue_pool, 2);
+        on_exit {
+            TypeScriptActionInterface::shutdownInProcessServer();
+            TypeScriptActionInterface::disableInProcessServerOnDemand();
+        }
+        nestedEgress("np");
+    }
+
+    private nestedEgress(string pfx) {
+        string ok = sprintf("http://127.0.0.1:%d/hello", port);
+        string deny = sprintf("http://127.0.0.1:%d/hook-deny", port);
+        {
+            AutoLock al(meter_lock);
+            metered = ();
+        }
+        # two allowed requests after an await: both made, both metered for the connection's tenant
+        auto rv = netFields(probeConn(pfx + "1", (ok, ok)), "dynamic-net-fields");
+        assertEq({"net": ("200 | 200",)}, rv, sprintf("%y", rv));
+        {
+            AutoLock al(meter_lock);
+            assertEq(2, (select metered, $1.tenant == "conn-" + pfx + "1").size(), sprintf("%y", metered));
+        }
+        # the host's egress policy refuses the second
+        rv = netFields(probeConn(pfx + "2", (ok, deny)), "dynamic-net-fields");
+        assertRegex("^200 \\| error: .*TS-TENANT-EGRESS-DENIED", rv.net[0], sprintf("%y", rv));
+        # the caller's sandbox refuses an address of its denied range
+        rv = netFields(probeConn(pfx + "3", (ok, "http://10.1.2.3/")), "dynamic-net-fields", netSandbox(False,
+            "10.0.0.0/8"));
+        assertRegex("^200 \\| error: .*TS-TENANT-EGRESS-DENIED", rv.net[0], sprintf("%y", rv));
+        # a redirect to a denied address is checked at its hop
+        rv = netFields(probeConn(pfx + "4", (sprintf("http://127.0.0.1:%d/redirect-private", port),)),
+            "dynamic-net-fields", netSandbox(False, "10.0.0.0/8"));
+        assertRegex("^error: .*TS-TENANT-EGRESS-DENIED", rv.net[0], sprintf("%y", rv));
+    }
+
+    nestedErrorTest() {
+        nestedError("nb");
+        TypeScriptActionInterface::startInProcessServerOnDemand(catalogue_pool, 2);
+        on_exit {
+            TypeScriptActionInterface::shutdownInProcessServer();
+            TypeScriptActionInterface::disableInProcessServerOnDemand();
+        }
+        nestedError("nq");
+    }
+
+    private nestedError(string pfx) {
+        # the nested function's error: the type is given without its fields, the caller gets no error of the program,
+        # and the tenant's next call works
+        auto rv = netFields(probeConn(pfx + "1", ()), "dynamic-boom-fields");
+        assertEq({}, rv, sprintf("%y", rv));
+        assertEq({"net": ("",)}, netFields(probeConn(pfx + "1", ()), "dynamic-net-fields"));
     }
 }

@@ -23,6 +23,51 @@
 %exec-class AppInitializationTest
 
 %ifndef MISSING_EXTERNAL_MODULE
+#! Cancels the thread that wakes the others
+class CancellingCondition inherits Condition {
+    broadcast() {
+        Condition::broadcast();
+        # the cancellation is delivered when the wake-up is complete
+        int tid = gettid();
+        Counter cancelled(1);
+        background sub () {
+            cancel_thread(tid);
+            cancelled.dec();
+        }();
+        cancelled.waitForZero();
+    }
+}
+
+#! Tells when a thread waits
+class WaitingCondition inherits Condition {
+    public {
+        Counter waits(1);
+    }
+
+    int wait(Mutex m) {
+        # called with the lock; a thread can wait more than once, as for the removal of an app that could not start
+        if (waits.getCount()) {
+            waits.dec();
+        }
+        return Condition::wait(m);
+    }
+}
+
+#! Calls a closure after each change of the catalogue
+class ActionListener inherits DataProviderCatalogChangeListener {
+    private {
+        code call;
+    }
+
+    constructor(code call) {
+        self.call = call;
+    }
+
+    catalogChanged(int revision) {
+        call_function(call);
+    }
+}
+
 class AppInitializationTest inherits QUnit::Test {
     public {
         #! the environment variables that give the module an app catalogue to load when it is initialized
@@ -51,6 +96,15 @@ class AppInitializationTest inherits QUnit::Test {
         }
         addTestCase("bulk failures remain isolated and retryable", \bulkTest());
         addTestCase("action failures retain their action identity", \actionFailureTest());
+        addTestCase("an app is usable after its initialization is cancelled", \cancelTest());
+        addTestCase("the actions of an app are registered after its own initialization", \actionOrderTest());
+        addTestCase("the next user registers the actions that a cancelled call left", \actionCancelTest());
+        addTestCase("two calls initialize an app and its actions at the same time", \twoCallsTest());
+        addTestCase("a call that comes while the actions are registered waits for them", \lateCallTest());
+        addTestCase("a call that the registration of an action makes does not wait for itself",
+            \nestedActionsTest());
+        addTestCase("a call that waits for one that fails gets an error", \failedFirstCallTest());
+        addTestCase("a failing action does not undo the initialization of its app", \actionErrorTest());
         addTestCase("module loading survives app initialization failure", \moduleLoadTest());
         addTestCase("HubSpot without a schema snapshot", \hubspotTest());
         addTestCase("the actions of a large app are registered one after the other", \manyActionsTest());
@@ -150,6 +204,79 @@ class AppInitializationTest inherits QUnit::Test {
             hash<string, int> previous_calls = calls;
             TypeScriptActionInterface::initAllApps(do_actions);
             assertEq(previous_calls, calls, "an empty pending set does not repeat initialization");
+        }
+    }
+
+    #! The thread that initializes an app is cancelled: by the callback of the app, then at moments all over the call
+    private cancelTest() {
+        JavaScriptProgramPool pool("", "cancelled-initialization.js", sub (JavaScriptProgram pgm) {});
+        date max_time;
+        # the first round takes the time of an initialization that is not cancelled
+        foreach int i in (xrange(41)) {
+            string app = "Cancelled-" + get_random_string(8);
+            on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+            int calls = 0;
+            hash<auto> info = appInfo(app);
+            info.schema_metadata = hash<auto> sub () {
+                if (++calls == 1 && i == 1) {
+                    int tid = gettid();
+                    Counter cancelled(1);
+                    background sub () {
+                        cancel_thread(tid);
+                        cancelled.dec();
+                    }();
+                    cancelled.waitForZero();
+                }
+                return {};
+            };
+            TypeScriptActionInterface::registerApp(info, pool);
+            TypeScriptActionInterface::registerAction(actionInfo(app), pool);
+            Counter started(1);
+            Queue result();
+            code init = sub () {
+                started.dec();
+                *string err;
+                try {
+                    TypeScriptActionInterface::initApp(app);
+                } catch (hash<ExceptionInfo> ex) {
+                    err = ex.err;
+                }
+                clear_thread_cancel();
+                result.push({"err": err});
+            };
+            date start = now_us();
+            int tid = background init();
+            started.waitForZero();
+            if (i > 1) {
+                # not a wait for a state: the moment of the cancellation is what the test varies
+                usleep(max_time * (i - 1) / 39);
+                try {
+                    cancel_thread(tid);
+                } catch (hash<ExceptionInfo> ex) {
+                    # the thread has ended
+                    assertEq("INVALID-THREAD", ex.err);
+                }
+            }
+            *string err = result.get(60s).err;
+            switch (i) {
+                case 0:
+                    max_time = now_us() - start;
+                    assertNothing(err);
+                    break;
+                case 1:
+                    assertEq("THREAD-CANCELLED", err);
+                    break;
+                default:
+                    assertTrue(!err || err == "THREAD-CANCELLED", err);
+                    break;
+            }
+            started.inc();
+            int next = background init();
+            # a thread that waits for good would keep the process from ending
+            on_error cancel_thread(next);
+            assertNothing(result.get(30s).err, sprintf("the next initialization in round %d", i));
+            TypeScriptActionInterface::checkAppActions(app);
+            assertEq("read", DataProviderActionCatalog::getAppActionEx(app, "read").action);
         }
     }
 
@@ -262,6 +389,248 @@ class AppInitializationTest inherits QUnit::Test {
             assertEq(error.desc, failure.description);
         }
         assertEq(scheme, ConnectionSchemeCache::getSchemeEx("tsrest-hubspot"));
+    }
+
+    #! While an app's actions are registered, no other user of the app waits for its initialization
+    private actionOrderTest() {
+        JavaScriptProgramPool pool("", "action-order.js", sub (JavaScriptProgram pgm) {});
+        string app = "ActionOrder-" + get_random_string(8);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        hash<auto> info = appInfo(app);
+        *bool nested;
+        info.schema_metadata = hash<auto> sub () {
+            # a call on the thread that initializes the app does nothing
+            nested = TypeScriptActionInterface::initApp(app, True);
+            return {};
+        };
+        TypeScriptActionInterface::registerApp(info, pool);
+        TypeScriptActionInterface::registerAction(actionInfo(app), pool);
+        Queue others();
+        int calls = 0;
+        ActionListener listener(sub () {
+            if (calls || !(select DataProviderActionCatalog::getActionsNoInit(app), $1.action == "read")) {
+                return;
+            }
+            ++calls;
+            # the thread registers the app's action now
+            Queue result();
+            background sub () {
+                try {
+                    result.push(TypeScriptActionInterface::initApp(app));
+                } catch (hash<ExceptionInfo> ex) {
+                    result.push(ex.err);
+                }
+            }();
+            try {
+                others.push(result.get(10s));
+            } catch (hash<ExceptionInfo> ex) {
+                others.push(ex.err);
+            }
+        });
+        int id = DataProviderActionCatalog::addCatalogChangeListener(listener);
+        on_exit DataProviderActionCatalog::removeCatalogChangeListener(id);
+        assertTrue(TypeScriptActionInterface::initApp(app, True));
+        assertEq(False, nested, "the nested call");
+        assertEq(1, calls, "the action was registered by the call");
+        assertEq(False, others.get(0), "another thread finds the app initialized");
+        assertFalse(TypeScriptActionInterface::initApp(app, True), "the app is initialized already");
+        assertEq("read", DataProviderActionCatalog::getAppActionEx(app, "read").action);
+    }
+
+    #! The thread is cancelled after the app's initialization and before its actions are registered
+    private actionCancelTest() {
+        JavaScriptProgramPool pool("", "action-cancel.js", sub (JavaScriptProgram pgm) {});
+        string app = "ActionCancel-" + get_random_string(8);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        TypeScriptActionInterface::registerApp(appInfo(app), pool);
+        TypeScriptActionInterface::registerAction(actionInfo(app), pool);
+        {
+            StaticMember cond = Class::forName("TypeScriptActionInterface").getStaticMember("app_init_cond");
+            auto old = cond.getValue();
+            cond.setValue(new CancellingCondition());
+            on_exit {
+                clear_thread_cancel();
+                cond.setValue(old);
+            }
+            assertThrows("THREAD-CANCELLED", sub () {
+                # the thread stays cancelled, and each loop raises the error again, also those of QUnit
+                on_exit clear_thread_cancel();
+                TypeScriptActionInterface::initApp(app, True);
+            });
+        }
+        assertEq((), DataProviderActionCatalog::getInitializationFailures((app,)));
+        Queue result();
+        background sub () {
+            try {
+                result.push(DataProviderActionCatalog::getAppActionEx(app, "read").action);
+            } catch (hash<ExceptionInfo> ex) {
+                result.push(ex.err);
+            }
+        }();
+        assertEq("read", result.get(30s));
+        assertFalse(TypeScriptActionInterface::initApp(app, True));
+    }
+
+    #! A call that waits for another one returns when the app's actions are registered
+    private twoCallsTest() {
+        JavaScriptProgramPool pool("", "two-calls.js", sub (JavaScriptProgram pgm) {});
+        StaticMember cond = Class::forName("TypeScriptActionInterface").getStaticMember("app_init_cond");
+        auto old = cond.getValue();
+        WaitingCondition waiting();
+        cond.setValue(waiting);
+        on_exit cond.setValue(old);
+        string app = "TwoCalls-" + get_random_string(8);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        list<string> actions = map "read" + $1, xrange(1, 20);
+        Queue second();
+        hash<auto> info = appInfo(app);
+        info.schema_metadata = hash<auto> sub () {
+            background sub () {
+                try {
+                    bool rv = TypeScriptActionInterface::initApp(app, True);
+                    second.push({"rv": rv, "actions": map $1.action, DataProviderActionCatalog::getActionsNoInit(app)});
+                } catch (hash<ExceptionInfo> ex) {
+                    second.push({"err": ex.err});
+                }
+            }();
+            waiting.waits.waitForZero();
+            return {};
+        };
+        TypeScriptActionInterface::registerApp(info, pool);
+        map TypeScriptActionInterface::registerAction(actionInfo(app) + {"action": $1}, pool), actions;
+        assertTrue(TypeScriptActionInterface::initApp(app, True));
+        hash<auto> result = second.get(30s);
+        assertEq(False, result.rv);
+        assertEq(sort(actions), sort(select result.actions, $1 =~ /^read/));
+    }
+
+    #! A call that waits for the initialization of an app gets an error when that initialization fails
+    private failedFirstCallTest() {
+        JavaScriptProgramPool pool("", "failed-first.js", sub (JavaScriptProgram pgm) {});
+        StaticMember cond = Class::forName("TypeScriptActionInterface").getStaticMember("app_init_cond");
+        auto old = cond.getValue();
+        on_exit cond.setValue(old);
+        foreach string what in (("app", "action")) {
+            WaitingCondition waiting();
+            cond.setValue(waiting);
+            string app = "FailedFirst-" + get_random_string(8);
+            on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+            Queue results();
+            code call = sub () {
+                try {
+                    results.push(TypeScriptActionInterface::initApp(app, True));
+                } catch (hash<ExceptionInfo> ex) {
+                    results.push(ex.err);
+                }
+            };
+            bool started;
+            hash<auto> info = appInfo(app);
+            info.schema_metadata = hash<auto> sub () {
+                if (!started) {
+                    started = True;
+                    background call();
+                    waiting.waits.waitForZero();
+                }
+                if (what == "app") {
+                    throw "FIRST-CALL-ERROR", "the app cannot be initialized";
+                }
+                return {};
+            };
+            TypeScriptActionInterface::registerApp(info, pool);
+            TypeScriptActionInterface::registerAction(actionInfo(app)
+                + (what == "action" ? {"no_such_key": True} : NOTHING), pool);
+            background call();
+            string err = what == "app" ? "FIRST-CALL-ERROR" : "HASHDECL-INIT-ERROR";
+            list<auto> rv = (results.get(30s), results.get(30s));
+            if (what == "app") {
+                assertEq((err, err), rv, what);
+            } else {
+                # a call that comes while the other one is registering the action does not find it pending, and returns
+                # without its error; the call that registers it has the error, and so has each later one
+                assertTrue(inlist(err, rv), sprintf("%s: %y", what, rv));
+                assertEq((), (select rv, $1 !== err && $1 !== True && $1 !== False), what);
+                assertThrows(err, \TypeScriptActionInterface::initApp(), (app, True));
+            }
+        }
+    }
+
+    #! A call that the registration of an action makes on its thread does not wait for itself
+    private nestedActionsTest() {
+        JavaScriptProgramPool pool("", "nested-actions.js", sub (JavaScriptProgram pgm) {});
+        string app = "NestedActions-" + get_random_string(8);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        TypeScriptActionInterface::registerApp(appInfo(app), pool);
+        list<string> actions = map "read" + $1, xrange(1, 3);
+        map TypeScriptActionInterface::registerAction(actionInfo(app) + {"action": $1}, pool), actions;
+        Queue nested();
+        int calls = 0;
+        ActionListener listener(sub () {
+            if (!calls && (select DataProviderActionCatalog::getActionsNoInit(app), $1.action =~ /^read/)) {
+                ++calls;
+                nested.push(TypeScriptActionInterface::initApp(app, True));
+            }
+        });
+        int id = DataProviderActionCatalog::addCatalogChangeListener(listener);
+        on_exit DataProviderActionCatalog::removeCatalogChangeListener(id);
+        Queue result();
+        background sub () {
+            try {
+                result.push(TypeScriptActionInterface::initApp(app, True));
+            } catch (hash<ExceptionInfo> ex) {
+                result.push(ex.err);
+            }
+        }();
+        assertEq(True, result.get(30s));
+        assertEq(False, nested.get(0));
+        assertEq(actions, sort(map $1.action, DataProviderActionCatalog::getActionsNoInit(app), $1.action =~ /^read/));
+    }
+
+    #! A call that comes when the app is initialized, but not yet its actions, returns when they are registered
+    private lateCallTest() {
+        JavaScriptProgramPool pool("", "late-call.js", sub (JavaScriptProgram pgm) {});
+        string app = "LateCall-" + get_random_string(8);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        TypeScriptActionInterface::registerApp(appInfo(app), pool);
+        list<string> actions = map "read" + $1, xrange(1, 9);
+        map TypeScriptActionInterface::registerAction(actionInfo(app) + {"action": $1}, pool), actions;
+        Queue result();
+        int calls = 0;
+        ActionListener listener(sub () {
+            if (!calls && (select DataProviderActionCatalog::getActionsNoInit(app), $1.action =~ /^read/)) {
+                ++calls;
+                Counter started(1);
+                background sub () {
+                    started.dec();
+                    try {
+                        bool rv = TypeScriptActionInterface::initApp(app, True);
+                        result.push({"rv": rv,
+                            "actions": map $1.action, DataProviderActionCatalog::getActionsNoInit(app)});
+                    } catch (hash<ExceptionInfo> ex) {
+                        result.push({"err": ex.err});
+                    }
+                }();
+                started.waitForZero();
+            }
+        });
+        int id = DataProviderActionCatalog::addCatalogChangeListener(listener);
+        on_exit DataProviderActionCatalog::removeCatalogChangeListener(id);
+        assertTrue(TypeScriptActionInterface::initApp(app, True));
+        hash<auto> late = result.get(30s);
+        assertEq(False, late.rv, sprintf("%y", late));
+        assertEq(actions, sort(select late.actions, $1 =~ /^read/));
+    }
+
+    private actionErrorTest() {
+        JavaScriptProgramPool pool("", "action-error.js", sub (JavaScriptProgram pgm) {});
+        string app = "ActionError-" + get_random_string(8);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        TypeScriptActionInterface::registerApp(appInfo(app), pool);
+        TypeScriptActionInterface::registerAction(actionInfo(app) + {"no_such_key": True}, pool);
+        assertThrows("HASHDECL-INIT-ERROR", "no_such_key", \TypeScriptActionInterface::initApp(), (app, True));
+        assertFalse(TypeScriptActionInterface::initApp(app), "the app itself is initialized");
+        assertThrows("HASHDECL-INIT-ERROR", "no_such_key", \TypeScriptActionInterface::initApp(), (app, True));
+        assertEq((), select DataProviderActionCatalog::getInitializationFailures((app,)), $1.kind == "app");
+        assertEq(("action",), map $1.kind, DataProviderActionCatalog::getInitializationFailures((app,)));
     }
 
     private moduleLoadTest() {

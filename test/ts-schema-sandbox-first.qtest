@@ -1,0 +1,835 @@
+#!/usr/bin/env qore
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+# Run with QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT, QORE_TYPESCRIPT_ACTION_SCRIPTS and
+# QORE_TYPESCRIPT_ACTION_TEST_SCRIPTS unset: the apps of a catalogue are not needed, and take minutes to initialize.
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires QUnit
+%requires HttpServer
+%requires v8
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires TypeScriptActionInterface
+%requires RestSchemaDataProvider
+%endif
+%exec-class SchemaSandboxFirstTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! Answers each request with the text of its body
+class EchoHandler inherits AbstractHttpRequestHandler {
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        return makeResponse(200, make_json({"id": body.toString()}), {"Content-Type": "application/json"});
+    }
+}
+
+#! The end of a build that tells when a reader waits for it
+class BuildCounter inherits Counter {
+    public {
+        Counter waits(1);
+    }
+
+    constructor() : Counter(1) {
+    }
+
+    int waitForZero(timeout timeout_ms = 0) {
+        waits.dec();
+        return Counter::waitForZero(timeout_ms);
+    }
+}
+
+#! The types of an app's REST schema are complete for every caller after code in a sandbox read them first
+/** (qoretechnologies/qore#9872) */
+class SchemaSandboxFirstTest inherits QUnit::Test {
+    private {
+        #! The code of every caller: it uses each type of the actions with a complete value
+        const Caller = "
+%requires DataProvider
+%requires ConnectionProvider
+%requires TypeScriptActionInterface
+auto sub field_value(AbstractDataField f, int depth) {
+    if (*list<auto> l = f.getAllowedValues()) {
+        return l[0].typeCode() == NT_HASH ? l[0].value : l[0];
+    }
+    return value(f.getType(), depth);
+}
+# the fields of the first levels, below them only the mandatory ones: a schema can be recursive
+auto sub value(AbstractDataProviderType t, int depth = 0) {
+    if (*hash<string, AbstractDataField> fields = t.getFields()) {
+        hash<auto> h = {};
+        map h{$1.key} = field_value($1.value, depth + 1), fields.pairIterator(), depth < 2 || $1.value.isMandatory();
+        return h;
+    }
+    switch (t.getBaseTypeName()) {
+        case /string/: return 'x';
+        case /bool/: return True;
+        case /int/: return 1;
+        case /float|number/: return 1.5;
+        case /list/: return ();
+        case /hash/: return {};
+    }
+}
+string sub check(*AbstractDataProviderType t) {
+    if (!t) {
+        return 'none';
+    }
+    try {
+        t.acceptsValue(value(t));
+        return 'accepted';
+    } catch (hash<ExceptionInfo> ex) {
+        return ex.err;
+    }
+}
+hash<auto> sub read(string app, list<string> actions, *hash<auto> opts) {
+    hash<auto> rv = {};
+    foreach string action in (actions) {
+        try {
+            TypeScriptAppRestConnection conn({'name': 'test', 'url': 'tsrest-' + app.lwr() + '://',
+                'opts': opts ?? {}});
+            AbstractDataProvider prov = conn.getDataProvider().getChildProviderEx(action);
+            rv{action}.request = check(prov.getRequestType());
+            rv{action}.response = check(prov.getResponseType());
+            rv{action}.options = map {$1.key: check($1.value.type)},
+                DataProviderActionCatalog::checkAppActionOptions(app, action).options.pairIterator();
+        } catch (hash<ExceptionInfo> ex) {
+            rv{action}.error = ex.err;
+        }
+    }
+    return rv;
+}
+# each uses the app first in its own way
+bool sub first_scheme(string app) {
+    return exists ConnectionProvider::ConnectionSchemeCache::getScheme('tsrest-' + app.lwr());
+}
+bool sub first_catalogue(string app) {
+    return DataProviderActionCatalog::getAppEx(app).name == app;
+}
+bool sub first_provider(string app) {
+    return exists DataProvider::getFactoryObjectFromString('ts-actions{}/' + app.lwr());
+}
+# everything that a caller can see of a type
+hash<auto> sub describe(AbstractDataProviderType t, int depth = 0) {
+    hash<auto> h = {'name': t.getName(), 'base': t.getBaseTypeName(), 'class': t.className(), 'tags': t.getTags(),
+        'options': t.getOptions(), 'mandatory': t.isMandatory(), 'or_nothing': t.isOrNothingType(),
+        'info': depth > 8 ? NOTHING : t.getInfo()};
+    if (depth > 8) {
+        return h;
+    }
+    if (*AbstractDataProviderType et = t.getElementType()) {
+        h.element = describe(et, depth + 1);
+    }
+    foreach hash<auto> i in (t.getFields().pairIterator()) {
+        AbstractDataField f = i.value;
+        h.fields{i.key} = {'class': f.className(), 'desc': f.getDescription(), 'default': f.getDefaultValue(),
+            'allowed': f.getAllowedValues(), 'attr': f.getAttributes(), 'mandatory': f.isMandatory(),
+            'type': describe(f.getType(), depth + 1)};
+    }
+    return h;
+}
+hash<auto> sub describe_request(string app, string action, *hash<auto> opts, *string tz) {
+    if (tz) {
+        set_thread_tz(new TimeZone(tz));
+    }
+    TypeScriptAppRestConnection conn({'name': 'test', 'url': 'tsrest-' + app.lwr() + '://', 'opts': opts ?? {}});
+    AbstractDataProvider prov = conn.getDataProvider().getChildProviderEx(action);
+    hash<auto> rv = describe(prov.getRequestType());
+    rv.again = describe(conn.getDataProvider().getChildProviderEx(action).getRequestType());
+    return rv;
+}
+# starts the only thread that the sandbox may have
+sub start_thread(Counter end) {
+    background end.waitForZero();
+}
+string sub request_error(string app) {
+    TypeScriptAppRestConnection conn({'name': 'test', 'url': 'tsrest-' + app.lwr() + '://'});
+    AbstractDataProvider prov = conn.getDataProvider().getChildProviderEx('orders');
+    try {
+        return prov.getRequestType() ? 'type' : 'none';
+    } catch (hash<ExceptionInfo> ex) {
+        return ex.err;
+    }
+}
+AbstractDataProvider sub provider(string app, string action = 'orders') {
+    TypeScriptAppRestConnection conn({'name': 'test', 'url': 'tsrest-' + app.lwr() + '://'});
+    return conn.getDataProvider().getChildProviderEx(action);
+}
+list<string> sub address_fields(string app) {
+    return keys provider(app).getRequestType().getFields().address.getType().getFields();
+}
+AbstractDataProviderType sub own() {
+    HashDataType t('own');
+    t.addField(new QoreDataField('name', 'name', AbstractDataProviderTypeMap.'*string'));
+    return t;
+}
+";
+        #! Result of an action all of whose types are complete
+        const Complete = {
+            "request": "accepted",
+            "response": "accepted",
+            "options": {"name": "accepted", "address": "accepted", "extra": "accepted"},
+        };
+
+        #! The options of an action whose options are made when they are first read
+        const Override = {"extra": {"type": "string", "required": False}};
+
+        const Ref = "#/components/schemas/";
+
+        JavaScriptProgramPool pool("", "schema-sandbox-first.js", sub (JavaScriptProgram pgm) {});
+        string file = tmp_location() + DirSep + "ts-schema-sandbox-first-" + get_random_string(24) + ".json";
+        #! The sandboxes of the last call of sandbox()
+        hash<string, SandboxManager> managers;
+    }
+
+    constructor() : Test("TypeScriptSchemaSandboxFirst", "1.0", \ARGV) {
+        addTestCase("a sandbox reads first", sub () { orderTest(False); });
+        addTestCase("a sandbox reads first and is stopped", sub () { orderTest(True); });
+        addTestCase("the schema map of an app", sub () { orderTest(True, True); });
+        addTestCase("a declared response type", sub () {
+            orderTest(True, False, {"response_type": "string"});
+            orderTest(True, True, {"response_type": "string"});
+        });
+        addTestCase("a declared response type and options that are made on first use", sub () {
+            orderTest(True, False, {"override_options": Override, "response_type": "string"});
+            orderTest(True, True, {"override_options": Override, "response_type": "string"});
+        });
+        addTestCase("types that are made at the registration", sub () { orderTest(True, False, {}); });
+        addTestCase("a request of the host keeps its fields", \requestTest());
+        addTestCase("the host reads first", \hostFirstTest());
+        addTestCase("a restricted Program uses the app first", sub () { firstUseTest(False); });
+        addTestCase("a sandbox uses the app first", sub () { firstUseTest(True); });
+        addTestCase("a sandbox uses an action first", \firstActionTest());
+        addTestCase("an action whose registration fails", \actionFailureTest());
+        addTestCase("an action that is stored when its registration fails", \storedActionTest());
+        addTestCase("the request type that a sandbox reads first is the one of the host", \sameTypeTest());
+        addTestCase("a sandbox without a free thread reads first", \threadLimitTest());
+        addTestCase("a sandbox is stopped while the request type is built", \stopBuildTest());
+        addTestCase("sandboxes are stopped while the build waits", \stoppedReadersTest());
+        addTestCase("the thread of a build is cancelled", \cancelBuildTest());
+        addTestCase("a request type that cannot be built", \failTest());
+        addTestCase("two sandboxes and the host read at once", \concurrentTest());
+        addTestCase("the schemas of an app that is removed", \removeTest());
+        addTestCase("the request type after an app is replaced", \replaceTest());
+        addTestCase("the request type of an app that is replaced during its build", \replaceDuringBuildTest());
+        addTestCase("the schema's own types", \schemaTest());
+        addTestCase("the Asana app", \asanaTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        hash<auto> string_type = {"type": "string"};
+        hash<auto> operation = {"post": {
+            "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": Ref + "Order"}}}},
+            "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {
+                "$ref": Ref + "Result"}}}}},
+        }};
+        File f();
+        f.open2(file, O_CREAT | O_EXCL | O_WRONLY, 0600);
+        f.write(make_json({
+            "openapi": "3.0.3",
+            "info": {"title": "test", "version": "1"},
+            "servers": ({"url": "https://example.invalid"},),
+            "paths": {"/orders": operation, "/offers": operation, "/events": {"post": operation.post + {
+                "requestBody": {"content": {"application/json": {"schema": {"$ref": Ref + "Event"}}}}}}},
+            "components": {"schemas": {
+                "Order": {"type": "object", "required": ("name", "address"), "properties": {
+                    "name": string_type, "address": {"$ref": Ref + "Address"}}},
+                "Address": {"type": "object", "required": ("city", "place"), "properties": {
+                    "city": string_type, "place": {"$ref": Ref + "Place"}}},
+                # a default value without a time zone
+                "Event": {"type": "object", "required": ("name",), "properties": {"name": string_type,
+                    "address": {"$ref": Ref + "Address"}, "since": {"type": "string", "format": "date-time",
+                        "default": "2026-07-01T12:00:00"}}},
+                "Place": {"type": "object", "required": ("lat",), "properties": {"lat": {"type": "number"}}},
+                "Result": {"type": "object", "required": ("id",), "properties": {
+                    "id": string_type, "address": {"$ref": Ref + "Address"}}},
+            }},
+        }));
+    }
+
+    globalTearDown() {
+        unlink(file);
+    }
+
+    #! Registers an app of its own for a test case, with actions whose options are made when they are first read
+    private string registerApp(bool schema_map = False, *hash<auto> action_attr,
+            string url = "https://example.invalid", bool pending = False,
+            list<string> actions = ("orders", "offers"), string app = "SandboxFirst-" + get_random_string(8)) {
+        TypeScriptActionInterface::registerApp({
+            "name": app, "display_name": app, "short_desc": app, "desc": app, "groups": ("Other",),
+            "logo": make_base64_string(<00>), "logo_file_name": "test.svg", "logo_mime_type": "image/svg+xml",
+            "dynamic": True, "rest": {"url": url, "data": "json"},
+        } + (schema_map ? {"openapi_schema_map": {"main": {"openapi": file}}} : {"openapi": file}), pool);
+        if (!pending) {
+            DataProviderActionCatalog::getAppEx(app);
+        }
+        map TypeScriptActionInterface::registerAction({
+            "app": app, "action": $1, "display_name": $1, "short_desc": $1, "desc": $1, "action_code": DPAT_API,
+            "openapi_path": "/" + $1 + "/POST",
+        } + (action_attr ?? {"override_options": Override}) + (schema_map ? {"openapi_schema": "main"} : {}), pool),
+            actions;
+        return app;
+    }
+
+    private Program sandbox(string name) {
+        SandboxManager manager();
+        manager.setNetworkDefaultPolicy(False);
+        manager.setFilesystemDefaultPolicy(True);
+        manager.setEnforcementLevel(QSEL_TENANT_ISOLATION);
+        manager.setIsolationDomain(name);
+        managers{name} = manager;
+        Program p(PO_MODERN | PO_NO_EXTERNAL_INFO);
+        p.setSandboxManager(manager);
+        p.parse(Caller, name);
+        return p;
+    }
+
+    private Program hostProgram() {
+        Program p(PO_MODERN);
+        p.parse(Caller, "host");
+        return p;
+    }
+
+    private orderTest(bool stop, bool schema_map = False, *hash<auto> action_attr) {
+        string app = registerApp(schema_map, action_attr);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        list<string> actions = ("orders", "offers");
+        hash<auto> result = Complete;
+        if (exists action_attr && !action_attr.override_options) {
+            remove result.options.extra;
+        }
+        hash<auto> complete = map {$1: result}, actions;
+        Program first = sandbox("first");
+        Program second = sandbox("second");
+        Program host = hostProgram();
+        # the first action only: the types that it shares with the other one are used again
+        assertEq({"orders": result}, first.callFunction("read", app, ("orders",)), "the first sandbox");
+        AbstractDataProviderType own = first.callFunction("own");
+        assertEq("accepted", host.callFunction("check", own), "a type that the first sandbox created");
+        if (stop) {
+            managers.first.requestInterrupt();
+            assertEq("PROGRAM-INTERRUPTED", host.callFunction("check", own), "the same type after the stop");
+        }
+        assertEq(complete, second.callFunction("read", app, actions), "another sandbox");
+        assertEq(complete, host.callFunction("read", app, actions), "the host");
+        remove own;
+        delete first;
+        assertEq(complete, host.callFunction("read", app, actions), "the host after the sandbox is gone");
+        assertEq(complete, second.callFunction("read", app, actions), "another sandbox after the first is gone");
+    }
+
+    #! The host makes a request as a caller does that takes the fields of the request from the request type
+    /** A request type without fields means that the request is the value of the option "data", so a missing type would
+        send a request without its fields
+    */
+    private requestTest() {
+        string dir = tmp_location() + DirSep + "ts-schema-sandbox-first-" + get_random_string(12);
+        mkdir(dir, 0700);
+        on_exit {
+            map unlink(dir + DirSep + $1), ("openssl.cnf", "key.pem", "cert.pem");
+            rmdir(dir);
+        }
+        File cnf();
+        cnf.open2(dir + DirSep + "openssl.cnf", O_CREAT | O_WRONLY | O_TRUNC);
+        cnf.write("[req]\ndistinguished_name = dn\n[dn]\n");
+        cnf.close();
+        assertEq(0, system(sprintf("openssl req -config %s -x509 -newkey rsa:2048 -keyout %s -out %s -days 1 -nodes "
+            "-subj /CN=localhost 2>/dev/null", dir + DirSep + "openssl.cnf", dir + DirSep + "key.pem",
+            dir + DirSep + "cert.pem")), "openssl creates the key and the certificate");
+        HttpServer server();
+        on_exit delete server;
+        server.setDefaultHandler("echo", new EchoHandler());
+        int port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0,
+            "key": new SSLPrivateKey(ReadOnlyFile::readTextFile(dir + DirSep + "key.pem")),
+            "cert": new SSLCertificate(ReadOnlyFile::readTextFile(dir + DirSep + "cert.pem")),
+            "enable_h3": False}).port;
+        string app = registerApp(False, NOTHING, sprintf("https://127.0.0.1:%d", port));
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        sandbox("first").callFunction("read", app, ("orders",));
+
+        hash<auto> request = {"name": "x", "address": {"city": "y", "place": {"lat": 1.5}}};
+        TypeScriptAppRestConnection conn({"name": "test", "url": "tsrest-" + app.lwr() + "://",
+            "opts": {"ssl_verify_cert": False}});
+        # the first read can fail, and a later one gives no type
+        foreach int i in (xrange(1, 3)) {
+            AbstractDataProvider prov = conn.getDataProvider().getChildProviderEx("orders");
+            auto options = request;
+            *AbstractDataProviderType type = prov.getRequestTypeWithOptions(options);
+            if (!(type ? type.getFields() : NOTHING)) {
+                options = options."data";
+            }
+            auto response = prov.doRequest(options);
+            assertEq(request, parse_json(response.id ?? response.body.id), "request " + i);
+        }
+    }
+
+    #! The first user of an app, for which the app is registered, is not the host
+    private firstUseTest(bool sandboxed) {
+        list<string> actions = ("orders", "offers");
+        hash<auto> complete = map {$1: Complete}, actions;
+        foreach string way in ("scheme", "catalogue", "provider") {
+            foreach bool schema_map in ((False, True)) {
+                string label = way + (schema_map ? " with a schema map" : "");
+                string app = registerApp(schema_map, NOTHING, "https://example.invalid", True);
+                on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+                Program user;
+                if (sandboxed) {
+                    user = sandbox("user");
+                } else {
+                    # restricted by a parse option that the use of the app does not need
+                    user = new Program(PO_MODERN | PO_NO_DATABASE);
+                    user.parse(Caller, "user");
+                }
+                if (sandboxed && way == "provider") {
+                    # the factory of the module cannot be used in a sandbox
+                    assertThrows("REFLECTION-ACCESS-ERROR", \user.callFunction(), ("first_" + way, app));
+                } else {
+                    assertTrue(user.callFunction("first_" + way, app), label);
+                }
+                if (sandboxed) {
+                    managers.user.requestInterrupt();
+                }
+                # the host registers the actions
+                DataProviderActionCatalog::getActionHashEx(app);
+                assertTrue(SandboxManager::isRegisteredObject(TypeScriptActionInterface::getSchemaDataProvider(app,
+                    schema_map ? "main" : NOTHING).getSchema()), label + ": the schema is published");
+                assertEq({"orders": Complete}, sandbox("first").callFunction("read", app, ("orders",)), label);
+                managers.first.requestInterrupt();
+                assertEq(complete, hostProgram().callFunction("read", app, actions), label + ": the host");
+                assertEq(complete, sandbox("second").callFunction("read", app, actions), label + ": another sandbox");
+            }
+        }
+    }
+
+    #! The host opened only the app's connection scheme before code in a sandbox reads an action
+    private firstActionTest() {
+        list<string> actions = ("orders", "offers");
+        hash<auto> complete = map {$1: Complete}, actions;
+        foreach bool schema_map in ((False, True)) {
+            string app = registerApp(schema_map, NOTHING, "https://example.invalid", True);
+            on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+            assertTrue(hostProgram().callFunction("first_scheme", app));
+            assertEq({"orders": Complete}, sandbox("first").callFunction("read", app, ("orders",)), "the sandbox");
+            managers.first.requestInterrupt();
+            assertEq(complete, hostProgram().callFunction("read", app, actions), "the host");
+            assertEq(complete, sandbox("second").callFunction("read", app, actions), "another sandbox");
+            TypeScriptActionInterface::checkAppActions(app);
+            assertEq(("make-api-call", "offers", "orders"),
+                sort(keys DataProviderActionCatalog::getActionHashEx(app)));
+        }
+    }
+
+    #! An action that the catalogue of the process refuses can be registered later
+    private actionFailureTest() {
+        string app = registerApp(False, {"override_options": Override, "no_such_key": True}, "https://example.invalid",
+            True, ("orders",));
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        assertTrue(hostProgram().callFunction("first_scheme", app));
+        # the same error again, not that the provider of the action is already registered
+        foreach int round in ((1, 2)) {
+            assertThrows("HASHDECL-INIT-ERROR", "no_such_key", \TypeScriptActionInterface::initAppAction(),
+                (app, "orders"), "round " + round);
+        }
+        # the definition is repaired: the action replaces the pending one
+        TypeScriptActionInterface::registerAction({
+            "app": app, "action": "orders", "display_name": "orders", "short_desc": "orders", "desc": "orders",
+            "action_code": DPAT_API, "openapi_path": "/orders/POST", "override_options": Override,
+        }, pool);
+        assertEq({"orders": Complete}, hostProgram().callFunction("read", app, ("orders",)));
+    }
+
+    #! An error after the action was stored leaves its provider
+    private storedActionTest() {
+        string app = registerApp(False, NOTHING, "https://example.invalid", False, ("orders",));
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        assertEq({"orders": Complete}, hostProgram().callFunction("read", app, ("orders",)));
+        Class::forName("TypeScriptActionInterface").getStaticMethod("removeActionProvider").call(app, "orders");
+        assertEq({"orders": Complete}, hostProgram().callFunction("read", app, ("orders",)), "after the undo");
+    }
+
+    #! The type does not depend on who reads it first, nor on the settings of the first reader
+    private sameTypeTest() {
+        hash<auto> attr = {"override_options": {
+            "extra": {"type": "string", "required": False, "default_value": "x", "desc": "extra"},
+            "name": {"display_name": "Name", "desc": "the name", "allowed_values": (
+                {"value": "a", "display_name": "A", "short_desc": "a"},)},
+        }};
+        foreach bool schema_map in ((False, True)) {
+            list<string> actions = ("events", "orders");
+            string url = "https://example.invalid";
+            string host_first = registerApp(schema_map, attr, url, False, actions);
+            on_exit TypeScriptActionInterface::deregisterDynamicApp(host_first);
+            string sandbox_first = registerApp(schema_map, attr, url, False, actions);
+            on_exit TypeScriptActionInterface::deregisterDynamicApp(sandbox_first);
+            code text = string sub (hash<auto> h, string app) {
+                # each type and field object has a key of its own
+                return regex_subst(replace(sprintf("%N", h), app, "APP"), 'unique_key : "[0-9a-f]+"', "unique_key",
+                    RE_Global);
+            };
+            string expected = text(hostProgram().callFunction("describe_request", host_first, "events"), host_first);
+            assertRegex("2026-07-01", expected);
+            # the first reader has a time zone and connection options of its own
+            Program first = sandbox("first");
+            assertEq(expected, text(first.callFunction("describe_request", sandbox_first, "events",
+                {"token": "own", "timeout": 1s, "swagger_base_path": "/own"}, "America/New_York"), sandbox_first),
+                "the first sandbox");
+            # the type is built once, for every caller, and has nothing of the sandbox
+            hash<auto> types = Class::forName("TypeScriptActionApiWithSchemaDataProvider").getStaticMember("grtmap")
+                .getValue();
+            assertTrue(exists types{sandbox_first + "-events"}, "the type is kept");
+            SandboxManager::checkPublication(types{sandbox_first + "-events"}.type);
+            assertFalse(exists types{sandbox_first + "-orders"}, "a type that nobody read is not built");
+            managers.first.requestInterrupt();
+            assertEq(expected, text(hostProgram().callFunction("describe_request", sandbox_first, "events"),
+                sandbox_first),
+                "the host");
+            assertEq(expected, text(sandbox("second").callFunction("describe_request", sandbox_first, "events"),
+                sandbox_first), "another sandbox");
+        }
+    }
+
+    #! The build does not use the resources of the sandbox
+    private threadLimitTest() {
+        string app = registerApp();
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        Program first = sandbox("first");
+        managers.first.setMaxThreads(1);
+        Counter end(1);
+        on_exit end.dec();
+        first.callFunction("start_thread", end);
+        assertThrows("THREAD-CREATION-FAILURE", \first.callFunction(), ("start_thread", end));
+        assertEq("type", first.callFunction("request_error", app));
+        assertTrue(exists Class::forName("TypeScriptActionApiWithSchemaDataProvider").getStaticMember("grtmap")
+            .getValue(){app + "-orders"}, "the type is kept");
+        assertEq({"orders": Complete}, hostProgram().callFunction("read", app, ("orders",)), "the host");
+    }
+
+    #! A reader that is stopped while the type is built ends its wait, and the build goes on
+    private stopBuildTest() {
+        StaticMember builds = Class::forName("TypeScriptActionApiWithSchemaDataProvider")
+            .getStaticMember("request_type_builds");
+        foreach string how in ("interrupt", "cancel", "limit") {
+            string app = registerApp();
+            on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+            Program first = sandbox("first");
+            Queue result();
+            # a build that runs until the test ends it; it tells when the reader waits for it
+            BuildCounter build();
+            builds.setValue({app + "-orders": build});
+            {
+                on_exit {
+                    builds.setValue({});
+                    build.dec();
+                }
+                if (how == "limit") {
+                    managers.first.setWallTimeLimit(1500);
+                }
+                int tid = background sub () {
+                    try {
+                        result.push(first.callFunction("request_error", app));
+                    } catch (hash<ExceptionInfo> ex) {
+                        result.push(ex.err);
+                    }
+                }();
+                build.waits.waitForZero();
+                if (how == "interrupt") {
+                    managers.first.requestInterrupt();
+                } else if (how == "cancel") {
+                    cancel_thread(tid);
+                }
+                assertEq({"interrupt": "PROGRAM-INTERRUPTED", "cancel": "THREAD-CANCELLED",
+                    "limit": "SANDBOX-TIMEOUT"}{how}, result.get(30s), how + ": the reader ends its wait");
+            }
+            hash<auto> complete = {"orders": Complete, "offers": Complete};
+            assertEq(complete, hostProgram().callFunction("read", app, ("orders", "offers")), "the host");
+            assertEq(complete, sandbox("second").callFunction("read", app, ("orders", "offers")), "another sandbox");
+        }
+    }
+
+    #! Returns the error of a reader of the request type
+    /** The reader handles its error.  An exceeded time limit stays exceeded, so the call can also end with it: when the
+        reader's connection is released while the reader returns, its destructor takes a lock
+    */
+    private static string requestError(Program reader, string app) {
+        try {
+            return reader.callFunction("request_error", app);
+        } catch (hash<ExceptionInfo> ex) {
+            return ex.err;
+        }
+    }
+
+    #! Readers that are stopped while the build waits leave one thread, not one each
+    private stoppedReadersTest() {
+        Mutex lock = Class::forName("TypeScriptActionApiWithSchemaDataProvider").getStaticMember("gtlock").getValue();
+        StaticMember builds = Class::forName("TypeScriptActionApiWithSchemaDataProvider")
+            .getStaticMember("request_type_builds");
+        string app = registerApp();
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        {
+            lock.lock();
+            on_exit lock.unlock();
+            *object build;
+            int threads = num_threads();
+            foreach int i in (xrange(1, 40)) {
+                Program p = sandbox("first");
+                managers.first.setWallTimeLimit(300);
+                Queue result();
+                background sub () {
+                    result.push(SchemaSandboxFirstTest::requestError(p, app));
+                }();
+                assertEq("SANDBOX-TIMEOUT", result.get(30s), "reader " + i);
+                object running = builds.getValue(){app + "-orders"};
+                assertEq((build ?? running).uniqueHash(), running.uniqueHash(), "the same build");
+                build = running;
+            }
+            # a few of the readers' own threads can still be ending
+            assertLe(threads + 10, num_threads(), "one thread builds for all readers");
+            lock.unlock();
+            on_exit lock.lock();
+            build.waitForZero();
+            assertTrue(exists storedTypes(){app + "-orders"}, "the type is kept for the process");
+        }
+        assertEq({"orders": Complete}, hostProgram().callFunction("read", app, ("orders",)), "the host");
+    }
+
+    #! A build whose own thread is cancelled ends for its readers, and the next reader starts another one
+    private cancelBuildTest() {
+        Class cls = Class::forName("TypeScriptActionApiWithSchemaDataProvider");
+        Mutex lock = cls.getStaticMember("gtlock").getValue();
+        code start = cls.getStaticMember("start_request_type_build").getValue();
+        string app = registerApp();
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        Counter build;
+        {
+            # the build waits for this lock
+            lock.lock();
+            on_exit lock.unlock();
+            list<int> before = thread_list();
+            build = call_function(start, app, "orders");
+            list<int> tids = select thread_list(), !inlist($1, before);
+            assertEq(1, tids.size(), "the thread of the build");
+            assertTrue(cancel_thread(tids[0]));
+        }
+        assertEq(0, build.waitForZero(30s), "the readers do not wait any more");
+        assertFalse(exists cls.getStaticMember("request_type_builds").getValue(){app + "-orders"});
+        assertEq({"orders": Complete}, sandbox("first").callFunction("read", app, ("orders",)), "a sandbox");
+        assertEq({"orders": Complete}, hostProgram().callFunction("read", app, ("orders",)), "the host");
+    }
+
+    #! Each reader gets the error of the build
+    private failTest() {
+        string app = registerApp(False, {"override_options": {
+            "wrong": {"type": "string", "required": False, "no_such_attribute": True}}});
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        foreach int round in ((1, 2)) {
+            foreach Program p in ((sandbox("first"), sandbox("second"), hostProgram())) {
+                assertEq("FIELD-ERROR", p.callFunction("request_error", app), "round " + round);
+            }
+        }
+    }
+
+    private concurrentTest() {
+        Mutex lock = Class::forName("TypeScriptActionApiWithSchemaDataProvider").getStaticMember("gtlock").getValue();
+        list<string> actions = ("orders", "offers");
+        hash<auto> complete = map {$1: Complete}, actions;
+        foreach int round in (xrange(1, 5)) {
+            string app = registerApp();
+            on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+            list<Program> users = (sandbox("first"), sandbox("second"), hostProgram());
+            Counter ready(users.size());
+            Queue results();
+            {
+                # no reader can finish before all of them have started
+                lock.lock();
+                on_exit lock.unlock();
+                foreach Program p in (users) {
+                    background sub (Program p, list<string> l) {
+                        ready.dec();
+                        try {
+                            results.push(p.callFunction("read", app, l));
+                        } catch (hash<ExceptionInfo> ex) {
+                            results.push(ex.err + ": " + ex.desc);
+                        }
+                    }(p, $# == 1 ? reverse(actions) : actions);
+                }
+                ready.waitForZero();
+            }
+            map assertEq(complete, results.get(60s), "round " + round), users;
+        }
+    }
+
+    #! Nothing is left of the schemas of an app that is deregistered
+    private removeTest() {
+        foreach bool schema_map in ((False, True)) {
+            string app = registerApp(schema_map);
+            *string name = schema_map ? "main" : NOTHING;
+            assertEq(("events", "offers", "orders"),
+                sort(TypeScriptActionInterface::getSchemaDataProvider(app, name).getChildProviderNames()));
+            TypeScriptActionInterface::deregisterDynamicApp(app);
+            assertThrows("APP-ERROR", "has no REST schema",
+                \TypeScriptActionInterface::getSchemaDataProvider(), (app, name));
+        }
+    }
+
+    #! An app is registered again under its name with another schema
+    private replaceTest() {
+        string first_file = file;
+        string second_file = file + ".2";
+        File f();
+        f.open2(second_file, O_CREAT | O_EXCL | O_WRONLY, 0600);
+        f.write(replace(ReadOnlyFile::readTextFile(file), "\"city\"", "\"town\""));
+        f.close();
+        on_exit {
+            file = first_file;
+            unlink(second_file);
+        }
+        foreach string who in ("the host", "a sandbox") {
+            file = first_file;
+            string app = registerApp();
+            # an app whose name is the start of the other one's keys
+            string other = registerApp(False, NOTHING, "https://example.invalid", False, ("orders",), app + "-x");
+            on_exit {
+                TypeScriptActionInterface::deregisterDynamicApp(app);
+                TypeScriptActionInterface::deregisterDynamicApp(other);
+            }
+            Program reader = who == "the host" ? hostProgram() : sandbox("first");
+            Program host = hostProgram();
+            assertEq(("city", "place"), host.callFunction("address_fields", other));
+            # providers of the first app that read their type later
+            AbstractDataProvider late = host.callFunction("provider", app, "offers");
+            AbstractDataProvider last = host.callFunction("provider", app, "offers");
+            assertEq(("city", "place"), reader.callFunction("address_fields", app), who);
+            TypeScriptActionInterface::deregisterDynamicApp(app);
+            hash<auto> types = storedTypes();
+            assertFalse(exists types{app + "-orders"}, "nothing is kept of the app");
+            assertTrue(exists types{other + "-orders"}, "the other app is unchanged");
+            file = second_file;
+            registerApp(False, NOTHING, "https://example.invalid", False, ("orders", "offers"), app);
+            assertEq(("city", "place"), keys late.getRequestType().getFields().address.getType().getFields());
+            assertFalse(exists storedTypes(){app + "-offers"}, "the type of a removed app is not stored");
+            assertEq(("place", "town"), sort(keys host.callFunction("provider", app, "offers").getRequestType()
+                .getFields().address.getType().getFields()), "a type of the first app was built last");
+            assertEq(("city", "place"), keys last.getRequestType().getFields().address.getType().getFields(),
+                "a provider of the first app does not get the type of the second one");
+            assertEq(("place", "town"), sort(host.callFunction("address_fields", app)),
+                who + " had read the first app");
+            assertEq(("place", "town"), sort(sandbox("second").callFunction("address_fields", app)), "a sandbox");
+        }
+    }
+
+    #! An app is replaced while the build of its type waits
+    private replaceDuringBuildTest() {
+        Mutex lock = Class::forName("TypeScriptActionApiWithSchemaDataProvider").getStaticMember("gtlock").getValue();
+        string first_file = file;
+        string second_file = file + ".2";
+        on_exit file = first_file;
+        File f();
+        f.open2(second_file, O_CREAT | O_EXCL | O_WRONLY, 0600);
+        on_exit unlink(second_file);
+        f.write(replace(ReadOnlyFile::readTextFile(file), "\"city\"", "\"town\""));
+        f.close();
+        string app = registerApp();
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        *object build;
+        {
+            lock.lock();
+            on_exit lock.unlock();
+            Program reader = sandbox("first");
+            managers.first.setWallTimeLimit(1000);
+            Queue result();
+            background sub () {
+                result.push(SchemaSandboxFirstTest::requestError(reader, app));
+            }();
+            assertEq("SANDBOX-TIMEOUT", result.get(30s));
+            build = Class::forName("TypeScriptActionApiWithSchemaDataProvider").getStaticMember("request_type_builds")
+                .getValue(){app + "-orders"};
+            TypeScriptActionInterface::deregisterDynamicApp(app);
+            file = second_file;
+            registerApp(False, NOTHING, "https://example.invalid", False, ("orders",), app);
+        }
+        build.waitForZero();
+        foreach Program p in ((sandbox("second"), hostProgram())) {
+            assertEq(("place", "town"), sort(p.callFunction("address_fields", app)));
+        }
+    }
+
+    #! The types that are kept for the process
+    private hash<auto> storedTypes() {
+        return Class::forName("TypeScriptActionApiWithSchemaDataProvider").getStaticMember("grtmap").getValue();
+    }
+
+    private hostFirstTest() {
+        string app = registerApp();
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        list<string> actions = ("orders", "offers");
+        hash<auto> complete = map {$1: Complete}, actions;
+        assertEq(complete, hostProgram().callFunction("read", app, actions), "the host");
+        assertEq(complete, sandbox("first").callFunction("read", app, actions), "a sandbox");
+    }
+
+    private schemaTest() {
+        string app = registerApp();
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        RestSchemaDataProvider prov = TypeScriptActionInterface::getSchemaDataProvider(app);
+        sandbox("first").callFunction("read", app, ("orders",));
+        managers.first.requestInterrupt();
+        Program host = hostProgram();
+        foreach string path in (("orders/POST", "offers/POST")) {
+            AbstractDataProvider request = prov.getChildProviderPath(path);
+            assertEq("accepted", host.callFunction("check", request.getRequestType()), path + " request");
+            assertEq("accepted", host.callFunction("check", request.getResponseType()), path + " response");
+        }
+        assertTrue(SandboxManager::isRegisteredObject(prov.getSchema()), "the schema is published");
+    }
+
+    #! The same with an app of the catalogue, with its own schema, if the catalogue is built
+    private asanaTest() {
+        string dist = get_script_dir() + "/../ts/dist";
+        if (!hstat(dist + "/apps/asana/index.js")) {
+            testSkip("build the TypeScript catalogue to run the test of the Asana app");
+        }
+        dist = realpath(dist);
+        # the app is registered from its own directory, without the other apps
+        JavaScriptProgramPool asana_pool("var exports = {}; exports.load = api => new (require("
+            + make_json(dist + "/ActionsCatalogue") + ").ActionsCatalogue)().loadAppFromPath(api, "
+            + make_json(dist + "/apps/asana") + ");", dist + "/schema-sandbox-first.js",
+            sub (JavaScriptProgram pgm) {});
+        # the app names its schema with a path relative to the catalogue
+        TypeScriptActionInterface::setAppBaseDir(dist);
+        on_exit TypeScriptActionInterface::setAppBaseDir();
+        asana_pool.getProgram().getGlobal().exports.load(TypeScriptActionInterface::getInterface());
+        string app = "Asana";
+        DataProviderActionCatalog::getAppEx(app);
+        list<string> actions = ("createTask", "createProject", "updateGoal");
+        # no request is made
+        hash<auto> opts = {"token": "x", "oauth2_client_id": "x", "oauth2_client_secret": "x"};
+        Program first = sandbox("first");
+        hash<auto> read = first.callFunction("read", app, actions, opts);
+        foreach string action in (actions) {
+            assertNothing(read{action}.error, action);
+            assertEq("accepted", read{action}.request, action + " request");
+            assertEq("accepted", read{action}.response, action + " response");
+            assertGt(5, read{action}.options.size(), action + " options");
+        }
+        managers.first.requestInterrupt();
+        assertEq(read, sandbox("second").callFunction("read", app, actions, opts), "another sandbox");
+        assertEq(read, hostProgram().callFunction("read", app, actions, opts), "the host");
+        delete first;
+        assertEq(read, hostProgram().callFunction("read", app, actions, opts), "the host after the sandbox is gone");
+    }
+}
+%else
+class SchemaSandboxFirstTest inherits QUnit::Test {
+    constructor() : Test("TypeScriptSchemaSandboxFirst", "1.0") {
+        addTestCase("external dependencies", sub () { testSkip("json, process and uuid modules are required"); });
+        set_return_value(main());
+    }
+}
+%endif

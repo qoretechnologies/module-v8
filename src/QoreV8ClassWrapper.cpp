@@ -25,12 +25,44 @@
 #include "QoreV8ClassWrapper.h"
 #include "QoreV8Program.h"
 
+#include <algorithm>
 #include <vector>
 
-void QoreV8ClassWrapper::addAncestorMethods(v8::Isolate* isolate, v8::Local<v8::Context> context,
-        QoreV8Program* pgm, v8::Local<v8::FunctionTemplate> tmpl, const QoreClass& cls,
-        std::set<std::string>& instance_methods, std::set<std::string>& static_methods,
-        std::set<std::string>& constants) {
+// returns the parents of a class that JavaScript can use, in the order of their declaration
+static std::vector<const QoreClass*> get_accessible_parents(const QoreClass& cls) {
+    std::vector<const QoreClass*> rv;
+    QoreParentClassIterator i(cls);
+    while (i.next()) {
+        if (i.getAccess() <= Private) {
+            rv.push_back(&i.getParentClass());
+        }
+    }
+    return rv;
+}
+
+int QoreV8ClassWrapper::addConstant(QoreV8Program* pgm, v8::Local<v8::FunctionTemplate> tmpl,
+        v8::Local<v8::String> name, const QoreExternalConstant& c, ExceptionSink* xsink) {
+    ExceptionSink const_xsink;
+    ValueHolder val(c.getReferencedValue(), &const_xsink);
+    v8::Local<v8::Value> v8val = pgm->getV8Value(*val, &const_xsink);
+    if (const_xsink) {
+        // where the thread has stack left, the constant can be converted: the template must not be kept without it
+        const QoreValue err = const_xsink.getExceptionErr();
+        if (err.getType() == NT_STRING && *err.get<const QoreStringNode>() == "STACK-LIMIT-EXCEEDED") {
+            xsink->assimilate(const_xsink);
+            return -1;
+        }
+        const_xsink.clear();
+        return 0;
+    }
+
+    tmpl->Set(name, v8val, static_cast<v8::PropertyAttribute>(v8::ReadOnly));
+    return 0;
+}
+
+int QoreV8ClassWrapper::addAncestorMethods(v8::Isolate* isolate, QoreV8Program* pgm,
+        v8::Local<v8::FunctionTemplate> tmpl, const QoreClass& cls, std::set<std::string>& instance_methods,
+        std::set<std::string>& static_methods, std::set<std::string>& constants, ExceptionSink* xsink) {
     // Add instance methods from this class
     {
         QoreMethodIterator it(cls);
@@ -112,47 +144,61 @@ void QoreV8ClassWrapper::addAncestorMethods(v8::Isolate* isolate, v8::Local<v8::
                 continue;
             }
 
-            ExceptionSink xsink;
-            QoreValue val = c.getReferencedValue();
-            v8::Local<v8::Value> v8val = pgm->getV8Value(val, &xsink);
-            val.discard(&xsink);
-            if (xsink) {
-                continue;
+            if (addConstant(pgm, tmpl, const_name.ToLocalChecked(), c, xsink)) {
+                return -1;
             }
-
-            tmpl->Set(const_name.ToLocalChecked(), v8val, static_cast<v8::PropertyAttribute>(v8::ReadOnly));
         }
     }
 
-    // Recurse into this class's parents
-    QoreParentClassIterator pit(cls);
-    while (pit.next()) {
-        if (pit.getAccess() > Private) {
-            continue;
-        }
-        addAncestorMethods(isolate, context, pgm, tmpl, pit.getParentClass(),
-            instance_methods, static_methods, constants);
-    }
+    return 0;
 }
 
 v8::Local<v8::Value> QoreV8ClassWrapper::create(v8::Isolate* isolate, v8::Local<v8::Context> context,
-        QoreV8Program* pgm, const QoreClass& cls) {
-    v8::Local<v8::FunctionTemplate> tmpl = getOrCreateTemplate(isolate, context, pgm, cls);
-    v8::MaybeLocal<v8::Function> func = tmpl->GetFunction(context);
-    if (func.IsEmpty()) {
-        return v8::Null(isolate);
+        QoreV8Program* pgm, const QoreClass& cls, ExceptionSink* xsink) {
+    v8::Local<v8::FunctionTemplate> tmpl = getOrCreateTemplate(isolate, context, pgm, cls, xsink);
+    v8::Local<v8::Function> func;
+    if (tmpl.IsEmpty() || !tmpl->GetFunction(context).ToLocal(&func)) {
+        return v8::Local<v8::Value>();
     }
-    return func.ToLocalChecked();
+    return func;
 }
 
 v8::Local<v8::FunctionTemplate> QoreV8ClassWrapper::getOrCreateTemplate(v8::Isolate* isolate,
-        v8::Local<v8::Context> context, QoreV8Program* pgm, const QoreClass& cls) {
+        v8::Local<v8::Context> context, QoreV8Program* pgm, const QoreClass& cls, ExceptionSink* xsink) {
     // Check cache
     v8::Local<v8::FunctionTemplate> cached = pgm->getClassTemplate(cls);
     if (!cached.IsEmpty()) {
         return cached;
     }
 
+    if (qore_v8_check_stack(xsink)) {
+        return v8::Local<v8::FunctionTemplate>();
+    }
+
+    // the class and its first parents, up to the first one that has a template
+    std::vector<const QoreClass*> classes;
+    v8::Local<v8::FunctionTemplate> tmpl;
+    for (const QoreClass* c = &cls; c && tmpl.IsEmpty();) {
+        classes.push_back(c);
+        const std::vector<const QoreClass*> pv = get_accessible_parents(*c);
+        c = pv.empty() ? nullptr : pv[0];
+        if (c) {
+            tmpl = pgm->getClassTemplate(*c);
+        }
+    }
+
+    for (; !classes.empty(); classes.pop_back()) {
+        tmpl = createTemplate(isolate, context, pgm, *classes.back(), tmpl, xsink);
+        if (tmpl.IsEmpty()) {
+            break;
+        }
+    }
+    return tmpl;
+}
+
+v8::Local<v8::FunctionTemplate> QoreV8ClassWrapper::createTemplate(v8::Isolate* isolate,
+        v8::Local<v8::Context> context, QoreV8Program* pgm, const QoreClass& cls,
+        v8::Local<v8::FunctionTemplate> parent_tmpl, ExceptionSink* xsink) {
     // Create class data for the constructor callback
     QoreV8ClassData* cls_data = new QoreV8ClassData(pgm, &cls);
     pgm->trackClassData(cls_data);
@@ -170,31 +216,15 @@ v8::Local<v8::FunctionTemplate> QoreV8ClassWrapper::getOrCreateTemplate(v8::Isol
     // Set internal field count for storing QoreObject*
     tmpl->InstanceTemplate()->SetInternalFieldCount(1);
 
+    // Use V8's Inherit() for the first accessible parent (for instanceof + prototype chain)
+    if (!parent_tmpl.IsEmpty()) {
+        tmpl->Inherit(parent_tmpl);
+    }
+
     // Track method/constant names to avoid duplicates across inheritance
     std::set<std::string> instance_methods;
     std::set<std::string> static_methods;
     std::set<std::string> constant_names;
-
-    // Set up parent class inheritance: use Inherit() for first parent, collect additional parents
-    std::vector<const QoreClass*> additional_parents;
-    {
-        bool first_parent = true;
-        QoreParentClassIterator pit(cls);
-        while (pit.next()) {
-            if (pit.getAccess() > Private) {
-                continue;
-            }
-            if (first_parent) {
-                // Use V8's Inherit() for the first accessible parent (for instanceof + prototype chain)
-                v8::Local<v8::FunctionTemplate> parent_tmpl = getOrCreateTemplate(isolate, context, pgm,
-                    pit.getParentClass());
-                tmpl->Inherit(parent_tmpl);
-                first_parent = false;
-            } else {
-                additional_parents.push_back(&pit.getParentClass());
-            }
-        }
-    }
 
     // Add instance methods to prototype
     {
@@ -277,22 +307,33 @@ v8::Local<v8::FunctionTemplate> QoreV8ClassWrapper::getOrCreateTemplate(v8::Isol
                 continue;
             }
 
-            ExceptionSink xsink;
-            QoreValue val = c.getReferencedValue();
-            v8::Local<v8::Value> v8val = pgm->getV8Value(val, &xsink);
-            val.discard(&xsink);
-            if (xsink) {
-                continue;
+            if (addConstant(pgm, tmpl, const_name.ToLocalChecked(), c, xsink)) {
+                return v8::Local<v8::FunctionTemplate>();
             }
-
-            tmpl->Set(const_name.ToLocalChecked(), v8val, static_cast<v8::PropertyAttribute>(v8::ReadOnly));
         }
     }
 
     // Add methods from additional parent hierarchies (multiple inheritance)
-    for (const QoreClass* parent : additional_parents) {
-        addAncestorMethods(isolate, context, pgm, tmpl, *parent,
-            instance_methods, static_methods, constant_names);
+    std::vector<const QoreClass*> ancestors = get_accessible_parents(cls);
+    std::reverse(ancestors.begin(), ancestors.end());
+    if (!ancestors.empty()) {
+        // the first parent has a template of its own
+        ancestors.pop_back();
+    }
+    // in the order of a walk that takes each class before its parents: the next class is the last one of the list
+    std::set<const QoreClass*> seen;
+    while (!ancestors.empty()) {
+        const QoreClass* ancestor = ancestors.back();
+        ancestors.pop_back();
+        if (!seen.insert(ancestor).second) {
+            continue;
+        }
+        if (addAncestorMethods(isolate, pgm, tmpl, *ancestor, instance_methods, static_methods, constant_names,
+            xsink)) {
+            return v8::Local<v8::FunctionTemplate>();
+        }
+        const std::vector<const QoreClass*> pv = get_accessible_parents(*ancestor);
+        ancestors.insert(ancestors.end(), pv.rbegin(), pv.rend());
     }
 
     // Build the member cache once per class template (avoids O(n) iterator scan per access)
@@ -311,6 +352,12 @@ v8::Local<v8::FunctionTemplate> QoreV8ClassWrapper::getOrCreateTemplate(v8::Isol
         v8::PropertyHandlerFlags::kNonMasking     // don't shadow prototype methods
     );
     tmpl->InstanceTemplate()->SetHandler(member_config);
+
+    // Make the function now: V8 makes the functions of the ancestors that have none yet with a level of recursion for
+    // each; here the parent has one
+    if (tmpl->GetFunction(context).IsEmpty()) {
+        return v8::Local<v8::FunctionTemplate>();
+    }
 
     // Cache the template
     pgm->cacheClassTemplate(cls, isolate, tmpl);
@@ -339,8 +386,9 @@ void QoreV8ClassWrapper::constructor_callback(const v8::FunctionCallbackInfo<v8:
     QoreV8ClassData* cls_data = reinterpret_cast<QoreV8ClassData*>(
         v8::Local<v8::External>::Cast(v)->Value());
 
-    ExceptionSink xsink;
     QoreV8Program* pgm = cls_data->pgm;
+    QoreV8CallbackTermination termination(isolate, pgm);
+    ExceptionSink xsink;
     const QoreClass* cls = cls_data->cls;
 
     // Marshal arguments
@@ -417,8 +465,9 @@ void QoreV8ClassWrapper::method_callback(const v8::FunctionCallbackInfo<v8::Valu
     QoreV8MethodData* mdata = reinterpret_cast<QoreV8MethodData*>(
         v8::Local<v8::External>::Cast(v)->Value());
 
-    ExceptionSink xsink;
     QoreV8Program* pgm = mdata->pgm;
+    QoreV8CallbackTermination termination(isolate, pgm);
+    ExceptionSink xsink;
 
     // Extract QoreObject from 'this'
     v8::Local<v8::Object> js_this = info.This();
@@ -488,8 +537,9 @@ void QoreV8ClassWrapper::static_method_callback(const v8::FunctionCallbackInfo<v
     QoreV8MethodData* mdata = reinterpret_cast<QoreV8MethodData*>(
         v8::Local<v8::External>::Cast(v)->Value());
 
-    ExceptionSink xsink;
     QoreV8Program* pgm = mdata->pgm;
+    QoreV8CallbackTermination termination(isolate, pgm);
+    ExceptionSink xsink;
     const QoreClass* cls = mdata->cls;
 
     // Find the static method
@@ -544,7 +594,10 @@ v8::Local<v8::Object> QoreV8ClassWrapper::wrapExistingObject(v8::Isolate* isolat
     const QoreClass* cls = qobj->getClass();
 
     // Get or create the FunctionTemplate for this class
-    v8::Local<v8::FunctionTemplate> tmpl = getOrCreateTemplate(isolate, context, pgm, *cls);
+    v8::Local<v8::FunctionTemplate> tmpl = getOrCreateTemplate(isolate, context, pgm, *cls, xsink);
+    if (tmpl.IsEmpty()) {
+        return v8::Local<v8::Object>();
+    }
 
     // Create an instance from the template without calling the constructor
     v8::MaybeLocal<v8::Object> maybe_obj = tmpl->InstanceTemplate()->NewInstance(context);
@@ -764,6 +817,7 @@ void QoreV8ClassWrapper::member_setter(v8::Local<v8::Name> property,
     }
 
     // Convert V8 value to QoreValue
+    QoreV8CallbackTermination termination(isolate, mhdata->pgm);
     ExceptionSink xsink;
     ValueHolder qval(mhdata->pgm->getQoreValue(&xsink, value), &xsink);
     if (xsink) {

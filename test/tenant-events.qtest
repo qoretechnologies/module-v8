@@ -67,6 +67,15 @@ hash<auto> sub call(string what, hash<auto> ctx, *list<auto> args) {
     }
 }
 ";
+
+        #! a tenant's code in a Program that must not control the process, as a host runs it
+        const RestrictedSource = "%modern
+%requires TypeScriptActionInterface
+string sub start(string tenant, string app, string action) {
+    return TypeScriptActionInterface::TenantActionRunner::startEvents(
+        <TypeScriptActionInterface::TsTenantContext>{\"tenant\": tenant}, app, action);
+}
+";
     }
 
     private {
@@ -90,6 +99,11 @@ hash<auto> sub call(string what, hash<auto> ctx, *list<auto> args) {
             \noDomainSourceTest());
         addTestCase("a sandboxed caller cannot dispatch a call as trusted code", \dispatchTrustedTest());
         addTestCase("a failed function's error comes after its events", \errorTest());
+        addTestCase("a failed function's error reaches a caller that must not control the process",
+            \restrictedErrorTest());
+        addTestCase("the error of a source changes nothing for other callers",
+            \errorTextTest());
+        addTestCase("an event nested too deeply ends the source with an error", \deepEventTest());
         addTestCase("a source that queues its limit of events is stopped and reported", \overflowTest());
         addTestCase("a source over the memory limit is stopped and reported", \heapTest());
         addTestCase("a function in a busy loop is stopped", \spinStopTest());
@@ -97,6 +111,8 @@ hash<auto> sub call(string what, hash<auto> ctx, *list<auto> args) {
         addTestCase("a spinning tenant does not block another tenant's calls", \fairnessTest());
         addTestCase("a tenant runs at most its limit of event sources", \sourceLimitTest());
         addTestCase("shutting the runner down stops every source", \shutdownTest());
+        addTestCase("every request of an event function is checked, also one after an await",
+            \egressAfterAwaitTest());
         addTestCase("the module's unload stops every source", \unloadTest());
         set_return_value(main());
     }
@@ -128,6 +144,10 @@ hash<auto> sub call(string what, hash<auto> ctx, *list<auto> args) {
         p.parse(TenantSource, "tenant");
         SandboxManager sm();
         sm.setNetworkDefaultPolicy(True);
+        # tenant "deny" refuses the addresses of 10.0.0.0/8
+        if (tenant == "deny") {
+            sm.addNetworkDeniedIPRange("10.0.0.0/8");
+        }
         if (V8::SandboxCapture::hasIsolationDomains()) {
             call_object_method(sm, "setIsolationDomain", tenant);
         }
@@ -204,6 +224,16 @@ hash<auto> sub call(string what, hash<auto> ctx, *list<auto> args) {
         assertEq((3, 4), (map $1.n, pollFor("a", id, 2).events));
         call("stop", "a", (id,));
         assertEq("TS-TENANT-ERROR", call("poll", "a", (id,)).err);
+    }
+
+    #! every request of an event function is checked, also one after an await, which runs on another thread
+    egressAfterAwaitTest() {
+        string ok = sprintf("http://127.0.0.1:%d/ok", port);
+        string id = start("deny", "fetch-events", {"urls": (ok, "http://10.1.2.3/")});
+        on_exit call("stop", "deny", (id,));
+        hash<auto> rv = pollFor("deny", id, 2);
+        assertEq(({"status": 200},), rv.events, sprintf("%y", rv));
+        assertEq("TS-TENANT-EGRESS-DENIED", rv.err, sprintf("%y", rv));
     }
 
     ownerTest() {
@@ -296,6 +326,77 @@ hash<auto> sub call(string what, hash<auto> ctx, *list<auto> args) {
         assertEq("ev-boom", rv.desc);
     }
 
+    #! The thread of a source has the restrictions of the Program that started it
+    restrictedErrorTest() {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS | PO_NO_PROCESS_CONTROL | PO_NO_THREAD_CONTROL
+            | PO_NO_TOP_LEVEL_STATEMENTS);
+        p.parse(RestrictedSource, "tenant");
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            call_object_method(sm, "setIsolationDomain", "r");
+        }
+        p.setSandboxManager(sm);
+        hash<string, code> starts = {
+            "the tenant's code": string sub () { return p.callFunction("start", "r", App, "throw-events"); },
+%ifdef HAVE_SANDBOX_CALL_GOVERNED
+            "host code in the tenant's sandbox": string sub () {
+                return SandboxManager::callGoverned(string sub () {
+                    return TenantActionRunner::startEvents(<TsTenantContext>{"tenant": "r"}, App, "throw-events");
+                }, p);
+            },
+%endif
+        };
+        foreach hash<auto> i in (starts.pairIterator()) {
+            string id = call_function(i.value);
+            on_exit call("stop", "r", (id,));
+            hash<auto> rv = pollFor("r", id, 2);
+            assertEq((0,), (map $1.n, rv.events), i.key);
+            assertEq("TS-TENANT-ACTION-ERROR", rv.err, sprintf("%s: %y", i.key, rv));
+            assertEq("ev-boom", rv.desc, i.key);
+        }
+    }
+
+    #! an error with the text of a refusal is for that source only
+    errorTextTest() {
+        string id = start("c", "throw-text-events",
+            {"text": "QORE_TENANT_DENIED_BUILTIN: any is not available in a restricted program"});
+        on_exit call("stop", "c", (id,));
+        hash<auto> rv = pollFor("c", id, 2);
+        assertEq((0,), (map $1.n, rv.events), sprintf("%y", rv));
+        assertTrue(exists rv.err, sprintf("%y", rv));
+        # another tenant starts a source of the app and calls it
+        assertTrue(call("info", "a", (App, "ticks")).result.tenant_available);
+        string id2 = start("a", "ticks", {"count": 1});
+        on_exit call("stop", "a", (id2,));
+        assertEq((0,), (map $1.n, pollFor("a", id2, 1).events));
+        rv = call("exec", "a", (App, "echo", {"x": 1}));
+        assertFalse(exists rv.err, sprintf("%y", rv));
+    }
+
+    deepEventTest() {
+        # an event of 100 levels is pulled as it was emitted
+        string id = start("c", "deep-events", {"depth": 100});
+        on_exit call("stop", "c", (id,));
+        hash<auto> rv = pollFor("c", id, 2);
+        assertEq((0, 1), (map $1.n, rv.events), sprintf("%y", rv));
+        auto v = rv.events[1].deep;
+        int n = 0;
+        while (v.typeCode() == NT_HASH) {
+            v = v.a;
+            ++n;
+        }
+        assertEq(100, n);
+        # one of 10,000 levels is refused in emit(), which ends the function with the error after the first event
+        string id2 = start("c", "deep-events", {"depth": 10000});
+        on_exit call("stop", "c", (id2,));
+        # the error comes after the event (asking for one more than there is)
+        rv = pollFor("c", id2, 2);
+        assertEq((0,), (map $1.n, rv.events), sprintf("%y", rv));
+        # the source ends with the call's error (its text is not kept through the rejected promise yet)
+        assertEq("TS-TENANT-ACTION-ERROR", rv.err);
+    }
+
     overflowTest() {
         TenantActionRunner::setTenantLimits(<TsTenantLimits>{"max_queued_events": 5});
         on_exit TenantActionRunner::setTenantLimits(<TsTenantLimits>{});
@@ -337,7 +438,11 @@ hash<auto> sub call(string what, hash<auto> ctx, *list<auto> args) {
         # the function waits in the request: the server got it and does not answer
         assertTrue(handler.arrived.get(HangGuard));
         assertEq({}, call("stop", "f", (id,)));
-        assertEq({"req": NOTHING, "url": "https://api.example.com"}, call("exec", "f", (App, "echo", NOTHING)).result);
+        # the source has given back its call and its program: the tenant can use its only one
+        TenantActionRunner::setTenantLimits(<TsTenantLimits>{"max_concurrent": 1, "max_programs": 1});
+        on_exit TenantActionRunner::setTenantLimits(<TsTenantLimits>{});
+        hash<auto> rv = call("exec", "f", (App, "echo", NOTHING));
+        assertEq({"req": NOTHING, "url": "https://api.example.com"}, rv.result, sprintf("%y", rv));
     }
 
     fairnessTest() {

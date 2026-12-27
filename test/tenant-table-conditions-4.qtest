@@ -1,0 +1,18 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%include tenant-table-conditions.qc
+
+%exec-class TenantTableConditionsPart4
+
+#! runs part 4 of 4 of the apps (see tenant-table-conditions.qc)
+class TenantTableConditionsPart4 inherits TenantTableConditionsTest {
+    constructor() : TenantTableConditionsTest(4) {
+    }
+}

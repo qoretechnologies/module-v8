@@ -1,7 +1,8 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
-import { Comment, FacebookAdsApi, Page } from 'facebook-nodejs-business-sdk';
+import { Comment, Page } from 'facebook-nodejs-business-sdk';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { FACEBOOK_PAGES_APP_NAME, FacebookPagesError } from '../constants';
+import { createFacebookClient } from '../helpers/constants';
 import { getFacebookPageIdAllowedValues } from '../helpers/get-page-id-allowed-values';
 import { getFacebookPostIdAllowedValues } from '../helpers/get-post-id-allowed-values';
 import { getFacebookCommentIdAllowedValues } from '../helpers/get-comment-id-allowed-values';
@@ -63,12 +64,12 @@ const replyToComment = QoreAppCreator.createLocalizedAction<typeof options>({
     }
 
     try {
-      let fb = FacebookAdsApi.init(token);
+      let fb = createFacebookClient(token);
       const page = new Page(page_id);
 
       const pageInfo = await page.read(['id', 'name', 'access_token']);
 
-      fb = FacebookAdsApi.init(pageInfo._data.access_token);
+      fb = createFacebookClient(pageInfo._data.access_token);
 
       const parentComment = new Comment(comment_id, undefined, undefined, fb);
 

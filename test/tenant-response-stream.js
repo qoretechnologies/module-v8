@@ -95,6 +95,18 @@ const cases = {
         body.getReader();
         return (await error(() => r.text())).error;
     },
+    "binary bytes": async () => {
+        const all = Uint8Array.from({"length": 256 * 4}, (v, i) => (i * 7 + 3) % 256);
+        let at = 0;
+        const data = await new Response(new ReadableStream({"pull": (c) => {
+            if (at >= all.length) {
+                c.close();
+                return;
+            }
+            c.enqueue(all.slice(at, at += 5));
+        }})).bytes();
+        return {"size": data.length, "same": data.every((v, i) => v === all[i])};
+    },
     // what is no stream is as before
     "text of a text": async () => await new Response(Text).text(),
     "text of bytes": async () => await new Response(new TextEncoder().encode(Text)).text(),
@@ -119,6 +131,11 @@ const cases = {
         const r = await fetch(url);
         const again = new Response(r.body, {"status": r.status, "statusText": r.statusText, "headers": r.headers});
         return {"status": again.status, "type": again.headers.get("content-type"), "data": await again.json()};
+    },
+    // a stream as the body of a request: the program's fetch() refuses it, as before
+    "fetch with a stream body": async (url) => {
+        const r = await error(() => fetch(url, {"method": "POST", "body": stream(), "duplex": "half"}));
+        return r.error ? {"refused": true, "message": r.message} : {"status": r.value.status};
     },
     "axios": async (url) => {
         if (!axios) {

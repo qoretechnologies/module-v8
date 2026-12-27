@@ -210,7 +210,7 @@ The \`service_role\` secret key from your project's API settings. This key:
                 displayName: 'Value',
                 shortDesc: 'The value to match',
                 longDesc:
-                  'The value to compare against. Rows matching this condition will be deleted.',
+                  'The value to compare against. Rows matching this condition will be deleted. Only "Equals" takes an empty value. In a pattern match, % and * stand for any characters and _ for one character; the pattern needs another character as well. For "In list", separate the values with commas; they cannot have double quotes or backslashes.',
               },
             },
           },

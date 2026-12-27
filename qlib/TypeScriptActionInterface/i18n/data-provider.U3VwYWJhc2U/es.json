@@ -852,8 +852,8 @@
           "message": "El valor que coincidir"
         },
         "app.U3VwYWJhc2U.action.ZGVsZXRlX3Jvd3M.option.ZmlsdGVy.field.dmFsdWU.desc": {
-          "source": "The value to compare against. Rows matching this condition will be deleted.",
-          "message": "El valor con el que comparar. Se eliminarán las filas que coincidan con esta condición."
+          "source": "The value to compare against. Rows matching this condition will be deleted. Only \"Equals\" takes an empty value. In a pattern match, % and * stand for any characters and _ for one character; the pattern needs another character as well. For \"In list\", separate the values with commas; they cannot have double quotes or backslashes.",
+          "message": "El valor con el que comparar. Se eliminarán las filas que coincidan con esta condición. Solo «Igual» acepta un valor vacío. En una coincidencia de patrón, % y * representan cualquier serie de caracteres y _ un solo carácter; el patrón necesita además otro carácter. Para «En lista», separe los valores con comas; no pueden contener comillas dobles ni barras invertidas."
         },
         "app.U3VwYWJhc2U.action.dXBzZXJ0X3Jvdw.display_name": {
           "source": "Upsert row",

@@ -36,11 +36,88 @@ manage event listeners without blocking core worker threads.
 3) Child executes and replies with `CC_OK` or `CC_ERR`. A `CALL` is run with its
    time limit (the action's `io_timeout_secs`, or the module's call time limit),
    and the child reports a call that exceeds it. The parent waits for the limit
-   plus `DefaultRequestTimeout` (90s); a child that has not answered by then is
-   terminated, because its late answer would be read as the answer to the next
-   command, and the next command starts a new child. Other commands wait
+   plus `DefaultRequestTimeout` (90s). Other commands wait
    `DefaultRequestTimeout`, except `RELEASE-EVENT` (see Event Release below).
 4) Parent validates responses and propagates errors.
+5) A command that ends without its complete reply ends the child (see Commands
+   without a Reply below).
+
+## Commands without a Reply
+The child answers the commands in their order. Two rules keep the commands and their replies together:
+- `sendCommandArgs()` counts a command as unanswered from the start of its send until its complete reply has been read
+  (`CC_OK`, or `CC_ERR`, an error that the child reports itself). When the command ends in that time, whatever the
+  reason (the thread is cancelled or interrupted, the reply is late, cannot be read or parsed, or is the reply to
+  another command), `endUnansweredChild()` closes the command socket and terminates the child, and the next command
+  starts a new one. This runs with the cancellation deferred (`defer_thread_cancel()`), waits for the end of the process
+  (`terminateAndWait()`), and raises no exception, so the first error stays. It ends the process and the socket that
+  got the command, never a child that another thread has started meanwhile. The command is not sent again; one
+  whose child had ended by itself, or whose socket was closed, before a reply arrived can be (see Commands that Are Sent
+  Again).
+- Each command has a number (`no`), which `TypeScriptProxy::makeSend()` repeats in its reply. A reply with another
+  number, or with none, is not accepted: the command fails with `CMD-ERROR`, and the child is ended.
+
+The parent and the child must therefore load the same version of the `TypeScriptProxy` module. A child of an older
+version sends no numbers: the first command fails with an error that says so. A new child of an older parent repeats a
+number that it did not get, which that parent ignores, so a process that runs during an upgrade can go on starting
+children.
+
+What is lost with the child: a record search ends with `SEARCH-ERROR` when its next records are read. For an event
+source, the listener sees the end of the child and restarts it with its events, as when a child ends by itself. When
+the first setup of an event ends without a reply, its observer is removed, and a restarted child does not start the
+event, unless other observers were added while the setup ran (see below). When the setup after a restart does, there is
+no listener yet that could see the end of the child: the thread that restarts it tries again, at most
+`RetryCounter::MaxRestarts` times in all, and then calls `terminated()` on the observers, as when the event function
+ends by itself (`startRestartThread()`).
+
+A child can close its event socket and go on. The restart thread waits for its end and ends it when the wait runs out,
+but only while the event source is still registered: that is decided, and the child is signalled, with the global lock
+held, with which an event source is released. After the release the proxy is back in the pool, with the same child,
+which can run something else. Each event source therefore has a number in its proxy (`EventSourceInfo::no`), by which a
+thread that acts for it later knows it.
+
+An observer of an event that is already registered is added to its proxy at once, also while the setup of the event
+still runs, and is told that the event source is ready. When that setup fails, for any reason, only the first observer
+gets the error. For the others, the child is ended if it still runs, and the restart thread sets up the event on a new
+one (`restartForObservers()`). When all attempts have failed, when the thread fails, or when the event function ends by
+itself, the event source is marked as ended with the global lock held (`endEventSource()`), and the observers that it
+has then are told with `terminated()`. A later observer of the same event gets a proxy of its own: `supportsEvent()`
+returns False for one that has ended.
+
+## Commands that Are Sent Again
+When the child ends, or its command socket is closed, before a reply has arrived, the parent starts a new child and sends
+the command again, at most `RetryCounter::MaxRestarts` times, but not a call that can have changed something. This layer
+does not know what an app's function does, so the rule goes by the type of the function (`AsyncCallInfo::type`):
+- sent again: the commands other than `CALL`, which read, or set something up in the child itself and are lost with it,
+  and the calls listed in `JavaScriptProgramProxy::RepeatableCalls`, whose functions only return values, types, tables,
+  records or the format of an event's data
+- sent once: every other call, also of a type that is not known: an action, a change of records, a transaction, a webhook
+  registration, a function that runs after a login. It fails with `CHILD-PROCESS-ENDED`, whose description says that the
+  call may have been carried out, and whose argument has the socket's error. The next command starts a new child. The
+  functions for the request and response type of an action are called with the type of the action itself, and are sent
+  once, too
+- a call that is sent once is still sent again when it is certain that the child has not run it. The child reads a command
+  completely before it runs it, so it has not run one that was not sent completely. On Linux, the end of a child that had
+  not read everything gives `ECONNRESET`, and an end of file otherwise (`isCommandUnread()`); other systems do not tell
+  the two apart
+
+A child that ended while no command ran is noticed before the next command is sent (`readIdleMessages()`), so that this
+command goes to a new child and does not fail. Only a status message can be waiting there; any other message ends the
+child, and is never taken for the reply to the next command.
+
+## Cancelled Threads
+A lock and a wait raise the pending error of a cancelled thread, so cleanup code that takes a lock runs with
+`defer_thread_cancel()`, or its state would stay behind:
+- a restart ends for every other thread that waits for it (`checkRestart()`), whether it succeeds, fails or is
+  cancelled. The thread that waited sends its command again, and starts the child itself if there is none
+- a child whose start fails or is cancelled is ended, and the proxy has no command socket. The next command finds that
+  before it sends anything (`SOCKET-NOT-OPEN`) and starts a child
+- such a child can have connected before it was ended: a start message counts only with the PID of the child that is
+  being started.  `ts-proxy` must therefore run in the process that the parent starts, not in a child process of a
+  wrapper
+- the master listener, which all proxies share, is started and stopped as a whole; Qore itself defers the cancellation
+  while a destructor runs
+- the pool gets a proxy back from a cancelled thread (`giveBack()`, `releaseSearch()`, `setupEventSource()`,
+  `releaseEventSource()`). A search or an event function that was not released in the child ends with the child
 
 ## Event Listener Flow
 Event actions require a dedicated event socket. The child notifies the parent
@@ -153,7 +230,8 @@ socket, which has no other sender.
 The child sends two kinds of message on the command socket: the replies to the commands (`CC_OK` and `CC_ERR`, one
 for each command, in the order of the commands; and `CC_STARTED`, the first message, which the master listener reads
 as the startup message), and the status message (`CC_STATUS`), which the `SIGUSR1` handler sends of its own accord at
-any time after the startup message. The parent tells them apart only by their type; no field marks a reply.
+any time after the startup message. The parent tells them apart by their type; a reply also has the number of its
+command (`no`), and a status message has none.
 - the parent reads the command socket only in `waitForResponse()`, while a command waits for its reply, and does not
   read it between commands; a status message sent while no command runs therefore waits in the socket and is read by
   the next command
@@ -213,7 +291,8 @@ Key behaviors:
   which Linux reports when the child had not read the command; `SOCKET-SEND-ERROR`
   with `EPIPE` or `ECONNRESET`), `checkRestart()` first waits for the child to end
   with `Process::wait()` (`waitForChildEnd()`, no lock held), then restarts it and
-  retries the command, as for a child that had already been reaped. The wait ends
+  retries the command, as for a child that had already been reaped. A call that may
+  have run does not get here (see Commands that Are Sent Again). The wait ends
   when the child ends; `ChildEndTimeout` (60s) is only a hang guard, after which
   the error is raised as before. An error after the reply has started is not
   retried this way, since the child may already have executed the command.
@@ -313,7 +392,9 @@ not exist there); with an older process module, deleting it in the child waits f
 
 ## Operational Notes
 - The UNIX socket path is short to avoid the ~104-byte limit.
-- If the child dies mid-command, the parent retries based on `RetryCounter`
-  policy.
+- If the child ends before a reply arrived, a command that only reads or sets something up is sent again to a new child, at
+  most `RetryCounter::MaxRestarts` times; the call of an action fails with `CHILD-PROCESS-ENDED`
+- A command whose reply has arrived is not sent again, also if the reply is an error, whatever its code or text is: an
+  app can report an error such as `write EPIPE` for a socket of its own
 - EPIPE or socket-close failures can occur when the child exits; the proxy
-  should treat these as restart conditions.
+  treats these as restart conditions. Whether the command is sent again is decided first.

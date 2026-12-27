@@ -1,0 +1,467 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# The synchronous client of an app's connection uses the connection for its logins and its copies, so it keeps it.  For
+# code that was lent the connection and is restricted from the FILESYSTEM domain, the client is made from a copy of the
+# connection that only the client has.
+%modern
+# the Program of the sandboxed code is made with its own parse options
+%no-child-restrictions
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%requires TypeScriptActionInterface
+%requires ConnectionProvider
+%requires RestClient
+%requires RestClientDataProvider
+%requires Mime
+%requires json
+%requires HttpServer
+%requires Logger
+%exec-class ClientConnectionLifetimeTest
+
+#! A token endpoint that accepts each refresh token once, and a resource that repeats the credential
+class LifetimeHandler inherits AbstractHttpRequestHandler {
+    public {
+        #! the grant type and the refresh token of each token request
+        static list<string> token_requests = ();
+        #! the refresh token that is valid
+        static *string valid;
+        static int count = 0;
+        static Mutex m();
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        hash<string, string> json_hdr = {"Content-Type": MimeTypeJson};
+        if (hdr.path =~ /^\/?token/) {
+            hash<auto> args = mime_parse_form_urlencoded_string(body);
+            AutoLock al(m);
+            token_requests += args.refresh_token ?? args.grant_type;
+            if (args.refresh_token && args.refresh_token != valid) {
+                return makeResponse(400, make_json({"error": "invalid_grant"}), json_hdr);
+            }
+            ++count;
+            valid = "refresh-" + count;
+            return makeResponse(200, make_json({"access_token": "access-" + count, "token_type": "Bearer",
+                "expires_in": 3600, "refresh_token": valid}), json_hdr);
+        }
+        return makeResponse(200, make_json({"authorization": hdr.authorization ?? ""}), json_hdr);
+    }
+
+    static reset(*string refresh_token) {
+        AutoLock al(m);
+        token_requests = ();
+        valid = refresh_token;
+        count = 0;
+    }
+}
+
+#! Counts the connections that are created, also the copies that are made for sandboxed code, and those destroyed
+/** The client of a connection holds it, so a connection that was destroyed has no client left
+*/
+class CountedConnection inherits TypeScriptAppRestConnection {
+    public {
+        static Sequence created();
+        static Sequence destroyed();
+    }
+
+    constructor(hash<auto> config) : TypeScriptAppRestConnection(config) {
+        CountedConnection::created.next();
+    }
+
+    copy() {
+        CountedConnection::created.next();
+    }
+
+    destructor() {
+        CountedConnection::destroyed.next();
+    }
+}
+
+#! Has a connection as a host does: the options that a client reports are stored, and make a new connection
+class ConnectionHost {
+    public {
+        TypeScriptAppRestConnection conn;
+        hash<auto> opts;
+        list<hash<auto>> reports = ();
+    }
+
+    private {
+        string app;
+    }
+
+    constructor(string app, hash<auto> opts) {
+        self.app = app;
+        self.opts = opts;
+        publish();
+    }
+
+    publish() {
+        conn = new TypeScriptAppRestConnection({"name": "lifetime", "url": "tsrest-" + app.lwr() + "://",
+            "opts": opts});
+        conn.setUpdateOptionsCode(sub (hash<auto> new_opts) {
+            reports += new_opts;
+            opts += new_opts;
+        });
+    }
+}
+
+class ClientConnectionLifetimeTest inherits QUnit::Test {
+    private {
+        HttpServer server;
+        string url;
+        string rest_url;
+
+        const CodeApp = "LifetimeCodeFixture";
+        const CredentialsApp = "LifetimeCredentialsFixture";
+
+        #! the parse options of the sandboxed Program
+        const SandboxOptions = PO_MODERN | PO_REQUIRE_OUR | PO_NO_TOP_LEVEL_STATEMENTS | PO_NO_THREAD_CONTROL
+            | PO_NO_PROCESS_CONTROL | PO_NO_INHERIT_USER_FUNC_VARIANTS | PO_NO_INHERIT_GLOBAL_VARS
+            | PO_NO_INHERIT_USER_CLASSES | PO_NO_INHERIT_USER_HASHDECLS | PO_ALLOW_WEAK_REFERENCES
+            | PO_NO_INHERIT_PROGRAM_DATA
+            | (PO_LOCKDOWN & ~(PO_NO_MODULES | PO_NO_THREAD_CLASSES | PO_NO_NETWORK | PO_NO_DATABASE))
+            | PO_NO_UNCONTROLLED_APIS | PO_NO_EMBEDDED_LOGIC;
+
+        const Code = "
+object sub client(object conn) {
+    return conn.get(False);
+}
+
+hash<auto> sub run(object client, string how, *string url) {
+    switch (how) {
+        case 'request': return client.get('/r').body;
+        case 'copy': return client.copyWithUrl(url).get('/r').body;
+        case 'copy of a copy': return client.copyWithUrl(url).copyWithUrl(url).get('/r').body;
+        case 'connection': return {'name': client.getAppConnection().name};
+    }
+    throw 'UNKNOWN', how;
+}
+
+hash<auto> sub use(object conn, string how, *string url) {
+    return run(client(conn), how, url);
+}
+
+auto sub attempt(code c) {
+    try {
+        auto v = c();
+        return v.typeCode() == NT_OBJECT ? v.className() : v;
+    } catch (hash<ExceptionInfo> ex) {
+        return {'err': ex.err};
+    }
+}
+
+# what code can do with a connection, without what the values are
+hash<auto> sub look(object o) {
+    return {
+        'getConnectionOptions': attempt(auto sub () {
+            hash<auto> h = o.getConnectionOptions();
+            return h{'logger', 'update_options'}.size() + (h - ('logger', 'update_options'));
+        }),
+        'getRealOptions': attempt(auto sub () { return o.getRealOptions(); }),
+        'opts': attempt(auto sub () { return o.opts; }),
+        'real_opts': attempt(auto sub () { return o.real_opts; }),
+        'real_url': attempt(auto sub () { return o.real_url; }),
+        'getLogger': attempt(auto sub () { return o.getLogger(); }),
+        'setLogger': attempt(auto sub () { o.setLogger(); return 'set'; }),
+        'setUpdateOptionsCode': attempt(auto sub () { o.setUpdateOptionsCode(sub (hash<auto> h) {}); return 'set'; }),
+        'processOAuth2TokenResponse': attempt(auto sub () {
+            return o.processOAuth2TokenResponse({'access_token': 'x', 'token_type': 'Bearer', 'refresh_token': 'y'});
+        }),
+        'ping': attempt(auto sub () { return o.ping().ok; }),
+        'client': attempt(auto sub () { return o.get(False).getURL(); }),
+        'async client': attempt(auto sub () { return o.getAsync(False); }),
+    };
+}
+
+# changes the members of the connection
+hash<auto> sub change(object o, string url) {
+    return {
+        'real_url': attempt(auto sub () { o.real_url = url; return 'set'; }),
+        'opts': attempt(auto sub () { o.opts.token = 'changed'; return 'set'; }),
+        'real_opts': attempt(auto sub () { o.real_opts.token = 'changed'; return 'set'; }),
+        'client': attempt(auto sub () { return o.get(False).getURL(); }),
+        'async client': attempt(auto sub () { return o.getAsync(False); }),
+    };
+}
+
+object sub connection(object client) {
+    return client.getAppConnection();
+}
+
+*string sub serialize(object o) {
+    try {
+        Serializable::serialize(o);
+    } catch (hash<ExceptionInfo> ex) {
+        return ex.err;
+    }
+}
+
+hash<auto> sub generic(object conn) {
+    return conn.getDataProvider().getChildProviderEx('__call__').doRequest({'method': 'GET', 'path': '/r'});
+}
+";
+    }
+
+    constructor() : Test("the connection of an app's synchronous client", "1.0", \ARGV) {
+        foreach string caller in ("host", "sandboxed") {
+            addTestCase(caller + ": first login", \loginTest(), caller);
+            addTestCase(caller + ": refresh with a refresh token that is replaced", \refreshTest(), caller);
+            addTestCase(caller + ": copies of the client and its connection", \copyTest(), caller);
+            addTestCase(caller + ": the generic API call", \genericTest(), caller);
+            addTestCase(caller + ": the connection is released before the client is used", \releasedTest(), caller);
+            addTestCase(caller + ": the connection and its clients are destroyed after use", \destroyedTest(), caller);
+        }
+        foreach string caller in ("host", "sandboxed") {
+            addTestCase(caller + ": two clients of one connection object", \twoClientsTest(), caller);
+        }
+        addTestCase("sandboxed: the connection of a client gives what the lent connection gives", \accessTest());
+        addTestCase("sandboxed: the connection is deleted before the client is used", \deletedTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        server = new HttpServer();
+        server.setDefaultHandler("fixture", new LifetimeHandler());
+        url = sprintf("http://127.0.0.1:%d",
+            server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port);
+        # an app's connection uses HTTPS; the certificate exists only in this process
+        string pem = backquote("openssl req -config /dev/null -x509 -newkey rsa:2048 -keyout /dev/stdout "
+            "-out /dev/stdout -days 1 -nodes -subj /CN=localhost 2>/dev/null");
+        SSLPrivateKey key((pem =~ x/(-----BEGIN PRIVATE KEY-----[\s\S]+?-----END PRIVATE KEY-----)/)[0]);
+        SSLCertificate cert((pem =~ x/(-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----)/)[0]);
+        rest_url = sprintf("https://127.0.0.1:%d", server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1",
+            "service": 0, "key": key, "cert": cert, "enable_h3": False}).port);
+        registerApp(CodeApp, {"oauth2_grant_type": "authorization_code", "oauth2_auth_url": url + "/authorize"});
+        registerApp(CredentialsApp, {"oauth2_grant_type": "client_credentials"});
+    }
+
+    globalTearDown() {
+        delete server;
+    }
+
+    private registerApp(string app, hash<auto> rest) {
+        JavaScriptProgramPool pool("var exports = {};", app + ".js", sub (JavaScriptProgram pgm) {});
+        TypeScriptActionInterface::registerApp({"name": app, "display_name": app, "short_desc": app,
+            "desc": "A local app.", "groups": ("Other",), "logo": make_base64_string(<00>),
+            "logo_file_name": "test.svg", "logo_mime_type": "image/svg+xml", "dynamic": True,
+            "rest": {"url": rest_url, "data": "json", "oauth2_token_url": url + "/token"} + rest}, pool);
+        TypeScriptActionInterface::initApp(app, True);
+    }
+
+    #! Returns the Program that uses the connection
+    private Program getProgram(string caller) {
+        if (caller == "host") {
+            Program p(PO_NEW_STYLE);
+            p.parse(Code, "host");
+            return p;
+        }
+        Program p(SandboxOptions | PO_NO_CHILD_PO_RESTRICTIONS);
+        SandboxManager sm();
+        sm.setEnforcementLevel(QSEL_TENANT_ISOLATION);
+        sm.setFilesystemDefaultPolicy(False);
+        sm.setNetworkDefaultPolicy(True);
+        sm.setIsolationDomain("lifetime-test");
+        p.setSandboxManager(sm);
+        map p.loadModule($1), ("TypeScriptActionInterface", "RestClientDataProvider");
+        p.setParseOptions(PO_NO_MODULES);
+        p.disableParseOptions(PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(Code, "sandboxed");
+        return p;
+    }
+
+    private hash<auto> getOptions(*hash<auto> opts) {
+        return {
+            "oauth2_client_id": "fixture-client",
+            "oauth2_client_secret": "fixture-secret",
+            "ssl_verify_cert": False,
+        } + opts;
+    }
+
+    #! Options with a token that has expired and a refresh token that is valid once
+    private hash<auto> getExpired() {
+        LifetimeHandler::reset("refresh-0");
+        return getOptions({
+            "token": "access-0",
+            "token_type": "Bearer",
+            "oauth2_redirect_url": "https://callback.example.test/oauth",
+            "oauth2_refresh_token": "refresh-0",
+            "oauth2_token_expiry": now_us() - 1h,
+        });
+    }
+
+    #! Checks the reports of a renewal: each one has the complete new pair
+    private checkReports(ConnectionHost host, int n) {
+        assertTrue(host.reports.val());
+        map assertEq({"token": "access-" + n, "oauth2_refresh_token": "refresh-" + n},
+            $1{"token", "oauth2_refresh_token"}), host.reports;
+        host.reports = ();
+    }
+
+    #! Checks that the host stored the new tokens, and that a client of its next connection uses them
+    private checkStored(ConnectionHost host, Program p) {
+        checkReports(host, 1);
+        assertEq({"token": "access-1", "oauth2_refresh_token": "refresh-1"},
+            host.opts{"token", "oauth2_refresh_token"});
+        assertGt(now_us(), host.opts.oauth2_token_expiry);
+        host.publish();
+        assertEq("Bearer access-1", p.callFunction("use", host.conn, "request").authorization);
+        assertEq(1, LifetimeHandler::token_requests.size());
+        # the token expires again
+        host.opts.oauth2_token_expiry = now_us() - 1h;
+        host.publish();
+        assertEq("Bearer access-2", p.callFunction("use", host.conn, "request").authorization);
+        assertEq("refresh-2", host.opts.oauth2_refresh_token);
+        checkReports(host, 2);
+    }
+
+    loginTest(string caller) {
+        LifetimeHandler::reset();
+        ConnectionHost host(CredentialsApp, getOptions());
+        Program p = getProgram(caller);
+        assertEq("Bearer access-1", p.callFunction("use", host.conn, "request").authorization);
+        assertEq(("client_credentials",), LifetimeHandler::token_requests);
+        assertEq("access-1", host.opts.token);
+        host.publish();
+        assertEq("Bearer access-1", p.callFunction("use", host.conn, "request").authorization);
+        assertEq(1, LifetimeHandler::token_requests.size());
+    }
+
+    refreshTest(string caller) {
+        ConnectionHost host(CodeApp, getExpired());
+        Program p = getProgram(caller);
+        object client = p.callFunction("client", host.conn);
+        assertEq("Bearer access-1", p.callFunction("run", client, "request").authorization);
+        # the client goes on with the new token
+        assertEq("Bearer access-1", p.callFunction("run", client, "request").authorization);
+        assertEq(("refresh-0",), LifetimeHandler::token_requests);
+        checkStored(host, p);
+        assertEq(("refresh-0", "refresh-1"), LifetimeHandler::token_requests);
+    }
+
+    #! A connection object keeps the options that it was made with, so its next client does not have the new tokens
+    /** The renewal that the service refuses then is not reported
+    */
+    twoClientsTest(string caller) {
+        Program p = getProgram(caller);
+        ConnectionHost host(CodeApp, getExpired());
+        TypeScriptAppRestConnection conn = host.conn;
+        object first = p.callFunction("client", conn);
+        object second = p.callFunction("client", conn);
+        assertEq("Bearer access-1", p.callFunction("run", first, "request").authorization);
+        checkReports(host, 1);
+        assertThrows("HTTP-CLIENT-RECEIVE-ERROR", sub () { p.callFunction("run", second, "request"); });
+        assertEq((), host.reports);
+        assertEq("refresh-1", host.opts.oauth2_refresh_token);
+        assertEq("Bearer access-1", p.callFunction("run", first, "request").authorization);
+        host.publish();
+        assertEq("Bearer access-1", p.callFunction("use", host.conn, "request").authorization);
+    }
+
+    accessTest() {
+        Program p = getProgram("sandboxed");
+        list<TypeScriptAppRestConnection> conns = map new ConnectionHost(CodeApp,
+            getOptions({"token": "access-0", "token_type": "Bearer"})).conn, xrange(2);
+        map $1.setLogger(new Logger("host", LoggerLevel::getLevelFatal())), conns;
+        object copied = p.callFunction("connection", p.callFunction("client", conns[1]));
+        hash<auto> lent = p.callFunction("look", conns[0]);
+        assertEq(lent, p.callFunction("look", copied));
+        assertEq("RestrictedLogger", lent.getLogger);
+        foreach string name in ("setLogger", "setUpdateOptionsCode", "processOAuth2TokenResponse") {
+            assertTrue(exists lent{name}.err, name);
+        }
+        # neither can be serialized; the errors are different
+        assertTrue(exists p.callFunction("serialize", conns[0]));
+        assertTrue(exists p.callFunction("serialize", copied));
+
+        # a change of the copy is no change of the connection, and has the rules of a change of the lent connection
+        hash<auto> before = conns[1]{"url", "real_url", "opts", "real_opts"};
+        hash<auto> changed = p.callFunction("change", copied, "https://127.0.0.2:1");
+        assertEq(before, conns[1]{"url", "real_url", "opts", "real_opts"});
+        assertEq({"real_url": "set", "opts": "set", "real_opts": "set", "client": "https://127.0.0.2:1",
+            "async client": "TypeScriptAppRestClientIo"}, changed);
+        assertEq(rest_url, conns[1].get(False).getURL());
+        assertEq(changed, p.callFunction("change", conns[0], "https://127.0.0.2:1"));
+    }
+
+    copyTest(string caller) {
+        Program p = getProgram(caller);
+        foreach string how in ("copy", "copy of a copy") {
+            ConnectionHost host(CodeApp, getOptions({"token": "access-0", "token_type": "Bearer"}));
+            assertEq("Bearer access-0", p.callFunction("use", host.conn, how, rest_url).authorization, how);
+            # the copy makes the refresh
+            host = new ConnectionHost(CodeApp, getExpired());
+            assertEq("Bearer access-1", p.callFunction("use", host.conn, how, rest_url).authorization, how);
+            assertEq(("refresh-0",), LifetimeHandler::token_requests, how);
+            checkStored(host, p);
+        }
+        ConnectionHost host(CodeApp, getOptions({"token": "access-0"}));
+        assertEq("lifetime", p.callFunction("use", host.conn, "connection").name);
+    }
+
+    genericTest(string caller) {
+        Program p = getProgram(caller);
+        ConnectionHost host(CodeApp, getOptions({"token": "access-0", "token_type": "Bearer"}));
+        assertEq("Bearer access-0", p.callFunction("generic", host.conn).body.authorization);
+        host = new ConnectionHost(CodeApp, getExpired());
+        assertEq("Bearer access-1", p.callFunction("generic", host.conn).body.authorization);
+        assertEq(("refresh-0",), LifetimeHandler::token_requests);
+        checkStored(host, p);
+    }
+
+    releasedTest(string caller) {
+        Program p = getProgram(caller);
+        foreach string how in ("request", "copy") {
+            ConnectionHost host(CodeApp, getExpired());
+            object client = p.callFunction("client", host.conn);
+            # the host has another connection now
+            host.publish();
+            assertEq("Bearer access-1", p.callFunction("run", client, how, rest_url).authorization, how);
+            assertEq("refresh-1", host.opts.oauth2_refresh_token, how);
+            assertEq("lifetime", p.callFunction("run", client, "connection").name, how);
+        }
+    }
+
+    deletedTest() {
+        Program p = getProgram("sandboxed");
+        foreach string how in ("request", "copy") {
+            ConnectionHost host(CodeApp, getExpired());
+            object client = p.callFunction("client", host.conn);
+            delete host.conn;
+            assertEq("Bearer access-1", p.callFunction("run", client, how, rest_url).authorization, how);
+            assertEq("refresh-1", host.opts.oauth2_refresh_token, how);
+        }
+    }
+
+    destroyedTest(string caller) {
+        Program p = getProgram(caller);
+        int created = CountedConnection::created.getCurrent();
+        int destroyed = CountedConnection::destroyed.getCurrent();
+        {
+            LifetimeHandler::reset("refresh-0");
+            CountedConnection conn({"name": "lifetime", "url": "tsrest-" + CodeApp.lwr() + "://",
+                "opts": getExpired()});
+            hash<auto> stored;
+            conn.setUpdateOptionsCode(sub (hash<auto> new_opts) { stored += new_opts; });
+            assertTrue(conn.ping().ok);
+            assertEq("lifetime", p.callFunction("use", conn, "connection").name);
+            object client = p.callFunction("client", conn);
+            p.callFunction("run", client, "copy", rest_url);
+            # the connection has the options that it was made with
+            LifetimeHandler::reset("refresh-0");
+            p.callFunction("generic", conn);
+            assertTrue(exists stored.token);
+
+            # also when the login of the client fails
+            conn = new CountedConnection({"name": "lifetime", "url": "tsrest-" + CodeApp.lwr() + "://",
+                "opts": getExpired()});
+            LifetimeHandler::reset("other");
+            assertThrows("HTTP-CLIENT-RECEIVE-ERROR", sub () { p.callFunction("use", conn, "request"); });
+        }
+        created = CountedConnection::created.getCurrent() - created;
+        # the sandboxed code has a copy for each of its clients
+        assertGe(caller == "host" ? 2 : 6, created);
+        assertEq(created, CountedConnection::destroyed.getCurrent() - destroyed);
+    }
+}

@@ -26,6 +26,9 @@ const toAnswer = (response: AxiosResponse): IBrevoAnswer => ({
  * answers of its own requests only, so there each call failed after the service had done it (module-v8 #404).
  *
  * The clients of this app send JSON only: a form is refused here and not sent without its fields.
+ *
+ * If the callback throws, as the library's does for an answer that it cannot convert, it is called again with that
+ * error, so that the library's call ends with it, as with the library's own function for an answer.
  */
 export const sendBrevoRequest = (
   options: brevoRequest.RequestOptions,
@@ -53,7 +56,6 @@ export const sendBrevoRequest = (
           ? callback(error, toAnswer(error.response), error.response.data)
           : callback(error, null, null)
     )
-    // the callback converts the answer: an error that it throws there is the result of the call
     .catch((error) => callback(error, null, null));
 };
 

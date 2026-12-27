@@ -4,10 +4,10 @@ import {
   QorusRequest,
   TQoreOptions,
 } from '@qoretechnologies/ts-toolkit';
-import { last } from 'lodash';
+import { cloneDeep, last } from 'lodash';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { CALENDLY_APP_NAME, CalendlyError } from '../constants';
-import { fetchCalendlyData } from '../helpers/constants';
+import { CALENDLY_EXAMPLE_INVITEE, fetchCalendlyData } from '../helpers/constants';
 import { getCalendlyGroupAllowedValues } from '../helpers/get-group-allowed-values';
 import { Debugger } from '../../../utils/Debugger';
 
@@ -39,6 +39,20 @@ const options = {
     on_change: ['refetch'],
   },
 } satisfies TQoreOptions;
+
+const EXAMPLE_EVENT = {
+  created_at: '2026-01-01T10:00:00.000000Z',
+  created_by: 'https://api.calendly.com/users/EXAMPLE-USER',
+  event: 'invitee.canceled',
+  payload: {
+    ...CALENDLY_EXAMPLE_INVITEE,
+    payment: 'Example payment',
+    no_show: 'https://api.calendly.com/invitee_no_shows/EXAMPLE-NO-SHOW',
+    reconfirmation: 'Example reconfirmation',
+    status: 'canceled',
+    scheduled_event: { ...CALENDLY_EXAMPLE_INVITEE.scheduled_event, status: 'canceled' },
+  },
+};
 
 const CalendlyInviteeCanceled = QoreAppCreator.createLocalizedTrigger<
   typeof options & Partial<typeof groupRelatedOptions>
@@ -143,10 +157,7 @@ const CalendlyInviteeCanceled = QoreAppCreator.createLocalizedTrigger<
     } catch (error) {
       Debugger.log(`Failed to fetch example event data for invitee canceled trigger:`, error);
 
-      return await fetchCalendlyData<{ resource: { uri: string } }>({
-        ...requestData,
-        useMockServer: true,
-      });
+      return cloneDeep(EXAMPLE_EVENT);
     }
   },
   event_info: {

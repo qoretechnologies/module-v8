@@ -1,0 +1,560 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires v8
+%requires TypeScriptActionInterface
+%requires DataProvider
+%requires FsUtil
+%requires Logger
+%requires QUnit
+%requires Util
+
+%exec-class LogValuesTest
+
+#! Keeps all messages of a logger
+class CaptureAppender inherits LoggerAppenderWithLayout {
+    private {
+        list<string> lines = ();
+        Mutex m();
+    }
+
+    public {
+        #! gets each message that starts with "Using cached value"
+        Queue cached();
+    }
+
+    constructor() : LoggerAppenderWithLayout("capture", new LoggerLayoutPattern("%m")) {
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG) {
+            AutoLock al(m);
+            lines += params;
+            if (params =~ /^Using cached value/) {
+                cached.push(params);
+            }
+        }
+    }
+
+    list<string> take() {
+        AutoLock al(m);
+        return extract lines, 0;
+    }
+}
+
+#! Gets the events of a data provider
+class EventObserver inherits Observer {
+    public {
+        Queue events();
+    }
+
+    update(string event_id, hash<auto> data_) {
+        events.push(data_);
+    }
+}
+
+#! No value of an option, an argument or an answer is in a log message, only the names
+class LogValuesTest inherits QUnit::Test {
+    private {
+        #! Safety ceiling for each wait: no wait is expected to take it
+        const Guard = 1m;
+        const App = "log-values";
+        #! every value that is given to the app has this text
+        const Marker = "made-up";
+        const Request = {
+            "api_key": "made-up-key",
+            "nested": {"password": "made-up-password", "list": ("made-up-1", {"deep": "made-up-2"})},
+        };
+
+        CaptureAppender capture();
+        TmpDir dir();
+        TmpDir fifo_dir();
+        string fifo;
+        bool process = False;
+        int log_size = 0;
+        bool helper_logged = False;
+        TypeScriptAppRestConnection conn;
+    }
+
+    constructor() : Test("log values test", "1.0", \ARGV) {
+        addTestCase("the description of a value", \namesTest());
+        addTestCase("the text of an exception", \textTest());
+        addTestCase("the text of an exception that cannot be made", \noTextTest());
+        foreach string error in ("THREAD-CANCELLED", "PROGRAM-INTERRUPTED", "SANDBOX-TIMEOUT") {
+            addTestCase("the text of an exception in a stopped thread, " + error, \stoppedTest(), error);
+        }
+        addTestCase("the text of an invalid URL option", \urlOptionTest());
+        addTestCase("the output of an action that fails with a test connection", \outputTest());
+        addTestCase("the text of the error of a request", \requestErrorTest());
+        addTestCase("the error of an option that cannot be overridden", \overrideTest());
+        addTestCase("in this process", \callTests());
+        addTestCase("in a helper process", \processTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string script = get_script_dir() + "/log-values-catalogue.js";
+        # the helper process loads the app, and the module of this source tree
+        setenv("PATH", get_script_dir() + "/../bin:" + getenv("PATH"));
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        setenv("QORE_MODULE_DIR", get_script_dir() + "/../qlib"
+            + ((*string md = getenv("QORE_MODULE_DIR")).val() ? ":" + md : ""));
+        setenv("TS_PROXY_LOGDIR", dir.path);
+        fifo = fifo_dir.path + "/release";
+        mkfifo(fifo);
+        setenv("LOG_VALUES_FIFO", fifo);
+
+        capture.open();
+        Logger logger("log-values", LoggerLevel::LevelAll);
+        logger.addAppender(capture);
+        DataProvider::setGlobalLogger(logger);
+
+        JavaScriptProgramPool pool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (JavaScriptProgram pgm) {});
+        pool.getProgram().getGlobal().exports.actionsCatalogue.registerAppActions(
+            TypeScriptActionInterface::getInterface());
+        TypeScriptActionInterface::initApp(App, True);
+        conn = new TypeScriptAppRestConnection({"name": "values", "url": "tsrest-log-values://conn.example.com",
+            "opts": {
+                "token": "made-up-token",
+                "login": {"user": "made-up-user", "more": {"password": "made-up-password"}},
+                "keys": ("made-up-1", "made-up-2"),
+            },
+        });
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+    }
+
+    #! Checks the messages since the last check, of this process and in the log file of the helper process
+    private list<string> checkLog(string what) {
+        list<string> lines = capture.take();
+        assertGt(0, lines.size(), what + ": there are messages");
+        assertEq((), (map substr($1, 0, 300), lines, $1.find(Marker) >= 0), what + ": no message has a value");
+        if (process) {
+            string text = "";
+            Dir d();
+            d.chdir(dir.path);
+            map text += ReadOnlyFile::readTextFile(dir.path + DirSep + $1), sort(d.listFiles());
+            string added = text.substr(log_size);
+            log_size = text.size();
+            helper_logged = helper_logged || added.val();
+            assertEq((), (map substr($1, 0, 300), added.split("\n"), $1.find(Marker) >= 0),
+                what + ": the log of the helper process has no value");
+            lines += added.split("\n");
+            # the key of the helper process, in the messages of both processes
+            assertEq((), (map substr($1, 0, 300), lines, $1 =~ /with key|known keys: \(|for proxy: /),
+                what + ": no message has the key of a process");
+        }
+        return lines;
+    }
+
+    private bool hasText(list<string> lines, string text) {
+        return (select lines, $1.find(text) >= 0).val();
+    }
+
+    private AbstractDataProvider provider(string action) {
+        return conn.getDataProvider().getChildProviderEx(action);
+    }
+
+    callTests() {
+        capture.take();
+        # the caller gets the values, also those of an error
+        hash<auto> rv = provider("ok").doRequest(Request);
+        assertEq(Request, rv.obj);
+        assertEq("made-up-token", rv.opts.token);
+        list<string> lines = checkLog("a call");
+        assertTrue(hasText(lines, "api_key"), "the names are in the log");
+        assertTrue(hasText(lines, "token"), "the names of the connection's options are in the log");
+
+        foreach string action in (("rejects", "throws")) {
+            *hash<ExceptionInfo> ex;
+            try {
+                provider(action).doRequest(Request);
+            } catch (hash<ExceptionInfo> ex0) {
+                ex = ex0;
+            }
+            assertTrue(exists ex, action + " raises an exception");
+            assertRegex("^JAVASCRIPT-", ex.err);
+            assertRegex("made-up-token", sprintf("%s %y", ex.desc, ex.arg), "the caller gets the data of the error");
+            lines = checkLog(action);
+            assertTrue(hasText(lines, "boom"), "the message of the error is in the log");
+        }
+
+        assertEq("made-up-token", provider("ok").getReferenceData("choice")[0].value);
+        checkLog("allowed values");
+        cachedErrorTest();
+        code get_options = *string sub () {
+            return cast<TypeScriptActionDataProviderBase>(
+                provider("dependent")).getActionOptionsWithOptions(Request).extra.desc;
+        };
+        if (process) {
+            # also what the helper process and this one log for an answer that cannot be sent
+            try {
+                get_options();
+            } catch (hash<ExceptionInfo> ex) {
+                assertEq("OBJECT-INCOMPATIBLE", ex.err);
+            }
+        } else {
+            assertEq("made-up-token", get_options());
+        }
+        checkLog("dynamic options");
+
+        invalidTypesTest();
+
+        AbstractDataProvider events = provider("event");
+        EventObserver obs();
+        cast<Observable>(events).registerObserver(obs);
+        cast<DelayedObservable>(events).observersReady();
+        on_exit call_object_method(events, "stopEvents");
+        assertEq("made-up-token", obs.events.get(Guard).id);
+        checkLog("an event");
+    }
+
+    #! The text that the module adds to the error of a request has the names of its options
+    requestErrorTest() {
+        string app = App + "-schema";
+        JavaScriptProgramPool pool("", app + ".js", sub (JavaScriptProgram pgm) {});
+        TypeScriptActionInterface::registerApp({
+            "name": app, "display_name": app, "short_desc": app, "desc": app, "groups": ("Other",),
+            "logo": "PHN2Zy8+", "logo_file_name": "t.svg", "logo_mime_type": "image/svg+xml", "dynamic": True,
+            "rest": {"url": "https://127.0.0.1", "data": "json"},
+            "openapi": get_script_dir() + "/PetStore.openapi3.yaml",
+        }, pool);
+        DataProviderActionCatalog::getAppEx(app);
+        TypeScriptActionInterface::registerAction({
+            "app": app, "action": "create", "display_name": "create", "short_desc": "create", "desc": "create",
+            "action_code": DPAT_API, "openapi_path": "/pet/POST",
+        }, pool);
+        # nothing listens at a port that is only bound: each connection is refused
+        Socket s();
+        s.bindINET("127.0.0.1", "0");
+        TypeScriptAppRestConnection sconn({"name": "schema",
+            "url": sprintf("tsrest-%s://127.0.0.1:%d", app, s.getSocketInfo().port)});
+        capture.take();
+        *hash<ExceptionInfo> ex;
+        try {
+            sconn.getDataProvider().getChildProviderEx("create").doRequest({"name": "made-up-name",
+                "photoUrls": ("made-up-url",)});
+        } catch (hash<ExceptionInfo> ex0) {
+            ex = ex0;
+        }
+        assertTrue(exists ex, "the request fails");
+        assertRegex("\\(req: \\{.*name: \"string\"", ex.desc);
+        assertNRegex(Marker, ex.desc, "the text has no value of the request");
+        checkLog("a request that fails");
+    }
+
+    #! Returns what the code writes to the standard output, and its error
+    private string getOutput(code c, reference<*hash<ExceptionInfo>> ex) {
+        string path = fifo_dir.path + "/output";
+        {
+            File output();
+            # a copy of the descriptor: a pipe of another user can be written to, but not opened by its path
+            output.open2("/dev/null", O_WRONLY);
+            output.redirect(stdout);
+            File f();
+            f.open2(path, O_CREAT | O_WRONLY | O_TRUNC);
+            flush();
+            stdout.redirect(f);
+            on_exit {
+                flush();
+                stdout.redirect(output);
+            }
+            try {
+                c();
+            } catch (hash<ExceptionInfo> ex0) {
+                ex = ex0;
+            }
+        }
+        return ReadOnlyFile::readTextFile(path);
+    }
+
+    #! An option of a schema that is overridden with a default value that its type does not accept
+    overrideTest() {
+        string app = App + "-override";
+        JavaScriptProgramPool pool("", app + ".js", sub (JavaScriptProgram pgm) {});
+        TypeScriptActionInterface::registerApp({
+            "name": app, "display_name": app, "short_desc": app, "desc": app, "groups": ("Other",),
+            "logo": "PHN2Zy8+", "logo_file_name": "t.svg", "logo_mime_type": "image/svg+xml", "dynamic": True,
+            "rest": {"url": "https://127.0.0.1", "data": "json"},
+            "openapi": get_script_dir() + "/PetStore.openapi3.yaml",
+        }, pool);
+        DataProviderActionCatalog::getAppEx(app);
+        capture.take();
+        *hash<ExceptionInfo> ex;
+        string text = getOutput(sub () {
+            TypeScriptActionInterface::registerAction({
+                "app": app, "action": "create", "display_name": "create", "short_desc": "create", "desc": "create",
+                "action_code": DPAT_API, "openapi_path": "/pet/POST",
+                "override_options": {"name": {"type": "int", "default_value": "made-up-default"}},
+            }, pool);
+            TypeScriptAppRestConnection sconn({"name": "schema", "url": sprintf("tsrest-%s://127.0.0.1:1", app)});
+            sconn.getDataProvider().getChildProviderEx("create").getRequestType();
+        }, \ex);
+        assertTrue(exists ex, "the option cannot be overridden");
+        assertNRegex(Marker, text, "the standard output has no value");
+        assertRegex("field: \"name\" type: \"\\*?int\"", ex.desc, "the error has the name and the type");
+        assertNRegex(Marker, ex.desc);
+        checkLog("an option that cannot be overridden");
+    }
+
+    #! The error that an action with a test connection prints has no value of the connection or the request
+    outputTest() {
+        string name = TypeScriptActionInterface::createConnection(App, {
+            "url": "tsrest-log-values://conn.example.com", "opts": {"token": "made-up-token"},
+        });
+        *hash<ExceptionInfo> ex;
+        string text = getOutput(sub () { TypeScriptActionInterface::execAppAction(App, "rejects", name); }, \ex);
+        assertRegex("made-up-token", ex.desc, "the caller gets the data of the error");
+        assertRegex("JAVASCRIPT-ASYNC-ERROR", text);
+        assertNRegex(Marker, text);
+    }
+
+    #! The error of an invalid URL in an option of a connection has the URL without its password and query
+    urlOptionTest() {
+        string app = App + "-url";
+        JavaScriptProgramPool pool("", app + ".js", sub (JavaScriptProgram pgm) {});
+        TypeScriptActionInterface::registerApp({
+            "name": app, "display_name": app, "short_desc": app, "desc": app, "groups": ("Other",),
+            "logo": "PHN2Zy8+", "logo_file_name": "t.svg", "logo_mime_type": "image/svg+xml", "dynamic": True,
+            "rest": {"data": "json", "oauth2_grant_type": "none"}, "rest_modifiers": {"url_from_option": "address",
+                "options": {"address": {"type": "string", "display_name": "a", "short_desc": "a", "desc": "a"}}},
+        }, pool);
+        DataProviderActionCatalog::getAppEx(app);
+        foreach string address in (("ftp://user:made-up-1@127.0.0.1/a?token=made-up-2",
+            "user:made-up-1@127.0.0.1/a?token=made-up-2", "user:made-up-2@")) {
+            *hash<ExceptionInfo> ex;
+            try {
+                new TypeScriptAppRestConnection({"name": "url", "url": "tsrest-" + app + "://x",
+                    "opts": {"address": address}});
+            } catch (hash<ExceptionInfo> ex0) {
+                ex = ex0;
+            }
+            assertEq("TYPESCRIPT-REST-CONNECTION-ERROR", ex.err);
+            assertRegex("invalid scheme", ex.desc);
+            assertNRegex(Marker, ex.desc);
+        }
+    }
+
+    #! The error of a type description that cannot be parsed has the names and types of its fields, and no value
+    private invalidTypesTest() {
+        foreach string what in ("type", "typename", "default", "nested", "element", "choice", "choices", "choicekey") {
+            capture.take();
+            provider("types-" + what).getRequestType();
+            list<string> lines = checkLog(what + ": an option");
+            assertTrue(hasText(lines, "Error acquiring dynamic request type for option \"data\""), what);
+            assertTrue(hasText(lines, "bad"), what + ": the field is named");
+            *hash<ExceptionInfo> ex;
+            try {
+                provider("types-" + what).getResponseType();
+            } catch (hash<ExceptionInfo> ex0) {
+                ex = ex0;
+            }
+            assertTrue(exists ex, what);
+            assertRegex("\\bid: \"string\"", ex.desc, what + ": the other field is named with its type");
+            if (what == "type") {
+                assertRegex("\"\\*?no-such-type\"", ex.desc, "the type that is not known");
+            }
+            assertTrue(hasText(checkLog(what + ": a response"), "Error acquiring dynamic response type"), what);
+            provider("field-" + what).getResponseType().getFields().data.getType();
+            lines = checkLog(what + ": a field");
+            assertTrue(hasText(lines, "Failed to retrieve dynamic type for field"), what);
+            assertTrue(hasText(lines, "id: \"string\""), what + ": the other field is named with its type");
+        }
+    }
+
+    #! Two threads read a default value whose function raises an exception: one makes the call, the other waits for it
+    private cachedErrorTest() {
+        AbstractDataField field = provider("default").getResponseType().getFields().id;
+        capture.cached.clear();
+        Counter c();
+        for (int i = 0; i < 2; ++i) {
+            c.inc();
+            on_error c.dec();
+            background sub () {
+                on_exit c.dec();
+                field.getDefaultValue();
+            }();
+        }
+        {
+            # opened for reading as well, so that neither the open nor the write waits for the function
+            File f();
+            f.open2(fifo, O_RDWR);
+            on_exit {
+                f.write("1");
+                c.waitForZero();
+            }
+            # the second thread has the entry of the first one, whose function has not ended
+            capture.cached.get(Guard);
+        }
+        list<string> lines = checkLog("a cached error");
+        list<string> errors = select lines, $1 =~ /^Failed to retrieve default value/;
+        assertEq(2, errors.size(), "both threads have logged the error");
+        assertEq(2, (select errors, $1.find("boom") >= 0).size(), "with the message of the error");
+    }
+
+    processTest() {
+        assertTrue(TypeScriptActionInterface::startServer());
+        process = True;
+        callTests();
+        assertTrue(helper_logged, "the helper process has written its log");
+    }
+
+    namesTest() {
+        assertEq({"a": "string", "b": ("integer", {"c": "bool"}), "d": "nothing"},
+            TypeScriptProxy::valueNames({"a": "x", "b": (1, {"c": True}), "d": NOTHING}));
+        assertEq("string", TypeScriptProxy::valueNames("x"));
+        assertEq("Mutex", TypeScriptProxy::valueNames(new Mutex()));
+        # a value that holds its parts more than once is not walked on each path
+        auto v = "x";
+        for (int i = 0; i < 60; ++i) {
+            v = (v, v);
+        }
+        assertGt(0, sprintf("%y", TypeScriptProxy::valueNames(v)).size());
+        # only the first elements are described
+        list<auto> l = TypeScriptProxy::valueNames(map $1, xrange(30));
+        assertEq(21, l.size());
+        assertEq("10 more elements", l[20]);
+        hash<auto> h = TypeScriptProxy::valueNames(map {"k" + $1: $1}, xrange(29));
+        assertEq(21, h.size());
+        assertEq("9 more keys", h."...");
+    }
+
+    textTest() {
+        hash<ExceptionInfo> ex;
+        try {
+            throw "TEST-ERROR", "the text", {"token": "made-up-token"};
+        } catch (hash<ExceptionInfo> ex0) {
+            ex = ex0;
+        }
+        string text = TypeScriptProxy::exceptionText(ex);
+        assertRegex("TEST-ERROR: the text", text);
+        assertRegex("token", text);
+        assertNRegex(Marker, text);
+        # the text of an exception of a helper process, in a thread that did not make the call
+        try {
+            throw "JAVASCRIPT-EXCEPTION", get_exception_string(ex);
+        } catch (hash<ExceptionInfo> ex1) {
+            assertRegex(Marker, ex1.desc);
+            text = TypeScriptProxy::exceptionText(ex1);
+        }
+        assertRegex("TEST-ERROR: the text", text);
+        assertNRegex(Marker, text);
+        # the error of another one
+        try {
+            throw "OUTER-ERROR", "outer", {"ex": ex, "key": "made-up-key"};
+        } catch (hash<ExceptionInfo> ex1) {
+            text = TypeScriptProxy::exceptionText(ex1);
+        }
+        assertRegex("OUTER-ERROR: outer", text);
+        assertRegex("TEST-ERROR: the text", text);
+        assertNRegex(Marker, text);
+        # the text of an error of a helper process has the text of its argument
+        try {
+            throw "PROCESS-ERROR", get_exception_string(ex) + "\nmore";
+        } catch (hash<ExceptionInfo> ex1) {
+            assertRegex(Marker, ex1.desc);
+            text = TypeScriptProxy::exceptionText(ex1);
+        }
+        assertRegex("PROCESS-ERROR: .*TEST-ERROR: the text", text);
+        assertRegex("more", text, "the other lines are there");
+        assertNRegex(Marker, text);
+        assertEq("ClientError: boom", TypeScriptProxy::errorText({"name": "ClientError", "message": "boom",
+            "config": "made-up-token"}));
+        assertEq("boom", TypeScriptProxy::errorText({"_err": {"message": "boom"}}));
+        assertEq("an error without a message", TypeScriptProxy::errorText({"config": "made-up-token"}));
+        assertEq("an error without a message", TypeScriptProxy::errorText(NOTHING));
+    }
+
+    #! If the text of an exception cannot be made, it has the code of the exception and that of the reason
+    private noTextTest() {
+        string invalid = "made-up-token" + binary_to_string(<ff>, "UTF-8");
+        foreach hash<auto> error in ((
+            {"desc": invalid},
+            {"desc": "the text", "arg": {invalid: 1}},
+        )) {
+            string text;
+            try {
+                throw "TEST-ERROR", error.desc, error.arg;
+            } catch (hash<ExceptionInfo> ex) {
+                text = TypeScriptProxy::exceptionText(ex);
+            }
+            assertEq("TEST-ERROR (no text: INVALID-ENCODING)", text);
+        }
+    }
+
+    #! In a thread that was stopped the text of an exception has only codes, and no exception is raised
+    /** A loop, for example, raises the error again in such a thread, and the code after the log message would not run
+    */
+    stoppedTest(string error) {
+        # returns the error that stopped the thread, the text of an exception that is caught there, and the error that
+        # the thread ends with
+        Counter started();
+        code run = list<string> sub () {
+            started.dec();
+            string stopped;
+            try {
+                date limit = now_us() + Guard;
+                while (now_us() < limit) {
+                    usleep(1ms);
+                }
+            } catch (hash<ExceptionInfo> ex) {
+                stopped = ex.err;
+            }
+            string text;
+            try {
+                throw "TEST-ERROR", "the text", {"token": "made-up-token"};
+            } catch (hash<ExceptionInfo> ex) {
+                try {
+                    text = TypeScriptProxy::exceptionText(ex);
+                } catch (hash<ExceptionInfo> ex1) {
+                    text = "RAISED " + ex1.err;
+                }
+            }
+            # the text does not hide the stop
+            try {
+                usleep(1ms);
+            } catch (hash<ExceptionInfo> ex) {
+                return (stopped, text, ex.err);
+            }
+            return (stopped, text, "not stopped");
+        };
+        Queue result();
+        started.inc();
+        int tid = background sub () {
+            try {
+                if (error == "THREAD-CANCELLED") {
+                    result.push(run());
+                    return;
+                }
+                Program pgm(PO_NEW_STYLE);
+                SandboxManager sm();
+                if (error == "SANDBOX-TIMEOUT") {
+                    sm.setWallTimeLimit(100);
+                }
+                pgm.setSandboxManager(sm);
+                if (error == "PROGRAM-INTERRUPTED") {
+                    background sub () {
+                        started.waitForZero(Guard);
+                        sm.requestInterrupt();
+                    }();
+                }
+                result.push(SandboxManager::callGoverned(run, pgm));
+            } catch (hash<ExceptionInfo> ex) {
+                result.push((ex.err, ex.desc));
+            }
+        }();
+        if (error == "THREAD-CANCELLED") {
+            cancel_thread(tid);
+        }
+        assertEq((error, sprintf("TEST-ERROR (no text: %s)", error), error), result.get(Guard), error);
+    }
+}

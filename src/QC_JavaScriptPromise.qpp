@@ -165,6 +165,10 @@ int JavaScriptPromise::getState() {
 //! Waits for the promise to resolve
 /** This also ensures that any background I/O is executed by spinning the UV event loop while waiting for the Promise
     to resolve
+
+    @note A wait made by code that a promise job, a \c process.nextTick() callback or a timer of the same program calls
+    may not end if the Promise that it waits for is settled by another such callback, as that one may run only after
+    the callback that waits has returned
 */
 JavaScriptPromise::wait() {
     QoreV8ProgramHelper v8h(xsink, p->getProgram());

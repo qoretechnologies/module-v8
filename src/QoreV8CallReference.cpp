@@ -39,6 +39,8 @@
 
 QoreV8CallReference::QoreV8CallReference(const QoreV8Object* callable, v8::Local<v8::Value> parent)
         : callable(callable->refSelf()) {
+    // released with the handle by resetObject()
+    callable->pgm->weakRef();
     this->parent.Reset(callable->pgm->getIsolate(), parent);
 }
 
@@ -64,7 +66,8 @@ QoreValue QoreV8CallReference::execValue(const QoreListNode* args, ExceptionSink
 
 bool QoreV8CallReference::derefImpl(ExceptionSink* xsink) {
     QoreSandboxProvenanceHelper provenance(this);
-    QoreV8Program::resetHandle(parent);
+    // the last reference can be released by a thread that does not hold the isolate lock (qoretechnologies/qore#7963)
+    callable->pgm->resetObject(parent);
     callable->deref(xsink);
     callable = nullptr;
     return ResolvedCallReferenceNode::derefImpl(xsink);

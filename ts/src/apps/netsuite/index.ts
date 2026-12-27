@@ -27,6 +27,7 @@ import { getNetsuiteTableList } from './helpers/record-based/get-table-list';
 import { searchNetsuiteRecords } from './helpers/record-based/search-records';
 import { updateNetsuiteRecords } from './helpers/record-based/update-records';
 import * as NETSUITE_TRIGGERS from './triggers';
+import { getOAuth2AnswerId } from '../../global/helpers/oauth2-answer';
 
 export default (locale: Locales) =>
   ({
@@ -80,10 +81,11 @@ export default (locale: Locales) =>
       set_options_post_auth: (
         context: Omit<TQoreAppActionFunctionContext<typeof NETSUITE_CONN_OPTIONS>, 'opts'>
       ): TQoreMappedOptions<typeof NETSUITE_CONN_OPTIONS> => {
-        if (!context?.conn_opts?.company) {
+        const id = getOAuth2AnswerId(context, 'company', /^[a-z0-9_-]+$/i);
+        if (!id) {
           throw new Error(`Couldn't set netsuite account id: company is not set`);
         }
-        const company: string = context.conn_opts.company.replace(/_SB([0-9]+)/i, '-sb$1');
+        const company: string = id.replace(/_SB([0-9]+)/i, '-sb$1');
 
         return {
           account_id: company,

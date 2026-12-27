@@ -6,6 +6,7 @@ import { SLACK_API_URL, SLACK_APP_LOGO, SLACK_APP_NAME } from './constants';
 
 import * as SLACK_ACTIONS from './actions';
 import * as SLACK_TRIGGERS from './triggers';
+import { getOAuth2AnswerValue } from '../../global/helpers/oauth2-answer';
 
 /**
  * Connection options for Slack
@@ -22,15 +23,14 @@ const SLACK_CONN_OPTIONS = {
 /**
  * Post-auth handler to extract and store authed_user from OAuth response
  */
-const setSlackOptionsPostAuth = (
-  context: Record<string, any>
-): Record<string, any> => {
-  if (!context?.conn_opts?.authed_user) {
+const setSlackOptionsPostAuth = (context: Record<string, any>): Record<string, any> => {
+  const authedUser = getOAuth2AnswerValue(context, 'authed_user');
+  if (!authedUser || typeof authedUser !== 'object') {
     return { authed_user: {} };
   }
 
   return {
-    authed_user: context.conn_opts.authed_user,
+    authed_user: authedUser,
   };
 };
 

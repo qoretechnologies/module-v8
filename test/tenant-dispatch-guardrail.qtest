@@ -46,9 +46,23 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
             "TypeScriptActionInterface.qc": {
                 # an app's initialization; an app's code refuses sandboxed callers (UNCONTROLLED_API)
                 "auto metadata = info.schema_metadata();": "the schema metadata of an app's initialization",
+                # the module's own functions as trusted builds, with names only (qoretechnologies/qore#9872)
+                "initialized = call_function(init_app_registration, app, do_actions);": "the registration of an app",
+                "return actionmap{app}{action} && call_function(init_action_registration, app, action);":
+                    "the registration of an action",
+                # createRoot() takes no argument, and "create_root" is private to the class and set only where it is
+                # declared, so that no caller can give another code
+                "call_function(create_root);": "the creation of the root provider, as a trusted build",
+            },
+            "TypeScriptActionApiWithSchemaDataProvider.qc": {
+                # the module's own functions as trusted builds, with names only (qoretechnologies/qore#9872)
+                "Counter done = call_function(start_request_type_build, app, action);":
+                    "the start of the build of a request type",
+                "call_function(build_request_type, app, action);": "the build of a request type",
             },
             "TypeScriptAppRestConnection.qc": {
                 "cache{key} = call_function_args(get, argv);": "the caller's own code",
+                "ctx = call_function(resolver, conn);": "the host's tenant context resolver",
             },
             "TenantActionRunner.qc": {
                 # the runner's own trusted calls and the host's hooks
@@ -57,6 +71,7 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                     "records",
                 "call_function(handler, conn, update);": "the host's connection update handler",
                 "*hash<auto> ctx = call_function(resolver, conn);": "the host's tenant context resolver",
+                "return call_function(resolver, conn);": "the host's tenant context resolver",
                 "hash<auto> rv = call_function(exec_call, pgm.pgm, work, to_ms, lim.heap_limit);": "the trusted call",
                 "return call_function(build, app);": "the trusted build",
                 "hash<auto> pgm = call_function(build, app);": "the trusted build of the compatibility probe",
@@ -65,6 +80,14 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                 "TenantEventSource src = call_function(events_call, c.tenant, info.app, pgm, lim.max_queued_events,":
                     "the trusted start of an event source",
                 "call_function(stop_call, src);": "the trusted stop of an event source",
+                "return call_function(host_post_auth_call, app, type, args);":
+                    "the function of an app that is called while the host's own code creates a connection of the host; "
+                    "refused to restricted code and to a tenant's code first",
+                "call_function(leave_call, src);":
+                    "the trusted end of an event source's request, which runs no code of the app",
+                "string id = call_function(poll_call, {":
+                    "the trusted start of a single poll, which runs in the tenant's own program",
+                "call_function(stop_call, p);": "the trusted stop of a single poll, which runs no code of the app",
                 "JavaScriptObject catalogue = pgm.getGlobal().exports.actionsCatalogue;": "the load of a tenant's program",
                 "call_function(egress_meter, call.tenant, call.connection, bytes_out, bytes_in);": "the host's meter",
                 "if (!call_function(egress_policy, call.tenant, call.connection, ui, ips)) {": "the host's hook",
@@ -107,14 +130,31 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
     constructor() : QUnit::Test("TenantDispatchGuardrail", "1.0", \ARGV) {
         addTestCase("calls into an app's code are made only at the reviewed sites", \sitesTest());
         addTestCase("the pools and proxies of the full runtime refuse sandboxed code", \gatedTest());
+        addTestCase("an action with a converter asks first whether its caller may run the app's code",
+            \converterTest());
         addTestCase("the module's call path dispatches sandboxed code first", \dispatchTest());
         addTestCase("the full runtime's server branches are taken only for code that is not sandboxed",
             \serverBranchTest());
+        addTestCase("the module reads the data context of the thread only at the reviewed sites", \dataContextTest());
         set_return_value(main());
     }
 
     private list<string> lines(string file) {
         return ReadOnlyFile::readTextFile(dir + "/" + file).split("\n");
+    }
+
+    #! TSAI::getDataContext() is the one reader, as it refuses a context that a tenant's call does not take
+    dataContextTest() {
+        list<string> found = ();
+        foreach string file in (glob(dir + "/*.q[cm]")) {
+            string name = basename(file);
+            found += map name + ": " + trim($1), lines(name), $1 =~ /DataProviderDataContextHelper::|_thread_data_ctx/
+                && trim($1) !~ /^(#|\*)/ && $1 !~ /DataProvider::DataProviderDataContextHelper\)/;
+        }
+        assertEq((
+            "TenantActionRunner.qc: : {\"args\": work.args}) + {\"data_context\": DataProviderDataContextHelper::get()});",
+            "TypeScriptActionInterface.qc: auto rv = DataProviderDataContextHelper::get();",
+        ), sort(found), "use TSAI::getDataContext() or TSAI::getDataContextHash()");
     }
 
     sitesTest() {
@@ -163,6 +203,27 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
         }
     }
 
+    #! The request of such an action is sent before the app's code runs
+    converterTest() {
+        string runner = ReadOnlyFile::readTextFile(dir + "/TenantActionRunner.qc");
+        # the same functional domain for the check and for the two methods that it stands for
+        foreach string sig in ("static checkDispatchAccess()", "static auto dispatch(",
+            "static auto dispatchTrusted(") {
+            int start = runner.find(sig);
+            assertGt(-1, start, sig);
+            assertRegex("\\[dom=PROCESS_CONTROL\\]$", trim(runner.substr(start, runner.find("{", start) - start)), sig);
+        }
+        string src = ReadOnlyFile::readTextFile(dir + "/TypeScriptActionApiWithSchemaDataProvider.qc");
+        int start = src.find("private auto makeSchemaRequest(");
+        assertGt(-1, start);
+        int check = src.find("TenantActionRunner::checkDispatchAccess();", start);
+        assertGt(-1, check);
+        # nothing of the request is prepared before it
+        foreach string step in ("checkDataProviderIntern();", "conn.get();", "getAsyncValue(", "prov.doRequest(") {
+            assertGt(check, src.find(step, start), step);
+        }
+    }
+
     dispatchTest() {
         string src = ReadOnlyFile::readTextFile(dir + "/TypeScriptActionDataProviderBase.qc");
         int start = src.find("static auto execAsyncValueArgs(");
@@ -178,6 +239,12 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
         list<string> before = src.substr(start, disp - start).split("\n");
         assertRegex("if \\(SandboxManager::isSandboxed\\(\\)\\) \\{\\s*$", before[-2]);
         assertRegex("if \\(!_ts_tenant_calls\\) \\{\\s*$", before[-3]);
+        # sandboxed code is refused before a function of the tenant's program is called without dispatch()
+        int tenant_call = src.find("if (_ts_tenant_calls) {", start);
+        int refused = src.find("if (SandboxManager::isSandboxed()\n                || (!(logger instanceof "
+            "TenantRecordProvider) && (args || api.type == \"get_records\"))) {", tenant_call);
+        assertGt(tenant_call, refused);
+        assertLt(src.find("api.async_call = c;", tenant_call), refused);
         # then trusted code's calls for a tenant's connection, before any call is made in the full runtime
         int trusted = src.find("auto rv = TenantActionRunner::dispatchTrusted(logger, api, args, \\tenant);", start);
         assertGt(disp, trusted);

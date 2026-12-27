@@ -1,0 +1,349 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires v8
+%requires QUnit
+%requires TypeScriptActionInterface
+
+%exec-class StoppedCallConversionTest
+
+#! Converts a JavaScript object, which runs its getters
+public auto sub stopped_call_convert(JavaScriptObject v) {
+    return v.toData();
+}
+
+#! Converts a JavaScript object when it is destroyed
+class StoppedCallDestructor {
+    private {
+        JavaScriptObject v;
+    }
+
+    constructor(JavaScriptObject v) {
+        self.v = v;
+    }
+
+    destructor() {
+        v.toData();
+    }
+}
+
+#! A class that JavaScript code uses with values
+public class StoppedCallHelper {
+    public {
+        auto value;
+    }
+
+    constructor(*JavaScriptObject v) {
+        if (v) {
+            v.toData();
+        }
+    }
+
+    call(JavaScriptObject v) {
+        v.toData();
+    }
+
+    hold(JavaScriptObject v) {
+        value = new StoppedCallDestructor(v);
+    }
+
+    static callStatic(JavaScriptObject v) {
+        v.toData();
+    }
+}
+
+#! A call that is stopped ends also when its code is run by the conversion of a value
+/** The stop hits JavaScript code that is run by Qore code that JavaScript called: a getter that runs when Qore code
+    converts or reads a value.  The conversion itself, the code that called the Qore code, and the promise jobs that are
+    queued, must end with it.  Code that runs after the stop tells so and then ends by itself, so that no case hangs if it
+    does.
+*/
+class StoppedCallConversionTest inherits QUnit::Test {
+    public {
+        #! the tests' calls from JavaScript to Qore
+        const Src = "
+let enteredCall;
+let takeCall;
+let resumedCall;
+globalThis.setCalls = (e, t, r) => { enteredCall = e; takeCall = t; resumedCall = r; };
+const resumed = () => { resumedCall(); };
+// the first call tells that it runs and runs until it is stopped; each other call is code that runs after the stop.
+// Only the first one tells that it runs: a call to Qore requests a stop again when it returns
+let entered = false;
+const endless = () => {
+    if (entered) {
+        resumed();
+        return;
+    }
+    entered = true;
+    enteredCall();
+    for (;;) {}
+};
+const getters = (obj, keys) => {
+    for (const key of keys) {
+        Object.defineProperty(obj, key, {get() { endless(); }, enumerable: true});
+    }
+    return obj;
+};
+const text = {toString() { endless(); }};
+globalThis.value = () => ({get a() { endless(); return 1; }});
+const job = (f) => Promise.resolve().then(() => { try { f(); } catch (err) { } resumed(); });
+const cases = {
+    // the argument of a call from a callback of the event loop
+    timer: () => setTimeout(() => { try { takeCall(value()); } catch (err) { } resumed(); }, 0),
+    // the argument of a call from a promise job
+    job: () => Promise.resolve().then(() => { try { takeCall(value()); } catch (err) { } resumed(); }),
+    // a promise job that is queued when the getter is stopped
+    queued: () => Promise.resolve().then(() => takeCall({get a() { Promise.resolve().then(resumed); endless(); }})),
+    // Qore code that calls JavaScript again
+    nested: () => Promise.resolve().then(() => { try { takeCall(null); } catch (err) { } resumed(); }),
+    // a wrapped Qore function, constructor, method and static method that convert their argument
+    wrappedFunction: () => job(() => qore.stopped_call_convert(value())),
+    wrappedConstructor: () => job(() => new qore.StoppedCallHelper(value())),
+    wrappedMethod: () => job(() => new qore.StoppedCallHelper().call(value())),
+    wrappedStatic: () => job(() => qore.StoppedCallHelper.callStatic(value())),
+    // the assignment of a member that releases an object whose destructor converts a value
+    wrappedMember: () => job(() => {
+        const helper = new qore.StoppedCallHelper();
+        helper.hold(value());
+        helper.value = 1;
+    }),
+    // an array is converted with its elements before the Qore code is called
+    list: () => job(() => takeCall(getters([], [0, 1, 2]))),
+    wrappedList: () => job(() => qore.Qore.type(getters([], [0, 1, 2]))),
+    // an object with more than one getter, and one whose getter throws an error with getters
+    object: () => job(() => takeCall(getters({}, ['a', 'b', 'c']))),
+    getterError: () => job(() => takeCall({get a() {
+        throw getters(new Error('x'), ['name', 'message', 'stack']);
+    }})),
+    // values that the module's own functions read
+    envDefine: () => job(() => Object.defineProperty(process.env, 'QORE_V8_TEST_STOPPED',
+        getters({}, ['value', 'writable', 'enumerable', 'configurable']))),
+    envDefineValue: () => job(() => Object.defineProperty(process.env, 'QORE_V8_TEST_STOPPED', {value: text,
+        writable: true, enumerable: true, configurable: true})),
+    envSet: () => job(() => { process.env[text] = text; }),
+    stdoutWrite: () => job(() => process.stdout.write(getters({}, ['length', 'buffer', 'byteLength', 'constructor']))),
+};
+globalThis.start = (name) => { cases[name](); return new Promise(() => {}); };
+// V8 ends stopped code when it enters a function or repeats a loop, not when it calls Qore code: a function calls r
+globalThis.release = (f, r) => { const run = () => { r(); }; try { f(); } catch (err) { } run(); };
+// a list that is in two others, each of which is in two others, and so on: its conversion makes 2 ** n lists
+globalThis.shared = (n) => { let list = [1]; while (n--) { list = [list, list]; } return {list}; };
+// a promise whose value has a member that runs code when it is read
+globalThis.getter = () => Promise.resolve({get a() { Promise.resolve().then(resumed); endless(); }});
+";
+        const App = "stopped-call";
+    }
+
+    private {
+        static JavaScriptProgramPool pool;
+        #! the paths that the app's code requested; the policy refuses each of them
+        static list<string> paths = ();
+        static Mutex paths_lock();
+        #! each tenant is used by one case only
+        int tenants = 0;
+    }
+
+    constructor() : Test("stopped call conversion test", "1.0", \ARGV) {
+        foreach string name in ("timer", "job", "queued", "nested", "wrappedFunction", "wrappedConstructor",
+            "wrappedMethod", "wrappedStatic", "wrappedMember", "list", "wrappedList", "object", "getterError",
+            "envDefine", "envDefineValue", "envSet", "stdoutWrite") {
+            addTestCase("a stop in the conversion of a value: " + name, \stopTest(), name);
+        }
+        addTestCase("a stop in the bridge of a restricted program", \bridgeTest());
+        addTestCase("a program that is stopped and released in its own callback", \releaseTest());
+        addTestCase("a stop in a member that a callback of a promise reads", \memberTest());
+        addTestCase("a stop in the conversion of data that runs no code", \dataTest());
+        foreach string name in ("result", "error", "string", "list", "nested", "object", "failure", "getter", "timer",
+            "tick", "microtask") {
+            addTestCase("the time limit of an action whose value runs code: " + name, \limitTest(), name);
+        }
+        addTestCase("the stop of events whose value runs code", \eventTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string script = get_script_dir() + "/stopped-call-catalogue.js";
+        pool = new JavaScriptProgramPool("var exports = {};\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), pool);
+        TenantActionRunner::setEgressPolicy(bool sub (string tenant, *string connection, hash<UrlInfo> url,
+                list<string> ips) {
+            AutoLock al(paths_lock);
+            paths += url.path;
+            return False;
+        });
+    }
+
+    #! runs code that waits for a promise in a thread, stops it when its getter runs, and checks that nothing ran on
+    private stop(string name, code start) {
+        JavaScriptProgram pgm(Src, "stopped.js");
+        JavaScriptObject g = pgm.getGlobal();
+        Queue entered();
+        Counter resumed();
+        code entered_call = sub () { entered.push(True); };
+        code take_call = auto sub (auto arg) {
+            return arg instanceof JavaScriptObject ? arg.toData() : g.value().a;
+        };
+        code resumed_call = sub () { resumed.inc(); };
+        g.setCalls(entered_call, take_call, resumed_call);
+        Queue ended();
+        background sub () {
+            # the wait below ends also if the code fails before its getter runs
+            on_exit entered.push(False);
+            try {
+                call_function(start, g);
+                ended.push("no error");
+            } catch (hash<ExceptionInfo> ex) {
+                ended.push(ex.err + ": " + ex.desc);
+            }
+        }();
+        bool ran = entered.get();
+        if (ran) {
+            pgm.terminate();
+        }
+        string err = ended.get();
+        assertTrue(ran, name + ": the getter did not run: " + err);
+        assertEq(0, resumed.getCount(), name + ": code ran after the stop");
+        assertRegex("^JAVASCRIPT-", err, name);
+        assertTrue(pgm.isTerminated());
+    }
+
+    stopTest(string name) {
+        stop(name, sub (JavaScriptObject g) {
+            JavaScriptPromise p = g.start(name);
+            p.wait();
+        });
+    }
+
+    memberTest() {
+        stop("member", sub (JavaScriptObject g) {
+            JavaScriptPromise p = g.getter();
+            code read = auto sub (auto v) { return v.a; };
+            p = p.then(read);
+            p.wait();
+        });
+    }
+
+    #! The conversion of shared data takes seconds and runs no JavaScript code that a stop could end
+    dataTest() {
+        JavaScriptProgram pgm(Src, "data.js");
+        JavaScriptObject value = pgm.getGlobal().shared(21);
+        Queue started();
+        Queue ended();
+        background sub () {
+            string err = "no error";
+            try {
+                started.push(True);
+                value.toData();
+            } catch (hash<ExceptionInfo> ex) {
+                err = ex.err;
+            }
+            ended.push(err);
+        }();
+        started.get();
+        # the conversion runs: a stop before it would be refused with the same error
+        usleep(100ms);
+        pgm.terminate();
+        assertEq("JAVASCRIPT-PROGRAM-ERROR", ended.get());
+    }
+
+    #! The bridge of a restricted program converts a value of the program
+    bridgeTest() {
+        *JavaScriptObject g;
+        list<string> requests = ();
+        *JavaScriptProgram pgm;
+        code bridge = string sub (string json) {
+            string request = (json =~ x/(convert|entered|resumed)/)[0];
+            requests += request;
+            if (request == "entered") {
+                pgm.terminate();
+            } else if (request == "convert") {
+                cast<JavaScriptObject>(g.value()).toData();
+            }
+            throw "BRIDGE-ERROR", "refused";
+        };
+        pgm = new JavaScriptProgram("
+const send = (path) => fetch('http://127.0.0.1:1/' + path);
+globalThis.value = () => ({get a() { send('entered').catch(() => {}); for (;;) {} }});
+globalThis.go = async () => { await null; try { await send('convert'); } catch (err) { } await send('resumed'); };
+", get_script_dir() + "/bridge.js", {"restricted": True, "roots": (get_script_dir(),), "bridge": bridge});
+        g = pgm.getGlobal();
+        string err = "no error";
+        try {
+            JavaScriptPromise p = g.go();
+            p.wait();
+        } catch (hash<ExceptionInfo> ex) {
+            err = ex.err;
+        }
+        assertRegex("^JAVASCRIPT-", err);
+        assertEq(("convert", "entered"), requests);
+    }
+
+    #! The callback stops the program and releases it: the program exists until the call has ended
+    releaseTest() {
+        *JavaScriptProgram pgm = new JavaScriptProgram(Src, "released.js");
+        *JavaScriptObject g = pgm.getGlobal();
+        int resumed = 0;
+        code release_call = sub () {
+            pgm.terminate();
+            delete pgm;
+            remove g;
+        };
+        code resumed_call = sub () { ++resumed; };
+        try {
+            g.release(release_call, resumed_call);
+        } catch (hash<ExceptionInfo> ex) {
+            # the call can end with an error of the stop
+            assertRegex("^JAVASCRIPT-", ex.err);
+        }
+        assertEq(0, resumed);
+        assertNothing(pgm);
+    }
+
+    #! Returns the context of a new tenant
+    private hash<TsTenantContext> newTenant() {
+        return <TsTenantContext>{"tenant": sprintf("stopped-%d", ++tenants),
+            "conn_opts": {"url": "https://api.example.com"}};
+    }
+
+    limitTest(string name) {
+        hash<TsTenantContext> ctx = newTenant();
+        # the limit includes the start of the call's program: it follows the time that a call takes here
+        date start = now_us();
+        TenantActionRunner::exec(ctx, App, "echo", {});
+        ctx.timeout = 500 + 5 * (now_us() - start).durationMilliseconds();
+        paths = ();
+        string err = "no error";
+        try {
+            TenantActionRunner::exec(ctx, App, name, {});
+        } catch (hash<ExceptionInfo> ex) {
+            err = ex.err;
+        }
+        assertEq("TS-TENANT-TIMEOUT", err);
+        assertEq(("/entered",), (select paths, $1 =~ /entered/), "the value's code did not run");
+        assertEq((), (select paths, $1 =~ /resumed/), "code ran after the time limit");
+    }
+
+    eventTest() {
+        hash<TsTenantContext> ctx = newTenant();
+        paths = ();
+        string id = TenantActionRunner::startEvents(ctx, App, "event");
+        # the event that the getter emits: the getter runs now
+        hash<auto> rv;
+        do {
+            rv = TenantActionRunner::pollEvents(ctx, id, 1, 1m);
+        } while (!rv.events && rv.running);
+        assertEq(({"n": 1},), rv.events);
+        TenantActionRunner::stopEvents(ctx, id);
+        assertEq((), (select paths, $1 =~ /resumed/), "code ran after the stop");
+    }
+}

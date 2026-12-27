@@ -59,6 +59,7 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
             "a stream that fails": {"error": "Error", "message": "the stream failed"},
             "a chunk of text": "TypeError",
             "a stream that is read elsewhere": "TypeError",
+            "binary bytes": {"size": 1024, "same": True},
             "text of a text": Text,
             "text of bytes": Text,
             "text of nothing": ("", ""),
@@ -81,6 +82,7 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         addTestCase("answers of a server", \fetchTest());
         addTestCase("the library axios", \axiosTest());
         addTestCase("the library of SendGrid", \sendGridTest());
+        addTestCase("a stream as the body of a request", \requestStreamTest());
         set_return_value(main());
     }
 
@@ -182,5 +184,12 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         }
         assertEq({"status": 201, "body": AnswerHandler::Data}, r, "an answer");
         assertEq({"code": 404, "body": AnswerHandler::Data}, run("sendgrid", url(404)), "an error of the service");
+    }
+
+    #! the program's fetch() refuses a stream as the body of a request, before and after the Response is changed
+    requestStreamTest() {
+        hash<auto> r = run("fetch with a stream body", url(200));
+        assertEq(True, r.refused, sprintf("%y", r));
+        assertRegex("streamed request body", r.message ?? "", sprintf("%y", r));
     }
 }

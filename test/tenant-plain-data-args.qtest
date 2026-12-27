@@ -13,6 +13,7 @@
 
 %requires qore >= 3.0
 %requires QUnit
+%requires json
 %requires v8
 %requires TypeScriptActionInterface
 %requires ConnectionProvider
@@ -152,6 +153,7 @@ class TenantPlainDataArgsTest inherits QUnit::Test {
     public {
         const App = "tenant-args";
         const RecApp = "tenant-args-records";
+        const DeepApp = "tenant-args-deep";
 
         #! the tenant's code: each function returns the result, or the error code and its args
         const TenantSource = "%modern
@@ -171,10 +173,10 @@ hash<auto> sub run(hash<auto> ctx, string app, string action, auto req, *hash<au
         return err(ex);
     }
 }
-hash<auto> sub start(hash<auto> ctx, *hash<auto> opts, auto checkpoint) {
+hash<auto> sub start(hash<auto> ctx, *hash<auto> opts, auto checkpoint, string action = \"walk-events\") {
     try {
         return {\"result\": TypeScriptActionInterface::TenantActionRunner::startEvents(c(ctx), \"tenant-args\",
-            \"walk-events\", opts, checkpoint)};
+            action, opts, checkpoint)};
     } catch (hash<ExceptionInfo> ex) {
         return err(ex);
     }
@@ -329,11 +331,122 @@ hash<auto> sub dispatch(object conn, auto req) {
         return err(ex);
     }
 }
+# calls with a value as the thread's data context; \"kept\": the caller's own context is there again afterwards
+hash<auto> sub run_in_context(auto data, hash<auto> ctx, string app, string action, auto req) {
+    DataProvider::DataProviderDataContextHelper dch(data);
+    hash<auto> rv = run(ctx, app, action, req);
+    return rv + {\"kept\": kept(data)};
+}
+bool sub kept(auto data) {
+    auto now = DataProvider::DataProviderDataContextHelper::get();
+    return now.typeCode() == data.typeCode() && (keys now) == (keys data);
+}
+# a provider of the caller's own class, which makes a call with the caller's value when it is asked for a type
+our list<auto> asked = ();
+our auto given;
+class OwnProvider inherits TypeScriptActionInterface::TypeScriptActionApiWithSchemaDataProvider {
+    constructor(hash<auto> action, object fctx)
+            : TypeScriptActionInterface::TypeScriptActionApiWithSchemaDataProvider(\\action, \"x\", NOTHING, NOTHING,
+            NOTHING, NOTHING, NOTHING, NOTHING, fctx, NOTHING, NOTHING, NOTHING, NOTHING,
+            DataProvider::AbstractDataProviderTypeMap.\"string\") {
+    }
+
+    auto getAsyncValueWithCache(hash<TypeScriptActionInterface::AsyncCallInfo> api, *hash<auto> cache_opts, ...) {
+        asked += api.key;
+        call_again();
+        return {\"type\": \"string\"};
+    }
+}
+# a provider of the caller's own class that gives the caller's value as the context of a call of a function of its own
+class OwnContext inherits TypeScriptActionInterface::TypeScriptActionApiWithSchemaDataProvider {
+    constructor(hash<auto> action, object fctx, object conn)
+            : TypeScriptActionInterface::TypeScriptActionApiWithSchemaDataProvider(\\action, \"x\", NOTHING, NOTHING,
+            NOTHING, NOTHING, NOTHING, NOTHING, fctx, NOTHING, NOTHING, NOTHING, NOTHING,
+            DataProvider::AbstractDataProviderTypeMap.\"string\") {
+        self.conn = conn;
+        # the functions of the fields of the record type: the provider's own function in their place
+        string path = \"app-tenant-args-typed-tables-record_type/type/aGFzaA/field\";
+        dtmap = map {$1: <TypeScriptActionInterface::AsyncCallInfo>{
+            \"key\": path + $1,
+            \"app\": \"tenant-args-typed\",
+            \"type\": \"get_records\",
+            \"label\": \"own\",
+            \"async_call\": auto sub (auto arg) { asked += \"ran\"; return {\"type\": \"string\"}; },
+        }}, (\"/dHlwZWQ-typed-get_dynamic_type\", \"/ZGZsdA-dflt-get_default_value\");
+    }
+
+    *hash<TypeScriptActionInterface::DataContextInfo> getCallContextInfo(*hash<auto> action_opts) {
+        asked += \"getCallContextInfo\";
+        return <TypeScriptActionInterface::DataContextInfo>{\"opts\": {\"x\": given}};
+    }
+}
+# calls with the caller's value while the thread serves a call of the tenant: a function of the tenant's program and
+# the caller's own function
+sub call_again() {
+    hash<TypeScriptActionInterface::AsyncCallInfo> api = <TypeScriptActionInterface::AsyncCallInfo>{
+        \"key\": \"app-tenant-args-typed-get_record_type\",
+        \"app\": \"tenant-args-typed\",
+        \"type\": \"get_record_type\",
+        \"label\": \"own\",
+    };
+    call_one(api, ({\"x\": given},));
+    # without a value
+    call_one(api);
+    api.key = \"\";
+    api.type = \"get_records\";
+    api.async_call = auto sub (auto arg) { asked += \"ran\"; };
+    call_one(api, ({\"x\": given},));
+}
+sub call_one(hash<TypeScriptActionInterface::AsyncCallInfo> api, *list<auto> args) {
+    try {
+        TypeScriptActionInterface::TypeScriptActionDataProviderBase::execAsyncValueArgs(NOTHING, api, args);
+        asked += \"called\";
+    } catch (hash<ExceptionInfo> ex) {
+        asked += ex.err;
+    }
+}
+hash<auto> sub search_and_call_again(hash<auto> ctx, auto v) {
+    given = v;
+    asked = ();
+    hash<auto> rv = run(ctx, \"tenant-args-typed\", \"search\", {\"table\": \"items\",
+        \"where\": {\"typed\": \"found\"}});
+    return rv + {\"asked\": asked};
+}
+# a search with a provider of the caller's own class as the thread's provider context
+hash<auto> sub search_in_provider_context(hash<auto> ctx, object conn, auto v, string field, bool own_context) {
+    given = v;
+    asked = ();
+    object fctx = conn.getDataProvider().getChildProviderEx(\"walk\");
+    hash<auto> action = {\"app\": \"tenant-args-conn\", \"action\": \"walk\"};
+    object prov = own_context ? new OwnContext(action, fctx, conn) : new OwnProvider(action, fctx);
+    DataProvider::DataProviderContextHelper pch(prov);
+    hash<auto> rv = run(ctx, \"tenant-args-typed\", \"search\", {\"table\": \"items\",
+        \"where\": {field: \"found\"}});
+    return rv + {\"asked\": asked, \"kept\": DataProvider::DataProviderContextHelper::get() == prov};
+}
+# the function of a dynamic type whose field has a function: returns what the field's function returned
+hash<auto> sub type_in_context(auto data, object conn, string label) {
+    DataProvider::DataProviderDataContextHelper dch(data);
+    try {
+        object prov = conn.getDataProvider().getChildProviderEx(\"walk-fields\");
+        hash<auto> h = prov.getAsyncValueWithCache(<TypeScriptActionInterface::AsyncCallInfo>{
+            \"key\": \"app-tenant-args-conn-walk-fields-fields-get_dynamic_type\",
+            \"app\": \"tenant-args-conn\",
+            \"type\": \"get_dynamic_type\",
+            \"label\": label,
+        }, {\"label\": label}, {\"conn_name\": conn.name, \"opts\": {\"own\": 1}});
+        return {\"result\": h.fields.walked.allowed_values[0].value, \"kept\": kept(data)};
+    } catch (hash<ExceptionInfo> ex) {
+        return err(ex) + {\"kept\": kept(data)};
+    }
+}
 ";
     }
 
     private {
         static JavaScriptProgramPool catalogue_pool;
+        #! run by the host's egress policy, if set
+        *code egress_hook;
 
         #! the server that the builds of the tenants' programs request
         HttpServer server;
@@ -356,6 +469,10 @@ hash<auto> sub dispatch(object conn, auto req) {
             \dispatchTest());
         addTestCase("dispatchTrusted(): ... in trusted code's request for a tenant's connection are refused",
             \dispatchTrustedTest());
+        addTestCase("the data context of the calling thread is plain data", \dataContextTest());
+        addTestCase("the provider context of the calling thread is not used in a call", \providerContextTest());
+        addTestCase("other code makes no call with values in a tenant's call", \callAgainTest());
+        addTestCase("the runner's own provider is not available to sandboxed code", \ownProviderTest());
         addTestCase("the tenant's own closures", \ownClosureTest());
         addTestCase("references and weak references of the caller are refused", \referencesTest());
         addTestCase("references given at the top level are read once, when the call enters", \topLevelAliasTest());
@@ -369,6 +486,8 @@ hash<auto> sub dispatch(object conn, auto req) {
         addTestCase("the log summaries of a caller's values are bounded", \logSummaryTest());
         addTestCase("the path of a refused value is capped", \pathCapTest());
         addTestCase("a value that an entry takes is not refused later for a limit", \depthConsistencyTest());
+        addTestCase("a value of the greatest depth reaches the program and comes back on every way",
+            \deepestValueTest());
         addTestCase("the arguments of a search's records function are plain data", \recordsFunctionTest());
         addTestCase("sandboxed callers are refused without isolation domains", \failClosedTest());
         addTestCase("the feature constant", \featureConstantTest());
@@ -416,6 +535,14 @@ hash<auto> sub dispatch(object conn, auto req) {
             return {"tenant": "conn-" + conn.name, "connection": conn.name, "conn_opts": conn_opts};
         });
 
+        TenantActionRunner::setEgressPolicy(bool sub (string tenant, *string connection, hash<UrlInfo> url,
+                list<string> ips) {
+            if (egress_hook) {
+                egress_hook();
+            }
+            return True;
+        });
+
         # the host's sandbox for its tenant calls
         host_pgm = new Program(PO_NEW_STYLE);
         host_pgm.parse("auto sub run(code c) { return call_function(c); }", "host-sandbox");
@@ -432,9 +559,9 @@ hash<auto> sub dispatch(object conn, auto req) {
     }
 
     #! a tenant's Program, governed by a sandbox whose isolation domain is the tenant; the sandbox denies files
-    private Program tenant(string domain) {
+    private Program tenant(string domain, string source = TenantSource) {
         Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS | PO_ALLOW_WEAK_REFERENCES);
-        p.parse(TenantSource, "tenant");
+        p.parse(source, "tenant");
         SandboxManager sm();
         if (V8::SandboxCapture::hasIsolationDomains()) {
             call_object_method(sm, "setIsolationDomain", domain);
@@ -682,6 +809,187 @@ hash<auto> sub dispatch(object conn, auto req) {
         assertEq("function-ref", hits[0].what);
     }
 
+    #! functions of an app get the thread's data context, so it is a value of the call
+    dataContextTest() {
+        Program p = tenant("conn-dc");
+        Program p8 = tenant("x8");
+        TypeScriptAppRestConnection c = conn("dc");
+        hash<string, hash<auto>> cond = {
+            "search": {"table": "items", "where": {"id": 1}},
+            "update": {"table": "items", "set": {"name": "c"}, "where": {"id": 1}},
+            "delete": {"table": "items", "where": {"id": 1}},
+        };
+        hash<string, auto> v = hostValues();
+        foreach hash<auto> i in (v.pairIterator()) {
+            # a hash is the options for the function, and a list is its arguments
+            hash<auto> rv = p.callFunction("type_in_context", {"x": i.value}, c, "hash-" + i.key);
+            assertRefused(rv, "call.data_context.x", i.key + " in the options for a function of a dynamic type",
+                TypeOf{i.key});
+            assertTrue(rv.kept, i.key);
+            assertRefused(p.callFunction("type_in_context", ({"conn_name": "x", "opts": {"x": i.value}},), c,
+                "list-" + i.key), "call.data_context[0].opts.x",
+                i.key + " in the arguments for a function of a dynamic type", TypeOf{i.key});
+            # a record action with a condition calls the app's function for the record type
+            foreach hash<auto> req in (cond.pairIterator()) {
+                assertRefused(p8.callFunction("run_in_context", {"x": i.value}, ctx("x8"), RecApp, req.key,
+                    req.value), "call.data_context.x", i.key + " for the record type of " + req.key, TypeOf{i.key});
+            }
+            assertRefused(p8.callFunction("run_in_context", {"a": (1, {"b": i.value})}, ctx("x8"), RecApp, "update",
+                cond.update), "call.data_context.a[1].b", i.key + " deep in the context", TypeOf{i.key});
+            # a call that does not need the context is made without it
+            rv = p8.callFunction("run_in_context", {"x": i.value}, ctx("x8"), App, "walk", {"a": 1});
+            if (ran(rv, "an action that does not need the context")) {
+                assertEq({"calls": ()}, rv.result, sprintf("%s: %y", i.key, rv));
+                assertTrue(rv.kept, i.key);
+            }
+            assertEq((), Canary::take(), i.key);
+        }
+
+        # plain data
+        hash<auto> data = {"x": 5, "l": (1, "a")};
+        hash<auto> rv = p.callFunction("type_in_context", data, c, "plain");
+        if (!ran(rv, "a function of a dynamic type with plain data")) {
+            return;
+        }
+        assertEq({"calls": (), "opts": data}, parse_json(rv.result), sprintf("%y", rv));
+        assertTrue(rv.kept);
+        rv = p.callFunction("type_in_context", ({"conn_name": "x", "opts": data},), c, "plain-list");
+        assertEq({"calls": (), "opts": data}, parse_json(rv.result), sprintf("%y", rv));
+        rv = p.callFunction("type_in_context", NOTHING, c, "none");
+        assertEq({"calls": (), "opts": {"own": 1}}, parse_json(rv.result), sprintf("%y", rv));
+        rv = p8.callFunction("run_in_context", data, ctx("x8"), RecApp, "create", {"table": "items",
+            "records": ({"id": 2, "name": "b"},)});
+        assertNothing(rv.err, sprintf("%y", rv));
+        assertTrue(rv.kept);
+        # after an error of the call
+        rv = p8.callFunction("run_in_context", data, ctx("x8"), App, "no-such-action", 1);
+        assertEq("TS-TENANT-ERROR", rv.err);
+        assertTrue(rv.kept);
+        # the depth of the context is limited as that of the other values
+        rv = p.callFunction("type_in_context", {"x": nested(1001)}, c, "deep");
+        assertEq("TS-TENANT-ERROR", rv.err, sprintf("%y", rv.desc));
+        assertEq("depth", rv.arg.limit);
+        assertEq((), Canary::take());
+    }
+
+    #! the types and default values of the fields are the app's: no code of the caller runs in the call
+    providerContextTest() {
+        Program p = tenant("conn-pc");
+        TypeScriptAppRestConnection c = conn("pc");
+        hash<string, auto> v = hostValues() + {"plain data": 1};
+        foreach hash<auto> i in (v.pairIterator()) {
+            # a field with a function for its type, and one with a function for its default value
+            foreach string field in (("typed", "dflt")) {
+                # the caller's provider makes a call itself, or gives the context of a call
+                foreach bool own_context in ((False, True)) {
+                    string label = sprintf("%s, %s, own context: %y", i.key, field, own_context);
+                    hash<auto> rv = p.callFunction("search_in_provider_context", ctx("conn-pc"), c, i.value, field,
+                        own_context);
+                    assertEq((), Canary::take(), label);
+                    if (!ran(rv, label)) {
+                        return;
+                    }
+                    assertEq((), rv.asked, label);
+                    assertEq(({"typed": "found", "dflt": "found"},), rv.result, sprintf("%s: %y", label, rv));
+                    assertTrue(rv.kept, label);
+                }
+            }
+        }
+    }
+
+    #! the values and functions of a call that other code makes while the thread serves a tenant's call are not taken
+    callAgainTest() {
+        Program p = tenant("x18");
+        hash<string, auto> v = hostValues() + {"plain data": 1};
+        on_exit egress_hook = NOTHING;
+        foreach hash<auto> i in (v.pairIterator()) {
+            # in a call of the tenant's code all code on the thread is sandboxed, in a call of the host it is not
+            foreach bool host_call in ((False, True)) {
+                string label = sprintf("%s, call of the host: %y", i.key, host_call);
+                list<string> host_asked = ();
+                bool sandboxed;
+                # the host's hook runs on the thread of the call: it makes calls itself, once
+                egress_hook = sub () {
+                    egress_hook = NOTHING;
+                    sandboxed = SandboxManager::isSandboxed();
+                    host_asked = callsOfHost(i.value);
+                    if (!host_call) {
+                        p.callFunction("call_again");
+                    }
+                };
+                hash<auto> rv = host_call
+                    ? {"result": TenantActionRunner::exec(<TsTenantContext>{"tenant": "x18-host"},
+                        "tenant-args-typed", "search", {"table": "items", "where": {"typed": "found"}})}
+                    : p.callFunction("search_and_call_again", ctx("x18"), i.value);
+                assertEq((), Canary::take(), sprintf("%s: %y", label, rv));
+                if (!ran(rv, label)) {
+                    return;
+                }
+                assertEq(!host_call, sandboxed, label);
+                assertEq(("TS-TENANT-ERROR", "TS-TENANT-ERROR", "TS-TENANT-ERROR"), host_asked, label);
+                if (!host_call) {
+                    assertEq(("TS-TENANT-ERROR", "TS-TENANT-ERROR", "TS-TENANT-ERROR"), rv.asked, label);
+                }
+                assertEq(({"typed": "found", "dflt": "found"},), rv.result, sprintf("%s: %y", label, rv));
+            }
+        }
+    }
+
+    #! the host's own calls with a value of the caller: a function of the call, without and with a value, and the app's
+    /** @return the error of each call, up to the first one that is made
+    */
+    private list<string> callsOfHost(auto v) {
+        hash<AsyncCallInfo> api = <AsyncCallInfo>{
+            "key": "app-tenant-args-typed-get_record_type",
+            "app": "tenant-args-typed",
+            "type": "get_record_type",
+            "label": "own",
+        };
+        hash<AsyncCallInfo> records = api;
+        records.key = "";
+        records.type = "get_records";
+        records.async_call = auto sub () { return Canary::hit("the function of a call"); };
+        list<string> rv = ();
+        foreach hash<auto> call in (({"api": records, "args": ()}, {"api": records, "args": ({"x": v},)},
+            {"api": api, "args": ({"x": v},)})) {
+            try {
+                TypeScriptActionDataProviderBase::execAsyncValueArgs(NOTHING, call.api, call.args);
+                rv += "called";
+                break;
+            } catch (hash<ExceptionInfo> ex) {
+                rv += ex.err;
+            }
+        }
+        return rv;
+    }
+
+    #! a tenant's code can't create or inherit the class of the provider that makes the calls of a record request
+    ownProviderTest() {
+        const string Name = "TypeScriptActionInterface::TenantRecordProvider";
+        hash<string, string> code_map = {
+            "new": sprintf("sub t() { new %s('x', NOTHING, NOTHING, NOTHING); }", Name),
+            "inherits": sprintf("class C inherits %s { constructor(auto a) : %s(a, a, a, a) {} }", Name, Name),
+            "type": sprintf("sub t(%s p) {}", Name),
+        };
+        foreach hash<auto> i in (code_map.pairIterator()) {
+            try {
+                tenant("x19", "%requires TypeScriptActionInterface\n" + i.value);
+                fail(i.key + ": the class is available");
+            } catch (hash<ExceptionInfo> ex) {
+                assertRegex("TenantRecordProvider", ex.desc, i.key);
+                assertRegex("PARSE|CLASS|UNDEFINED|ACCESS", ex.err, i.key);
+            }
+        }
+        Program p = tenant("x19", "%requires TypeScriptActionInterface\nobject sub t() { return create_object('" + Name
+            + "', 'x', NOTHING, NOTHING, NOTHING); }");
+        try {
+            p.callFunction("t");
+            fail("the class is available by name");
+        } catch (hash<ExceptionInfo> ex) {
+            assertRegex("TenantRecordProvider|class", ex.desc, ex.err);
+        }
+    }
+
     ownClosureTest() {
         hash<auto> rv = tenant("x5").callFunction("own", ctx("x5"));
         # passed to an action: refused, as any closure is; the runner cannot tell whose code it is
@@ -857,6 +1165,7 @@ hash<auto> sub dispatch(object conn, auto req) {
         rv = p.callFunction("run", ctx("x6"), RecApp, "create", {"table": "items", "records": ({"id": 1,
             "name": "a"},)});
         assertNothing(rv.err, sprintf("%y", rv));
+        # the search runs in a new program, whose table starts with record 1: the created record is not kept
         rv = p.callFunction("run", ctx("x6"), RecApp, "search", {"table": "items"});
         assertEq(({"id": 1, "name": "a", "calls": ()},), rv.result, sprintf("%y", rv));
         assertEq((), Canary::take());
@@ -867,6 +1176,15 @@ hash<auto> sub dispatch(object conn, auto req) {
         auto v = 1;
         for (int i = 0; i < n; ++i) {
             v = (v,);
+        }
+        return v;
+    }
+
+    #! returns a hash nested n levels deep (n hashes), with 1 innermost
+    private static auto nestedHash(int n) {
+        auto v = 1;
+        for (int i = 0; i < n; ++i) {
+            v = {"a": v};
         }
         return v;
     }
@@ -1070,6 +1388,101 @@ hash<auto> sub dispatch(object conn, auto req) {
         assertEq("values", h.limit, "premise: the members of the arguments are counted together");
     }
 
+    #! asserts that a value of 1001 levels was refused when the call entered
+    private assertTooDeep(hash<auto> rv, string path, string label) {
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            assertEq("TS-TENANT-ERROR", rv.err, sprintf("%s: %y", label, rv.err ? rv - "arg" : NOTHING));
+            assertEq("depth", rv.arg.limit, label);
+            assertTrue(rv.arg.path.startsWith(path), label + ": " + rv.arg.path);
+        } else {
+            assertFailClosed(rv, label);
+        }
+    }
+
+    #! each value that a call takes has at most 1000 levels; the module and the app put it into values of their own
+    private deepestValueTest() {
+        Program p = tenant("x18");
+        hash<auto> c = ctx("x18");
+
+        # the request, the request options and the connection options in the context, which the action returns
+        hash<auto> rv = p.callFunction("run", c, App, "echo", nested(1000), {"o": nested(999)});
+        if (ran(rv, "the values of a request")) {
+            assertNothing(rv.err, sprintf("%y", rv.err ? rv - "arg" : NOTHING));
+            assertEq(nested(1000), rv.result.req);
+            assertEq({"o": nested(999)}, rv.result.opts);
+        }
+        rv = p.callFunction("run", c, App, "echo", 1, {"o": nested(1000)});
+        assertTooDeep(rv, "request_options.o[0]", "request options of 1001 levels");
+        rv = p.callFunction("run", c + {"conn_opts": {"o": nested(998)}}, App, "echo", 1);
+        if (ran(rv, "connection options")) {
+            assertNothing(rv.err, sprintf("%y", rv.err ? rv - "arg" : NOTHING));
+            assertEq({"o": nested(998)}, rv.result.conn_opts);
+        }
+        rv = p.callFunction("run", c + {"conn_opts": {"o": nested(999)}}, App, "echo", 1);
+        assertTooDeep(rv, "ctx.conn_opts.o[0]", "a context of 1001 levels");
+
+        # event options, which are a member of the context, and the checkpoint, which the event function keeps
+        rv = p.callFunction("start", c + {"conn_opts": {"o": nested(998)}}, {"o": nested(999)}, nested(1000),
+            "keep-events");
+        if (ran(rv, "the values of an event source")) {
+            assertNothing(rv.err, sprintf("%y", rv.err ? rv - "arg" : NOTHING));
+            string id = rv.result;
+            on_exit p.callFunction("stop", c, id);
+            hash<auto> polled = p.callFunction("poll", c, id);
+            assertNothing(polled.err, sprintf("%y", polled.err ? polled - "arg" : NOTHING));
+            # the function sets its checkpoint before it gives the event
+            if (!polled.result.events) {
+                hash<auto> next = p.callFunction("poll", c, id);
+                assertNothing(next.err, sprintf("%y", next.err ? next - "arg" : NOTHING));
+                polled.result.events = next.result.events;
+            }
+            assertEq(nested(1000), polled.result.checkpoint, "the checkpoint that is kept");
+            hash<auto> event = polled.result.events[0];
+            assertEq({"o": nested(999)}, event.opts);
+            assertEq({"o": nested(998)}, event.conn_opts);
+            assertEq(nested(1000), event.checkpoint);
+            assertEq(1001, event.depth, "the options have one more level in the context");
+        }
+        rv = p.callFunction("start", c, {"o": nested(1000)}, NOTHING, "keep-events");
+        assertTooDeep(rv, "options.o[0]", "event options of 1001 levels");
+        rv = p.callFunction("start", c, NOTHING, nested(1001), "keep-events");
+        assertTooDeep(rv, "checkpoint[0]", "a checkpoint of 1001 levels");
+
+        # record actions: the request is a hash with the table and the condition, the values to set or the records
+        hash<auto> req = {"table": "items", "where": {"id": 1, "v": nested(998)}};
+        rv = p.callFunction("run", c, DeepApp, "search", req);
+        if (ran(rv, "a search condition")) {
+            assertNothing(rv.err, sprintf("%y", rv.err ? rv - "arg" : NOTHING));
+            assertEq(1003, rv.result[0].depth, "the expression puts five levels around the value of a column");
+            assertEq(nested(998), rv.result[0].where.args[1].args[1].value);
+            rv = p.callFunction("run", c, DeepApp, "delete", req);
+            # the request is taken; a delete and an update are refused then
+            assertEq("TS-TENANT-ACTION-ERROR", rv.err);
+            assertRegex("APP-TABLE-CONDITION-UNSUPPORTED", rv.desc);
+            rv = p.callFunction("run", c, DeepApp, "update", {"table": "items", "set": {"v": nestedHash(998)}});
+            assertEq("TS-TENANT-ACTION-ERROR", rv.err);
+            assertRegex("APP-TABLE-CONDITION-UNSUPPORTED", rv.desc);
+            rv = p.callFunction("run", c, DeepApp, "create",
+                {"table": "items", "records": ({"id": 1, "v": nestedHash(997)},)});
+            assertEq(999, rv.result[0].depth, sprintf("%y", rv.err ? rv - "arg" : NOTHING));
+            assertEq(nestedHash(997), rv.result[0].v);
+            rv = p.callFunction("run", c, DeepApp, "upsert",
+                {"table": "items", "records": ({"id": 1, "v": nestedHash(997)},)});
+            assertEq(("999",), rv.result, sprintf("%y", rv.err ? rv - "arg" : NOTHING));
+        }
+        foreach string action in ("search", "delete") {
+            rv = p.callFunction("run", c, DeepApp, action, {"table": "items", "where": {"id": 1, "v": nested(999)}});
+            assertTooDeep(rv, "request.where.v[0]", action + ": a request of 1001 levels");
+        }
+        rv = p.callFunction("run", c, DeepApp, "update", {"table": "items", "set": {"v": nestedHash(999)}});
+        assertTooDeep(rv, "request.set.v.a", "update: a request of 1001 levels");
+        rv = p.callFunction("run", c, DeepApp, "create", {"table": "items", "records": ({"v": nestedHash(998)},)});
+        assertTooDeep(rv, "request.records[0].v.a", "create: a request of 1001 levels");
+        rv = p.callFunction("run", c, DeepApp, "upsert", {"table": "items", "records": ({"v": nestedHash(998)},)});
+        assertTooDeep(rv, "request.records[0].v.a", "upsert: a request of 1001 levels");
+        assertEq((), Canary::take());
+    }
+
     #! premise of the rows that give a value of exponentially many paths to the data provider: the module logs a
     #! bounded summary of the caller's values (see logSummaryTest())
     private assertLogBounded() {
@@ -1077,6 +1490,9 @@ hash<auto> sub dispatch(object conn, auto req) {
         app.open();
         Logger logger("tenant-args-capture", LoggerLevel::getLevelDebug());
         logger.addAppender(app);
+        # code of an isolation domain logs with the host's logger only if the host shares it and its appender
+        SandboxManager::shareObject(app);
+        SandboxManager::shareObject(logger);
         *LoggerInterface prev = DataProvider::getGlobalLogger();
         DataProvider::setGlobalLogger(logger);
         on_exit DataProvider::setGlobalLogger(prev);

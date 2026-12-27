@@ -99,7 +99,7 @@ describe('Tests eSignature Actions', () => {
             accountId,
           },
         },
-        'https://webhook.site/'
+        'https://example.com/webhook'
       );
 
       expect(response).toBeDefined();
@@ -148,7 +148,7 @@ describe('Tests eSignature Actions', () => {
             accountId,
           },
         },
-        'https://webhook.site/'
+        'https://example.com/webhook'
       );
 
       expect(response).toBeDefined();

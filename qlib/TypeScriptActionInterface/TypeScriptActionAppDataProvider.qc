@@ -75,8 +75,9 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
         static bool internal_set = TsaiProcessState::setInternal({
             "appRegisterChild": \TypeScriptActionAppDataProvider::registerChildInternal(),
             "appDeregisterChild": \TypeScriptActionAppDataProvider::deregisterChildInternal(),
+            "appRemoveRequestTypes": \TypeScriptActionAppDataProvider::removeRequestTypesInternal(),
+            "appBuildRequestType": \TypeScriptActionAppDataProvider::buildRequestTypeInternal(),
             "appRegisterGoogleAppActions": \TypeScriptActionAppDataProvider::registerGoogleAppActionsInternal(),
-            "appShared": \TypeScriptActionAppDataProvider::getShared(),
         });
     }
 
@@ -109,7 +110,7 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
         return rv;
     }
 
-    #! Returns a copy for a caller that must not change the process-wide provider (qoretechnologies/qore#6749)
+    #! Returns a copy for a caller, which does not change the process-wide provider (qoretechnologies/qore#6749)
     /** A copy for code that is sandboxed or acts for sandboxed code has no logger: the logger of the process-wide
         provider is the host's (qoretechnologies/qore#7185)
     */
@@ -163,6 +164,7 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
         are implemented by this client and must also apply to the generic API action.
     */
     private *object getRestClientForGenericCallImpl() {
+        checkCallerAccess();
         return conn ? conn.get(False) : NOTHING;
     }
 
@@ -178,7 +180,8 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
     registerChild(string pathname, DataProvider::AbstractDataProvider prov) {
         # process-wide (qoretechnologies/qore#6749)
         TsaiProcessState::checkHostScope("register a child of the provider of a TypeScript app");
-        registerChildIntern(pathname, prov);
+        # the children are only in the process-wide provider
+        (parent ?? self).registerChildIntern(pathname, prov);
     }
 
     #! Registers a child for the module's own code
@@ -190,18 +193,31 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
     #! Deregisters a child for the module's own code
     private:internal static *AbstractDataProvider deregisterChildInternal(TypeScriptActionAppDataProvider p,
             string child) {
-        return remove p.childMap{child};
+        *AbstractDataProvider prov = remove p.childMap{child};
+        if (prov instanceof TypeScriptActionApiWithSchemaDataProvider) {
+            TsaiProcessState::Internal.removeRequestType(prov);
+        }
+        return prov;
+    }
+
+    #! Removes the request types that are kept for the process of the app's actions, for the module's own code
+    private:internal static removeRequestTypesInternal(TypeScriptActionAppDataProvider p) {
+        map TsaiProcessState::Internal.removeRequestType($1), p.childMap.iterator(),
+            $1 instanceof TypeScriptActionApiWithSchemaDataProvider;
+    }
+
+    #! Builds the request type of an action in its process-wide provider, for the module's own code
+    private:internal static buildRequestTypeInternal(string app, string action) {
+        TypeScriptActionAppDataProvider p = TsaiProcessState::Internal.getSharedAppDataProvider(app);
+        if (*AbstractDataProvider prov = p.childMap{action}) {
+            prov.getRequestType();
+        }
     }
 
     #! Registers the actions of a Google app for the module's own code
     private:internal static registerGoogleAppActionsInternal(TypeScriptActionAppDataProvider p, string app,
             hash<GoogleAppInfo> google_app) {
         p.registerGoogleAppActionsIntern(app, google_app);
-    }
-
-    #! Returns the process-wide provider of a provider or of its copy, for the module's own code
-    private:internal static TypeScriptActionAppDataProvider getShared(TypeScriptActionAppDataProvider p) {
-        return p.parent ?? p;
     }
 
     #! Register a new child (action) data provider
@@ -236,18 +252,20 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
     *AbstractDataProvider deregisterChild(string child) {
         # process-wide (qoretechnologies/qore#6749)
         TsaiProcessState::checkHostScope("deregister a child of the provider of a TypeScript app");
-        return remove childMap{child};
+        # the children are only in the process-wide provider
+        return deregisterChildInternal(parent ?? self, child);
     }
 
     #! Return data provider summary info
     *list<hash<DataProviderSummaryInfo>> getChildProviderSummaryInfo() {
-        TsaiProcessState::Internal.checkAppActions(name);
+        checkActionAccess();
         *hash<string, DataProvider::AbstractDataProvider> childMap = self.childMap ?? parent.childMap;
         *RestConnection conn_save = _thread_conn;
         _thread_conn = conn;
         on_exit _thread_conn = conn_save;
-        *list<hash<DataProviderSummaryInfo>> rv =
-            map cast<hash<DataProviderSummaryInfo>>($1.getInfo(){DataProviderSummaryInfoKeys}), childMap.iterator();
+        # the summary needs no types: getInfo() would have the app's functions called for the types of a trigger, and the
+        # children are the same for all callers and would keep the types of this connection
+        *list<hash<DataProviderSummaryInfo>> rv = map $1.getSummaryInfo(), childMap.iterator();
         if (google_api_provider && (*list<hash<DataProviderSummaryInfo>> l =
             google_api_provider.getChildProviderSummaryInfo())) {
             rv += l;
@@ -262,7 +280,7 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
     registerGoogleAppActions(string app, hash<GoogleAppInfo> google_app) {
         # process-wide (qoretechnologies/qore#6749)
         TsaiProcessState::checkHostScope("register the actions of a TypeScript Google app");
-        registerGoogleAppActionsIntern(app, google_app);
+        (parent ?? self).registerGoogleAppActionsIntern(app, google_app);
     }
 
     #! Register actions for the given Google app
@@ -344,11 +362,31 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
         }
     }
 
+    #! Prepares the app's actions for a caller
+    /** Also a provider that the caller got from other code, or before the app was registered again, gives restricted
+        code nothing of an app that it may not use
+
+        @throw APP-SANDBOX-ACCESS-DENIED the caller is restricted and may not use the app
+    */
+    private:internal checkActionAccess() {
+        checkCallerAccess();
+        TsaiProcessState::Internal.checkAppActions(name);
+    }
+
+    #! Refuses a restricted caller an app that it may not use
+    /** @throw APP-SANDBOX-ACCESS-DENIED the caller is restricted and may not use the app
+    */
+    private:internal checkCallerAccess() {
+        if (SandboxManager::isRestricted()) {
+            TsaiProcessState::Internal.checkAppAccess(name);
+        }
+    }
+
     #! Returns a list of child data provider names, if any
     /** @return a list of child data provider names, if any
     */
     private *list<string> getChildProviderNamesImpl() {
-        TsaiProcessState::Internal.checkAppActions(name);
+        checkActionAccess();
         *hash<string, DataProvider::AbstractDataProvider> childMap = self.childMap ?? parent.childMap;
         *list<string> rv = keys childMap;
         if (google_api_provider && (*list<string> l = google_api_provider.getChildProviderNames())) {
@@ -363,13 +401,12 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
         @see getChildProviderEx()
     */
     private *AbstractDataProvider getChildProviderImpl(string name) {
-        TsaiProcessState::Internal.checkAppActions(self.name);
+        checkActionAccess();
         *hash<string, DataProvider::AbstractDataProvider> childMap = self.childMap ?? parent.childMap;
         if (*TypeScriptActionDataProviderBase prov = childMap{name}) {
-            if (!self.childMap) {
-                # a copy for a caller that gave no connection (see copyForCaller()) has none
-                prov = prov.copyForConnection(conn);
-            }
+            # always a copy: the child itself is the same for all callers, and a provider keeps the connection that it is
+            # given and what it retrieves; a copy for a caller that gave no connection (see copyForCaller()) has none
+            prov = prov.copyForConnection(conn);
             # the host's logger is not given to sandboxed callers (qoretechnologies/qore#7185)
             if (!prov.getLogger() && logger && SandboxManager::isProcessWideRegistrationAllowed()) {
                 prov.setLogger(logger);
@@ -379,7 +416,8 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
         if (!google_api_provider) {
             return;
         }
-        # the client of a connection is given to the constructor
+        # the client of a connection is given to the constructors: the client of an existing provider can be set only by
+        # its owner
         GoogleApiParentDataProvider google = conn
             ? GoogleApiParentDataProviderClass.newObjectArgs((conn.getAsync(),) + google_api_args)
             : google_api_provider;

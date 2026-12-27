@@ -1,0 +1,364 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+
+# test-platform: macos - the stack that is left in the initial thread, in threads with small stacks and in I/O threads
+
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires v8
+%requires QUnit
+%requires json
+
+%exec-class PlainDataCopyStackTest
+
+#! A value is copied only while the thread has stack left (qoretechnologies/qore#9266)
+/** V8::SandboxCapture::copyPlainData() and copyPlainDataMembers() recurse for each level of a value.  A thread whose
+    stack is nearly used up gets \c STACK-LIMIT-EXCEEDED, and the process goes on: the same value is copied afterwards
+    where there is stack.  Each case runs in a process of its own, so that the end of the process is a failed case.
+*/
+class PlainDataCopyStackTest inherits Test {
+    public {
+        #! the code that a child process runs first: it prints its results on lines that start with "RESULT: "
+        const ChildPrelude = "%modern
+%requires v8
+sub result(string fmt) { vprintf(\"RESULT: \" + fmt + \"\\n\", argv); flush(); }
+#! a value of n levels
+auto sub nested(string kind, int n) {
+    auto v = 1;
+    while (n--) {
+        v = kind == \"list\" ? (v,) : {\"a\": v};
+    }
+    return v;
+}
+#! the values that are copied, each with its call
+const Copies = {
+    \"hash\": auto sub (auto v) { return V8::SandboxCapture::copyPlainData(v); },
+    \"list\": auto sub (auto v) { return V8::SandboxCapture::copyPlainData(v); },
+    \"members\": auto sub (auto v) { return V8::SandboxCapture::copyPlainDataMembers((v, v)); },
+};
+#! the result of a copy: \"ok\" if the copy is complete, or the error
+string sub try_copy(string kind, auto v) {
+    try {
+        hash<auto> h = Copies{kind}(v);
+        return h.ok && h.values >= 1001 ? \"ok\" : \"incomplete\";
+    } catch (hash<ExceptionInfo> ex) {
+        return ex.err;
+    }
+}
+#! calls itself until the stack is used up, then makes the call at each of the last levels on the way back
+class Nest {
+    public {
+        int calls = 0;
+        hash<string, int> seen;
+        code call;
+    }
+    constructor(code call) {
+        self.call = call;
+    }
+    run() {
+        try {
+            run();
+        } catch (hash<ExceptionInfo> ex) {
+            if (ex.err != \"STACK-LIMIT-EXCEEDED\") {
+                rethrow;
+            }
+        }
+        # the first levels cannot make the call at all: only a call that was made is counted
+        if (calls < 60) {
+            string res = call();
+            ++calls;
+            ++seen{res};
+        }
+    }
+}
+";
+        const StackErr = "STACK-LIMIT-EXCEEDED";
+    }
+
+    constructor() : Test("plain data copy stack test", "1.0") {
+        foreach string kind in (("hash", "list", "members")) {
+            addTestCase(sprintf("%s: a copy at the end of the stack", kind), \endOfStack(), (kind,));
+            addTestCase(sprintf("%s: a copy in threads with small stacks", kind), \smallStacks(), (kind,));
+        }
+        addTestCase("a copy at the end of the stack of an I/O thread", \ioThread());
+        addTestCase("a copy at the end of the stack in a callback from JavaScript", \jsCallback());
+        addTestCase("a tenant's call at the end of the stack", \tenantCall());
+        addTestCase("a tenant's call whose data context has an object of a class with many ancestors",
+            \dataContextCall());
+
+        set_return_value(main());
+    }
+
+    #! Checks what the calls of a Nest gave: each is complete or a clean error, and the ones nearest the end are errors
+    private assertSeen(hash<auto> seen, *string other) {
+        assertGt(0, seen{StackErr}, sprintf("%y", seen));
+        assertEq({}, seen - (StackErr, "ok", other ?? "ok"), "no other result");
+        assertEq(60, (foldl $1 + $2, seen.iterator()), "every call returned");
+    }
+
+    endOfStack(string kind) {
+        list<auto> out = runChild(sprintf("
+string kind = %y;
+auto v = nested(kind, 1000);
+result(\"%%s\", make_json(try_copy(kind, v)));
+Nest n(string sub () { return try_copy(kind, v); });
+n.run();
+result(\"%%s\", make_json(n.seen));
+result(\"%%s\", make_json(try_copy(kind, v)));
+", kind));
+        assertEq(3, out.size(), "the process went on");
+        assertEq("ok", out[0], "a value of 1000 levels is copied");
+        assertSeen(out[1]);
+        assertEq("ok", out[2], "a value of 1000 levels is copied afterwards");
+    }
+
+    smallStacks(string kind) {
+        list<auto> out = runChild(sprintf("
+string kind = %y;
+auto v = nested(kind, 1000);
+int size = get_default_thread_stack_size();
+foreach int kb in ((160, 180, 200, 224, 256, 320, 384, 512, 1024)) {
+    set_default_thread_stack_size(kb * 1024);
+    Queue q();
+    background sub () { q.push(try_copy(kind, v)); }();
+    result(\"%%s\", make_json({\"kb\": kb, \"result\": q.get()}));
+}
+set_default_thread_stack_size(size);
+Queue q();
+background sub () { q.push(try_copy(kind, v)); }();
+result(\"%%s\", make_json({\"kb\": 0, \"result\": q.get()}));
+", kind));
+        assertEq(10, out.size(), "the process went on");
+        foreach hash<auto> h in (out) {
+            switch (h.kb) {
+                # 80 KB of a thread's stack are Qore's reserve, and 64 KB must be left before each level
+                case 160:
+                case 180:
+                    assertEq(StackErr, h.result, sprintf("%d KB", h.kb));
+                    break;
+                case 0:
+                case 1024:
+                    assertEq("ok", h.result, sprintf("%d KB", h.kb));
+                    break;
+                default:
+                    assertRegex("^(ok|" + StackErr + ")$", h.result, sprintf("%d KB", h.kb));
+                    break;
+            }
+        }
+    }
+
+    ioThread() {
+        list<auto> out = runChild("
+class CopyOperation inherits AbstractPollOperation<auto> {
+    public { hash<auto> res; }
+    private { bool done = False; }
+    string getGoal() { return \"copied\"; }
+    string getState() { return done ? \"copied\" : \"waiting\"; }
+    bool goalReached() { return done; }
+    *hash<SocketPollInfo> continuePoll() {
+        auto v = nested(\"hash\", 1000);
+        Nest n(string sub () { return try_copy(\"hash\", v); });
+        n.run();
+        res = {\"io\": AsyncIoController::onIoExecutionPath(), \"tid\": gettid(), \"seen\": n.seen,
+            \"after\": try_copy(\"hash\", v)};
+        done = True;
+    }
+}
+EventNotifier notifier();
+CopyOperation op();
+AsyncIoController::exec(<SocketPollOperationInfo>{\"sock\": notifier, \"spop\": op, \"owner\": \"copy\"});
+result(\"%s\", make_json(op.res + {\"other\": op.res.tid != gettid()}));
+result(\"%s\", make_json(try_copy(\"hash\", nested(\"hash\", 1000))));
+");
+        assertEq(2, out.size(), "the process went on");
+        assertTrue(out[0].io, "the copy was made on the I/O path");
+        assertTrue(out[0].other, "on another thread");
+        assertSeen(out[0].seen);
+        assertEq("ok", out[0].after, "a value of 1000 levels is copied afterwards on the same thread");
+        assertEq("ok", out[1]);
+    }
+
+    jsCallback() {
+        list<auto> out = runChild("
+V8::JavaScriptProgram pgm(\"globalThis.call = (f) => f();\", \"copy-stack\");
+V8::JavaScriptObject g = pgm.getGlobal();
+auto v = nested(\"hash\", 1000);
+hash<string, int> seen;
+int calls = 0;
+#! each level is a call of JavaScript that calls back
+code level = int sub () {
+    try {
+        g.call(level);
+    } catch (hash<ExceptionInfo> ex) {
+        ++seen.\"end\";
+    }
+    if (calls < 60) {
+        string res = try_copy(\"hash\", v);
+        ++calls;
+        ++seen{res};
+    }
+    return 1;
+};
+g.call(level);
+int end = remove seen.\"end\";
+result(\"%s\", make_json({\"end\": end, \"seen\": seen}));
+result(\"%s\", make_json({\"copy\": try_copy(\"hash\", v), \"js\": g.call(int sub () { return 2; })}));
+");
+        assertEq(2, out.size(), "the process went on");
+        assertGt(0, out[0].end, "the calls ended with an error");
+        assertEq(60, (foldl $1 + $2, out[0].seen.iterator()), "every copy returned");
+        assertEq({}, out[0].seen - ("ok", StackErr));
+        assertEq({"copy": "ok", "js": 2}, out[1], "JavaScript and copies work afterwards");
+    }
+
+    tenantCall() {
+        if (!V8::SandboxCapture::hasIsolationDomains()) {
+            testSkip("the Qore library has no isolation domains");
+        }
+        list<auto> out = runChild(sprintf("
+%%requires TypeScriptActionInterface
+string script = %y;
+JavaScriptProgramPool pool(\"var exports = {};\\n\" + ReadOnlyFile::readTextFile(script), script,
+    sub (V8::JavaScriptProgram pgm) {
+        pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+    });
+TenantActionRunner::setCatalogue(script, (dirname(script),), pool);
+Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+p.parse('%%requires v8
+%%requires TypeScriptActionInterface
+our int calls = 0;
+our hash<string, int> seen;
+string sub call(auto v) {
+    try {
+        auto rv = TypeScriptActionInterface::TenantActionRunner::exec(
+            <TypeScriptActionInterface::TsTenantContext>{\"tenant\": \"stack-1\"}, \"tenant-args\", \"echo\", v);
+        return rv.req == v ? \"ok\" : \"incomplete\";
+    } catch (hash<ExceptionInfo> ex) {
+        return ex.err;
+    }
+}
+sub nest(auto v) {
+    try {
+        nest(v);
+    } catch (hash<ExceptionInfo> ex) {
+        if (ex.err != \"STACK-LIMIT-EXCEEDED\") {
+            rethrow;
+        }
+    }
+    if (calls < 60) {
+        string res = call(v);
+        ++calls;
+        ++seen{res};
+    }
+}
+hash<string, int> sub run(auto v) {
+    nest(v);
+    return seen;
+}', 'tenant');
+SandboxManager sm();
+sm.setIsolationDomain(\"stack-1\");
+p.setSandboxManager(sm);
+auto v = nested(\"hash\", 1000);
+result(\"%%s\", make_json(p.callFunction(\"call\", v)));
+result(\"%%s\", make_json(p.callFunction(\"run\", v)));
+result(\"%%s\", make_json((p.callFunction(\"call\", v), p.callFunction(\"call\", 1))));
+", get_script_dir() + "/tenant-args-catalogue.js"));
+        assertEq(3, out.size(), "the process went on");
+        assertEq("ok", out[0], "a request of 1000 levels comes back");
+        # where the copies had enough stack, the conversion to JavaScript can still be refused
+        assertSeen(out[1], "TS-TENANT-ACTION-ERROR");
+        assertEq(("ok", "ok"), out[2], "calls work afterwards");
+    }
+
+    #! the data context of the thread is refused before it is converted, wherever the call is made
+    dataContextCall() {
+        if (!V8::SandboxCapture::hasIsolationDomains()) {
+            testSkip("the Qore library has no isolation domains");
+        }
+        list<auto> out = runChild(sprintf("
+%%requires TypeScriptActionInterface
+string script = %y;
+JavaScriptProgramPool pool(\"var exports = {};\\n\" + ReadOnlyFile::readTextFile(script), script,
+    sub (V8::JavaScriptProgram pgm) {
+        pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+    });
+TenantActionRunner::setCatalogue(script, (dirname(script),), pool);
+string src = '%%requires v8
+%%requires TypeScriptActionInterface
+%%requires DataProvider
+our int calls = 0;
+our hash<string, int> seen;
+class C0 {}
+';
+map src += sprintf(\"class C%%d inherits C%%d {}\\n\", $1, $1 - 1), xrange(1, 801);
+src += 'string sub call(auto v) {
+    try {
+        DataProvider::DataProviderDataContextHelper dch({\"x\": v});
+        TypeScriptActionInterface::TenantActionRunner::exec(
+            <TypeScriptActionInterface::TsTenantContext>{\"tenant\": \"stack-2\"}, \"tenant-args-records\",
+            \"update\", {\"table\": \"items\", \"set\": {\"name\": \"c\"}, \"where\": {\"id\": 1}});
+        return \"ok\";
+    } catch (hash<ExceptionInfo> ex) {
+        return ex.err;
+    }
+}
+sub nest(auto v) {
+    try {
+        nest(v);
+    } catch (hash<ExceptionInfo> ex) {
+        if (ex.err != \"STACK-LIMIT-EXCEEDED\") {
+            rethrow;
+        }
+    }
+    if (calls < 60) {
+        string res = call(v);
+        ++calls;
+        ++seen{res};
+    }
+}
+hash<auto> sub run() {
+    object o = new C800();
+    string first = call(o);
+    nest(o);
+    return {\"first\": first, \"seen\": seen, \"after\": call(o)};
+}';
+Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+p.parse(src, 'tenant');
+SandboxManager sm();
+sm.setIsolationDomain(\"stack-2\");
+p.setSandboxManager(sm);
+result(\"%%s\", make_json(p.callFunction(\"run\")));
+", get_script_dir() + "/tenant-args-catalogue.js"));
+        assertEq(1, out.size(), "the process went on");
+        assertEq("TS-TENANT-ERROR", out[0].first);
+        # a call that has no stack for the record type gives another error, never the end of the process
+        assertEq({}, out[0].seen - (StackErr, "TS-TENANT-ERROR", "TS-TENANT-ACTION-ERROR"), sprintf("%y", out));
+        assertEq(60, (foldl $1 + $2, out[0].seen.iterator()), "every call returned");
+        assertEq("TS-TENANT-ERROR", out[0].after);
+    }
+
+    #! Runs the code in a new process, in this one's execution mode; returns its result lines, parsed
+    private list<auto> runChild(string body) {
+        # the interpreter: this one, unless this test runs as an executable that qcc compiled
+        string qore = ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        *string mode = (select QORE_ARGV, $1 =~ /^--exec-mode=/)[0];
+        int rc;
+        string out = backquote(sprintf("%s -b --enable-debug %s -l json -e %s 2>&1", qore, mode ? quote(mode) : "",
+            quote(ChildPrelude + body)), \rc);
+        assertEq(0, rc, out);
+        list<auto> rv = ();
+        foreach string line in (out.split("\n")) {
+            if (line =~ /^RESULT: /) {
+                push rv, parse_json(line.substr(8));
+            }
+        }
+        return rv;
+    }
+
+    private static string quote(string value) {
+        return "'" + replace(value, "'", "'\"'\"'") + "'";
+    }
+}

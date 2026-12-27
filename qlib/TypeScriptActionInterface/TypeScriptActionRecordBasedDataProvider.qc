@@ -118,6 +118,12 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
         }
     }
 
+    #! Removes what was retrieved with another connection
+    private resetConnectionData() {
+        TypeScriptActionDataProviderBase::resetConnectionData();
+        remove record_type;
+    }
+
     #! Evaluates the option functions with the connection that has been set
     private connectionSet() {
         if (!ofmap) {
@@ -137,7 +143,7 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
                     updateOptionIntern(i.key, j.key, j.value, \action_ctx);
                 } catch (hash<ExceptionInfo> ex) {
                     TSAI::error("Error evaluating option functions in @%s/%s for %s option %y in table %y: %s", app,
-                        action, i.key, j.key, name, get_exception_string(ex));
+                        action, i.key, j.key, name, TSAI::getExceptionText(ex));
                 }
             }
         }
@@ -260,9 +266,10 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
             "table": name,
         });
         where_cond = cast<*hash<DataProviderExpression>>(getSearchExpression(where_cond, search_options));
-        if (SandboxManager::isSandboxed() || TSAI::checkInProcessServer()) {
-            # in-process pool uses the same path as direct execution; a sandboxed caller's calls are dispatched to the
-            # tenant runner (TenantActionRunner::dispatch())
+        bool tenant = TenantActionRunner::isTenantCall(self);
+        if (SandboxManager::isSandboxed() || tenant || TSAI::checkInProcessServer()) {
+            # in-process pool uses the same path as direct execution; a sandboxed caller's calls and the calls for a
+            # tenant's connection are dispatched to the tenant runner
             *code get_records = getAsyncValue(search_records, cctx,
                 info.expressions ? convertExpression(where_cond) : NOTHING,
                 info.expressions ? search_options : NOTHING);
@@ -299,9 +306,10 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
             "table": name,
         });
         where_cond = processSearchParameters(where_cond, search_options);
-        if (SandboxManager::isSandboxed() || TSAI::checkInProcessServer()) {
-            # in-process pool uses the same path as direct execution; a sandboxed caller's calls are dispatched to the
-            # tenant runner (TenantActionRunner::dispatch())
+        bool tenant = TenantActionRunner::isTenantCall(self);
+        if (SandboxManager::isSandboxed() || tenant || TSAI::checkInProcessServer()) {
+            # in-process pool uses the same path as direct execution; a sandboxed caller's calls and the calls for a
+            # tenant's connection are dispatched to the tenant runner
             *code get_records = getAsyncValue(search_records, cctx,
                 info.expressions ? convertExpression(where_cond) : NOTHING,
                 info.expressions ? search_options : NOTHING);
@@ -409,7 +417,8 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
         }
         hash<auto> rv = i.getValue();
         if (i.next()) {
-            error("MULTIPLE-RECORDS-ERROR", "More than one record found for single-record search: %y", where_cond);
+            error("MULTIPLE-RECORDS-ERROR", "More than one record found for single-record search: %y",
+                TypeScriptProxy::valueNames(where_cond));
         }
         return rv;
     }
@@ -448,6 +457,7 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
         if (!update_records) {
             throw "INVALID-OPERATION", sprintf("Data provider %y does not support record updating", getName());
         }
+        where_cond = TsaiProcessState::checkTableChange(app, name, where_cond);
         search_options.table = name;
         return getAsyncValue(update_records, getCallContextInfo(), set, getSearchExpression(where_cond),
             search_options);
@@ -477,6 +487,7 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
         if (!delete_records) {
             throw "INVALID-OPERATION", sprintf("Data provider %y does not support record deletion", getName());
         }
+        where_cond = TsaiProcessState::checkTableChange(app, name, where_cond);
         search_options.table = name;
         return getAsyncValue(delete_records, getCallContextInfo(), getSearchExpression(where_cond), search_options);
     }
@@ -512,11 +523,12 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
         return info;
     }
 
-    private synchronized checkRecordTypeIntern(*hash<auto> options = DataProviderDataContextHelper::getHash()) {
+    private synchronized checkRecordTypeIntern(*hash<auto> options = TSAI::getDataContextHash()) {
         if (record_type) {
             return;
         }
         auto v = getAsyncValue(get_record_type, getCallContextInfo(options), name);
+        AnswerFunctionsHelper afh();
         record_type = TypeScriptActionInterface::getType("record_type", v, NOTHING, NOTHING, self).getFields();
     }
 

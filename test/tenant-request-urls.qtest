@@ -1,0 +1,450 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires QUnit
+%requires json
+%requires v8
+%requires TypeScriptActionInterface
+%exec-class TenantRequestUrlsTest
+
+#! A server that records each request as it arrives, and answers with the request's target
+class RawServer {
+    public {
+        string origin;
+    }
+
+    private {
+        Socket listener();
+        Mutex m();
+        Counter done();
+        list<string> requests = ();
+        bool quit = False;
+    }
+
+    constructor() {
+        listener.bindINET("127.0.0.1", "0", True);
+        listener.listen();
+        origin = sprintf("http://127.0.0.1:%d", listener.getSocketInfo().port);
+        done.inc();
+        on_error done.dec();
+        background serve();
+    }
+
+    #! returns the request heads that arrived since the last call
+    list<string> take() {
+        AutoLock al(m);
+        on_exit requests = ();
+        return requests;
+    }
+
+    stop() {
+        {
+            AutoLock al(m);
+            quit = True;
+        }
+        # ends the wait for a connection
+        Socket s();
+        s.connectINET("127.0.0.1", origin.split(":")[2], 10s);
+        done.waitForZero();
+    }
+
+    #! redirects to a target that is filled up to the length with a character that no URI has
+    private redirect(Socket s, string target, int length) {
+        s.send(sprintf("HTTP/1.1 302 Found\r\nLocation: %s%s\r\nContent-Length: 0\r\nConnection: close\r\n\r\n", target,
+            strmul("|", max(1, length - target.size()))));
+    }
+
+    private serve() {
+        on_exit done.dec();
+        while (True) {
+            Socket s = listener.accept();
+            {
+                AutoLock al(m);
+                if (quit) {
+                    return;
+                }
+            }
+            try {
+                string head;
+                while (head !~ /\r\n\r\n$/) {
+                    head += s.recv(0, 10s);
+                }
+                {
+                    AutoLock al(m);
+                    requests += head;
+                }
+                string target = (head =~ x/^[A-Z]+ (.*) HTTP\/1\.1\r\n/)[0] ?? "malformed";
+                if (*list<*string> l = (target =~ x/^\/hop\/(\d+)\/([0-9a-f]+)(?:%23.*)?$/)) {
+                    s.send(sprintf("HTTP/1.1 %s Moved\r\nLocation: %s\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                        l[0], binary_to_string(parse_hex_string(l[1]))));
+                } else if (l = (target =~ x/^\/hops\/([1-9][0-9]*)\/(\d+)/)) {
+                    redirect(s, sprintf("/hops/%d/%d?", l[0].toInt() - 1, l[1].toInt()), l[1].toInt());
+                } else if (l = (target =~ x/^\/relative\/(\d+)/)) {
+                    redirect(s, "y?", l[0].toInt());
+                } else if (target == "/late") {
+                    # longer than the time limit of the call
+                    usleep(3s);
+                    redirect(s, "/after?", 1);
+                } else {
+                    s.send(sprintf("HTTP/1.1 200 OK\r\nContent-Length: %d\r\nConnection: close\r\n\r\n%s", target.size(),
+                        target));
+                }
+                s.close();
+            } catch (hash<ExceptionInfo> ex) {
+                AutoLock al(m);
+                requests += sprintf("%s: %s", ex.err, ex.desc);
+            }
+        }
+    }
+}
+
+#! The encoding of a request target alone: the module's function, taken from its source, and a reference for its result
+class TargetEncoder {
+    private {
+        Program pgm(PO_NEW_STYLE);
+    }
+
+    constructor() {
+        string file = get_script_dir() + "/../qlib/TypeScriptActionInterface/TenantActionRunner.qc";
+        *string f = (ReadOnlyFile::readTextFile(file)
+            =~ x/\n    static private:internal string (encodeTarget\(.*?\n    \})\n/s)[0];
+        if (!f) {
+            throw "TEST-ERROR", sprintf("encodeTarget() not found in %y", file);
+        }
+        pgm.parse("string sub " + f + "\n", "encodeTarget");
+    }
+
+    string encode(string target) {
+        return pgm.callFunction("encodeTarget", target);
+    }
+
+    #! the same result, made one part of the target after the other
+    string reference(string target) {
+        string rv;
+        foreach string part in (regex_extract(target,
+                "((?:[A-Za-z0-9._~!$&'()*+,;=:@/?-]|%[0-9A-Fa-f]{2})+|[\\s\\S])", RE_Global)) {
+            rv += part =~ /^(?:[A-Za-z0-9._~!$&'()*+,;=:@\/?-]|%[0-9A-Fa-f]{2})/
+                ? part
+                : regex_subst(make_hex_string(binary(convert_encoding(part, "UTF-8"))).upr(), "(..)", "%$1", RE_Global);
+        }
+        return rv;
+    }
+}
+
+#! The bridge of the tenants' programs sends the URL that Node.js sends: nothing is percent-encoded a second time
+class TenantRequestUrlsTest inherits QUnit::Test {
+    private {
+        # static: the host's code that the module keeps must not hold the test object
+        static JavaScriptProgramPool catalogue_pool;
+        static list<hash<UrlInfo>> asked = ();
+        static Mutex lck();
+
+        TargetEncoder encoder();
+        RawServer server;
+        #! another server, which no request goes to
+        RawServer other;
+        string script = get_script_dir() + "/tenant-request-urls.js";
+    }
+
+    constructor() : QUnit::Test("TenantRequestUrls", "1.0", \ARGV) {
+        addTestCase("the URLs are those of Node.js", \nodeTest());
+        addTestCase("characters that no URI has are encoded", \encodedTest());
+        addTestCase("URLs that are refused", \refusedTest());
+        addTestCase("the egress policy gets the URL that is sent", \policyTest());
+        addTestCase("the encoding of a request target", \encodeTargetTest());
+        addTestCase("the time of the encoding", \encodeTimeTest());
+        addTestCase("the memory of the encoding", \encodeMemoryTest());
+        addTestCase("long URLs", \longTest());
+        addTestCase("no redirect after the time limit", \lateTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        server = new RawServer();
+        other = new RawServer();
+        catalogue_pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await p; }\n" + ReadOnlyFile::readTextFile(script), script, sub (JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), catalogue_pool);
+        TenantActionRunner::setEgressPolicy(bool sub (string tenant, *string connection, hash<UrlInfo> url,
+                list<string> ips) {
+            AutoLock al(TenantRequestUrlsTest::lck);
+            TenantRequestUrlsTest::asked += url;
+            return True;
+        });
+    }
+
+    globalTearDown() {
+        server.stop();
+        other.stop();
+    }
+
+    nodeTest() {
+        # plain Node.js: an unrestricted program
+        JavaScriptProgram pgm(ReadOnlyFile::readTextFile(script), script);
+        auto p = pgm.getGlobal().runRequestUrls(server.origin, "same");
+        p.wait();
+        hash<auto> node = parse_json(p.getResult());
+        server.take();
+
+        hash<auto> tenant = run("same");
+        assertGt(45, tenant.size());
+        assertEq(node.keys(), tenant.keys());
+        map assertEq($1.value, tenant{$1.key}, $1.key), node.pairIterator();
+        # the expected form of some, whatever the version of Node.js
+        assertEq("/x?q=a%40b%20c%2B", tenant."encoded query");
+        assertEq("/dir%2Fmy%20file%23.txt", tenant."encoded path");
+        assertEq("/a%20b?c%20d", tenant."raw space");
+        assertEq("/a%2Fb%20c?s=x%2By%3D", tenant."redirect encoded");
+        assertEq("error ERR_UNESCAPED_CHARACTERS", tenant."http options, CR LF");
+        list<string> heads = server.take();
+        checkHeads(heads);
+    }
+
+    encodedTest() {
+        hash<auto> r = run("encoded");
+        assertEq({
+            "empty query": "/x?",
+            "brackets and braces": "/%5Ba%5D%7Bb%7D%7Cc%5Ed%60e?%5Ba%5D%7Bb%7D%7Cc%5Ed%60e%5Cf",
+            "percent sign": "/%25zz?a=100%25",
+            "number sign": "/orders/order%231",
+            "number sign, a query after it": "/orders/order%231?updateMask.fieldPaths=a&b=c",
+            "number sign, before and in the query": "/order%231?a=b%23c?d",
+            "number sign, several": "/a%23b%23c%23%23",
+            "number sign, in the query": "/x?a=1%23b%20c",
+            "number sign, encoded already": "/order%231?a=%23",
+            "number sign, encoded and raw": "/order%231%232",
+            "number sign, after the host": "/%23x",
+            "number sign, after the host, a query": "/%23x?a=b",
+            "number sign, a slash after it": "/a%23b/c",
+            "number sign, an authority after it": "/a%23@" + other.origin.split("/")[2] + "/x",
+            "at sign in the path": "/users/a:b@" + other.origin.split("/")[2] + "/x",
+            "at sign in the query": "/?q=a:b@" + other.origin.split("/")[2] + "/x",
+            "http at sign in the path": "/users/a:b@" + other.origin.split("/")[2] + "/x",
+            "number sign, other characters after it": "/a%23b%20c%C3%A9%5B1%5D%22%3C%3E%60%7B%7C%7D%25zz",
+            "number sign, CR LF after it": "/a%23%20HTTP/1.1X-Injected:%201",
+            "semicolon": "/a;b/c;d=1?e;f",
+            "http number sign": "/orders/order%231?a=b",
+            "http get number sign": "/order%231",
+            "http URL object with a number sign": "/order%231",
+            "Request object with a number sign": "/order%231",
+            "http options, number sign": "/order%231?a=%23b",
+            "base with a fragment": "/base%23part/items/1",
+            "redirect fragment": "/end?a=1",
+            "redirect fragment, relative": "/hop/302/end",
+            "redirect fragment, absolute": "/end",
+            "redirect fragment, first URL with a number sign": "/end",
+            "redirect encoded number sign": "/order%231?a=%23",
+            "http options, brackets": "/x%5B1%5D?a%5Bb%5D=%22%3C%7B%7C%7D%3E%22%5E%60%5C%23c%25",
+            "http options, Latin-1 and DEL": "/%C3%A9%7F",
+            "redirect brackets": "/%5Ba%5D?b%5Bc%5D=%7Bd%7D",
+            "http options, a query": "/?a=1",
+            "http options, an authority": "/@" + other.origin.split("/")[2] + "/x",
+            "http options, a domain": "/.example.com/x",
+            "http options, a digit": "/1/x",
+            "http options, a colon": "/:1/x",
+            "http URL and undefined options": "/one?a=1",
+            "http URL and an authority": "/@" + other.origin.split("/")[2] + "/x",
+        }, r);
+        checkHeads(server.take());
+        assertEq((), other.take());
+    }
+
+    refusedTest() {
+        {
+            AutoLock al(lck);
+            asked = ();
+        }
+        hash<auto> r = run("refused");
+        assertGt(45, r.size());
+        assertEq({}, (map {$1.key: $1.value}, r.pairIterator(),
+            $1.value !~ /^error (TS-TENANT-EGRESS-DENIED|ERR_[A-Z_]+)$/));
+        # neither a server nor the host's policy got anything, except the requests that were redirected
+        assertEq((), (select server.take(), $1 !~ /^GET \/hop\//));
+        assertEq((), other.take());
+        AutoLock al(lck);
+        assertEq((server.origin.split("/")[2],), keys (map {sprintf("%s:%d", $1.host, $1.port): True}, asked));
+        assertEq((), (select asked, $1.path !~ /^\/hop\//));
+    }
+
+    policyTest() {
+        foreach string kind in (("same", "encoded")) {
+            {
+                AutoLock al(lck);
+                asked = ();
+            }
+            run(kind);
+            list<string> heads = server.take();
+            list<string> sent = map (($1 =~ x/^[A-Z]+ (\S+) /)[0] ?? $1), heads;
+            AutoLock al(lck);
+            assertEq(sent, (map $1.path, asked), kind);
+            assertEq((server.origin.split("/")[2],), keys (map {sprintf("%s:%d", $1.host, $1.port): True}, asked));
+        }
+    }
+
+    encodeTargetTest() {
+        # all characters of ISO-8859-1, and some above
+        list<string> chars = map chr($1, "ISO-8859-1").toString("UTF-8"), xrange(256);
+        chars += ("\u0100", "\u0444", "\u20ac", "\ufeff", "\U0001f600");
+        int compared;
+        foreach string a in (chars) {
+            # each character before and after each other one, and after a "%": with 0, 1 and 2 hexadecimal digits
+            foreach string prefix in ("", "%") {
+                string s = foldl $1 + $2, (map prefix + a + $1 + (prefix ? "" : "/"), chars);
+                compared += check(s);
+            }
+            # at the start, at the end, alone
+            map compared += check($1), (a, a + "/x", "/x" + a, "%" + a, "%4" + a, "%" + a + "4", a + "%", a + "%4");
+        }
+        assertEq(261 * 10, compared);
+        # some results as they are, not only the same as the reference
+        assertEq("/%20%25%25%7F%C3%A9%E2%82%AC%F0%9F%98%80%00?%41%2f%252%25", encoder.encode(
+            "/ %%\x7f\u00e9\u20ac\U0001f600" + chr(0) + "?%41%2f%2%"));
+        assertEq("%25%41%25", encoder.encode("%%41%"));
+        assertEq("%2525", encoder.encode("%2525"));
+        assertEq("%25%2525", encoder.encode("%%2525"));
+        assertEq("", encoder.encode(""));
+
+        # the encoding of the string does not matter
+        foreach string enc in (("ISO-8859-1", "UTF-16LE", "UTF-16BE")) {
+            string s = "/a b?\u00e9=[%41%4]|%";
+            string t = convert_encoding(s, enc);
+            assertEq(enc, t.encoding());
+            assertEq("/a%20b?%C3%A9=%5B%41%254%5D%7C%25", encoder.encode(t), enc);
+        }
+        # bytes that are not valid in the string's encoding are an error
+        foreach binary b in ((<2f80>, <2fc3>, <2fc3202f>, <2feda080>)) {
+            string s = binary_to_string(b, "UTF-8");
+            assertThrows("INVALID-ENCODING", \encoder.reference(), s);
+            assertThrows("INVALID-ENCODING", \encoder.encode(), s);
+        }
+    }
+
+    #! compares the function with the reference; returns 1
+    private int check(string s) {
+        string expected = encoder.reference(s);
+        string result = encoder.encode(s);
+        if (result != expected) {
+            assertEq(expected, result, make_hex_string(binary(s)));
+        }
+        return 1;
+    }
+
+    encodeTimeTest() {
+        # compared with the reference in the same process, which works on each part: no time of a certain machine; the
+        # shortest of some runs, as another process can only make a run longer
+        foreach string s in (("|", "a ", "\u20ac", "%")) {
+            string target = strmul(s, 65536);
+            int time = fastest(\encoder.encode(), target);
+            int reference = fastest(\encoder.reference(), target);
+            if (m_options.verbose > 1) {
+                printf("%y: %d us, the reference %d us\n", s, time, reference);
+            }
+            assertGt(time * 4, reference, sprintf("%y", s));
+        }
+    }
+
+    encodeMemoryTest() {
+        if (!is_writable("/proc/self/clear_refs")) {
+            testSkip("the highest memory of the process cannot be reset here");
+        }
+        # some copies of the target and of its encoded form, which has up to 3 times as many bytes
+        int max_factor = 40;
+        foreach string s in (("|", "a ", "\u20ac", "%")) {
+            string target = strmul(s, 262144);
+            int size = memory(\encoder.encode(), target);
+            if (m_options.verbose > 1) {
+                printf("%y: %d kB of %d kB\n", s, size, target.size() / 1024);
+            }
+            assertLe(target.size() * max_factor / 1024, size, sprintf("%y", s));
+        }
+        # the measurement shows a function that takes more: the reference has a list with each part
+        string target = strmul("|", 262144);
+        assertGt(target.size() * max_factor / 1024, memory(\encoder.reference(), target));
+    }
+
+    #! how much the highest memory of the process grows in a call, in kB
+    private int memory(code f, string target) {
+        {
+            File clear();
+            clear.open2("/proc/self/clear_refs", O_WRONLY);
+            # the highest value is the present one from now on
+            clear.write("5");
+        }
+        int start = highest();
+        f(target);
+        return highest() - start;
+    }
+
+    private int highest() {
+        return (ReadOnlyFile::readTextFile("/proc/self/status") =~ x/VmHWM:\s*([0-9]+)/)[0].toInt();
+    }
+
+    private int fastest(code f, string target) {
+        return min(map run_time(f, target), xrange(3));
+    }
+
+    private int run_time(code f, string target) {
+        int start = clock_getmicros();
+        f(target);
+        return clock_getmicros() - start;
+    }
+
+    longTest() {
+        server.take();
+        int origin_size = server.origin.size();
+        int limit = TenantActionRunner::MaxUrlLength;
+        assertEq(65536, limit);
+        hash<auto> r = run("long");
+        string above = sprintf("a request to a URL of %d characters is refused: the limit is %d characters", limit + 1,
+            limit);
+        foreach string kind in (("fetch", "http URL", "http options")) {
+            assertEq(limit - origin_size, r{kind + ", at the limit"}, kind);
+            string error = r{kind + ", above it"};
+            assertRegex("^TS-TENANT-EGRESS-DENIED: ", error, kind);
+            assertRegex(above, error, kind);
+            # not the URL itself
+            assertGt(error.size(), 400, kind);
+        }
+        # what is sent can be longer than the limit
+        int filled = limit - origin_size - 3;
+        assertEq(3 + filled * 3, r."http options, encoded");
+        assertEq(3 + filled * 6, r."http options, encoded, two octets");
+        assertEq("/hops/0/65000?".size() + (65000 - "/hops/0/65000?".size()) * 3, r."ten redirects");
+        assertRegex("^TS-TENANT-EGRESS-DENIED: .*a request to a URL of 6[56][0-9]{3} characters is refused",
+            r."redirect above it");
+        # not a URL that is too long: a request to such a URL is never made
+        assertRegex("^TS-TENANT-EGRESS-DENIED: .*not an http or https URL", r."data URL");
+        assertEq(r."data URL", r."data URL, above it");
+        # nothing arrived of what is refused: 3 at the limit, 2 encoded, 1 + 10 redirected, 1 to the long redirect
+        assertEq(17, server.take().size());
+    }
+
+    lateTest() {
+        server.take();
+        assertThrows("TS-TENANT-TIMEOUT", \run(), ("late", 1s));
+        assertEq((), (select server.take(), $1 !~ /^GET \/late /));
+    }
+
+    #! each request is one request: nothing of a URL became a header or a second request
+    private checkHeads(list<string> heads) {
+        assertGt(0, heads.size());
+        assertEq((), (select heads, $1 !~ /^GET \/[!-~]* HTTP\/1\.1\r\n/ || $1 =~ /\nx-injected/i));
+    }
+
+    private hash<auto> run(string kind, timeout limit = 60s) {
+        hash<auto> r = TenantActionRunner::exec(<TsTenantContext>{
+            "tenant": "a",
+            "conn_opts": {"url": "https://conn.example.com", "origin": server.origin, "kind": kind,
+                "other": other.origin},
+            "timeout": limit,
+        }, "request-urls-test", "go", {});
+        return parse_json(r.json);
+    }
+}

@@ -203,12 +203,17 @@ class TenantProcessWideStateTest inherits QUnit::Test {
         */
         const AllowedMethods = {
             # the tenant API of the tenant runner: it runs the tenant's calls in a program of the tenant's own
+            "TenantActionRunner::checkDispatchAccess": "does nothing: its functional domain refuses the callers that "
+                "dispatch() refuses",
             "TenantActionRunner::dispatch": "runs a call for the tenant whose context the host resolves",
             "TenantActionRunner::exec": "runs an action in the tenant's own program",
             "TenantActionRunner::getActionInfo": "the tenant's view of an action, from the tenant's own program",
             "TenantActionRunner::startEvents": "starts an event source of the tenant's own",
             "TenantActionRunner::pollEvents": "polls an event source of the tenant's own",
-            "TenantActionRunner::stopEvents": "stops an event source of the tenant's own",
+            "TenantActionRunner::stopEvents": "stops an event source or a single poll of the tenant's own",
+            "TenantActionRunner::startPoll": "starts a single poll of the tenant's own",
+            "TenantActionRunner::waitPoll": "gets the result of a single poll of the tenant's own",
+            "TenantActionRunner::supportsPoll": "a property of an action of the catalogue",
             "TenantActionRunner::mapError": "converts its argument",
             "TenantActionRunner::plainData": "converts its argument",
             # constants
@@ -232,11 +237,11 @@ class TenantProcessWideStateTest inherits QUnit::Test {
                 "are qoretechnologies/qore#7185 item B",
             # providers and schemas of the caller's own
             "TypeScriptActionInterface::getAppDataProvider": "sandboxed code gets a copy of the app's provider "
-                "(qoretechnologies/qore#6749)",
+                "(qoretechnologies/qore#6749), or is refused the app (ts-app-first-use.qtest)",
             "TypeScriptActionInterface::getCamelCaseAppName": "the name of an app of the catalogue; the error lists "
                 "the apps only for trusted code (qoretechnologies/qore#6749)",
             "TypeScriptActionInterface::getDataProvider": "a copy of an app's provider with the caller's own "
-                "connection",
+                "connection, or the app is refused (ts-app-first-use.qtest)",
             "TypeScriptActionRecordBasedDataProvider::getDataProviderInfo": "builds the information from its "
                 "arguments, of a type that only the module can create",
             # the creation of types and fields from the arguments; a call that they register for sandboxed code stays
@@ -252,6 +257,7 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionInterface::getOptionHashInfo": "creates option information from its arguments",
             "TypeScriptActionInterface::getOptionInfo": "creates option information from its arguments",
             "TypeScriptActionInterface::resolveDynamicType": "resolves a type of a provider that the caller has",
+            "TypeScriptActionInterface::getResolvedType": "resolves a copy of a type that the caller gives",
             "TypeScriptActionApiWithSchemaDataProvider::overrideOptionType": "changes a type that the caller gives",
             # helpers that work on their arguments only
             "TypeScriptActionInterface::addReference": "works on its arguments",
@@ -277,6 +283,9 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptAppRestClient::rethrowMappedCustomTokenError": "works on its arguments: maps custom token "
                 "authentication errors (qoretechnologies/qore#8616)",
             "TenantActionRunner::refuseSandboxed": "only raises an exception for sandboxed code",
+            "TenantActionRunner::isTenantCall": "returns True for sandboxed code, before the host is asked",
+            "TenantActionRunner::canUseKeptAnswer": "returns False for restricted code, before the host is asked",
+            "TenantActionRunner::checkGivenConnection": "only raises an exception for restricted code",
             # calls of sandboxed code are made by TenantActionRunner in the tenant's own program, without the shared
             # cache
             "TypeScriptActionDataProviderBase::getAsyncValueArgs": "dispatches sandboxed code to the tenant runner",
@@ -293,9 +302,11 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionDataProviderBase::getSupportedReferenceDataValues": "keys of the caller's own provider",
             "TypeScriptActionDataProviderBase::getActionOptionsWithOptions": "sandboxed callers get copies of the "
                 "types",
-            "TypeScriptActionDataProviderBase::getLogger": "a sandboxed caller's copy has no logger of the host's",
+            "TypeScriptActionDataProviderBase::getLogger": "a sandboxed caller's copy has the logger of its connection "
+                "only, given by the rules of the base classes (sandboxed-copy-logger.qtest)",
             "TypeScriptActionDataProviderBase::getConnection": "the caller's own connection",
-            "TypeScriptActionDataProviderBase::setConnection": "sets the connection of the caller's own copy",
+            "TypeScriptActionDataProviderBase::setConnection": "refuses restricted code a connection that is not its own "
+                "tenant's",
             "TypeScriptActionDataProviderBase::getName": "the provider's name",
             "TypeScriptActionDataProviderBase::getAsyncValue": "calls of sandboxed code are made by the tenant runner",
             "TypeScriptActionDataProviderBase::getAsyncValueWithCache": "calls of sandboxed code are made by the "
@@ -303,6 +314,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionApiDataProvider::constructor": "the caller's own provider",
             "TypeScriptActionApiDataProvider::copy": "a copy for a sandboxed caller has types of its own and no "
                 "post-processing reference (also for a schema-only action, which has no call)",
+            "TypeScriptActionApiWithSchemaDataProvider::copy": "a copy that is made while the request type is "
+                "built has nothing of the unfinished build, and nothing of the host's for a sandboxed caller",
             "TypeScriptActionApiDataProvider::makeNormalizedRequest": "a request with the caller's own copy and "
                 "connection; the call of sandboxed code is made by the tenant runner",
             "TypeScriptActionApiDataProvider::tryGetActionOptionsWithOptions": "sandboxed callers get copies of the "
@@ -390,8 +403,11 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptDataField::getDefaultValue": "the caller's own field",
             # the connections and clients: the caller's own objects
             "TypeScriptAppRestConnection::constructor": "the caller's own connection",
-            "TypeScriptAppRestConnection::getConnectionOptions": "the caller's own connection",
+            "TypeScriptAppRestConnection::getConnectionOptions": "the options of the connection; the update callback and "
+                "the logger are given by the rules of the base class (app-connection-options.qtest)",
             "TypeScriptAppRestConnection::getAppName": "the caller's own connection",
+            "TypeScriptAppRestConnection::checkSandboxAccess": "a check of the caller's own connection: it starts and "
+                "returns nothing, and raises an exception if the app is refused",
             "TypeScriptAppRestConnection::validatePingResponse": "the ping answer of the caller's own connection, "
                 "with the rules of its app (qoretechnologies/qore#8494)",
             "TypeScriptAppRestConnection::getSetCacheValue": "the cache of the caller's own connection",
@@ -403,6 +419,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
                 "secret URL path segments (qoretechnologies/qore#8630)",
             "TypeScriptAppRestConnection::ping": "pings the caller's own connection; scrubs secret URL path segments "
                 "from ping diagnostics (qoretechnologies/qore#8630)",
+            "TypeScriptAppRestConnection::pingInheritsConnectionPath": "reports whether the caller's own connection "
+                "has a server address in its url option",
             "TypeScriptAppRestConnection::hasSecretUrlPath": "reports whether the caller's own connection masks "
                 "secret URL path segments (qoretechnologies/qore#8630)",
             "TypeScriptAppRestConnection::scrubSecretUrlText": "scrubs secret URL path segments of the caller's own "
@@ -485,6 +503,11 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionDataProviderBase::setNewConnection": ROwnMethod,
             "TypeScriptActionDataProviderBase::connectionSet": ROwnMethod,
             "TypeScriptActionRecordBasedDataProvider::connectionSet": ROwnMethod,
+            "TypeScriptActionDataProviderBase::resetConnectionData": ROwnMethod,
+            "TypeScriptActionDataProviderBase::keepDeclaredFunctions": ROwnMethod,
+            "TypeScriptActionApiDataProvider::resetConnectionData": ROwnMethod,
+            "TypeScriptActionEventDataProviderBase::resetConnectionData": ROwnMethod,
+            "TypeScriptActionRecordBasedDataProvider::resetConnectionData": ROwnMethod,
             "TypeScriptActionDataProviderBase::callDynamicType": ROwnMethod,
             "TypeScriptActionDataProviderBase::checkUpdateRestOptions": ROwnMethod,
             "TypeScriptActionDataProviderBase::getActionOptionsWithOptionsCached": ROwnMethod,
@@ -494,7 +517,10 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionDataProviderBase::getDynamicDataType": ROwnMethod,
             "TypeScriptActionDataProviderBase::getDynamicOptionTypeIntern": ROwnMethod,
             "TypeScriptActionDataProviderBase::getDynamicTypeIntern": ROwnMethod,
+            "TypeScriptActionDataProviderBase::resetTypeInfo": RPure,
             "TypeScriptActionDataProviderBase::getElementReferenceDataImpl": RImpl,
+            "TypeScriptActionDataProviderBase::getInternalLogger": "the logger of the caller's own object, for its own "
+                "logging",
             "TypeScriptActionDataProviderBase::getReferenceDataImpl": RImpl,
             "TypeScriptActionDataProviderBase::getReferenceDataIntern": ROwnMethod,
             "TypeScriptActionDataProviderBase::getReferenceDataValueImpl": RImpl,
@@ -575,6 +601,7 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptAppRestConnection::makePostAuthCall": ROwnMethod,
             "TypeScriptAppRestConnection::processOAuth2TokenResponseImpl": RImpl,
             "TypeScriptAppRestConnection::setChildCapabilities": ROwnMethod,
+            "TypeScriptAppRestConnection::setRealUrl": RImpl,
             "TypeScriptAppRestConnection::setupTs": ROwnMethod,
             "TypeScriptAppRestConnection::getConfig": RConfig,
             "TypeScriptAppRestConnection::validateOptions": ROwnMethod,
@@ -1036,7 +1063,7 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             assertEq(i.value, trusted.callFunction("run", args()), i.key);
         }
         assertEq(5, TypeScriptActionInterface::getInterface().size());
-        assertEq(2, TypeScriptActionInterface::getInterface().getCatalogueProtocolVersion());
+        assertEq(3, TypeScriptActionInterface::getInterface().getCatalogueProtocolVersion());
         assertEq(2, TypeScriptActionInterface::getTestInterface().size());
         assertEq("host", TypeScriptActionInterface::getCall(HostCallKey).label);
         assertTrue(TypeScriptActionInterface::checkInProcessServer() == host_ip);

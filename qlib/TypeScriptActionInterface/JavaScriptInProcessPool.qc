@@ -319,6 +319,11 @@ pool.setWaitObserver(sub (int count) { waiting.dec(); });
         hash<InProcessProgramInfo> info = get();
         on_exit release(info);
 
+        # a program that was terminated, also after the result of its last call was known, refuses every call
+        if (info.pgm.isTerminated()) {
+            info = replaceProgram(info);
+        }
+
         # look up the equivalent closure for this pooled program
         *code pooled_call = info.call_map{api.key};
         if (!pooled_call) {
@@ -332,6 +337,31 @@ pool.setWaitObserver(sub (int count) { waiting.dec(); });
 
         return TsaiProcessState::Internal.execAsyncValueDirect(TypeScriptActionInterfacePriv::getLogger(),
             pooled_api, args);
+    }
+
+    #! Replaces the terminated program of the calling thread with a new one
+    /** The new program takes the place of the terminated one, so that the size of the pool stays the same.  If it
+        cannot be created, the terminated program stays in its place, and the next call that gets it replaces it.
+
+        @param info the program info returned by get()
+
+        @return the info of the new program, which is assigned to the calling thread
+    */
+    private:internal hash<InProcessProgramInfo> replaceProgram(hash<InProcessProgramInfo> info) {
+        TSAI::info("JavaScriptInProcessPool: replacing a program that was terminated");
+        hash<InProcessProgramInfo> new_info = createProgramIntern();
+        new_info.tid = info.tid;
+
+        m.lock();
+        on_exit m.unlock();
+
+        if (shutdown_flag) {
+            throw "POOL-SHUTDOWN", "In-process pool shut down during program creation";
+        }
+        remove amap{info.id};
+        amap{new_info.id} = new_info;
+        tmap{new_info.tid} = new_info.id;
+        return new_info;
     }
 
     #! Creates a new program with closures captured via clone mode

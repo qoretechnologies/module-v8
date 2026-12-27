@@ -1,0 +1,332 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+
+# A search for a tenant gives all records whatever the block size that the caller asks for: the records are read in the
+# call, and the caller gets them in blocks of its own size, of which only the last one has fewer records; an app's block
+# with fewer records than asked for ends the search
+
+%modern
+%no-child-restrictions
+
+%requires QUnit
+%requires json
+%requires HttpServer
+%requires v8
+%requires DataProvider
+%requires ConnectionProvider
+%requires TypeScriptActionInterface
+
+%exec-class TenantSearchBlocksTest
+
+#! Serves pages of 100 records, and counts the requests
+class PageHandler inherits AbstractHttpRequestHandler {
+    private {
+        Sequence requests(0);
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        requests.next();
+        *list<*string> l = (hdr.path =~ x/([a-z]+)\/([0-9]+)$/);
+        int page = l[1].toInt();
+        list<int> ids = ();
+        if (l[0] == "same") {
+            # the server ignores the page that it is asked for
+            ids = map $1, xrange(1, 101);
+        } else if (page <= 3) {
+            ids = map $1, xrange(page * 100 - 99, page * 100 + 1);
+        } else if (l[0] == "error") {
+            return makeResponse(500, "error", {"Content-Type": MimeTypeText});
+        }
+        return makeResponse(200, make_json(ids), {"Content-Type": MimeTypeJson});
+    }
+
+    #! Returns the number of requests since the last call
+    int take() {
+        int rv = requests.getCurrent();
+        requests = new Sequence(0);
+        return rv;
+    }
+}
+
+class TenantSearchBlocksTest inherits QUnit::Test {
+    private {
+        PageHandler handler();
+        HttpServer server;
+        JavaScriptProgramPool catalogue_pool;
+        #! the program of the tenant's own code
+        Program tenant_pgm;
+        TypeScriptAppRestConnection conn;
+        TypeScriptAppRestConnection restart_conn;
+
+        #! the callers: the tenant's own code, and the host's code on the tenant's connection
+        const Callers = ("tenant", "host");
+    }
+
+    constructor() : QUnit::Test("TenantSearchBlocks", "1.0", \ARGV) {
+        foreach string caller in (Callers) {
+            addTestCase(caller + ": block sizes", \sizesTest(), (caller,));
+            addTestCase(caller + ": a number of records that is a multiple of the block size", \multipleTest(),
+                (caller,));
+            addTestCase(caller + ": no record, and one", \fewTest(), (caller,));
+            addTestCase(caller + ": an app that gives short blocks", \shortTest(), (caller,));
+            addTestCase(caller + ": an app that starts again after its last block", \restartTest(), (caller,));
+            addTestCase(caller + ": the columns of joined blocks", \columnsTest(), (caller,));
+            addTestCase(caller + ": the limit option", \limitTest(), (caller,));
+            addTestCase(caller + ": the max_records option", \maxRecordsTest(), (caller,));
+            addTestCase(caller + ": the tenant's limit of records", \tenantLimitTest(), (caller,));
+            addTestCase(caller + ": an app that gives the same records again and again", \sameTest(), (caller,));
+            addTestCase(caller + ": the last page is full", \fullTest(), (caller,));
+            addTestCase(caller + ": an error after the last page", \errorTest(), (caller,));
+            addTestCase(caller + ": two searches at the same time", \twoTest(), (caller,));
+        }
+        addTestCase("the host's code with the process server", \serverTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string script = get_script_dir() + "/tenant-search-blocks.js";
+        catalogue_pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), catalogue_pool);
+        # the process server's children load the catalogue themselves
+        setenv("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT", script);
+        setenv("PATH", normalize_dir(get_script_dir() + "/../bin") + ":" + ENV.PATH);
+        TypeScriptActionInterface::initApp("blocks-app", True);
+        TypeScriptActionInterface::initApp("restart-app", True);
+
+        # every connection is a tenant's
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection c) {
+            return {"tenant": "7", "connection": c.name, "conn_opts": c.getRealOptions() + {"url": c.real_url}};
+        });
+        tenant_pgm = new Program(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        tenant_pgm.parse("auto sub run(code c) { return call_function(c); }", "tenant");
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        sm.setIsolationDomain("7");
+        tenant_pgm.setSandboxManager(sm);
+        TenantActionRunner::setTrustedCallSandbox(auto sub (hash<TsTenantContext> ctx, code call) {
+            return tenant_pgm.callFunction("run", call);
+        });
+        server = new HttpServer(<HttpServerOptionInfo>{});
+        server.setDefaultHandler("pages", handler);
+        int port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port;
+        conn = new TypeScriptAppRestConnection({"name": "t", "url": "tsrest-blocks-app://conn.example.com",
+            "opts": {"token": "made-up", "instance_url": sprintf("http://127.0.0.1:%d", port)}});
+        restart_conn = new TypeScriptAppRestConnection({"name": "r", "url": "tsrest-restart-app://conn.example.com",
+            "opts": {"token": "made-up"}});
+        printf("module %s\n", get_module_hash().TypeScriptActionInterface.filename);
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+        if (server) {
+            server.stop();
+        }
+    }
+
+    #! Calls code as a caller
+    private auto callAs(string caller, code c) {
+        return caller == "tenant" ? SandboxManager::callGoverned(c, tenant_pgm) : c();
+    }
+
+    private AbstractDataProvider table(string name) {
+        TypeScriptAppRestConnection c = name =~ /^restart/ ? restart_conn : conn;
+        return c.getDataProvider().getChildProviderPath("tables/" + name);
+    }
+
+    #! Returns the blocks of a search
+    private list<auto> blocks(string caller, string name, int size, *hash<auto> options) {
+        # the options have values of different types
+        hash<auto!> opts = options ?? {};
+        return callAs(caller, auto sub () {
+            AbstractDataProviderBulkRecordInterface b = table(name).searchRecordsBulk(size, {}, opts);
+            list<auto> rv = ();
+            while (*hash<auto> h = b.getValue()) {
+                rv += h;
+            }
+            return rv;
+        });
+    }
+
+    #! Checks that a search gives the records from 1 to a number in order, in blocks of a size but the last one
+    private check(string caller, string name, int total, int size, *hash<auto> options) {
+        string label = sprintf("%s in blocks of %d", name, size);
+        list<auto> l = blocks(caller, name, size, options);
+        assertEq(total, (foldl $1 + $2, (map $1.id.size(), l)) ?? 0, label);
+        assertEq((total + size - 1) / size, l.size(), label + ": blocks");
+        # a full block for each but the last one
+        assertEq((), (map $1.id.size(), l, $# < l.size() - 1 && $1.id.size() != size), label + ": size");
+        int next = 0;
+        int wrong = 0;
+        foreach hash<auto> h in (l) {
+            foreach int id in (h.id) {
+                if (id != ++next) {
+                    ++wrong;
+                }
+            }
+        }
+        assertEq(0, wrong, label + ": order");
+    }
+
+    sizesTest(string caller) {
+        foreach int size in ((1, 999, 1000, 1001, 2000, 2500, 2501, 5000)) {
+            check(caller, "n2500", 2500, size);
+        }
+        assertEq(2500, callAs(caller, auto sub () { return (map $1.id, table("n2500").searchRecords()).size(); }));
+    }
+
+    multipleTest(string caller) {
+        foreach int total in ((1000, 1001, 2000)) {
+            foreach int size in ((1, 999, 1000, 1001, 2000, 2500, 2501, 5000)) {
+                check(caller, "n" + total, total, size);
+            }
+            assertEq(total, callAs(caller, auto sub () {
+                return (map $1.id, table("n" + total).searchRecords()).size();
+            }));
+        }
+    }
+
+    fewTest(string caller) {
+        foreach int size in ((1, 1000, 5000)) {
+            assertEq((), blocks(caller, "n0", size), size.toString());
+            check(caller, "n1", 1, size);
+        }
+    }
+
+    shortTest(string caller) {
+        foreach int size in ((1, 50, 99, 100)) {
+            check(caller, "short2500", 2500, size);
+        }
+        # the app's first block has fewer records than asked for
+        foreach int size in ((101, 150, 1000, 5000)) {
+            check(caller, "short2500", 100, size);
+        }
+    }
+
+    restartTest(string caller) {
+        foreach int size in ((100, 150, 1000, 5000)) {
+            # each record once, in order
+            foreach int limit in ((10, 20, 30, 100, 1000, 2500)) {
+                check(caller, "restart30", min(limit, 30), size, {"limit": limit});
+            }
+            # the app gives at most 100 records at a time; a block with fewer than asked for is the last one
+            foreach int limit in ((200, 500)) {
+                check(caller, "restart250", size > 100 ? 100 : min(limit, 250), size, {"limit": limit});
+            }
+            assertThrows("TS-TENANT-LIMIT", \blocks(), (caller, "restart30", size));
+        }
+        # the app's second block ends the search, also where it is joined to the first one
+        foreach int size in ((700, 1000, 1200, 2000, 5000)) {
+            check(caller, "restart1500", 1500, size, {"limit": 5000});
+        }
+        foreach int limit in ((10, 30, 100, 1000, 2500)) {
+            hash<auto!> opts = {"limit": limit};
+            assertEq((map $1, xrange(1, min(limit, 30) + 1)), callAs(caller, auto sub () {
+                return map $1.id, table("restart30").searchRecords(NOTHING, opts);
+            }), sprintf("limit %d", limit));
+        }
+    }
+
+    columnsTest(string caller) {
+        # "part" has one value for all records of a block that the app gives; only the second block has "extra"
+        list<auto> l = blocks(caller, "columns", 1000);
+        assertEq(3, l.size());
+        assertEq((1, 2, 3), (map $1.part, l));
+        assertEq((False, True, False), (map $1.hasKey("extra"), l));
+        l = blocks(caller, "columns", 2500);
+        assertEq(1, l.size());
+        # the columns of a joined block are lists with a value for each record
+        assertEq((2500, 2500, 2500), (l[0].id.lsize(), l[0].part.lsize(), l[0].extra.lsize()));
+        foreach int size in ((1, 700, 1000, 1001, 1500, 2000, 2500, 5000)) {
+            int next = 0;
+            int wrong = 0;
+            foreach hash<auto> h in (blocks(caller, "columns", size)) {
+                foreach hash<auto> row in (h.contextIterator()) {
+                    ++next;
+                    int part = (next - 1) / 1000 + 1;
+                    if (row.id != next || row.part != part || row.extra !== (part == 2 ? "x" + next : NOTHING)) {
+                        ++wrong;
+                    }
+                }
+            }
+            assertEq((2500, 0), (next, wrong), sprintf("blocks of %d", size));
+        }
+    }
+
+    limitTest(string caller) {
+        foreach int size in ((999, 1000, 2000, 5000)) {
+            foreach int limit in ((1, 1000, 2000, 2499, 2500, 2501)) {
+                assertEq(min(limit, 2500), (foldl $1 + $2, (map $1.id.size(),
+                    blocks(caller, "n2500", size, {"limit": limit}))), sprintf("limit %d, blocks of %d", limit, size));
+            }
+        }
+    }
+
+    maxRecordsTest(string caller) {
+        foreach int size in ((999, 1000, 2000, 5000)) {
+            check(caller, "n2500", 2500, size, {"max_records": 2500});
+            assertThrows("MAX-RECORDS-EXCEEDED", \blocks(), (caller, "n2500", size, {"max_records": 2499}));
+        }
+    }
+
+    tenantLimitTest(string caller) {
+        assertEq(10000, TenantActionRunner::getTenantLimits().max_records);
+        foreach int size in ((1000, 20000)) {
+            check(caller, "n10000", 10000, size);
+            assertThrows("TS-TENANT-LIMIT", "more than 10000 records", \blocks(), (caller, "n10001", size));
+        }
+    }
+
+    sameTest(string caller) {
+        handler.take();
+        foreach int size in ((100, 1000, 5000)) {
+            assertThrows("TS-TENANT-LIMIT", "more than 10000 records", \blocks(), (caller, "same", size));
+            # 100 pages for 10000 records, and the one that exceeds the limit
+            assertEq(101, handler.take(), sprintf("blocks of %d", size));
+        }
+    }
+
+    fullTest(string caller) {
+        handler.take();
+        foreach int size in ((100, 150, 300, 1000, 5000)) {
+            # a block with fewer records than asked for is the last one
+            check(caller, "full", size == 100 ? 300 : 100, size);
+            # three pages, and the one without records
+            assertEq(4, handler.take(), sprintf("blocks of %d", size));
+        }
+    }
+
+    errorTest(string caller) {
+        handler.take();
+        foreach int size in ((100, 300, 1000, 5000)) {
+            assertThrows("TS-TENANT-ACTION-ERROR", "the server answered 500", \blocks(), (caller, "error", size));
+            assertEq(4, handler.take(), sprintf("blocks of %d", size));
+        }
+    }
+
+    twoTest(string caller) {
+        # each search has its own position
+        assertEq((1, 1, 2, 2, 3, 3), callAs(caller, auto sub () {
+            AbstractDataProviderBulkRecordInterface a = table("columns").searchRecordsBulk(1, {});
+            AbstractDataProviderBulkRecordInterface b = table("columns").searchRecordsBulk(1, {});
+            list<auto> rv = ();
+            for (int i = 0; i < 3; ++i) {
+                rv += a.getValue().id;
+                rv += b.getValue().id;
+            }
+            return rv;
+        }));
+    }
+
+    serverTest() {
+        TypeScriptActionInterface::startServerOnDemand();
+        assertTrue(TypeScriptActionInterface::checkServer());
+        foreach int size in ((999, 1000, 2000, 5000)) {
+            check("host", "n2500", 2500, size);
+        }
+    }
+}

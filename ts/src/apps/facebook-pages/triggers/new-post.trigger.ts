@@ -4,7 +4,7 @@ import {
   TQoreAppActionOption,
   TQoreTypeObject,
 } from '@qoretechnologies/ts-toolkit';
-import { FacebookAdsApi, Page } from 'facebook-nodejs-business-sdk';
+import { Page } from 'facebook-nodejs-business-sdk';
 import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
@@ -251,7 +251,7 @@ const fetchLatestPosts = async (options: {
   const limit = DEFAULT_TRIGGER_POLL_ITEM_LIMIT;
 
   try {
-    const fb = FacebookAdsApi.init(token);
+    const fb = createFacebookClient(token);
     const page = new Page(page_id, undefined, undefined, fb);
 
     const fieldsToRetrieve =

@@ -4,7 +4,7 @@
 import { IQoreAllowedValue, QorusRequest } from '@qoretechnologies/ts-toolkit';
 import { delay } from '../../../global/helpers';
 import { Debugger } from '../../../utils/Debugger';
-import { FIRESTORE_APP_NAME } from '../constants';
+import { FIRESTORE_APP_NAME, FirestoreError } from '../constants';
 import axios from 'axios';
 
 export const FIRESTORE_ALLOWED_VALUES_TIMEOUT = 60_000;
@@ -306,11 +306,56 @@ export const extractCollectionPath = (documentName: string): string => {
   return pathParts.slice(0, -1).join('/');
 };
 
+/**
+ * Encodes a name for the path of a request.  The name is literal text: "#", "?" and "%" are part of it, and a name
+ * that has "%23" is sent as "%2523".
+ */
+export const encodePathName = (name: string): string => {
+  const text = String(name);
+
+  // Firestore does not allow these as names
+  if (text === '.' || text === '..') {
+    throw new FirestoreError(`A name in a Firestore path cannot be "${text}"`);
+  }
+
+  return encodeURIComponent(text);
+};
+
+/** Encodes the names of a path such as "users/anna/orders"; the slashes between the names are kept */
+const encodeNamesOfPath = (path: string): string =>
+  String(path).split('/').map(encodePathName).join('/');
+
+/**
+ * Returns the path of the documents of a project's default database, or of what is below a document of it
+ */
+export const buildDocumentsPath = (
+  projectId: string,
+  parentDocumentPath?: string | null
+): string => {
+  const basePath = `projects/${encodePathName(projectId)}/databases/(default)/documents`;
+  return parentDocumentPath ? `${basePath}/${encodeNamesOfPath(parentDocumentPath)}` : basePath;
+};
+
+/**
+ * Returns the path of a collection or of a document in it.  The collection can be the path of a subcollection; the
+ * document ID is one name.
+ */
 export const buildDocumentPath = (
   projectId: string,
   collectionPath: string,
-  documentId?: string
+  documentId?: string | null
 ): string => {
-  const basePath = `projects/${projectId}/databases/(default)/documents/${collectionPath}`;
-  return documentId ? `${basePath}/${documentId}` : basePath;
+  const basePath = `${buildDocumentsPath(projectId)}/${encodeNamesOfPath(collectionPath)}`;
+
+  if (!documentId) {
+    return basePath;
+  }
+
+  if (String(documentId).includes('/')) {
+    throw new FirestoreError(
+      `The document ID "${documentId}" contains a slash; put the path of the subcollection into the collection path`
+    );
+  }
+
+  return `${basePath}/${encodePathName(documentId)}`;
 };

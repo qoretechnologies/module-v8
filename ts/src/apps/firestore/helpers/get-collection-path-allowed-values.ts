@@ -5,7 +5,7 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { FirestoreError, getFirestoreErrorMessage } from '../constants';
-import { firestoreApiClient } from './constants';
+import { buildDocumentsPath, firestoreApiClient } from './constants';
 
 export const getFirestoreCollectionPathAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -21,12 +21,7 @@ export const getFirestoreCollectionPathAllowedValues: TQoreGetAllowedValuesFunct
   const parent_document_path = context?.opts?.parent_document_path;
 
   try {
-    let basePath;
-    if (parent_document_path) {
-      basePath = `projects/${project_id}/databases/(default)/documents/${parent_document_path}`;
-    } else {
-      basePath = `projects/${project_id}/databases/(default)/documents`;
-    }
+    const basePath = buildDocumentsPath(project_id, parent_document_path);
 
     const response = await firestoreApiClient<{ collectionIds: string[]; nextPageToken?: string }>({
       token,
@@ -53,6 +48,8 @@ export const getFirestoreCollectionPathAllowedValues: TQoreGetAllowedValuesFunct
 
     return allowedValues;
   } catch (error) {
-    throw new FirestoreError(`Failed to fetch collection paths: ${getFirestoreErrorMessage(error)}`);
+    throw new FirestoreError(
+      `Failed to fetch collection paths: ${getFirestoreErrorMessage(error)}`
+    );
   }
 };

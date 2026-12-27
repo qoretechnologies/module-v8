@@ -6,9 +6,10 @@ import {
   TCustomConnOptions,
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
-import { FacebookAdsApi, Page } from 'facebook-nodejs-business-sdk';
+import { Page } from 'facebook-nodejs-business-sdk';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { FacebookPagesError } from '../constants';
+import { createFacebookClient } from './constants';
 
 export const getFacebookPostIdAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -22,13 +23,13 @@ export const getFacebookPostIdAllowedValues: TQoreGetAllowedValuesFunction<
   });
 
   try {
-    FacebookAdsApi.init(token);
+    createFacebookClient(token);
 
     let page = new Page(page_id);
 
     const pageInfo = await page.read(['id', 'name', 'access_token']);
 
-    const api = FacebookAdsApi.init(pageInfo._data.access_token);
+    const api = createFacebookClient(pageInfo._data.access_token);
     page = new Page(page_id, undefined, undefined, api);
 
     const posts: Record<string, any>[] = [];

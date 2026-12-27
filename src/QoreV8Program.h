@@ -35,6 +35,132 @@
 
 #include "v8-module.h"
 
+//! the part of a thread's stack below the limit of JavaScript that V8 takes for its own frames
+/** V8's wasm::StackMemory::kJSLimitOffsetKB: V8 takes the frames of a thread to lie between the limit of JavaScript
+    less this margin and the start of the thread's stack; QoreV8Program::setStackLimit() puts the limit this much above
+    the end of the stack that Qore allows, so that every call into V8 that Qore code makes lies in that part
+*/
+#define QORE_V8_STACK_MARGIN (40 * 1024)
+
+//! the stack that a thread must have left before the end that Qore allows it to enter V8 or convert a level
+/** Qore code can run a little past the end of the stack that Qore allows (Qore checks it when code calls a function),
+    and V8's own frames lie below the frame that calls it; with this margin each call into V8 lies in the part of the
+    stack that V8 takes for the thread's frames (see QORE_V8_STACK_MARGIN)
+*/
+#define QORE_V8_ENTRY_STACK_MARGIN (64 * 1024)
+
+//! the stack that a thread must have left before the end that Qore allows it to run the event loop
+/** Node's event loop runs the callbacks of timers from Environment::RunTimers(), which calls processTimers() again
+    as long as it returns without a result; when the thread's stack is used up so far that the call fails at its
+    entry, no timer is removed and the loop never ends; with this margin the call has the room it needs
+*/
+#define QORE_V8_LOOP_STACK_MARGIN (128 * 1024)
+
+//! the stack that a thread must have left before the end that Qore allows it to create a program
+/** Node runs its own bootstrap code while it creates the environment of a program, and that code needs its stack in
+    full: about 40 KB above the limit of JavaScript (see QORE_V8_STACK_MARGIN)
+*/
+#define QORE_V8_CREATE_STACK_MARGIN (128 * 1024)
+
+//! Checks that the current thread has \a margin bytes of stack left before calling into V8
+/** @param xsink for the exception, or nullptr to raise none
+    @param margin the bytes of stack that must be left before the end that Qore allows the thread
+
+    @return 0 if OK, -1 if not, in which case \c STACK-LIMIT-EXCEEDED is raised if \a xsink is not null
+*/
+static inline int qore_v8_check_stack(ExceptionSink* xsink, size_t margin = QORE_V8_ENTRY_STACK_MARGIN) {
+    if (q_check_stack(xsink)) {
+        return -1;
+    }
+    size_t remaining = q_thread_stack_remaining();
+    // 0: Qore has no stack management
+    if (remaining && remaining < margin) {
+        if (xsink) {
+            xsink->raiseException("STACK-LIMIT-EXCEEDED", "the stack of this thread has %lu bytes left, which is not "
+                "enough to call JavaScript or to convert a value (%lu bytes are needed)", (unsigned long)remaining,
+                (unsigned long)margin);
+        }
+        return -1;
+    }
+    return 0;
+}
+
+//! the maximum number of levels of a value that a tenant's call takes (qoretechnologies/qore#9266)
+/** Checked when the call enters (V8::SandboxCapture::copyPlainData()), for each value that the caller gives
+*/
+#define QORE_V8_PLAIN_DATA_MAX_DEPTH 1000
+
+//! the levels that a conversion allows in addition, for those that are put around a value that a call takes
+/** The module puts a value of a call into values of its own before it is converted:
+    - event options are a member of the action's context: one level
+    - the value of a column in a search condition is an argument of an expression: the expression that joins the
+      columns, its arguments, the operator, its arguments and the hash of the value: five levels, where the request
+      has two, so three more than the request
+    - a request, request options, a record, the members of a context, a checkpoint and the arguments of dispatch() are
+      converted as they are: no level
+
+    An action adds levels of its own when it returns a value that it was given, for example in a hash, or in the
+    columns of a block of records.  The others are a reserve for them.
+*/
+#define QORE_V8_ADDED_VALUE_LEVELS 16
+
+//! the maximum number of levels of a value converted between Qore and JavaScript in either direction
+/** More than a tenant's call takes, so that a value that the call has taken is converted in both directions
+*/
+#define QORE_V8_MAX_VALUE_DEPTH (QORE_V8_PLAIN_DATA_MAX_DEPTH + QORE_V8_ADDED_VALUE_LEVELS)
+
+//! Counts the levels of the value being converted in the current thread, and checks the thread's stack
+/** A conversion of a list, a hash, an array or an object creates one for each level; a value nested more than
+    QORE_V8_MAX_VALUE_DEPTH levels deep is refused with \c JAVASCRIPT-VALUE-ERROR, and a thread whose stack is nearly
+    used up refuses it with \c STACK-LIMIT-EXCEEDED, as the conversions recurse; what was converted so far is freed
+    by the caller
+*/
+class QoreV8ValueDepthHelper {
+public:
+    DLLLOCAL QoreV8ValueDepthHelper(ExceptionSink* xsink) {
+        if (depth > QORE_V8_MAX_VALUE_DEPTH) {
+            xsink->raiseException("JAVASCRIPT-VALUE-ERROR", "the value is nested more than %d levels deep, which is "
+                "not supported", QORE_V8_MAX_VALUE_DEPTH);
+            ok = false;
+        } else if (qore_v8_check_stack(xsink)) {
+            ok = false;
+        }
+    }
+
+    //! True if the level can be converted
+    DLLLOCAL operator bool() const {
+        return ok;
+    }
+
+private:
+    //! the levels of the value being converted in this thread
+    DLLLOCAL static thread_local int depth;
+
+    //! counts the level for the helper's lifetime; a member, so that it is lowered again also if the helper's
+    //! constructor throws (ex: bad_alloc when the exception is raised)
+    class LevelCount {
+    public:
+        DLLLOCAL LevelCount() {
+            ++depth;
+        }
+
+        DLLLOCAL ~LevelCount() {
+            --depth;
+        }
+    } level_count;
+    bool ok = true;
+};
+
+//! Frees a node::CommonEnvironmentSetup, whose destructor takes the isolate's lock and frees the environment, which can
+//! collect garbage: V8 keeps its view of a thread's stack with the isolate, so the limit of the freeing thread is set
+//! first (see QoreV8Program::setStackLimit())
+struct QoreV8SetupDeleter {
+    DLLLOCAL void operator()(node::CommonEnvironmentSetup* setup) const;
+};
+
+//! the environment of a program, freed with QoreV8SetupDeleter
+typedef std::unique_ptr<node::CommonEnvironmentSetup, QoreV8SetupDeleter> qore_v8_setup_t;
+
 #include <atomic>
 #include <mutex>
 #include <set>
@@ -156,6 +282,21 @@ public:
     //! Returns true if the program was terminated (terminate(), or a heap check that found the cap exceeded)
     DLLLOCAL bool isTerminated() const {
         return terminated.load();
+    }
+
+    //! Raises an exception and returns true if the program was terminated
+    /** Called after each step of a conversion that can run JavaScript code (a getter, a proxy, toString()): the
+        termination ends the code that it hits, once, so that the code of the next step would run without a limit
+    */
+    DLLLOCAL bool raiseTerminated(ExceptionSink* xsink) const {
+        if (!terminated.load()) {
+            return false;
+        }
+        if (xsink && !*xsink) {
+            xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "The JavaScriptProgram was terminated and can no "
+                "longer be used");
+        }
+        return true;
     }
 
     //! Returns true if a heap check found the cap exceeded
@@ -399,6 +540,23 @@ public:
         return *save_ref_callback;
     }
 
+    //! Runs the process.nextTick() callbacks and the promise jobs that are queued, until none is left
+    /** Called before the event loop can block, by the thread that holds the isolate, with the program's context entered:
+        work that was queued outside a callback of the loop makes no event that would wake it
+
+        @return -1 if the program was terminated or an exception was thrown and not caught in one of them; it is raised
+        if \a xsink is not null
+    */
+    DLLLOCAL int runQueuedJobs(ExceptionSink* xsink);
+
+    //! Runs the promise jobs that are queued, unless the program was terminated
+    /** terminate() stops the code that runs then, once: jobs that are queued at that time would run without a limit
+
+        @return -1 if the program was terminated or an exception was thrown and not caught in a job; it is raised if
+        \a xsink is not null
+    */
+    DLLLOCAL int runPromiseJobs(ExceptionSink* xsink);
+
     //! Pumps the embedded Node/libuv event loop a single time
     /** @param xsink for %Qore-side exceptions
         @param wait if @ref true, blocks until at least one event is processed (UV_RUN_ONCE) - used by waiting
@@ -619,6 +777,7 @@ public:
             if (reset_now) {
                 {
                     v8::Locker locker(isolate);
+                    setStackLimit();
                     resetPendingHandles();
                 }
                 endResets();
@@ -693,7 +852,7 @@ public:
     }
 
 protected:
-    std::unique_ptr<node::CommonEnvironmentSetup> setup;
+    qore_v8_setup_t setup;
     v8::Isolate* isolate = nullptr;
     node::Environment* env = nullptr;
 
@@ -751,6 +910,16 @@ protected:
     //! The number of threads that wait for \c resetting to become false; protected by \c m
     unsigned reset_waiters = 0;
     bool to_destroy = false;
+    //! The state of the destruction of the program's V8 resources (see deleteIntern()); protected by \c m
+    enum class DestroyState {
+        NONE,
+        DESTROYING,
+        DONE,
+    } destroy_state = DestroyState::NONE;
+    //! The thread that destroys the program's V8 resources while \c destroy_state is DESTROYING; protected by \c m
+    int destroy_tid = 0;
+    //! Signaled when the destruction of the program's V8 resources is done
+    QoreCondition destroy_done;
     bool valid = true;
     bool heap_limit = false;
     bool fatal_error = false;
@@ -832,7 +1001,26 @@ protected:
     DLLLOCAL int setRestrictedBootstrapData(ExceptionSink* xsink, v8::Local<v8::Context> context,
         v8::Local<v8::Object> data);
 
-    DLLLOCAL void deleteIntern(ExceptionSink* xsink);
+    //! Destroys the program's V8 resources unless JavaScript code of the program runs in another thread
+    /** @return false if the destruction was deferred, as a thread runs code of the program; true if the program's
+        resources are destroyed, by this thread or by another one that this thread waited for
+
+        @param xsink for exceptions that the release of the program's Qore values raises
+        @param wait_done if true (only shutdown()), a thread that finds another one destroying the program waits until
+        it is done; otherwise it returns at once, as it needs nothing from the destruction and can hold what the
+        destroying thread needs
+
+        Exactly one thread destroys the program; it holds a reference of its own until it is done, and the Qore values
+        that the program releases (which can run Qore code) are released after the destruction is marked as done.
+        While the module shuts down, the thread that destroys the program also frees its environment
+    */
+    DLLLOCAL bool deleteIntern(ExceptionSink* xsink, bool wait_done = false);
+
+    //! Frees the program's environment once its resources are destroyed, while the module shuts down
+    DLLLOCAL void freeEnvironmentForShutdown();
+
+    //! True once the module shuts down, when the thread that destroys a program also frees its environment
+    DLLLOCAL static std::atomic<bool> shutting_down;
 
     //! Releases the Qore references of the program in a child process created with fork()
     /** V8 and Node.js are not accessed, and no lock is acquired; see qore_v8_forked_child()
@@ -848,10 +1036,30 @@ protected:
     //! Releases the data of the JavaScript functions made from Qore code for their functions
     DLLLOCAL void releaseOwnedFunctionData();
 
+    //! Resets the program's handles and frees the data of its callbacks; called with the isolate lock held
+    /** @param qobjs the Qore objects wrapped by JavaScript, which the caller releases after the isolate lock
+    */
+    DLLLOCAL void deleteHandles(std::vector<QoreObject*>& qobjs);
+
     //! Waits for all pending platform tasks to complete before the isolate is unregistered from the platform
     /** Must be called after node::Stop() and while the node environment is still alive
     */
     DLLLOCAL void drainPlatformTasks();
+
+public:
+    //! Sets the limit of JavaScript on the stack of the current thread; called with the isolate lock held
+    /** The limit lies QORE_V8_STACK_MARGIN bytes above the end of the stack that Qore allows the thread, so that
+        JavaScript code that recurses too deeply gets a RangeError at the real end of the thread's stack, with room
+        left for the error's handling, instead of at a fixed distance from the start of the stack
+    */
+    DLLLOCAL void setStackLimit() {
+        setStackLimit(isolate);
+    }
+
+    //! Sets the stack limit of the given isolate for the current thread, which holds the isolate's lock
+    DLLLOCAL static void setStackLimit(v8::Isolate* isolate);
+
+protected:
 
     DLLLOCAL int saveQoreReferenceDefault(const QoreValue& rv, ExceptionSink& xsink);
 
@@ -963,6 +1171,10 @@ public:
             }
             return;
         }
+        // a thread whose stack is nearly used up does not enter V8 (see qore_v8_check_stack())
+        if (qore_v8_check_stack(silent ? nullptr : xsink)) {
+            return;
+        }
         // Acquire the mutex FIRST to check validity and increment opcount atomically.
         // This prevents deleteIntern() from destroying the isolate between our validity
         // check and V8 object creation (race condition that caused intermittent SIGSEGV
@@ -1030,6 +1242,8 @@ public:
         // Now opcount > 0, so deleteIntern() will defer destruction — safe to create
         // V8 objects without the Qore mutex (V8 Locker provides its own synchronization)
         locker.emplace(pgm->isolate);
+        // the limit of this thread is set before V8 is used in any way
+        pgm->setStackLimit();
         // the handles of the objects destroyed while another thread held the lock (qoretechnologies/qore#7963)
         pgm->resetPendingHandles();
         isolate_scope.emplace(pgm->isolate);
@@ -1186,6 +1400,38 @@ public:
 
 private:
     QoreV8Dereferencable* i;
+};
+
+//! Ends the JavaScript code that called Qore code if the program was terminated meanwhile
+/** A termination ends the JavaScript code that it hits.  If that code was run by Qore code that JavaScript called (a
+    getter of an argument that is converted, a call, a wait), V8 has done with the termination when the inner code has
+    ended, and the outer code, or the next queued promise job, would run on; the termination is requested again here.
+
+    Created on the stack in each callback that V8 calls and that can run JavaScript, before the values of the callback,
+    so that it is destroyed after them.  The program is in use by the calling thread until the outermost entry into it has
+    ended, so it exists here even if the callback released its last reference (see QoreV8Program::decrementOpcount()).
+    A program that was terminated is never used again, and it has an isolate of its own, so that a termination that is
+    still pending when all code has ended can hit no other code.
+*/
+class QoreV8CallbackTermination {
+public:
+    DLLLOCAL QoreV8CallbackTermination(v8::Isolate* isolate, QoreV8Program* pgm) : isolate(isolate), pgm(pgm) {
+        assert(pgm);
+    }
+
+    DLLLOCAL ~QoreV8CallbackTermination() {
+        // a forked child takes no lock of V8 that another thread of the parent could have held (see terminate())
+        if (pgm->isTerminated() && !qore_v8_forked_child()) {
+            isolate->TerminateExecution();
+        }
+    }
+
+    QoreV8CallbackTermination(const QoreV8CallbackTermination&) = delete;
+    QoreV8CallbackTermination& operator=(const QoreV8CallbackTermination&) = delete;
+
+private:
+    v8::Isolate* isolate;
+    QoreV8Program* pgm;
 };
 
 #endif

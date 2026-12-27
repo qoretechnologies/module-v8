@@ -133,7 +133,20 @@ void QoreV8NamespaceWrapper::getter(v8::Local<v8::Name> property,
     // 2. Look up as class
     QoreClass* cls = ns->findLocalClass(name);
     if (cls) {
-        result = QoreV8ClassWrapper::create(isolate, context, pgm, *cls);
+        ExceptionSink xsink;
+        result = QoreV8ClassWrapper::create(isolate, context, pgm, *cls, &xsink);
+        if (result.IsEmpty()) {
+            // not kept: a later access makes the class where the thread has stack left
+            if (xsink) {
+                QoreV8Program::raiseV8Exception(xsink, isolate);
+            }
+#if V8_MAJOR_VERSION >= 12
+            info.GetReturnValue().Set(v8::Null(isolate));
+            return v8::Intercepted::kYes;
+#else
+            return;
+#endif
+        }
         ns_data->cache[name].Reset(isolate, result);
         info.GetReturnValue().Set(result);
 #if V8_MAJOR_VERSION >= 12
@@ -375,6 +388,7 @@ void QoreV8NamespaceWrapper::call_function(const v8::FunctionCallbackInfo<v8::Va
     v8::Local<v8::External> ext = v8::Local<v8::External>::Cast(v);
     QoreV8FunctionData* func_data = reinterpret_cast<QoreV8FunctionData*>(ext->Value());
 
+    QoreV8CallbackTermination termination(isolate, func_data->pgm);
     ExceptionSink xsink;
 
     // Marshal arguments

@@ -1,0 +1,185 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# A search or a call gives its ts-proxy child process back to the pool: the next one uses the same child process
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires v8
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires TypeScriptActionInterface
+%endif
+
+%exec-class TsProxyPoolPlacesTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! raises an exception for a message that matches
+class RaisingAppender inherits LoggerAppenderWithLayout {
+    public {
+        *string pattern;
+    }
+
+    constructor() : LoggerAppenderWithLayout("raising", new LoggerLayoutPattern("%m")) {
+        open();
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG && pattern && params.regex(pattern)) {
+            throw "TEST-LOG-ERROR", pattern;
+        }
+    }
+}
+
+public class TsProxyPoolPlacesTest inherits QUnit::Test {
+    public {
+        const App = "places-test";
+        const Rounds = 5;
+    }
+
+    constructor() : Test("TsProxyPoolPlaces", "1.0") {
+        DataProvider::setGlobalLogger(new Logger("console", LoggerLevel::getLevelFatal()));
+        addTestCase("a search that is read to its end", \endedSearchTest());
+        addTestCase("a search that is not read to its end", \partTest());
+        addTestCase("a search that raises an exception", \failedSearchTest());
+        addTestCase("a call that raises an exception before it is sent", \failedCallTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string script = get_script_dir() + "/ts-proxy-pool-places-catalogue.js";
+        # the child process loads the app, and the module of this source tree
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        setenv("QORE_MODULE_DIR", get_script_dir() + "/../qlib"
+            + ((*string md = getenv("QORE_MODULE_DIR")).val() ? ":" + md : ""));
+        JavaScriptProgramPool pool("var exports = {};\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (JavaScriptProgram pgm) {});
+        pool.getProgram().getGlobal().exports.actionsCatalogue.registerAppActions(
+            TypeScriptActionInterface::getInterface());
+        TypeScriptActionInterface::initApp(App, True);
+        assertTrue(TypeScriptActionInterface::startServer());
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+    }
+
+    #! With the smallest full block, and with the default block size
+    endedSearchTest() {
+        foreach int size in ((2, 1000)) {
+            hash<string, bool> before = getChildren();
+            AbstractDataProvider prov = getProvider("tables/" + size);
+            for (int i = 0; i < Rounds; ++i) {
+                AbstractDataProviderBulkRecordInterface search = size == 1000
+                    ? prov.searchRecordsBulk()
+                    : prov.searchRecordsBulk(size);
+                assertEq(size, search.getValue().id.size());
+                assertEq(0, search.getValue().size());
+                # the search has ended: another one can use the child process while the object still exists
+                assertEq(0, search.getValue().size());
+            }
+            check(before);
+        }
+    }
+
+    partTest() {
+        hash<string, bool> before = getChildren();
+        AbstractDataProvider prov = getProvider("tables/2");
+        for (int i = 0; i < Rounds; ++i) {
+            AbstractDataProviderBulkRecordInterface search = prov.searchRecordsBulk(2);
+            assertEq(2, search.getValue().id.size());
+            delete search;
+        }
+        check(before);
+    }
+
+    failedSearchTest() {
+        hash<string, bool> before = getChildren();
+        AbstractDataProvider prov = getProvider("tables/error");
+        for (int i = 0; i < Rounds; ++i) {
+            AbstractDataProviderBulkRecordInterface search = prov.searchRecordsBulk(2);
+            assertEq(2, search.getValue().id.size());
+            assertThrows("JAVASCRIPT-EXCEPTION", "no more", \search.getValue());
+            delete search;
+        }
+        check(before);
+    }
+
+    #! Each call in a thread of its own: a thread that calls again gets the same child process
+    failedCallTest() {
+        hash<string, bool> before = getChildren();
+        AbstractDataProvider prov = getProvider("call");
+        RaisingAppender appender();
+        Logger logger("test", LoggerLevel::getLevelInfo());
+        logger.addAppender(appender);
+        *LoggerInterface old = DataProvider::getGlobalLogger();
+        DataProvider::setGlobalLogger(logger);
+        on_exit DataProvider::setGlobalLogger(old);
+        appender.pattern = "proxy .* acquired for";
+        for (int i = 0; i < Rounds; ++i) {
+            assertEq("TEST-LOG-ERROR", call(prov));
+        }
+        remove appender.pattern;
+        assertEq(NOTHING, call(prov));
+        check(before);
+    }
+
+    private *string call(AbstractDataProvider prov) {
+        Queue q();
+        background sub () {
+            try {
+                prov.doRequest({});
+                q.push();
+            } catch (hash<ExceptionInfo> ex) {
+                q.push(ex.err);
+            }
+        }();
+        return q.get(2m);
+    }
+
+    #! At most one child process has been started since then
+    private check(hash<string, bool> before) {
+        list<string> added = select keys getChildren(), !before{$1};
+        assertGt(0, 2 - added.size(), sprintf("new child processes: %y", added));
+    }
+
+    #! Returns the PIDs of the child processes of this process from the process table
+    private hash<string, bool> getChildren() {
+        hash<string, bool> rv();
+        foreach string line in (backquote("ps -A -o pid= -o ppid= -o args=").split("\n")) {
+            *list<*string> l = line =~ x/^ *([0-9]+) +([0-9]+) +(.*)$/;
+            if (l && l[1].toInt() == getpid() && l[2] !~ /ps -A/) {
+                rv{l[0]} = True;
+            }
+        }
+        return rv;
+    }
+
+    private AbstractDataProvider getProvider(string path) {
+        DataProviderActionCatalog::getAppEx(App);
+        TypeScriptAppRestConnection conn({
+            "name": "test",
+            "url": "tsrest-places-test://",
+            "opts": {"token": "x"},
+        });
+        return TypeScriptActionInterface::getDataProvider(App, conn).getChildProviderPath(path);
+    }
+}
+%else
+class TsProxyPoolPlacesTest {
+    constructor() {
+        printf("skipping tests due to missing external modules\n");
+    }
+}
+%endif

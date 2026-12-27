@@ -1,0 +1,163 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+
+# Run with QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT set to the built catalogue (ts/dist/index.js).
+
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires v8
+%requires QUnit
+%requires HttpServer
+%requires json
+
+%exec-class FacebookPagesUncaughtTest
+
+#! Stands in for the Graph API: only the page's token is given, for the user's token; all else is an error
+class GraphHandler inherits AbstractHttpRequestHandler {
+    private:internal {
+        static Queue requests();
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        string request = hdr.method + " " + hdr.path;
+        requests.push(request);
+        if (request =~ /^GET [^?]*\/1\?/ && request =~ /[?&]access_token=user\b/) {
+            return makeResponse(200, make_json({"id": "1", "name": "page", "access_token": "page"}),
+                {"Content-Type": "application/json"});
+        }
+        return makeResponse(400, make_json({"error": {"message": "bad token", "code": 190}}),
+            {"Content-Type": "application/json"});
+    }
+
+    static int take() {
+        int rv = requests.size();
+        requests.clear();
+        return rv;
+    }
+}
+
+#! Tests that the Facebook Pages app leaves the uncaught exceptions of its program to the module
+/** The SDK's crash reporter listens for them for the life of the program and throws each one again, which ended the
+    program or the process for a later error, also one of another app.  The parts whose defect ends the process run in a
+    new process.
+*/
+class FacebookPagesUncaughtTest inherits Test {
+    private {
+        *string script = ENV.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT;
+        HttpServer server(<HttpServerOptionInfo>{});
+        string url;
+    }
+
+    constructor() : Test("Facebook Pages uncaught exception test", "1.0") {
+        server.setDefaultHandler("graph", new GraphHandler());
+        url = sprintf("http://127.0.0.1:%d", server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1",
+            "service": 0}).port);
+        on_exit {
+            server.stop();
+        }
+
+        addTestCase("no function of the app adds a listener", \listenerTest());
+        addTestCase("a later error is raised to the caller", \laterErrorTest());
+
+        set_return_value(main());
+    }
+
+    private checkCatalogue() {
+        if (!script.val()) {
+            testSkip("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT is not set");
+        }
+    }
+
+    private static auto wait(auto value) {
+        if (value instanceof JavaScriptPromise) {
+            cast<JavaScriptPromise>(value).wait();
+            value = cast<JavaScriptPromise>(value).getResult();
+        }
+        return value instanceof JavaScriptObject ? cast<JavaScriptObject>(value).toData() : value;
+    }
+
+    listenerTest() {
+        checkCatalogue();
+        JavaScriptProgram pgm(ReadOnlyFile::readTextFile(get_script_dir() + "/facebook-pages-uncaught.js"),
+            "facebook-pages-uncaught.js");
+        JavaScriptObject g = pgm.getGlobal();
+        # the module's own listener
+        assertEq(1, g.load(script, url));
+        list<string> names = wait(g.names());
+        # 8 actions, 2 triggers and the lookups of their options
+        assertEq(8, (select names, $1 =~ /\.api_function$/).size());
+        assertEq(2, (select names, $1 =~ /\.event_function$/).size());
+        assertEq(2, (select names, $1 =~ /\.get_example_event_data$/).size());
+        assertEq(("comment_id", "page_id", "post_id"),
+            sort(keys (map {$1.split(".")[1]: True}, names, $1 !~ /_function$|_data$/)));
+        foreach string name in (names) {
+            foreach string token in ("bad", "user") {
+                string label = name + " " + token;
+                hash<auto> r = wait(g.call(name, token));
+                # the polling is stopped before it reads the items, which "get_example_event_data" reads as well
+                bool stopped = token == "user" && name =~ /event_function$/;
+                assertRegex(stopped ? "^returned undefined" : "bad token", r.result, label);
+                assertEq(1, r.listeners, label);
+                assertEq("en_US", r.locale, label);
+                # with the user's token the page's one is used as well, except to list the pages
+                assertGe(token == "user" && !stopped && name !~ /page_id$/ ? 2 : 1, GraphHandler::take(), label);
+            }
+        }
+    }
+
+    laterErrorTest() {
+        checkCatalogue();
+        string code = sprintf("%%modern
+%%requires v8
+sub result(string fmt) { vprintf(\"RESULT: \" + fmt + \"\\n\", argv); flush(); }
+JavaScriptProgram pgm(ReadOnlyFile::readTextFile(%y), \"facebook-pages-uncaught.js\");
+JavaScriptObject g = pgm.getGlobal();
+g.load(%y, %y);
+sub wait(string name) {
+    try {
+        JavaScriptPromise p = name == \"get_page\" ? g.call(\"get_page.api_function\", \"bad\") : name == \"timer\"
+            ? g.timer() : g.ok();
+        p.wait();
+        auto v = p.getResult();
+        result(\"%%s: %%y\", name, v instanceof JavaScriptObject ? v.toData().result : v);
+    } catch (hash<ExceptionInfo> ex) {
+        result(\"%%s raised: %%y\", name, ex.desc =~ /thrown later/);
+    }
+}
+wait(\"get_page\");
+wait(\"timer\");
+wait(\"ok\");
+wait(\"timer\");
+wait(\"get_page\");
+delete pgm;
+result(\"end\");
+", get_script_dir() + "/facebook-pages-uncaught.js", script, url);
+        assertEq(("get_page: \"error: Failed to get page: bad token\"", "timer raised: True", "ok: \"ok\"",
+            "timer raised: True", "get_page: \"error: Failed to get page: bad token\"", "end"), runChild(code));
+    }
+
+    #! Runs the code in a new process; returns its result lines, and its whole output in @p out
+    private list<string> runChild(string body, *reference<string> out) {
+        # the interpreter: this one, unless this test runs as an executable that qcc compiled
+        string qore = ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        int rc;
+        string output = backquote(sprintf("%s -b -e %s 2>&1", qore, quote(body)), \rc);
+        out = output;
+        assertEq(0, rc, output);
+        assertFalse(output =~ /async hook stack has become corrupted/, output);
+        list<string> rv = ();
+        foreach string line in (output.split("\n")) {
+            if (line =~ /^RESULT: /) {
+                rv += line.substr(8);
+            }
+        }
+        return rv;
+    }
+
+    private static string quote(string value) {
+        return "'" + replace(value, "'", "'\"'\"'") + "'";
+    }
+}

@@ -182,8 +182,11 @@ async function runWithTimeout(promise, delay) {
                 "token": "x",
             },
         };
+        # the host "x" selects the address of the service, and another host is kept (qoretechnologies/qore#9264)
         DiscordRestConnection conn(config);
-        assertEq("discord://discord.com/api", conn.getUrl());
+        assertEq(DiscordRestConnection::DefaultConnectionUrl, conn.getUrl());
+        DiscordRestConnection own(config + {"url": "discord://discord.example.com/api"});
+        assertEq("discord://discord.example.com/api", own.getUrl());
 
         DataProviderDataContextHelper dch({"name": "Fred"});
         AbstractDataProvider prov =
@@ -1516,9 +1519,11 @@ var obj = {
         hash<auto> row0 = prov.createRecord(row);
         row += {"new": "value"};
         assertEq(row, row0);
-        assertEq(1, prov.updateRecords({"name": "aa"}, {"id": 1}));
+        # an update and a delete are refused, with and without a condition
+        assertThrows("UPDATE-RECORDS-ERROR", "APP-TABLE-CONDITION-UNSUPPORTED", \prov.updateRecords(),
+            ({"name": "aa"}, {"id": 1}));
         assertEq("verified", prov.upsertRecord({"id": 2, "name": "bb"}));
-        assertEq(1, prov.deleteRecords({"id": 1}));
+        assertThrows("DELETE-RECORDS-ERROR", "APP-TABLE-CONDITION-UNSUPPORTED", \prov.deleteRecords(), ({"id": 1},));
 
         hash<auto> row_data = {
             "id": (4, 5, 6),
@@ -1531,11 +1536,9 @@ var obj = {
         list<string> r = prov.upsertRecordsBulk(row_data);
         assertEq((map UpsertResultVerified, xrange(r.size())), r);
 
-        int rows = prov.updateRecords({"name": "dd"}, {"id": 1});
-        assertEq(1, rows);
-
-        rows = prov.deleteRecords({"id": 4});
-        assertEq(1, rows);
+        assertThrows("UPDATE-RECORDS-ERROR", "APP-TABLE-CONDITION-UNSUPPORTED", \prov.updateRecords(),
+            ({"name": "dd"},));
+        assertThrows("DELETE-RECORDS-ERROR", "APP-TABLE-CONDITION-UNSUPPORTED", \prov.deleteRecords());
 
         # Test OpenAPI 3.0 schema support
         appinfo = DataProviderActionCatalog::getAppEx("js-openapi3-test");
@@ -2173,7 +2176,7 @@ app.future_metadata = true;", appSource(app)), "metadata-protocol.js", sub (Java
             TypeScriptActionInterface::registerApp(pgm.getGlobal().app);
         });
         on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
-        assertEq(2, TypeScriptActionInterface::getInterface().getCatalogueProtocolVersion());
+        assertEq(3, TypeScriptActionInterface::getInterface().getCatalogueProtocolVersion());
         assertThrows("TYPESCRIPT-CATALOGUE-PROTOCOL-ERROR", "future_metadata", sub () {
             TypeScriptActionInterface::initApp(app);
         });

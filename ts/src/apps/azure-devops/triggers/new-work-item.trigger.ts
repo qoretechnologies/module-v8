@@ -4,13 +4,9 @@ import {
   QorusRequest,
   TQoreOptions,
 } from '@qoretechnologies/ts-toolkit';
+import { cloneDeep } from 'lodash';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
-import {
-  AZURE_DEVOPS_API_VERSION,
-  AZURE_DEVOPS_APP_NAME,
-  AZURE_DEVOPS_SERVICE_HOOKS_TEST_API_VERSION,
-  AzureDevOpsError,
-} from '../constants';
+import { AZURE_DEVOPS_API_VERSION, AZURE_DEVOPS_APP_NAME, AzureDevOpsError } from '../constants';
 import { getAzureDevOpsProjectAllowedValues } from '../helpers/get-project-allowed-values';
 import { DeregisterAzureDevOpsWebhook } from './constants';
 
@@ -35,6 +31,74 @@ const options = {
     ],
   },
 } satisfies TQoreOptions;
+
+const EXAMPLE_USER = {
+  displayName: 'Example User',
+  url: 'https://example.com/example-organization/_apis/Identities/00000000-0000-0000-0000-000000000004',
+  _links: { avatar: { href: 'https://example.com/example-organization/avatars/example-user' } },
+  id: '00000000-0000-0000-0000-000000000004',
+  uniqueName: 'user@example.com',
+  imageUrl: 'https://example.com/example-organization/avatars/example-user',
+  descriptor: 'example-user',
+};
+
+const EXAMPLE_EVENT = {
+  subscriptionId: '00000000-0000-0000-0000-000000000001',
+  notificationId: 1,
+  id: '00000000-0000-0000-0000-000000000002',
+  eventType: 'workitem.created',
+  publisherId: 'tfs',
+  message: {
+    text: 'Example work item 1 was created',
+    html: '<b>Example work item 1</b> was created',
+    markdown: '**Example work item 1** was created',
+  },
+  detailedMessage: {
+    text: 'Example work item 1 was created by Example User',
+    html: '<b>Example work item 1</b> was created by Example User',
+    markdown: '**Example work item 1** was created by Example User',
+  },
+  resource: {
+    id: 1,
+    rev: 1,
+    fields: {
+      'System.AreaPath': 'Example Project',
+      'System.TeamProject': 'Example Project',
+      'System.IterationPath': 'Example Project\\Iteration 1',
+      'System.WorkItemType': 'Bug',
+      'System.State': 'New',
+      'System.Reason': 'New defect reported',
+      'System.CreatedDate': '2026-01-01T09:00:00.000Z',
+      'System.CreatedBy': EXAMPLE_USER,
+      'System.ChangedDate': '2026-01-01T09:00:00.000Z',
+      'System.ChangedBy': EXAMPLE_USER,
+      'System.Title': 'Example work item',
+      'Microsoft.VSTS.Common.Severity': '3 - Medium',
+    },
+    multilineFieldsFormat: { 'System.Description': 'html' },
+    _links: {
+      self: { href: 'https://example.com/example-organization/_apis/wit/workItems/1' },
+      workItemUpdates: {
+        href: 'https://example.com/example-organization/_apis/wit/workItems/1/updates',
+      },
+      workItemRevisions: {
+        href: 'https://example.com/example-organization/_apis/wit/workItems/1/revisions',
+      },
+      workItemType: {
+        href: 'https://example.com/example-organization/_apis/wit/workItemTypes/Bug',
+      },
+      fields: { href: 'https://example.com/example-organization/_apis/wit/fields' },
+    },
+    url: 'https://example.com/example-organization/_apis/wit/workItems/1',
+  },
+  resourceVersion: '1.0',
+  resourceContainers: {
+    collection: { id: '00000000-0000-0000-0000-000000000005' },
+    account: { id: '00000000-0000-0000-0000-000000000006' },
+    project: { id: '00000000-0000-0000-0000-000000000007' },
+  },
+  createdDate: '2026-01-01T09:00:01.000Z',
+};
 
 const NewWorkItem = QoreAppCreator.createLocalizedTrigger({
   app: AZURE_DEVOPS_APP_NAME,
@@ -71,72 +135,7 @@ const NewWorkItem = QoreAppCreator.createLocalizedTrigger({
     }
   },
   webhook_deregister: DeregisterAzureDevOpsWebhook,
-  get_example_event_data: async (context) => {
-    const { token, organization, project } = getQoreContextRequiredValues({
-      context,
-      optionFields: ['project'],
-      connectionFields: ['token', 'organization'],
-      ErrorClass: AzureDevOpsError,
-    });
-
-    const { itemType } = context?.opts || {};
-
-    let subscriptionId: string | undefined;
-    const url = 'https://webhook.site/deee24af-96cb-44ad-a37d-5e1817bcf905';
-
-    try {
-      subscriptionId = await createSubscription({
-        token,
-        organization,
-        project,
-        itemType,
-        url,
-      });
-
-      const response = await QorusRequest.post<{ data: any }>(
-        {
-          path: '/_apis/hooks/testnotifications',
-          params: {
-            'api-version': AZURE_DEVOPS_SERVICE_HOOKS_TEST_API_VERSION,
-          },
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-          },
-          data: {
-            SubscriptionId: subscriptionId,
-            Details: {
-              publisherId: 'tfs',
-              eventType: 'workitem.created',
-              resourceVersion: '1.0',
-              consumerId: 'webHooks',
-              consumerActionId: 'httpRequest',
-              publisherInputs: {
-                ...(itemType && { workItemType: itemType }),
-                projectId: project,
-              },
-              consumerInputs: {
-                url,
-              },
-            },
-          },
-        },
-        {
-          url: `https://dev.azure.com/${organization}`,
-          endpointId: AZURE_DEVOPS_APP_NAME,
-        }
-      );
-
-      DeregisterAzureDevOpsWebhook(context, url, { subscriptionId });
-
-      return response?.data?.details;
-    } catch (error) {
-      throw new AzureDevOpsError(
-        `Failed to register webhook for ${humanizeNameTitle(action)}: ${error.message || error}`
-      );
-    }
-  },
+  get_example_event_data: () => cloneDeep(EXAMPLE_EVENT),
 
   event_info: {
     desc: 'Azure DevOps Work Item Created Event',

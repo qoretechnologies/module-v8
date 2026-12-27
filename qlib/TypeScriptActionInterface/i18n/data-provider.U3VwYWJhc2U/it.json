@@ -852,8 +852,8 @@
           "message": "Il valore da corrispondere"
         },
         "app.U3VwYWJhc2U.action.ZGVsZXRlX3Jvd3M.option.ZmlsdGVy.field.dmFsdWU.desc": {
-          "source": "The value to compare against. Rows matching this condition will be deleted.",
-          "message": "Il valore da confrontare. Le righe che corrispondono a questa condizione verranno eliminate."
+          "source": "The value to compare against. Rows matching this condition will be deleted. Only \"Equals\" takes an empty value. In a pattern match, % and * stand for any characters and _ for one character; the pattern needs another character as well. For \"In list\", separate the values with commas; they cannot have double quotes or backslashes.",
+          "message": "Il valore da confrontare. Le righe che corrispondono a questa condizione verranno eliminate. Solo \"Uguale\" accetta un valore vuoto. In una corrispondenza con modello, % e * rappresentano caratteri qualsiasi e _ un solo carattere; il modello deve contenere anche un altro carattere. Per \"In elenco\", separare i valori con virgole; non possono contenere virgolette doppie né barre rovesciate."
         },
         "app.U3VwYWJhc2U.action.dXBzZXJ0X3Jvdw.display_name": {
           "source": "Upsert row",

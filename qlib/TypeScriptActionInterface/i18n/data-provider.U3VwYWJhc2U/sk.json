@@ -852,8 +852,8 @@
           "message": "Hodnota na zhodu"
         },
         "app.U3VwYWJhc2U.action.ZGVsZXRlX3Jvd3M.option.ZmlsdGVy.field.dmFsdWU.desc": {
-          "source": "The value to compare against. Rows matching this condition will be deleted.",
-          "message": "Hodnota, s ktorou sa má porovnávať. Riadky, ktoré s touto podmienkou zodpovedajú, budú odstránené."
+          "source": "The value to compare against. Rows matching this condition will be deleted. Only \"Equals\" takes an empty value. In a pattern match, % and * stand for any characters and _ for one character; the pattern needs another character as well. For \"In list\", separate the values with commas; they cannot have double quotes or backslashes.",
+          "message": "Hodnota, s ktorou sa má porovnávať. Riadky, ktoré s touto podmienkou zodpovedajú, budú odstránené. Prázdnu hodnotu prijíma iba „Rovná sa“. Pri zhode vzoru zastupujú % a * ľubovoľné znaky a _ jeden znak; vzor musí obsahovať aj iný znak. Pre „V zozname“ oddeľte hodnoty čiarkami; nesmú obsahovať úvodzovky ani spätné lomky."
         },
         "app.U3VwYWJhc2U.action.dXBzZXJ0X3Jvdw.display_name": {
           "source": "Upsert row",

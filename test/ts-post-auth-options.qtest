@@ -78,7 +78,7 @@ class PostAuthOptionsTest inherits QUnit::Test {
         foreach auto call in ((post, post_code)) {
             if (call) {
                 hash<auto> extra = TypeScriptActionDataProviderBase::getAsyncValueArgs(NOTHING, call, {
-                    "conn_name": "fixture", "conn_opts": opts + login,
+                    "conn_name": "fixture", "conn_opts": login + opts, "oauth2_answer": login,
                 });
                 if (app == "Quickbooks") {
                     # The callback adds the realm, leaving the connection template to select the host (qore#9863).

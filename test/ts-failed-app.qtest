@@ -1,0 +1,703 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%no-child-restrictions
+
+%requires FsUtil
+%requires QUnit
+%requires json
+
+%exec-class FailedAppTest
+
+#! An app that cannot start does not take the other apps away from restricted code
+/** The apps are known only from the data index and are loaded when they are first used, as in a server.  Each case
+    runs in a process of its own; see ts-failed-app-child.q for the steps
+*/
+class FailedAppTest inherits QUnit::Test {
+    public {
+        #! the apps: "Broken" cannot be loaded; "Late" fails when its connection scheme is registered already
+        const Apps = ("GoodOne", "GoodTwo", "Broken", "Late");
+
+        #! a master catalogue that loads the app of a directory on demand
+        const Master = "const fs = require('fs');
+const text = (n) => ({'display_name': n, 'short_desc': n, 'desc': n});
+const action = (app, name) => ({'app': app, 'action': name, ...text(name), 'action_code': 2,
+    'api_function': async (obj) => ({'action': name})});
+// the ways in which the start of an app can fail; each error has the code in its text and in its fields
+const fields = (code) => ({'err': code, 'desc': code + ': text', 'code': code, 'name': code, 'message': code + ': text',
+    'toString': () => code + ': text'});
+const error = (code) => Object.assign(new Error(code + ': text'), fields(code));
+const file = (path, source) => {
+    fs.writeFileSync(path + '/start.js', source);
+    delete require.cache[require.resolve(path + '/start.js')];
+    require(path + '/start.js');
+};
+const ways = {
+    'error': (code) => { throw error(code); },
+    'string': (code) => { throw code + ': text'; },
+    'object': (code) => { throw fields(code); },
+    'callback': (code) => { [1].forEach(() => { throw error(code); }); },
+    'top': (code, path) => file(path, `throw '${code}: text';`),
+    'syntax': (code, path) => file(path, `'${code}'; '${code}: text`),
+    // the start goes on, and registers no app
+    'rejected': (code) => Promise.reject(error(code)),
+    'async': async (code) => { throw code + ': text'; },
+    'timer': (code) => { setTimeout(() => { throw code + ': text'; }, 0); },
+    'tick': (code) => { process.nextTick(() => { throw error(code); }); },
+    // the error of a function of the module: passed on, and thrown again
+    'passed': (code, path, api) => { api.registerApp({'name': [code]}); },
+    'again': (code, path, api) => {
+        try {
+            api.registerApp({'name': [code]});
+        } catch (err) {
+            throw code + ': ' + err;
+        }
+    },
+    // the module's function reads a value of the app
+    'getter': (code, path, api) => { api.registerApp({get name() { throw code + ': text'; }}); },
+};
+exports.actionsCatalogue = {
+    registerAppActions: function(api) {},
+    getNewAppDirs: function() { return []; },
+    loadAppFromPath: function(api, path) {
+        const app = path.split('/').pop();
+        // each start is counted, and lasts as long as the test wants
+        const tmp = path + '/../../../';
+        fs.appendFileSync(tmp + 'starts-' + app, '.');
+        while (fs.existsSync(tmp + 'hold-' + app)) {
+            Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
+        }
+        const broken = fs.existsSync(path + '/broken');
+        if (broken && app === 'Broken') {
+            const cause = fs.readFileSync(path + '/broken', 'utf8') || `Cannot find module '${path}/schema.json'`;
+            if (fs.existsSync(tmp + 'once-' + app)) {
+                // only this start fails, and the next one lasts as long as the test wants
+                fs.unlinkSync(path + '/broken');
+                fs.writeFileSync(tmp + 'hold-' + app, '');
+            }
+            const [way, code] = cause.split(/[@:]/);
+            if (ways[way]) {
+                return ways[way](code, path, api);
+            }
+            throw new Error(cause);
+        }
+        api.registerApp({'name': app, ...text(app), 'groups': ['Other'], 'logo': 'PHN2Zy8+',
+            'logo_file_name': 'test.svg', 'logo_mime_type': 'image/svg+xml',
+            ...(app === 'Late' ? {'external_io': true, ...(broken ? {'processing': {'unknown': 1}} : {})} : {}),
+            'rest': {'data': 'json', 'url': 'tsrest-' + app.toLowerCase() + '://app.example.com'}});
+        api.registerAction(action(app, 'action1'));
+        api.registerAction(action(app, 'action2'));
+        return app;
+    },
+};
+";
+    }
+
+    private {
+        TmpDir tmp();
+        string cat = tmp.path + "/cat";
+        #! the output of the last child
+        string output;
+
+        #! the ways in which the start of an app can fail (see Master); the host gets the app's own text in each
+        const Ways = ("error", "string", "object", "callback", "top", "syntax", "passed", "again", "getter");
+        #! the ways with an error that is raised after the start, and the error that the start has instead
+        const LateWays = {
+            "rejected": "RUNTIME-TYPE-ERROR",
+            "async": "RUNTIME-TYPE-ERROR",
+            "timer": "APP-ERROR",
+            "tick": "APP-ERROR",
+        };
+
+        #! the longest time for a child, with its end; the child itself ends its steps after a shorter time
+        const ChildTimeLimit = 6m;
+    }
+
+    constructor() : QUnit::Test("Failed app", "1.0", \ARGV) {
+        addTestCase("the other apps can be used", \otherAppsTest());
+        addTestCase("a step of a flow that acts for a user", \flowTest());
+        addTestCase("the app is refused by name", \refusedTest());
+        addTestCase("a connection of an app that failed late is refused", \lateTest());
+        addTestCase("an app that declares uncontrolled I/O is refused", \uncontrolledTest());
+        addTestCase("the host starts the app again", \repairedTest());
+        addTestCase("the module starts the app again after a time", \retryTest());
+        addTestCase("the app is started again without success", \failedRetryTest());
+        addTestCase("one start for all users of the app", \oneRetryTest());
+        addTestCase("a lookup while the module starts the app", \lookupTest());
+        addTestCase("all connection types while an app cannot start", \walkTest());
+        addTestCase("all connection types after a lookup that made the first start", \walkAfterLookupTest());
+        addTestCase("the thread that starts failed apps", \retryThreadTest());
+        addTestCase("the time until the app is started again", \retryTimeTest());
+        addTestCase("a restart with the cause gone", \restartTest());
+        addTestCase("a connection made while the app starts", \publishedTest());
+        addTestCase("a start that restricted code makes fail", \restrictedStartTest());
+        addTestCase("a cancelled start is not a failure", \cancelledTest());
+        addTestCase("an error with the text of a stopped thread is a failure", \stopTextTest());
+        addTestCase("the app is started again after an error with such a text", \stopTextRetryTest());
+        addTestCase("no error of an app has the code of a stopped thread", \errorCodeTest());
+        addTestCase("a use while the app is taken out of the catalogue", \removalTest());
+        addTestCase("a lookup at the moment of the failure", \failingTest());
+        addTestCase("a lookup that a new start of the app overtakes", \overtakenTest());
+        addTestCase("the host and restricted code at the same time", \raceTest());
+        addTestCase("a name that no app of the module has", \unknownNameTest());
+        addTestCase("nothing changes on disk", \directoryTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        map mkdir($1), (cat, cat + "/apps");
+        writeFile(cat + "/index.js", Master);
+        map mkdir(cat + "/apps/" + $1), Apps;
+        writeFile(cat + "/ts-app-dirs.yaml", (map $1 + ": " + $1, Apps).join("\n") + "\n");
+    }
+
+    private writeFile(string path, string data) {
+        File f();
+        f.open2(path, O_CREAT | O_WRONLY | O_TRUNC, 0644);
+        f.write(data);
+    }
+
+    #! Runs the steps in a new process and returns the result of each; "broken" lists the apps that cannot start
+    private list<auto> run(list<string> steps, softlist<string> broken = ("Broken", "Late"), *string retry_secs) {
+        # nothing is left of an earlier child, also if it did not end by itself
+        foreach string app in (Apps) {
+            map unlink($1), (map tmp.path + "/" + $1 + app, ("starts-", "hold-", "once-")), is_file($1);
+        }
+        string pid_file = tmp.path + "/child-pid";
+        if (is_file(pid_file)) {
+            unlink(pid_file);
+        }
+        foreach string app in ("Broken", "Late") {
+            string path = cat + "/apps/" + app + "/broken";
+            if (inlist(app, broken)) {
+                writeFile(path, "");
+            } else if (is_file(path)) {
+                unlink(path);
+            }
+        }
+        list<string> unset = ("QORE_TYPESCRIPT_ACTION_SCRIPTS", "QORE_TYPESCRIPT_ACTION_TEST_SCRIPTS",
+            "QORE_DATA_PROVIDERS", "QORE_CONNECTION_PROVIDERS", "QORE_DATASOURCE_PROVIDERS",
+            "QORE_PROVIDER_INDEX_DIR", "QORE_V8_CACHE_DIR", "QORE_TYPESCRIPT_APP_RETRY_SECS");
+        hash<string, *string> saved = map {$1: getenv($1)}, ("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT",) + unset;
+        on_exit map $1.value ? setenv($1.key, $1.value) : unsetenv($1.key), saved.pairIterator();
+        map unsetenv($1), unset;
+        if (retry_secs) {
+            setenv("QORE_TYPESCRIPT_APP_RETRY_SECS", retry_secs);
+        }
+        setenv("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT", cat + "/index.js");
+        # the interpreter: this one, unless this test runs as an executable that qcc compiled
+        string qore = ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        string cmd = sprintf("%s -b %s/ts-failed-app-child.q %s 2>&1", qore, get_script_dir(), steps.join(" "));
+        Queue ended();
+        background sub () {
+            try {
+                int rc;
+                string text = backquote(cmd, \rc);
+                ended.push({"rc": rc, "output": text});
+            } catch (hash<ExceptionInfo> ex) {
+                ended.push({"rc": -1, "output": ex.err + ": " + ex.desc});
+            }
+        }();
+        hash<auto> child;
+        try {
+            child = ended.get(ChildTimeLimit);
+        } catch (hash<ExceptionInfo> ex) {
+            if (ex.err != "QUEUE-TIMEOUT") {
+                rethrow;
+            }
+            # its output has not ended, so it is still there and the PID is its own
+            int pid = is_file(pid_file) ? ReadOnlyFile::readTextFile(pid_file).toInt() : 0;
+            # 0 would be this process and its whole group
+            if (pid > 0) {
+                kill(pid, SIGKILL);
+            }
+            fail(sprintf("the process with the steps %y did not end; output: %s", steps,
+                ended.get(1m).output));
+        }
+        output = child.output;
+        # the process ended itself, as its threads waited for each other
+        if (*list<*string> error = (output =~ x/^TEST-ERROR: (.+)$/m)) {
+            fail(error[0] + "; output: " + output);
+        }
+        assertEq(0, child.rc, output);
+        *list<auto> rv = parse_json((output =~ x/^(\[\{.*\}\])$/m)[0] ?? "null");
+        assertEq(steps, (map $1.step, rv), output);
+        # no step ended because it reached its time limit
+        assertEq((), (select rv, $1.result.typeCode() == NT_STRING && $1.result =~ /^TEST-ERROR/) ?? ());
+        return map $1.result, rv;
+    }
+
+    #! The text that restricted code gets for an app that could not start
+    private static string refused(string err, string app) {
+        return sprintf("%s: app %y could not be started", err, app);
+    }
+
+    #! The text that every caller gets for the connection scheme of an app that could not start
+    private static string unknown(string app) {
+        return sprintf("SCHEME-ERROR: Connection provider scheme %y is not registered", "tsrest-" + app.lwr());
+    }
+
+    #! Nothing is kept for a name that a caller makes up, and an app of other code is not touched
+    unknownNameTest() {
+        list<auto> rv = run(("connect:GoodOne", "retry-thread:ended", "conflict:Other", "kept", "names:5", "init:Other",
+            "init:Other", "retry-thread:now", "kept", "host:catalogue:Other"), ());
+        assertEq(("APP-ERROR",), rv[4].restricted, "restricted code");
+        assertEq(("APP-ERROR",), rv[4].host, "the host");
+        foreach auto text in (rv[5..6]) {
+            assertRegex("^APP-ERROR: No app \"Other\" has been registered", text, "result " + $#);
+        }
+        assertEq(False, rv[7], "no thread");
+        assertEq(rv[3], rv[8], "nothing is kept");
+        assertEq("Other", rv[9], "the app of other code");
+        assertNRegex("could not be started", output);
+    }
+
+    otherAppsTest() {
+        list<auto> rv = run(("connect:GoodOne", "connect:GoodTwo", "host:open:GoodOne", "restricted:client:GoodOne",
+            "restricted:async:GoodTwo", "sandboxed:client:GoodTwo", "sandboxed:open:GoodOne", "failures"));
+        assertEq(("client", "client", "client", "action1"), rv[3..6], "the apps that started");
+        # the failures are still reported
+        assertEq(("Broken JAVASCRIPT-EXCEPTION", "Late HASHDECL-INIT-ERROR"), sort(rv[7]));
+        # the reason is in the log
+        assertRegex("app \"Broken\" could not be started: JAVASCRIPT-EXCEPTION: .*Cannot find module", output);
+        # after a start by the host's own code
+        assertEq(("Broken JAVASCRIPT-EXCEPTION",), run(("init:Broken", "failures"))[1]);
+    }
+
+    #! The host calls the action for a user, governed by the sandbox of the user's Program
+    flowTest() {
+        foreach string program in ("restricted", "sandboxed") {
+            string step = "flow:" + program + ":";
+            list<auto> rv = run(("connect:GoodOne", "connect:GoodTwo", "connect:Late", step + "GoodOne",
+                step + "Broken", step + "Late", step + "GoodTwo", program + ":client:GoodOne"));
+            assertEq({"action": "action1"}, rv[3], program);
+            assertRegex("^[A-Z-]+: .*Broken", rv[4], program + ": refused by its name");
+            assertNRegex("schema.json|" + tmp.path, rv[4], program + ": no reason");
+            assertRegex("^[A-Z-]+: .*Late", rv[5], program + ": refused by its name");
+            assertEq({"action": "action1"}, rv[6], program + ": after the failed apps were used");
+            assertEq("client", rv[7], program + ": the user's own code");
+
+            # the host has started the app that failed; "Late" must not start: it closes the module to such code
+            rv = run(("connect:GoodOne", step + "Broken", "repair:Broken", "init:Broken", "connect:Broken",
+                step + "Broken", step + "GoodOne"));
+            assertRegex("^[A-Z-]+: .*Broken", rv[1], program);
+            assertEq({"action": "action1"}, rv[5], program + ": the app that was started again");
+            assertEq({"action": "action1"}, rv[6], program);
+        }
+    }
+
+    refusedTest() {
+        list<auto> rv = run(("connect:GoodOne", "restricted:client:GoodOne", "restricted:scheme:Broken",
+            "restricted:scheme:Broken", "sandboxed:scheme:Broken", "host:scheme:Broken"));
+        assertEq("client", rv[1]);
+        foreach auto text in (rv[2..5]) {
+            assertEq(FailedAppTest::unknown("Broken"), text, "result " + $#);
+        }
+        # once for the failure, not for each use
+        assertEq(2, output.split('app "Broken" could not be started: JAVASCRIPT-EXCEPTION').size(), output);
+    }
+
+    lateTest() {
+        list<auto> rv = run(("connect:GoodOne", "connect:Late", "restricted:client:GoodOne", "restricted:client:Late",
+            "restricted:async:Late", "restricted:ping:Late", "restricted:open:Late", "sandboxed:client:Late",
+            "host:client:Late"));
+        assertEq("client", rv[2]);
+        foreach auto text in (rv[3..7]) {
+            assertEq(FailedAppTest::refused("APP-SANDBOX-ACCESS-DENIED", "Late"), text, "result " + $#);
+        }
+        assertEq("client", rv[8], "the host");
+    }
+
+    uncontrolledTest() {
+        # the host starts the app, or its scheme is looked up first, or the catalogue starts it
+        foreach string first in ("init:Late", "host:scheme:Late", "host:catalogue:Late") {
+            list<auto> rv = run((first, "connect:Late", "restricted:client:Late", "restricted:async:Late",
+                "restricted:open:Late", "host:client:Late"), ());
+            foreach auto text in (rv[2..4]) {
+                assertRegex("^APP-SANDBOX-ACCESS-DENIED: .*Late.* that the sandbox does not control", text,
+                    first + ": result " + $#);
+            }
+            assertEq("client", rv[5], first + ": the host");
+        }
+    }
+
+    repairedTest() {
+        list<auto> rv = run(("connect:GoodOne", "restricted:client:GoodOne", "init:Broken", "repair:Broken",
+            "restricted:scheme:Broken", "init:Broken", "failures", "restricted:scheme:Broken", "connect:Broken",
+            "restricted:client:Broken", "restricted:client:GoodOne", "actions:Broken"));
+        assertRegex("^JAVASCRIPT-EXCEPTION: .*Cannot find module", rv[2], "the host gets the reason");
+        assertEq(FailedAppTest::unknown("Broken"), rv[4], "not before the app is started again");
+        assertTrue(rv[5]);
+        assertEq(("Late HASHDECL-INIT-ERROR",), rv[6], "only the other failure is left");
+        assertEq("Broken", rv[7]);
+        assertEq("client", rv[9]);
+        assertEq("client", rv[10]);
+        assertGt(1, rv[11]);
+        assertEq("action1", run(("init:Broken", "repair:Broken", "init:Broken", "connect:Broken", "host:open:Broken",
+            "sandboxed:open:Broken"))[5]);
+
+        # an app that failed late, and declares uncontrolled I/O
+        rv = run(("conflict:Late", "init:Late", "connect:GoodOne", "restricted:client:GoodOne", "init:Late",
+            "connect:Late", "restricted:client:Late", "host:client:Late"), ());
+        assertRegex("^APP-ERROR: .*already registered", rv[1]);
+        assertEq("client", rv[3]);
+        assertTrue(rv[4]);
+        assertRegex("^APP-SANDBOX-ACCESS-DENIED: .*Late", rv[6]);
+        assertEq("client", rv[7]);
+    }
+
+    #! The cause of a failure can be temporary, and the use of another app is enough for the failed start
+    retryTest() {
+        foreach string user in ("host", "sandboxed", "restricted") {
+            # the start does not have the rights of the user: restricted code cannot start an app itself
+            list<auto> rv = run(("connect:GoodOne", "restricted:client:GoodOne", "repair:Broken",
+                "recover:" + user + ":scheme:Broken", "connect:Broken", "recover:restricted:client:Broken",
+                "failures:1", "starts:Broken", "host:client:Broken", "restricted:client:GoodOne",
+                "host:open:Broken", "sandboxed:open:Broken"), NOTHING, "1");
+            assertEq("Broken", rv[3], user);
+            assertEq(("connected", "client", ("Late HASHDECL-INIT-ERROR",)), rv[4..6], user);
+            # more than one new start if the cause was not gone in time for the first one
+            assertGt(1, rv[7], user);
+            assertEq(("client", "client", "action1", "action1"), rv[8..11], user);
+        }
+
+        # an app that failed after its connection scheme was registered is started again, too: that shows in the other
+        # reason of the refusal, and the host can use it
+        list<auto> rv = run(("conflict:Late", "init:Late", "connect:GoodOne", "connect:Late",
+            "recover:restricted:client:Late", "failures:1", "restricted:client:GoodOne", "host:client:Late"),
+            "Broken", "1");
+        assertRegex("^APP-SANDBOX-ACCESS-DENIED: .*Late.* that the sandbox does not control", rv[4]);
+        assertEq(("Broken JAVASCRIPT-EXCEPTION",), rv[5]);
+        assertEq(("client", "client"), rv[6..7]);
+    }
+
+    failedRetryTest() {
+        list<auto> rv = run(("connect:GoodOne", "restricted:client:GoodOne", "failures:2",
+            "until:4:restricted:scheme:Broken", "failures:2", "actions:Broken", "restricted:client:GoodOne",
+            "host:open:GoodOne", "repair:Broken", "recover:sandboxed:scheme:Broken", "connect:Broken",
+            "host:open:Broken"), NOTHING, "1");
+        # the user gets the same text each time, and nothing is left of the starts
+        assertEq((FailedAppTest::unknown("Broken"),), rv[3]);
+        assertEq(("Broken JAVASCRIPT-EXCEPTION", "Late HASHDECL-INIT-ERROR"), sort(rv[2]));
+        assertEq(sort(rv[2]), sort(rv[4]));
+        assertEq(0, rv[5]);
+        assertEq(("client", "action1"), rv[6..7]);
+        assertEq(("Broken", "connected", "action1"), rv[9..11]);
+        # the reason is in the log once
+        foreach string app in ("Broken", "Late") {
+            assertEq(2, output.split(sprintf("app %y could not be started: ", app)).size(), output);
+        }
+        assertNRegex("cannot be removed from the catalogue", output);
+    }
+
+    oneRetryTest() {
+        hash<auto> rv = run(("connect:GoodOne", "restricted:client:GoodOne", "crowd:Broken"), NOTHING, "1")[2];
+        assertEq((FailedAppTest::unknown("Broken"),), rv.results, "refused at once");
+        assertEq("client", rv.other, "the other app");
+        assertEq(1, rv.starts);
+    }
+
+    #! A lookup of the app's connection scheme and the module's own start of the app do not wait for each other
+    /** With ConnectionProvider 3.10 and later a lookup does not have the lock of the registry while it waits, so the
+        first part cannot fail there if the module takes the locks in another order; before 3.10 the two then block
+        each other
+    */
+    lookupTest() {
+        foreach string user in ("sandboxed", "host") {
+            list<auto> results = run(("lookup:" + user + ":Broken", "host:catalogue:Broken"));
+            hash<auto> rv = results[0];
+            assertEq(FailedAppTest::refused("JAVASCRIPT-EXCEPTION", "Broken"), rv.first, user);
+            assertEq(True, rv.taken, user);
+            assertEq("Broken", rv.during, user);
+            assertEq(2, rv.starts, user);
+            assertEq("Broken", results[1], user);
+        }
+
+        # the module's own thread does not wait for another thread that starts the app
+        hash<auto> rv = run(("busy:GoodOne:Broken",))[0];
+        assertEq("GoodTwo", rv.other, "another app");
+        assertEq("GoodOne", rv.app, "the app when the other thread has ended");
+    }
+
+    walkAfterLookupTest() {
+        foreach string user in ("sandboxed", "host") {
+            list<auto> rv = run((user + ":scheme:Broken", "failures:1", "walk", "walk", "walk",
+                user + ":scheme:Broken", user + ":scheme:GoodTwo"), "Broken");
+            # the start failed for the planned reason, and the module's own new start failed, too
+            assertEq(FailedAppTest::refused("JAVASCRIPT-EXCEPTION", "Broken"), rv[0], user);
+            assertEq(("Broken JAVASCRIPT-EXCEPTION",), rv[1], user);
+            assertEq(("goodone,goodtwo,late", "goodone,goodtwo,late", "goodone,goodtwo,late"), rv[2..4], user);
+            assertEq(FailedAppTest::unknown("Broken"), rv[5], user);
+            assertEq("GoodTwo", rv[6], user + ": another app");
+        }
+    }
+
+    walkTest() {
+        list<auto> rv = run(("connect:GoodOne", "restricted:client:GoodOne", "walk", "walk", "repair:Broken",
+            "recover:host:scheme:Broken", "walk", "restricted:scheme:Broken", "connect:Broken"), "Broken", "1");
+        assertEq(("goodone,goodtwo,late", "goodone,goodtwo,late"), rv[2..3], "without the failed app");
+        assertEq(("Broken", "broken,goodone,goodtwo,late", "Broken", "connected"), rv[5..8],
+            "the type of the app that was started again");
+
+        # before anything else has started the apps: only the first caller gets the error
+        rv = run(("walk", "recover:walk", "walk", "host:scheme:GoodTwo"), "Broken");
+        assertEq(FailedAppTest::refused("JAVASCRIPT-EXCEPTION", "Broken"), rv[0]);
+        foreach string types in (rv[1..2]) {
+            assertRegex("^goodone,goodtwo", types);
+        }
+        assertEq("GoodTwo", rv[3]);
+    }
+
+    retryThreadTest() {
+        assertEq(False, run(("connect:GoodOne", "restricted:client:GoodOne", "retry-thread:now"), ())[2],
+            "no failed app");
+        assertEq(False, run(("connect:GoodOne", "restricted:client:GoodOne", "repair:Broken", "retry-thread:ended",
+            "host:scheme:Broken"), "Broken", "1")[3], "no failed app is left");
+        # the host's start is enough
+        assertEq((True, True, False), run(("init:Broken", "retry-thread:now", "repair:Broken", "init:Broken",
+            "retry-thread:ended"), "Broken", "3600")[(1, 3, 4)]);
+
+        # the end of the process does not wait for the time
+        list<auto> rv = run(("connect:GoodOne", "restricted:client:GoodOne", "retry-thread:now", "time"), NOTHING,
+            "3600");
+        assertEq(True, rv[2]);
+        assertLt(60, get_epoch_seconds(now_us()) - rv[3]);
+        assertNRegex("was not started|THREAD-CANCELLED", output);
+    }
+
+    retryTimeTest() {
+        # the default, a longer time, and values that are not a positive number of seconds
+        foreach *string secs in ((NOTHING, "3600", "0", "-1", "soon", "1.5")) {
+            list<auto> rv = run(("connect:GoodOne", "restricted:client:GoodOne", "repair:Broken", "host:scheme:Broken",
+                "sandboxed:scheme:Broken", "restricted:scheme:Broken", "starts:Broken", "init:Broken",
+                "sandboxed:scheme:Broken"), NOTHING, secs);
+            string label = secs ?? "default";
+            assertEq((map FailedAppTest::unknown("Broken"), xrange(3)), rv[3..5], label);
+            assertEq(1, rv[6], label);
+            # the host does not wait for the time
+            assertEq((True, "Broken"), rv[7..8], label);
+            if (secs && secs != "3600") {
+                assertRegex("ignoring QORE_TYPESCRIPT_APP_RETRY_SECS=\"" + secs + "\"", output, label);
+            } else {
+                assertNRegex("ignoring", output, label);
+            }
+        }
+    }
+
+    restartTest() {
+        run(("connect:GoodOne", "restricted:client:GoodOne"), "Broken");
+        list<auto> rv = run(("connect:Broken", "init:Broken", "failures", "host:client:Broken",
+            "sandboxed:scheme:Broken"), ());
+        assertEq("connected", rv[0]);
+        assertEq((), rv[2] ?? ());
+        assertEq("client", rv[3]);
+        assertEq("Broken", rv[4]);
+    }
+
+    #! A connection type that can be used has the options of the app
+    publishedTest() {
+        list<auto> rv = run(("published:GoodOne", "host:client:GoodOne", "host:open:GoodOne"), ());
+        assertEq({"started": True, "during": "connected"}, rv[0]);
+        assertEq(("client", "action1"), rv[1..2]);
+
+        # restricted code uses the connection when the catalogue has the app, and the start is not complete yet
+        # (each in a process of its own, as this use starts the apps that are left)
+        foreach hash<auto> i in ({"GoodOne": "Late", "Late": "GoodOne"}.pairIterator()) {
+            rv = run(("init:GoodTwo", "init:Broken", "init:" + i.value, "registered:" + i.key), ());
+            assertTrue(rv[3].started, i.key);
+            assertRegex(i.key == "GoodOne"
+                ? "^client$"
+                : "^APP-SANDBOX-ACCESS-DENIED: .*Late.* that the sandbox does not control", rv[3].during ?? "", i.key);
+        }
+
+        # restricted code asks a connection for the provider when the declarations of the app are not known yet, and
+        # waits for the start: the app that declares uncontrolled I/O is refused
+        foreach string user in ("sandboxed", "restricted", "host") {
+            rv = run(("init:GoodTwo", "awaited:" + user + ":Late"), ());
+            assertTrue(rv[1].started, user);
+            assertTrue(rv[1].waits, user + ": the caller waits for the start");
+            assertRegex(user == "host"
+                ? "^provider$"
+                : "^APP-SANDBOX-ACCESS-DENIED: .*Late.* that the sandbox does not control", rv[1].result ?? "", user);
+        }
+        rv = run(("init:GoodTwo", "awaited:restricted:GoodOne"), ());
+        assertEq({"waits": True, "started": True, "result": "provider"}, rv[1]);
+
+        # the same when nothing in the process has used a data provider before: the caller's use creates the root
+        # provider of the apps, and the catalogue's thread runs the static initializers for restricted code
+        foreach string user in ("sandboxed", "restricted", "host") {
+            rv = run(("awaited:" + user + ":GoodOne", "host:open:GoodOne"), ());
+            assertEq({"waits": True, "started": True, "result": "provider"}, rv[0], user);
+            assertEq("action1", rv[1], user);
+        }
+
+        # an app that fails when its declarations are known, and allow its use, is refused
+        rv = run(("conflict:GoodTwo", "init:GoodTwo", "connect:GoodOne", "connect:GoodTwo", "restricted:client:GoodTwo",
+            "restricted:async:GoodTwo", "restricted:open:GoodTwo", "restricted:client:GoodOne", "host:client:GoodTwo"),
+            "Late");
+        assertRegex("^APP-ERROR: .*already registered", rv[1]);
+        foreach auto text in (rv[4..6]) {
+            assertEq(FailedAppTest::refused("APP-SANDBOX-ACCESS-DENIED", "GoodTwo"), text, "result " + $#);
+        }
+        assertEq(("client", "client"), rv[7..8]);
+    }
+
+    restrictedStartTest() {
+        # the restrictions of the caller make the start fail: the app is not closed for others, and the module starts it
+        # itself at once
+        list<auto> rv = run(("restricted:scheme:GoodOne", "recover:restricted:scheme:GoodOne", "failures", "kept",
+            "sandboxed:scheme:GoodOne", "connect:GoodOne", "restricted:client:GoodOne"));
+        assertRegex("^[A-Z-]+: app \"GoodOne\" could not be started$", rv[0]);
+        assertEq("GoodOne", rv[1]);
+        assertEq((), rv[2] ?? (), "no failure of the app");
+        assertEq((), rv[3].app_start_failures);
+        assertEq("GoodOne", rv[4]);
+        assertEq("client", rv[6]);
+
+        # the first use of a broken app by a lookup: no path of the host
+        foreach string user in ("sandboxed", "host") {
+            rv = run((user + ":scheme:Broken", "until:2:" + user + ":scheme:Broken", "repair:Broken",
+                "recover:" + user + ":scheme:Broken"), NOTHING, "1");
+            assertEq(FailedAppTest::refused("JAVASCRIPT-EXCEPTION", "Broken"), rv[0], user);
+            assertEq("Broken", rv[3], user);
+            # the reason is in the log once
+            assertEq(2, output.split('app "Broken" could not be started: JAVASCRIPT-EXCEPTION').size(), output);
+        }
+    }
+
+    cancelledTest() {
+        list<auto> rv = run(("cancelled:Broken", "failures", "restricted:catalogue:Broken", "connect:Broken",
+            "init:Broken", "host:client:Broken"), ());
+        assertEq("THREAD-CANCELLED", rv[0]);
+        assertEq((), rv[1] ?? ());
+        assertEq("Broken", rv[2]);
+        assertEq("client", rv[5]);
+        assertNRegex("could not be started", output);
+
+        # the same while the code of the app runs, also if that code fails then
+        foreach softlist<string> broken in ((), ("Broken",)) {
+            rv = run(("cancelled:Broken:running", "failures", "kept", "repair:Broken", "restricted:catalogue:Broken",
+                "connect:Broken", "host:client:Broken"), broken);
+            string label = sprintf("%y", broken);
+            assertRegex("^(THREAD-CANCELLED|JAVASCRIPT-EXCEPTION)$", rv[0], label);
+            assertEq((), rv[2].app_start_failures, label);
+            assertEq((), rv[2].app_retry_times, label);
+            assertEq("Broken", rv[4], label);
+            assertEq("client", rv[6], label);
+            assertNRegex("could not be started", output, label);
+        }
+    }
+
+    #! An app chooses the text of its error: also one with the code of a stop, a limit or a refusal closes only the app
+    stopTextTest() {
+        # at the start of the text, in it, and as the name of a header; each in a process of its own, as one failure
+        # that is recorded would hide that another one is not
+        foreach string text in ("THREAD-CANCELLED", "reason=PROGRAM-INTERRUPTED", "INVALID-FUNCTION-ACCESS",
+            "reason=SANDBOX-RESOURCE-ERROR", "RATE-LIMIT-EXCEEDED", "headers.X-RATE-LIMIT-RESET",
+            "reason=PROGRAM-MEMORY-LIMIT-EXCEEDED") {
+            list<auto> rv = run(("cause:Broken:" + text, "init:Broken", "connect:GoodOne", "host:open:GoodOne",
+                "sandboxed:client:GoodOne", "sandboxed:open:GoodOne", "restricted:client:GoodOne",
+                "restricted:open:GoodOne", "flow:sandboxed:GoodOne", "sandboxed:scheme:Broken", "kept", "failures",
+                "repair:Broken", "init:Broken", "connect:Broken", "sandboxed:client:Broken"));
+            assertEq("JAVASCRIPT-EXCEPTION: Error: " + text + ": planned error", rv[1], text);
+            assertEq(("client", "action1", "client", "action1", {"action": "action1"}), rv[4..8], text);
+            assertEq(FailedAppTest::unknown("Broken"), rv[9], text);
+            assertTrue(inlist("Broken", rv[10].app_start_failures), text);
+            assertTrue(inlist("Broken", rv[10].app_retry_times), text);
+            assertTrue(inlist("Broken JAVASCRIPT-EXCEPTION", rv[11]), text);
+            assertEq((True, "connected", "client"), rv[13..15], text);
+        }
+    }
+
+    #! The code of the error that the host gets is never one that the app chose, in whichever way its start fails
+    errorCodeTest() {
+        # an error that is raised later, in the program's event loop, could belong to the next start in the same process
+        list<list<string>> groups = (Ways,) + (map list($1), keys LateWays);
+        foreach list<string> group in (groups) {
+            foreach string code in ("THREAD-CANCELLED", "PROGRAM-INTERRUPTED") {
+                list<string> steps = ();
+                map steps += ("cause:Broken:" + $1 + "@" + code, "init:Broken"), group;
+                list<auto> rv = run(steps + ("kept", "connect:GoodOne", "sandboxed:client:GoodOne"));
+                foreach string way in (group) {
+                    assertRegex("^" + (LateWays{way} ?? "JAVASCRIPT-EXCEPTION: (.|\\n)*" + code),
+                        rv[$# * 2 + 1], way + " " + code);
+                }
+                int i = steps.size();
+                assertEq(("Broken",), rv[i].app_start_failures, group[0] + " " + code);
+                assertEq("client", rv[i + 2], group[0] + " " + code);
+            }
+        }
+    }
+
+    #! An error with such a text in the module's own start does not end the starts
+    stopTextRetryTest() {
+        list<auto> rv = run(("init:Broken", "cause:Broken:RATE-LIMIT-EXCEEDED", "until:4:sandboxed:scheme:Broken",
+            "repair:Broken", "recover:sandboxed:scheme:Broken"), NOTHING, "1");
+        assertEq((FailedAppTest::unknown("Broken"),), rv[2]);
+        assertEq("Broken", rv[4]);
+    }
+
+    removalTest() {
+        list<auto> rv = run(("conflict:Late", "connect:Late", "retry-thread:failed", "conflict:Late", "removal:Late",
+            "failures", "host:catalogue:Late", "host:client:Late"), ());
+        # the refusal is in force before the app is taken out, and a new start waits until it is out
+        assertEq({"restricted": FailedAppTest::refused("APP-SANDBOX-ACCESS-DENIED", "Late"),
+            "host": "waits for the removal", "failed": "APP-ERROR", "host_after": "started"}, rv[4]);
+        assertEq((), rv[5] ?? (), "the app that was started again is not taken out");
+        assertEq("Late", rv[6]);
+        assertEq("client", rv[7]);
+    }
+
+    failingTest() {
+        foreach string user in ("sandboxed", "restricted", "host") {
+            hash<auto> rv = run(("connect:GoodTwo", "failing:" + user + ":Broken"))[1];
+            # the start failed for the planned reason, and the app's type could still be looked up
+            assertRegex("^JAVASCRIPT-EXCEPTION: .*Cannot find module", rv.host, user);
+            assertEq(True, rv.pending, user);
+            assertEq("GoodTwo", rv.other, user + ": another app at the same moment");
+            # refused at once: the removal can need a lock that the caller has
+            assertEq(FailedAppTest::refused("APP-START-ERROR", "Broken"), rv.during, user);
+            assertEq(FailedAppTest::unknown("Broken"), rv.after, user);
+        }
+    }
+
+    overtakenTest() {
+        foreach string user in ("sandboxed", "restricted") {
+            # an app that did not fail: the caller waits for the start and gets the app
+            assertEq({"during": "waits", "running": True, "host": True, "end": "GoodOne"},
+                run(("overtaken:" + user + ":GoodOne",))[0], user);
+
+            list<auto> results = run(("overtaken:" + user + ":Broken:failed", user + ":scheme:Broken"));
+            hash<auto> rv = results[0];
+            assertRegex("^JAVASCRIPT-EXCEPTION: .*Cannot find module", rv.failed, user);
+            assertEq(True, rv.running, user);
+            # refused at once: the start can need a lock that the caller has
+            assertEq(FailedAppTest::refused("APP-START-ERROR", "Broken"), rv.during, user);
+            assertEq(True, rv.host, user);
+            assertEq("Broken", results[1], user + ": after the start");
+        }
+    }
+
+    raceTest() {
+        hash<auto> rv = run(("connect:Late", "race"))[1];
+        assertEq(("client",), rv.good, "the other app");
+        assertEq((FailedAppTest::refused("APP-SANDBOX-ACCESS-DENIED", "Late"),), rv.late);
+        assertEq(("client",), rv.host);
+        assertEq(("Broken JAVASCRIPT-EXCEPTION", "Late HASHDECL-INIT-ERROR"), rv.init);
+        assertGt(0, (rv.scheme ?? ()).size());
+        foreach string text in (rv.scheme) {
+            assertRegex("^([A-Z-]+: app \"Broken\" could not be started|" + FailedAppTest::unknown("Broken") + ")$",
+                text);
+        }
+    }
+
+    directoryTest() {
+        list<auto> rv = run(("tree", "connect:GoodOne", "restricted:client:GoodOne", "init:Broken", "tree"));
+        assertEq(rv[0], rv[4]);
+        assertGt(5, rv[0].size());
+    }
+}

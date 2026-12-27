@@ -50,19 +50,88 @@ exports.actionsCatalogue = {
         api.registerAction(action("get-global", async () => ({"v": globalThis.__tenantValue === undefined ? null : globalThis.__tenantValue})));
         // network requests through the bridge
         api.registerAction(action("fetch-url", async (obj) => { const r = await fetch(obj.url); return {"status": r.status, "body": await r.text()}; }));
+        // the URLs one after the other: each request after the first is made by code that an await resumed
+        api.registerAction(action("fetch-urls", async (obj) => { const rv = []; for (const url of obj.urls) { const r = await fetch(url); rv.push(r.status); } return {"statuses": rv}; }));
+        // leaves a timer that requests obj.url in obj.ms milliseconds (0: in the call itself, whose event loop runs it)
+        api.registerAction(action("late-fetch", async (obj) => { setTimeout(() => { fetch(obj.url).catch(() => {}); }, obj.ms ?? 0); return {"left": true}; }));
+        // requests obj.url after a timer of obj.ms milliseconds (default 1), then returns its status
+        api.registerAction(action("timer-fetch", async (obj) => { await new Promise((r) => setTimeout(r, obj.ms ?? 1)); const r = await fetch(obj.url); return {"status": r.status}; }));
+        // requests obj.url with the http module (its shim sends from setImmediate(), with no await of the action)
+        api.registerAction(action("http-url", (obj) => new Promise((resolve, reject) => { const req = require(obj.url.startsWith('https:') ? 'https' : 'http').get(obj.url, (res) => { res.resume(); res.on('end', () => resolve({"status": res.statusCode})); }); req.on('error', reject); })));
         api.registerAction(action("post-url", async (obj) => { const r = await fetch(obj.url, {"method": "POST", "body": obj.body}); return {"status": r.status, "body": await r.text()}; }));
+        // the URLs one after the other with obj.client: "fetch", "axios", "http.get", "http.request", "https.get" or
+        // "https.request", each request after the end of the one before it, and the first one after a timer if obj.timer
+        // is set; returns the status or the error of each request
+        api.registerAction(action("requests", async (obj) => {
+            const [name, method] = obj.client.split('.');
+            const send = (url) => new Promise((resolve, reject) => {
+                const done = (res) => {
+                    res.on('error', reject);
+                    res.on('end', () => resolve(res.statusCode));
+                    res.resume();
+                };
+                const lib = require(name);
+                const req = method == 'get' ? lib.get(url, done) : lib.request(url, {"method": "POST"}, done);
+                req.on('error', reject);
+                if (method == 'request') {
+                    req.end('12345');
+                }
+            });
+            if (obj.timer) {
+                await new Promise((r) => setTimeout(r, 1));
+            }
+            const rv = [];
+            for (const url of obj.urls) {
+                try {
+                    if (name == 'fetch') {
+                        rv.push(String((await fetch(url)).status));
+                    } else if (name == 'axios') {
+                        rv.push(String((await axios.get(url, {"responseType": "text"})).status));
+                    } else {
+                        rv.push(String(await send(url)));
+                    }
+                } catch (e) {
+                    rv.push(String(e.message));
+                }
+            }
+            return {"requests": rv};
+        }));
+        // the URLs one after the other with axios
+        api.registerAction(action("axios-urls", async (obj) => { if (!axios) { return {"skip": true}; } const rv = []; for (const url of obj.urls) { const r = await axios.get(url, {"responseType": "text"}); rv.push(r.status); } return {"statuses": rv}; }));
         api.registerAction(action("axios-url", async (obj) => { if (!axios) { return {"skip": true}; } const r = await axios.get(obj.url, {"responseType": "text"}); return {"status": r.status, "body": r.data}; }));
         // a builtin that tenants do not get
         api.registerAction(action("need-vm", async () => { require('vm'); return {}; }));
         // a builtin of the load phase, refused once the program is sealed
         api.registerAction(action("need-fs", async () => { require('fs').readFileSync('/etc/hostname'); return {}; }));
+        // as "need-fs", after an await; a file outside of the program's directories, named by the call; a dynamic import;
+        // the end of the process
+        api.registerAction(action("need-fs-await", async () => { await new Promise((r) => setTimeout(r, 1)); require('fs').readFileSync('/etc/hostname'); return {}; }));
+        api.registerAction(action("need-file", async (obj) => { require(obj.file); return {}; }));
+        api.registerAction(action("need-import", async () => { await import('fs'); return {}; }));
+        api.registerAction(action("need-exit", async () => { process.exit(0); return {}; }));
+        // an error with a text of the call's arguments, or of a server's answer
+        api.registerAction(action("throw-text", async (obj) => { throw new Error('Unknown table: "' + (obj.url ? await (await fetch(obj.url)).text() : obj.text) + '"'); }));
         // runs forever
         api.registerAction(action("spin", async () => { for (;;) {} }));
+        // as "spin", in a callback that has queued a job that does not end either
+        const spinQueued = () => { Promise.resolve().then(() => { for (;;) {} }); for (;;) {} };
+        api.registerAction(action("spin-tick", async () => new Promise(() => { process.nextTick(spinQueued); })));
+        api.registerAction(action("spin-timer", async () => new Promise(() => { setTimeout(spinQueued, 1); })));
         // an error whose stack must not reach the caller
         api.registerAction(action("throw", async (obj, opts, ctx) => { throw new Error('boom'); }));
+        // exceptions that nothing catches, in callbacks of the event loop
+        const never = () => new Promise(() => {});
+        const uncaught = () => { throw new Error('uncaught boom'); };
+        api.registerAction(action("throw-timer", () => { setTimeout(uncaught, 1); return never(); }));
+        api.registerAction(action("throw-immediate", () => { setImmediate(uncaught); return never(); }));
+        api.registerAction(action("throw-timer-immediate", () => { setTimeout(() => setImmediate(uncaught), 1); return never(); }));
+        api.registerAction(action("late-throw-immediate", async (obj) => { setTimeout(() => setImmediate(uncaught), obj.ms); return {"left": true}; }));
+        api.registerAction(action("timer-wait", async (obj) => { await new Promise((r) => setTimeout(r, obj.ms)); return {}; }));
+        api.registerAction(action("emit-error-immediate", () => { setImmediate(() => new (require('events'))().emit('error', new Error('uncaught boom'))); return never(); }));
 
-        // a record-based app: the table "items" is kept in the program's globals, so each tenant has its own
-        const items = () => (globalThis.__items = globalThis.__items || []);
+        // a record-based app: the table "items" is kept in the program's globals, starting with two records: each
+        // call runs in a new program of its tenant, so each call starts with them
+        const items = () => (globalThis.__items = globalThis.__items || [{"id": 1, "name": "a"}, {"id": 2, "name": "b"}]);
         const checkTable = (opts) => { if (opts.table !== 'items') { throw new Error('unknown table ' + opts.table); } };
         // the search expressions of the app: "&&" and "=="
         const argValue = (a, r) => (a && a.field !== undefined) ? r[a.field] : (a ? a.value : undefined);
@@ -141,6 +210,23 @@ exports.actionsCatalogue = {
             ...recordFns,
         });
 
+        // a record-based app whose create function requests the name of each record as a URL, one after the other
+        api.registerApp({
+            "name": "tenant-net-records",
+            "display_name": "Tenant Net Records",
+            "short_desc": "Tenant net records",
+            "desc": "Tenant net records",
+            "groups": ["Other"],
+            "logo": "PHN2Zy8+",
+            "logo_file_name": "test.svg",
+            "logo_mime_type": "image/svg+xml",
+            ...recordFns,
+            "create_records": async (ctx, recs, opts) => {
+                checkTable(opts);
+                for (let i = 0; i < recs.name.length; ++i) { await fetch(recs.name[i]); items().push({"id": recs.id[i], "name": recs.name[i]}); }
+            },
+        });
+
         // an app with a connection: each kind of call that a data provider or a connection makes for its caller
         const opt = (name, extra) => Object.assign({"type": "string", "display_name": name, "short_desc": name, "desc": name}, extra);
         api.registerApp({
@@ -159,6 +245,8 @@ exports.actionsCatalogue = {
             "rest_modifiers": {
                 "options": {
                     "marker": opt("marker", {}),
+                    // the URLs that the nested functions of "dynamic-net-fields" request, separated by spaces
+                    "probe": opt("probe", {}),
                 },
                 // the OAuth hook; it refuses the marker "refuse" as the TypeScript ConnectionOptionError does
                 "set_options_post_auth": async (ctx) => {
@@ -192,6 +280,206 @@ exports.actionsCatalogue = {
                 // a dynamic type
                 "dyn": {"type": "hash", "display_name": "dyn", "short_desc": "dyn", "desc": "dyn",
                     "get_dynamic_type": async (ctx) => ({"type": "hash", "fields": {["f_" + where()]: opt("f", {})}})},
+            },
+        });
+        // an app with a REST schema, whose action changes and adds options with "override_options" (issue #396); the
+        // schema is read when the app is initialized, only by the tests that use it.  The apps with a schema
+        // are not registered where its path is not known: sandboxed code gets no app of the module while one of them
+        // cannot be initialized
+        const schemaDir = typeof __dirname === 'string' ? __dirname : undefined;
+        const oapi = schemaDir ? api : {"registerApp": () => {}, "registerAction": () => {}};
+        oapi.registerApp({
+            "name": "tenant-oapi",
+            "display_name": "Tenant OpenAPI",
+            "short_desc": "Tenant OpenAPI",
+            "desc": "Tenant OpenAPI",
+            "groups": ["Other"],
+            "logo": "PHN2Zy8+",
+            "logo_file_name": "test.svg",
+            "logo_mime_type": "image/svg+xml",
+            "rest": {"data": "json", "url": "tsrest-tenant-oapi://oapi.example.com"},
+            "openapi": schemaDir + "/tenant-overrides.openapi3.yaml",
+        });
+        const values = (...l) => l.map((v) => ({"display_name": v, "short_desc": v, "desc": v, "value": v}));
+        const dynType = async () => ({"type": "hash", "fields": {["f_" + where()]: opt("f", {})}});
+        oapi.registerAction({
+            "app": "tenant-oapi",
+            "action": "transfer",
+            "display_name": "transfer",
+            "short_desc": "transfer",
+            "desc": "transfer",
+            "action_code": 2,
+            "openapi_path": "/transfers/POST",
+            "override_options": {
+                // options of the schema: each kind of function
+                "currency": opt("currency", {"get_allowed_values": async () => values(where())}),
+                "labels": {"get_element_allowed_values": async () => values("label-" + where())},
+                "note": opt("note", {"get_default_value": async () => "note-" + where()}),
+                "payload": {"type": "hash", "get_dynamic_type": dynType},
+                // what the caller's own connection and options are, and every connection that the program has seen
+                "account": opt("account", {"get_allowed_values": async (ctx) => {
+                    const seen = (globalThis.__accounts = globalThis.__accounts || new Set());
+                    seen.add(ctx.conn_opts.token);
+                    await new Promise((r) => setTimeout(r, 5));
+                    return values(ctx.conn_opts.token + "/" + ctx.opts.currency, "seen:" + [...seen].join(","));
+                }}),
+                // options that the schema does not have
+                "channel": opt("channel", {
+                    "get_allowed_values": async () => values("channel-" + where()),
+                    "get_dependent_options": async () => ({["dep_" + where()]: opt("dep", {})}),
+                }),
+                // an option whose function needs the value of another one
+                "region": opt("region", {"depends_on": ["currency"],
+                    "get_allowed_values": async (ctx) => values("region-" + ctx.opts.currency)}),
+                // an option whose allowed values are read with a REST call of the module, not with a function
+                "tags": {"type": "list", "element_type": "string", "display_name": "t", "short_desc": "t", "desc": "t",
+                    "rest_get_element_allowed_values": {"method": "GET", "path": "/tags", "values": "body.id"}},
+                "added_note": opt("added_note", {"get_default_value": async () => "added-" + where()}),
+                "added_payload": {"type": "hash", "display_name": "p", "short_desc": "p", "desc": "p",
+                    "get_dynamic_type": dynType},
+                // functions of the fields of an option's type
+                "address": {"display_name": "a", "short_desc": "a", "desc": "a", "type": {"type": "hash", "fields": {
+                    "country": opt("country", {"get_allowed_values": async () => values("country-" + where())}),
+                    "zones": {"type": "list", "element_type": "string", "display_name": "z", "short_desc": "z",
+                        "desc": "z", "get_element_allowed_values": async () => values("zone-" + where())},
+                }}},
+                // a function in "element_type", which is beside "type"
+                "stops": {"display_name": "s", "short_desc": "s", "desc": "s", "type": "list",
+                    "element_type": {"type": "hash", "fields": {
+                        "code": opt("code", {"get_allowed_values": async () => values("code-" + where())}),
+                    }}},
+            },
+        });
+        // an action whose override options change fields of the schema's options; fields of two options have the same
+        // name: "kind", "labels" and "payload" of "from" and "to", and "region" in the types of "account" and "note"
+        const dynTypeOf = (name) => async () => ({"type": "hash", "fields": {[name + "_" + where()]: opt("f", {})}});
+        const regionType = (name) => ({"type": "hash", "fields": {
+            "region": opt("region", {"get_allowed_values": async () => values(name + "-region-" + where())}),
+        }});
+        oapi.registerAction({
+            "app": "tenant-oapi",
+            "action": "route",
+            "display_name": "route",
+            "short_desc": "route",
+            "desc": "route",
+            "action_code": 2,
+            "openapi_path": "/transfers/POST",
+            "override_options": {
+                "from.id": opt("id", {"get_allowed_values": async () => values("from-" + where())}),
+                "from.labels": {"get_element_allowed_values": async () => values("from-label-" + where())},
+                "from.kind": opt("kind", {"get_allowed_values": async () => values("from-kind-" + where()),
+                    "get_default_value": async () => "from-kind-" + where()}),
+                "from.payload": {"type": "hash", "get_dynamic_type": dynTypeOf("from")},
+                "to.kind": opt("kind", {"get_allowed_values": async () => values("to-kind-" + where()),
+                    "get_default_value": async () => "to-kind-" + where()}),
+                "to.labels": {"get_element_allowed_values": async () => values("to-label-" + where())},
+                "to.payload": {"type": "hash", "get_dynamic_type": dynTypeOf("to")},
+                "account": {"type": regionType("account")},
+                "note": {"type": regionType("note")},
+            },
+        });
+        // an action with an override option that is invalid, between two that are not
+        oapi.registerAction({
+            "app": "tenant-oapi",
+            "action": "invalid",
+            "display_name": "invalid",
+            "short_desc": "invalid",
+            "desc": "invalid",
+            "action_code": 2,
+            "openapi_path": "/transfers/POST",
+            "override_options": {
+                "currency": opt("currency", {"get_allowed_values": async () => values(where())}),
+                "note": {"type": {"type": "no-such-type", "fields": {
+                    "code": opt("code", {"get_allowed_values": async () => values(where())}),
+                }}},
+                "account": opt("account", {"get_allowed_values": async () => values("after-" + where())}),
+            },
+        });
+        // an app whose registration is cancelled by a test after its invalid option, before the last one
+        oapi.registerApp({
+            "name": "tenant-cancel",
+            "display_name": "Tenant cancel",
+            "short_desc": "Tenant cancel",
+            "desc": "Tenant cancel",
+            "groups": ["Other"],
+            "logo": "PHN2Zy8+",
+            "logo_file_name": "test.svg",
+            "logo_mime_type": "image/svg+xml",
+            "rest": {"data": "json", "url": "tsrest-tenant-cancel://cancel.example.com"},
+            "openapi": schemaDir + "/tenant-overrides.openapi3.yaml",
+        });
+        oapi.registerAction({
+            "app": "tenant-cancel",
+            "action": "transfer",
+            "display_name": "transfer",
+            "short_desc": "transfer",
+            "desc": "transfer",
+            "action_code": 2,
+            "openapi_path": "/transfers/POST",
+            "override_options": {
+                "currency": opt("currency", {"get_allowed_values": async () => values(where())}),
+                "note": {"type": {"type": "no-such-type", "fields": {
+                    "code": opt("code", {"get_allowed_values": async () => values(where())}),
+                }}},
+                "account": opt("account", {"get_allowed_values": async () => values("after-" + where())}),
+            },
+        });
+        // an app whose registration reaches the stack limit of a thread in the option between the two others;
+        // the programs of tenants must be built with it on a small stack too
+        oapi.registerApp({
+            "name": "tenant-deep",
+            "display_name": "Tenant deep",
+            "short_desc": "Tenant deep",
+            "desc": "Tenant deep",
+            "groups": ["Other"],
+            "logo": "PHN2Zy8+",
+            "logo_file_name": "test.svg",
+            "logo_mime_type": "image/svg+xml",
+            "rest": {"data": "json", "url": "tsrest-tenant-deep://deep.example.com"},
+            "openapi": schemaDir + "/tenant-overrides.openapi3.yaml",
+        });
+        let fields = {"code": opt("code", {"get_allowed_values": async () => values(where())})};
+        for (let i = 0; i < 20; ++i) {
+            fields = {"deep": {"display_name": "deep", "short_desc": "deep", "desc": "deep",
+                "type": {"type": "hash", fields}}};
+        }
+        oapi.registerAction({
+            "app": "tenant-deep",
+            "action": "transfer",
+            "display_name": "transfer",
+            "short_desc": "transfer",
+            "desc": "transfer",
+            "action_code": 2,
+            "openapi_path": "/transfers/POST",
+            "override_options": {
+                "currency": opt("currency", {"get_allowed_values": async () => values(where())}),
+                "note": {"type": {"type": "hash", fields}},
+                "account": opt("account", {"get_allowed_values": async () => values("after-" + where())}),
+            },
+        });
+        // an app without override options: its option has a type with a function
+        api.registerApp({
+            "name": "tenant-plain",
+            "display_name": "Tenant plain",
+            "short_desc": "Tenant plain",
+            "desc": "Tenant plain",
+            "groups": ["Other"],
+            "logo": "PHN2Zy8+",
+            "logo_file_name": "test.svg",
+            "logo_mime_type": "image/svg+xml",
+        });
+        api.registerAction({
+            "app": "tenant-plain",
+            "action": "plain",
+            "display_name": "plain",
+            "short_desc": "plain",
+            "desc": "plain",
+            "action_code": 2,
+            "api_function": async () => ({}),
+            "options": {
+                "place": {"display_name": "p", "short_desc": "p", "desc": "p", "type": {"type": "hash", "fields": {
+                    "code": opt("code", {"get_allowed_values": async () => values("place-" + where())}),
+                }}},
             },
         });
         // a request for the connection's caller (trusted code's tenant calls: TenantActionRunner::dispatchTrusted())
@@ -231,11 +519,17 @@ exports.actionsCatalogue = {
         // never cooperates
         api.registerAction(eventAction("spin-events", async (ctx, emit) => { emit({"n": 0}); for (;;) {} }));
         // waits in a request of the bridge that is never answered
+        // requests opts.urls one after the other, emitting the status of each
+        api.registerAction(eventAction("fetch-events", async (ctx, emit) => { for (const url of ctx.opts.urls) { const r = await fetch(url); emit({"status": r.status}); } }));
         api.registerAction(eventAction("blocked-events", async (ctx, emit) => { emit({"n": 0}); await fetch(ctx.opts.url); }));
         // keeps growing its live data
         api.registerAction(eventAction("hog-events", async (ctx, emit) => { emit({"n": 0}); const a = []; for (;;) { a.push(new Array(100000).fill(1)); } }));
         // fails after one event
         api.registerAction(eventAction("throw-events", async (ctx, emit) => { emit({"n": 0}); throw new Error('ev-boom'); }));
+        // fails with a text of the call's arguments after one event
+        api.registerAction(eventAction("throw-text-events", async (ctx, emit) => { emit({"n": 0}); throw new Error(ctx.opts.text); }));
+        // emits a value nested ctx.opts.depth levels deep after one event
+        api.registerAction(eventAction("deep-events", async (ctx, emit) => { emit({"n": 0}); let v = 1; for (let i = 0; i < ctx.opts.depth; ++i) { v = {"a": v}; } emit({"n": 1, "deep": v}); }));
 
         // a response with a connection update (refreshed token fields)
         api.registerAction({
@@ -246,6 +540,78 @@ exports.actionsCatalogue = {
             "desc": "refresh",
             "action_code": 2,
             "api_function": async (obj, opts, ctx) => ({"ok": true, "connection_update": {"token": "new-" + where()}}),
+        });
+
+        // an action with an option whose dynamic type has fields with functions; the type's own function is called for
+        // the type, not for the values of its fields
+        const value = (v) => ({"display_name": v, "short_desc": v, "desc": v, "value": v});
+        let typeCalls = 0;
+        const fieldsOption = {"type": "hash", "display_name": "f", "short_desc": "f", "desc": "f", "get_dynamic_type": async () => {
+            if (++typeCalls > 10) {
+                throw new Error('the function of the dynamic type was called again');
+            }
+            return {"type": "hash", "fields": {
+                "allowed": opt("allowed", {"get_allowed_values": async () => [value("allowed-" + where())]}),
+                "list": {"type": "list", "element_type": "string", "display_name": "l", "short_desc": "l", "desc": "l",
+                    "get_element_allowed_values": async () => [value("element-" + where())]},
+                "default": opt("default", {"get_default_value": async () => "default-" + where()}),
+            }};
+        }};
+        api.registerAction({
+            "app": "tenant-conn",
+            "action": "dynamic-fields",
+            "display_name": "dynamic-fields",
+            "short_desc": "dynamic-fields",
+            "desc": "dynamic-fields",
+            "action_code": 2,
+            "api_function": async () => ({}),
+            "options": {"fields": fieldsOption},
+        });
+
+        // nested functions that make requests after an await, and one that throws
+        const netValue = async (ctx) => {
+            await new Promise((r) => setTimeout(r, 1));
+            const rv = [];
+            for (const url of ((ctx && ctx.conn_opts && ctx.conn_opts.probe) || "").split(" ").filter((u) => u)) {
+                try {
+                    const r = await fetch(url);
+                    rv.push(String(r.status));
+                } catch (e) {
+                    rv.push("error: " + (e && e.message ? e.message : String(e)));
+                }
+            }
+            return [value(rv.join(" | "))];
+        };
+        const netFieldsOption = {"type": "hash", "display_name": "f", "short_desc": "f", "desc": "f",
+            "get_dynamic_type": async () => ({"type": "hash", "fields": {
+                "net": opt("net", {"get_allowed_values": netValue}),
+            }})};
+        api.registerAction({
+            "app": "tenant-conn",
+            "action": "dynamic-net-fields",
+            "display_name": "dynamic-net-fields",
+            "short_desc": "dynamic-net-fields",
+            "desc": "dynamic-net-fields",
+            "action_code": 2,
+            "api_function": async () => ({}),
+            "options": {"fields": netFieldsOption},
+        });
+        const boomFieldsOption = {"type": "hash", "display_name": "f", "short_desc": "f", "desc": "f",
+            "get_dynamic_type": async () => ({"type": "hash", "fields": {
+                "boom": opt("boom", {"get_allowed_values": async () => {
+                    await new Promise((r) => setTimeout(r, 1));
+                    throw new Error("nested-boom");
+                }}),
+            }})};
+        api.registerAction({
+            "app": "tenant-conn",
+            "action": "dynamic-boom-fields",
+            "display_name": "dynamic-boom-fields",
+            "short_desc": "dynamic-boom-fields",
+            "desc": "dynamic-boom-fields",
+            "action_code": 2,
+            "api_function": async () => ({}),
+            "options": {"fields": boomFieldsOption},
         });
     },
 };

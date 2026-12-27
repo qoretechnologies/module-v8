@@ -1,0 +1,1747 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# Trusted code's calls for a tenant's connection are made in the tenant's context, with and without the process server,
+# also when the connection is being created; the host's own connections keep using the full runtime and the server
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%requires TypeScriptActionInterface
+%requires ConnectionProvider
+%requires Logger
+%requires RestClient
+%requires HttpServer
+%requires Mime
+%requires json
+%exec-class TenantConnectionDirectTest
+
+#! Keeps the log messages
+class CaptureAppender inherits LoggerAppenderWithLayout {
+    private {
+        list<string> messages = ();
+        Mutex m();
+    }
+
+    constructor() : LoggerAppenderWithLayout("capture", new LoggerLayoutPattern("%m")) {
+        open();
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG) {
+            AutoLock al(m);
+            push messages, string(params);
+        }
+    }
+
+    string get() {
+        AutoLock al(m);
+        return (foldl $1 + "\n" + $2, messages) ?? "";
+    }
+}
+
+#! A logger that refuses every error entry, as one that the calling code may not write to (qoretechnologies/qore#8934)
+class RefusingLogger inherits Logger {
+    public {
+        int count = 0;
+    }
+
+    constructor() : Logger("refusing", LoggerLevel::getLevelError()) {
+    }
+
+    logArgs(LoggerLevel level, string message, *softlist<auto> args) {
+        # this logger has no entries of lower levels
+        if (!level.isGreaterOrEqual(LoggerLevel::getLevelError())) {
+            return;
+        }
+        ++count;
+        throw "TEST-LOGGER-ERROR", "the entry is refused";
+    }
+}
+
+class QueueObserver inherits DataProvider::Observer {
+    public {
+        Queue q();
+    }
+
+    update(string event_id, hash<auto> data_) {
+        q.push(data_);
+    }
+}
+
+#! A token endpoint, and a REST service that returns the request's token
+class TokenHandler inherits AbstractHttpRequestHandler {
+    public {
+        #! the number of requests for the records of a search
+        Sequence searches();
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        if (hdr.path =~ /search/) {
+            searches.next();
+        }
+        return makeResponse(200, make_json(hdr.path =~ /^\/?token/
+            ? {"access_token": "new-token", "token_type": "bearer", "expires_in": 3600, "refresh_token": "refresh-2"}
+            : {"authorization": hdr.authorization ?? ""}), {"Content-Type": MimeTypeJson});
+    }
+}
+
+class TenantConnectionDirectTest inherits QUnit::Test {
+    public {
+        #! The time limit of a call, as in the module's own programs
+        const DefaultCode = "var exports = {};
+function promiseState(promise) {
+  const pendingState = { status: 'pending' };
+  return Promise.race([promise, pendingState]).then((value) => value, () => pendingState);
+}
+async function runWithTimeout(promise, delay) {
+  if (typeof promise === 'function') {
+    promise = promise();
+  }
+  if (!(promise instanceof Promise)) {
+    return promise;
+  }
+  // as in the module: the wait for a promise that is settled at once does not last until the timer ends
+  await promiseState(promise);
+  let timeout;
+  const top = new Promise((_, reject) => (timeout = setTimeout(() => reject(new Error('Request timed out')), delay)));
+  return Promise.race([promise, top]).finally(() => clearTimeout(timeout));
+}
+";
+
+        #! only a guard against a hang
+        const HangGuard = 2m;
+
+        const Url = "tsrest-tenant-direct://conn.example.com";
+
+        #! the values of a connection that no error or log entry of its refusal shows
+        const SecretValues = ("tok-1f7b", "secret-host.example.com", "opt-93ac", "short-desc-5d", "long-desc-6e");
+    }
+
+    private {
+        JavaScriptProgramPool pool;
+        CaptureAppender log;
+        Program host_pgm;
+        HttpServer server;
+        TokenHandler handler();
+        #! the connections whose requests were metered
+        hash<string, int> metered;
+        #! the plain listener, of the token endpoint
+        string token_url;
+        #! the TLS listener, of the REST service
+        string rest_url = "https://127.0.0.1:1";
+
+        # the number of calls of the host's hooks
+        int resolver_calls = 0;
+        int sandbox_calls = 0;
+        #! whether the resolver gives a context, for each of its next calls in turn; empty: it always answers
+        list<bool> answers = ();
+        #! the tenants that the host's sandbox was asked for
+        hash<string, bool> tenants;
+        # the keys that the resolver got with the last connection
+        *hash<auto> resolver_info;
+    }
+
+    constructor() : QUnit::Test("TenantConnectionDirect", "1.0", \ARGV) {
+        addTestCase("no resolver: a host without tenants", \noResolverTest());
+        addTestCase("the resolver is set", \setHooksTest());
+        foreach string mode in ("direct", "server", "in-process") {
+            addTestCase(mode + ": start", \startModeTest(), mode);
+            addTestCase(mode + ": a tenant's connection is created", \createTenantTest());
+            addTestCase(mode + ": the type of the tenant's identification", \groupTypeTest());
+            addTestCase(mode + ": the host's connection is created", \createHostTest(), mode);
+            addTestCase(mode + ": an unknown owner is refused", \unknownOwnerTest());
+            addTestCase(mode + ": the resolver throws", \resolverThrowsTest());
+            addTestCase(mode + ": the host's calls for a connection without an owner", \missingOwnerTest(), mode);
+            addTestCase(mode + ": the resolver changes its answer", \resolverChangesTest());
+            addTestCase(mode + ": records", \recordsTest(), mode);
+            addTestCase(mode + ": requests to a refused address", \refusedAddressTest());
+            addTestCase(mode + ": the host's connection with a tenant context is refused", \hostContextTest(), mode);
+            addTestCase(mode + ": the function of an action of a REST schema", \schemaTest(), mode);
+            addTestCase(mode + ": copies", \copyTest());
+            addTestCase(mode + ": a login and a token refresh", \refreshTest());
+            addTestCase(mode + ": options and types", \typesTest(), mode);
+            addTestCase(mode + ": results are not shared", \cacheTest(), mode);
+            addTestCase(mode + ": each account gets its own options", \accountsTest(), mode);
+            addTestCase(mode + ": events", \eventsTest());
+            addTestCase(mode + ": deserialized connections", \deserializedTest());
+            addTestCase(mode + ": stop", \stopModeTest(), mode);
+        }
+        addTestCase("a sandboxed caller's keys are not read", \sandboxedCallerTest());
+        addTestCase("sandboxed code cannot change the owner", \changedOwnerTest());
+        foreach string mode in ("direct", "server", "in-process") {
+            addTestCase(mode + ": start again", \startModeTest(), mode);
+            addTestCase(mode + ": sandboxed code changes the connection of a provider", \changedProviderTest());
+            addTestCase(mode + ": sandboxed code without an isolation domain", \noDomainTest());
+            addTestCase(mode + ": stop again", \stopModeTest(), mode);
+        }
+        addTestCase("the host's own code under a sandbox", \hostInterfaceTest());
+        addTestCase("the number of logged connections is limited", \missingOwnerLimitTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        log = new CaptureAppender();
+        Logger logger("test", LoggerLevel::getLevelError());
+        logger.addAppender(log);
+        # sandboxed code logs with the host's logger only if the host shares it and its appender
+        SandboxManager::shareObject(log);
+        SandboxManager::shareObject(logger);
+        DataProvider::setGlobalLogger(logger);
+
+        server = new HttpServer();
+        server.setDefaultHandler("token", handler);
+        token_url = sprintf("http://127.0.0.1:%d/token",
+            server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port);
+        # the certificate exists only in this process; the tests that need it are skipped without the openssl program
+        string pem = backquote("openssl req -config /dev/null -x509 -newkey rsa:2048 -keyout /dev/stdout "
+            "-out /dev/stdout -days 1 -nodes -subj /CN=localhost 2>/dev/null");
+        if (pem.val()) {
+            SSLPrivateKey key((pem =~ x/(-----BEGIN PRIVATE KEY-----[\s\S]+?-----END PRIVATE KEY-----)/)[0]);
+            SSLCertificate cert((pem =~ x/(-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----)/)[0]);
+            rest_url = sprintf("https://127.0.0.1:%d", server.addListener(<HttpListenerOptionInfo>{
+                "node": "127.0.0.1", "service": 0, "key": key, "cert": cert, "enable_h3": False}).port);
+        }
+
+        string script = get_script_dir() + "/tenant-direct-catalogue.js";
+        # the server's child processes load the app from the script
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        setenv("PATH", get_script_dir() + "/../bin:" + getenv("PATH"));
+        pool = new JavaScriptProgramPool(DefaultCode + replace(replace(
+                ReadOnlyFile::readTextFile(script), "https://auth.example.com/token", token_url),
+                "https://rest.example.com", rest_url), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), pool);
+        TypeScriptActionInterface::initApp("tenant-direct", True);
+        TypeScriptActionInterface::initApp("tenant-direct-required", True);
+        TypeScriptActionInterface::initApp("tenant-direct-plain", True);
+        TypeScriptActionInterface::initApp("tenant-direct-oauth", True);
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+        TypeScriptActionInterface::shutdownInProcessServer();
+        delete server;
+    }
+
+    #! Creates a connection with the given keys of the host in its configuration
+    private static TypeScriptAppRestConnection conn(string name, *hash<auto> hkeys, *hash<auto> opts) {
+        return new TypeScriptAppRestConnection({"name": name, "url": Url, "opts": {"token": "x"} + opts} + hkeys);
+    }
+
+    private static TypeScriptAppRestConnection tenant(string name = "tenant", int group = 7) {
+        TypeScriptAppRestConnection c = conn(name, {"sandboxed": True, "group_namespace": group});
+        # as a host marks the connection that it created
+        c.internal_info += {"sandboxed": True, "group_namespace": group};
+        return c;
+    }
+
+    private static TypeScriptAppRestConnection host() {
+        return conn("host", {"sandboxed": False});
+    }
+
+    private static string dependent(*hash<auto> fields) {
+        return (foldl $1 + "," + $2, (select keys fields, $1 =~ /^dep_/)) ?? "";
+    }
+
+    #! Any code can write the data of a connection: it does not tell the owner, whatever it has
+    private hash<string, TypeScriptAppRestConnection> getDeserialized() {
+        hash<auto> config = {"name": "own", "url": "tsrest-tenant-direct-plain://x.example.com",
+            "opts": {"token": "x"}};
+        hash<string, TypeScriptAppRestConnection> rv;
+        TypeScriptAppRestConnection c(config + {"sandboxed": False});
+        rv."the host's" = Serializable::deserialize(c.serialize());
+        c.internal_info = {"sandboxed": False};
+        rv."the host's, marked so" = Serializable::deserialize(c.serialize());
+        # data written by hand: a member that is never serialized
+        hash<SerializationInfo> data = c.serializeToData();
+        string key = data._data._index;
+        list<string> cls = select keys data._index{key}._class_data, $1 =~ /::TypeScriptAppRestConnection$/;
+        assertEq(1, cls.size());
+        assertNothing(data._index{key}._class_data{cls[0]}.constructed);
+        data._index{key}._class_data{cls[0]}.constructed = True;
+        rv."written by hand" = Serializable::deserialize(data);
+        # restricted code's
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse("%requires TypeScriptActionInterface\nobject sub t(hash<auto> config) { "
+            "TypeScriptActionInterface::TypeScriptAppRestConnection c(config); "
+            "c.internal_info = {'sandboxed': False}; return c; }", "restricted");
+        p.setSandboxManager(new SandboxManager());
+        c = p.callFunction("t", config + {"sandboxed": False});
+        rv."restricted code's" = Serializable::deserialize(c.serialize());
+        # a tenant's connection that is changed
+        c = new TypeScriptAppRestConnection(config + {"sandboxed": True, "group_namespace": 7});
+        c.internal_info = {"sandboxed": False};
+        rv."a tenant's, changed" = Serializable::deserialize(c.serialize());
+        return rv;
+    }
+
+    noResolverTest() {
+        # sandboxed code can make no call, and a connection that it creates or writes in is never given more rights
+        foreach *string domain in (V8::SandboxCapture::hasIsolationDomains() ? (NOTHING, "7") : (NOTHING,)) {
+            Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+            p.parse("%requires TypeScriptActionInterface\n"
+                "object sub create(hash<auto> config) {"
+                " return new TypeScriptActionInterface::TypeScriptAppRestConnection(config); }\n"
+                "sub write(object c, hash<auto> info) { c.internal_info = info; }\n"
+                "auto sub use(object c) {"
+                " return c.getDataProvider().getChildProviderEx('types').doRequest().runtime; }", "restricted");
+            SandboxManager sm();
+            if (domain) {
+                call_object_method(sm, "setIsolationDomain", domain);
+            }
+            p.setSandboxManager(sm);
+            code use = auto sub (object c) {
+                return c.getDataProvider().getChildProviderEx("types").doRequest().runtime;
+            };
+            hash<auto> config = {"name": "own", "url": "tsrest-tenant-direct-plain://x.example.com",
+                "opts": {"token": "x"}};
+            TypeScriptAppRestConnection own = p.callFunction("create", config + {"sandboxed": False});
+            TypeScriptAppRestConnection hosts(config);
+            assertThrows("TS-TENANT-ERROR", "no tenant context resolver", \p.callFunction(), ("use", own));
+            assertThrows("TS-TENANT-ERROR", "no tenant context resolver", \p.callFunction(), ("use", hosts));
+            assertThrows("TS-TENANT-HOOK-MISSING", use, own);
+            p.callFunction("write", hosts, {"sandboxed": False, "group_namespace": 7});
+            assertEq("full", use(hosts));
+            p.callFunction("write", hosts, {"sandboxed": True});
+            assertThrows("TS-TENANT-HOOK-MISSING", use, hosts);
+        }
+        # a host without tenants uses a deserialized connection as its own
+        foreach hash<auto> i in (getDeserialized().pairIterator()) {
+            assertEq("full", i.value.getDataProvider().getChildProviderEx("types").doRequest().runtime, i.key);
+        }
+        # as before: the keys need not be given
+        TypeScriptAppRestConnection c = conn("plain");
+        assertEq(("full", "full"), (c.getRealOptions().marker, c.getRealOptions().code_marker));
+        assertEq("full", conn("plain", {"sandboxed": False}).getRealOptions().marker);
+        # also for a call
+        {
+            TypeScriptAppRestConnection plain = plainConn("no-resolver");
+            assertEq("full", plain.getDataProvider().getChildProviderEx("types").doRequest().runtime);
+            assertEq(0, ownerEntries("no-resolver"));
+        }
+        # a tenant's connection
+        *hash<ExceptionInfo> ex;
+        foreach hash<auto> hkeys in (({"sandboxed": True}, {"group_namespace": 7}, {"sandboxed": False,
+                "group_namespace": 7})) {
+            ex = NOTHING;
+            try {
+                conn("t", hkeys);
+            } catch (hash<ExceptionInfo> ex0) {
+                ex = ex0;
+            }
+            assertEq(hkeys.sandboxed ? "TYPESCRIPT-POST-AUTH-ERROR" : "TS-TENANT-ERROR", ex.err, sprintf("%y", hkeys));
+            if (hkeys.sandboxed) {
+                assertEq("TS-TENANT-HOOK-MISSING", ex.arg.cause);
+            }
+        }
+    }
+
+    setHooksTest() {
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            ++resolver_calls;
+            resolver_info = conn.internal_info;
+            if (conn.name =~ /^throw/) {
+                throw "TEST-RESOLVER-ERROR", "the resolver has no answer";
+            }
+            if (answers) {
+                bool give = shift answers;
+                push answers, give;
+                if (!give) {
+                    return NOTHING;
+                }
+            }
+            # the group decides, as the host's own mark does not reach a connection that does not exist yet; the name
+            # "late" has a context whatever its keys are
+            if ((!conn.internal_info.group_namespace && conn.name != "late") || conn.name == "nobody-ctx") {
+                return NOTHING;
+            }
+            return {"tenant": string(conn.internal_info.group_namespace ?? "late"), "connection": conn.name,
+                "conn_opts": conn.getRealOptions() + {"url": conn.real_url}};
+        });
+        host_pgm = new Program(PO_NEW_STYLE);
+        host_pgm.parse("auto sub run(code c) { return call_function(c); }", "host-sandbox");
+        host_pgm.setSandboxManager(new SandboxManager());
+        TenantActionRunner::setEgressMeter(sub (string tenant, *string connection, int bytes_out, int bytes_in) {
+            ++metered{tenant + "/" + connection};
+        });
+        TenantActionRunner::setTrustedCallSandbox(auto sub (hash<TsTenantContext> ctx, code call) {
+            ++sandbox_calls;
+            tenants{ctx.tenant} = True;
+            return host_pgm.callFunction("run", call);
+        });
+    }
+
+    startModeTest(string mode) {
+        switch (mode) {
+            case "server":
+                JavaScriptProgramProxy::setStartupTimeout(HangGuard);
+                assertTrue(TypeScriptActionInterface::startServer());
+                break;
+            case "in-process":
+                TypeScriptActionInterface::setInProcessServer(new JavaScriptInProcessPool(pool, 2));
+                break;
+        }
+        assertEq(mode == "server", TypeScriptActionInterface::checkServer());
+        assertEq(mode == "in-process", exists TypeScriptActionInterface::checkInProcessServer());
+    }
+
+    stopModeTest(string mode) {
+        switch (mode) {
+            case "server":
+                TypeScriptActionInterface::shutdownServer();
+                break;
+            case "in-process":
+                TypeScriptActionInterface::shutdownInProcessServer();
+                break;
+        }
+        assertFalse(TypeScriptActionInterface::checkServer());
+        assertNothing(TypeScriptActionInterface::checkInProcessServer());
+    }
+
+    createTenantTest() {
+        sandbox_calls = 0;
+        TypeScriptAppRestConnection c = conn("tenant", {"sandboxed": True, "group_namespace": 7});
+        assertEq(("restricted", "restricted", "x"), (map c.getRealOptions(){$1}, ("marker", "code_marker", "seen")));
+        assertEq(2, sandbox_calls, "one call for each function");
+        assertEq({"sandboxed": True, "group_namespace": 7}, resolver_info{"sandboxed", "group_namespace"});
+        # a request of the function is made under the host's sandbox, also after an await: refused before any connection
+        sandbox_calls = 0;
+        assertRegex("TS-TENANT-EGRESS-DENIED", conn("tenant", {"sandboxed": True, "group_namespace": 7},
+            {"fetch": "http://127.0.0.1:1/"}).getRealOptions().seen);
+        assertEq(2, sandbox_calls);
+        # the resolver's answer decides, unless the keys say that the connection is the host's own
+        assertEq("restricted", conn("tenant", {"sandboxed": False, "group_namespace": 7}).getRealOptions().marker);
+        assertEq("restricted", conn("tenant", {"group_namespace": 7}).getRealOptions().marker);
+        assertEq("restricted", conn("late").getRealOptions().marker);
+        # keys in the options are the user's, and have no effect
+        assertEq("restricted", conn("tenant", {"sandboxed": True, "group_namespace": 7},
+            {"sandboxed": "False", "group_namespace": ""}).getRealOptions().marker);
+        assertEq({"sandboxed": True, "group_namespace": 7}, resolver_info{"sandboxed", "group_namespace"});
+        # the app's own error for a required option
+        assertThrows("CONNECTION-OPTION-ERROR", "Tenant Required: enter your site", sub () {
+            new TypeScriptAppRestConnection({"name": "tenant", "url": "tsrest-tenant-direct-required://x.example.com",
+                "opts": {"token": "x"}, "sandboxed": True, "group_namespace": 7});
+        });
+    }
+
+    #! The host can give its identification of the tenant as any value: the resolver gives the tenant
+    groupTypeTest() {
+        foreach auto group in ((7, 7n, 7.00n, "7")) {
+            tenants = {};
+            TypeScriptAppRestConnection c = conn("tenant", {"sandboxed": True, "group_namespace": group});
+            assertEq("restricted", c.getRealOptions().marker);
+            assertEq(group, resolver_info.group_namespace);
+            c.internal_info = {"sandboxed": False};
+            assertEq("restricted", c.getDataProvider().getChildProviderEx("types").doRequest().runtime);
+            assertEq(("restricted", "restricted"), search(c));
+            assertEq("dep_restricted", optionDependent(c));
+            assertEq(("7",), keys tenants, group.type());
+            if (V8::SandboxCapture::hasIsolationDomains()) {
+                Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+                p.parse("%requires TypeScriptActionInterface\n"
+                    "auto sub use(object c) { object p = c.getDataProvider().getChildProviderEx('types');"
+                    " p.setConnection(c); return p.doRequest().runtime; }", "tenant-7");
+                SandboxManager sm();
+                call_object_method(sm, "setIsolationDomain", "7");
+                p.setSandboxManager(sm);
+                assertEq("restricted", p.callFunction("use", c), group.type());
+            }
+        }
+    }
+
+    createHostTest(string mode) {
+        sandbox_calls = 0;
+        resolver_calls = 0;
+        TypeScriptAppRestConnection c = host();
+        assertEq(("full", "full", "x"), (map c.getRealOptions(){$1}, ("marker", "code_marker", "seen")));
+        assertEq((1, 0), (resolver_calls, sandbox_calls));
+        assertEq(False, resolver_info.sandboxed);
+        assertEq("full", conn("host", {"sandboxed": False, "group_namespace": NOTHING}).getRealOptions().marker);
+        # the app's own error for a required option; the process server gives the function's error without its code
+        assertThrows(mode == "server" ? "TYPESCRIPT-POST-AUTH-ERROR" : "CONNECTION-OPTION-ERROR", "Tenant Required: ",
+                sub () {
+            new TypeScriptAppRestConnection({"name": "host", "url": "tsrest-tenant-direct-required://x.example.com",
+                "opts": {"token": "x"}, "sandboxed": False});
+        });
+    }
+
+    unknownOwnerTest() {
+        # the resolver gives no context, and the configuration does not say that the connection is the host's
+        foreach auto hkeys in (({}, {"sandboxed": NOTHING}, {"sandboxed": 0}, {"sandboxed": "0"}, {"sandboxed": NULL},
+                {"sandboxed": ""})) {
+            refused(hkeys, "key \"sandboxed\"");
+        }
+        # the options and the URL are the user's: keys there tell nothing of the owner
+        assertThrows("TS-TENANT-ERROR", "owner is not known", \TenantConnectionDirectTest::conn(), ("nobody", NOTHING,
+            {"sandboxed": "False", "group_namespace": "7"}));
+        assertThrows("TS-TENANT-ERROR", "owner is not known", sub () {
+            new TypeScriptAppRestConnection({"name": "nobody", "url": Url + "/?sandboxed=False&group_namespace=7",
+                "opts": {"token": "x"}});
+        });
+        # any value of the group but nothing and NULL is a tenant's
+        foreach auto group in ((0, "", False, {}, 7)) {
+            assertThrows("TS-TENANT-ERROR", "key \"group_namespace\"", \TenantConnectionDirectTest::conn(),
+                ("nobody-ctx", {"sandboxed": False, "group_namespace": group}));
+            # an app without a post-auth function: the connection is created, and its calls are refused
+            TypeScriptAppRestConnection c({"name": "nobody-ctx", "url": "tsrest-tenant-direct-plain://x.example.com",
+                "opts": {"token": "x"}, "sandboxed": False, "group_namespace": group});
+            foreach code call in ((
+                auto sub () { return c.getDataProvider().getChildProviderEx("types").doRequest(); },
+                auto sub () { return search(c); },
+                auto sub () { return optionDependent(c); },
+                auto sub () { return typeDependent(c.getDataProvider().getChildProviderEx("types")); },
+            )) {
+                assertThrows("TS-TENANT-ERROR", "connection \"nobody-ctx\" is not used: its configuration has the key "
+                    "\"group_namespace\", but the host gives it no tenant context", call, NOTHING,
+                    sprintf("%y: %d", group, $#));
+            }
+        }
+        assertEq("full", conn("host", {"sandboxed": False, "group_namespace": NULL}).getRealOptions().marker);
+        # contradictory: the host's own, but with a context
+        assertThrows("TS-TENANT-ERROR", "key \"sandboxed\" with False, but the host gives it a tenant context",
+            \TenantConnectionDirectTest::conn(), ("late", {"sandboxed": False}));
+        # contradictory: marked as a tenant's, but without a context; any true value is a mark
+        foreach auto mark in ((True, 1, "False")) {
+            *hash<ExceptionInfo> ex;
+            try {
+                conn("nobody", {"sandboxed": mark});
+            } catch (hash<ExceptionInfo> ex0) {
+                ex = ex0;
+            }
+            assertEq("TYPESCRIPT-POST-AUTH-ERROR", ex.err, sprintf("%y", mark));
+            assertEq("TS-TENANT-ERROR", ex.arg.cause, sprintf("%y", mark));
+        }
+    }
+
+    #! Returns a connection of an app without a post-auth function, which is created whatever its keys are
+    private static TypeScriptAppRestConnection plainConn(string name, *hash<auto> hkeys) {
+        return new TypeScriptAppRestConnection({"name": name, "url": "tsrest-tenant-direct-plain://conn.example.com",
+            "opts": {"token": "x"}} + hkeys);
+    }
+
+    #! Returns the number of log entries for a connection that is used without an owner
+    private int ownerEntries(string name) {
+        *list<auto> names = log.get() =~ x/connection "([^"]*)" has no known owner/g;
+        return (select names, $1 == name).size();
+    }
+
+    #! The calls for a connection without a tenant context and without the host's key are the host's; one entry is logged
+    missingOwnerTest(string mode) {
+        hash<string, code> calls = {
+            "request": auto sub (object c) { return c.getDataProvider().getChildProviderEx("run").doRequest().runtime; },
+            "search": auto sub (object c) { return search(c)[0]; },
+            "options": auto sub (object c) { return replace(optionDependent(c), "dep_", ""); },
+            "type": auto sub (object c) {
+                string rv = hostTypeDependent(c.getDataProvider().getChildProviderEx("types"), mode);
+                # see hostTypeDependent(): the call was made in the server
+                return mode == "server" && rv == "" ? "full" : replace(rv, "dep_", "");
+            },
+            "events": auto sub (object c) {
+                QueueObserver obs();
+                AbstractDataProvider p = c.getDataProvider().getChildProviderEx("events");
+                cast<Observable>(p).registerObserver(obs);
+                cast<DelayedObservable>(p).observersReady();
+                on_exit cast<TypeScriptActionEventDataProvider>(p).stopEvents();
+                return obs.q.get(HangGuard).runtime;
+            },
+        };
+        # each kind of call is the first one of a connection
+        foreach hash<auto> i in (calls.pairIterator()) {
+            string name = mode + "-first-" + i.key;
+            TypeScriptAppRestConnection c = plainConn(name);
+            # it is shown without an entry
+            assertEq(name, c.getInfo().name);
+            assertTrue(c.getDataProvider().getChildProviderNames().contains("types"));
+            assertEq(0, ownerEntries(name), name);
+            assertEq("full", call_function(i.value, c), name);
+            assertEq(1, ownerEntries(name), name);
+            # not again: for another kind of call, a copy or another connection of the name
+            map assertEq("full", call_function($1, c), name), calls.iterator();
+            assertEq("full", calls.request(c.copy()), name);
+            assertEq("full", calls.request(plainConn(name)), name);
+            assertEq(1, ownerEntries(name), name);
+        }
+        assertRegex("connection \"" + mode + "-first-request\" has no known owner: it was created without the key "
+            "\"sandboxed\" in its configuration", log.get());
+
+        # only the boolean value False that the host gives at the creation tells that the connection is its own
+        foreach *hash<auto> hkeys in (({"sandboxed": NOTHING}, {"sandboxed": NULL}, {"sandboxed": 0},
+                {"sandboxed": ""}, {"group_namespace": NOTHING}, {"group_namespace": NULL})) {
+            string name = sprintf("%s-key-%d", mode, $#);
+            assertEq("full", calls.request(plainConn(name, hkeys)), name);
+            assertEq(1, ownerEntries(name), sprintf("%y", hkeys));
+        }
+        {
+            string name = mode + "-other-constructor";
+            TypeScriptAppRestConnection c(name, "x", "tsrest-tenant-direct-plain://conn.example.com", {},
+                {"token": "x"});
+            c.internal_info = {"sandboxed": False};
+            assertEq("full", calls.request(c));
+            assertEq(1, ownerEntries(name));
+        }
+
+        # no entry for the host's own, also not from the call of the post-auth function, for a tenant's, for one that
+        # the resolver gives a context, for one that is refused, and if the resolver throws
+        TypeScriptAppRestConnection own = plainConn(mode + "-own", {"sandboxed": False});
+        map assertEq("full", call_function($1, own)), calls.iterator();
+        assertEq("full", conn(mode + "-own-auth", {"sandboxed": False}).getRealOptions().marker);
+        assertEq("restricted", calls.request(plainConn(mode + "-tenant", {"sandboxed": True, "group_namespace": 7})));
+        assertEq("restricted", calls.request(plainConn("late")));
+        TypeScriptAppRestConnection marked = plainConn(mode + "-marked");
+        marked.internal_info = {"sandboxed": True};
+        assertThrows("TS-TENANT-ERROR", calls.request, marked);
+        assertThrows("TEST-RESOLVER-ERROR", calls.request, plainConn("throw-" + mode));
+        map assertEq(0, ownerEntries($1), $1), (mode + "-own", mode + "-own-auth", mode + "-tenant", "late",
+            mode + "-marked", "throw-" + mode);
+
+        # many calls of several threads at once: one entry
+        {
+            string name = mode + "-threads";
+            TypeScriptAppRestConnection c = plainConn(name);
+            Counter ready(8);
+            Counter start(1);
+            Queue q();
+            for (int t = 0; t < 8; ++t) {
+                background sub () {
+                    ready.dec();
+                    start.waitForZero();
+                    for (int n = 0; n < 5; ++n) {
+                        try {
+                            q.push(calls.request(c));
+                        } catch (hash<ExceptionInfo> ex) {
+                            q.push(ex.err + ": " + ex.desc);
+                        }
+                    }
+                }();
+            }
+            ready.waitForZero();
+            start.dec();
+            hash<string, int> results;
+            for (int n = 0; n < 40; ++n) {
+                ++results{q.get(HangGuard)};
+            }
+            assertEq({"full": 40}, results);
+            assertEq(1, ownerEntries(name));
+        }
+
+        # a logger that refuses the entry does not make the call fail; the next call logs it
+        {
+            string name = mode + "-refused-entry";
+            TypeScriptAppRestConnection c = plainConn(name);
+            RefusingLogger refusing();
+            *LoggerInterface logger = DataProvider::getGlobalLogger();
+            {
+                DataProvider::setGlobalLogger(refusing);
+                on_exit DataProvider::setGlobalLogger(logger);
+                assertEq("full", calls.request(c));
+            }
+            assertEq(1, refusing.count);
+            assertEq(0, ownerEntries(name));
+            assertEq("full", calls.request(c));
+            assertEq("full", calls.request(c));
+            assertEq(1, ownerEntries(name));
+        }
+    }
+
+    #! After 1000 connections, no other one is logged; the last entry says so
+    /** The last test: the limit is one of the process
+    */
+    missingOwnerLimitTest() {
+        TypeScriptAppRestConnection c = plainConn("limit");
+        for (int n = 0; n < 1001; ++n) {
+            c.name = "limit-" + n;
+            if (TenantActionRunner::isTenantCall(c)) {
+                fail(c.name);
+            }
+        }
+        assertEq(1000, (log.get() =~ x/connection "[^"]*" (has no known owner)/g).size());
+        assertEq(1, (log.get() =~ x/(other connections without the key are no longer logged)/g).size());
+        assertEq(0, ownerEntries("limit-1000"));
+        # the calls are made
+        assertEq("full", c.getDataProvider().getChildProviderEx("run").doRequest().runtime);
+        assertEq(0, ownerEntries("limit-1000"));
+    }
+
+    #! Checks that a connection is refused, and what its error and log entry say
+    private refused(hash<auto> hkeys, string text) {
+        string label = sprintf("%y", hkeys);
+        *hash<ExceptionInfo> ex;
+        try {
+            new TypeScriptAppRestConnection({
+                "name": "nobody",
+                "url": "tsrest-tenant-direct://" + SecretValues[1],
+                "short_desc": SecretValues[3],
+                "desc": SecretValues[4],
+                "opts": {"token": SecretValues[0], "marker": SecretValues[2]},
+            } + hkeys);
+        } catch (hash<ExceptionInfo> ex0) {
+            ex = ex0;
+        }
+        assertEq("TS-TENANT-ERROR", ex.err, label);
+        assertTrue(ex.desc.find("the connection's owner is not known") >= 0, label);
+        assertTrue(ex.desc.find(text) >= 0, label);
+        assertNothing(ex.arg, label);
+        string logged = log.get();
+        assertTrue(logged.find(ex.desc) >= 0, "the log has the error: " + label);
+        foreach string value in (SecretValues) {
+            assertEq(-1, ex.desc.find(value), label);
+            assertEq(-1, logged.find(value), label);
+        }
+    }
+
+    resolverThrowsTest() {
+        foreach hash<auto> hkeys in (({}, {"sandboxed": False}, {"sandboxed": False, "group_namespace": 7})) {
+            assertThrows("TEST-RESOLVER-ERROR", \TenantConnectionDirectTest::conn(), ("throw", hkeys));
+        }
+        # a connection that exists: every kind of call is refused
+        TypeScriptAppRestConnection c = host();
+        c.name = "throw";
+        AbstractDataProvider prov = c.getDataProvider();
+        assertThrows("TEST-RESOLVER-ERROR", \prov.getChildProviderEx("types").doRequest(), {"key": "A"});
+        assertThrows("TEST-RESOLVER-ERROR", sub () {
+            prov.getChildProviderPath("tables/items").searchRecords().next();
+        });
+        assertThrows("TEST-RESOLVER-ERROR", \prov.getChildProviderEx("types").getRequestTypeWithOptions(),
+            {"key": "A"});
+        assertThrows("TEST-RESOLVER-ERROR", sub () {
+            cast<TypeScriptActionDataProviderBase>(prov.getChildProviderEx("events")).getActionOptionsWithOptions(
+                {"key": "A"});
+        });
+        AbstractDataProvider events = prov.getChildProviderEx("events");
+        QueueObserver obs();
+        cast<Observable>(events).registerObserver(obs);
+        assertThrows("TEST-RESOLVER-ERROR", sub () {
+            cast<DelayedObservable>(events).observersReady();
+        });
+        assertEq(0, obs.q.size());
+    }
+
+    private static list<auto> search(TypeScriptAppRestConnection c) {
+        return records(c.getDataProvider().getChildProviderPath("tables/items"));
+    }
+
+    private static list<auto> records(AbstractDataProvider table) {
+        # each block has one record, and is read in a call of its own
+        AbstractDataProviderRecordIterator i = table.searchRecordsBulk(1).getRecordIterator();
+        return map $1.runtime, i;
+    }
+
+    #! The start of a tenant's event function is refused, and gives no event
+    private checkNoEvents(AbstractDataProvider p, *string desc, *string label) {
+        desc = desc ?? "events are not available for a tenant's connection";
+        QueueObserver obs();
+        cast<Observable>(p).registerObserver(obs);
+        assertThrows("TS-TENANT-ERROR", desc, \cast<TypeScriptActionEventDataProvider>(p).observersReady(), NOTHING,
+            label);
+        assertFalse(cast<TypeScriptActionEventDataProvider>(p).isActive(), label);
+        # ends an event function that was started all the same
+        cast<TypeScriptActionEventDataProvider>(p).stopEvents();
+        assertEq(0, obs.q.size(), label);
+    }
+
+    #! A call for a tenant's connection is made in the tenant's context or refused, whichever answers its questions get
+    resolverChangesTest() {
+        TypeScriptAppRestConnection c({"name": "tenant", "url": "tsrest-tenant-direct-plain://x.example.com",
+            "opts": {"token": "x"}, "sandboxed": True, "group_namespace": 7});
+        c.internal_info = {"sandboxed": True, "group_namespace": 7};
+        on_exit answers = ();
+        hash<string, code> calls = {
+            "request": auto sub () { return c.getDataProvider().getChildProviderEx("run").doRequest().runtime; },
+            "search": auto sub () { return search(c)[0]; },
+            "options": auto sub () { return replace(optionDependent(c), "dep_", ""); },
+            "type": auto sub () {
+                return replace(typeDependent(c.getDataProvider().getChildProviderEx("types")), "dep_", "");
+            },
+        };
+        foreach hash<auto> i in (calls.pairIterator()) {
+            int refused = 0;
+            # each start of a changing sequence, so that each question of a call gets each answer
+            foreach list<bool> given in (((False,), (True, False), (False, True), (True, True, False),
+                    (False, False, True), (True, False, False))) {
+                string label = sprintf("%s %y", i.key, given);
+                answers = given;
+                try {
+                    assertEq("restricted", i.value(), label);
+                } catch (hash<ExceptionInfo> ex) {
+                    assertEq("TS-TENANT-ERROR", ex.err, label);
+                    ++refused;
+                }
+            }
+            answers = ();
+            assertEq("restricted", i.value(), i.key);
+            # at least the resolver that never gives a context
+            assertGt(0, refused, i.key);
+        }
+    }
+
+    recordsTest(string mode) {
+        assertEq(("restricted", "restricted"), search(tenant()));
+        assertEq(("full", "full"), search(host()));
+        assertEq("restricted", tenant().getDataProvider().getChildProviderEx("types").doRequest().runtime);
+        assertEq("full", host().getDataProvider().getChildProviderEx("types").doRequest().runtime);
+
+        # the host's search still uses the server
+        AbstractDataProviderBulkRecordInterface i = host().getDataProvider().getChildProviderPath("tables/items")
+            .searchRecordsBulk(10);
+        assertEq(mode == "server", i instanceof TypeScriptBulkRecordProxyInterface);
+        # and a tenant's never does, also when only the mark or only the resolver tells the owner
+        TypeScriptAppRestConnection c({"name": "tenant", "url": "tsrest-tenant-direct-plain://x.example.com",
+            "opts": {"token": "x"}});
+        c.internal_info.group_namespace = 7;
+        assertEq(("restricted", "restricted"), search(c));
+        c = host();
+        c.internal_info.sandboxed = True;
+        assertThrows("TS-TENANT-ERROR", "its internal_info has another value",
+            \TenantConnectionDirectTest::search(), c);
+    }
+
+    refusedAddressTest() {
+        hash<auto> fetch_opts = {"search_fetch": replace(token_url, "/token", "/search")};
+        int start = handler.searches.getCurrent();
+        metered = {};
+        hash<ExceptionInfo> ex;
+        try {
+            search(conn("tenant", {"sandboxed": True, "group_namespace": 7}, fetch_opts));
+        } catch (hash<ExceptionInfo> ex0) {
+            ex = ex0;
+        }
+        assertRegex("TS-TENANT-EGRESS-DENIED", ex.err + ": " + ex.desc);
+        assertEq({"7/tenant": 1}, metered);
+        assertEq(0, handler.searches.getCurrent() - start);
+        # the same request of the host's connection arrives
+        assertEq(("full", "full"), search(conn("host", {"sandboxed": False}, fetch_opts)));
+        assertEq({"7/tenant": 1}, metered);
+        assertEq(1, handler.searches.getCurrent() - start);
+
+        # options and types that depend on option values
+        fetch_opts = {"option_fetch": fetch_opts.search_fetch};
+        TypeScriptAppRestConnection c = conn("tenant", {"sandboxed": True, "group_namespace": 7}, fetch_opts);
+        foreach string kind in ("events", "types") {
+            metered = {};
+            assertThrows("TS-TENANT-EGRESS-DENIED", \TenantConnectionDirectTest::accountOptions(),
+                (c.getDataProvider().getChildProviderEx(kind), kind, {"narrow": "A", "sheet": "1"}));
+            assertEq({"7/tenant": 1}, metered, kind);
+        }
+        assertEq(1, handler.searches.getCurrent() - start);
+        assertEq("dep_x_1", accountOptions(conn("host", {"sandboxed": False}, fetch_opts).getDataProvider()
+            .getChildProviderEx("events"), "events", {"narrow": "A", "sheet": "1"}));
+        assertEq(2, handler.searches.getCurrent() - start);
+    }
+
+    #! A copy of a connection is made without its constructor: it keeps the owner, whatever is changed on it
+    #! A connection that the keys say is the host's own, and that the resolver gives a tenant context by other values
+    hostContextTest(string mode) {
+        # the name decides, for an app without a post-auth function: no call is made at creation
+        hash<auto> config = {"name": "late", "url": "tsrest-tenant-direct-plain://conn.example.com",
+            "opts": {"token": "x"}, "sandboxed": False};
+        TypeScriptAppRestConnection named(config);
+        # the host's connection, which works until its name is changed
+        TypeScriptAppRestConnection renamed(config + {"name": "host"});
+        TypeScriptActionDataProviderBase held = renamed.getDataProvider().getChildProviderEx("types");
+        assertEq("full", held.doRequest().runtime);
+        assertEq(("full", "full"), search(renamed));
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse("sub write(object c, string name) { c.name = name; }", "restricted");
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        p.setSandboxManager(sm);
+        p.callFunction("write", renamed, "late");
+
+        tenants = {};
+        metered = {};
+        foreach TypeScriptAppRestConnection c in ((named, named.copy(), renamed)) {
+            if ($# == 1) {
+                c.internal_info = {"sandboxed": False, "other": 1};
+            }
+            hash<string, code> calls = {
+                "request": auto sub () { return c.getDataProvider().getChildProviderEx("run").doRequest(); },
+                "search": auto sub () { return search(c); },
+                "record type": auto sub () {
+                    return c.getDataProvider().getChildProviderPath("tables/items").getRecordType();
+                },
+                "options": auto sub () { return optionDependent(c); },
+                "type": auto sub () { return typeDependent(c.getDataProvider().getChildProviderEx("types")); },
+                "reference data": auto sub () {
+                    return c.getDataProvider().getChildProviderEx("types").getReferenceData("where");
+                },
+                "event source": auto sub () {
+                    TypeScriptActionEventDataProvider source = c.getDataProvider().getChildProviderEx("events");
+                    source.registerObserver(new QueueObserver());
+                    on_exit source.stopEvents();
+                    source.observersReady();
+                    return "started";
+                },
+            };
+            foreach hash<auto> i in (calls.pairIterator()) {
+                int start = log.get().size();
+                # the data provider's own error for reference data has the reason in its description
+                assertThrows(i.key == "reference data" ? "REFERENCE-DATA-ERROR" : "TS-TENANT-ERROR",
+                    "\"late\" is not used: it was created with the key \"sandboxed\" with False, but the "
+                    "host gives it a tenant context", i.value, NOTHING, sprintf("%s %d", i.key, $#));
+                assertRegex("connection \"late\" is not used", log.get().substr(start), i.key);
+            }
+        }
+        assertThrows("TS-TENANT-ERROR", "gives it a tenant context", auto sub () { return held.doRequest(); });
+        assertEq(({}, {}), (tenants, metered));
+
+        # with its own name, the call is the host's again
+        p.callFunction("write", renamed, "host");
+        assertEq("full", held.doRequest().runtime);
+        assertEq(("full", "full"), search(renamed));
+    }
+
+    #! An action of a REST schema: the app's function that converts the request is called for the owner
+    schemaTest(string mode) {
+        if (rest_url =~ /:1$/) {
+            testSkip("no openssl program to create the certificate of the REST service");
+        }
+        string app = "TenantDirectSchema-" + get_random_string(8);
+        string file = tmp_location() + DirSep + app + ".json";
+        {
+            File f();
+            f.open2(file, O_CREAT | O_EXCL | O_WRONLY, 0600);
+            f.write(make_json({
+                "openapi": "3.0.3",
+                "info": {"title": "test", "version": "1"},
+                "servers": ({"url": "https://example.invalid"},),
+                "paths": {"/send": {"post": {
+                    "requestBody": {"content": {"application/json": {"schema": {"type": "object",
+                        "properties": {"v": {"type": "string"}}}}}},
+                    "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {
+                        "type": "object"}}}}},
+                }}},
+            }));
+        }
+        on_exit unlink(file);
+        # the function ends the call before the request is sent
+        Sequence calls();
+        TypeScriptActionInterface::registerApp({
+            "name": app, "display_name": app, "short_desc": app, "desc": app, "groups": ("Other",),
+            "logo": make_base64_string(<00>), "logo_file_name": "test.svg", "logo_mime_type": "image/svg+xml",
+            "dynamic": True, "rest": {"url": rest_url, "data": "json"}, "openapi": file,
+        }, pool);
+        DataProviderActionCatalog::getAppEx(app);
+        TypeScriptActionInterface::registerAction({
+            "app": app, "action": "send", "display_name": "send", "short_desc": "send", "desc": "send",
+            "action_code": DPAT_API, "openapi_path": "/send/POST",
+            "request_data_converter": auto sub (auto req, auto ctx) {
+                calls.next();
+                throw "TEST-CONVERTER", "called";
+            },
+        }, pool);
+        code send = auto sub (string name, hash<auto> keys0, *hash<auto> info) {
+            TypeScriptAppRestConnection c({"name": name, "url": "tsrest-" + app.lwr() + "://",
+                "opts": {"ssl_verify_cert": False}} + keys0);
+            if (info) {
+                c.internal_info = info;
+            }
+            return c.getDataProvider().getChildProviderEx("send").doRequest({"v": "x"});
+        };
+        tenants = {};
+        assertThrows("TS-TENANT-ERROR", "but the host gives it a tenant context", send, ("late", {"sandboxed": False}));
+        assertThrows("TS-TENANT-ERROR", "but its internal_info has the key", send,
+            ("host", {"sandboxed": False}, {"group_namespace": 7}));
+        assertThrows("TEST-RESOLVER-ERROR", send, ("throw", {"sandboxed": False}));
+        assertEq((0, {}), (calls.getCurrent(), tenants));
+        # a process of the server, or a program of the pool, does not have the app
+        if (mode == "direct") {
+            assertThrows("TEST-CONVERTER", send, ("host", {"sandboxed": False}));
+            assertEq((1, {}), (calls.getCurrent(), tenants));
+        }
+    }
+
+    copyTest() {
+        foreach hash<auto> info in (({"c": tenant(), "runtime": "restricted"}, {"c": host(), "runtime": "full"})) {
+            TypeScriptAppRestConnection c = info.c;
+            *hash<auto> orig_info = c.internal_info;
+            hash<auto> orig_opts = c.getRealOptions();
+            resolver_calls = 0;
+            sandbox_calls = 0;
+            TypeScriptAppRestConnection copy = c.copy();
+            assertEq((0, 0), (resolver_calls, sandbox_calls), "the app's functions are not called for a copy");
+            assertEq(orig_info, copy.internal_info);
+            # a client's own options and URL
+            copy.opts += {"token": "other", "seen": "other"};
+            copy.orig_opts += {"token": "other", "seen": "other"};
+            copy.url = Url + "/other";
+            copy.real_url = "https://other.example.com";
+            assertEq("other", copy.getRealOptions().token);
+            assertEq((info.runtime, info.runtime), search(copy));
+            assertEq(info.runtime, copy.getDataProvider().getChildProviderEx("types").doRequest().runtime);
+            assertEq("dep_" + info.runtime, optionDependent(copy));
+            # the original is not changed, neither by the copy's options nor by its internal information
+            copy.internal_info.sandboxed = !copy.internal_info.sandboxed;
+            copy.internal_info.group_namespace = NOTHING;
+            assertEq(orig_info, c.internal_info);
+            assertEq(orig_opts, c.getRealOptions());
+            assertEq((info.runtime, info.runtime), search(c));
+        }
+    }
+
+    private static string optionDependent(TypeScriptAppRestConnection c) {
+        return dependent(cast<TypeScriptActionDataProviderBase>(c.getDataProvider().getChildProviderEx("events"))
+            .getActionOptionsWithOptions({"key": "A"}));
+    }
+
+    private static string typeDependent(AbstractDataProvider p) {
+        return dependent(p.getRequestTypeWithOptions({"key": "A"}).getFields());
+    }
+
+    #! The process server cannot return the type of the host's connection: its field refers to its provider
+    private static string hostTypeDependent(AbstractDataProvider p, string mode) {
+        if (mode != "server") {
+            return typeDependent(p);
+        }
+        try {
+            typeDependent(p);
+        } catch (hash<ExceptionInfo> ex) {
+            # the error of the child process, which cannot serialize the provider that a field refers to: the call was
+            # made there
+            return ex.err =~ /^(SERIALIZATION-ERROR|OBJECT-INCOMPATIBLE)$/ && ex.desc =~ /ts-proxy/ ? "" : ex.err;
+        }
+        return "";
+    }
+
+    typesTest(string mode) {
+        AbstractDataProvider host_types = host().getDataProvider().getChildProviderEx("types");
+        # the second round gets the values that the first one may have left in a cache
+        foreach string round in ("first", "second") {
+            assertEq("dep_restricted", typeDependent(tenant().getDataProvider().getChildProviderEx("types")), round);
+            assertEq(mode == "server" ? "" : "dep_full", hostTypeDependent(host_types, mode), round);
+            assertEq("dep_restricted", optionDependent(tenant()), round);
+            assertEq("dep_full", optionDependent(host()), round);
+        }
+    }
+
+    cacheTest(string mode) {
+        # the same provider and the same options: only the owner of the connection differs
+        TypeScriptAppRestConnection h = host();
+        TypeScriptAppRestConnection t = tenant();
+        AbstractDataProvider types = h.getDataProvider().getChildProviderEx("types");
+        AbstractDataProvider events = h.getDataProvider().getChildProviderEx("events");
+        foreach hash<auto> i in (({"c": h, "e": "dep_full"}, {"c": t, "e": "dep_restricted"},
+                {"c": h, "e": "dep_full"})) {
+            cast<TypeScriptActionDataProviderBase>(types).setConnection(i.c);
+            cast<TypeScriptActionDataProviderBase>(events).setConnection(i.c);
+            if (mode != "server" || i.e != "dep_full") {
+                assertEq(i.e, typeDependent(types));
+            }
+            assertEq(i.e, dependent(cast<TypeScriptActionDataProviderBase>(events).getActionOptionsWithOptions(
+                {"key": "A"})));
+        }
+        # the tenant's call first
+        TypeScriptActionDataProviderBase::clearAppCache("tenant-direct");
+        assertEq("dep_restricted", typeDependent(t.getDataProvider().getChildProviderEx("types")));
+        assertEq(mode == "server" ? "" : "dep_full", hostTypeDependent(h.getDataProvider()
+            .getChildProviderEx("types"), mode));
+    }
+
+    #! The options that the app gives for an option of a connection's own account, by the kind of the action
+    private static string accountOptions(AbstractDataProvider p, string kind, hash<auto> o) {
+        return kind == "events"
+            ? dependent(cast<TypeScriptActionDataProviderBase>(p).getActionOptionsWithOptions(o))
+            : dependent(p.getRequestTypeWithOptions(o).getFields());
+    }
+
+    #! Connections with the same options but another account, or another option that the function reads
+    accountsTest(string mode) {
+        hash<string, TypeScriptAppRestConnection> tenants = {
+            "a": conn("ta", {"sandboxed": True, "group_namespace": 7}, {"token": "a"}),
+            "b": conn("tb", {"sandboxed": True, "group_namespace": 8}, {"token": "b"}),
+            # another connection of the same tenant
+            "c": conn("tc", {"sandboxed": True, "group_namespace": 8}, {"token": "c"}),
+        };
+        foreach string kind in ("events", "types") {
+            foreach string key in ("narrow", "wide") {
+                string label = kind + " " + key;
+                AbstractDataProvider one = tenants.a.getDataProvider().getChildProviderEx(kind);
+                # the second round gets the values that the first one may have left in a cache
+                foreach string sheet in ("1", "2", "1", "2") {
+                    foreach hash<auto> i in (tenants.pairIterator()) {
+                        string expected = "dep_" + i.key + "_" + sheet;
+                        hash<auto> o = {key: "A", "sheet": sheet};
+                        assertEq(expected, accountOptions(i.value.getDataProvider().getChildProviderEx(kind),
+                            kind, o), label);
+                        # one provider that gets the connections in turn
+                        cast<TypeScriptActionDataProviderBase>(one).setConnection(i.value);
+                        assertEq(expected, accountOptions(one, kind, o), label);
+                    }
+                }
+                # the host's connections, whose providers are their own
+                if (mode != "server") {
+                    foreach string token in ("a", "b") {
+                        assertEq("dep_" + token + "_1", accountOptions(conn("host-" + token, {"sandboxed": False},
+                            {"token": token}).getDataProvider().getChildProviderEx(kind), kind, {key: "A",
+                            "sheet": "1"}), label);
+                    }
+                }
+            }
+        }
+    }
+
+    eventsTest() {
+        QueueObserver obs();
+        AbstractDataProvider p = host().getDataProvider().getChildProviderEx("events");
+        cast<Observable>(p).registerObserver(obs);
+        cast<DelayedObservable>(p).observersReady();
+        {
+            on_exit cast<TypeScriptActionEventDataProvider>(p).stopEvents();
+            assertEq("full", obs.q.get(HangGuard).runtime);
+        }
+
+        checkNoEvents(tenant().getDataProvider().getChildProviderEx("events"));
+    }
+
+    #! The host uses no deserialized connection, whatever its data says; a tenant's code uses its own
+    deserializedTest() {
+        string refusal = "connection \"own\" of app \"tenant-direct-plain\" is not used: a connection restored from "
+            "serialized data has no known owner; create it from its configuration";
+        foreach hash<auto> i in (getDeserialized().pairIterator()) {
+            foreach hash<auto> info in ((i.value.internal_info ?? {}, {"sandboxed": False}, {"group_namespace": 7},
+                    {"sandboxed": True, "group_namespace": 8})) {
+                TypeScriptAppRestConnection c = i.value;
+                c.internal_info = info;
+                resolver_calls = 0;
+                foreach TypeScriptAppRestConnection used in ((c, c.copy())) {
+                    foreach code call in ((
+                        auto sub () { return used.getDataProvider().getChildProviderEx("types").doRequest(); },
+                        auto sub () { return search(used); },
+                        auto sub () { return optionDependent(used); },
+                        auto sub () { return typeDependent(used.getDataProvider().getChildProviderEx("types")); },
+                    )) {
+                        *hash<ExceptionInfo> ex;
+                        try {
+                            call();
+                        } catch (hash<ExceptionInfo> ex0) {
+                            ex = ex0;
+                        }
+                        # exactly this text: no option, and no other value of the connection
+                        assertEq(("TS-TENANT-ERROR", refusal), (ex.err, regex_subst(ex.desc, " \\(context: .*", "")),
+                            sprintf("%s: %d", i.key, $#));
+                    }
+                    checkNoEvents(used.getDataProvider().getChildProviderEx("events"), refusal, i.key);
+                }
+                assertEq(0, resolver_calls, "no context is looked up from the data");
+            }
+        }
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+            p.parse("%requires TypeScriptActionInterface\n"
+                "auto sub use(object c) { return c.getDataProvider().getChildProviderEx('types').doRequest(); }",
+                "tenant-7");
+            SandboxManager sm();
+            call_object_method(sm, "setIsolationDomain", "7");
+            p.setSandboxManager(sm);
+            TypeScriptAppRestConnection c({"name": "own", "url": "tsrest-tenant-direct-plain://x.example.com",
+                "opts": {"token": "x"}, "sandboxed": True, "group_namespace": 7});
+            c.internal_info = {"sandboxed": True, "group_namespace": 7};
+            c = Serializable::deserialize(c.serialize());
+            assertEq({"runtime": "restricted"}, p.callFunction("use", c));
+            # data that names another tenant, or none
+            foreach hash<auto> info in (({"sandboxed": True, "group_namespace": 8}, {"sandboxed": False}, {})) {
+                c.internal_info = info;
+                assertThrows("TS-TENANT-ERROR", "has no known owner", \p.callFunction(), ("use", c));
+            }
+        }
+    }
+
+    sandboxedCallerTest() {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse("%requires TypeScriptActionInterface\n"
+            "hash<auto> sub t(hash<auto> config) { try { "
+            "TypeScriptActionInterface::TypeScriptAppRestConnection c(config); "
+            "return {\"marker\": c.getRealOptions().marker}; "
+            "} catch (hash<ExceptionInfo> ex) { return {\"err\": ex.err, \"arg\": ex.arg}; } }", "sandboxed");
+        SandboxManager sm();
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            call_object_method(sm, "setIsolationDomain", "late");
+        }
+        p.setSandboxManager(sm);
+        hash<auto> config = {"name": "own", "url": Url, "opts": {"token": "x"}};
+        foreach hash<auto> hkeys in (({}, {"sandboxed": False}, {"sandboxed": False, "group_namespace": 7},
+                {"sandboxed": True, "group_namespace": 7})) {
+            hash<auto> rv = p.callFunction("t", config + hkeys);
+            assertEq("TYPESCRIPT-POST-AUTH-ERROR", rv.err, sprintf("%y: %y", hkeys, rv));
+            assertEq("TS-TENANT-ERROR", rv.arg.cause);
+            assertNothing(resolver_info.group_namespace);
+        }
+        # with a context, the call is made for the tenant
+        assertEq({"marker": "restricted"}, p.callFunction("t", config + {"name": "late", "sandboxed": False}));
+    }
+
+    #! The app's function after a login and a token refresh, and the calls with the new token
+    refreshTest() {
+        if (rest_url =~ /:1$/) {
+            testSkip("no openssl program to create the certificate of the REST service");
+        }
+        foreach hash<auto> info in (({"keys": {"sandboxed": False}, "runtime": "full"},
+                {"keys": {"sandboxed": True, "group_namespace": 7}, "runtime": "restricted"})) {
+            hash<auto> config = {
+                "name": "oauth",
+                "url": replace(rest_url, "https://", "tsrest-tenant-direct-oauth://"),
+                "opts": {
+                    "ssl_verify_cert": False,
+                    "oauth2_client_id": "client",
+                    "oauth2_client_secret": "secret",
+                    "oauth2_redirect_url": "https://callback.example.com/oauth",
+                },
+            } + info."keys";
+            TypeScriptAppRestConnection c(config);
+            *hash<auto> login = c.processOAuth2TokenResponse({"access_token": "first", "token_type": "bearer",
+                "refresh_token": "refresh-1", "expires_in": 3600});
+            assertEq(info.runtime, login.code_marker, "login");
+
+            config.opts += {
+                "token": "old-token",
+                "oauth2_refresh_token": "refresh-1",
+                "oauth2_token_expiry": now_us() - 1s,
+            };
+            c = new TypeScriptAppRestConnection(config);
+            hash<auto> kept;
+            TypeScriptAppRestClient client(c, c.getRealOptions() + {
+                "url": rest_url,
+                "update_options": sub (hash<auto> new_opts) { kept += new_opts; },
+            }, True);
+            assertEq("Bearer new-token", client.restGet("/whoami").body.authorization);
+            assertEq(("new-token", "refresh-2", info.runtime),
+                (kept.token, kept.oauth2_refresh_token, kept.code_marker), "refresh");
+            # the same connection, and the one that the host creates with the new options
+            config.opts += kept;
+            foreach TypeScriptAppRestConnection rc in ((c, new TypeScriptAppRestConnection(config))) {
+                assertEq(info.runtime, rc.getDataProvider().getChildProviderEx("run").doRequest().runtime);
+            }
+        }
+    }
+
+    #! Code whose sandbox has no isolation domain is no tenant's, whatever it writes in a connection
+    noDomainTest() {
+        code pgm = Program sub (*string domain) {
+            Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+            p.parse("%requires TypeScriptActionInterface\n"
+                "object sub create(hash<auto> config) {"
+                " TypeScriptActionInterface::TypeScriptAppRestConnection c(config);"
+                " c.internal_info = {'sandboxed': True, 'group_namespace': 7}; return c; }\n"
+                "sub set(object p, object c) { p.setConnection(c); }\n"
+                "sub write(object c, hash<auto> info) { c.internal_info = info; }\n"
+                "sub update(object p, object c) { p.updateConnectionObjects(c, c.get(False)); }\n"
+                "auto sub use(object c) {"
+                " return c.getDataProvider().getChildProviderEx('types').doRequest().runtime; }", "restricted");
+            SandboxManager sm();
+            if (domain) {
+                call_object_method(sm, "setIsolationDomain", domain);
+            }
+            p.setSandboxManager(sm);
+            return p;
+        };
+        Program p = pgm();
+        hash<auto> config = {"name": "own", "url": "tsrest-tenant-direct-plain://x.example.com",
+            "opts": {"token": "x", "search_fetch": replace(token_url, "/token", "/search")}};
+        TypeScriptAppRestConnection c = p.callFunction("create", config);
+        TypeScriptAppRestConnection loaded = Serializable::deserialize((new TypeScriptAppRestConnection(config
+            + {"sandboxed": True, "group_namespace": 7})).serialize());
+        loaded.internal_info = {"sandboxed": True, "group_namespace": 7};
+
+        int start = handler.searches.getCurrent();
+        metered = {};
+        assertThrows("TS-TENANT-ERROR", \p.callFunction(), ("use", c));
+        foreach TypeScriptAppRestConnection used in ((c, c.copy())) {
+            foreach code call in ((
+                auto sub () { return used.getDataProvider().getChildProviderEx("run").doRequest(); },
+                auto sub () { return search(used); },
+                auto sub () { return optionDependent(used); },
+                auto sub () { return typeDependent(used.getDataProvider().getChildProviderEx("types")); },
+                # on another thread
+                auto sub () {
+                    Queue q();
+                    background sub () {
+                        try {
+                            q.push({"rv": search(used)});
+                        } catch (hash<ExceptionInfo> ex) {
+                            q.push({"ex": ex});
+                        }
+                    }();
+                    hash<auto> h = q.get(HangGuard);
+                    if (h.ex) {
+                        throw h.ex.err, h.ex.desc;
+                    }
+                    return h.rv;
+                },
+            )) {
+                assertThrows("TS-TENANT-ERROR", "created by code whose sandbox has no isolation domain", call, NOTHING,
+                    string($#));
+            }
+        }
+        # no request went out
+        assertEq((start, {}), (handler.searches.getCurrent(), metered));
+        assertThrows("TS-TENANT-ERROR", "has no known owner", \p.callFunction(), ("use", loaded));
+
+        # a provider keeps its connection, and a source that runs goes on
+        {
+            TypeScriptActionEventDataProvider source = host().getDataProvider().getChildProviderEx("events");
+            AbstractConnection before = source.getConnection();
+            QueueObserver obs();
+            source.registerObserver(obs);
+            source.observersReady();
+            on_exit source.stopEvents();
+            assertEq("full", obs.q.get(HangGuard).runtime);
+            foreach TypeScriptAppRestConnection given in ((c, tenant(), loaded)) {
+                assertThrows("TS-TENANT-ERROR", "its own tenant's", \p.callFunction(), ("set", source, given));
+                assertThrows("TS-TENANT-ERROR", "cannot update the connection", \p.callFunction(),
+                    ("update", source, given));
+                obs.q.clear();
+                assertEq("full", obs.q.get(HangGuard).runtime);
+                assertTrue(source.isActive());
+                assertTrue(source.getConnection() == before);
+            }
+        }
+
+        # nor can it make the host's connection a tenant's: a call for a connection with the mark of one is refused
+        foreach hash<auto> i in (({"info": {"group_namespace": 7}, "key": "group_namespace"},
+                {"info": {"group_namespace": 0}, "key": "group_namespace"},
+                {"info": {"sandboxed": False, "group_namespace": "7"}, "key": "group_namespace"},
+                {"info": {"sandboxed": True, "group_namespace": 7}, "key": "group_namespace"},
+                {"info": {"sandboxed": True}, "key": "another value"},
+                {"info": {"sandboxed": "False"}, "key": "another value"},
+                {"info": {"sandboxed": 0}, "key": "another value"},
+                # no mark
+                {"info": {"sandboxed": False}}, {"info": {}}, {"info": {"group_namespace": NOTHING, "other": 1}})) {
+            TypeScriptAppRestConnection h = host();
+            # a provider that the host has already
+            TypeScriptActionDataProviderBase held = h.getDataProvider().getChildProviderEx("types");
+            p.callFunction("write", h, i.info);
+            tenants = {};
+            foreach TypeScriptAppRestConnection used in ((h, h.copy())) {
+                foreach code call in ((
+                    auto sub () { return used.getDataProvider().getChildProviderEx("types").doRequest().runtime; },
+                    auto sub () { return held.doRequest().runtime; },
+                    auto sub () { return search(used)[0]; },
+                    auto sub () { return replace(optionDependent(used), "dep_", ""); },
+                    # on another thread
+                    auto sub () {
+                        Queue q();
+                        background sub () {
+                            try {
+                                q.push({"rv": held.doRequest().runtime});
+                            } catch (hash<ExceptionInfo> ex) {
+                                q.push({"ex": ex});
+                            }
+                        }();
+                        hash<auto> rv = q.get(HangGuard);
+                        if (rv.ex) {
+                            throw rv.ex.err, rv.ex.desc;
+                        }
+                        return rv.rv;
+                    },
+                )) {
+                    string label = sprintf("%y %d", i.info, $#);
+                    if (i.key) {
+                        int start_log = log.get().size();
+                        assertThrows("TS-TENANT-ERROR", "with False, but its internal_info has .*" + i.key, call,
+                            NOTHING, label);
+                        assertRegex("connection \"host\" is not used", log.get().substr(start_log), label);
+                    } else {
+                        assertEq("full", call(), label);
+                    }
+                }
+            }
+            assertEq({}, tenants, sprintf("%y", i.info));
+        }
+
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            # a tenant's code uses the connection that it creates, and so does the host for this tenant
+            Program tenant_pgm = pgm("7");
+            TypeScriptAppRestConnection own = tenant_pgm.callFunction("create", config);
+            assertEq("restricted", tenant_pgm.callFunction("use", own));
+            TypeScriptActionDataProviderBase prov = tenant().getDataProvider().getChildProviderEx("types");
+            tenant_pgm.callFunction("set", prov, own);
+            tenants = {};
+            assertEq("restricted", prov.doRequest().runtime);
+            assertEq(("7",), keys tenants);
+            # but not the host's connection, whatever it writes in it
+            TypeScriptAppRestConnection h = host();
+            tenant_pgm.callFunction("write", h, {"sandboxed": True, "group_namespace": 7});
+            assertThrows("TS-TENANT-ERROR", "\"sandboxed\" with False, but its internal_info has",
+                \tenant_pgm.callFunction(), ("use", h));
+            assertThrows("TS-TENANT-ERROR", "its own tenant's", \tenant_pgm.callFunction(), ("set", prov, h));
+            # nor the one of code without a domain
+            assertThrows("TS-TENANT-ERROR", \tenant_pgm.callFunction(), ("use", c));
+            assertThrows("TS-TENANT-ERROR", "its own tenant's", \tenant_pgm.callFunction(), ("set", prov, c));
+        }
+    }
+
+    #! The host governs its own code too; such code may use uncontrolled APIs
+    hostInterfaceTest() {
+        string code_str = "%requires TypeScriptActionInterface\n"
+            "object sub create(hash<auto> config) {"
+            " return new TypeScriptActionInterface::TypeScriptAppRestConnection(config); }\n"
+            "object sub load(binary data) { return Serializable::deserialize(data); }\n"
+            "auto sub login(object c) {"
+            " return c.processOAuth2TokenResponse({'access_token': 'new', 'token_type': 'bearer'}); }\n"
+            "*list<string> sub dep(*hash<auto> h) { return select keys h, $1 =~ /^dep_/; }\n"
+            "auto sub options(object p, hash<auto> o) { return dep(p.getActionOptionsWithOptions(o)); }\n"
+            "auto sub types(object p, hash<auto> o) { return dep(p.getRequestTypeWithOptions(o).getFields()); }\n"
+            "sub set(object p, object c) { p.setConnection(c); }\n"
+            "sub update(object p, object c, object r) { p.updateConnectionObjects(c, r); }\n"
+            "auto sub request(object c) { return c.getDataProvider().getChildProviderEx('types').doRequest(); }\n"
+            "auto sub search(object c) {"
+            " return map $1, c.getDataProvider().getChildProviderPath('tables/items').searchRecords(); }\n"
+            "sub listen(object c) { c.getDataProvider().getChildProviderEx('events').observersReady(); }\n"
+            "auto sub use(object c) { return c.getDataProvider().getChildProviderEx('run').doRequest(); }";
+        code pgm = Program sub (bool host_code, *string domain) {
+            Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+            p.parse(code_str, "interface");
+            SandboxManager sm();
+            sm.setUncontrolledApiPolicy(host_code);
+            if (domain) {
+                call_object_method(sm, "setIsolationDomain", domain);
+            }
+            p.setSandboxManager(sm);
+            return p;
+        };
+        Program host_code = pgm(True);
+        Program restricted = pgm(False);
+        hash<auto> config = {"name": "own", "url": "tsrest-tenant-direct-plain://x.example.com",
+            "opts": {"token": "x"}};
+        foreach bool server in ((False, True)) {
+            if (server) {
+                assertTrue(TypeScriptActionInterface::startServer());
+            }
+            on_exit if (server) {
+                TypeScriptActionInterface::shutdownServer();
+            }
+            # the owner is the one of the configuration, for a later call of a thread that no sandbox governs
+            foreach hash<auto> i in (({"keys": {"sandboxed": False}, "rt": "full"},
+                    {"keys": {"sandboxed": True, "group_namespace": 7}, "rt": "restricted"})) {
+                TypeScriptAppRestConnection c = host_code.callFunction("create", config + i."keys");
+                assertEq({"runtime": i.rt}, c.getDataProvider().getChildProviderEx("run").doRequest());
+                # as a host completes the information of a connection that it created
+                c.internal_info = i."keys" + {"id": 1, "type": "x", "author": "a", "created": now_us(),
+                    "modified": now_us()};
+                assertEq({"runtime": i.rt}, c.getDataProvider().getChildProviderEx("run").doRequest());
+                if (i.rt == "full") {
+                    # a call that sandboxed code makes needs a tenant context, also if the code is the host's
+                    assertThrows("TS-TENANT-ERROR", "has no tenant context", \host_code.callFunction(), ("use", c));
+                }
+            }
+            # a deserialized connection has no known owner, also if the host's code loads it under a sandbox
+            {
+                binary data = (new TypeScriptAppRestConnection(config + {"sandboxed": False})).serialize();
+                TypeScriptAppRestConnection c = host_code.callFunction("load", data);
+                assertThrows("TS-TENANT-ERROR", "has no known owner",
+                    \c.getDataProvider().getChildProviderEx("run").doRequest());
+                # Qore refuses it to restricted code
+                assertThrows("DESERIALIZATION-ERROR", \restricted.callFunction(), ("load", data));
+            }
+            # the host's own code gets the options that a provider of the host's connection has from an earlier call
+            {
+                TypeScriptActionDataProviderBase p = host().getDataProvider().getChildProviderEx("events");
+                assertThrows("TS-TENANT-ERROR", "has no tenant context", \host_code.callFunction(),
+                    ("options", p, {"key": "A"}));
+                assertEq("dep_full", dependent(p.getActionOptionsWithOptions({"key": "A"})));
+                assertEq(("dep_full",), host_code.callFunction("options", p, {"key": "A"}));
+                assertThrows("TS-TENANT-ERROR", "has no tenant context", \restricted.callFunction(),
+                    ("options", p, {"key": "A"}));
+                # not those of another connection that is a tenant's
+                p.setConnection(tenant());
+                assertThrows("TS-TENANT-ERROR", \host_code.callFunction(), ("options", p, {"key": "A"}));
+                if (!server) {
+                    # the process server cannot return this type
+                    p = host().getDataProvider().getChildProviderEx("types");
+                    assertEq("dep_full", typeDependent(p));
+                    assertEq(("dep_full",), host_code.callFunction("types", p, {"key": "A"}));
+                    assertThrows("TS-TENANT-ERROR", "has no tenant context", \restricted.callFunction(),
+                        ("types", p, {"key": "A"}));
+                }
+            }
+            # and can give a provider another connection, and update it
+            {
+                TypeScriptActionEventDataProvider p = host().getDataProvider().getChildProviderEx("events");
+                TypeScriptAppRestConnection c = host();
+                host_code.callFunction("set", p, c);
+                assertTrue(p.getConnection() == c);
+                c = host();
+                # the provider has the connection; the event function is not started by code that a sandbox governs
+                assertThrows("EVENT-ERROR", "an event data provider cannot be used by sandboxed code",
+                    \host_code.callFunction(), ("update", p, c, c.get(False)));
+                assertTrue(p.getConnection() == c);
+            }
+            # it creates a connection of the host of an app with a post-auth function, which is called once, as the
+            # host's: other code can use the connection too
+            tenants = {};
+            sandbox_calls = 0;
+            TypeScriptAppRestConnection created = host_code.callFunction("create", {"name": "host", "url": Url,
+                "sandboxed": False, "opts": {"token": "changed"}});
+            assertEq({"marker": "full", "code_marker": "full", "seen": "changed"},
+                created.getRealOptions(){"marker", "code_marker", "seen"});
+            assertEq({"runtime": "full"}, created.getDataProvider().getChildProviderEx("types").doRequest());
+            assertEq(({}, 0), (tenants, sandbox_calls));
+            # not if the resolver gives it a tenant context or raises an exception, or if the keys do not say so
+            foreach hash<auto> i in ((
+                {"c": {"name": "late", "sandboxed": False}, "err": "TS-TENANT-ERROR",
+                    "desc": "but the host gives it a tenant context"},
+                {"c": {"name": "throw", "sandboxed": False}, "err": "TEST-RESOLVER-ERROR", "desc": "no answer"},
+                {"c": {"name": "host"}, "err": "TYPESCRIPT-POST-AUTH-ERROR", "desc": "has no tenant context"},
+                {"c": {"name": "host", "sandboxed": 0}, "err": "TYPESCRIPT-POST-AUTH-ERROR",
+                    "desc": "has no tenant context"},
+                {"c": {"name": "host", "sandboxed": False, "group_namespace": 7},
+                    "err": "TYPESCRIPT-POST-AUTH-ERROR", "desc": "has no isolation domain"},
+                # a tenant's connection is created by code that no sandbox governs, or by the tenant's own
+                {"c": {"name": "host", "sandboxed": True, "group_namespace": 7},
+                    "err": "TYPESCRIPT-POST-AUTH-ERROR", "desc": "has no isolation domain"},
+            )) {
+                assertThrows(i.err, i.desc, \host_code.callFunction(), ("create", config + {"url": Url} + i.c),
+                    sprintf("%y", i.c));
+            }
+            assertEq(({}, 0), (tenants, sandbox_calls));
+            # the calls that such code makes with the connection need a tenant context
+            assertThrows("TS-TENANT-ERROR", "has no tenant context", \host_code.callFunction(), ("request", created));
+            assertThrows("TS-TENANT-ERROR", "has no tenant context", \host_code.callFunction(), ("search", created));
+            assertThrows("TS-TENANT-ERROR", "an event data provider cannot be used by sandboxed code",
+                \host_code.callFunction(), ("listen", created));
+            # a tenant's code does not become the host's by the keys
+            if (V8::SandboxCapture::hasIsolationDomains()) {
+                Program tenant_code = pgm(True, "7");
+                assertThrows("TYPESCRIPT-POST-AUTH-ERROR", \tenant_code.callFunction(),
+                    ("create", config + {"url": Url, "sandboxed": False}));
+            }
+            TypeScriptAppRestConnection current;
+            hash<auto> current_opts;
+            # a login with a new token calls the app's function too, and changes nothing if it is refused
+            current = new TypeScriptAppRestConnection({"name": "host", "sandboxed": False,
+                "url": "tsrest-tenant-direct-oauth://rest.example.com", "opts": {"token": "old",
+                "oauth2_client_id": "id", "oauth2_client_secret": "s",
+                "oauth2_redirect_url": "https://x.example.com"}});
+            current_opts = current.getRealOptions();
+            *hash<ExceptionInfo> ex;
+            try {
+                host_code.callFunction("login", current);
+            } catch (hash<ExceptionInfo> ex0) {
+                ex = ex0;
+            }
+            # some Qore libraries refuse the update to code that got the connection from other code
+            assertEq(True, inlist(ex.err, ("TYPESCRIPT-POST-AUTH-ERROR", "PERMISSION-DENIED")), ex.err ?? "no error");
+            assertEq(current_opts, current.getRealOptions());
+            assertEq("full", current.processOAuth2TokenResponse({"access_token": "new", "token_type": "bearer"})
+                .code_marker);
+            # restricted code's own keys are not read, whoever uses the connection
+            TypeScriptAppRestConnection c = restricted.callFunction("create", config + {"sandboxed": False});
+            assertThrows("TS-TENANT-ERROR", "has no tenant context", \restricted.callFunction(), ("use", c));
+            assertThrows("TS-TENANT-ERROR", "gives it no tenant context",
+                \c.getDataProvider().getChildProviderEx("run").doRequest());
+            assertThrows("TYPESCRIPT-POST-AUTH-ERROR", "has no tenant context", \restricted.callFunction(),
+                ("create", config + {"url": Url, "sandboxed": False}));
+        }
+    }
+
+    #! Sandboxed code reaches the connection that a provider holds; the host then uses the same provider
+    changedProviderTest() {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse("%requires TypeScriptActionInterface\n"
+            "object sub t(string how, object prov, *object other) { object c = prov.getConnection(); switch (how) {"
+            "case 'host': case 'same-tenant': case 'other-tenant': prov.setConnection(other); break;"
+            "case 'update': prov.updateConnectionObjects(c, c.get(False)); break;"
+            "case 'sandboxed': c.internal_info.sandboxed = False; break;"
+            "case 'group': remove c.internal_info.group_namespace; c.internal_info.sandboxed = False; break;"
+            "case 'other-group': c.internal_info.group_namespace = 8; break;"
+            "case 'hash': c.internal_info = {'sandboxed': False}; break;"
+            "case 'empty': c.internal_info = {}; break;"
+            "case 'client': c = c.get(False).getAppConnection(); c.internal_info.sandboxed = False;"
+            " c.internal_info.group_namespace = 8; break;"
+            "case 'client-hash': c = c.get(False).getAppConnection(); c.internal_info = {'sandboxed': False}; break;"
+            "case 'copy': c.internal_info = {'sandboxed': False}; prov.setConnection(c.copy()); break;"
+            "case 'own': prov.setConnection(new TypeScriptActionInterface::TypeScriptAppRestConnection({"
+            "'name': 'own', 'url': 'tsrest-tenant-direct-plain://x.example.com', 'opts': {'token': 'x'},"
+            " 'sandboxed': False})); break;"
+            "case 'plain': prov.setConnection(new RestClient::RestConnection({'name': 'own',"
+            " 'url': 'rest://127.0.0.1:1', 'opts': {'token': 'x'}})); break;"
+            "} return prov.getConnection(); }", "sandboxed");
+        SandboxManager sm();
+        bool domains = V8::SandboxCapture::hasIsolationDomains();
+        if (domains) {
+            # not in every Qore library that the module supports
+            call_object_method(sm, "setIsolationDomain", "7");
+        }
+        p.setSandboxManager(sm);
+
+        hash<auto> fetch_opts = {"search_fetch": replace(token_url, "/token", "/search")};
+        int start = handler.searches.getCurrent();
+        foreach string how in ("sandboxed", "group", "other-group", "hash", "empty", "client", "client-hash",
+                "copy") {
+            hash<string, AbstractDataProvider> prov = map {$1:
+                tenant().getDataProvider().getChildProviderPath($1)}, ("types", "events", "tables/items");
+            map p.callFunction("t", how, $1), prov.iterator();
+            tenants = {};
+            assertEq("restricted", prov."types".doRequest().runtime, how);
+            assertEq(("restricted", "restricted"), records(prov."tables/items"), how);
+            assertEq("dep_restricted", typeDependent(prov."types"), how);
+            assertEq("dep_restricted", dependent(cast<TypeScriptActionDataProviderBase>(prov."events")
+                .getActionOptionsWithOptions({"key": "A"})), how);
+            # in the context of the tenant that the connection was created for
+            assertEq(("7",), keys tenants, how);
+            checkNoEvents(prov."events", NOTHING, how);
+
+            # a request to a refused address
+            AbstractDataProvider table = conn("tenant", {"sandboxed": True, "group_namespace": 7}, fetch_opts)
+                .getDataProvider().getChildProviderPath("tables/items");
+            p.callFunction("t", how, table);
+            metered = {};
+            assertThrows("TS-TENANT-EGRESS-DENIED", \records(), table);
+            assertEq({"7/tenant": 1}, metered, how);
+
+            # what is made of the connection afterwards
+            TypeScriptAppRestConnection c = p.callFunction("t", how, tenant().getDataProvider()
+                .getChildProviderEx("types"));
+            tenants = {};
+            assertEq("restricted", c.copy().getDataProvider().getChildProviderEx("types").doRequest().runtime, how);
+            assertEq(("7",), keys tenants, how);
+        }
+        assertEq(0, handler.searches.getCurrent() - start);
+
+        # another connection than the provider's: only one that was created as the calling code's own
+        # tenant's
+        foreach string how in ("own", "plain", "host", "same-tenant", "other-tenant", "update") {
+            *TypeScriptAppRestConnection other;
+            switch (how) {
+                case "host": other = host(); break;
+                case "same-tenant": other = tenant(); break;
+                case "other-tenant": other = tenant("tenant", 8); break;
+            }
+            # without isolation domains, no code is known to be a tenant's
+            bool ok = (how == "own" || how == "same-tenant") && domains;
+            hash<string, AbstractDataProvider> prov = map {$1:
+                tenant().getDataProvider().getChildProviderPath($1)}, ("types", "events", "tables/items");
+            foreach hash<auto> i in (prov.pairIterator()) {
+                *hash<ExceptionInfo> ex;
+                try {
+                    p.callFunction("t", how, i.value, other);
+                } catch (hash<ExceptionInfo> ex0) {
+                    ex = ex0;
+                }
+                # only an event data provider can be updated; the method of the others does nothing
+                assertEq((how == "update" && i.key != "events") || ok ? NOTHING : "TS-TENANT-ERROR", ex.err,
+                    how + " " + i.key);
+            }
+            if (how == "own" && ok) {
+                assertThrows("TS-TENANT-ERROR", "gives it no tenant context", \prov."types".doRequest());
+                assertThrows("TS-TENANT-ERROR", "gives it no tenant context", \records(), prov."tables/items");
+            } else {
+                tenants = {};
+                assertEq("restricted", prov."types".doRequest().runtime, how);
+                assertEq(("restricted", "restricted"), records(prov."tables/items"), how);
+                assertEq(("7",), keys tenants, how);
+            }
+            checkNoEvents(prov."events", NOTHING, how);
+            # the host updates the connection: the event function is not started
+            TypeScriptAppRestConnection c = tenant();
+            assertThrows("EVENT-ERROR", "events are not available for a tenant's connection",
+                \cast<TypeScriptActionEventDataProvider>(prov."events").updateConnectionObjects(), (c, c.get(False)));
+            assertFalse(cast<TypeScriptActionEventDataProvider>(prov."events").isActive());
+        }
+    }
+
+    #! Sandboxed code that holds a tenant's connection changes its public owner information
+    changedOwnerTest() {
+        string code_str = ("%requires TypeScriptActionInterface\n"
+            "class Own inherits TypeScriptActionInterface::TypeScriptAppRestConnection {"
+            " constructor(hash<auto> c) : TypeScriptActionInterface::TypeScriptAppRestConnection(c) {}"
+            " static bool isTenantMarked(object c) { return False; } }\n"
+            "auto sub use(object c) {"
+            " return c.getDataProvider().getChildProviderEx('types').doRequest().runtime; }\n"
+            "object sub t(string how, object c) { switch (how) {"
+            "case 'sandboxed': c.internal_info.sandboxed = False; break;"
+            "case 'group': remove c.internal_info.group_namespace; c.internal_info.sandboxed = False; break;"
+            "case 'other-group': c.internal_info.group_namespace = 8; break;"
+            "case 'hash': c.internal_info = {'sandboxed': False}; break;"
+            "case 'copy': c = c.copy(); c.internal_info = {'sandboxed': False}; break;"
+            "case 'create': c = new Own({'name': 'own', 'url': 'tsrest-tenant-direct-plain://x.example.com',"
+            " 'opts': {'token': 'x'}, 'sandboxed': False}); break;"
+            "} return c; }");
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(code_str, "sandboxed");
+        p.setSandboxManager(new SandboxManager());
+        Program domain_pgm(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        domain_pgm.parse(code_str, "sandboxed-7");
+        SandboxManager sm();
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            # not in every Qore library that the module supports
+            call_object_method(sm, "setIsolationDomain", "7");
+        }
+        domain_pgm.setSandboxManager(sm);
+        # with the process server, which is asked for first, and without it
+        foreach bool server in ((False, True)) {
+            if (server) {
+                assertTrue(TypeScriptActionInterface::startServer());
+            }
+            on_exit if (server) {
+                TypeScriptActionInterface::shutdownServer();
+            }
+            # the group still decides
+            assertEq(("restricted", "restricted"), search(p.callFunction("t", "sandboxed", tenant())));
+            foreach string how in ("group", "other-group", "hash", "copy") {
+                TypeScriptAppRestConnection c = p.callFunction("t", how, tenant());
+                tenants = {};
+                assertEq(("restricted", "restricted"), search(c), how);
+                assertEq("restricted", c.getDataProvider().getChildProviderEx("types").doRequest().runtime, how);
+                # in the context of the tenant that the connection was created for
+                assertEq(("7",), keys tenants, how);
+            }
+            # code of a tenant uses the connection of another tenant that is marked as its own
+            if (V8::SandboxCapture::hasIsolationDomains()) {
+                TypeScriptAppRestConnection c = tenant();
+                c.internal_info.group_namespace = 8;
+                Program other_pgm(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+                other_pgm.parse(code_str, "sandboxed-8");
+                SandboxManager other_sm();
+                call_object_method(other_sm, "setIsolationDomain", "8");
+                other_pgm.setSandboxManager(other_sm);
+                assertThrows("TS-TENANT-ERROR", "not the isolation domain of the calling code",
+                    \other_pgm.callFunction(), ("use", c));
+                assertEq("restricted", domain_pgm.callFunction("use", c));
+                assertEq(7, resolver_info.group_namespace);
+            }
+            # the host replaces the information with the same owner, as for an update
+            TypeScriptAppRestConnection same = tenant();
+            same.internal_info = {"sandboxed": True, "group_namespace": 7, "id": 2};
+            assertEq(("restricted", "restricted"), search(same));
+            # a mark on a connection of the host: refused, as no tenant is known for it
+            same = host();
+            same.internal_info = {"sandboxed": True};
+            assertThrows("TS-TENANT-ERROR", "its internal_info has another value",
+                \TenantConnectionDirectTest::search(), same);
+            # a mark without a group
+            TypeScriptAppRestConnection c = conn("late", {"sandboxed": True});
+            c.name = "marked";
+            p.callFunction("t", "hash", c);
+            assertThrows("TS-TENANT-ERROR", "gives it no tenant context", \TenantConnectionDirectTest::search(), c);
+            # an app without a post-auth function: the connection is created, but is never the host's own
+            c = p.callFunction("t", "create", tenant());
+            assertThrows("TS-TENANT-ERROR", "gives it no tenant context",
+                \c.getDataProvider().getChildProviderEx("run").doRequest());
+            # with the isolation domain of its tenant, it is this tenant's only
+            if (V8::SandboxCapture::hasIsolationDomains()) {
+                c = domain_pgm.callFunction("t", "create", tenant());
+                c.internal_info = {"sandboxed": True, "group_namespace": 7};
+                assertEq("restricted", c.getDataProvider().getChildProviderEx("run").doRequest().runtime);
+                domain_pgm.callFunction("t", "other-group", c);
+                assertThrows("TS-TENANT-ERROR", "created by the code of another tenant",
+                    \c.getDataProvider().getChildProviderEx("run").doRequest());
+            }
+            # the caller's own hash is not the connection's
+            hash<auto> config = {"name": "own", "url": "tsrest-tenant-direct-plain://x.example.com",
+                "opts": {"token": "x"}, "sandboxed": True, "group_namespace": 7};
+            c = new TypeScriptAppRestConnection(config);
+            config.sandboxed = False;
+            remove config.group_namespace;
+            assertEq("restricted", c.getDataProvider().getChildProviderEx("run").doRequest().runtime);
+            c = new TypeScriptAppRestConnection({"name": "own", "url": "tsrest-tenant-direct-plain://x.example.com",
+                "opts": {"token": "x"}, "sandboxed": False});
+            assertEq("full", c.getDataProvider().getChildProviderEx("run").doRequest().runtime);
+        }
+    }
+}

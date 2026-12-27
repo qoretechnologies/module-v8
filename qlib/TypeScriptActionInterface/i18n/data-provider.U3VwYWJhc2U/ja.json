@@ -852,8 +852,8 @@
           "message": "一致する値"
         },
         "app.U3VwYWJhc2U.action.ZGVsZXRlX3Jvd3M.option.ZmlsdGVy.field.dmFsdWU.desc": {
-          "source": "The value to compare against. Rows matching this condition will be deleted.",
-          "message": "比較対象の値。この条件に一致する行は削除されます。"
+          "source": "The value to compare against. Rows matching this condition will be deleted. Only \"Equals\" takes an empty value. In a pattern match, % and * stand for any characters and _ for one character; the pattern needs another character as well. For \"In list\", separate the values with commas; they cannot have double quotes or backslashes.",
+          "message": "比較対象の値。この条件に一致する行は削除されます。空の値を指定できるのは「等しい」だけです。パターンマッチでは、% と * は任意の文字列、_ は任意の 1 文字を表します。パターンにはそれ以外の文字も必要です。「リスト内に含まれる」では値をコンマで区切ります。値に二重引用符とバックスラッシュは使用できません。"
         },
         "app.U3VwYWJhc2U.action.dXBzZXJ0X3Jvdw.display_name": {
           "source": "Upsert row",

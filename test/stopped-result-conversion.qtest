@@ -1,0 +1,262 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires v8
+%requires QUnit
+%requires json
+%requires FsUtil
+
+%exec-class StoppedResultConversionTest
+
+#! A result whose conversion is stopped is an error of the call (qoretechnologies/qore#9266)
+/** V8 converts a BigInt value to a string itself: no JavaScript code runs meanwhile, and there is no string if the
+    program is stopped.  Each case runs in a process of its own, so that the end of the process is a failed case.
+*/
+class StoppedResultConversionTest inherits Test {
+    public {
+        #! the conversion of a number with so many bits takes seconds; it is stopped long before it ends
+        const Bits = 100000000;
+        #! the conversion of a number with so many bits ends soon: a cancelled call waits for it
+        const SmallBits = 2000000;
+
+        #! the code that a child process runs first: it prints its results on lines that start with "RESULT: "
+        const ChildPrelude = "%modern
+%requires v8
+%requires json
+sub result(auto v) { print(\"RESULT: \" + make_json(v) + \"\\n\"); flush(); }
+";
+
+        #! a program of one's own; ready() tells that the value is converted next: a getter calls it where there is one
+        const OwnSource = "
+our V8::JavaScriptProgram js('globalThis.ok = () => 1; let ready; globalThis.setReady = (f) => { ready = f; };'
+    'const number = (bits) => (2n ** BigInt(bits)) + 1n;'
+    'const getter = (n) => ({get() { ready(); return n; }, enumerable: true});'
+    'const cases = {'
+    '    result: (n) => { ready(); return n; },'
+    '    list: (n) => Object.defineProperty([1], 1, getter(n)),'
+    '    hash: (n) => ({a: 1, b: Object.defineProperty({}, `c`, getter(n))}),'
+    '    thrown: (n) => { ready(); throw n; },'
+    '    error: (n) => { throw Object.defineProperty(new Error(`x`), `value`, getter(n)); },'
+    '    argument: (n, take) => { ready(); take(n); },'
+    '    promise: (n) => { ready(); return Promise.resolve(n); },'
+    '};'
+    'globalThis.run = (name, bits, take) => cases[name](number(bits), take);', 'a.js');
+our Queue ready();
+# JavaScript does not keep the code that it is given
+our code ready_call = sub () { ready.push(True); };
+our code take_call = sub (auto arg) { };
+js.getGlobal().setReady(ready_call);
+auto sub run(string name, int bits) {
+    auto v = js.getGlobal().run(name, bits, take_call);
+    if (v instanceof V8::JavaScriptPromise) {
+        js.spinEventLoop();
+        v = v.getResult();
+    }
+    return v instanceof V8::JavaScriptObject ? v.toData() : v;
+}
+";
+
+        #! a call of a sandboxed caller; the egress policy or the first event tells that the value is converted next
+        const TenantSource = "
+%requires TypeScriptActionInterface
+our Queue ready();
+JavaScriptProgramPool pool('var exports = {};\n' + ReadOnlyFile::readTextFile(Script), Script,
+    sub (V8::JavaScriptProgram pgm) {
+        pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+    });
+TenantActionRunner::setCatalogue(Script, (dirname(Script),), pool);
+TenantActionRunner::setEgressPolicy(bool sub (string tenant, *string connection, hash<UrlInfo> url,
+        list<string> ips) {
+    ready.push(True);
+    return False;
+});
+const CallerSource = '%modern
+%requires TypeScriptActionInterface
+auto sub call(string what, hash<auto> ctx, auto arg, auto opts) {
+    hash<TypeScriptActionInterface::TsTenantContext> c =
+        cast<hash<TypeScriptActionInterface::TsTenantContext>>(ctx);
+    try {
+        switch (what) {
+            case \"start\":
+                return TypeScriptActionInterface::TenantActionRunner::startEvents(c, \"stopped-result\", arg, opts);
+            case \"poll\":
+                return TypeScriptActionInterface::TenantActionRunner::pollEvents(c, arg, 1, 1m);
+            case \"stop\":
+                TypeScriptActionInterface::TenantActionRunner::stopEvents(c, arg);
+                return \"stopped\";
+        }
+        auto rv = TypeScriptActionInterface::TenantActionRunner::exec(c, \"stopped-result\", arg, opts);
+        return arg == \"echo\" ? rv : \"no error\";
+    } catch (hash<ExceptionInfo> ex) {
+        return ex.err;
+    }
+}';
+class Caller {
+    private {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        string tenant;
+    }
+    constructor(string tenant) {
+        self.tenant = tenant;
+        p.parse(CallerSource, 'tenant');
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            call_object_method(sm, 'setIsolationDomain', tenant);
+        }
+        p.setSandboxManager(sm);
+    }
+    auto call(string what, auto arg, auto opts, *timeout to) {
+        return p.callFunction('call', what, <TsTenantContext>{'tenant': tenant,
+            'conn_opts': {'url': 'https://api.example.com'}, 'timeout': to}, arg, opts);
+    }
+}
+Caller one('one');
+Caller two('two');
+#! the other caller and then this one can still make calls
+sub others() {
+    result((two.call('exec', 'echo', {'x': 2}), one.call('exec', 'echo', {'x': 1})));
+}
+";
+    }
+
+    constructor() : Test("stopped result conversion test", "1.0") {
+        foreach string name in (("result", "list", "hash", "thrown", "error", "argument", "promise")) {
+            addTestCase("a value whose conversion is stopped: " + name, \stopTest(), name);
+        }
+        foreach string name in (("result", "list", "hash", "thrown", "error")) {
+            addTestCase("a result whose conversion is stopped by the time limit: " + name, \limitTest(), name);
+        }
+        foreach string name in (("result", "list", "hash", "thrown", "error")) {
+            addTestCase("a result whose conversion runs when the call is cancelled: " + name, \cancelTest(), name);
+        }
+        addTestCase("an event whose conversion is stopped", \eventTest());
+        addTestCase("numbers that are converted", \convertTest());
+
+        set_return_value(main());
+    }
+
+    stopTest(string name) {
+        list<auto> out = runChild(OwnSource + sprintf("
+Queue ended();
+background sub () {
+    # the wait below ends also if the code fails before the conversion
+    on_exit ready.push(False);
+    try {
+        run(%y, %d);
+        ended.push('no error');
+    } catch (hash<ExceptionInfo> ex) {
+        ended.push(ex.err);
+    }
+}();
+result(ready.get());
+js.terminate();
+result(ended.get());
+result(js.isTerminated());
+result((new V8::JavaScriptProgram('globalThis.ok = () => 1;', 'b.js')).getGlobal().ok());
+", name, Bits));
+        assertEq(4, out.size());
+        assertTrue(out[0], "the value was not converted");
+        assertRegex("^JAVASCRIPT-", out[1]);
+        assertEq((True, 1), out[2..3], "another program works");
+    }
+
+    limitTest(string name) {
+        # the limit includes the start of the call's program: it follows the time that a call takes here
+        list<auto> out = runChild(TenantSource + sprintf("
+date start = now_us();
+one.call('exec', 'echo', {'x': 1});
+int ms = 500 + 5 * (now_us() - start).durationMilliseconds();
+result(one.call('exec', %y, {'bits': %d}, ms));
+result(ready.size());
+others();
+", name, Bits));
+        assertEq(("TS-TENANT-TIMEOUT", 1, ({"x": 2}, {"x": 1})), out);
+    }
+
+    cancelTest(string name) {
+        list<auto> out = runChild(TenantSource + sprintf("
+Queue tid();
+Queue ended();
+background sub () {
+    tid.push(gettid());
+    on_exit ready.push(False);
+    auto rv;
+    try {
+        rv = one.call('exec', %y, {'bits': %d});
+    } catch (hash<ExceptionInfo> ex) {
+        rv = ex.err;
+    }
+    bool cancelled = thread_cancelled();
+    clear_thread_cancel();
+    ended.push((rv, cancelled));
+}();
+int t = tid.get();
+result(ready.get());
+cancel_thread(t);
+result(ended.get());
+others();
+", name, SmallBits));
+        assertEq((True, ("THREAD-CANCELLED", True), ({"x": 2}, {"x": 1})), out);
+    }
+
+    eventTest() {
+        list<auto> out = runChild(TenantSource + sprintf("
+string id = one.call('start', 'event', {'bits': %d});
+hash<auto> rv;
+do {
+    rv = one.call('poll', id);
+} while (!rv.events && rv.running);
+result(rv.events);
+result(one.call('stop', id));
+others();
+", Bits));
+        assertEq((({"n": 1},), "stopped", ({"x": 2}, {"x": 1})), out);
+    }
+
+    convertTest() {
+        list<auto> out = runChild(OwnSource + "
+result(map run('result', $1).toString(), (62, 63, 64, 100));
+result(run('list', 64)[1].toString());
+result(run('promise', 64).toString());
+");
+        list<string> values = ("4611686018427387905", "9223372036854775809", "18446744073709551617",
+            "1267650600228229401496703205377");
+        assertEq((values, values[2], values[2]), out);
+    }
+
+    #! Runs the code in a new process, in this one's execution mode; returns its results, parsed
+    private list<auto> runChild(string body) {
+        # the interpreter: this one, unless this test runs as an executable that qcc compiled
+        string qore = ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        *string mode = (select QORE_ARGV, $1 =~ /^--exec-mode=/)[0];
+        TmpDir dir();
+        string file = dir.path + DirSep + "child.q";
+        File f();
+        f.open2(file, O_CREAT | O_WRONLY | O_TRUNC);
+        f.write(ChildPrelude + sprintf("const Script = %y;\n", get_script_dir() + "/stopped-result-catalogue.js")
+            + body);
+        f.close();
+        int rc;
+        string out = backquote(sprintf("%s -b --enable-debug %s %s 2>&1", qore, mode ? quote(mode) : "", quote(file)),
+            \rc);
+        assertEq(0, rc, out.size() > 2000 ? out.substr(-2000) : out);
+        list<auto> rv = ();
+        foreach string line in (out.split("\n")) {
+            if (line =~ /^RESULT: /) {
+                push rv, parse_json(line.substr(8));
+            }
+        }
+        return rv;
+    }
+
+    private static string quote(string value) {
+        return "'" + replace(value, "'", "'\"'\"'") + "'";
+    }
+}

@@ -283,7 +283,6 @@ class ShopifyOAuthTest inherits QUnit::Test {
         ShopifyFixtureHandler::reset();
         ShopifyFixtureHandler::accept("access-from-code");
         hash<auto> kept;
-        # the client holds its connection weakly: the connection stays in scope for as long as the client is used
         TypeScriptAppRestConnection conn = connection();
         TypeScriptAppRestClient c = client(conn, \kept);
         # the answer of a code exchange with expiring=1, as Shopify gave it on 2026-11-23

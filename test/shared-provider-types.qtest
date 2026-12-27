@@ -1,0 +1,812 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# The types that an app's functions give for a connection reach only the providers that have this connection: listing
+# the providers of an app, or giving a connection to one of them, changes nothing for other callers, with and without
+# the process server
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%requires TypeScriptActionInterface
+%requires ConnectionProvider
+%requires DataProvider
+%requires json
+%requires Util
+%requires FsUtil
+%requires RestSchemaDataProvider
+%exec-class SharedProviderTypesTest
+
+class SharedProviderTypesTest inherits QUnit::Test {
+    public {
+        #! The options of the Program of a workspace's service in Qorus
+        const WorkspaceOptions = PO_MODERN | PO_REQUIRE_OUR | PO_NO_TOP_LEVEL_STATEMENTS | PO_NO_THREAD_CONTROL
+            | PO_NO_PROCESS_CONTROL | PO_NO_INHERIT_USER_FUNC_VARIANTS | PO_NO_INHERIT_GLOBAL_VARS
+            | PO_NO_INHERIT_USER_CLASSES | PO_NO_INHERIT_USER_HASHDECLS | PO_ALLOW_WEAK_REFERENCES
+            | PO_NO_INHERIT_PROGRAM_DATA
+            | (PO_LOCKDOWN & ~(PO_NO_MODULES | PO_NO_THREAD_CLASSES | PO_NO_NETWORK | PO_NO_DATABASE))
+            | PO_NO_UNCONTROLLED_APIS | PO_NO_EMBEDDED_LOGIC;
+
+        #! All that the provider p of an app shows of a connection
+        const Ways = {
+            "connection": "exists p.getConnection()",
+            "name": "p.getConnection().name",
+            "url": "p.getConnection().url",
+            "real url": "p.getConnection().real_url",
+            "url parts": "p.getConnection().urlh",
+            "safe url": "p.getConnection().getSafeUrl()",
+            "options": "p.getConnection().getOptions()",
+            "real options": "p.getConnection().getRealOptions()",
+            "options member": "p.getConnection().opts",
+            "connection information": "p.getConnection().getInfo()",
+            "connection information with secrets": "p.getConnection().getInfo(True)",
+            "constructor information": "p.getConnection().getConstructorInfo()",
+            "connection text": "sprintf('%N', p.getConnection())",
+            "connection data": "Serializable::serializeToData(p.getConnection())",
+            "client options": "p.getConnection().get(False).getOptions()",
+            "client url": "p.getConnection().get(False).getURL()",
+            "client headers": "p.getConnection().get(False).getDefaultHeaders()",
+            "client text": "sprintf('%N', p.getConnection().get(False))",
+            "context of a call": "p.getCallContextInfo()",
+            "connection member": "p.conn.name",
+            "copy": "p.copy().getConnection().name",
+            "copy for a caller": "p.copyForCaller().getConnection().name",
+            "copy for a connection": "p.copyForConnection().getConnection().name",
+            "provider text": "sprintf('%N', p)",
+            "provider information": "sprintf('%N', p.getInfo())",
+            "provider summary": "sprintf('%N', p.getSummaryInfo())",
+            "list": "sprintf('%N', p.getChildProviderSummaryInfo())",
+            "names": "p.getChildProviderNames()",
+            "event types": "keys p.getEventTypes().firstValue().type.getFields()",
+            "request type": "keys p.getRequestType().getFields()",
+            "response type": "keys p.getResponseType().getFields()",
+            "record type": "keys p.getRecordType()",
+            "records": "(map $1, p.searchRecords())",
+        };
+
+        #! Code of a workspace that tries them with every provider of an app
+        const WorkspaceCode = "
+auto sub answer(code c) {
+    try {
+        return c();
+    } catch (hash<ExceptionInfo> ex) {
+        return ex.err + ': ' + ex.desc;
+    }
+}
+
+hash<auto> sub read_provider(object p) {
+    hash<auto> rv = {};
+" + (map sprintf("    rv{'%s'} = answer(auto sub () { return %s; });\n", $1.key, $1.value), Ways.pairIterator())
+            .join("") + "
+    return rv;
+}
+
+auto sub read_app(object app) {
+    object tables = app.getChildProviderEx('tables');
+    return {
+        'app': read_provider(app),
+        'tables': read_provider(tables),
+        'table': read_provider(tables.getChildProviderEx('things')),
+        'event': read_provider(app.getChildProviderEx('event')),
+        'call': read_provider(app.getChildProviderEx('call')),
+    };
+}
+
+auto sub without_connection(string app) {
+    return answer(auto sub () { return read_app(TypeScriptActionInterface::getAppDataProvider(app)); });
+}
+
+auto sub from_factory(string app) {
+    return answer(auto sub () {
+        return read_app(DataProvider::getFactoryEx('ts-actions').create(NOTHING).getChildProviderEx(app));
+    });
+}
+
+auto sub with_connection(object conn) {
+    return answer(auto sub () { return read_app(conn.getDataProvider()); });
+}
+";
+
+        const DefaultCode = "var exports = {};
+function promiseState(promise) {
+  const pendingState = { status: 'pending' };
+  return Promise.race([promise, pendingState]).then((value) => value, () => pendingState);
+}
+async function runWithTimeout(promise, delay) {
+  if (typeof promise === 'function') {
+    promise = promise();
+  }
+  if (!(promise instanceof Promise)) {
+    return promise;
+  }
+  // as in the module: the wait for a promise that is settled at once does not last until the timer ends
+  await promiseState(promise);
+  let timeout;
+  const top = new Promise((_, reject) => (timeout = setTimeout(() => reject(new Error('Request timed out')), delay)));
+  return Promise.race([promise, top]).finally(() => clearTimeout(timeout));
+}
+";
+
+        const Cases = ("control", "main", "for-seven", "in-seven", "two", "together", "account", "factory", "child",
+            "broken", "options", "given", "given-list", "given-root", "given-tables", "given-table",
+            "given-control", "given-two", "registered", "logger");
+
+        #! Threads that list and read at the same time, and how often each does
+        const Threads = 4;
+        const Rounds = 5;
+    }
+
+    private {
+        JavaScriptProgramPool pool;
+        hash<string, Program> workspaces;
+    }
+
+    constructor() : QUnit::Test("SharedProviderTypes", "1.0", \ARGV) {
+        foreach string how in (("direct", "server")) {
+            if (how == "server") {
+                addTestCase("the process server starts", sub () {
+                    JavaScriptProgramProxy::setStartupTimeout(2m);
+                    assertTrue(TypeScriptActionInterface::startServer());
+                });
+            }
+            addTestCase(how + ": no list", \noListTest(), "types-control-" + how);
+            addTestCase(how + ": a list for a connection", \listTest(), "types-main-" + how);
+            addTestCase(how + ": a list for a workspace's connection", \listTest(), ("types-for-seven-" + how, "7"));
+            addTestCase(how + ": a list inside a workspace", \listTest(), ("types-in-seven-" + how, "7", True));
+            addTestCase(how + ": two lists", \twoListsTest(), "types-two-" + how);
+            addTestCase(how + ": lists at the same time", \togetherTest(), "types-together-" + how);
+            addTestCase(how + ": the account of a connection changes", \accountTest(), "types-account-" + how);
+            addTestCase(how + ": the provider of the factory", \factoryTest(), "types-factory-" + how);
+            addTestCase(how + ": a connection for a provider without one", \childTest(), "types-child-" + how);
+            addTestCase(how + ": a connection for the app's provider", \givenTest(), "types-given-" + how);
+            addTestCase(how + ": a connection for the app's provider, and its list", \givenTest(),
+                ("types-given-list-" + how, True));
+            addTestCase(how + ": a connection for the app's provider from the root", \givenRootTest(),
+                "types-given-root-" + how);
+            addTestCase(how + ": connections of two callers", \givenTwoTest(), "types-given-two-" + how);
+            addTestCase(how + ": a connection for the provider of the tables", \givenTablesTest(),
+                ("types-given-tables-" + how,));
+            addTestCase(how + ": a connection for the provider of a table", \givenTablesTest(),
+                ("types-given-table-" + how, "things"));
+            addTestCase(how + ": fetched values and dependent options", \optionsTest(), "types-options-" + how);
+            addTestCase(how + ": a trigger whose types fail", \brokenTest(), "types-broken-" + how);
+        }
+        addTestCase("a child of an app's provider", \registeredTest(), "types-registered-direct");
+        addTestCase("the logger of an app's provider", \loggerTest(), "types-logger-direct");
+        addTestCase("an action with a schema", \schemaTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string script = get_script_dir() + "/shared-provider-types.js";
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        setenv("PATH", get_script_dir() + "/../bin:" + getenv("PATH"));
+        pool = new JavaScriptProgramPool(DefaultCode + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), pool);
+        foreach string name in (Cases) {
+            map TypeScriptActionInterface::initApp(sprintf("types-%s-%s", name, $1), True), ("direct", "server");
+        }
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            if (!conn.internal_info.group_namespace) {
+                return NOTHING;
+            }
+            return {"tenant": string(conn.internal_info.group_namespace), "connection": conn.name,
+                "conn_opts": conn.getRealOptions() + {"url": conn.real_url}};
+        });
+        foreach string group in (("7", "8")) {
+            Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+            p.parse("auto sub run(code c) { return call_function(c); }", "workspace " + group);
+            SandboxManager sm();
+            sm.setNetworkDefaultPolicy(True);
+            if (V8::SandboxCapture::hasIsolationDomains()) {
+                call_object_method(sm, "setIsolationDomain", group);
+            }
+            p.setSandboxManager(sm);
+            workspaces{group} = p;
+        }
+        TenantActionRunner::setTrustedCallSandbox(auto sub (hash<TsTenantContext> ctx, code call) {
+            return workspaces{ctx.tenant}.callFunction("run", call);
+        });
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+    }
+
+    private TypeScriptAppRestConnection connection(string app, string token, *string workspace) {
+        TypeScriptAppRestConnection rv({
+            "name": token,
+            "url": sprintf("tsrest-%s://x.example.com", app),
+            "opts": {"token": token},
+            "sandboxed": exists workspace,
+        } + (workspace ? {"group_namespace": workspace.toInt()} : {}));
+        if (workspace) {
+            rv.internal_info += {"sandboxed": True, "group_namespace": workspace.toInt()};
+        }
+        return rv;
+    }
+
+    #! Runs the code as the code of a workspace
+    private auto inside(string workspace, code c) {
+        return workspaces{workspace}.callFunction("run", c);
+    }
+
+    #! Returns all that a type shows
+    private static hash<auto> shown(AbstractDataProviderType type) {
+        hash<string, AbstractDataField> fields = type.getFields();
+        return {
+            "name": (select keys fields, $1 =~ /^name_/),
+            "list": (map $1.value, fields.list.getAllowedValues()),
+            "preset": fields.preset.getDefaultValue(),
+        } + (fields.list_function ? {
+            "list_function": (map $1.value, fields.list_function.getAllowedValues()),
+            "preset_function": fields.preset_function.getDefaultValue(),
+        } : {});
+    }
+
+    #! Returns what a type for the token shows
+    private static hash<auto> expected(string token, *bool functions) {
+        return {
+            "name": ("name_" + token,),
+            "list": ("choice-" + token,),
+            "preset": "default-" + token,
+        } + (functions ? {
+            "list_function": (sprintf("made-for-%s-asked-with-%s", token, token),),
+            "preset_function": sprintf("made-for-%s-asked-with-%s", token, token),
+        } : {});
+    }
+
+    #! Returns the provider of an action or a trigger, as a caller with or without a connection gets it
+    private static AbstractDataProvider provider(string app, string name, *TypeScriptAppRestConnection conn) {
+        return (conn ? conn.getDataProvider() : TypeScriptActionInterface::getAppDataProvider(app))
+            .getChildProviderEx(name);
+    }
+
+    #! Checks every type that the caller sees
+    private check(string who, string token, string app, *TypeScriptAppRestConnection conn, *string workspace) {
+        hash<string, code> types = {
+            "event with options": AbstractDataProviderType sub () {
+                AbstractDataProvider p = SharedProviderTypesTest::provider(app, "event", conn);
+                return p.getEventInfoWithOptions(p.getEventTypes().firstKey(), {"any": "option"}).type;
+            },
+            "request": AbstractDataProviderType sub () {
+                return SharedProviderTypesTest::provider(app, "call", conn)
+                    .getRequestTypeWithOptions({"any": "option"});
+            },
+            "response": AbstractDataProviderType sub () {
+                return SharedProviderTypesTest::provider(app, "call", conn)
+                    .getResponseTypeWithOptions({"any": "option"});
+            },
+        };
+        foreach hash<auto> i in (types.pairIterator()) {
+            code read = hash<auto> sub () { return SharedProviderTypesTest::shown(i.value()); };
+            assertEq(expected(token, i.key =~ /^event/), workspace ? inside(workspace, read) : read(),
+                sprintf("%s: %s type", who, i.key));
+        }
+    }
+
+    #! Checks what callers without a connection and with other connections see
+    private readers(string app) {
+        check("main, no connection", "none", app);
+        check("main, connection beta", "beta", app, connection(app, "beta"));
+        check("workspace 8, asked by main", "eight", app, connection(app, "eight", "8"));
+        check("workspace 8, inside", "eight", app, connection(app, "eight", "8"), "8");
+        assertThrows("TS-TENANT-ERROR", "the call of sandboxed code has no connection", sub () {
+            inside("8", hash<auto> sub () {
+                return SharedProviderTypesTest::shown(SharedProviderTypesTest::provider(app, "event").getEventTypes()
+                    .firstValue().type);
+            });
+        });
+        # again, after the others
+        check("main, no connection, again", "none", app);
+    }
+
+    private static *list<string> listProviders(TypeScriptAppRestConnection conn) {
+        return sort(map $1.name, conn.getDataProvider().getChildProviderSummaryInfo());
+    }
+
+    noListTest(string app) {
+        check("main, connection seven", "seven", app, connection(app, "seven"));
+        readers(app);
+    }
+
+    listTest(string app, *string workspace, *bool is_inside) {
+        TypeScriptAppRestConnection conn = connection(app, "seven", workspace);
+        code read = *list<string> sub () { return SharedProviderTypesTest::listProviders(conn); };
+        assertEq(("call", "event"), is_inside ? inside(workspace, read) : read());
+        readers(app);
+        check("the connection of the list", "seven", app, conn);
+    }
+
+    twoListsTest(string app) {
+        TypeScriptAppRestConnection alpha = connection(app, "alpha");
+        TypeScriptAppRestConnection beta = connection(app, "beta");
+        assertEq(("call", "event"), listProviders(alpha));
+        # an entry of the list is the provider's own information
+        foreach hash<DataProviderSummaryInfo> info in (alpha.getDataProvider().getChildProviderSummaryInfo()) {
+            assertEq({} + provider(app, info.name, alpha).getInfo(){AbstractDataProvider::DataProviderSummaryInfoKeys},
+                {} + info);
+        }
+        assertEq(("call", "event"), listProviders(beta));
+        check("no connection", "none", app);
+        check("the first list's connection", "alpha", app, alpha);
+        check("the second list's connection", "beta", app, beta);
+    }
+
+    togetherTest(string app) {
+        Counter ready(Threads);
+        Counter done(Threads);
+        Queue errors();
+        code run = sub (int n) {
+            on_exit done.dec();
+            try {
+                string token = "thread" + n;
+                TypeScriptAppRestConnection conn = connection(app, token);
+                ready.dec();
+                ready.waitForZero();
+                for (int i = 0; i < Rounds; ++i) {
+                    listProviders(conn);
+                    foreach hash<auto> r in ({"token": token, "conn": conn}, {"token": "none"}) {
+                        hash<auto> rv = shown(provider(app, "event", r.conn).getEventTypes().firstValue().type);
+                        if (rv.name != ("name_" + r.token,)) {
+                            errors.push(sprintf("%s got %y", r.token, rv.name));
+                        }
+                    }
+                }
+            } catch (hash<ExceptionInfo> ex) {
+                errors.push(sprintf("thread %d: %s: %s", n, ex.err, ex.desc));
+            }
+        };
+        for (int i = 0; i < Threads; ++i) {
+            background run(i);
+        }
+        done.waitForZero();
+        list<auto> found = ();
+        while (errors.size()) {
+            found += errors.get();
+        }
+        assertEq((), found);
+    }
+
+    accountTest(string app) {
+        TypeScriptAppRestConnection conn = connection(app, "alpha");
+        TypeScriptActionDataProviderBase kept = cast<TypeScriptActionDataProviderBase>(provider(app, "event", conn));
+        code read = hash<auto> sub (AbstractDataProvider p) { return shown(p.getEventTypes().firstValue().type); };
+        assertEq(expected("alpha").name, read(kept).name);
+        listProviders(conn);
+
+        # in the object itself
+        conn.orig_opts.token = "omega";
+        check("the changed connection", "omega", app, conn);
+        listProviders(conn);
+        check("the changed connection after its list", "omega", app, conn);
+        check("no connection", "none", app);
+
+        # a new object
+        kept.setConnection(connection(app, "sigma"));
+        assertEq(expected("sigma").name, read(kept).name);
+        check("no connection, after the provider got another one", "none", app);
+    }
+
+    #! Returns all that the tables of an app show, or the code of the error
+    private static hash<auto> shownTables(AbstractDataProvider app) {
+        AbstractDataProvider tables = app.getChildProviderEx("tables");
+        AbstractDataProvider table = tables.getChildProviderEx("things");
+        return map {$1.key: SharedProviderTypesTest::answer($1.value)}, {
+            # the connections that the caller can read from the providers
+            "connections": auto sub () {
+                return map SharedProviderTypesTest::connectionName($1), (app, tables, table);
+            },
+            # with a connection there is also a provider for generic calls
+            "names": auto sub () { return select tables.getChildProviderNames(), $1 != "__call__"; },
+            "fields": auto sub () { return keys table.getRecordType(); },
+            "values": auto sub () {
+                *string ref = table.getSearchOptions().pick.ref_data;
+                return ref ? (map $1.value, table.getReferenceData(ref)) : "no values";
+            },
+            "records": auto sub () { return map $1.owner, table.searchRecords(); },
+        }.pairIterator();
+    }
+
+    private static string connectionName(object p) {
+        *RestConnection conn = p.getConnection();
+        return conn ? conn.name : "none";
+    }
+
+    private static auto answer(code c) {
+        try {
+            return c();
+        } catch (hash<ExceptionInfo> ex) {
+            return ex.err;
+        }
+    }
+
+    private static hash<auto> expectedTables(string token) {
+        return {
+            "connections": (token, token, token),
+            "names": ("table_" + token,),
+            "fields": ("column_" + token,),
+            "values": ("pick-" + token,),
+            "records": (token,),
+        };
+    }
+
+    #! Returns the Program of a workspace with the restrictions that Qorus gives it
+    private static Program workspaceProgram(string domain) {
+        Program p(WorkspaceOptions | PO_NO_CHILD_PO_RESTRICTIONS);
+        SandboxManager sm();
+        sm.setEnforcementLevel(QSEL_TENANT_ISOLATION);
+        sm.setRawDatasourcePolicy(False);
+        sm.setFilesystemDefaultPolicy(False);
+        sm.setNetworkDefaultPolicy(True);
+        sm.blockPrivateNetworks();
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            call_object_method(sm, "setIsolationDomain", domain);
+        }
+        p.setSandboxManager(sm);
+        map p.loadModule($1), ("DataProvider", "ConnectionProvider", "TypeScriptActionInterface");
+        p.setParseOptions(PO_NO_MODULES);
+        p.disableParseOptions(PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(WorkspaceCode, "workspace");
+        return p;
+    }
+
+    #! Checks that a workspace finds nothing of the connection that another caller has given to a provider
+    private workspaceReads(string app) {
+        Program p = workspaceProgram("8");
+        TypeScriptAppRestConnection eight = connection(app, "eight", "8");
+        foreach hash<auto> i in ({
+            "own code": auto sub (string f, auto arg) { return p.callFunction(f, arg); },
+            "governed call": auto sub (string f, auto arg) {
+                return SandboxManager::callGoverned(auto sub () { return p.callFunction(f, arg); }, p);
+            },
+        }.pairIterator()) {
+            # neither in what the providers show nor in the texts of errors
+            hash<auto> all = i.value("without_connection", app);
+            assertEq(("app", "call", "event", "table", "tables"), sort(keys all));
+            foreach hash<auto> j in (all.pairIterator()) {
+                assertEq(False, j.value.connection, sprintf("%s, %s", i.key, j.key));
+                assertEq((), SharedProviderTypesTest::waysTo("alpha", j.value), sprintf("%s, %s", i.key, j.key));
+            }
+            assertEq(False, sprintf("%N", i.value("from_factory", app)) =~ /alpha/, i.key + ", factory");
+
+            # with a connection of its own
+            all = i.value("with_connection", eight);
+            assertEq(("app", "call", "event", "table", "tables"), sort(keys all));
+            foreach hash<auto> j in (all.pairIterator()) {
+                assertEq("eight", j.value.name, sprintf("%s, own connection, %s", i.key, j.key));
+                assertEq((), SharedProviderTypesTest::waysTo("alpha", j.value),
+                    sprintf("%s, own connection, %s", i.key, j.key));
+            }
+        }
+
+        # the main system reads the types for the workspace
+        code event_type = hash<auto> sub (*TypeScriptAppRestConnection conn) {
+            return SandboxManager::callGoverned(hash<auto> sub () {
+                return SharedProviderTypesTest::shown(SharedProviderTypesTest::provider(app, "event", conn)
+                    .getEventTypes().firstValue().type);
+            }, p);
+        };
+        code request_type = hash<auto> sub (*TypeScriptAppRestConnection conn) {
+            return SandboxManager::callGoverned(hash<auto> sub () {
+                return SharedProviderTypesTest::shown(SharedProviderTypesTest::provider(app, "call", conn)
+                    .getRequestType());
+            }, p);
+        };
+        assertEq(expected("eight", True), event_type(eight), "event type for the workspace");
+        assertEq(expected("eight"), request_type(eight), "request type for the workspace");
+        foreach code c in (event_type, request_type) {
+            assertThrows("TS-TENANT-ERROR", "the call of sandboxed code has no connection", c);
+        }
+    }
+
+    #! Returns the ways that show the value
+    private static list<string> waysTo(string value, hash<auto> answers) {
+        return map $1.key, answers.pairIterator(), sprintf("%N", $1.value).find(value) >= 0;
+    }
+
+    #! Returns the provider of an app as the factory gives it, without a connection
+    private static AbstractDataProvider fromFactory(string app) {
+        return DataProvider::getFactoryEx("ts-actions").create(NOTHING).getChildProviderEx(app);
+    }
+
+    #! Checks the tables that callers without a connection and with other ones see
+    private tableReaders(string app) {
+        # an app whose providers were never given a connection
+        string control = "types-given-control-" + app.split("-").last();
+        hash<auto> none = shownTables(TypeScriptActionInterface::getAppDataProvider(control));
+        # without a connection the names of the tables and the values of a search option cannot be read
+        assertEq(expectedTables("none"){"connections", "fields"}, none{"connections", "fields"});
+        hash<auto> none_inside = inside("8", hash<auto> sub () {
+            return SharedProviderTypesTest::shownTables(TypeScriptActionInterface::getAppDataProvider(control));
+        });
+        assertEq(expectedTables("none").connections, none_inside.connections);
+        foreach hash<auto> i in ({
+            "interface": \TypeScriptActionInterface::getAppDataProvider(),
+            "factory": \SharedProviderTypesTest::fromFactory(),
+        }.pairIterator()) {
+            assertEq(none, shownTables(i.value(app)), "main, no connection, " + i.key);
+        }
+        assertEq(none_inside, inside("8", hash<auto> sub () {
+            return SharedProviderTypesTest::shownTables(TypeScriptActionInterface::getAppDataProvider(app));
+        }), "workspace 8, no connection");
+        assertEq(expectedTables("beta"), shownTables(connection(app, "beta").getDataProvider()), "main, beta");
+        TypeScriptAppRestConnection eight = connection(app, "eight", "8");
+        assertEq(expectedTables("eight") - "values", inside("8", hash<auto> sub () {
+            return SharedProviderTypesTest::shownTables(eight.getDataProvider()) - "values";
+        }), "workspace 8, eight");
+    }
+
+    #! A caller that gives a connection to the provider of an app gives it to no other caller
+    private given(string app, object p, *bool list_first) {
+        assertNothing(p.getConnection());
+        p.setConnection(connection(app, "alpha"));
+        if (list_first) {
+            assertEq(("call", "event", "tables"), sort(map $1.name, p.getChildProviderSummaryInfo()));
+        }
+        # the caller's own provider has it
+        assertEq(expectedTables("alpha"), shownTables(p));
+        assertEq(expected("alpha", True), shown(p.getChildProviderEx("event").getEventTypes().firstValue().type));
+        # no other one
+        foreach code get in (\TypeScriptActionInterface::getAppDataProvider(),
+                \SharedProviderTypesTest::fromFactory()) {
+            assertNothing(get(app).getConnection());
+            assertNothing(cast<TypeScriptActionDataProviderBase>(get(app).getChildProviderEx("event")).getConnection());
+        }
+        assertNothing(inside("8", *RestConnection sub () {
+            return TypeScriptActionInterface::getAppDataProvider(app).getConnection();
+        }));
+        readers(app);
+        tableReaders(app);
+        workspaceReads(app);
+        assertEq("alpha", p.getConnection().name);
+    }
+
+    #! Two callers that give their connections to providers of the same app
+    givenTwoTest(string app) {
+        list<object> apps = map TypeScriptActionInterface::getAppDataProvider(app), (1, 2);
+        list<object> tables = map fromFactory(app).getChildProviderEx("tables"), (1, 2);
+        list<string> tokens = ("alpha", "beta");
+        foreach string token in (tokens) {
+            apps[$#].setConnection(connection(app, token));
+            tables[$#].setConnection(connection(app, token));
+        }
+        foreach string token in (tokens) {
+            assertEq(token, apps[$#].getConnection().name);
+            assertEq(token, tables[$#].getConnection().name);
+            assertEq(expectedTables(token), shownTables(apps[$#]), token);
+            assertEq(expected(token, True), shown(apps[$#].getChildProviderEx("event").getEventTypes().firstValue()
+                .type), token);
+            assertEq(("table_" + token,), (select tables[$#].getChildProviderNames(), $1 != "__call__"), token);
+        }
+    }
+
+    #! A child that is registered or removed through one caller's provider is there or gone for all callers
+    registeredTest(string app) {
+        code names = list<string> sub () {
+            return sort(TypeScriptActionInterface::getAppDataProvider(app).getChildProviderNames());
+        };
+        list<string> before = names();
+        object p = TypeScriptActionInterface::getAppDataProvider(app);
+        object other = TypeScriptActionInterface::getAppDataProvider(app);
+        p.registerChild("extra", p.getChildProviderEx("call"));
+        foreach AbstractDataProvider i in (p, other, connection(app, "beta").getDataProvider()) {
+            assertEq(sort(before + "extra"), sort(select i.getChildProviderNames(), $1 != "__call__"));
+        }
+        assertThrows("TYPESCRIPT-CHILD-ERROR", "already registered", \other.registerChild(),
+            ("extra", p.getChildProviderEx("call")));
+        other.deregisterChild("extra");
+        assertEq(before, sort(p.getChildProviderNames()));
+        assertEq(before, names());
+    }
+
+    #! The providers for the main system have the logger of the root provider, and those for a workspace do not
+    loggerTest(string app) {
+        object root = TypeScriptActionInterface::getRoot();
+        Logger logger("root", LoggerLevel::getLevelFatal());
+        root.setLogger(logger);
+        on_exit root.setLogger();
+        foreach hash<auto> i in ({
+            "interface": \TypeScriptActionInterface::getAppDataProvider(),
+            "root": \root.getChildProviderEx(),
+        }.pairIterator()) {
+            AbstractDataProvider p = i.value(app);
+            assertTrue(p.isLogger(logger), i.key);
+            assertTrue(p.getChildProviderEx("event").isLogger(logger), i.key + ", child");
+            # a logger that a caller sets is the one of its own provider; later callers have the root provider's
+            Logger own("own", LoggerLevel::getLevelFatal());
+            p.setLogger(own);
+            assertTrue(p.getChildProviderEx("event").isLogger(own), i.key + ", the caller's own");
+            p = i.value(app);
+            assertTrue(p.isLogger(logger), i.key + ", later caller");
+            assertTrue(p.getChildProviderEx("event").isLogger(logger), i.key + ", later caller, child");
+        }
+        assertFalse(inside("8", bool sub () {
+            return TypeScriptActionInterface::getAppDataProvider(app).isLogger(logger);
+        }), "workspace");
+    }
+
+    givenTest(string app, *bool list_first) {
+        given(app, TypeScriptActionInterface::getAppDataProvider(app), list_first);
+    }
+
+    givenRootTest(string app) {
+        given(app, fromFactory(app));
+    }
+
+    givenTablesTest(string app, *string table) {
+        object p = fromFactory(app).getChildProviderEx("tables");
+        if (table) {
+            p = p.getChildProviderEx(table);
+        }
+        p.setConnection(connection(app, "alpha"));
+        tableReaders(app);
+        workspaceReads(app);
+        assertEq("alpha", p.getConnection().name);
+    }
+
+    #! The factory gives a provider without a connection, as for the tools of an assistant and for browsing
+    factoryTest(string app) {
+        TypeScriptAppRestConnection conn = connection(app, "seven", "7");
+        assertEq(("call", "event"), listProviders(conn));
+        # code of a workspace does not make the root provider itself
+        AbstractDataProvider root = DataProvider::getFactoryEx("ts-actions").create(NOTHING);
+        code get = AbstractDataProvider sub (string name) {
+            return root.getChildProviderEx(app).getChildProviderEx(name);
+        };
+        assertEq(expected("none", True), shown(get("event").getEventTypes().firstValue().type));
+        assertEq(expected("none"), shown(get("call").getRequestType()));
+        assertEq(expected("none"), shown(get("call").getResponseType()));
+        # inside a workspace there is no type without a connection
+        foreach hash<auto> i in ({
+            "event": sub () { get("event").getEventTypes(); },
+            "request": sub () { get("call").getRequestType(); },
+            "response": sub () { get("call").getResponseType(); },
+        }.pairIterator()) {
+            assertThrows("TS-TENANT-ERROR", "the call of sandboxed code has no connection", sub () {
+                inside("8", i.value);
+            }, NOTHING, i.key);
+        }
+    }
+
+    #! A caller that gives a connection to the provider of an action gives it to no other caller
+    childTest(string app) {
+        foreach string name in (("event", "call")) {
+            TypeScriptActionDataProviderBase p = cast<TypeScriptActionDataProviderBase>(provider(app, name));
+            p.setConnection(connection(app, "alpha"));
+            assertEq("alpha", p.getConnection().name);
+            assertNothing(cast<TypeScriptActionDataProviderBase>(provider(app, name)).getConnection());
+        }
+        check("no connection", "none", app);
+    }
+
+    #! Returns the options, and the values of an option, for a value of the option that others depend on
+    private static hash<auto> dependentOptions(string app, *TypeScriptAppRestConnection conn) {
+        const hash<auto> Options = {"choice": "one"};
+        TypeScriptActionDataProviderBase p = cast<TypeScriptActionDataProviderBase>(provider(app, "dependent", conn));
+        hash<DataProviderActionInfo> action = DataProviderActionCatalog::getAppAction(app, "dependent");
+        *hash<string, hash<ActionOptionInfo>> opts = p.tryGetActionOptionsWithOptions(action, Options);
+        return {
+            "extra": (map {$1.key: (map $1.value, $1.value.allowed_values)}, opts.pairIterator(), $1.key =~ /^extra_/),
+            "list": (map $1.value, p.getReferenceData(action.options.pick.ref_data, Options)),
+            "preset": p.getReferenceDataValue(action.options.pick.default_ref_data, Options),
+        };
+    }
+
+    #! Returns the fields, and the values of a field, for the given options
+    private static hash<auto> dependentFields(string app, string name, hash<auto> options,
+            *TypeScriptAppRestConnection conn) {
+        TypeScriptActionDataProviderBase p = cast<TypeScriptActionDataProviderBase>(provider(app, name, conn));
+        AbstractDataProviderType type = name == "declared"
+            ? p.getEventInfoWithOptions(p.getEventTypes().firstKey(), options).type
+            : TypeScriptActionInterface::getResolvedType(p, options,
+                cast<HashDataType>(p.getRequestTypeWithOptions(options)));
+        hash<string, AbstractDataField> fields = type.getFields();
+        # the function of a default value is called when the value is read, with the current provider
+        DataProviderContextHelper current(p);
+        return {
+            "extra": (map {$1.key: (map $1.value, $1.value.getAllowedValues())}, fields.pairIterator(),
+                $1.key =~ /^extra_/) ?? {},
+            "list": (map $1.value, fields.pick.getAllowedValues()),
+        } + (name == "declared" ? {"preset": fields.pick.getDefaultValue()} : {});
+    }
+
+    #! The values that are fetched for the fields and the options of one connection are not in the declared ones
+    optionsTest(string app) {
+        code check = sub (string token, *TypeScriptAppRestConnection conn, *string workspace) {
+            hash<auto> values = {
+                "extra": {"extra_" + token: ("extra-" + token,)},
+                "list": ("pick-" + token,),
+                "preset": "preset-" + token,
+            };
+            string who = token + (workspace ? ", inside" : "");
+            code read = hash<auto> sub () { return SharedProviderTypesTest::dependentOptions(app, conn); };
+            assertEq(values, workspace ? inside(workspace, read) : read(), who + ": options");
+            # the functions of the fields of a declared type are called for the host's connections only
+            if (!conn.internal_info.group_namespace) {
+                # with a value of the option that others depend on, and with an option that none depends on, for which
+                # the type has the declared fields only
+                foreach hash<auto> options in ({"choice": "one"}, {"other": "value"}) {
+                    hash<auto> fields = values + (options.choice ? {} : {"extra": {}});
+                    string how = sprintf("%s: %y: the type of the ", who, options);
+                    assertEq(fields, dependentFields(app, "declared", options, conn), how + "trigger");
+                    assertEq(fields - "preset", dependentFields(app, "dependent", options, conn), how + "request");
+                }
+            }
+        };
+        TypeScriptAppRestConnection alpha = connection(app, "alpha");
+        TypeScriptAppRestConnection seven = connection(app, "seven", "7");
+        TypeScriptAppRestConnection eight = connection(app, "eight", "8");
+        for (int i = 0; i < 2; ++i) {
+            check("alpha", alpha);
+            check("beta", connection(app, "beta"));
+            # the process server is asked for dependent options with a connection only
+            if (app !~ /server$/) {
+                check("none");
+            }
+            check("seven", seven);
+            check("seven", seven, "7");
+            check("eight", eight);
+            check("eight", eight, "8");
+            check("alpha", alpha);
+            # and after a list
+            assertEq(("call", "declared", "dependent", "event"), listProviders(alpha));
+        }
+    }
+
+    #! A trigger whose types fail does not take the list and the other providers from the caller
+    brokenTest(string app) {
+        TypeScriptAppRestConnection conn = connection(app, "alpha");
+        assertEq(("broken", "call", "event"), listProviders(conn));
+        assertThrows("JAVASCRIPT-ASYNC-ERROR", "this trigger has no types", sub () {
+            provider(app, "broken", conn).getEventTypes();
+        });
+        check("another connection", "beta", app, connection(app, "beta"));
+    }
+
+    #! The process keeps the request type of an action with a schema, and the provider that built it
+    schemaTest() {
+        string app = "types-schema-" + get_random_string(8).lwr();
+        hash<auto> schema = {"openapi": "3.0.3", "info": {"title": app, "version": "1"},
+            "servers": ({"url": "https://127.0.0.1:1"},), "paths": {"/items": {"post": {
+                "requestBody": {"content": {"application/json": {"schema": {
+                    "type": "object", "properties": {"id": {"type": "string"}},
+                }}}},
+                "responses": {"200": {"description": "OK"}},
+            }}}};
+        TmpFile file("types-schema", ".json");
+        file.file.write(make_json(schema));
+        file.file.close();
+        JavaScriptProgramPool none("", "types-schema.js", sub (JavaScriptProgram pgm) {});
+        TypeScriptActionInterface::registerApp({"name": app, "display_name": app, "short_desc": app, "desc": app,
+            "groups": ("Other",), "logo": make_base64_string(<00>), "logo_file_name": "test.svg",
+            "logo_mime_type": "image/svg+xml", "dynamic": True,
+            "rest": {"url": "https://127.0.0.1:1", "data": "json"}, "openapi": file.path}, none);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        DataProviderActionCatalog::getAppEx(app);
+        TypeScriptActionInterface::registerAction({"app": app, "action": "create", "display_name": "create",
+            "short_desc": "create", "desc": "create", "action_code": DPAT_API, "openapi_path": "/items/POST",
+            "override_options": {"extra": {"type": "string", "required": False}}}, none);
+
+        code connect = TypeScriptAppRestConnection sub (string token) {
+            return new TypeScriptAppRestConnection({"name": token, "url": sprintf("tsrest-%s://", app)});
+        };
+        TypeScriptAppRestConnection alpha = connect("alpha");
+        TypeScriptAppRestConnection beta = connect("beta");
+        # the first one builds the type
+        foreach *TypeScriptAppRestConnection conn in ((alpha, beta, NOTHING)) {
+            TypeScriptActionApiWithSchemaDataProvider p = cast<TypeScriptActionApiWithSchemaDataProvider>(
+                provider(app, "create", conn));
+            assertEq(("extra", "id"), sort(keys p.getRequestType().getFields()));
+            assertEq(conn ? conn.name : NOTHING, p.getConnection() ? p.getConnection().name : NOTHING);
+            # the request provider is the same for all callers: it has no client of a connection
+            assertNothing(cast<RestSchemaRequestDataProvider>(p.checkDataProvider()).tryGetRestClient());
+        }
+    }
+}

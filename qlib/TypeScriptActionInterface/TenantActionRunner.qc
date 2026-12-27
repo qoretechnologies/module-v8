@@ -64,12 +64,16 @@ public hashdecl TsTenantContext {
 #! The limits of the calls of tenants (see TenantActionRunner::setTenantLimits())
 public hashdecl TsTenantLimits {
     #! the maximum number of calls that a tenant can run at a time
+    /** Whoever raises it raises \c max_unfetched_polls with it, as a single poll that was just started counts there until
+        a thread waits for it
+    */
     int max_concurrent = 4;
 
     #! the heap cap of a tenant's program, in bytes
     int heap_limit = 256 * 1024 * 1024;
 
-    #! the maximum number of programs that a tenant keeps for an app
+    #! the maximum number of programs that a tenant has for an app at a time: one for each of its running calls and
+    #! event sources, as a program serves one call and is then discarded
     int max_programs = 2;
 
     #! the maximum time limit of a call
@@ -84,9 +88,51 @@ public hashdecl TsTenantLimits {
     int max_event_sources = 4;
 
     #! the maximum number of events that an event source queues until they are polled
-    /** On overflow the source is stopped and the next poll raises \c TS-TENANT-LIMIT: events are never dropped
+    /** On overflow the source is stopped and the next poll raises \c TS-TENANT-LIMIT: events are never dropped.  Also
+        the largest number of events that a single poll can ask for (TsTenantPollOptions::max_events)
     */
     int max_queued_events = 1000;
+
+    #! the maximum number of single polls of a tenant whose result nobody has fetched or waits for
+    /** A result that nobody fetches is dropped after the maximum time limit of a call (\c max_timeout); until then it
+        counts, also if the code that started the poll was interrupted after the poll had ended.  A poll that was
+        stopped does not count (see TenantActionRunner::stopEvents())
+    */
+    int max_unfetched_polls = 20;
+}
+
+#! The options of a single poll of a trigger (see TenantActionRunner::startPoll())
+/** @since TypeScriptActionInterface 1.2
+*/
+public hashdecl TsTenantPollOptions {
+    #! the time limit of the poll, from startPoll() on; capped by the runner's maximum
+    /** It includes the time to build the tenant's program and, if the app was not used yet, the time to load it.  An
+        integer is a number of milliseconds
+    */
+    timeout timeout = 5m;
+
+    #! the maximum number of events that the poll returns
+    int max_events = 100;
+
+    #! when the trigger was set up
+    /** Used by the first poll of a trigger, which has no position yet: what was created from this time on is new, if
+        the app gives the time when an item was created.  Without it the first poll returns no events
+    */
+    *date since;
+}
+
+#! The result of a single poll of a trigger (see TenantActionRunner::waitPoll())
+/** @since TypeScriptActionInterface 1.2
+*/
+public hashdecl TsTenantPollResult {
+    #! the events, oldest first, as plain data
+    list<hash<auto>> events = ();
+
+    #! the position after these events, for the next poll
+    hash<auto> position = {};
+
+    #! if the poll ended before it returned everything that is new: the host can poll again at once
+    bool more = False;
 }
 
 #! Runs the TypeScript actions of the module's apps for callers that a sandbox governs (qoretechnologies/qore#6845)
@@ -106,6 +152,11 @@ public hashdecl TsTenantLimits {
       policy applies to every address that a request connects to, after resolution and for each redirect; a hook of
       the host (setEgressPolicy()) can only refuse more, and a meter of the host (setEgressMeter()) gets the bytes of
       each request
+    - a number sign in the URL that an app gives is sent percent-encoded, with the text after it, and the hook of the
+      host gets the path and the query in this form; the fragment of a redirect's \c Location is not sent
+    - a request to a URL with a user or a password before its host is refused
+    - a redirect keeps the credentials and the body of a request only at the same origin (the scheme, the host and the
+      port), and from \c http with the port 80 to \c https with the port 443 at the same host
     - a call has a time limit, a heap cap and a limit of concurrent calls per tenant (setTenantLimits())
 
     The errors are defined: \c TS-TENANT-ERROR (an invalid context, an unknown app or action, or an argument
@@ -113,9 +164,12 @@ public hashdecl TsTenantLimits {
     \c TS-TENANT-TIMEOUT (the call's time limit; the program is discarded), \c TS-TENANT-EGRESS-DENIED (a request
     refused by the sandbox or by the host's hook), \c TS-TENANT-LIMIT (the concurrency or memory limit),
     \c TS-TENANT-APP-UNSUPPORTED (the app needs a builtin of Node.js that tenants do not get; the args are a hash with
-    \c app and \c builtin), \c TS-TENANT-HOOK-MISSING (a tenant's call that the host has not given the hooks for: the
-    args are a hash with \c hook) and \c TS-TENANT-ACTION-ERROR (an error of the action); their args are plain data and never
-    contain credentials or request headers.
+    \c app and \c builtin; raised while the function of a call runs, it is for that call only),
+    \c TS-TENANT-HOOK-MISSING (a tenant's call that the host has not given the hooks for: the
+    args are a hash with \c hook), \c TS-TENANT-CANCELLED (a single poll that was stopped, or a start while the
+    runner is shut down) and
+    \c TS-TENANT-ACTION-ERROR (an error of the action); their args are plain data and never contain credentials or
+    request headers.
 
     @anchor tenant_plain_data
     <b>The plain-data rule</b> (qoretechnologies/qore#9266): a tenant's program runs as the module's trusted code, so
@@ -126,20 +180,22 @@ public hashdecl TsTenantLimits {
     before the call starts with
     \c TS-TENANT-ERROR, whose args are a hash with \c path (where the value is, for example
     <tt>request.a[0].b</tt>, rooted at the name of the argument: \c request, \c request_options, \c ctx,
-    \c options, \c checkpoint or \c args; a path longer than about 1 kB is shortened, with \c "..." in it) and
-    \c type (its type); it is never converted or dropped, which could change what the call does.  A value is also
-    refused, with the \c limit \c "depth" or \c "values" in the args, if it is nested more than 1000 levels deep
+    \c options, \c checkpoint, \c position, \c poll or \c args; a path longer than about 1 kB is shortened, with
+    \c "..." in it) and \c type (its type); it is never converted or dropped, which could change what the call does.  A
+    value is also refused, with the \c limit \c "depth" or \c "values" in the args, if it is nested more than 1000 levels deep
     (each argument: each request, context, option or checkpoint, and each argument of dispatch(), is a value of its
     own for the depth) or if the values of the call are more than 1000000 in all (counting each hash and list, and a
     hash or a list held more than once each time: the copy holds it each time; all the arguments of a call are
     counted together, however many there are), so that the time and the memory that the call's values take before
     its own limits apply are bounded: each copy of them has at most 1000000 values, whatever the caller gives.  The
     rule applies to every entry: exec() (the context, the request and the request options), startEvents() (the
-    context, the options and the checkpoint), dispatch() and dispatchTrusted() (the arguments of the call and the
-    context that the host's resolver gives), whatever the class of an object or the code of a closure.  The values
-    that a call gives a tenant's program (its arguments, or the request of a record action with its data context, or
-    the checkpoint and the context of an event source) are checked again when the call enters, before the program is
-    taken, and in the trusted call that enters the program, with the same check (with a path rooted at \c call), so
+    context, the options and the checkpoint), startPoll() (the context, the options, the position and the options of the
+    poll), dispatch() and dispatchTrusted() (the arguments of the call and the context that the host's resolver
+    gives), whatever the class of an object or the code of a closure.  The values that a call gives a tenant's program
+    (its arguments, or the request of a record action with its data context, or the checkpoint and the context of an
+    event source, or the position and the context of a single poll) are checked again when the call enters, before the
+    program is taken, and in the trusted call that enters the program, with the same check (with a path rooted at
+    \c call), so
     that no other entry can pass them and the trusted call refuses none that the entry took; each copy has at most
     1000000 values, so the memory of the copies of a call is bounded too.  A reference (<tt>\\var</tt>), a weak
     reference (\c :=) or an opaque reference held by a hash or a list is refused as well (with the \c type
@@ -151,6 +207,12 @@ public hashdecl TsTenantLimits {
     argument too, as the runner cannot tell whose code a closure is, while the tenant's closures work as before when
     the tenant calls them itself (under its own sandbox).
     @ref TypeScriptActionInterface::HAS_TENANT_PLAIN_DATA_ARGS is @ref True when the module has the rule.
+
+    The data context of the calling thread (DataProvider::DataProviderDataContextHelper) follows the rule too, as
+    functions of an app can get it: a call has a copy of it, counted after the other values of the call.  A data
+    context that is not plain data is refused, with a path rooted at \c call.data_context, when the call needs it; a
+    call that does not need it is made without it.  The provider context of the calling thread
+    (DataProvider::DataProviderContextHelper) is not used in a call.
 
     @since TypeScriptActionInterface 2.2
 */
@@ -164,6 +226,10 @@ public class TenantActionRunner {
         const ErrorUnsupported = "TS-TENANT-APP-UNSUPPORTED";
         const ErrorAction = "TS-TENANT-ACTION-ERROR";
         const ErrorHookMissing = "TS-TENANT-HOOK-MISSING";
+        const ErrorCancelled = "TS-TENANT-CANCELLED";
+
+        #! The runner has single polls: supportsPoll(), startPoll() and waitPoll()
+        const HAS_TENANT_POLL = True;
 
         #! The name the host gives its hooks for this module under (DataProvider::setModuleHostHooks())
         const HostHooksModule = "TypeScriptActionInterface";
@@ -230,11 +296,23 @@ public class TenantActionRunner {
             "globalThis.Response = Response; "
         "})(); ";
 
+        #! the maximum length in characters of the URL of a request, also of one that a redirect leads to
+        /** The URL counts as the program's HTTP client gives it to the bridge: \c fetch() and \c http.request() with a
+            URL encode some characters in it first
+
+            @since TypeScriptActionInterface 1.3
+        */
+        const MaxUrlLength = 65536;
+
         #! the maximum size of a response body that the bridge gives to a program
         const MaxResponseBytes = 64 * 1024 * 1024;
     }
 
     private:internal {
+        #! the error of a redirect to a URL with user information
+        const RedirectUserInfoError = "the server redirected the request to a URL with user information, or with a URL "
+            "with user information in it";
+
         #! builds a tenant's program for an app as trusted code; created when the module is initialized
         static code build;
 
@@ -242,10 +320,22 @@ public class TenantActionRunner {
         static bool internal_set = TsaiProcessState::setInternal({
             "runnerReleaseConcurrency": \TenantActionRunner::releaseConcurrencyInternal(),
             "runnerReleaseEventProgram": \TenantActionRunner::releaseEventProgramInternal(),
+            "runnerMapError": \TenantActionRunner::mapErrorInternal(),
+            "runnerPositionCopy": \TenantActionRunner::positionCopy(),
+            "runnerSetProgramCall": \TenantActionRunner::setProgramCall(),
+            "runnerIsHostCode": \TenantActionRunner::isHostCode(),
+            "runnerIsTenantSource": \TenantActionRunner::isTenantSource(),
+            "runnerHostPostAuth": \TenantActionRunner::callHostPostAuth(),
+            "runnerHasResolver": \TenantActionRunner::hasResolver(),
+            "runnerCallResolver": \TenantActionRunner::callResolver(),
         });
 
         #! runs a call in a tenant's program as trusted code; created when the module is initialized
         static code exec_call;
+
+        #! calls the post-auth function of an app for a connection of the host as trusted code; created when the module
+        #! is initialized
+        static code host_post_auth_call;
 
         #! starts a tenant's event source as trusted code; created when the module is initialized
         static code events_call;
@@ -254,24 +344,49 @@ public class TenantActionRunner {
         #! created when the module is initialized
         static code stop_call;
 
+        #! ends a request of a tenant's event source as trusted code (it clears the cancellation of the stop); created
+        #! when the module is initialized
+        static code leave_call;
 
+        #! starts a tenant's single poll as trusted code; created when the module is initialized
+        static code poll_call;
+
+        #! what the ID of a single poll begins with
+        const PollIdPrefix = "poll-";
 
         #! the event sources, by subscription ID
         static hash<string, TenantEventSource> sources = {};
 
+        #! the single polls whose result was not fetched yet, by ID
+        static hash<string, TenantPoll> polls = {};
+
+        #! the number of shutdowns: a start that was checked before one is not listed after it (see checkOpenLocked())
+        static int shutdowns = 0;
+
+        #! if the module is being unloaded or the process ends: nothing is started anymore
+        static bool closed = False;
+
         #! guards the state below
         static Mutex lock();
 
-        #! the idle programs: tenant -> app -> list of programs
-        static hash<string, hash<string, list<hash<auto>>>> idle;
 
-        #! the number of programs per tenant and app (idle or in use)
+        #! the call that each program serves now, by the key of its bridge (see bridge()); under bridge_lock
+        /** a program serves one call at a time (a call or the function of an event source); its code can run on any
+            thread, also after an \c await or in a timer, so the call is bound to the program, not to a thread
+        */
+        static hash<string, hash<auto>> program_calls = {};
+        #! the keys of the programs that are being built (trusted, before the seal); under bridge_lock
+        static hash<string, bool> building = {};
+        static Mutex bridge_lock();
+
+        #! the number of programs per tenant and app (each serves a call or an event source)
         static hash<string, hash<string, int>> count;
 
         #! the number of running calls per tenant
         static hash<string, int> running;
 
-        #! the apps that tenants cannot run; a known refused builtin is recorded when available
+        #! the apps that tenants cannot run, found by probeApps() or by the build of a program, never by a call; a
+        #! known refused builtin is recorded when available
         static hash<string, hash<auto>> unsupported;
 
         #! the actions that tenants cannot run, found by probeApps(): app -> action -> {builtin, package}
@@ -319,9 +434,16 @@ public class TenantActionRunner {
         # a call runs as trusted code too: the program is the module's, and the caller's sandbox governs only the
         # requests that the program makes through the bridge (captured when the call enters)
         exec_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::execCall());
+        # the host's own code under a sandbox creates a connection of the host as other code of the host does
+        host_post_auth_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::execHostPostAuth());
         # an event source's thread is started as trusted code too, so that it inherits no sandbox of the caller
         events_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::startEventThread());
         stop_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::stopSource());
+        # a request runs under the caller's sandbox, where the thread cannot clear the cancellation of the stop, which
+        # is a request of trusted code
+        leave_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::leaveSourceRequest());
+        # the threads of a single poll, for the same reason
+        poll_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::startPollThreads());
         # every event source stops before the library waits for the threads of the process when it ends: an event
         # function runs until it is stopped, and its thread would keep the process from ending
         register_exit_hook(\TenantActionRunner::exitHook());
@@ -485,7 +607,17 @@ public class TenantActionRunner {
     #! Sets the host's egress hook: it can only refuse more than the caller's sandbox does
     /** The hook is called as <tt>check(string tenant, *string connection, hash<UrlInfo> url, list<string> ips)</tt>
         before each request (and each redirect), once the sandbox would allow it; if it returns @ref False, the
-        request is refused with \c TS-TENANT-EGRESS-DENIED.  It is code of the host, never of a tenant.
+        request is refused with \c TS-TENANT-EGRESS-DENIED.  It is code of the host, never of a tenant.  It is called
+        on the thread that makes the request, which is often not the thread of the call: the code of a tenant's
+        program runs on other threads once an \c await or a timer resumes it, so the hook must not depend on the
+        thread-local state of the call's thread.
+
+        The hook gets each URL as it is requested:
+        - \c url.path is the path and the query that are sent, with their percent-encoding: a hook that judges paths
+          must decode them (<tt>%2F</tt> can be a slash and <tt>%2e%2e</tt> a parent directory for the server)
+        - \c ips has the addresses as the URL or the name server gives them: a hook that judges addresses must treat an
+          IPv4-mapped IPv6 address (ex: <tt>::ffff:127.0.0.1</tt>) as its IPv4 address, and the unspecified addresses
+          (<tt>0.0.0.0</tt> and <tt>::</tt>) as addresses of the local host
 
         @throw TS-TENANT-ERROR the hook is set already, or the calling code is sandboxed
     */
@@ -518,7 +650,8 @@ public class TenantActionRunner {
 
     #! Sets the host's egress meter
     /** The meter is called as <tt>meter(string tenant, *string connection, int bytes_out, int bytes_in)</tt> after each
-        request that the bridge made for a tenant, on the calling thread; never from JavaScript.
+        request that the bridge made for a tenant, on the thread that made the request (often not the thread of the
+        call: see setEgressPolicy()); never from JavaScript.
 
         \c bytes_out is the size of the request bodies that were sent: a body counts for each request that sent it
         (also when a 307 or 308 redirect sends it again), once the connection of the request is open, and a request
@@ -551,6 +684,10 @@ public class TenantActionRunner {
         well; for @ref nothing the call is trusted and runs in the full runtime.  The resolver therefore decides from
         the connection itself (who owns it), never from the calling thread; a tenant's event actions are refused on
         trusted threads too.
+
+        A connection that trusted code creates is given to the resolver before it exists, if its app calls a function
+        in the constructor: see @ref typescriptactioninterface_connection_owner for the configuration keys that tell
+        its owner.
 
         @throw TS-TENANT-ERROR the resolver is set already, or the calling code is sandboxed
     */
@@ -592,6 +729,7 @@ public class TenantActionRunner {
         @throw TS-TENANT-ERROR the call has no connection or no tenant context, or \a args or the context that the
         host's resolver gives contains a value that is not plain data: an object, a closure, a call reference or a
         reference (at any depth; args: \c path and \c type)
+        @throw APP-SANDBOX-ACCESS-DENIED the calling code is restricted and may not use the app
     */
     static auto dispatch(*object src, hash<AsyncCallInfo> api, *softlist<auto> args) [dom=PROCESS_CONTROL] {
         # plain data only, copied once: the call runs as trusted code, and only the copy is used from here on; each
@@ -604,6 +742,15 @@ public class TenantActionRunner {
         # gives its arguments to no program; it is called with the copy too, as the function is the caller's to give
         if (api.type == "get_records") {
             return call_function_args(api.async_call, call_args);
+        }
+        # also for a provider that the caller got from other code, or before the app was registered again; the calls
+        # of host code that a sandbox governs, but does not restrict, are not refused
+        if (SandboxManager::isRestricted()) {
+            TsaiProcessState::Internal.checkAppAccess(api.app);
+            # the caller can have made the hash of the call itself: the app of the registered function counts, too
+            if ((*string app = TsaiProcessState::acmap{api.key}.app) && app != api.app) {
+                TsaiProcessState::Internal.checkAppAccess(app);
+            }
         }
         if (api.unlimited) {
             throw ErrorContext, sprintf("%s: events are not available to sandboxed code", api.label);
@@ -621,7 +768,8 @@ public class TenantActionRunner {
             throw ErrorContext, sprintf("%s: no tenant context resolver is set for calls of sandboxed code",
                 api.label);
         }
-        *hash<auto> rctx = call_function(resolver, conn);
+        # the owner that the connection was created with decides, as for a call of trusted code
+        *hash<auto> rctx = TsaiProcessState::Internal.resolveTenant(resolver, conn);
         if (!rctx) {
             throw ErrorContext, sprintf("%s: connection %y has no tenant context", api.label, conn.name);
         }
@@ -677,12 +825,12 @@ public class TenantActionRunner {
             return;
         }
         # a connection that its host marked as a sandboxed caller's: never run as trusted code
-        bool marked = conn.internal_info.sandboxed.toBool();
         *code resolver;
         {
             AutoLock al(lock);
             resolver = context_resolver;
         }
+        bool marked = TsaiProcessState::Internal.isTenantMarked(conn, exists resolver);
         if (!resolver) {
             if (marked) {
                 tenant = True;
@@ -692,13 +840,18 @@ public class TenantActionRunner {
             }
             return;
         }
-        *hash<auto> ctx = call_function(resolver, conn);
+        *hash<auto> ctx = TsaiProcessState::Internal.resolveTenant(resolver, conn);
         if (!ctx) {
             if (marked) {
                 tenant = True;
+                if (TsaiProcessState::Internal.hasGroupKey(conn)) {
+                    throw ErrorContext, sprintf("%s: connection %y is not used: its configuration has the key "
+                        "\"group_namespace\", but the host gives it no tenant context", api.label, conn.name);
+                }
                 throw ErrorContext, sprintf("%s: connection %y belongs to a sandboxed caller, but the host's resolver "
                     "gives it no tenant context; the call is refused", api.label, conn.name);
             }
+            TsaiProcessState::Internal.warnMissingOwner(conn);
             return;
         }
         tenant = True;
@@ -731,6 +884,63 @@ public class TenantActionRunner {
         return TenantActionRunner::runTenantCall(conn, tctx, api, args, capture);
     }
 
+    #! Returns the next records of a search as a hash of columns with up to the given number of records
+    /** The records were read in blocks of another size.  A block with fewer records than asked for ends a search (see
+        AbstractDataProviderBulkRecordInterface), so only the last block has fewer.  This holds for the app's blocks as
+        well: one with fewer records than asked for, here and by the call that read it, is the end of the search.  The
+        caller stops at it, and no records read after it are joined to it.
+
+        @param blocks the blocks that were read, each a hash of columns; the blocks taken are removed
+        @param pos the number of records already taken from the first block
+        @param block_size the number of records asked for
+
+        @return the records; @ref nothing if there are no more
+    */
+    private:internal static *hash<auto> takeRecords(reference<list<auto>> blocks, reference<int> pos,
+            int block_size) {
+        *hash<auto> rv;
+        int count = 0;
+        while (blocks && count < block_size) {
+            hash<auto> block = blocks[0];
+            int size = block.firstValue().lsize();
+            int take = min(block_size - count, size - pos);
+            # the records were read in blocks of 1000; an app's block with fewer than asked for ends the search
+            bool last = size < min(block_size, 1000);
+            if (take == size && !count && (last || size == block_size || blocks.size() == 1)) {
+                # the whole block as it was read
+                shift blocks;
+                return block;
+            }
+            # a column is a list with a value for each record, or one value for all records of the block; the columns
+            # of a joined block are lists
+            hash<auto!> columns = rv ?? {};
+            foreach string key in (keys (columns + block)) {
+                list<auto!> column = columns{key} ?? ();
+                # a column that the blocks before did not have
+                for (int i = column.size(); i < count; ++i) {
+                    push column, NOTHING;
+                }
+                auto value = block{key};
+                bool is_list = value.typeCode() == NT_LIST;
+                for (int i = pos; i < pos + take; ++i) {
+                    push column, is_list ? value[i] : value;
+                }
+                columns{key} = column;
+            }
+            rv = columns;
+            count += take;
+            pos += take;
+            if (pos == size) {
+                shift blocks;
+                pos = 0;
+                if (last) {
+                    blocks = ();
+                }
+            }
+        }
+        return rv;
+    }
+
     #! Makes the call of a tenant in the tenant's own program
     private:internal static auto runTenantCall(AbstractConnection conn, hash<auto> ctx, hash<AsyncCallInfo> api,
             *softlist<auto> args, *V8::SandboxCapture capture) {
@@ -745,14 +955,170 @@ public class TenantActionRunner {
         if (search) {
             # the records were read in the call; the bulk interface reads them from this closure
             list<auto> blocks = rv ?? ();
+            int pos = 0;
             return auto sub (auto cctx, auto block_size) {
-                return shift blocks;
+                return TenantActionRunner::takeRecords(\blocks, \pos, block_size);
             };
         }
         if (rv.typeCode() == NT_HASH && rv.hasKey("connection_update")) {
             TenantActionRunner::applyConnectionUpdate(conn, remove rv.connection_update);
         }
         return rv;
+    }
+
+    #! Raises an exception if the calling code may not call dispatch() or dispatchTrusted()
+    /** The functional domain of the three methods is the same, so that Qore makes the same decision for them.  An action
+        that sends its request before a function of the app runs calls this method before it sends anything.
+
+        The method does nothing else: the checks of the connection, its tenant and the limits are made with the call.
+
+        @throw INVALID-FUNCTION-ACCESS the parse options of the calling code do not allow process control
+    */
+    static checkDispatchAccess() [dom=PROCESS_CONTROL] {
+    }
+
+    #! Returns @ref True if a call must be made on the direct path, which gives it to dispatch() or dispatchTrusted()
+    /** The module asks before it uses the process server or a cache for a call: the calls of sandboxed code and the
+        calls for a tenant's connection are always made in the tenant's context, and their results are not shared
+
+        @param src the object that makes the call: a data provider or a connection of the module, or its REST client
+
+        @return @ref True for sandboxed code, for a connection marked as a tenant's and for a connection that the
+        host's resolver gives a tenant context; an exception of the resolver is raised to the caller
+    */
+    static bool isTenantCall(*object src) {
+        if (_ts_tenant_calls || SandboxManager::isSandboxed()) {
+            return True;
+        }
+        return TenantActionRunner::isTenantSource(src);
+    }
+
+    #! Returns @ref True if a call can get an answer that a data provider keeps from an earlier call
+    /** The answers are those of calls for connections that are not a tenant's (isTenantCall()).  The host's own code
+        that a sandbox governs gets them too: it may use uncontrolled APIs and has no isolation domain.
+
+        @param src the data provider
+
+        @return @ref False for other sandboxed code and for a tenant's connection; an exception of the resolver is
+        raised to the caller
+    */
+    static bool canUseKeptAnswer(object src) {
+        if (_ts_tenant_calls || SandboxManager::isRestricted()
+            || (SandboxManager::isSandboxed() && (new V8::SandboxCapture()).getIsolationDomain().val())) {
+            return False;
+        }
+        return !TenantActionRunner::isTenantSource(src);
+    }
+
+    #! Refuses a connection that restricted code gives a data provider, unless it was created as its own tenant's
+    /** The provider can be one that the host uses too, whose calls are made for the connection that it has then
+
+        @throw TS-TENANT-ERROR the calling code is restricted, and the connection was not created as its tenant's
+    */
+    static checkGivenConnection(AbstractConnection conn) {
+        if (!SandboxManager::isRestricted()) {
+            return;
+        }
+        *code resolver;
+        {
+            AutoLock al(lock);
+            resolver = context_resolver;
+        }
+        if (!TsaiProcessState::Internal.isOwnTenant(resolver, conn)) {
+            throw ErrorContext, "sandboxed code can give a data provider only a connection that was created as its own "
+                "tenant's";
+        }
+    }
+
+    #! Returns @ref True if the host has set a tenant context resolver
+    private:internal static bool hasResolver() {
+        AutoLock al(lock);
+        return exists context_resolver;
+    }
+
+    #! Returns the answer of the host's tenant context resolver for a connection; @ref nothing if none is set
+    private:internal static *hash<auto> callResolver(AbstractConnection conn) {
+        *code resolver;
+        {
+            AutoLock al(lock);
+            resolver = context_resolver;
+        }
+        if (resolver) {
+            return call_function(resolver, conn);
+        }
+    }
+
+    #! Returns @ref True if the connection of a call is a tenant's
+    private:internal static bool isTenantSource(*object src) {
+        *AbstractConnection conn = TenantActionRunner::getCallConnection(src);
+        if (!conn) {
+            return False;
+        }
+        *code resolver;
+        {
+            AutoLock al(lock);
+            resolver = context_resolver;
+        }
+        if (TsaiProcessState::Internal.isTenantMarked(conn, exists resolver)) {
+            return True;
+        }
+        if (!resolver) {
+            return False;
+        }
+        if (TsaiProcessState::Internal.resolveTenant(resolver, conn)) {
+            return True;
+        }
+        TsaiProcessState::Internal.warnMissingOwner(conn);
+        return False;
+    }
+
+    #! Returns @ref True if the calling code is the host's own, which a sandbox governs
+    /** Such code may use uncontrolled APIs (SandboxManager::isRestricted()) and has no isolation domain.  It is known
+        only if the host has set a tenant context resolver.
+    */
+    private:internal static bool isHostCode() {
+        if (!SandboxManager::isSandboxed() || SandboxManager::isRestricted()
+            || (new V8::SandboxCapture()).getIsolationDomain().val()) {
+            return False;
+        }
+        AutoLock al(lock);
+        return exists context_resolver;
+    }
+
+    #! Calls the post-auth function of an app for a connection of the host that the host's own code creates
+    /** Called by the constructor of the connection when it has checked the owner
+
+        @param app the name of the app
+        @param type the type of the function: \c "post_auth" or \c "post_auth_code"
+        @param args the arguments of the function
+
+        @throw TS-TENANT-ERROR the calling code is not the host's own (isHostCode())
+    */
+    private:internal static auto callHostPostAuth(string app, string type, hash<auto> args) {
+        if (!TenantActionRunner::isHostCode()) {
+            throw ErrorContext, "the calling code is not the host's own";
+        }
+        return call_function(host_post_auth_call, app, type, args);
+    }
+
+    #! Calls the post-auth function of an app as trusted code: the function is the app's own, found by its name
+    private:internal static auto execHostPostAuth(string app, string type, hash<auto> args) {
+        *hash<AsyncCallInfo> call = type == "post_auth"
+            ? TsaiProcessState::getPostAuthCall(app)
+            : TsaiProcessState::getPostAuthCodeCall(app);
+        if (!call) {
+            throw ErrorContext, sprintf("app %y has no function of type %y", app, type);
+        }
+        return TypeScriptActionDataProviderBase::getAsyncValueArgs(NOTHING, call, args);
+    }
+
+    #! Returns @ref True if the host has set a tenant context resolver
+    /** @throw TS-TENANT-ERROR the calling code is sandboxed
+    */
+    static bool hasTenantContextResolver() [dom=PROCESS_CONTROL] {
+        TenantActionRunner::checkTrusted("hasTenantContextResolver");
+        AutoLock al(lock);
+        return exists context_resolver;
     }
 
     #! Refuses sandboxed code: the module's pools and proxies run an app's code in the full runtime
@@ -829,6 +1195,7 @@ public class TenantActionRunner {
         domain is not the tenant (or the %Qore library has no isolation domains)
     */
     static hash<auto> getActionInfo(hash<TsTenantContext> ctx, string app, string action) {
+        TenantActionRunner::checkStack();
         # a sandboxed caller asks only for its own tenant (qoretechnologies/qore#7227), checked on a copy of the
         # context (qoretechnologies/qore#9266)
         int used;
@@ -887,6 +1254,7 @@ public class TenantActionRunner {
         @throw TS-TENANT-ACTION-ERROR the action failed
     */
     static auto exec(hash<TsTenantContext> ctx, string app, string action, auto request, *hash<auto> request_options) {
+        TenantActionRunner::checkStack();
         # plain data only, copied once when the call enters: the call runs as trusted code, and only the copies are
         # used from here on, so that no later change of the caller's variables reaches it (qoretechnologies/qore#9266)
         # all the values of the call are counted together for the limit of values
@@ -1012,11 +1380,13 @@ public class TenantActionRunner {
         that is not plain data: an object, a closure, a call reference or a reference (at any depth; args: \c path and
         \c type)
         @throw TS-TENANT-LIMIT the tenant runs its limit of event sources or of concurrent calls
+        @throw TS-TENANT-CANCELLED the runner was shut down
         @throw TS-TENANT-APP-UNSUPPORTED the app failed its compatibility probe or needs a Node.js builtin
         unavailable to tenants
     */
     static string startEvents(hash<TsTenantContext> ctx, string app, string action, *hash<auto> options,
             auto checkpoint) {
+        TenantActionRunner::checkStack();
         # plain data only, copied once when the call enters: the source runs as trusted code, and only the copies are
         # used from here on, so that no later change of the caller's variables reaches it, also while its program is
         # built (qoretechnologies/qore#9266)
@@ -1037,15 +1407,14 @@ public class TenantActionRunner {
             cp = vals.checkpoint;
             dctx = vals.dctx;
         }
-        hash<auto> info = TenantActionRunner::getAction(app, action);
-        TenantActionRunner::checkActionSupported(info);
-        if (info.action_code != DPAT_EVENT) {
-            throw ErrorContext, sprintf("action %y of app %y is not an event action", action, app);
-        }
-        string key = sprintf("app-%s-%s-event_function", info.app, info.action);
+        hash<auto> info = TenantActionRunner::checkEventCall(app, action);
+        string key = TenantActionRunner::getEventFunctionKey(info);
         hash<TsTenantLimits> lim;
+        int seen;
         {
             AutoLock al(lock);
+            seen = shutdowns;
+            TenantActionRunner::checkOpenLocked(seen);
             TenantActionRunner::checkAppAvailableLocked(info.app);
             lim = limits;
             int n = (select sources.iterator(), $1.tenant == c.tenant).size();
@@ -1065,7 +1434,7 @@ public class TenantActionRunner {
         }
         hash<auto> pgm = TenantActionRunner::getProgram(c.tenant, info.app);
         on_exit if (!started) {
-            TenantActionRunner::releaseProgram(c.tenant, info.app, pgm, True);
+            TenantActionRunner::releaseProgram(c.tenant, info.app, pgm);
         }
         if (!pgm.call_map{key}) {
             throw ErrorContext, sprintf("action %y of app %y has no event function (webhook events are not "
@@ -1074,7 +1443,6 @@ public class TenantActionRunner {
         hash<AsyncCallInfo> api = TsaiProcessState::getCall(key);
         api.async_call = pgm.call_map{key};
         api.label = sprintf("tenant events: %s", key);
-        string id = UUID::get();
         # the source is created in the trusted call: an object that is created while sandboxed code is on the stack
         # carries its sandbox, and every method of the object would run under it
         TenantEventSource src = call_function(events_call, c.tenant, info.app, pgm, lim.max_queued_events,
@@ -1082,13 +1450,11 @@ public class TenantActionRunner {
                 "tenant": c.tenant,
                 "connection": c.connection,
                 "capture": capture,
-            });
-        {
-            AutoLock al(lock);
-            sources{id} = src;
-        }
+            }, seen);
+        # the source's own thread releases the call and the program from now on; no loop and no call that can wait may
+        # stand between its start and this line: a cancellation raised there would release both twice
         started = True;
-        return id;
+        return src.id;
     }
 
     #! Returns the events of a subscription that are queued, oldest first
@@ -1108,6 +1474,7 @@ public class TenantActionRunner {
         after its events)
     */
     static hash<auto> pollEvents(hash<TsTenantContext> ctx, string id, int max = 100, *timeout wait) {
+        TenantActionRunner::checkStack();
         int used;
         hash<TsTenantContext> c = TenantActionRunner::tenantContext(ctx, \used);
         # a source's ID is no authorization: a sandboxed caller polls only its own tenant's sources
@@ -1116,50 +1483,413 @@ public class TenantActionRunner {
         return TenantActionRunner::getSource(c, id).poll(max, wait);
     }
 
+    #! Returns the information of an action whose event function a tenant's call runs
+    /** The context of the call is checked before, with the domain of a sandboxed caller
+
+        @param app the app
+        @param action the event action
+
+        @return the information of the action, as plain data
+
+        @throw TS-TENANT-ERROR the action is unknown or not an event action
+        @throw TS-TENANT-APP-UNSUPPORTED tenants cannot run the action
+    */
+    private:internal static hash<auto> checkEventCall(string app, string action) {
+        hash<auto> info = TenantActionRunner::getAction(app, action);
+        TenantActionRunner::checkActionSupported(info);
+        if (info.action_code != DPAT_EVENT) {
+            throw ErrorContext, sprintf("action %y of app %y is not an event action", action, app);
+        }
+        return info;
+    }
+
+    #! Returns the key of the event function of an action in the call maps
+    private:internal static string getEventFunctionKey(hash<auto> info) {
+        return sprintf("app-%s-%s-event_function", info.app, info.action);
+    }
+
+    #! Returns if a trigger can run for single polls (see startPoll())
+    /** No program is built to find it out; the app is loaded in the module's own catalogue if it was not used yet.
+
+        @param app the app
+        @param action the event action
+
+        @return \c False for a webhook event, for a trigger that does not support single polls, for an app or an action
+        that tenants cannot run, and for an action that is not an event action
+
+        @throw TS-TENANT-ERROR the app or the action is unknown
+        @throw APP-SANDBOX-ACCESS-DENIED the calling code is restricted and may not use the app
+
+        @par Example
+        @code{.py}
+        if (TenantActionRunner::supportsPoll("Zoom", "new_meeting")) {
+            string id = TenantActionRunner::startPoll(ctx, "Zoom", "new_meeting", options, position,
+                <TsTenantPollOptions>{"timeout": 2m});
+            hash<TsTenantPollResult> result = TenantActionRunner::waitPoll(ctx, id);
+        }
+        @endcode
+    */
+    static bool supportsPoll(string app, string action) {
+        hash<auto> info = TenantActionRunner::getAction(app, action);
+        if (!TenantActionRunner::isSinglePoll(info)) {
+            return False;
+        }
+        AutoLock al(lock);
+        return !exists unsupported{info.app} && !exists unsupported_actions{info.app}{info.action};
+    }
+
+    #! Returns if the catalogue registered an action as a trigger that can run for single polls
+    private:internal static bool isSinglePoll(hash<auto> info) {
+        return info.action_code == DPAT_EVENT
+            && (TsaiProcessState::acmap{TenantActionRunner::getEventFunctionKey(info)}.single_poll ?? False);
+    }
+
+    #! Starts a single poll of a trigger: its event function asks the app once for what is new, and ends
+    /** The function runs in a restricted program of the tenant's own, on a thread of the runner; its requests go
+        through the bridge under the calling code's sandbox, captured here.  The call returns at once; the events come
+        with waitPoll(), which has to be called for each poll, and stopEvents() ends a poll early.
+
+        The host keeps the position between two polls: it gives each poll the position that the previous one returned,
+        and stores a position only when it has taken the events that came with it.  The runner keeps nothing.  A
+        position belongs to one trigger with its options and its connection; a poll without a position is a first
+        poll, which returns no events, except for those created since \c poll.since.
+
+        A poll counts toward the tenant's limit of concurrent calls (\c max_concurrent), not toward its limit of event
+        sources.  Polls share this limit, and the tenant's programs of the app (\c max_programs), with the tenant's
+        other calls.  The program is taken after the start, so waitPoll() can raise \c TS-TENANT-LIMIT as well as this
+        call; in both cases the host keeps its position and polls again later.
+
+        @param ctx the context of the poll; the poll belongs to its tenant
+        @param app the app
+        @param action the event action; see supportsPoll()
+        @param options the options of the event function
+        @param position the position that the previous poll of the trigger returned, if any
+        @param poll the options of the poll
+
+        @return the ID of the poll, for waitPoll() and stopEvents()
+
+        @throw TS-TENANT-ERROR the context is invalid, a value is not plain data (see @ref tenant_plain_data
+        "the plain-data rule"), the action is unknown, it is not a trigger that can run for single polls, an option of
+        the poll is out of range, or the calling code is sandboxed and its isolation domain is not the tenant (or the
+        %Qore library has no isolation domains)
+        @throw APP-SANDBOX-ACCESS-DENIED the calling code is restricted and may not use the app
+        @throw TS-TENANT-LIMIT the tenant runs its limit of concurrent calls, or has its limit of polls whose results
+        were not fetched
+        @throw TS-TENANT-CANCELLED the runner was shut down
+        @throw TS-TENANT-APP-UNSUPPORTED the app failed its compatibility probe or needs a Node.js builtin
+        unavailable to tenants
+    */
+    static string startPoll(hash<TsTenantContext> ctx, string app, string action, *hash<auto> options,
+            *hash<auto> position, hash<TsTenantPollOptions> poll) {
+        # the time limit runs from here on
+        date now = now_us();
+        TenantActionRunner::checkStack();
+        # plain data only, copied once when the call enters, as in startEvents() (qoretechnologies/qore#9266)
+        int used;
+        hash<TsTenantContext> c = TenantActionRunner::tenantContext(ctx, \used);
+        V8::SandboxCapture capture();
+        # a sandboxed caller polls only for its own tenant, checked before anything else of the call
+        TenantActionRunner::checkCallerDomain(capture, c);
+        hash<TsTenantPollOptions> popts = cast<hash<TsTenantPollOptions>>(TenantActionRunner::plainCopy(poll, "poll",
+            \used));
+        *hash<auto> opts = TenantActionRunner::plainCopy(options, "options", \used);
+        *hash<auto> pos = TenantActionRunner::plainCopy(position, "position", \used);
+        # the values that the poll gives its program, checked as the trusted call checks them (startPollThreads())
+        hash<DataContextInfo> dctx = TenantActionRunner::getDataContext(c);
+        dctx.opts = opts;
+        {
+            hash<auto> vals = TenantActionRunner::checkEventValues(pos, dctx);
+            pos = vals.checkpoint;
+            dctx = vals.dctx;
+        }
+        hash<auto> info = TenantActionRunner::checkEventCall(app, action);
+        if (!TenantActionRunner::isSinglePoll(info)) {
+            throw ErrorContext, sprintf("This trigger isn't available in cloud workspaces yet: action %y of app %y "
+                "does not support single polls", action, app);
+        }
+        hash<TsTenantLimits> lim;
+        int seen;
+        {
+            AutoLock al(lock);
+            seen = shutdowns;
+            TenantActionRunner::checkOpenLocked(seen);
+            TenantActionRunner::checkAppAvailableLocked(info.app);
+            lim = limits;
+            if (popts.max_events < 1 || popts.max_events > lim.max_queued_events) {
+                throw ErrorContext, sprintf("the option \"max_events\" of a poll is 1 to %d; got %d",
+                    lim.max_queued_events, popts.max_events);
+            }
+            if (popts.timeout <= 0) {
+                throw ErrorContext, sprintf("the option \"timeout\" of a poll is greater than 0; got %d",
+                    popts.timeout);
+            }
+            TenantActionRunner::dropOldPollsLocked();
+            if (running{c.tenant} >= lim.max_concurrent) {
+                throw ErrorLimit, sprintf("the tenant runs %d calls already, its limit", running{c.tenant}),
+                    {"limit": "concurrency", "max": lim.max_concurrent};
+            }
+            int unfetched = TenantActionRunner::countUnfetchedLocked(c.tenant, lim.max_unfetched_polls);
+            if (unfetched >= lim.max_unfetched_polls) {
+                throw ErrorLimit, sprintf("the results of %d polls of the tenant were not fetched, its limit; each "
+                    "poll is fetched with waitPoll()", unfetched),
+                    {"limit": "unfetched_polls", "max": lim.max_unfetched_polls};
+            }
+            ++running{c.tenant};
+        }
+        bool started;
+        on_exit if (!started) {
+            TenantActionRunner::releaseConcurrencyInternal(c.tenant);
+        }
+        # the program is taken on the thread of the poll, as its build can take longer than the caller waits; the poll
+        # is created in the trusted call for the reason given in startEvents(), and listed there before its threads start
+        string id = call_function(poll_call, {
+            "tenant": c.tenant,
+            "app": info.app,
+            "heap_limit": lim.heap_limit,
+            "position": pos,
+            "max_events": popts.max_events,
+            "since": popts.since,
+            "timeout_ms": min(popts.timeout, lim.max_timeout),
+            "start": now,
+            "capture": capture,
+        }, TenantActionRunner::getEventFunctionKey(info), dctx, {
+            "tenant": c.tenant,
+            "connection": c.connection,
+            "capture": capture,
+        }, seen);
+        # the poll's own thread releases the call and the program from now on; no loop and no call that can wait may
+        # stand between its start and this line: a cancellation raised there would release the call twice
+        started = True;
+        return id;
+    }
+
+    #! Waits for the end of a single poll, and returns its events and the position after them
+    /** Each poll is fetched once: its ID is unknown afterwards, also after an error.
+
+        If the function fails after it has delivered events and stored their position, these events are returned with
+        \c more set, and the next poll gets the error, if it is still there.  Events that the function delivered after
+        it stored its position are not returned: the next poll delivers them again.
+
+        After an error there is no new position: the host keeps the one that it has and polls again with it, also after
+        \c TS-TENANT-LIMIT, which this call raises if the tenant's other calls use all of its programs for the app.
+
+        The program of the poll is discarded when the poll ends, as after every call.
+
+        @param ctx the context of the call; the poll must belong to its tenant
+        @param id the ID of the poll
+
+        @return the events, the position and whether there is more
+
+        @throw TS-TENANT-ERROR the context is invalid or not plain data (see @ref tenant_plain_data
+        "the plain-data rule"), the poll is unknown for the tenant, the trigger ended without a position, or the calling
+        code is sandboxed and its isolation domain is not the tenant (or the %Qore library has no isolation domains)
+        @throw TS-TENANT-TIMEOUT the poll exceeded its time limit; the args are a hash with \c timeout_ms
+        @throw TS-TENANT-CANCELLED the poll was stopped: with stopEvents(), by a shutdown of the runner, or because
+        the code that started the poll or waited for it was stopped
+        @throw TS-TENANT-LIMIT the tenant uses its limit of programs for the app already, or the function exceeded the
+        tenant's memory limit
+        @throw TS-TENANT-EGRESS-DENIED a request of the function was refused
+        @throw TS-TENANT-ACTION-ERROR the function failed; if the last request that failed was answered, the args are a
+        hash with \c http_status, the status code of the answer
+        @throw TS-TENANT-APP-UNSUPPORTED the app needs a Node.js builtin unavailable to tenants
+    */
+    static hash<TsTenantPollResult> waitPoll(hash<TsTenantContext> ctx, string id) {
+        TenantActionRunner::checkStack();
+        int used;
+        hash<TsTenantContext> c = TenantActionRunner::tenantContext(ctx, \used);
+        # a poll's ID is no authorization, as for an event source (see pollEvents())
+        TenantActionRunner::checkCallerDomain(new V8::SandboxCapture(), c);
+        TenantPoll p;
+        {
+            AutoLock al(lock);
+            *TenantPoll found = polls{id};
+            if (!found || found.tenant != c.tenant || !found.claim()) {
+                throw ErrorContext, sprintf("unknown subscription %y", id);
+            }
+            p = found;
+        }
+        # the ID is known until the poll has ended, so that it can be stopped; it is removed also if this thread was
+        # cancelled or interrupted
+        on_exit defer_thread_cancel(\TenantActionRunner::removePoll(), id);
+        # a poll that nobody waits for anymore is ended by its own watchdog: this thread can have been interrupted with
+        # the program of the calling code, and could not do it itself
+        on_exit p.abandon();
+        return p.getResult();
+    }
+
+    #! Removes a single poll from the list; called with the cancellation of the thread deferred
+    private:internal static removePoll(string id) {
+        AutoLock al(lock);
+        remove polls{id};
+    }
+
     #! Stops a subscription: ends the event function, waits for it, and frees its program
     /** The function is ended whether or not it cooperates: its program is terminated, and its thread is cancelled
         if it waits in a request of the bridge
+
+        The ID can also be the one of a single poll (see startPoll()): waitPoll() then raises
+        \c TS-TENANT-CANCELLED.  A poll that has ended already keeps its result, and nothing is done for the ID of a
+        poll that is not known (any more).  A poll that was stopped does not count toward \c max_unfetched_polls; of
+        those that nobody waits for, the tenant's last ones up to this number are kept, and the others are unknown.
 
         @throw TS-TENANT-ERROR the context is invalid or not plain data (see @ref tenant_plain_data
         "the plain-data rule"), the subscription is unknown for the tenant, or the calling code is sandboxed and its
         isolation domain is not the tenant (or the %Qore library has no isolation domains)
     */
     static stopEvents(hash<TsTenantContext> ctx, string id) {
+        TenantActionRunner::checkStack();
         int used;
         hash<TsTenantContext> c = TenantActionRunner::tenantContext(ctx, \used);
         # a source's ID is no authorization: a sandboxed caller stops only its own tenant's sources
         # (qoretechnologies/qore#7227)
         TenantActionRunner::checkCallerDomain(new V8::SandboxCapture(), c);
-        TenantEventSource src = TenantActionRunner::getSource(c, id);
-        {
-            AutoLock al(lock);
-            remove sources{id};
+        if (id.substr(0, PollIdPrefix.size()) == PollIdPrefix) {
+            *TenantPoll p;
+            {
+                AutoLock al(lock);
+                p = polls{id};
+            }
+            # another tenant's poll gets the answer of an unknown one
+            if (p && p.tenant == c.tenant) {
+                call_function(stop_call, p);
+            }
+            return;
         }
+        TenantEventSource src = TenantActionRunner::getSource(c, id);
         call_function(stop_call, src);
     }
 
     #! Stops an event source; runs as trusted code (see init())
     private:internal static stopSource(TenantEventSource src) {
+        # a source that is no longer listed is always told to stop, also if this thread is cancelled or interrupted
+        defer_thread_cancel(\TenantActionRunner::endSource(), src);
         src.stop();
+    }
+
+    #! Ends a request of an event source; runs as trusted code (see init())
+    private:internal static leaveSourceRequest(TenantEventSource src) {
+        src.leaveRequest();
+    }
+
+    #! Tells an event source to stop, without waiting for it, and removes it from the list
+    private:internal static endSource(TenantEventSource src) {
+        src.requestStop();
+        TenantActionRunner::removeSource(src.id);
+    }
+
+    #! Raises STACK-LIMIT-EXCEEDED if the thread does not have the stack that giving back what a call takes needs
+    /** Called before a call takes a lock or a place: code that recurses can call the runner at any depth, and nothing
+        must be taken where it cannot be given back.  The releases are nested calls of defer_thread_cancel(), at most
+        three deep, and so is this check, with many more levels (a level can use half the stack of a level of the
+        releases, as code that is called often is compiled).  A call needs more stack than this to run JavaScript.
+    */
+    private:internal static checkStack(int levels = 16) {
+        if (levels) {
+            defer_thread_cancel(\TenantActionRunner::checkStack(), levels - 1);
+        }
     }
 
     #! The exit hook of the runner: stops every event source (see init())
     private:internal static exitHook() {
+        TenantActionRunner::close();
+    }
+
+    #! Stops every event source and every single poll, and refuses each later start; called when the module is unloaded
+    #! and when the process ends
+    /** A start that ran afterwards would keep the process from ending until its time limit
+    */
+    static close() [dom=PROCESS_CONTROL] {
+        TenantActionRunner::checkTrusted("close");
+        defer_thread_cancel(\TenantActionRunner::setClosed());
         TenantActionRunner::shutdown();
     }
 
-    #! Stops every event source and frees its program; called when the module is unloaded
-    static shutdown() [dom=PROCESS_CONTROL] {
-        TenantActionRunner::checkTrusted("shutdown");
-        hash<string, TenantEventSource> all;
-        {
-            AutoLock al(lock);
-            all = remove sources;
-            sources = {};
-        }
-        map $1.stop(), all.iterator();
+    #! Refuses every later start; called with the cancellation of the thread deferred
+    private:internal static setClosed() {
+        AutoLock al(lock);
+        closed = True;
     }
 
+    #! Raises TS-TENANT-CANCELLED if nothing may be started anymore, or after a shutdown since a start was checked
+    /** The caller holds the lock.  A start is checked when it takes its call, and again when it is listed: a shutdown
+        between the two did not find it
+
+        @param seen the number of shutdowns when the start was checked
+    */
+    private:internal static checkOpenLocked(int seen) {
+        if (closed || seen != shutdowns) {
+            throw ErrorCancelled, "the tenant action runner was shut down";
+        }
+    }
+
+    #! Stops every event source and every single poll, and frees their programs
+    /** The build of a program cannot be broken off: a poll that is still building its program ends only after that
+        build, and this call does not wait for it.  A startEvents() or startPoll() call that runs meanwhile raises
+        \c TS-TENANT-CANCELLED; later calls start as before.
+    */
+    static shutdown() [dom=PROCESS_CONTROL] {
+        TenantActionRunner::checkTrusted("shutdown");
+        # every source and poll is told to stop before the first is waited for: a wait can be cancelled
+        list<TenantEventSource> all = defer_thread_cancel(\TenantActionRunner::endSources());
+        map $1.stop(), all;
+    }
+
+    #! Removes every event source and every single poll from the lists and tells it to stop, without waiting for it;
+    #! returns them
+    private:internal static list<TenantEventSource> endSources() {
+        list<TenantEventSource> all = ();
+        {
+            AutoLock al(lock);
+            ++shutdowns;
+            map all += $1, sources.iterator();
+            sources = {};
+            map all += $1, polls.iterator();
+            polls = {};
+        }
+        map $1.requestStop(), all;
+        return all;
+    }
+
+    #! Drops the results that nobody fetched in the maximum time limit of a call; the caller holds the lock
+    private:internal static dropOldPollsLocked() {
+        date oldest = now_us() - milliseconds(limits.max_timeout);
+        foreach string id in (keys polls) {
+            if (polls{id}.endedBefore(oldest)) {
+                remove polls{id};
+            }
+        }
+    }
+
+    #! Returns the number of a tenant's polls that are still to be fetched; the caller holds the lock
+    /** A poll that was stopped does not count: its host has given it up, or is gone.  Only the last ones are kept, so
+        that polls that are started and stopped again and again do not pile up
+    */
+    private:internal static int countUnfetchedLocked(string tenant, int max_stopped) {
+        int rv = 0;
+        list<string> stopped = ();
+        foreach hash<auto> i in (polls.pairIterator()) {
+            TenantPoll p = i.value;
+            if (p.tenant != tenant || p.isClaimed()) {
+                continue;
+            }
+            if (!p.isStopped()) {
+                ++rv;
+            } else if (p.isFinished()) {
+                stopped += i.key;
+            }
+        }
+        # the order is the one of the starts
+        for (int i = 0; i < stopped.size() - max_stopped; ++i) {
+            remove polls{stopped[i]};
+        }
+        return rv;
+    }
+
+    #! Returns a copy of the position of a single poll that is checked as startPoll() checks it, which gets it back
+    private:internal static hash<auto> positionCopy(hash<auto> position) {
+        int used;
+        return TenantActionRunner::plainCopy(position, "position", \used);
+    }
 
     #! Returns the subscription of a tenant, or raises TS-TENANT-ERROR as for an unknown ID
     private:internal static TenantEventSource getSource(hash<TsTenantContext> ctx, string id) {
@@ -1181,7 +1911,14 @@ public class TenantActionRunner {
     }
 
     #! Releases a call of a tenant's concurrency limit, for the module's own code; never below none
+    /** The thread can be cancelled, or its %Program interrupted: the release is made in either case
+    */
     private:internal static releaseConcurrencyInternal(string tenant) {
+        defer_thread_cancel(\TenantActionRunner::doReleaseConcurrency(), tenant);
+    }
+
+    #! Releases a call of a tenant's concurrency limit; called with the cancellation of the thread deferred
+    private:internal static doReleaseConcurrency(string tenant) {
         AutoLock al(lock);
         if (!running{tenant}) {
             return;
@@ -1197,18 +1934,21 @@ public class TenantActionRunner {
     */
     static releaseEventProgram(string tenant, string app, hash<auto> pgm) [dom=PROCESS_CONTROL] {
         TenantActionRunner::checkTrusted("releaseEventProgram");
-        TenantActionRunner::releaseProgram(tenant, app, pgm, True);
+        TenantActionRunner::releaseProgram(tenant, app, pgm);
     }
 
     #! Releases the program of an event source, for the module's own code
     private:internal static releaseEventProgramInternal(string tenant, string app, hash<auto> pgm) {
-        TenantActionRunner::releaseProgram(tenant, app, pgm, True);
+        TenantActionRunner::releaseProgram(tenant, app, pgm);
     }
 
     #! Creates an event source and starts its thread; runs as trusted code (see init())
+    /** Either an exception is raised and nothing runs, or the source runs and is listed: once its thread runs, that
+        thread releases the call and the program, so a cancellation or an interrupt is deferred until it is listed
+    */
     private:internal static TenantEventSource startEventThread(string tenant, string app, hash<auto> pgm,
             int max_queued, int heap_limit, auto checkpoint, hash<AsyncCallInfo> api, hash<DataContextInfo> dctx,
-            hash<auto> call) {
+            hash<auto> call, int seen) {
         # the values of the tenant that enter the program: plain data only, whatever the entry, and copied again here,
         # in the trusted call itself, so that only this copy reaches the program (qoretechnologies/qore#9266)
         # as startEvents() checked them, so that this check refuses no value that the entry took
@@ -1218,8 +1958,91 @@ public class TenantActionRunner {
             dctx = vals.dctx;
         }
         TenantEventSource src(tenant, app, pgm, max_queued, heap_limit, checkpoint);
-        src.start(api, dctx, call);
+        defer_thread_cancel(\TenantActionRunner::beginSource(), src, api, dctx, call, seen);
         return src;
+    }
+
+    #! Creates and lists a single poll, starts its threads, and returns its ID; runs as trusted code (see init())
+    private:internal static string startPollThreads(hash<auto> args, string key, hash<DataContextInfo> dctx,
+            hash<auto> call, int seen) {
+        # the values of the tenant that enter the program, copied again here (see startEventThread())
+        {
+            hash<auto> vals = TenantActionRunner::checkEventValues(args.position, dctx);
+            args.position = vals.checkpoint;
+            dctx = vals.dctx;
+        }
+        string id = PollIdPrefix + UUID::get();
+        TenantPoll p(args);
+        # a poll whose caller is cancelled now must not run without being listed: nothing could stop it
+        defer_thread_cancel(\TenantActionRunner::beginPoll(), p, id, key, dctx, call, seen);
+        return id;
+    }
+
+    #! Lists a single poll and starts its threads; called with the cancellation of the thread deferred
+    private:internal static beginPoll(TenantPoll p, string id, string key, hash<DataContextInfo> dctx,
+            hash<auto> call, int seen) {
+        # listed first, so that a shutdown finds every poll that runs
+        {
+            AutoLock al(lock);
+            TenantActionRunner::checkOpenLocked(seen);
+            polls{id} = p;
+        }
+        on_error TenantActionRunner::removePoll(id);
+        # the watchdog's thread first: if one of the two cannot be started, the function does not run, and only the
+        # caller gives back the call
+        background p.watch();
+        on_error p.finish();
+        background TenantActionRunner::runPoll(p, key, dctx, call);
+    }
+
+    #! Runs a single poll; the thread of the poll
+    private:internal static runPoll(TenantPoll p, string key, hash<DataContextInfo> dctx, hash<auto> call) {
+        # the program and the call are given back before the end is announced: the tenant's next poll finds both
+        on_exit p.finish();
+        on_exit TenantActionRunner::releaseConcurrencyInternal(p.tenant);
+        try {
+            hash<auto> pgm = TenantActionRunner::getProgram(p.tenant, p.app);
+            # terminated and discarded, as after every call: a program serves one call (see run())
+            on_exit TenantActionRunner::releaseProgram(p.tenant, p.app, pgm);
+            on_exit {
+                V8::JavaScriptProgram js = pgm.pgm;
+                js.terminate();
+            }
+            # a build cannot be broken off: a poll that ended meanwhile runs nothing
+            if (!p.begin(pgm)) {
+                return;
+            }
+            if (!pgm.call_map{key}) {
+                throw ErrorContext, sprintf("app %y has no such event function (%y)", p.app, key);
+            }
+            hash<AsyncCallInfo> api = TsaiProcessState::getCall(key);
+            api.async_call = pgm.call_map{key};
+            api.label = sprintf("tenant poll: %s", key);
+            p.runFunction(api, dctx, call);
+            p.end();
+        } catch (hash<ExceptionInfo> ex) {
+            p.end(TenantActionRunner::mapErrorInternal(p.app, ex));
+        }
+    }
+
+    #! Starts an event source and lists it; called with the cancellation of the thread deferred
+    private:internal static beginSource(TenantEventSource src, hash<AsyncCallInfo> api, hash<DataContextInfo> dctx,
+            hash<auto> call, int seen) {
+        # listed first, so that a shutdown finds every source that runs; one that is told to stop before its start does
+        # not start (see TenantEventSource::start())
+        {
+            AutoLock al(lock);
+            TenantActionRunner::checkOpenLocked(seen);
+            sources{src.id} = src;
+        }
+        on_error TenantActionRunner::removeSource(src.id);
+        src.start(api, dctx, call);
+    }
+
+    #! Removes an event source from the list
+    private:internal static removeSource(string id) {
+        AutoLock al(lock);
+        remove sources{id};
     }
 
 
@@ -1247,6 +2070,14 @@ public class TenantActionRunner {
 
     #! Maps an exception of an event function to the defined error, as an exception hash
     static hash<ExceptionInfo> mapError(string app, hash<ExceptionInfo> ex) [dom=PROCESS_CONTROL] {
+        return TenantActionRunner::mapErrorInternal(app, ex);
+    }
+
+    #! Maps an exception of an event function to the defined error, for the module's own code
+    /** The thread of an event function has the restrictions of the Program that started it, which can be one that must
+        not call mapError()
+    */
+    private:internal static hash<ExceptionInfo> mapErrorInternal(string app, hash<ExceptionInfo> ex) {
         try {
             TenantActionRunner::rethrowMapped(app, ex);
         } catch (hash<ExceptionInfo> mapped) {
@@ -1274,7 +2105,8 @@ public class TenantActionRunner {
         condition) before \c main, and bare names from the roots that are \c node_modules directories too.  A
         dynamic \c import(), which the restricted program refuses whatever it imports, is a finding as a refused
         builtin is (reported as \c "import()"), and so is a package outside of the program's roots, which the
-        program refuses to load.  The runtime refusal of a builtin stays the backstop.
+        program refuses to load.  The runtime refusal of a builtin stays the backstop; it is for the call only, and
+        does not make the app unavailable.
 
         @return a hash by app: \c available (if tenants can run the app), \c builtin and \c package (the builtin
         that the load or the shared code needs, and the package that requires it, if refused), \c error (a load or dependency scan
@@ -1300,7 +2132,7 @@ public class TenantActionRunner {
                 hash<auto> pgm = call_function(build, app);
                 TsaiProcessState::Internal.poolUnmapProgram(pgm.id);
             } catch (hash<ExceptionInfo> ex) {
-                hash<ExceptionInfo> mapped = TenantActionRunner::mapError(app, ex);
+                hash<ExceptionInfo> mapped = TenantActionRunner::mapBuildError(app, ex);
                 r.available = False;
                 if (mapped.err == ErrorUnsupported) {
                     r.builtin = mapped.arg.builtin;
@@ -1641,6 +2473,11 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         if (!info || !TenantActionRunner::getSource(info.app)) {
             throw ErrorContext, sprintf("app %y is not a TypeScript app that tenants can run", app);
         }
+        if (SandboxManager::isRestricted()) {
+            # the action can come from the provider index: the declarations of the app are known when it has started
+            TsaiProcessState::Internal.initApp(info.app);
+            TsaiProcessState::Internal.checkAppAccess(info.app);
+        }
         # plain data only
         return (map {$1.key: $1.value}, info.pairIterator(),
             $1.value.typeCode() != NT_OBJECT && $1.value.typeCode() != NT_CLOSURE && $1.value.typeCode() != NT_CALLREF)
@@ -1670,11 +2507,17 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             capture = new V8::SandboxCapture();
             TenantActionRunner::checkCallerDomain(capture, ctx);
         }
+        TenantActionRunner::checkStack();
         # the values that the call gives the program, checked before the program is taken as the trusted call checks
         # them (execCall()), so that it refuses none that this check took (qoretechnologies/qore#9266)
-        hash<auto> vals = TenantActionRunner::checkCallValues(work.record
+        hash<auto> vals = TenantActionRunner::checkCallValues((work.record
             ? {"record": work.record, "dctx": TenantActionRunner::getDataContext(ctx)}
-            : {"args": work.args});
+            : {"args": work.args}) + {"data_context": DataProviderDataContextHelper::get()});
+        # until the call returns or fails, the data context of the thread is the copy, or nothing if it is refused:
+        # the module's code reads it in the call for the functions of the app (see TSAI::getDataContext())
+        DataProviderDataContextHelper dch(vals.data_context);
+        # the module's code calls the provider in context for the type of a field: no provider of the caller is called
+        DataProviderContextHelper pch();
         hash<TsTenantLimits> lim;
         {
             AutoLock al(lock);
@@ -1686,16 +2529,13 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             }
             ++running{ctx.tenant};
         }
-        on_exit {
-            AutoLock al(lock);
-            if (!--running{ctx.tenant}) {
-                remove running{ctx.tenant};
-            }
-        }
+        on_exit TenantActionRunner::releaseConcurrencyInternal(ctx.tenant);
 
         hash<auto> pgm = TenantActionRunner::getProgram(ctx.tenant, app);
-        bool discard = False;
-        on_exit TenantActionRunner::releaseProgram(ctx.tenant, app, pgm, discard);
+        # the program is discarded after the call, never used again: work that the call left (a timer, an immediate,
+        # a promise) runs when a program's event loop runs next, and nothing tells its requests from those of a later
+        # call, which could have another sandbox; so it never meets a later call, and its requests are refused
+        on_exit TenantActionRunner::releaseProgram(ctx.tenant, app, pgm);
 
         # the time limit in milliseconds: the caller's, else the action's, capped by the maximum
         int to_ms;
@@ -1734,21 +2574,30 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             };
         }
 
-        # the state of the call that the bridge uses on this thread
-        _tenant_call = {
+        # the call that the program's bridge serves, bound to the program until the call returns: its code can make
+        # requests from any thread, also after an await
+        hash<auto> call = {
             "tenant": ctx.tenant,
             "connection": ctx.connection,
             "capture": capture,
+            "deadline": now_us() + milliseconds(to_ms),
         };
+        ProgramCallBinding binding(pgm.bridge_key, call);
+        # the binding ends with the call, before the program is discarded
+        on_exit delete binding;
+        # the thread serves a tenant: the module's log marks and bounds what it logs (TSAI::forTenant())
+        _tenant_call = call + {"data_context_error": vals.data_context_error};
         on_exit remove _tenant_call;
         hash<auto> rv = call_function(exec_call, pgm.pgm, work, to_ms, lim.heap_limit);
         if (rv.terminated) {
-            discard = True;
             if (rv.over_heap) {
                 throw ErrorLimit, "the call exceeded the tenant's memory limit", {"limit": "memory",
                     "max": lim.heap_limit};
             }
             throw ErrorTimeout, sprintf("the call exceeded its time limit of %dms", to_ms), {"timeout_ms": to_ms};
+        }
+        if (_tenant_call.data_context_read) {
+            throw ErrorContext, vals.data_context_error.desc, vals.data_context_error.arg;
         }
         if (rv.error) {
             if (rv.error.err == ErrorLimit) {
@@ -1769,6 +2618,10 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         # into a tenant's program for a call (qoretechnologies/qore#9266)
         # checked as run() checked them, on the same values, so that this check refuses no value that run() took
         work += TenantActionRunner::checkCallValues(work);
+        # the program is discarded after the call: it is terminated when the call ends, also after an error or its
+        # time limit, so that work that the call left (a timer, a request in flight on another thread) ends now, not
+        # when the last reference of the program goes; declared first, so that it runs last
+        on_exit js.terminate();
         Counter done(1);
         date deadline = now_us() + milliseconds(to_ms);
         background sub () {
@@ -1876,17 +2729,30 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         }
     }
 
+    #! Maps an exception of the build of an app's program; an app whose build is refused is recorded as unsupported
+    /** The record is for all callers: the build of an app runs with no data of a call
+    */
+    private:internal static hash<ExceptionInfo> mapBuildError(string app, hash<ExceptionInfo> ex) {
+        hash<ExceptionInfo> mapped = TenantActionRunner::mapErrorInternal(app, ex);
+        if (mapped.err == ErrorUnsupported && mapped.arg.builtin) {
+            AutoLock al(lock);
+            unsupported{app} = {"builtin": mapped.arg.builtin};
+        }
+        return mapped;
+    }
+
     #! Raises the defined error for an exception of a call: plain-data args, no credentials or headers
     private:internal static rethrowMapped(string app, hash<ExceptionInfo> ex) {
         string desc = ex.desc ?? "";
         if (ex.err == ErrorEgress || desc =~ /NETWORK-ACCESS-DENIED|TS-TENANT-EGRESS-DENIED/) {
+            if (desc =~ /a request to a URL with user information is refused/) {
+                throw ErrorEgress, "the address of the request has a user name or password before the host, as in "
+                    "https://user:password@host, and is not requested: enter the address without them";
+            }
             throw ErrorEgress, "a request of the action was refused by the network policy";
         }
         if (*string builtin = (desc =~ x/QORE_TENANT_DENIED_BUILTIN: (.*) is not available/)[0]) {
-            {
-                AutoLock al(lock);
-                unsupported{app} = {"builtin": builtin};
-            }
+            # the refusal is for this call only: only a build and probeApps() record one (see mapBuildError())
             throw ErrorUnsupported, sprintf("app %y cannot run for tenants: it needs %y", app, builtin),
                 {"app": app, "builtin": builtin};
         }
@@ -1964,11 +2830,14 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         the second check refuses no value that the first took
 
         @param vals the values: \c args (the arguments of an action's function), \c record (the request of a record
-        action) and \c dctx (the data context of a record action); each one that exists is copied member by member
+        action) and \c dctx (the data context of a record action), each copied member by member, and \c data_context
+        (the data context of the thread), copied as one value
 
-        @return the copies, with the keys of \a vals that exist
+        @return the copies, with the keys of \a vals that exist; if \c data_context is refused,
+        \c data_context_error, a hash with \c desc and \c arg of the error, is there in its place, as a call that does
+        not read it is made
 
-        @throw TS-TENANT-ERROR as plainCopy(), with a path rooted at \c call
+        @throw TS-TENANT-ERROR as plainCopy(), with a path rooted at \c call; not for \c data_context
     */
     private:internal static hash<auto> checkCallValues(hash<auto> vals) {
         int used;
@@ -1982,6 +2851,17 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         if (exists vals.dctx) {
             rv.dctx = cast<hash<DataContextInfo>>(TenantActionRunner::plainCopyMembers(vals.dctx, "call.ctx",
                 \used));
+        }
+        # last, so that no other value is refused for the values that it has
+        if (exists vals.data_context) {
+            try {
+                rv.data_context = TenantActionRunner::plainCopy(vals.data_context, "call.data_context", \used);
+            } catch (hash<ExceptionInfo> ex) {
+                if (ex.err != ErrorContext) {
+                    rethrow;
+                }
+                rv.data_context_error = {"desc": ex.desc, "arg": ex.arg};
+            }
         }
         return rv;
     }
@@ -2053,15 +2933,11 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         return v;
     }
 
-    #! Returns an idle program of the tenant for the app, building one if there is none
+    #! Builds a new program of the tenant for the app: a program serves one call or one event source
     private:internal static hash<auto> getProgram(string tenant, string app) {
         hash<TsTenantLimits> lim;
         {
             AutoLock al(lock);
-            if (*list<hash<auto>> l = idle{tenant}{app}) {
-                hash<auto> pgm = shift idle{tenant}{app};
-                return pgm;
-            }
             lim = limits;
             if (count{tenant}{app} >= lim.max_programs) {
                 throw ErrorLimit, sprintf("the tenant uses %d programs for app %y already, its limit",
@@ -2073,23 +2949,29 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             # built as trusted code, with no data of the tenant: the app's name is checked against the index
             return call_function(build, app);
         } catch (hash<ExceptionInfo> ex) {
-            {
-                AutoLock al(lock);
-                --count{tenant}{app};
-            }
-            TenantActionRunner::rethrowMapped(app, ex);
+            defer_thread_cancel(\TenantActionRunner::doReleaseProgram(), tenant, app);
+            hash<ExceptionInfo> mapped = TenantActionRunner::mapBuildError(app, ex);
+            throw mapped.err, mapped.desc, mapped.arg;
         }
     }
 
-    #! Returns a program to the tenant's idle programs, or discards it
-    private:internal static releaseProgram(string tenant, string app, hash<auto> pgm, bool discard) {
+    #! Discards a program that served its call or event source; it is never used again
+    /** The trusted code that ran it terminated it before (see execCall() and TenantEventSource::cleanup()); a program
+        whose call did not start ran no code of a call.  The thread can be cancelled, or its %Program interrupted:
+        the release is made in either case.
+    */
+    private:internal static releaseProgram(string tenant, string app, hash<auto> pgm) {
+        defer_thread_cancel(\TenantActionRunner::doReleaseProgram(), tenant, app, pgm.id);
+    }
+
+    #! Releases a program of a tenant, and its entry in the program map, if any; called with the cancellation of the
+    #! thread deferred
+    private:internal static doReleaseProgram(string tenant, string app, *string id) {
         AutoLock al(lock);
-        if (discard) {
-            --count{tenant}{app};
-            TsaiProcessState::Internal.poolUnmapProgram(pgm.id);
-            return;
+        --count{tenant}{app};
+        if (id) {
+            TsaiProcessState::Internal.poolUnmapProgram(id);
         }
-        idle{tenant}{app} += pgm;
     }
 
     #! Returns the catalogue of an app: its pool, its script and the directories that its programs may load from
@@ -2151,15 +3033,22 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         string dir = dirname(script);
         string source = ResponseSource + TypeScriptActionInterfacePriv::getDefaultCode(script, dir)
             + ReadOnlyFile::readTextFile(script);
+        # the key of the program's bridge: the bridge finds the call that the program serves by it (see bridge())
+        string bridge_key = UUID::get();
+        {
+            AutoLock al(bridge_lock);
+            building{bridge_key} = True;
+        }
+        on_exit defer_thread_cancel(\TenantActionRunner::endBuild(), bridge_key);
         V8::JavaScriptProgram pgm(source, script, {
             "restricted": True,
             "roots": src.roots ?? TenantActionRunner::getScriptRoots(dir),
-            "bridge": \TenantActionRunner::bridge(),
+            "bridge": string sub (string json) { return TenantActionRunner::bridge(json, bridge_key); },
         });
         # the apps that the program registers are mapped to the pool that registered the catalogue
         TsaiProcessState::Internal.poolMapProgram(pool, pgm);
         string id = pgm.uniqueHash();
-        on_error TsaiProcessState::Internal.poolUnmapProgram(id);
+        on_error defer_thread_cancel(TsaiProcessState::Internal.poolUnmapProgram, id);
         hash<string, code> calls;
         {
             # the app's action functions are captured in the program's own map; no global state is changed
@@ -2176,24 +3065,69 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             calls = PoolCloneModeHelper::getClosures() ?? {};
         }
         pgm.seal();
+        # the build ends at the seal: from now on a request of the program is made only for the call that it serves
+        TenantActionRunner::endBuild(bridge_key);
         return {
             "pgm": pgm,
             "id": id,
             "call_map": calls,
+            "bridge_key": bridge_key,
         };
+    }
+
+    #! Records that the program with the given bridge is no longer being built
+    private:internal static endBuild(string bridge_key) {
+        AutoLock al(bridge_lock);
+        remove building{bridge_key};
     }
 
     #! The host bridge of the restricted programs: makes a request for the program (JSON in and out)
     /** On a tenant's call, the request is made under the calling code's sandbox; while a program is built (a trusted
-        build, with no tenant), as trusted code
+        build, with no tenant), as trusted code.  The call is the one that the program serves (see
+        ProgramCallBinding), whatever thread the program's code runs on: code that an \c await or a timer resumes runs
+        on other threads than the call's.  A sealed program that serves no call (code that runs after its call ended,
+        in a timer or a promise that it left) makes no request: it is refused, never made as trusted code.
     */
-    static private:internal string bridge(string json) {
+    static private:internal string bridge(string json, string bridge_key) {
+        *hash<auto> call;
+        {
+            AutoLock al(bridge_lock);
+            call = program_calls{bridge_key};
+            if (!call && !building{bridge_key}) {
+                throw ErrorEgress, "the program serves no call: a request after the end of its call is refused";
+            }
+        }
         hash<auto> req = parse_json(json);
-        *hash<auto> call = _tenant_call;
+        # the thread that makes the request (often not the call's own) serves the tenant while it does: the module's
+        # log marks and bounds what it logs for it (TSAI::forTenant())
+        *hash<auto> old_call = _tenant_call;
+        if (call) {
+            _tenant_call = call;
+        }
+        on_exit {
+            if (old_call) {
+                _tenant_call = old_call;
+            } else {
+                remove _tenant_call;
+            }
+        }
         if (call && call.capture.isSandboxed()) {
             return call.capture.call(\TenantActionRunner::doRequest(), req, call);
         }
         return TenantActionRunner::doRequest(req, call);
+    }
+
+    #! Records the call that a program serves, or removes it with no \a call (see ProgramCallBinding)
+    private:internal static setProgramCall(string bridge_key, *hash<auto> call) {
+        AutoLock al(bridge_lock);
+        if (call) {
+            if (program_calls{bridge_key}) {
+                throw ErrorContext, "the program already serves a call";
+            }
+            program_calls{bridge_key} = call;
+        } else {
+            remove program_calls{bridge_key};
+        }
     }
 
     #! Makes a request of the bridge, following redirects itself so that each hop is checked
@@ -2210,8 +3144,45 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         on_exit if (call && egress_meter) {
             call_function(egress_meter, call.tenant, call.connection, bytes_out, bytes_in);
         }
+        # an event source's request can be cancelled by its stop (see TenantEventSource::stop())
+        *TenantEventSource src = call.src;
+        # wherever the request fails, also before it is sent, the status of an earlier request is not its own
+        bool noted;
+        on_error if (src && !noted) {
+            src.noteStatus();
+        }
         for (int hop = 0; hop <= MaxRedirects; ++hop) {
-            hash<UrlInfo> ui = parse_url(url);
+            # the end of the program does not end a request: no redirect is followed after the time limit of the call
+            if (call.deadline && now_us() > call.deadline) {
+                throw ErrorTimeout, "the call exceeded its time limit";
+            }
+            # the URL is sent as the program gave it: percent-encoded octets are never encoded again.  Only the authority
+            # is given to Qore's URL parser and client, as the parser refuses some URLs with an "@" in the path or the
+            # query; the policy gets the request target that is sent.  A "#" is sent percent-encoded: an app that puts a
+            # name such as "order#1" into a URL without encoding it would get another resource otherwise
+            # Node.js refuses a URL without a scheme (as "host/path" or "host:80@other/path"); Qore's client uses http
+            if (url !~ /^https?:\/\//i) {
+                throw ErrorEgress, "a request to a URL that is not an http or https URL is refused";
+            }
+            TenantActionRunner::checkUrlLength(url);
+            (string base, string target) = TenantActionRunner::splitUrl(url);
+            # as fetch() in Node.js; the text can hold a password and is not in the error
+            if (base =~ /@|%40/) {
+                throw ErrorEgress, "a request to a URL with user information is refused: give the login in the "
+                    "connection";
+            }
+            url = base + target;
+            hash<UrlInfo> ui = parse_url(base);
+            ui.path = target;
+            # Qore's clients connect to a UNIX domain socket when the URL's host is a path, which no host name is; it is
+            # never a destination of a program, whatever the sandbox and the host's policy allow
+            if (ui.host =~ /\//) {
+                throw ErrorEgress, "a request to a UNIX domain socket is refused";
+            }
+            if (!ui.host.val()) {
+                throw ErrorEgress, "a request to a URL without a host is refused";
+            }
+            TenantActionRunner::checkHost(base, ui.host);
             if (call && egress_policy) {
                 list<string> ips = TenantActionRunner::resolve(ui.host);
                 if (!call_function(egress_policy, call.tenant, call.connection, ui, ips)) {
@@ -2219,15 +3190,17 @@ globalThis.qoreTenantScan = function (entry, root_list) {
                 }
             }
             HTTPClient hc({
-                "url": url,
+                "url": base,
+                "pre_encoded_urls": True,
                 "redirect_passthru": True,
                 "timeout": req.timeout_ms ?? 60000,
                 "connect_timeout": 30000,
             });
             hash<auto> info;
             hash<auto> resp;
-            # an event source's request can be cancelled by its stop (see TenantEventSource::stop())
-            *TenantEventSource src = call.src;
+            if (src) {
+                TenantActionRunner::checkStack();
+            }
             if (src && !src.enterRequest()) {
                 throw ErrorContext, "the event source was stopped";
             }
@@ -2235,17 +3208,16 @@ globalThis.qoreTenantScan = function (entry, root_list) {
                 # a request that the sandbox refuses, or whose connection fails, sends nothing
                 hc.connect();
                 bytes_out += body ? body.size() : 0;
-                resp = hc.send(body, method, ui.path ?? "/", headers, False, \info);
+                resp = hc.send(body, method, target, headers, False, \info);
                 if (src) {
-                    src.leaveRequest();
+                    call_function(leave_call, src);
                 }
             } catch (hash<ExceptionInfo> ex) {
                 if (src) {
-                    # the stop's cancellation request is cleared at once, before any other wait of the thread
-                    if (ex.err == "THREAD-CANCELLED") {
-                        clear_thread_cancel();
-                    }
-                    src.leaveRequest();
+                    # the stop's cancellation request is cleared at once, before any other wait of the thread.  The
+                    # call is deferred so that the request is left also if the tenant's sandbox is interrupted: a later
+                    # stop would cancel this thread otherwise
+                    defer_thread_cancel(leave_call, src);
                     if (ex.err == "THREAD-CANCELLED") {
                         throw ErrorContext, "the event source was stopped";
                     }
@@ -2260,11 +3232,58 @@ globalThis.qoreTenantScan = function (entry, root_list) {
                 }
             }
             int status = resp.status_code ?? 0;
+            if (src && status >= 400) {
+                src.noteStatus(status);
+                noted = True;
+            }
             if (status >= 300 && status < 400 && resp.location && req.redirect != "manual") {
-                url = normalize_url(url, resp.location);
-                if (status == 303 || ((status == 301 || status == 302) && method == "POST")) {
+                if (req.redirect == "error") {
+                    throw ErrorEgress, "the request does not allow redirects, and the server redirected it";
+                }
+                TenantActionRunner::checkUrlLength(resp.location);
+                # Qore's client masks user information in the value, so that the URL is not known
+                if (resp.location =~ /<masked>@/) {
+                    throw ErrorEgress, RedirectUserInfoError;
+                }
+                # the Location value is a reference relative to the URL of this request (RFC 9110 section 10.2.2)
+                string next = resolve_url(url, TenantActionRunner::normalizeLocation(resp.location),
+                    RESOLVE_URL_NO_FRAGMENT);
+                # also a value as "name:80/path", which has a scheme and no host, but which Qore's URL parser takes for a
+                # host and its port
+                if (next !~ /^https?:\/\//i) {
+                    throw ErrorEgress, "the server redirected the request to a URL that is not an http or https URL";
+                }
+                TenantActionRunner::checkUrlLength(next);
+                # user information in the address that the server gave, also percent-encoded, which the next hop would
+                # refuse as the program's own: the user of the connection cannot change the server's address
+                if (TenantActionRunner::splitUrl(next)[0] =~ /@|%40/) {
+                    throw ErrorEgress, RedirectUserInfoError;
+                }
+                # a Qore client that does not mask it: the next request would send it as credentials
+                hash<UrlInfo> next_info = parse_url(TenantActionRunner::splitUrl(next)[0]);
+                if (exists next_info.username || exists next_info.password) {
+                    throw ErrorEgress, RedirectUserInfoError;
+                }
+                # the credentials are for the origin that the program sends them to: they are removed for the rest of
+                # the redirects, as fetch() does it, also if a later one leads back to that origin; Qore's HTTP
+                # clients define which headers carry them, except the one for a proxy, which the bridge has no use for
+                bool other_origin = !TenantActionRunner::keepsCredentials(url, next);
+                if (other_origin) {
+                    headers -= (map $1, keys headers, HTTPClient::isOriginBoundHeader($1)
+                        || $1.lwr() == "proxy-authorization");
+                }
+                url = next;
+                if ((status == 303 && method != "HEAD") || ((status == 301 || status == 302) && method == "POST")) {
                     method = "GET";
                     body = NOTHING;
+                    # the headers that describe the body
+                    headers -= (map $1, keys headers, $1 =~ /^(content-|transfer-encoding$)/i);
+                }
+                # a body can carry credentials (the client's secret in a request for a token), and nothing tells
+                # which ones do: it is not repeated at another origin
+                if (other_origin && body) {
+                    throw ErrorEgress, sprintf("the server redirected the %s request to another origin (status %d): "
+                        "its body is not sent there", method, status);
                 }
                 continue;
             }
@@ -2275,16 +3294,152 @@ globalThis.qoreTenantScan = function (entry, root_list) {
                     MaxResponseBytes};
             }
             bytes_in += b.size();
+            resp = TenantActionRunner::describeUnpackedBody(resp, b.size());
             return make_json({
                 "status": status,
                 "status_text": resp.status_message ?? "",
                 "headers": (map {$1.key: $1.value}, resp.pairIterator(), $1.key != "body"
                     && $1.key != "status_code" && $1.key != "status_message"),
                 "body_b64": make_base64_string(b),
-                "url": url,
+                # the program's own URL as it gave it, if the request was not redirected
+                "url": hop ? url : req.url,
             });
         }
         throw ErrorEgress, "too many redirects";
+    }
+
+    #! Returns a response whose headers describe the body that the program gets
+    /** Qore's client unpacks a body by the first coding of the \c Content-Encoding header and leaves the headers as
+        they were received.  A library that reads the response with Node.js's http module unpacks the body by this
+        header itself: the coding that is unpacked already is removed from it, with its parameters, and the length is
+        the one of the unpacked body.
+
+        A response without a body (as to a \c HEAD request), or with a coding that the client does not know, is returned
+        as it is.
+
+        @param resp the response of Qore's client
+        @param size the size of the body that the program gets
+    */
+    private:internal static hash<auto> describeUnpackedBody(hash<auto> resp, int size) {
+        # a body that unpacks to no data is an empty string
+        if (!exists resp.body || resp."content-encoding".typeCode() != NT_STRING) {
+            return resp;
+        }
+        # the client takes the first coding that the header names; what follows its name up to a comma belongs to it
+        *list<*string> codings = (resp."content-encoding" =~ x/^[ \t]*([^ ,;]+)[^,]*[ \t,]*(.*)$/);
+        if (codings[0] !~ /^((x-)?(gzip|deflate|bzip2)|br|zstd)$/i) {
+            return resp;
+        }
+        if (codings[1].val()) {
+            resp."content-encoding" = codings[1];
+        } else {
+            remove resp."content-encoding";
+        }
+        if (exists resp."content-length") {
+            resp."content-length" = size.toString();
+        }
+        return resp;
+    }
+
+    #! Refuses a host that Qore's client does not take for the name or the address that the egress policy is asked for
+    /** Qore's client takes a host that is a number for a port of the local host, and its URL parser removes \c socket=
+        before a host; a host of digits and dots is an IPv4 address only with four decimal numbers without leading zeros
+
+        @param base the scheme and the authority of the URL
+        @param host the host that the URL parser returns for it
+    */
+    static private:internal checkHost(string base, string host) {
+        bool valid;
+        if (host =~ /^[0-9.]+$/) {
+            valid = host =~ /^(?:(?:0|[1-9][0-9]{0,2})(?:\.(?!$)|$)){4}$/;
+        } else if (host =~ /:/) {
+            valid = host =~ /^(?:[0-9a-f:.]+(?:%[a-z0-9._~-]+)?|\[[0-9a-f:.]+(?:%[a-z0-9._~-]+)?\])$/i;
+        } else {
+            # no ASCII character that no name has
+            valid = host !~ /[\x00-\x20!-,\/:-@\[-^`{-\x7f]/;
+        }
+        if (!valid || regex_subst(base, "^.*(?://|@)", "") =~ /^socket=/i) {
+            throw ErrorEgress, sprintf("a request to a URL with an invalid host (%y) is refused", host);
+        }
+    }
+
+    #! Refuses a URL that is longer than @ref MaxUrlLength
+    static private:internal checkUrlLength(string url) {
+        if (url.length() > MaxUrlLength) {
+            throw ErrorEgress, sprintf("a request to a URL of %d characters is refused: the limit is %d characters",
+                url.length(), MaxUrlLength);
+        }
+    }
+
+    #! Returns the scheme and the authority of a URL, and its request target
+    /** The authority ends at the first \c "/", \c "?" or \c "#" (RFC 3986 section 3.2).  The target is at least \c "/".
+        A \c "#" does not end it: the text from there on is a part of the target, with the \c "#" as \c "%23", so that
+        the first \c "?" starts the query also after a \c "#".  The fragment of a \c Location value is removed before
+        (see @ref Qore::RESOLVE_URL_NO_FRAGMENT "RESOLVE_URL_NO_FRAGMENT")
+    */
+    static private:internal list<string> splitUrl(string url) {
+        list<*string> l = regex_extract(url, "^((?:[a-z][a-z0-9+.-]*://)?[^/?#]*)([\\s\\S]*)", RE_Caseless);
+        if (l[0] =~ /^(?:.*:\/\/)?$/) {
+            throw ErrorEgress, "a request to a URL without a host is refused";
+        }
+        string target = TenantActionRunner::encodeTarget(l[1] ?? "");
+        return (l[0] ?? "", target =~ /^\// ? target : "/" + target);
+    }
+
+    #! Percent-encodes the octets of a request target that cannot appear in a URI (RFC 3986), and only those
+    /** An octet that is percent-encoded already stays as it is; a \c "%" that starts no such octet is encoded
+    */
+    static private:internal string encodeTarget(string target) {
+        if (target !~ /[^A-Za-z0-9._~!$&'()*+,;=:@\/?%-]|%(?![0-9A-Fa-f]{2})/) {
+            return target;
+        }
+        # only calls that go over the whole text: the time and the memory do not depend on how many octets are encoded
+        # this encodes "%", the characters up to the space, the double quote and what is not ASCII
+        string rv = encode_url(convert_encoding(target, "UTF-8"));
+        # the other characters that no URI has
+        foreach hash<auto> i in ({
+            "#": "%23", "<": "%3C", ">": "%3E", "[": "%5B", "\\": "%5C", "]": "%5D", "^": "%5E", "`": "%60",
+            "{": "%7B", "|": "%7C", "}": "%7D", "\x7f": "%7F",
+        }.pairIterator()) {
+            rv = replace(rv, i.key, i.value);
+        }
+        # each "%" is "%25" now: the octets that were percent-encoded already get theirs back
+        return regex_subst(rv, "%25(?=[0-9A-Fa-f]{2})", "%", RE_Global);
+    }
+
+    #! Returns a \c Location value with what \c fetch() changes in a URL that it is given (WHATWG URL Standard)
+    /** Encoded dots of a path's dot segments are dots, and an apostrophe in the query is encoded
+    */
+    static private:internal string normalizeLocation(string location) {
+        list<*string> l = regex_extract(location, "^([^?#]*)([\\s\\S]*)$");
+        string path = regex_subst(l[0] ?? "", "(?<=^|/)(\\.|%2e)(?=/|$)", ".", RE_Caseless | RE_Global);
+        path = regex_subst(path, "(?<=^|/)(\\.|%2e){2}(?=/|$)", "..", RE_Caseless | RE_Global);
+        return path + replace(l[1] ?? "", "'", "%27");
+    }
+
+    #! Returns True if a redirect keeps the credentials and the body of the request
+    /** This is so at the same origin (the scheme, the host and the port), and in exactly one other case: from \c http
+        with the port 80 to \c https with the port 443 at the same host, as a service sends its clients to its own
+        address with TLS.  It is not so in the other direction, nor for another host, a subdomain or another port
+
+        @param from the URL of the request that was redirected
+        @param to the URL of the next request
+    */
+    static private:internal bool keepsCredentials(string from, string to) {
+        (string from_scheme, string from_host, int from_port) = TenantActionRunner::getOrigin(from);
+        (string to_scheme, string to_host, int to_port) = TenantActionRunner::getOrigin(to);
+        if (from_host != to_host) {
+            return False;
+        }
+        return (from_scheme == to_scheme && from_port == to_port)
+            || (from_scheme == "http" && from_port == 80 && to_scheme == "https" && to_port == 443);
+    }
+
+    #! Returns the origin of a URL: its scheme, its host, both in lower case, and its port
+    static private:internal list<auto> getOrigin(string url) {
+        hash<UrlInfo> ui = parse_url(TenantActionRunner::splitUrl(url)[0]);
+        string scheme = (ui.protocol ?? "http").lwr();
+        return (scheme, (ui.host ?? "").lwr(), ui.port ?? (scheme == "https" ? 443 : 80));
     }
 
     #! Returns the addresses of a host
@@ -2299,11 +3454,13 @@ globalThis.qoreTenantScan = function (entry, root_list) {
 #! An event source of a tenant (module-internal): the app's event function, run on a thread of the runner
 class TenantEventSource {
     public {
+        #! the subscription ID
+        string id = UUID::get();
         string tenant;
         string app;
     }
 
-    private:internal {
+    private {
         hash<auto> pgm;
         int max_queued;
         int heap_limit;
@@ -2315,6 +3472,8 @@ class TenantEventSource {
         bool running = False;
         bool stop_flag = False;
         bool in_request = False;
+        #! the thread that makes the function's request now, while in_request
+        int request_tid = 0;
         *hash<ExceptionInfo> error;
         Counter done();
         int tid;
@@ -2329,14 +3488,25 @@ class TenantEventSource {
         self.checkpoint = checkpoint;
     }
 
-    #! Starts the function's thread and its heap watchdog; called as trusted code
+    #! Starts the function's heap watchdog and its thread; called as trusted code
+    /** If an exception is raised, the function's thread does not run
+
+        @throw TS-TENANT-CANCELLED the source was told to stop before
+    */
     start(hash<AsyncCallInfo> api, hash<DataContextInfo> dctx, hash<auto> call) {
-        running = True;
-        done.inc();
+        {
+            m.lock();
+            on_exit m.unlock();
+            if (stop_flag) {
+                throw TenantActionRunner::ErrorCancelled, "the event source was stopped before it started";
+            }
+            running = True;
+            # a stop waits for the function's thread from here on
+            done.inc();
+        }
+        # the watchdog ends as well if the function's thread cannot be started
+        on_error done.dec();
         V8::JavaScriptProgram js = pgm.pgm;
-        Counter started(1);
-        tid = background run(api, dctx, call, started);
-        started.waitForZero();
         # the heap cap: there is no time limit
         background sub () {
             while (done.waitForZero(100ms)) {
@@ -2351,38 +3521,51 @@ class TenantEventSource {
                 }
             }
         }();
+        # last: once this thread runs, it releases the call and the program
+        Counter started(1);
+        tid = background run(api, dctx, call, started);
+        started.waitForZero();
     }
 
     private:internal run(hash<AsyncCallInfo> api, hash<DataContextInfo> dctx, hash<auto> call, Counter started) {
         _tenant_call = call;
-        on_exit cleanup();
+        # a cancellation or an interrupt that is pending cannot end the cleanup at one of its locks
+        on_exit defer_thread_cancel(\cleanup());
         started.dec();
         try {
             runFunction(api, dctx, call);
         } catch (hash<ExceptionInfo> ex) {
-            V8::JavaScriptProgram js = pgm.pgm;
-            m.lock();
-            on_exit m.unlock();
-            # a stop or an overflow ends the function itself: only another error is reported; a heap check that
-            # terminated the program is reported as the memory limit, whether or not the watchdog saw it first
-            if (!stop_flag && !error) {
-                error = js.isOverHeap()
-                    ? TenantEventSource::heapError(app, tenant, heap_limit, js.getOverHeapSize())
-                    : TenantActionRunner::mapError(app, ex);
-            }
+            defer_thread_cancel(\setError(), ex);
         }
     }
 
-    #! The cleanup of the function's thread
-    /** A stop cancels the thread only while it waits in a request of the bridge, which clears the request itself
-        (see enterRequest()), so no cancellation request is pending here
-    */
+    #! Records the error that ended the function; called with the cancellation of the thread deferred
+    private:internal setError(hash<ExceptionInfo> ex) {
+        V8::JavaScriptProgram js = pgm.pgm;
+        m.lock();
+        on_exit m.unlock();
+        # a stop or an overflow ends the function itself: only another error is reported; a heap check that terminated
+        # the program is reported as the memory limit, whether or not the watchdog saw it first
+        if (!stop_flag && !error) {
+            error = js.isOverHeap()
+                ? TenantEventSource::heapError(app, tenant, heap_limit, js.getOverHeapSize())
+                : TsaiProcessState::Internal.runnerMapError(app, ex);
+        }
+    }
+
+    #! The cleanup of the function's thread; called with the cancellation of the thread deferred
     private:internal cleanup() {
         # a stop waits for done: it is released whatever the releases raise; the module's own releases, which are
         # not checked as the public ones are
         on_exit done.dec();
         on_exit TsaiProcessState::Internal.runnerReleaseEventProgram(tenant, app, pgm);
         on_exit TsaiProcessState::Internal.runnerReleaseConcurrency(tenant);
+        # the program is terminated before it is released (on the function's own thread, which is trusted): work
+        # that the function left ends now
+        on_exit {
+            V8::JavaScriptProgram js = pgm.pgm;
+            js.terminate();
+        }
         remove _tenant_call;
         m.lock();
         running = False;
@@ -2398,21 +3581,46 @@ class TenantEventSource {
             return False;
         }
         in_request = True;
+        # the request can be made on another thread than the function's own (code that an await resumed)
+        request_tid = gettid();
         return True;
     }
 
-    #! Called by the bridge after a request of the function
+    #! Called by the bridge after a request of the function, as trusted code: clears the cancellation of a stop
+    /** A stop cancels the thread at most once, and only as long as it is in a request.  The cancellation can come at
+        any time before the lock is taken here, also when the request has just ended by itself; one that stays pending
+        would fail the next wait of the thread, and so its cleanup, which gives back the program and the call of the
+        tenant
+    */
     leaveRequest() {
-        m.lock();
+        clear_thread_cancel();
+        try {
+            m.lock();
+        } catch (hash<ExceptionInfo> ex) {
+            if (ex.err != "THREAD-CANCELLED") {
+                rethrow;
+            }
+            clear_thread_cancel();
+            m.lock();
+        }
         on_exit m.unlock();
         in_request = False;
+        request_tid = 0;
+        clear_thread_cancel();
     }
+
+    #! Called by the bridge with the status of an answer that is an error, or with none if a request got no answer
+    noteStatus(*int status) {
+    }
+
 
     #! Runs the event function; called in the thread's trusted call
     runFunction(hash<AsyncCallInfo> api, hash<DataContextInfo> dctx, hash<auto> call) {
-        _tenant_call = call;
-        _tenant_call.src = self;
-        on_exit remove _tenant_call;
+        # the call that the program's bridge serves, with the source for the stop of a request, bound to the program
+        # until the function ends: its code can make requests from any thread, also after an await
+        ProgramCallBinding binding(pgm.bridge_key, call + {"src": self});
+        # the binding ends with the function, before the program is released (see cleanup())
+        on_exit delete binding;
         {
             TsaiProcessState::Internal.execAsyncValueDirect(NOTHING, api, (dctx,
                 sub (auto o) {
@@ -2504,20 +3712,416 @@ class TenantEventSource {
         under the lock that the request leaves under, so that the cancellation reaches only the request
     */
     stop() {
+        defer_thread_cancel(\requestStop());
+        done.waitForZero();
+    }
+
+    #! Ends the function without waiting for its thread, which releases its call and its program itself
+    requestStop() {
+        m.lock();
+        on_exit m.unlock();
+        if (!stop_flag) {
+            stop_flag = True;
+            V8::JavaScriptProgram js = pgm.pgm;
+            js.terminate();
+            if (in_request && request_tid) {
+                cancel_thread(request_tid, "the tenant's event source was stopped");
+            }
+        }
+        cond.broadcast();
+    }
+}
+
+#! A single poll of a tenant's trigger (module-internal): the app's event function, run for one pass
+/** The poll has two threads of the runner: the one that takes the program and runs the function
+    (TenantActionRunner::runPoll()), and a watchdog for the time limit, the memory limit and a caller that is gone.
+    All changes are made under the lock of the parent class, except the mark that a caller fetches the result (see
+    claim()) and the one that the calling code is gone (see abandon()).  The lock of a poll is not taken by code that
+    holds the runner's lock, nor the other way round.
+*/
+class TenantPoll inherits TenantEventSource {
+    private:internal {
+        #! how long a caller waits for the thread of a poll that was ended early
+        const EndWait = 5s;
+
+        #! how often the watchdog checks the poll
+        const WatchInterval = 100ms;
+
+        #! the sandbox of the code that started the poll
+        V8::SandboxCapture capture;
+
+        int max_events;
+        *date since;
+        int timeout_ms;
+        date deadline;
+
+        #! the number of the events that the position covers
+        int covered = 0;
+        #! if the function said that there is more
+        bool more = False;
+        #! the status of the last request that failed, if it was answered
+        *int http_status;
+        #! if the poll was ended early: when, and with which error
+        *date cut;
+        #! if the function has ended: nothing of it is taken anymore, and its program is not touched
+        bool ended = False;
+        #! if it is known how the function ended (see end())
+        bool settled = False;
+        #! if the thread has given back the program and the call
+        *date finished;
+        #! if a caller fetches the result; read and written only under the runner's lock, not under the one of the poll
+        bool claimed = False;
+        #! if the calling code is gone
+        bool abandoned = False;
+        #! if the poll was stopped, before or after its end, or ended because the calling code is gone
+        bool stopped = False;
+    }
+
+    constructor(hash<auto> args)
+            : TenantEventSource(args.tenant, args.app, {}, args.max_events, args.heap_limit, args.position) {
+        capture = args.capture;
+        max_events = args.max_events;
+        since = args.since;
+        timeout_ms = args.timeout_ms;
+        deadline = args.start + milliseconds(args.timeout_ms);
+        running = True;
+        done.inc();
+    }
+
+    #! Takes the program that the function runs in; returns False if the poll was ended meanwhile
+    bool begin(hash<auto> pgm) {
+        checkCaller();
+        m.lock();
+        on_exit m.unlock();
+        checkLocked();
+        if (stop_flag) {
+            ended = True;
+            settled = True;
+            return False;
+        }
+        self.pgm = pgm;
+        return True;
+    }
+
+    #! Called by the bridge before a request of the function: returns False if the poll is ended
+    /** As for an event source, a stop cancels the thread that makes the request (see leaveRequest()); a poll that has
+        ended makes no request
+    */
+    bool enterRequest() {
+        m.lock();
+        on_exit m.unlock();
+        if (stop_flag || ended) {
+            return False;
+        }
+        in_request = True;
+        request_tid = gettid();
+        return True;
+    }
+
+    #! Runs the event function; called in the thread's trusted call
+    runFunction(hash<AsyncCallInfo> api, hash<DataContextInfo> dctx, hash<auto> call) {
+        # the call that the program's bridge serves, bound to the program until the function ends (see
+        # TenantEventSource::runFunction())
+        ProgramCallBinding binding(pgm.bridge_key, call + {"src": self});
+        on_exit delete binding;
+        _tenant_call = call;
+        on_exit remove _tenant_call;
+        TsaiProcessState::Internal.execAsyncValueDirect(NOTHING, api, (dctx,
+            sub (auto o) {
+                emit(o);
+            },
+            bool sub () {
+                return stop_flag || ended;
+            },
+            {
+                "get": auto sub () {
+                    return checkpoint;
+                },
+                "set": sub (auto state, auto more) {
+                    setPosition(state, more);
+                },
+                "poll": {"max_events": max_events, "since": since},
+            },
+        ));
+    }
+
+    #! Ends the function's part: from here on nothing of it is taken, and nothing touches its program
+    /** @param ex the error of the function, if any
+    */
+    end(*hash<ExceptionInfo> ex) {
+        *hash<ExceptionInfo> heap_error;
         {
             m.lock();
             on_exit m.unlock();
-            if (!stop_flag) {
-                stop_flag = True;
-                V8::JavaScriptProgram js = pgm.pgm;
-                js.terminate();
-                if (in_request && tid) {
-                    cancel_thread(tid, "the tenant's event source was stopped");
-                }
-            }
-            cond.broadcast();
+            # nothing else records an error or touches the program from here on
+            ended = True;
         }
-        done.waitForZero();
+        *V8::JavaScriptProgram js = pgm.pgm;
+        if (!error && js && js.isOverHeap()) {
+            # without the lock, as this logs: the host's logger can take long, or call the runner
+            heap_error = TenantEventSource::heapError(app, tenant, heap_limit, js.getOverHeapSize());
+        }
+        m.lock();
+        on_exit m.unlock();
+        # an error that was recorded before is the reason of this one
+        if (!error) {
+            if (heap_error) {
+                recordLocked(heap_error);
+            } else if (ex) {
+                error = ex;
+            } else if (!checkpoint_new) {
+                recordLocked(<ExceptionInfo>{"err": TenantActionRunner::ErrorContext,
+                    "desc": sprintf("the trigger of app %y ended without a position", app)});
+            }
+        }
+        settled = True;
+    }
+
+    #! Announces the end of the poll; the thread has given back the program and the call
+    /** The result can stay until it is dropped: it does not keep the program.  A poll whose end is not known has
+        failed: it must not look like one that found nothing new
+    */
+    finish() {
+        # freed after the lock
+        hash<auto> old_pgm;
+        m.lock();
+        on_exit m.unlock();
+        if (!settled && !error) {
+            recordLocked(<ExceptionInfo>{"err": TenantActionRunner::ErrorAction,
+                "desc": sprintf("the poll of app %y ended unexpectedly", app)});
+        }
+        old_pgm = pgm;
+        pgm = {};
+        ended = True;
+        running = False;
+        finished = now_us();
+        cond.broadcast();
+        done.dec();
+    }
+
+    #! Checks the limits of the poll until it has ended; the watchdog's thread
+    watch() {
+        while (done.waitForZero(WatchInterval)) {
+            checkCaller();
+            m.lock();
+            on_exit m.unlock();
+            if (ended) {
+                continue;
+            }
+            checkLocked();
+            if (!stop_flag && (*V8::JavaScriptProgram js = pgm.pgm)) {
+                js.requestHeapCheck(heap_limit);
+            }
+        }
+    }
+
+    #! Notes if the program that started the poll was interrupted, as when a host unmounts a workspace
+    /** Checked here, as a request that is short enough is sent before its thread sees the interruption
+    */
+    private:internal checkCaller() {
+        if (!capture.isSandboxed()) {
+            return;
+        }
+        try {
+            capture.call(\TenantPoll::checkPoint());
+        } catch (hash<ExceptionInfo> ex) {
+            abandon();
+        }
+    }
+
+    #! A wait, however short, sees an interruption of the sandbox that it runs under
+    private:internal static checkPoint() {
+        usleep(1us);
+    }
+
+    #! Ends the poll if its time is over or nobody waits for it anymore; the caller holds the lock
+    private:internal checkLocked() {
+        if (stop_flag) {
+            return;
+        }
+        if (abandoned) {
+            stopped = True;
+            cutLocked(<ExceptionInfo>{"err": TenantActionRunner::ErrorCancelled,
+                "desc": "the code that started the poll or waited for it was stopped"});
+        } else if (now_us() > deadline) {
+            cutLocked(<ExceptionInfo>{"err": TenantActionRunner::ErrorTimeout,
+                "desc": sprintf("the poll exceeded its time limit of %dms", timeout_ms),
+                "arg": {"timeout_ms": timeout_ms}});
+        }
+    }
+
+    #! Ends the poll, if it has not ended, and waits for its thread
+    /** The thread is not waited for while it builds the program, which cannot be broken off: it sees the stop when the
+        build ends, runs nothing and discards the program
+    */
+    stop() {
+        cancel();
+        m.lock();
+        on_exit m.unlock();
+        waitLocked();
+    }
+
+    #! Ends the poll without waiting for its thread (see TenantActionRunner::endSource())
+    requestStop() {
+        cancel();
+    }
+
+    #! Ends the poll, if it has not ended
+    cancel() {
+        m.lock();
+        on_exit m.unlock();
+        stopped = True;
+        if (!ended && !stop_flag) {
+            cutLocked(<ExceptionInfo>{"err": TenantActionRunner::ErrorCancelled, "desc": "the poll was stopped"});
+        }
+    }
+
+    #! Takes the poll for the one caller that fetches its result; returns False if it was taken before
+    /** The caller holds the runner's lock, which protects this mark (see waitPoll() and countUnfetchedLocked()).  The
+        lock of the poll is not taken: every tenant would wait for whatever is done under it
+    */
+    bool claim() {
+        if (claimed) {
+            return False;
+        }
+        return claimed = True;
+    }
+
+    #! Returns if a caller fetches the result; the caller holds the runner's lock
+    bool isClaimed() {
+        return claimed;
+    }
+
+    #! Returns if the poll was stopped: nobody has to fetch its result
+    bool isStopped() {
+        return stopped;
+    }
+
+    #! Returns if the poll's thread has given back the program and the call
+    bool isFinished() {
+        return exists finished;
+    }
+
+    #! Tells the watchdog that the calling code is gone
+    /** Takes no lock: the calling thread can have been interrupted, and could not get it
+    */
+    abandon() {
+        abandoned = True;
+    }
+
+    #! Returns if the poll ended before a time
+    bool endedBefore(date limit) {
+        return finished && finished < limit;
+    }
+
+    #! Waits for the end of the poll, and returns its result or raises its error
+    hash<TsTenantPollResult> getResult() {
+        m.lock();
+        on_exit m.unlock();
+        while (!finished && !cut) {
+            cond.wait(m);
+        }
+        waitLocked();
+        if (error && (cut || !covered)) {
+            auto arg = error.err == TenantActionRunner::ErrorAction && http_status
+                ? {"http_status": http_status}
+                : error.arg;
+            throw error.err, error.desc, arg;
+        }
+        # the position covers exactly these events
+        list<hash<auto>> rv = extract events, 0, covered;
+        return <TsTenantPollResult>{
+            "events": rv,
+            "position": checkpoint,
+            "more": more || error,
+        };
+    }
+
+    #! Notes the status of a request that failed, or that one got no answer
+    /** A request without an answer clears the status, as the last failure counts; a good answer does not, as requests
+        can be sent together, of which only one is refused
+    */
+    noteStatus(*int status) {
+        m.lock();
+        on_exit m.unlock();
+        http_status = status;
+    }
+
+    #! Takes an event of the function
+    private:internal emit(auto o) {
+        if (o instanceof JavaScriptObject) {
+            o = cast<JavaScriptObject>(o).toData();
+        }
+        m.lock();
+        on_exit m.unlock();
+        if (stop_flag || ended) {
+            return;
+        }
+        if (o.typeCode() != NT_HASH) {
+            throw "INVALID-EVENT-DATA", sprintf("an event must be an object; got %y", o.fullType());
+        }
+        if (events.size() >= max_events) {
+            # not a cut poll: the position that the function stores next could cover the event that is lost here
+            cutLocked(<ExceptionInfo>{"err": TenantActionRunner::ErrorContext,
+                "desc": sprintf("the trigger of app %y delivered more than the %d events of the poll", app,
+                    max_events)});
+            return;
+        }
+        events += TenantActionRunner::plainData(o);
+    }
+
+    #! Takes the position of the function, which covers the events delivered so far
+    private:internal setPosition(auto state, auto more) {
+        if (state instanceof JavaScriptObject) {
+            state = cast<JavaScriptObject>(state).toData();
+        }
+        if (state.typeCode() != NT_HASH) {
+            throw "INVALID-POSITION", sprintf("a position must be an object; got %y", state.fullType());
+        }
+        # checked as in startPoll(), which gets it back
+        hash<auto> position = TsaiProcessState::Internal.runnerPositionCopy(TenantActionRunner::plainData(state));
+        m.lock();
+        on_exit m.unlock();
+        if (stop_flag || ended) {
+            return;
+        }
+        checkpoint = position;
+        checkpoint_new = True;
+        covered = events.size();
+        self.more = more === True;
+    }
+
+    #! Ends the function whether or not it cooperates (see TenantEventSource::stop()); the caller holds the lock
+    private:internal cutLocked(hash<ExceptionInfo> reason) {
+        recordLocked(reason);
+        stop_flag = True;
+        if (*V8::JavaScriptProgram js = pgm.pgm) {
+            js.terminate();
+            if (in_request && request_tid) {
+                cancel_thread(request_tid, "the poll was ended");
+            }
+        }
+        cond.broadcast();
+    }
+
+    #! Records an error after which nothing of the poll is returned; the caller holds the lock
+    private:internal recordLocked(hash<ExceptionInfo> reason) {
+        error = reason;
+        cut = now_us();
+    }
+
+    #! Waits for the thread of a poll that has ended; the caller holds the lock
+    private:internal waitLocked() {
+        # a poll that ended by itself and was not cut gives back its call and its program now
+        date limit = (cut ?? now_us()) + EndWait;
+        # while the program is built there is nothing to wait for
+        while (!finished && pgm) {
+            date left = limit - now_us();
+            if (left <= 0s) {
+                break;
+            }
+            cond.wait(m, left);
+        }
     }
 }
 
@@ -2556,15 +4160,23 @@ class TenantRecordProvider inherits TypeScriptActionRecordBasedDataProvider {
 }
 }
 
-#! the state of a tenant's call on this thread, for the bridge
+#! the tenant's call that this thread serves, for TSAI::forTenant(); the bridge finds a program's call by the program
+#! (see ProgramCallBinding), as the program's code can run on other threads
 thread_local *hash<auto> _tenant_call;
 
-#! returns the absolute URL of a redirect
-string sub normalize_url(string base, string location) {
-    if (location =~ /^[a-z]+:\/\//i) {
-        return location;
+#! Binds a call to the program that serves it, for the program's bridge, until it is deleted
+class ProgramCallBinding {
+    private:internal {
+        string bridge_key;
     }
-    hash<UrlInfo> ui = parse_url(base);
-    string origin = sprintf("%s://%s%s", ui.protocol ?? "https", ui.host, ui.port ? ":" + ui.port : "");
-    return location =~ /^\// ? origin + location : origin + "/" + location;
+
+    constructor(string bridge_key, hash<auto> call) {
+        TsaiProcessState::Internal.runnerSetProgramCall(bridge_key, call);
+        self.bridge_key = bridge_key;
+    }
+
+    destructor() {
+        # also in a cancelled thread, or if the caller's sandbox is interrupted: the program serves no call any more
+        defer_thread_cancel(TsaiProcessState::Internal.runnerSetProgramCall, bridge_key);
+    }
 }

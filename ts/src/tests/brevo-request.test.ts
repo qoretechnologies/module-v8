@@ -1,7 +1,7 @@
 // Copyright 2026 Qore Technologies, s.r.o.
 // SPDX-License-Identifier: MIT
 
-import { ObjectSerializer } from '@getbrevo/brevo/dist/model/models';
+import { ObjectSerializer } from '@getbrevo/brevo';
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import CreateBrevoList from '../apps/brevo/actions/create-list.action';
 import GetBrevoList from '../apps/brevo/actions/get-list.action';
@@ -146,47 +146,6 @@ describe('Brevo in a program whose http.IncomingMessage takes no socket', () => 
     );
   });
 
-  it('should report an error that the library has with the answer', async () => {
-    reply = { status: 200, data: { id: 7 } };
-    const fault = new Error('the answer cannot be converted');
-    // as a callback of the library: it rejects with an error that it gets, and can throw when it converts an answer
-    const callback = jest.fn();
-
-    await expect(
-      new Promise((_resolve, reject) =>
-        sendBrevoRequest({ method: 'GET', url: 'https://api.brevo.com/v3/x' }, (...args) => {
-          callback(...args);
-          if (args[0]) {
-            reject(args[0]);
-            return;
-          }
-          throw fault;
-        })
-      )
-    ).rejects.toBe(fault);
-
-    expect(requests).toHaveLength(1);
-    expect(callback).toHaveBeenCalledTimes(2);
-    expect(callback).toHaveBeenLastCalledWith(fault, null, null);
-  });
-
-  it('should end the call of an action whose answer the library cannot convert', async () => {
-    reply = { status: 201, data: { id: 7 } };
-    const convert = jest.spyOn(ObjectSerializer, 'deserialize').mockImplementation(() => {
-      throw new Error('the answer cannot be converted');
-    });
-
-    try {
-      await expect(run(CreateBrevoList, { name: 'made up', folderId: 3 })).rejects.toThrow(
-        'the answer cannot be converted'
-      );
-      expect(convert).toHaveBeenCalledTimes(1);
-      expect(requests).toHaveLength(1);
-    } finally {
-      convert.mockRestore();
-    }
-  });
-
   it('should refuse a form and send nothing', () => {
     const callback = jest.fn();
 
@@ -198,5 +157,56 @@ describe('Brevo in a program whose http.IncomingMessage takes no socket', () => 
     expect(callback).toHaveBeenCalledTimes(1);
     expect(callback.mock.calls[0][0].message).toBe('A form cannot be sent to Brevo');
     expect(requests).toHaveLength(0);
+  });
+
+  it('should end the call with the error of the library that cannot read an answer', async () => {
+    reply = { status: 200, data: { id: 7 } };
+    const callback = jest.fn((_error: any, _response: any, _body: any) => {
+      if (callback.mock.calls.length === 1) {
+        throw new Error('the answer cannot be read');
+      }
+    });
+
+    sendBrevoRequest({ method: 'GET', url: 'https://api.brevo.com/v3/x' }, callback);
+    await new Promise(setImmediate);
+
+    expect(callback).toHaveBeenCalledTimes(2);
+    expect(callback.mock.calls[0][0]).toBeNull();
+    expect(callback.mock.calls[1][0].message).toBe('the answer cannot be read');
+    expect(callback.mock.calls[1][1]).toBeNull();
+    expect(requests).toHaveLength(1);
+  });
+
+  it('should give the library the error that it raises for an error of the service', async () => {
+    reply = { status: 400, data: { message: 'bad' } };
+    const callback = jest.fn((_error: any, _response: any, _body: any) => {
+      if (callback.mock.calls.length === 1) {
+        throw new Error('the error cannot be read');
+      }
+    });
+
+    sendBrevoRequest({ method: 'GET', url: 'https://api.brevo.com/v3/x' }, callback);
+    await new Promise(setImmediate);
+
+    expect(callback).toHaveBeenCalledTimes(2);
+    expect(callback.mock.calls[0][0].message).toBe('Request failed with status code 400');
+    expect(callback.mock.calls[1][0].message).toBe('the error cannot be read');
+    expect(callback.mock.calls[1][1]).toBeNull();
+  });
+
+  it('should end an action with the error of an answer that the library cannot read', async () => {
+    reply = { status: 201, data: { id: 7 } };
+    const deserialize = jest.spyOn(ObjectSerializer, 'deserialize').mockImplementation(() => {
+      throw new Error('the answer cannot be read');
+    });
+
+    try {
+      await expect(run(CreateBrevoList, { name: 'made up', folderId: 3 })).rejects.toThrow(
+        'the answer cannot be read'
+      );
+    } finally {
+      deserialize.mockRestore();
+    }
+    expect(requests).toHaveLength(1);
   });
 });

@@ -71,10 +71,10 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
         #! Query option set
         *hash<string, bool> query_set;
 
-        #! Request type created?
+        #! Request type created? Set only when the type is complete, after everything that belongs to it
         bool request_type_done;
 
-        #! Response type created?
+        #! Response type created? Set only when the type is complete, after everything that belongs to it
         bool response_type_done;
 
         #! Saved option override info
@@ -100,19 +100,32 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
         #! Global request type info per action for dynamic types: app-action -> type info
         static hash<string, hash<TypeProviderInfo>> grtmap = {};
 
+        #! Held to change @ref grtmap, @ref reqmap and @ref rreqmap; no other lock is taken while it is held
+        static Mutex type_map_lock();
+
         #! Info on flattened request types: request key -> top-level key -> actual location
         static hash<string, *hash<string, list<string>>> reqmap = {};
 
         #! Reverse map for flattened request types: request key -> dotted location -> top-level key
         static hash<string, *hash<string, string>> rreqmap = {};
 
-        #! Mutex for global request type info
+        #! Mutex for global request type info; held while a request type is built
+        /** A reader that comes while the type is built waits here.  The locks of the app's schema and @ref provlock
+            can be taken while it is held, never the other way around
+        */
         static Mutex gtlock();
 
+        #! The state of this provider from before the request type is built; set only while it is built
+        /** A build that fails is undone with it, and a copy that is made while the type is built starts from it
+        */
+        *hash<auto> before_request_type;
+
+        #! The registration of the action, which all copies of the registered provider share
+        ActionRegistration registration();
+
         #! The request-key maps of this provider: top-level key -> actual location
-        /** The process-wide maps (@ref reqmap, @ref rreqmap) are changed only by trusted code and the module's
-            registration of the app; a provider created or completed for a sandboxed caller keeps its maps here
-            (qoretechnologies/qore#7185)
+        /** The process-wide maps (@ref reqmap, @ref rreqmap) are set with the type, only by trusted code and the
+            module's registration of the app (qoretechnologies/qore#7185)
         */
         *hash<string, list<string>> own_reqmap;
 
@@ -124,12 +137,17 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
             setting of its own (the request type check) uses a copy, which shares the schema and its types
             (qoretechnologies/qore#7185)
         */
-        bool own_prov;
+        bool own_prov = False;
 
         #! Lock for setting @ref prov the first time: host callers on several threads can share this provider
         /** Taken only to store the finished request provider; no other code is called while it is held
         */
         static Mutex provlock();
+
+        #! Gives removeRequestType() to the module's own code
+        static bool internal_set = TsaiProcessState::setInternal({
+            "removeRequestType": \TypeScriptActionApiWithSchemaDataProvider::removeRequestType(),
+        });
     }
 
     # the calls of the app are not readable by subclasses (qoretechnologies/qore#6749)
@@ -139,6 +157,22 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
 
         #! Code to convert the response data provided by the API to the response data for the user
         *hash<AsyncCallInfo> response_data_converter;
+    }
+
+    private:internal {
+        #! The builds that run, by "<app>-<action>"; see startRequestTypeBuild()
+        static hash<string, Counter> request_type_builds;
+
+        #! Held to look up, add or remove an entry of @ref request_type_builds, never during a build
+        static Mutex request_type_build_lock();
+
+        #! Runs startRequestTypeBuild() as the module's own code for any caller
+        static code start_request_type_build
+            = SandboxManager::createTrustedBuildCall(\TypeScriptActionApiWithSchemaDataProvider::startRequestTypeBuild());
+
+        #! Runs buildRequestTypeIntern() as the module's own code for any caller
+        static code build_request_type
+            = SandboxManager::createTrustedBuildCall(\TypeScriptActionApiWithSchemaDataProvider::buildRequestTypeIntern());
     }
 
     #! Creates the object from the arguments
@@ -197,11 +231,7 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
             # the global map is changed only by the module's registration of the app or by trusted code
             # (qoretechnologies/qore#7185)
             if (TsaiProcessState::canChangeProcessState()) {
-                string key = sprintf("%s-%s", action.app, action.action);
-                grtmap{key} = <TypeProviderInfo>{
-                    "type": request_type,
-                    "prov": self,
-                };
+                storeRequestType(sprintf("%s-%s", action.app, action.action), request_type);
             }
             request_type_info.type = request_type;
         } else if (!override_options && !action.options) {
@@ -220,6 +250,32 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
             response_type_done = True;
             response_type_info.type = response_type;
         }
+    }
+
+    #! Copies the object
+    /** A copy that is made while another thread builds the request type gets nothing of the unfinished build
+    */
+    copy() {
+        if (!before_request_type) {
+            return;
+        }
+        if (!request_type_done) {
+            undoRequestType();
+            # what is restored is the host's
+            if (!SandboxManager::isProcessWideRegistrationAllowed()) {
+                omap = TsaiProcessState::callsForCaller(omap);
+                eomap = TsaiProcessState::callsForCaller(eomap);
+                dmap = TsaiProcessState::callsForCaller(dmap);
+                drmap = TsaiProcessState::callsForCaller(drmap);
+                dtmap = TsaiProcessState::callsForCaller(dtmap);
+                dvmap = TsaiProcessState::callsForCaller(dvmap);
+                request_type_info.type = TsaiProcessState::typeForCaller(request_type_info.type);
+                if (request_type_info.get_dynamic_type) {
+                    request_type_info.get_dynamic_type.post_processing = NOTHING;
+                }
+            }
+        }
+        remove before_request_type;
     }
 
     #! Initialize data provider if necessary
@@ -302,8 +358,17 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
             throw "OPTION-OVERRIDE-ERROR", sprintf("App %y action %y cannot override field %y in %y with unknown "
                 "keys: %y", action.app, action.action, key, k, keys type_hash);
         }
-        on_error printf("%y info: %N\n", key, info + {"type": info.type.getName()});
-        t.addOrReplaceField(new TypeScriptDataField(info, fctx));
+        TypeScriptDataField new_field;
+        {
+            on_error rethrow $1.err, sprintf("%s (field: %y type: %y attributes: %y)", $1.desc, key,
+                info.type.getName(), keys info);
+            try {
+                new_field = new TypeScriptDataField(info, fctx);
+            } catch (hash<ExceptionInfo> ex) {
+                TSAI::rethrowTypeError(ex);
+            }
+        }
+        t.addOrReplaceField(new_field);
         #printf("Edited %y (%s) => %y mandatory: %y av: %y (parent %y)\n", key, t.getFields(){key}.uniqueHash(),
         #    t.getFields(){key}.getType().className(), t.getFields(){key}.isMandatory(),
         #    t.getFields(){key}.getAllowedValues(), t.className());
@@ -365,7 +430,8 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
     *hash<string, hash<ActionOptionInfo>> tryGetActionOptionsWithOptions(hash<DataProviderActionInfo> action,
             *hash<auto> options) {
         TSAI::debug("TypeScriptActionApiWithSchemaDataProvider::tryGetActionOptionsWithOptions() @%s/%s conn: %y "
-            "opts: %y", action.app, action.action, conn ? conn.getName() : "n/a", options);
+            "opts: %y", action.app, action.action, conn ? conn.getName() : "n/a",
+            TypeScriptProxy::valueNames(options));
         DataProviderContextHelper apch(self);
         return TypeScriptActionApiDataProvider::tryGetActionOptionsWithOptions(action, options);
     }
@@ -388,6 +454,7 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
                     && !do_not_cache) {
                     do_not_cache = True;
                 }
+                OverrideOptionHelper ooh(i.key);
                 if (l.size() > 1) {
                     overrideOptionType("option", type, l, i.value, k);
                     continue;
@@ -419,6 +486,7 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
                         do_not_cache = True;
                     }
                 }
+                OverrideOptionHelper ooh(i.key);
                 if (overrideOptionType("option", type, l, i.value, k) && !do_not_cache) {
                     do_not_cache = True;
                 }
@@ -456,16 +524,25 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
     }
 
     #! Creates the request type for this API
+    /** If the type cannot be created, the exception is raised and the provider is left as it was, so that the next
+        reader creates the type; a provider without a request type therefore means that the action has none
+    */
     private createRequestType() {
         if (request_type_done) {
             return;
         }
-        request_type_done = True;
 
         checkDataProviderIntern();
 
         # get type key
         request_key = sprintf("%s-%s", app, action);
+
+        # the type is built once for every caller, as the module's own code, also when code in a sandbox reads it first
+        # (qoretechnologies/qore#9872); when it cannot be built, the build below gives this caller the error.  A thread
+        # that holds the lock must not wait for the thread of the build
+        if (!getStoredType(request_key) && !TsaiProcessState::canChangeProcessState() && !gtlock.lockOwner()) {
+            TypeScriptActionApiWithSchemaDataProvider::buildSharedRequestType(app, action);
+        }
 
         # check global map unlocked
         if (!checkRequestType(request_key)) {
@@ -473,23 +550,187 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
             gtlock.lock();
             on_exit gtlock.unlock();
 
-            if (!checkRequestType(request_key)) {
-                createRequestTypeIntern();
+            # another thread may have built the type of this provider in the meantime
+            if (!request_type_done && !checkRequestType(request_key)) {
+                buildRequestType();
+            }
+        }
+        request_type_done = True;
+    }
+
+    #! Builds the request type of an action in the action's process-wide provider, as the module's own code
+    /** The caller gets nothing from the build: it uses the type as it does when trusted code read it first.  An error
+        is not raised here: the caller then builds the type for itself, and gets its own error
+
+        @param app the name of the app
+        @param action the name of the action
+    */
+    private:internal static buildSharedRequestType(string app, string action) {
+        # the wait is the caller's own, not part of the trusted call: whatever stops the caller ends it
+        Counter done = call_function(start_request_type_build, app, action);
+        done.waitForZero();
+    }
+
+    #! Starts the build in a thread of its own, or finds the one that runs
+    /** Run only through @ref start_request_type_build.
+
+        The build has a thread of its own so that it goes on for the other callers when the caller that started it is
+        stopped, which ends only that caller's wait.  The names are the only data of the caller.
+
+        One thread builds the type of an action: callers that come while it runs wait for the same build, so stopped
+        callers leave at most one thread for each action
+
+        @return a counter that is zero when the build has ended
+    */
+    private:internal static Counter startRequestTypeBuild(string app, string action) {
+        string key = app + "-" + action;
+        AutoLock al(request_type_build_lock);
+        if (*Counter running = request_type_builds{key}) {
+            return running;
+        }
+        Counter done(1);
+        request_type_builds{key} = done;
+        on_error remove request_type_builds{key};
+        background sub () {
+            on_exit {
+                # not ended by a cancellation of this thread: the readers of the type wait for the build
+                on_exit done.dec();
+                defer_thread_cancel(sub () {
+                    AutoLock al1(request_type_build_lock);
+                    remove request_type_builds{key};
+                });
+            }
+            try {
+                # a thread that is started for a restricted caller is restricted too, but not the module's own code
+                call_function(build_request_type, app, action);
+            } catch (hash<ExceptionInfo> ex) {
+                TSAI::debug("app %y action %y: cannot build the request type: %s", app, action, TSAI::getErrorLine(ex));
+            }
+        }();
+        return done;
+    }
+
+    #! Builds the type; run only through @ref build_request_type
+    private:internal static buildRequestTypeIntern(string app, string action) {
+        TsaiProcessState::Internal.appBuildRequestType(app, action);
+    }
+
+    #! Returns the type that is kept for the process, if it was built for the same registration of the action
+    /** An app can be removed and registered again under its name with another schema, while providers of the old
+        one are still used
+    */
+    private:internal *hash<TypeProviderInfo> getStoredType(string key) {
+        *hash<TypeProviderInfo> info = grtmap{key};
+        return info && cast<TypeScriptActionApiWithSchemaDataProvider>(info.prov).registration == registration
+            ? info
+            : NOTHING;
+    }
+
+    #! Keeps the type and its request-key maps for the process, unless the action was removed in the meantime
+    private:internal storeRequestType(string key, *AbstractDataProviderType type) {
+        AutoLock al(type_map_lock);
+        if (!registration.removed) {
+            grtmap{key} = <TypeProviderInfo>{
+                "type": type,
+                "prov": self,
+            };
+            reqmap{key} = own_reqmap;
+            rreqmap{key} = own_rreqmap;
+        }
+    }
+
+    #! Removes what is kept for the process of the type of an action that is removed
+    /** A build that runs, or a provider that is still used, does not store its type any more
+    */
+    private:internal static removeRequestType(TypeScriptActionApiWithSchemaDataProvider prov) {
+        AutoLock al(type_map_lock);
+        prov.registration.removed = True;
+        foreach string key in (keys grtmap) {
+            if (cast<TypeScriptActionApiWithSchemaDataProvider>(grtmap{key}.prov).registration
+                == prov.registration) {
+                remove grtmap{key};
+                remove reqmap{key};
+                remove rreqmap{key};
             }
         }
     }
 
+    #! Builds the request type, or leaves the provider as it was; @ref gtlock is held
+    private:internal buildRequestType() {
+        before_request_type = {
+            "request_type_info": request_type_info,
+            "prov": prov,
+            "own_prov": own_prov,
+            "action_save": action_save,
+            "omap": omap,
+            "eomap": eomap,
+            "dmap": dmap,
+            "drmap": drmap,
+            "dtmap": dtmap,
+            "dvmap": dvmap,
+            "romap": romap,
+            "reomap": reomap,
+            "depmap": depmap,
+            "own_reqmap": own_reqmap,
+            "own_rreqmap": own_rreqmap,
+        };
+        {
+            on_error {
+                undoRequestType();
+                remove before_request_type;
+            }
+            createRequestTypeIntern();
+        }
+        request_type_done = True;
+        remove before_request_type;
+    }
+
+    #! Restores the state from before the request type was built
+    private:internal undoRequestType() {
+        hash<auto> h = before_request_type;
+        request_type_info = h.request_type_info;
+        prov = h.prov;
+        own_prov = h.own_prov;
+        action_save = h.action_save;
+        omap = h.omap;
+        eomap = h.eomap;
+        dmap = h.dmap;
+        drmap = h.drmap;
+        dtmap = h.dtmap;
+        dvmap = h.dvmap;
+        romap = h.romap;
+        reomap = h.reomap;
+        depmap = h.depmap;
+        own_reqmap = h.own_reqmap;
+        own_rreqmap = h.own_rreqmap;
+    }
+
     #! Checks the request type and merges any reference data maps from the source provider if found
     private *bool checkRequestType(string key) {
-        if (grtmap{key}) {
-            request_type_info.type = TsaiProcessState::typeForCaller(grtmap{key}.type);
+        if (*hash<TypeProviderInfo> info = getStoredType(key)) {
+            TypeScriptActionApiWithSchemaDataProvider source
+                = cast<TypeScriptActionApiWithSchemaDataProvider>(info.prov);
+            request_type_info.type = TsaiProcessState::typeForCaller(info.type);
+            # the maps belong to the type
+            own_reqmap = source.own_reqmap;
+            own_rreqmap = source.own_rreqmap;
             # the request provider of the provider that created the type: with its request type check setting
-            if (*RestSchemaRequestDataProvider p
-                = cast<TypeScriptActionApiWithSchemaDataProvider>(grtmap{key}.prov).prov) {
+            if (*RestSchemaRequestDataProvider p = source.prov) {
                 prov = p;
             }
-            map omap{$1.key} = $1.value, grtmap{key}.prov.omap.pairIterator(), !omap{$1.key};
-            map romap{$1.key} = $1.value, grtmap{key}.prov.romap.pairIterator(), !romap{$1.key};
+            # the declared functions; those of an answer belong to the provider that got it (see AnswerFunctionsHelper)
+            code declared = bool sub (hash<AsyncCallInfo> call) {
+                return !AnswerFunctionsHelper::isAnswerKey(call.key);
+            };
+            map omap{$1.key} = $1.value, source.omap.pairIterator(), !omap{$1.key} && declared($1.value);
+            map romap{$1.key} = $1.value, source.romap.pairIterator(), !romap{$1.key};
+            # the other functions of the options are found by the names of the options too
+            map eomap{$1.key} = $1.value, source.eomap.pairIterator(), !eomap{$1.key} && declared($1.value);
+            map reomap{$1.key} = $1.value, source.reomap.pairIterator(), !reomap{$1.key};
+            map dvmap{$1.key} = $1.value, source.dvmap.pairIterator(), !dvmap{$1.key} && declared($1.value);
+            map dmap{$1.key} = $1.value, source.dmap.pairIterator(), !dmap{$1.key} && declared($1.value);
+            # without the options that an option depends on, its function would be called before they are given
+            map depmap{$1.key} = $1.value, source.depmap.pairIterator(), !depmap{$1.key};
             return True;
         }
     }
@@ -645,31 +886,38 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
             }
         }
 
+        # a type with option functions is kept for every caller too: it holds only the keys of the functions, not their
+        # results.  The allowed values are requested with the caller's connection each time, and TypeScriptDataField
+        # gets a dynamic type or a default value when it is read; nothing of a caller is in the type
         # the global map is changed only by the module's registration of the app or by trusted code: a sandboxed
         # caller's copy keeps its type (qoretechnologies/qore#7185)
         if (!do_not_cache && TsaiProcessState::canChangeProcessState()) {
-            grtmap{request_key} = <TypeProviderInfo>{
-                "type": request_type_info.type,
-                "prov": self,
-            };
+            storeRequestType(request_key, request_type_info.type);
         }
     }
 
     #! Creates the response type for this API
+    /** If the type cannot be created, the exception is raised and the provider is left as it was, so that the next
+        reader creates the type; a provider without a response type therefore means that the action has none
+    */
     private createResponseType() {
         if (response_type_done) {
             return;
         }
-        response_type_done = True;
         checkDataProviderIntern();
-        response_type_info.type = prov.getResponseType();
+        *AbstractDataProviderType type = prov.getResponseType();
         # If include_response_headers is False, unwrap the body even when headers field is present
         # This allows apps to opt-out of the {body, headers} wrapper when the OpenAPI schema defines response headers
-        if (response_type_info.type && (*hash<string, AbstractDataField> fields = response_type_info.type.getFields())
+        bool only_body = False;
+        if (type && (*hash<string, AbstractDataField> fields = type.getFields())
             && fields.body && (fields.size() == 1 || !include_response_headers)) {
-            res_only_body = True;
-            response_type_info.type = fields.body.getType();
+            only_body = True;
+            type = fields.body.getType();
         }
+        # threads that create the type at the same time store the same result
+        response_type_info.type = type;
+        res_only_body = only_body;
+        response_type_done = True;
     }
 
     #! Returns the request provider of the API's REST schema
@@ -763,7 +1011,8 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
         @return the response to the request
     */
     private auto doRequestImpl(auto req, *hash<auto> request_options) {
-        on_error rethrow $1.err, sprintf("%s (req: %y request_options: %y)", $1.desc, req, request_options);
+        on_error rethrow $1.err, sprintf("%s (req: %y request_options: %y)", $1.desc,
+            TypeScriptProxy::valueNames(req), TypeScriptProxy::valueNames(request_options));
         if (!api) {
             return makeSchemaRequest(req, request_options);
         }
@@ -787,6 +1036,12 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
         @return the response to the request
     */
     private auto makeSchemaRequest(auto req, *hash<auto> request_options) {
+        TsaiProcessState::Internal.baseCheckCallerAccess(self);
+        if (request_data_converter || response_data_converter) {
+            # code that may not run the app's code is refused before the login of the connection is renewed and before
+            # the service acts, not when its answer is converted
+            TenantActionRunner::checkDispatchAccess();
+        }
         checkDataProviderIntern();
         # a new client of the connection for each call, as it can have outdated auth info; it is given to the
         # schema's request provider with the call, which is shared by every provider and connection of the API path
@@ -816,17 +1071,17 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
 
         hash<auto> req0 = {};
         *hash<string, list<string>> rm = getReqMap();
-        debug("Action options for action %y: %y reqmap: %y", getName(), TSAI::argSummary(req), rm);
+        debug("Action options for action %y: %y reqmap: %y", getName(), TypeScriptProxy::valueNames(req), rm);
         map fixOptimizedValue(\req0, $1.value, $1.key, remove req{$1.key}), rm.pairIterator(), req.hasKey($1.key);
         map req0{$1.key} = $1.value, req.pairIterator(), !req0.hasKey($1.key);
         req = req0;
-        debug("REST request for action %y: %y", getName(), TSAI::argSummary(req));
+        debug("REST request for action %y: %y", getName(), TypeScriptProxy::valueNames(req));
 
         *hash<DataContextInfo> ctxinfo;
         if (request_data_converter) {
             ctxinfo = getCallContextInfo();
             req = getAsyncValue(request_data_converter, req, ctxinfo);
-            debug("REST request for action after conversion %y: %y", getName(), TSAI::argSummary(req));
+            debug("REST request for action after conversion %y: %y", getName(), TypeScriptProxy::valueNames(req));
         }
 
         auto rv;
@@ -847,7 +1102,7 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
                 ctxinfo = getCallContextInfo();
             }
             rv = getAsyncValue(response_data_converter, rv, ctxinfo);
-            debug("REST response for action after conversion %y: %y", getName(), TSAI::argSummary(rv));
+            debug("REST response for action after conversion %y: %y", getName(), TypeScriptProxy::valueNames(rv));
         }
         return res_only_body ? rv.body : rv;
     }
@@ -867,10 +1122,6 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
     private:internal setReqMap(string key, list<string> l) {
         own_reqmap{key} = l;
         own_rreqmap{l.join(".") + "." + key} = key;
-        if (TsaiProcessState::canChangeProcessState()) {
-            reqmap{request_key}{key} = l;
-            rreqmap{request_key}{l.join(".") + "." + key} = key;
-        }
     }
 
     #! Disables the request type check of the provider's request provider, with a copy of its own
@@ -917,6 +1168,14 @@ class ActionProviderContextHelper {
         } else if (prov) {
             TSAI::warn("IGNORING %y", prov.className());
         }
+    }
+}
+
+#! The registration of an action: its identity for the types that are kept for the process
+class ActionRegistration {
+    public {
+        #! Set when the action is removed, and never cleared
+        bool removed = False;
     }
 }
 

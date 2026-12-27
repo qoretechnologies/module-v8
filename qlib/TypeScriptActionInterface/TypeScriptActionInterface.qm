@@ -28,9 +28,10 @@
 # allow the weak reference operator (:=)
 %allow-weak-references
 
-# 3.12: DataProvider::getModuleHostHooks()
-%requires(reexport) DataProvider >= 3.12
-%requires(reexport) TypeScriptProxy
+# 3.12: DataProvider::getModuleHostHooks(); 3.31: a published REST schema keeps no types that it builds for code in a
+# sandbox; 3.40.1: code in a sandbox without reflection can use data types (qore#9939)
+%requires(reexport) DataProvider >= 3.40.1
+%requires(reexport) TypeScriptProxy >= 1.1
 %requires ConnectionProvider
 %requires ProviderIndexUtil
 %requires RestClient
@@ -52,7 +53,7 @@
 %requires uuid
 
 module TypeScriptActionInterface {
-    version = "1.1.1";
+    version = "1.3";
     desc = "User module providing an API for Qore DataProvider app actions in TypeScript";
     author = "David Nichols <david@qore.org>";
     url = "http://qore.org";
@@ -83,7 +84,7 @@ module TypeScriptActionInterface {
     };
     # every tenant's event source is stopped and its program freed when the module is unloaded
     del = sub () {
-        TenantActionRunner::shutdown();
+        TenantActionRunner::close();
     };
     # THREAD_CONTROL: the module starts its own background tasks
     # PROCESS_CONTROL: its init registers data provider factory (process-wide registrations)
@@ -142,7 +143,7 @@ public sub ASSERT(*softbool b) {}
 
     @section typescriptactioninterfacecatalogs Schema-Backed Apps and Connections
 
-    Install matching versions of the Qore module and the JavaScript distribution. Catalogue protocol 2
+    Install matching versions of the Qore module and the JavaScript distribution. Catalogue protocol 3
     detects incompatible installations before registration. Apps without their required schemas report
     <tt>APP-SCHEMAS-UNAVAILABLE</tt>. Their identity and connection scheme remain available.
     The <tt>qore-app-schemas</tt> tool manages the schemas used by the installed distribution.
@@ -151,6 +152,43 @@ public sub ASSERT(*softbool b) {}
     use <tt>metadata.create_action</tt> to identify an action that creates one of its values.
     REST clients retain their owning connection when copied. Use
     <tt>TypeScriptAppRestClient::introspectOAuth2Token()</tt> when the app supports token introspection.
+
+    @section typescriptactioninterface_external_io Apps With I/O That the Sandbox Does Not Control
+
+    A %JavaScript app declares with two fields of the object that it registers whether sandboxed code can use it:
+    - \c external_io: the app does network or filesystem I/O that the sandbox does not see
+    - \c sandbox_aware: the app checks all of that I/O against the policy of its caller's sandbox; it has no effect
+      without \c external_io
+
+    @code{.js}
+api.registerApp({ ...myApp, external_io: true });
+    @endcode
+
+    Sandboxed code is refused an app that sets \c external_io without \c sandbox_aware, with an
+    \c APP-SANDBOX-ACCESS-DENIED exception that has the name of the app.  This applies to the app's actions in the
+    action catalog, to its connections with their clients, to its data providers and to its actions in the tenant
+    runner, no matter which code started the app, made the connection or got the data provider.  These rules do not
+    refuse trusted code; an app that cannot be started gives trusted code its error.
+
+    @note %Qore checks a connection also by its module: when such an app has been started, sandboxed code is refused
+    the connections of all apps of this module.
+
+    The fields are those of the action catalog's @ref DataProvider::DataProviderAppInfo "DataProviderAppInfo"; see
+    @ref dataprovider_external_io for the rule and for the sandboxes that it applies to.
+
+    @section typescriptactioninterface_failed_apps Apps That Cannot Be Started
+
+    An app that cannot be started does not make the other apps unavailable.  The app itself is refused by its name, and
+    the reason is in the log.  Trusted code can start it again at any time with
+    @ref TypeScriptActionInterface::TypeScriptActionInterface::initApp() "TypeScriptActionInterface::initApp()".
+
+    The module starts it again itself 10 minutes after the last start, as the cause can be temporary.  The start runs in
+    the background; the app and its connection scheme are not registered until it has started.  Set the
+    \c QORE_TYPESCRIPT_APP_RETRY_SECS environment variable to a positive number of seconds before the module is loaded
+    to change the time.  Any other value, also 0, is reported on stderr, and the 10 minutes apply.
+
+    A connection that the application marked as invalid because its app could not be started stays invalid until the
+    application loads it again.
 
     @section typescriptactioninterface_time_limits Time Limits
 
@@ -196,7 +234,47 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       resolution and for each redirect; the host can refuse more with
       @ref TypeScriptActionInterface::TenantActionRunner::setEgressPolicy() "setEgressPolicy()" and meter the bytes
       with @ref TypeScriptActionInterface::TenantActionRunner::setEgressMeter() "setEgressMeter()"
+    - a redirect to another origin (scheme, host or port) is made without the request's credentials: the headers that
+      @ref Qore::HTTPClient::isOriginBoundHeader() "HTTPClient::isOriginBoundHeader()" names (\c Authorization,
+      \c Cookie, \c X-Api-Key and headers whose names contain \c token, \c secret, \c api-key, \c apikey, \c password
+      or \c auth) and \c Proxy-Authorization are removed for the rest of the redirects; a credential in a header with
+      another name is sent on: use <tt>redirect: "manual"</tt> for it
+    - a redirect that would repeat the request's body at another origin (the status 307 or 308, or 301 or 302 for
+      another method than \c POST) is an error, as a body can carry credentials too
+    - a redirect from \c http with the port 80 to \c https with the port 443 at the same host keeps the request's headers
+      and body, as at the same origin; no other change of the scheme, the host (also a subdomain) or the port does, and
+      the request that follows is checked as any other
+    - a request to a UNIX domain socket is refused, and so is one to a URL without \c http:// or \c https:// or with an
+      invalid host, such as a number (ex: <tt>http://8080/</tt>)
+    - a request to a URL with user information (ex: <tt>https://user:password\@host/path</tt>) is refused, as by
+      \c fetch() in Node.js, also with \c http.request(); give the login in the connection.  An \c "@" in the path or
+      the query is sent.  An app encodes or checks a value that it puts into a URL
+    - the \c Location of a redirect is resolved with @ref Qore::resolve_url() "resolve_url()"; one of another scheme than
+      \c http or \c https, or with user information (ex: <tt>https://user:password\@host/path</tt>), is an error, and
+      the fragment of the \c Location is not sent
+    - the URL of a request is sent as Node.js sends it: \c fetch() and \c http.request() with a URL encode only what the
+      URL has raw (a space, a character that is not ASCII), and what is percent-encoded already stays as it is; the
+      \c path option of \c http.request() is sent as given, after a slash if it does not start with one, and a character
+      that Node.js refuses there is an error; options given with a URL replace the parts of the URL;
+      characters that no URI has (such as <tt>[</tt> or a \c % without two hex digits) are always percent-encoded, and
+      so is a number sign in the URL that an app gives (as <tt>\%23</tt>), where Node.js leaves out the text from there
+      on: an app that puts a name such as <tt>order\#1</tt> into a URL gets this resource and not \c order; a question
+      mark in such a name starts the query, as nothing tells it from one that the app writes itself, and a
+      connection of the server uses the clients of Node.js: an app encodes names with \c encodeURIComponent(); the
+      host's egress policy gets the path and the query that are sent
+    - a request to a URL of more than 65536 characters is refused with \c TS-TENANT-EGRESS-DENIED, also after a redirect
+      (see @ref TypeScriptActionInterface::TenantActionRunner::MaxUrlLength "TenantActionRunner::MaxUrlLength")
+    - no redirect is followed after the time limit of the call
+    - a compressed response is unpacked before the program gets it: its \c Content-Encoding header does not name that
+      coding any more, and its \c Content-Length header, if any, is the length of the unpacked body
     - a \c Response that the program makes from a stream has the data of the stream as its body
+    - every request of a call is made with the call's own context (its sandbox, the host's egress policy and meter,
+      and its stop), on whichever thread the program's code makes it: code that an \c await, a timer or a promise
+      resumes runs on other threads than the call's own; a request of a program that serves no call is refused
+    - each call, and each event source, runs in a new program of the tenant, which is terminated and discarded when
+      it ends, also after an error, its time limit or its stop: work that a call leaves (a timer, a promise, a request
+      in flight) never runs in a later call, and nothing of a program (its globals, its caches) is kept from one call
+      of a tenant to the next
     - a call has a time limit, a heap cap and a limit of concurrent calls per tenant
       (@ref TypeScriptActionInterface::TenantActionRunner::setTenantLimits() "setTenantLimits()")
     - the host gives the runner its hooks and limits before anything loads the module, with
@@ -213,7 +291,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       registry's hooks (<tt>DataProvider::getModuleHostHooks()</tt>)
     - an app that needs a builtin of Node.js that tenants do not get is refused for tenants
       (\c TS-TENANT-APP-UNSUPPORTED), and
-      @ref TypeScriptActionInterface::TenantActionRunner::getActionInfo() "getActionInfo()" reports it unavailable
+      @ref TypeScriptActionInterface::TenantActionRunner::getActionInfo() "getActionInfo()" reports it unavailable once
+      @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()" or the load of the app has found
+      it.  A refusal while an action or an event function runs is for that call only: other calls are not refused for
+      it, and the app is still reported as available.  With a host that does not call \c probeApps(), each call of
+      such an app is refused by itself
     - the apps of the master catalogue and of the scripts of \c QORE_TYPESCRIPT_ACTION_SCRIPTS run for tenants with no
       call of the host: the module records the catalogue that registered each app
     - sandboxed code that uses the module's data providers and connections directly (actions, records, allowed
@@ -226,6 +308,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       update in a response goes to the host's handler
       (@ref TypeScriptActionInterface::TenantActionRunner::setConnectionUpdateHandler()
       "setConnectionUpdateHandler()")
+    - an action with a REST schema sends its request without the app's code, but the app can have functions that convert
+      the request or the answer.  If the parse options of the calling code do not allow process control, it may not run
+      them: such a call is refused with \c INVALID-FUNCTION-ACCESS before the login of the connection is renewed and
+      before anything is sent; an action without such a function is available to this code if the app needs no other
+      function for the call
     - the event actions of the apps run for tenants as event sources whose events the host pulls:
       @ref TypeScriptActionInterface::TenantActionRunner::startEvents() "startEvents()" runs the app's event function in
       a restricted program of the tenant's own until
@@ -235,12 +322,118 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       its checkpoint; a subscription belongs to its tenant; a source that queues its limit of events is stopped and
       reported, never dropping events; every source stops when the process ends (an exit hook) or the module is
       unloaded; webhook events and the event data providers are not available to sandboxed code
+    - a trigger that asks its app for what is new can also run for single polls, with nothing kept in between:
+      @ref TypeScriptActionInterface::TenantActionRunner::startPoll() "startPoll()" runs the event function for one
+      pass, and @ref TypeScriptActionInterface::TenantActionRunner::waitPoll() "waitPoll()" returns its events with
+      the position after them. The host stores the position together with the events, and gives it to the next poll;
+      a poll that failed is repeated with the same position. The first poll returns the position, and only the
+      events since the time that the host gives in its options. A poll ends at its time limit, with
+      @ref TypeScriptActionInterface::TenantActionRunner::stopEvents() "stopEvents()", or when the program that
+      started it is interrupted.
+      @ref TypeScriptActionInterface::TenantActionRunner::supportsPoll() "supportsPoll()" tells which triggers can
+      run this way: an action declares it with <tt>single_poll: true</tt>
     - the host can learn up front which apps and actions tenants can run, when it builds its catalogue, with
       @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()": each app is loaded in a
       restricted program, and the module graph of the app and of the packages that it requires is scanned for the
       builtins of Node.js that tenants do not get; one that a function requires (when it runs, after the seal) makes
       the app unavailable if its shared code reaches it, and otherwise each action whose own code reaches it;
       @ref TypeScriptActionInterface::TenantActionRunner::getActionInfo() "getActionInfo()" reports both
+
+    @section typescriptactioninterface_connection_owner The Owner of a Connection
+
+    Calls for a tenant's connection are always made in the tenant's context, by
+    @ref TypeScriptActionInterface::TenantActionRunner "TenantActionRunner": the calls of sandboxed code, and the calls
+    of trusted code for a connection that the host's resolver
+    (@ref TypeScriptActionInterface::TenantActionRunner::setTenantContextResolver() "setTenantContextResolver()") gives
+    a tenant context.  They are never given to the process server, and their results are not kept in the caches that
+    the calls for other connections use.  The host's own connections use the process server and the caches.  If the
+    resolver raises an exception, the call is not made and the exception is raised to the caller.  A tenant's event
+    actions are refused (see @ref typescriptactioninterface_tenants).
+
+    An app without OAuth2 can have a post-auth function, which is called while the connection is created.  A host with
+    a resolver tells the owner of such a connection with two keys of the configuration hash of
+    @ref TypeScriptActionInterface::TypeScriptAppRestConnection::constructor() "TypeScriptAppRestConnection", next to
+    \c name and \c url:
+    - \c sandboxed (bool): @ref True for a tenant's connection, @ref False for the host's own; required
+    - \c group_namespace (any type): the host's own identification of the tenant; not set for the host's own
+      connection; any value but @ref nothing and @ref null counts, also 0 or an empty string
+
+    The resolver gets them, as they are, in \c internal_info of a connection with the same configuration.  The host
+    writes them itself; keys of these names in the options or the URL of the connection have no meaning here:
+    |!Resolver|!Keys|!Result
+    |a tenant context|\c sandboxed is @ref False, no \c group_namespace|the connection is not created
+    |a tenant context|any other|the function is called in the tenant's context
+    |@ref nothing|\c sandboxed is @ref False, no \c group_namespace|the function is called as the host's own
+    |@ref nothing|any other|the connection is not created
+    |an exception|any|the connection is not created; the exception is raised
+    |none is set|\c sandboxed is true or \c group_namespace is set|the connection is not created
+    |none is set|any other|the function is called as the host's own
+
+    A connection that is not created for its owner raises \c TS-TENANT-ERROR with "the connection's owner is not known"
+    and the name of the key, or \c TYPESCRIPT-POST-AUTH-ERROR with the reason if it is marked as a tenant's; the first
+    is also logged.
+
+    @par Example
+    @code{.py}
+# the host creates a connection for the tenant that its own code identified
+TypeScriptAppRestConnection conn({"name": "crm", "url": "tsrest-freshdesk://x", "opts": opts,
+    "sandboxed": True, "group_namespace": group_id});
+# the host's own connection
+TypeScriptAppRestConnection own({"name": "crm", "url": "tsrest-freshdesk://x", "opts": opts, "sandboxed": False});
+    @endcode
+
+    A host with tenants gives both keys for every connection of an app, also for an app without a post-auth function.
+    The connection keeps them for its lifetime, also in a copy, and a call is refused (\c TS-TENANT-ERROR) if the
+    resolver gives a tenant's connection no context.
+
+    The resolver is also called while a tenant's connection is created, on the creating thread, with a connection of the
+    module that has the same configuration and these keys in \c internal_info; the connection keeps the tenant of the
+    answer.  For each call, the resolver gets the connection itself, so that a host can know its connections by the
+    object; the \c internal_info of that object can have been changed by any code that has it.  If the answer does not
+    name the tenant of the creation, or the resolver raises an exception, the resolver is called again with a copy that
+    has the keys of the creation in \c internal_info.  A call is never made for another
+    tenant than the one of the creation: an answer with another tenant is refused (\c TS-TENANT-ERROR).  A host that
+    gives a connection to another tenant creates it again.
+
+    If the resolver gave no tenant or raised an exception while the connection was created (an error with the code of
+    the exception is logged), or was not set then, the connection has no tenant to compare with: the answer for the
+    copy is used, and the call is refused if the resolver gives the connection itself another tenant.
+
+    @note If the resolver raises an exception for such a connection itself, because the host does not know the object,
+    the answer for the copy decides alone.  A resolver that answers for an object that it does not know from the
+    calling code, for example with the isolation domain of that code, then gives the caller's tenant.  A host sets its
+    resolver before it creates connections, and creates a connection again whose tenant could not be given.
+
+    A connection of an app without a post-auth function is also created without the keys.  If the host has a resolver
+    that gives such a connection no tenant context, the calls for it are made as the host's own, and an error that names
+    the connection and the key \c sandboxed is logged once for each connection name in a process (for at most 1000
+    names).
+
+    @warning A later version will refuse these calls with \c TS-TENANT-ERROR.  A host with a resolver creates each of
+    its own connections with the constructor that takes a configuration, and with \c sandboxed @ref False in it, the
+    boolean value.
+
+    The calls for a connection that was created with \c sandboxed @ref False and no \c group_namespace are the host's
+    own.  A call is refused (\c TS-TENANT-ERROR), and an error logged, if the resolver gives such a connection a tenant
+    context, or if the \c internal_info of the connection has a \c group_namespace or another value than @ref False for
+    \c sandboxed then.
+
+    The serialized form of a connection does not have its owner.  If the host has a resolver, a deserialized connection
+    is refused (\c TS-TENANT-ERROR), except for a tenant's own sandboxed code, if the resolver gives the connection the
+    context of the isolation domain of that code.  A host creates its connections from their configuration.
+
+    The keys of a connection that restricted code creates (see
+    @ref Qore::SandboxManager::isRestricted() "SandboxManager::isRestricted()") are not read: the connection is a
+    tenant's, the resolver gets the connection itself, and the context must be the one of the isolation domain of that
+    code; without an isolation domain, the calls for the connection are refused.  A sandbox that governs the host's own
+    code does not make it restricted: the connection that such code creates has the owner that the keys give.  The
+    function that is called while a connection of the host is created is then called as for other code of the host, not
+    under that sandbox, if a resolver is set and gives the connection no context.  Any other call of an app's function
+    by code that a sandbox governs needs a tenant context.  The host's code gets the options and types that depend on
+    option values if a data provider of the host's own connection has them from an earlier call.
+
+    Restricted code can give a data provider only a connection that was created as its own tenant's
+    (@ref TypeScriptActionInterface::TypeScriptActionDataProviderBase::setConnection() "setConnection()").
 
     @section typescriptactioninterface_data_terms Data Processing and Billing Declarations
 
@@ -351,9 +544,182 @@ rest_modifiers: {
     where %JavaScript cannot be called.  A JSON document in a text body is parsed; another body is not checked.  An
     app whose rules are invalid is not registered (\c REST-MODIFIER-ERROR); see
     @ref TypeScriptActionInterface::TypeScriptActionInterface::getPingResponseErrors() "getPingResponseErrors()".
+
+    @section typescriptactioninterface_oauth2_answer Values of an OAuth2 Answer in Post-Auth Functions
+
+    An app's post-auth functions are given the options of the connection in \c context.conn_opts and the provider's
+    token answer in \c context.oauth2_answer.  A value of the answer whose name is not the name of a connection option
+    is in \c conn_opts as well; one that has the name of an option is only in \c oauth2_answer, so that \c conn_opts
+    always has the connection's own options.  An app whose provider names such a value, as the location of the account,
+    reads it with \c getOAuth2AnswerValue() or \c getOAuth2AnswerId() (\c ts/src/global/helpers/oauth2-answer.ts) and
+    checks its form before it is used in a URL.
 */
 
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
+
+    @section TypeScriptActionInterface_v1_3 TypeScriptActionInterface v1.3
+    - an app that declares I/O that the sandbox does not control (\c external_io without \c sandbox_aware) refuses
+      sandboxed code its connections, data providers and actions with \c APP-SANDBOX-ACCESS-DENIED, however the app was
+      started; see @ref typescriptactioninterface_external_io
+    - the module requires DataProvider 3.40.1, with which code in a sandbox without reflection can use the types of an
+      app's data providers (<a href="https://github.com/qoretechnologies/qore/issues/9939">qore issue 9939</a>)
+    - an app that cannot be started no longer makes the other apps unavailable to sandboxed code: only the app itself
+      is refused, with an error that has its name; the reason is in the log and in
+      @ref DataProvider::DataProviderActionCatalog::getInitializationFailures(), and trusted code can start the app
+      again with @ref TypeScriptActionInterface::TypeScriptActionInterface::initApp() "initApp()" when the cause is
+      gone.  The module starts the app again itself 10 minutes after the last start; see
+      @ref typescriptactioninterface_failed_apps.  A connection scheme that code in a sandbox looks up first is no longer
+      lost if the restrictions of that code make the start fail
+    - the allowed values and default values of the options of an action and of the fields of an event type are resolved
+      for each request and its connection, also in the processes that the server starts; a value that was retrieved is
+      used again for up to 10 minutes for the same connection options and option values
+    - the functions of the options that other options add belong to the data provider that retrieved these options; an
+      added option with the name of a declared option does not change the function of the declared option, and the
+      providers of an action that share its type do not share these functions
+    - a data provider that gets another connection with
+      @ref TypeScriptActionInterface::TypeScriptActionDataProviderBase::setConnection() "setConnection()" retrieves its
+      types and options again
+    - log messages have the names of the options, arguments and answers of a call and the types of their values, but not
+      the values, and only the name and the message of an error that an app raises, also in the processes that the
+      server starts; the caller gets the same exception as before, except that the texts that the module adds to an
+      error have the names only; the output of a helper process, with what an app writes to its console there, is logged
+      without the logins of its connections
+    - the server that the user gives in an app's \c url connection option is the URL of the connection for the
+      connection test and for the app's actions alike, with its scheme, port and path; this applies to the Baserow,
+      Craft, NocoDB and SeaTable apps and to any app that has this option and no post-auth function; without the
+      option, a connection uses the app's own server.  This applies to connections that are stored with the option
+      \c url; the form for new connections does not store it yet.
+    - calls for a tenant's connection are always made in the tenant's context: record searches, dynamic options and
+      types, event functions and the post-auth function that is called while a connection is created; a host with a
+      tenant context resolver gives the configuration of every connection of an app the key \c sandboxed, and that of a
+      tenant's also \c group_namespace; the resolver gets the connection itself, and the calls for a tenant's connection
+      are made only for the tenant that the resolver gave when the connection was created
+      (see @ref typescriptactioninterface_connection_owner)
+    - if the host has a tenant context resolver, an error is logged once for each connection that is used without a
+      tenant context and was not created with \c sandboxed @ref False; a later version will refuse the calls for such a
+      connection (see @ref typescriptactioninterface_connection_owner)
+    - record searches work with the in-process pool
+    - an app's post-auth function is given the token answer in \c context.oauth2_answer, and \c context.conn_opts has
+      the connection's own options also when the answer has a value of the same name; the Zoho CRM, NetSuite and
+      QuickBooks apps check the form of the account values, and a Zoho CRM connection takes the data center by the
+      code that Zoho's answer names, such as \c "us"
+      (see @ref typescriptactioninterface_oauth2_answer)
+    - the REST schema of an app is published for the whole process when the app is registered, so that the options and
+      the request types of the app's actions are complete for every caller also after code in a sandbox read them first;
+      an app that is registered on its first use is registered as the module's own code, whoever uses it first
+      (<a href="https://github.com/qoretechnologies/qore/issues/9872">issue 9872</a>)
+    - an app that is removed and registered again under the same name has the request types of its new REST schema;
+      before, the types of the removed app could stay
+    - the request type of an action with a REST schema is built once for every caller also when code in a sandbox reads
+      it first; before, each connection of such code built the type again until trusted code had read it
+      (<a href="https://github.com/qoretechnologies/qore/issues/9872">issue 9872</a>)
+    - the first use of an action registers the action for every caller, whoever uses it first; code in a sandbox can use
+      the other actions of an app when one of them cannot be registered
+    - an app whose registration is cancelled can be used afterwards
+    - @ref TypeScriptActionInterface::TypeScriptActionInterface::initApp() "initApp()" with the app's actions
+      can be called while another thread uses the app for the first time; for an app that is initialized already, it now
+      registers the actions that are missing and raises the error of an action that cannot be registered; before, it
+      returned @ref False without looking at them
+    - a request or response type of an action with a REST schema that cannot be built (for example because the thread
+      that reads it is cancelled) is an error for that reader, and the next reader builds it again; before, the action
+      had no such type from then on, so that a request could be sent without its fields and without an error
+      (<a href="https://github.com/qoretechnologies/qore/issues/9872">issue 9872</a>)
+    - a redirect of a tenant's request to another origin is made without the request's credentials, a \c HEAD request
+      stays one after a redirect with the status 303, and the \c fetch() option <tt>redirect: "error"</tt> is applied
+      (see @ref typescriptactioninterface_tenants); a redirect from \c http:// to \c https:// at the same host, with the
+      default ports, keeps them
+    - a redirect that would repeat the body of a tenant's request at another origin is an error, except one from
+      \c http:// to \c https:// at the same host, with the default ports (see @ref typescriptactioninterface_tenants)
+    - a relative redirect of a tenant's request goes to the path relative to the one that was redirected, where it went to
+      a path of the root; <tt>//host/path</tt> goes to that host, redirects of a server with an IPv6 address work, a
+      redirect to a URL with user information or of another scheme than \c http or \c https is an error, and the fragment
+      of its \c Location is not sent to the server
+    - @b behaviour @b change: a request of a tenant's program to a URL with a user or a password before its host is
+      refused with \c TS-TENANT-EGRESS-DENIED; give the login in the connection (see
+      @ref typescriptactioninterface_tenants)
+    - a number sign in the URL of a tenant's request is sent percent-encoded, with the text after it, so that an app
+      that puts a name such as <tt>order\#1</tt> into a URL does not address another resource (see
+      @ref typescriptactioninterface_tenants)
+    - the percent-encoded characters of the URL of a tenant's request, such as an e-mail address in a query or a slash in
+      a file name, are sent as they are, where they were encoded a second time (see
+      @ref typescriptactioninterface_tenants)
+    - a request of a tenant's program to a URL without \c http:// or \c https://, or with an invalid host, is refused;
+      each option of \c http.request() sets only its own part of the URL, also of a URL that is given with the options
+    - @b behaviour @b change: a request of a tenant's program to a URL of more than 65536 characters is refused, and no
+      redirect is followed after the time limit of the call (see @ref typescriptactioninterface_tenants)
+    - @b behaviour @b change: a call of a tenant that needs the data context of the thread is refused with
+      \c TS-TENANT-ERROR if the data context is not plain data, and so is any other call of an app's function with
+      arguments on a thread that serves a call of a tenant (see @ref TypeScriptActionInterface::TenantActionRunner)
+    - a command that ends without its complete answer (its thread is cancelled, for example, or a dynamic type or
+      options call exceeds its time) ends the \c ts-proxy child process, and the next command starts a new one; every
+      answer has the number of its command
+    - a thread that is cancelled while it starts or restarts a \c ts-proxy child process leaves the proxy usable
+    - a command whose answer has arrived is not sent again to the \c ts-proxy child process, also if the answer is an
+      error
+    - @b behaviour @b change: a call of an action whose \c ts-proxy child process ends before it answers is not sent
+      again, as the call may have been carried out; it fails with \c CHILD-PROCESS-ENDED. A call that only reads values,
+      types, tables or records is sent again as before, and so is one that the child process has certainly not run; a
+      child process that ended while it was not in use is noticed before the next call is sent
+    - a record search gives its child process back to the pool also when its last block is full, and a call also when
+      an exception is raised before it is sent
+    - when a restarted child process does not set up its event source, the restart is tried again, and the observers
+      are told when it fails for good
+    - sandboxed code can call the actions of a Google app with a %Qore library that lets only the owner of a data
+      provider set its client
+    - an observer of an event that is added while the setup of the event fails gets its events from a new child process
+      or is told that they have ended
+    - the Amazon apps can't be used in a workspace yet: their calls are refused with
+      \c TS-TENANT-APP-UNSUPPORTED
+    - an action whose request or answer is converted by a function of the app is refused before anything is sent if the
+      calling code may not run the app's functions; before, the service had acted when the call failed with
+      \c INVALID-FUNCTION-ACCESS (see @ref typescriptactioninterface_tenants)
+    - a compressed response of a tenant's request can be read by libraries that unpack it by its headers, such as
+      node-fetch, which the libraries of the Airtable and QuickBooks apps use to ask for compressed responses (see
+      @ref typescriptactioninterface_tenants)
+    - the error of a request to a URL with user information says that the address is to be entered without it
+    - a first poll that fails, of a trigger for new or updated items, is reported to the host as well and is tried
+      again after the usual interval
+    - The functions of an action's \c override_options (allowed values, allowed values of list elements, default
+      values, dynamic types and dependent options) are registered with the action, as those of its \c options are, and
+      the programs of tenants and of the in-process pool have them.  Once the action is registered, sandboxed code
+      gets their values also if no other code has read the type of the action, except for an action that overrides a
+      field inside an option of the REST schema (\c "from.id"); such a call failed with \c TS-TENANT-ERROR or
+      \c ASYNC-CALL-ERROR, as the functions were registered only when the type was read.  Fields with the same name in
+      two override options (\c "from.kind" and \c "to.kind", or in the types of two options) use their own functions,
+      where both used those of the last one
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/396">issue 396</a>)
+    - A new data provider of an action with a REST schema whose type was read before also gives the allowed values of
+      list elements, the default values by the name of the option and the dependent options of \c override_options,
+      which were missing without an error; only the allowed values were there.  A request with such a provider is
+      therefore also checked with the dependent options, whose functions are called before it is sent, as with the
+      provider that read the type first.  Such a provider also knows which options an option depends on
+      (\c depends_on): the function of the option was called without their values
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/396">issue 396</a>)
+    - Sandboxed code gets the dependent options of an action also while the in-process pool is enabled but not
+      started; the call failed with \c SANDBOX-REGISTRATION-ERROR
+      (<a href="https://github.com/qoretechnologies/module-v8/issues/396">issue 396</a>)
+
+    @section TypeScriptActionInterface_v1_2 TypeScriptActionInterface v1.2
+    - a host can run a polling trigger for a single poll and keep the trigger's position itself, with
+      @ref TypeScriptActionInterface::TenantActionRunner::supportsPoll() "supportsPoll()",
+      @ref TypeScriptActionInterface::TenantActionRunner::startPoll() "startPoll()" and
+      @ref TypeScriptActionInterface::TenantActionRunner::waitPoll() "waitPoll()"; available for Zoom's triggers for
+      new meetings, webinars and meeting summaries (see @ref typescriptactioninterface_tenants)
+      (<a href="https://github.com/qoretechnologies/qore/issues/9877">issue 9877</a>)
+    - the catalogue protocol is version 3: the module and its JavaScript distribution (<tt>ts/dist</tt>) must be
+      installed together (see @ref typescriptactioninterfacecatalogs)
+    - every request of a tenant's action uses its call's context, also one that the action's code makes after an
+      \c await or from a timer, and a request of a program that serves no call is refused; each call and each event
+      source of a tenant runs in a new program, which is terminated and discarded when it ends, so a tenant's
+      JavaScript globals no longer persist from one call to the next (see @ref typescriptactioninterface_tenants)
+    - @b behaviour @b change: a builtin of Node.js that tenants do not get, refused while an action or an event function
+      runs, raises \c TS-TENANT-APP-UNSUPPORTED for that call; the build of an app's program and
+      @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()" record an app as unavailable
+      (see @ref typescriptactioninterface_tenants)
+    - the error of an event function of a tenant reaches a caller whose %Program has the parse option
+      \c PO_NO_PROCESS_CONTROL, where the event source ended without one
+    - an event source of a tenant that is stopped while it waits for the answer to a request gives back its program and
+      its place among the tenant's concurrent calls
 
     @section TypeScriptActionInterface_v1_1_1 TypeScriptActionInterface v1.1.1
     - the actions of an app are registered one after the other, where each one registered the next inside its own

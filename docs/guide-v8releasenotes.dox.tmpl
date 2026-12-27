@@ -5,6 +5,39 @@
     @tableofcontents
 
     @section v8_2_2 v8 Module Version 2.2
+    - @b Behaviour @b change: an update or a delete of records through a table of a TypeScript app is refused with the
+      error \c APP-TABLE-CONDITION-UNSUPPORTED before anything is changed, with and without a condition; use one of the
+      app's single actions instead, if it has one; this applies to every TypeScript app, also to an app that an
+      administrator added to the server, and there is no way to allow it for such an app yet
+    - @ref V8::JavaScriptPromise::wait() "JavaScriptPromise::wait()" runs the promise jobs and \c process.nextTick()
+      callbacks that are queued before it waits for an event; before, they could run only after an unrelated event,
+      such as the end of the call's own timer; an exception that such a callback throws and that nothing catches is
+      raised by the wait
+    - @ref V8::JavaScriptProgram::terminate() "JavaScriptProgram::terminate()" also ends the promise jobs that are queued
+      when it is called, and the conversion of a value between JavaScript and %Qore
+    - Claude: "list models" and the choice of the model in "send message" read every page of the list; before, they asked
+      for the first page again and again when the service had more models than fit on one page
+    - an exception that an app's code throws after a call of its function has ended is logged and no longer raised
+      instead of the result of the call; a stop of the program during the last pass of its event loop is raised, and a
+      call whose program was stopped before that pass keeps its result, unless the program must still convert it; a
+      program of the in-process pool that was terminated is replaced before the next call
+    - the list of the providers of a TypeScript app is made without calling the app's functions, so that it needs no
+      answer of the service and a trigger whose type function fails does not end it; every caller gets providers of
+      its own for the app, its actions, triggers and tables, so that a connection or a logger that is set on one is not
+      given to other callers (the root provider's logger is used for all), and the type of a trigger is always the one
+      for the connection of the provider; code of a workspace that asks for such a type without a connection
+      gets the error \c TS-TENANT-ERROR
+    - the log of a webhook trigger has the name of its data provider in place of the webhook's address, which can
+      be enough to send events to it; the texts of the errors of a registration or a deregistration that fails
+      are unchanged
+    - the output of the helper process of the TypeScript action interface is written to the log without the logins of
+      the connections that the process got; output that cannot be checked is not logged; the same applies to the text
+      of the error of an app's function in the log messages of its call; the error that the caller gets is unchanged
+    - the Baserow "new row" trigger takes a row count that fails for a failed poll, not for an empty table, so that
+      its first poll is tried again and a later one leaves its position as it was; the Twilio
+      "new transcription" and Amazon Lambda "new layer version" triggers still skip a recording or a layer
+      whose poll fails, and the Mailchimp "new subscriber", "new unsubscriber" and "email opened"
+      triggers still end when their first poll fails
     - accept the reviewed HubSpot Forms schema revision of 2026-12-22, which only rewords field descriptions and
       operation summaries; retain the previous compatible revisions for imports and qualification, refresh CI's source
       checksum, and translate the reworded descriptions in all catalog languages
@@ -20,6 +53,21 @@
       until \c api-m (Production) or \c api-m.sandbox (Sandbox) is stored with it; connections with a stored value
       work as before
       (<a href="https://github.com/qoretechnologies/qore/issues/10113">issue 10113</a>)
+    - deeply nested values are refused with an error: a value with more than 1,016 levels of lists, hashes, arrays
+      or objects in a conversion between %Qore and JavaScript (the levels of conversions nested in one thread are
+      counted together; a value of a tenant's call can have 1,000 levels) raises \c JAVASCRIPT-VALUE-ERROR, and a
+      thread whose stack is nearly used up raises \c STACK-LIMIT-EXCEEDED instead of calling JavaScript or converting
+      a level;
+      JavaScript's stack limit is set at the end of each thread's stack, so that deep recursion of JavaScript code, or
+      between JavaScript and %Qore, raises an exception.  A call into JavaScript needs a part of the
+      thread's stack: with too little left it ends with an error (\c STACK-LIMIT-EXCEEDED, or a \c RangeError in
+      JavaScript).  In a debug build of %Qore, a small call needed a thread with up to 105 KB of usable stack; threads
+      have 8 MB by default.  Creating a program and running its event loop need 128 KB
+    - a JavaScript program is destroyed by exactly one thread: when the release of the program's last reference met
+      the thread that left the program last, both destroyed it, which crashed the process or hung it; the handles of
+      the program are reset with the isolate's lock held, the Qore values that the program releases are released
+      after its destruction, and the module's shutdown waits for a destruction in progress before it frees the
+      program's environment
     - a plain JavaScript object passed to a %Qore function, constructor or method that takes a \c hash is now passed as a
       \c hash (see @ref v8javascript_javascript_objects_as_hashes); it was passed as a @ref V8::JavaScriptObject,
       which no such parameter accepts, so JavaScript code could not call these %Qore APIs
@@ -58,6 +106,11 @@
       Google Ads moves to \c google-ads-api 26.1.0 and API version \c v26, and the catalogue needs Node 22.12 or
       later to load it (see \c ts/DEPENDENCIES.md)
       (<a href="https://github.com/qoretechnologies/module-v8/issues/389">issue 389</a>)
+    - Firestore: the names in a request's path (the document ID, the collections and documents of a path, and the project)
+      are sent percent-encoded, as Firestore's REST API requires; names can have \c "#", \c "?" and \c "%".
+      @b Behaviour @b change: a name is literal text, so \c "%23" in a name is sent as \c "%2523", and a document ID
+      with a slash and the names \c "." and \c ".." are refused; the path of a subcollection
+      (<tt>users/anna/orders</tt>) belongs into the collection path, as before
     - Odoo: the connection form lists its six options first, in their two pairs of alternatives (\c subdomain or
       \c base_url with \c database, then \c api_key or \c username and \c password), and the internal options last;
       a connection with only one of \c username and \c password now names the missing option in its
@@ -121,13 +174,32 @@
       \c ConnectionOptionError, marked all credential options \c sensitive: \c true, and mapped Magento's 2FA refusal
       to a clear message recommending an integration token or OAuth 1.0a while preserving Magento's own error text
       (<a href="https://github.com/qoretechnologies/qore/issues/8616">issue 8616</a>)
-    - Brevo: the actions, triggers and lists of values return the answer of the service in a tenant's program too, where
-      each call reported an error after the service had done it
+    - Azure DevOps: the example data of the "New work item" and "Updated work item" triggers is a fixed event and no
+      longer depends on the connection and the options
+    - Calendly: the example data of the invitee triggers and of the "New form submission created" trigger is a fixed event
+      if Calendly returns no sample
+    - Brevo: the actions, triggers and lists of values return the answer of the service in a tenant's program too, in
+      place of an error
       (<a href="https://github.com/qoretechnologies/module-v8/issues/404">issue 404</a>)
     - credential connection options across TypeScript apps (API keys, auth/bot/user tokens, client secrets, passwords,
       and post-auth credential hashes) are now marked \c sensitive: \c true so their option values are omitted from
       connection information and masked in the UI
       (<a href="https://github.com/qoretechnologies/qore/issues/8614">issue 8614</a>)
+    - Supabase: \c delete_rows deletes only the rows that its filter names; a filter that the service would not apply,
+      or would apply to other rows, is refused before a request is sent
+      - @b behaviour @b change: these filters were sent until now and are refused:
+        - an empty value with \c neq and with \c gt, \c gte, \c lt, \c lte,
+          \c like, \c ilike and \c in; \c eq still takes one
+        - a pattern of nothing but wildcards (\c %, \c * and \c _) and spaces with \c like and \c ilike
+        - a list of values for \c in with an empty entry, such as \c "a,", or with a double quote or a backslash
+        - \c NaN as the value with \c neq, \c lt and \c lte
+        - an operator that is not in the list, which was sent as \c eq
+        - a key of the filter beside \c field, \c operator and \c value, which was ignored
+      - a column with the name of an option of the service (\c select, \c columns, \c on_conflict, \c order, \c limit,
+        \c offset, \c and, \c or, \c apikey), or with characters other than letters, digits, spaces, \c _, \c $ and
+        \c -, is to be given in double quotes: <tt>"limit"</tt>, <tt>"price(eur)"</tt>; also a column with a space at
+        the beginning or the end of its name or beside a \c -, which the service removes, and such a key of a JSON
+        path: <tt>"name "</tt>, <tt>data->>" key"</tt>
     - TypeScript polling triggers: durable delivery checkpoints and per-poll checkpointing:
       - \c TypeScriptActionEventDataProvider now inherits \c AbstractWatchDataProviderBase and provides a durable,
         sequence-guarded checkpoint contract across both in-process and external-process workers (via
@@ -140,6 +212,21 @@
         on error or stop via \c finally), so a hard process crash mid-poll can redeliver up to one poll's batch
         (50 items for non-Odoo triggers; up to 500 items plus overlap-sweep rows for Odoo; delivery remains
         at-least-once)
+      - a stored position with whole numbers that do not fit into 32 bits, such as the ids of Zoom meetings and
+        webinars, is recognized after a restart; before, the trigger delivered every listed item again
+      - a first poll that fails is tried again after the usual interval; before, the next poll delivered every listed
+        item as new
+    - the tenant action runner can run a polling trigger for a single poll, so that a host can poll at the times that it
+      chooses and keep the trigger's position itself, without a running event source:
+      @ref TypeScriptActionInterface::TenantActionRunner::supportsPoll() "supportsPoll()",
+      @ref TypeScriptActionInterface::TenantActionRunner::startPoll() "startPoll()" and
+      @ref TypeScriptActionInterface::TenantActionRunner::waitPoll() "waitPoll()"; available for Zoom's triggers for new
+      meetings, webinars and meeting summaries. The catalogue protocol is version 3: the module and the TypeScript
+      catalogue must be installed together
+      (<a href="https://github.com/qoretechnologies/qore/issues/9877">issue 9877</a>)
+    - an event source of the tenant action runner that is stopped while it waits for the answer to a request gives back
+      its program and its place among the tenant's concurrent calls; before, both could stay in use until the process
+      ended
     - Odoo: incremental partner sync and shared list/filter improvements
       (<a href="https://github.com/qoretechnologies/qore/issues/8609">issue 8609</a>):
       - comparison and set operators (\c =, \c !=, \c <, \c <=, \c >, \c >=, \c like, \c ilike, \c in, \c not \c in)
@@ -236,7 +323,8 @@
       parameter-delimited \c .. traversal segments in a path are
       refused with \c CONNECTION-OPTION-ERROR (where previously path and query values were substituted unchecked,
       allowing a URL value in DocuSign's \c account_id or BambooHR's ping path to send the request and its
-      credentials elsewhere).  The Shopify Admin API client and the Zendesk, Freshdesk and Supabase requests that
+      credentials elsewhere).  This is about the options of a connection, not about the inputs of its actions.  The
+      Shopify Admin API client and the Zendesk, Freshdesk and Supabase requests that
       the apps build themselves accept the same forms and refuse other values
     - NetSuite: a company ID with a lowercase sandbox suffix (\c 1234567_sb1) gives the account ID
       \c 1234567-sb1, as an uppercase one did, instead of a host name with \c _

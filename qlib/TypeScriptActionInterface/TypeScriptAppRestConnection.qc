@@ -24,6 +24,24 @@
 
 #! Main namespace for the TypeScriptActionInterface module
 public namespace TypeScriptActionInterface {
+#! Returns the options and the token answer for a call of an app's post-auth function
+/** @param info the description of the app's connections
+    @param opts the options of the connection, with those taken from the answer
+    @param answer the token answer
+
+    @return a hash with two keys:
+    - \c conn_opts: the options of the connection, and the values of the answer whose names are not names of
+      connection options: a value of the answer never takes the place of an option
+    - \c oauth2_answer: the token answer; an app whose provider names an option there, such as the location of the
+      account, reads it from here and checks it
+*/
+hash<auto> sub get_post_auth_args(hash<ConnectionSchemeInfo> info, hash<auto> opts, hash<auto> answer) {
+    return {
+        "conn_opts": (answer - (keys info.options)) + opts,
+        "oauth2_answer": answer,
+    };
+}
+
 #! Generic REST client class for apps provided by the TypeScript API
 public class TypeScriptAppRestClient inherits RestClient {
     public {
@@ -70,7 +88,8 @@ public class TypeScriptAppRestClient inherits RestClient {
     #! calls the base class HTTPClient constructor and optionally connects to the REST server
     constructor(TypeScriptAppRestConnection conn, hash<auto> opts, *softbool do_not_connect)
             : RestClient(TypeScriptAppRestClient::getRestClientOptions(opts, conn.getAppName()), True) {
-        self.conn := conn;
+        # a strong reference: for code that was lent the connection, only the client has the copy that it is made from
+        self.conn = conn;
         post_auth = TsaiProcessState::getPostAuthCall(conn.getAppName());
         post_auth_code = TsaiProcessState::getPostAuthCodeCall(conn.getAppName());
         oauth1_opts = TypeScriptAppRestClient::extractOAuth1Options(opts, conn.getAppName());
@@ -1164,18 +1183,17 @@ hash<auto> metadata = client.introspectOAuth2Token(
         try {
             rv = TypeScriptActionDataProviderBase::getAsyncValueArgs(self, call, {
                 "conn_name": conn.name,
-                "conn_opts": {
-                    "url": getURL(),
-                } + conn.getRealOptions() + h + new_opts,
-            });
+            } + get_post_auth_args(conn.getConnectionSchemeInfo(), {
+                "url": getURL(),
+            } + conn.getRealOptions() + new_opts, h));
             # We have to use the connection scheme if a URL was returned
             if (rv.url && rv.url =~ /^https?:\/\//) {
                 rv.url = regex_subst(rv.url, "^https?://", conn.getType() + "://");
             }
             info("Connection %y app %y post-auth adding options: %y", conn.name, conn.getAppName(), keys rv);
         } catch (hash<ExceptionInfo> ex) {
-            LoggerWrapper::error("Error executing %s for connection %y: %s: %s (new_opts: %y)", call.label, conn.name,
-                ex.err, ex.desc, keys new_opts);
+            LoggerWrapper::error("Error executing %s for connection %y: %s (new_opts: %y)", call.label, conn.name,
+                TSAI::getErrorLine(ex), keys new_opts);
             if (!refresh) {
                 TypeScriptAppRestConnection::raisePostAuthError(conn.getAppName(), call.label, ex);
             }
@@ -1643,6 +1661,38 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         *hash<AsyncCallInfo> post_auth;
         *hash<AsyncCallInfo> post_auth_code;
         auto secret_url_path;
+        #! the owner in the configuration that the connection was created with; \c internal_info is public
+        /** Never part of the serialized data, which any code can write
+        */
+        transient *hash<auto> owner;
+        #! the tenant that the host's resolver gave while the connection was created; no other tenant is ever used
+        /** Set only by the constructor, for a tenant's connection (getCreationTenant()); a copy keeps it
+        */
+        transient *string creation_tenant;
+        #! @ref True only if a constructor made the connection, or the one that it is a copy of
+        /** The initial value is also assigned after deserialization, whatever the data has: the owner of a deserialized
+            connection is not known
+        */
+        transient bool constructed = False;
+        #! @ref True for a connection that getProbe() made, whose configuration is checked by the code that uses it
+        transient bool probe = False;
+        #! the owner if restricted code created or deserialized the connection: used in place of \c owner
+        transient *hash<auto> restricted_owner = TypeScriptAppRestConnection::getRestrictedOwner();
+
+        #! Gives the methods for the owner of a connection to the module's own code
+        static bool internal_set = TsaiProcessState::setInternal({
+            "isTenantMarked": \TypeScriptAppRestConnection::isTenantMarked(),
+            "resolveTenant": \TypeScriptAppRestConnection::resolveTenant(),
+            "isOwnTenant": \TypeScriptAppRestConnection::isOwnTenant(),
+            "hasGroupKey": \TypeScriptAppRestConnection::hasGroupKey(),
+            "warnMissingOwner": \TypeScriptAppRestConnection::warnMissingOwner(),
+        });
+
+        #! the names of the connections that warnMissingOwner() has logged; under missing_owner_lock
+        static hash<string, bool> missing_owner = {};
+        static Mutex missing_owner_lock();
+        #! the most connections that warnMissingOwner() logs in a process
+        const MaxMissingOwners = 1000;
     }
 
     #! Creates the object
@@ -1666,6 +1716,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             }), attributes) {
         post_auth = TsaiProcessState::getPostAuthCall(app);
         post_auth_code = TsaiProcessState::getPostAuthCodeCall(app);
+        constructed = True;
     }
 
     #! creates the TypeScriptAppRestConnection object
@@ -1684,12 +1735,313 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         - debug_data (optional bool): debug data? Default: False
         - tags (optional hash): tags for the connection; no default value
 
+        If the keys \c sandboxed and \c group_namespace are a tenant's and the host has set a tenant context resolver,
+        the resolver is asked for the tenant here; see @ref typescriptactioninterface_connection_owner.
+
         @throw CONNECTION-OPTION-ERROR missing or invalid connection option or attribute
+        @throw TS-TENANT-ERROR the owner of the connection is not known
     */
     constructor(hash<auto> config, *hash<auto> attr)
             : RestConnection(TypeScriptAppRestConnection::getConfig(config), attr) {
         post_auth = TsaiProcessState::getPostAuthCall(app);
         post_auth_code = TsaiProcessState::getPostAuthCodeCall(app);
+        owner = config{"sandboxed", "group_namespace"};
+        constructed = True;
+        creation_tenant = TypeScriptAppRestConnection::getCreationTenant(config);
+    }
+
+    #! Returns @ref True if a connection is marked as a tenant's
+    /** The marks are those of the connection's \c internal_info and those that the connection was created with, which
+        no other code can change; a copy of the connection keeps both.  A method of the class, so that a subclass has no
+        part in the answer.
+
+        @param conn the connection
+        @param tenants @ref True if the host has set a tenant context resolver
+
+        @throw TS-TENANT-ERROR the connection was deserialized, and the host has tenants
+    */
+    private:internal static bool isTenantMarked(AbstractConnection conn, bool tenants) {
+        *hash<auto> owner = TypeScriptAppRestConnection::getOwner(conn);
+        if (owner.unknown && tenants) {
+            TypeScriptAppRestConnection::refuseUnknownOwner(conn);
+        }
+        return conn.internal_info.sandboxed.toBool() || TypeScriptAppRestConnection::isTenantOwner(owner);
+    }
+
+    #! Refuses the use of a deserialized connection, whose data can be any code's
+    private:internal static refuseUnknownOwner(AbstractConnection conn) {
+        string desc = sprintf("connection %y of app %y is not used: a connection restored from serialized data has no "
+            "known owner; create it from its configuration", conn.name,
+            cast<TypeScriptAppRestConnection>(conn).appname);
+        TSAI::error("%s", desc);
+        throw "TS-TENANT-ERROR", desc;
+    }
+
+    #! Returns @ref True if the keys of a configuration, or the owner of a connection, are a tenant's
+    /** Any value of \c group_namespace but @ref nothing and @ref null is a tenant's identification
+    */
+    private:internal static bool isTenantOwner(*hash<auto> h) {
+        return h.sandboxed.toBool() || TypeScriptAppRestConnection::hasGroup(h);
+    }
+
+    #! Returns @ref True if a connection was created with a \c group_namespace by code that is not restricted
+    private:internal static bool hasGroupKey(AbstractConnection conn) {
+        return TypeScriptAppRestConnection::hasGroup(TypeScriptAppRestConnection::getOwner(conn));
+    }
+
+    #! Returns @ref True if the keys of a configuration, or the owner of a connection, are those of the host's own
+    private:internal static bool isHostOwner(*hash<auto> h) {
+        return h.sandboxed === False && !TypeScriptAppRestConnection::hasGroup(h);
+    }
+
+    #! Returns @ref True if a configuration has a \c group_namespace
+    private:internal static bool hasGroup(*hash<auto> h) {
+        return exists h.group_namespace && h.group_namespace.typeCode() != NT_NULL;
+    }
+
+    #! Returns @ref True if a connection was created as the one of the tenant whose restricted code calls
+    /** If the host has tenants, code whose sandbox has no isolation domain is no known tenant's
+
+        @param resolver the host's tenant context resolver, if it has set one
+        @param conn the connection
+    */
+    private:internal static bool isOwnTenant(*code resolver, AbstractConnection conn) {
+        *hash<auto> owner = TypeScriptAppRestConnection::getOwner(conn);
+        *string domain = (new V8::SandboxCapture()).getIsolationDomain();
+        if (resolver && !domain.val()) {
+            return False;
+        }
+        if (owner.restricted) {
+            return owner.domain === domain;
+        }
+        return resolver && TypeScriptAppRestConnection::isTenantOwner(owner)
+            && TypeScriptAppRestConnection::resolveTenant(resolver, conn).tenant === domain;
+    }
+
+    #! Asks the host's resolver for the tenant context of a connection
+    /** For a connection that was created as a tenant's, see resolveCreatedTenant().  A deserialized connection is used
+        only by a tenant's own code: the context must be the one of the isolation domain of the calling code.
+
+        @throw TS-TENANT-ERROR the connection was created as the host's own and has a tenant context, or its
+        \c internal_info has a \c group_namespace or another value than @ref False for \c sandboxed, sandboxed code of
+        another tenant, or restricted code without an isolation domain, created the connection, or the connection was
+        deserialized and the calling code is not the tenant's, or the resolver gives a tenant's connection another
+        tenant than the one of its creation
+    */
+    private:internal static *hash<auto> resolveTenant(code resolver, AbstractConnection conn) {
+        *hash<auto> owner = TypeScriptAppRestConnection::getOwner(conn);
+        if (owner.unknown) {
+            *string domain = SandboxManager::isSandboxed()
+                ? (new V8::SandboxCapture()).getIsolationDomain()
+                : NOTHING;
+            if (!domain.val()) {
+                TypeScriptAppRestConnection::refuseUnknownOwner(conn);
+            }
+            *hash<auto> rv = call_function(resolver, conn);
+            if (rv.tenant !== domain) {
+                TypeScriptAppRestConnection::refuseUnknownOwner(conn);
+            }
+            return rv;
+        }
+        if (!owner.restricted && TypeScriptAppRestConnection::isTenantOwner(owner)) {
+            return TypeScriptAppRestConnection::resolveCreatedTenant(resolver, conn, owner);
+        }
+        bool host = TypeScriptAppRestConnection::isHostOwner(owner);
+        # any code that has the connection can write in it: no key makes the host's connection a tenant's, and a call
+        # for a connection whose owner is contradictory is not made at all
+        if (host) {
+            if (TypeScriptAppRestConnection::hasGroup(conn.internal_info)) {
+                TypeScriptAppRestConnection::refuseHostOwner(conn, "its internal_info has the key "
+                    "\"group_namespace\"");
+            }
+            if (exists conn.internal_info.sandboxed && conn.internal_info.sandboxed !== False) {
+                TypeScriptAppRestConnection::refuseHostOwner(conn, "its internal_info has another value for this key");
+            }
+        }
+        *hash<auto> ctx = call_function(resolver, conn);
+        if (ctx && host) {
+            TypeScriptAppRestConnection::refuseHostOwner(conn, "the host gives it a tenant context");
+        }
+        if (ctx && owner.restricted && (!owner.domain.val() || ctx.tenant != owner.domain)) {
+            string desc = sprintf("connection %y is not used: it was created by %s", conn.name, owner.domain.val()
+                ? "the code of another tenant than the host's resolver gives"
+                : "code whose sandbox has no isolation domain");
+            TSAI::error("%s", desc);
+            throw "TS-TENANT-ERROR", desc;
+        }
+        return ctx;
+    }
+
+    #! Asks the host's resolver for the tenant context of a connection that was created as a tenant's
+    /** The resolver gets the connection itself first, as a host can know its connections by the object.  Any code that
+        has the connection can write its \c internal_info, also while the resolver reads it, so the answer is used only
+        if it names the tenant that the resolver gave when the connection was created.  Otherwise the resolver gets a
+        copy with the owner of the creation in \c internal_info, and its answer must name that tenant too.  If the
+        tenant is not known from the creation, the answer for the copy is used, unless the one for the connection
+        itself names another tenant.
+
+        @param resolver the host's tenant context resolver
+        @param conn the connection
+        @param owner the owner that the connection was created with
+
+        @throw TS-TENANT-ERROR the resolver gives another tenant than the one of the creation, or two tenants
+    */
+    private:internal static *hash<auto> resolveCreatedTenant(code resolver, AbstractConnection conn,
+            hash<auto> owner) {
+        *string tenant = cast<TypeScriptAppRestConnection>(conn).creation_tenant;
+        *hash<auto> ctx;
+        *string err;
+        try {
+            ctx = call_function(resolver, conn);
+        } catch (hash<ExceptionInfo> ex) {
+            if (TypeScriptAppRestConnection::isStopError(ex)) {
+                rethrow;
+            }
+            err = ex.err;
+        }
+        if (tenant && ctx.tenant === tenant) {
+            return ctx;
+        }
+
+        # not limited to the value type that the hash has now
+        hash<auto!> internal_info = conn.internal_info ?? {};
+        internal_info += {
+            "sandboxed": True,
+            "group_namespace": owner.group_namespace,
+        };
+        AbstractConnection copy = conn.copy();
+        copy.internal_info = internal_info;
+        *hash<auto> rv = call_function(resolver, copy);
+        if (rv && (tenant ? rv.tenant !== tenant : (ctx && ctx.tenant !== rv.tenant))) {
+            string desc = sprintf("connection %y is not used: the host's resolver gives %s", conn.name, tenant
+                ? "another tenant than when the connection was created"
+                : "the connection and its copy different tenants");
+            TSAI::error("%s", desc);
+            throw "TS-TENANT-ERROR", desc;
+        }
+        if (err) {
+            TypeScriptAppRestConnection::logResolverError(conn.name, err, "for the connection itself; its answer for a "
+                "copy is used");
+        }
+        return rv;
+    }
+
+    #! Logs an error of the host's resolver that is not raised to the caller, with its code only
+    /** The work goes on without the entry if the logger refuses it for the calling code (qoretechnologies/qore#8934)
+    */
+    private:internal static logResolverError(*string name, string err, string what) {
+        try {
+            TSAI::error("connection %y: the host's resolver raised %y %s", name, err, what);
+        } catch (hash<ExceptionInfo> ex) {
+            if (TypeScriptAppRestConnection::isStopError(ex)) {
+                rethrow;
+            }
+        }
+    }
+
+    #! Returns the tenant that the host's resolver gives a connection that is being created as a tenant's
+    /** The resolver gets a connection of the module with the same configuration, which no other code has.  The
+        connection is created also if the resolver has no answer; the tenant is not known then.
+
+        @param config the configuration of the connection that is being created
+
+        @return the tenant, or @ref nothing if the connection is not a tenant's, restricted code creates it, no
+        resolver is set, or the resolver gives no tenant
+    */
+    private:internal static *string getCreationTenant(hash<auto> config) {
+        if (_tsrc_probe || !TypeScriptAppRestConnection::isTenantOwner(config) || SandboxManager::isRestricted()
+            || !TsaiProcessState::Internal.runnerHasResolver()) {
+            return;
+        }
+        try {
+            TypeScriptAppRestConnection probe = TypeScriptAppRestConnection::getProbe(
+                config - ("sandboxed", "group_namespace"));
+            probe.internal_info += {
+                "sandboxed": True,
+                "group_namespace": config.group_namespace,
+            };
+            auto tenant = TsaiProcessState::Internal.runnerCallResolver(probe).tenant;
+            if (tenant.typeCode() == NT_STRING && tenant.val()) {
+                return tenant;
+            }
+        } catch (hash<ExceptionInfo> ex) {
+            if (TypeScriptAppRestConnection::isStopError(ex)) {
+                rethrow;
+            }
+            TypeScriptAppRestConnection::logResolverError(config.name, ex.err, "while the connection was created; its "
+                "tenant is not known from the creation");
+        }
+    }
+
+    #! Returns @ref True for an exception that ends the calling code's work: it is never taken as an answer
+    private:internal static bool isStopError(hash<ExceptionInfo> ex) {
+        return ex.err =~ /^(THREAD-CANCELLED|PROGRAM-INTERRUPTED|SANDBOX-.*|.*-LIMIT.*)$/;
+    }
+
+    #! Logs an error, once for each connection name in a process, for a connection that is used without an owner
+    /** Called for a call of the host's own code if the host has a resolver, the resolver gives the connection no tenant
+        context and the connection is not marked as a tenant's.  A connection that was created as the host's own is not
+        logged.  The call never fails for the log entry: if the logger refuses it, the next call logs it.
+    */
+    private:internal static warnMissingOwner(AbstractConnection conn) {
+        if (!(conn instanceof TypeScriptAppRestConnection) || cast<TypeScriptAppRestConnection>(conn).probe) {
+            return;
+        }
+        if (TypeScriptAppRestConnection::isHostOwner(TypeScriptAppRestConnection::getOwner(conn))) {
+            return;
+        }
+        string name = conn.name;
+        try {
+            bool last;
+            {
+                AutoLock al(missing_owner_lock);
+                if (missing_owner{name} || missing_owner.size() >= MaxMissingOwners) {
+                    return;
+                }
+                missing_owner{name} = True;
+                last = missing_owner.size() == MaxMissingOwners;
+            }
+            on_error {
+                AutoLock al(missing_owner_lock);
+                remove missing_owner{name};
+            }
+            TSAI::error("connection %y has no known owner: it was created without the key \"sandboxed\" in its "
+                "configuration, and the host gives it no tenant context; it is used as the host's own, but a later "
+                "version will refuse it: create the host's own connections with \"sandboxed\": False%s", name,
+                last ? "; other connections without the key are no longer logged" : "");
+        } catch (hash<ExceptionInfo> ex) {
+            # the logger can refuse the entry of the calling code (qoretechnologies/qore#8934)
+        }
+    }
+
+    #! Refuses the use of a connection that was created as the host's own, but has the mark of a tenant's
+    private:internal static refuseHostOwner(AbstractConnection conn, string reason) {
+        string desc = sprintf("connection %y is not used: it was created with the key \"sandboxed\" with False, but %s",
+            conn.name, reason);
+        TSAI::error("%s", desc);
+        throw "TS-TENANT-ERROR", desc;
+    }
+
+    #! Returns the owner that a connection was created with; \c unknown is set for a deserialized one
+    private:internal static *hash<auto> getOwner(AbstractConnection conn) {
+        if (conn instanceof TypeScriptAppRestConnection) {
+            TypeScriptAppRestConnection c = conn;
+            return c.restricted_owner ?? (c.constructed ? c.owner : {"unknown": True});
+        }
+    }
+
+    #! Returns the owner of a connection that restricted code creates or deserializes, or @ref nothing
+    /** The host can govern its own code with a sandbox too: such code may use uncontrolled APIs
+        (SandboxManager::isRestricted()), and its configuration counts as that of code that no sandbox governs
+    */
+    private:internal static *hash<auto> getRestrictedOwner() {
+        if (SandboxManager::isRestricted()) {
+            return {
+                "restricted": True,
+                "sandboxed": True,
+                "domain": (new V8::SandboxCapture()).getIsolationDomain(),
+            };
+        }
     }
 
     #! Gets or sets a cached value
@@ -1734,8 +2086,14 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         return TypeScriptSecretUrlScrubber::scrubText(text, urlh.path, secret_url_path);
     }
 
-    #! Scrubs a request-URI string when \a conn is a TypeScriptAppRestConnection with secret URL path masking
+    #! Returns a request or response line for an error text: without the user information and the query of a URL
+    /** If \a conn is a TypeScriptAppRestConnection with secret URL path masking, these segments are masked as well
+    */
     static *string scrubRequestUri(auto conn, *string uri) {
+        if (uri.val()) {
+            uri = regex_subst(uri, "://[^/?#@\\s]*@", "://", RE_Global);
+            uri = regex_subst(uri, "[?#]\\S*", "", RE_Global);
+        }
         if (uri.val() && conn instanceof TypeScriptAppRestConnection
                 && cast<TypeScriptAppRestConnection>(conn).hasSecretUrlPath()) {
             return cast<TypeScriptAppRestConnection>(conn).scrubSecretUrlText(uri);
@@ -1798,12 +2156,32 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         return secret_url_path ? TypeScriptSecretUrlScrubber::maskSafeUrl(shown, secret_url_path) : shown;
     }
 
+    #! Checks if restricted code may use the connection
+    /** @param sandboxed the caller is restricted; determined from the calling code if not given
+
+        @throw APP-SANDBOX-ACCESS-DENIED the caller is restricted and may not use the app, or the app could not be
+        started
+    */
+    checkSandboxAccess(*bool sandboxed) {
+        RestConnection::checkSandboxAccess(sandboxed);
+        if (sandboxed ?? SandboxManager::isRestricted()) {
+            TsaiProcessState::Internal.checkAppAccess(app);
+        }
+    }
+
     #! returns a data provider object for this connection
     /** @param constructor_options any additional constructor options for the data provider
 
         @return a data provider object for this connection
+
+        @throw APP-SANDBOX-ACCESS-DENIED the caller is restricted and may not use the app, or the app could not be
+        started
     */
     DataProvider::AbstractDataProvider getDataProvider(*hash<auto> constructor_options) {
+        if (SandboxManager::isRestricted()) {
+            TsaiProcessState::Internal.checkAppAccess(app, True);
+        }
+        # this call can start the app, or wait for its start: the declarations are checked when the app has started
         return TypeScriptActionInterface::getDataProvider(app, self);
     }
 
@@ -1826,6 +2204,38 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             : opts.ping_path;
     }
 
+    #! Called by the constructor to set the real URL
+    /** The server that the user gives in the \c url option of the app is the one that the connection's client uses;
+        the actions of the app get it as the URL of the connection as well
+
+        @param url the URL of the connection
+    */
+    private setRealUrl(*string url) {
+        RestConnection::setRealUrl(url);
+        if (*string server_url = getServerUrl()) {
+            real_url = server_url;
+        }
+    }
+
+    #! Returns the server that the user gave in the \c url option, if the app declares this option for the user
+    /** An app with a post-auth function sets its \c url option itself, as the URL of its client only
+    */
+    private:internal *string getServerUrl() {
+        if (!info.options.url || !opts.url.val() || TsaiProcessState::getPostAuthCall(app)
+            || TsaiProcessState::getPostAuthCodeCall(app)) {
+            return;
+        }
+        # the client takes "https" for a URL without a scheme
+        return opts.url =~ /^[a-z][a-z0-9+.-]*:\/\//i ? opts.url : "https://" + opts.url;
+    }
+
+    #! Returns @ref True if the ping path is appended to the path of the connection's URL
+    /** The path of a server that the user gives in the \c url option is a part of its address
+    */
+    bool pingInheritsConnectionPath() {
+        return exists getServerUrl();
+    }
+
     #! Sets child data provider capabilities
     private setChildCapabilities() {
         children_can_support_apis = True;
@@ -1839,7 +2249,8 @@ public class TypeScriptAppRestConnection inherits RestConnection {
 
     #! Processes the OAuth2 token response
     private *hash<auto> processOAuth2TokenResponseImpl(hash<auto> resp) {
-        *hash<auto> new_opts = RestConnection::processOAuth2TokenResponseImpl(resp);
+        # the URL of the connection is given by its options and by the app's post-auth function
+        *hash<auto> new_opts = RestConnection::processOAuth2TokenResponseImpl(resp - "url");
         # the names only, here and below: the token answer and the options taken from it hold the tokens
         LoggerWrapper::debug("Connection %y app %y post-auth answer: %y new_opts: %y (post_auth: %y)", name, app,
             keys resp, keys new_opts, post_auth);
@@ -1860,10 +2271,9 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         try {
             *hash<auto> rv = TypeScriptActionDataProviderBase::getAsyncValueArgs(self, call, {
                 "conn_name": name,
-                "conn_opts": {
-                    "url": real_url,
-                } + real_opts + new_opts + resp,
-            });
+            } + get_post_auth_args(info, {
+                "url": real_url,
+            } + real_opts + new_opts, resp));
             # We have to use the connection scheme if a URL was returned
             if (rv.url && rv.url =~ /^https?:\/\//) {
                 rv.url = regex_subst(rv.url, "^https?://", scheme + "://");
@@ -1872,8 +2282,8 @@ public class TypeScriptAppRestConnection inherits RestConnection {
                 keys (new_opts + rv), keys resp);
             return rv;
         } catch (hash<ExceptionInfo> ex) {
-            LoggerWrapper::error("Error executing %s for connection %y: %s: %s (new_opts: %y)", call.label, name,
-                ex.err, ex.desc, keys new_opts);
+            LoggerWrapper::error("Error executing %s for connection %y: %s (new_opts: %y)", call.label, name,
+                TSAI::getErrorLine(ex), keys new_opts);
             # the token that was just authorized cannot be used without the function's options
             TypeScriptAppRestConnection::raisePostAuthError(app, call.label, ex);
         }
@@ -1892,7 +2302,8 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     private hash<auto> validateOptions(hash<auto> options, bool check_required = True) {
         scheme = "tsrest-" + options.app;
         setupTs(options.app);
-        hash<auto> rv = RestConnection::validateOptions(options - "app", check_required);
+        # the required options of a probe (getProbe()) are not checked: the app's function gives its own error for them
+        hash<auto> rv = RestConnection::validateOptions(options - "app", check_required && !_tsrc_probe);
         # The clients send the connection's token in the header that "token_api_key_header" names.  A header of
         # that name among the ping's headers would be sent in its place, with the token of the time it was stored:
         # the Shopify app kept its token's header there until it named it with the option
@@ -1925,20 +2336,21 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     */
     private TypeScriptAppRestClient getImpl(bool connect = True, *hash<auto> rtopts) {
         return app == "hubspot"
-            ? new TypeScriptHubspotRestClient(self, getConnectionOptions(), !connect)
-            : new TypeScriptAppRestClient(self, getConnectionOptions(), !connect);
+            ? new TypeScriptHubspotRestClient(self, getClientCreationOptions(), !connect)
+            : new TypeScriptAppRestClient(self, getClientCreationOptions(), !connect);
     }
 
     #! Returns the asynchronous client of the connection, which its ping uses
     /** @param connect ignored: the client connects with its first request
-        @param rtopts runtime options for the client
+        @param rtopts runtime options for the client; the logger and the \c update_options callback are always those of
+        the connection
 
         @return a @ref TypeScriptAppRestClientIo object
 
         @since TypeScriptActionInterface 1.1
     */
     private object getAsyncImpl(bool connect = True, *hash<auto> rtopts) {
-        return new TypeScriptAppRestClientIo(getConnectionOptions(rtopts), NOTHING, app, self);
+        return new TypeScriptAppRestClientIo(getClientCreationOptions(rtopts), NOTHING, app, self);
     }
 
     #! Returns the ConnectionSchemeInfo hash for this object
@@ -1947,17 +2359,29 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     }
 
     #! Returns options for creating a new connection
+    /** @param rtopts options that are added to those of the connection
+
+        @return the options of the connection with its URL.  As for a \c RestConnection, the \c update_options callback
+        is included only for code that may change the stored options of the connection, and code that may not receive
+        the logger of the connection gets it in a \c RestrictedLogger, with which it can log but not change the logger.
+        The clients that the connection creates get both in any case.
+    */
     *hash<auto> getConnectionOptions(*hash<auto> rtopts) {
         *hash<auto> opts = orig_opts + rtopts;
         if (opts && url_template_options) {
             map opts{$1} = TypeScriptActionInterface::processUrl(opts{$1}, opts, url_template_options),
                 ("oauth2_auth_url", "oauth2_token_url"), opts{$1}.val();
         }
-        return {
+        hash<auto!> rv = {
             "url": real_url,
-            "logger": logger,
-            "update_options": update_options,
-        } + opts;
+            # the immediate caller is read in this method, as the check needs the frame of its caller
+            "logger": LoggerWrapper::getLoggerForCaller(logger, SandboxManager::getImmediateCaller()),
+        };
+        # getClientCreationOptions() gives the callback to the clients of the connection
+        if (callerMayUpdateStoredOptions()) {
+            rv.update_options = update_options;
+        }
+        return rv + opts;
     }
 
     #! Returns the value of a URL option
@@ -2141,7 +2565,8 @@ public class TypeScriptAppRestConnection inherits RestConnection {
                 val = regex_subst(val, "^https?://", scheme);
             } else if (!regex(val, "^" + scheme)) {
                 throw "TYPESCRIPT-REST-CONNECTION-ERROR", sprintf("URL option %y provides URL with invalid scheme "
-                    "for app: %y; expecting scheme %y", opt, val, scheme);
+                    "for app: %y; expecting scheme %y", opt,
+                    TypeScriptSecretUrlScrubber::maskSafeUrl(get_masked_url(val), True), scheme);
             }
             rv.url = val;
         }
@@ -2154,15 +2579,13 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             *hash<AsyncCallInfo> post_auth = TsaiProcessState::getPostAuthCall(appname);
             *hash<AsyncCallInfo> post_auth_code = TsaiProcessState::getPostAuthCodeCall(appname);
             if (post_auth || post_auth_code) {
-                # a sandboxed caller's call is made for the connection that the host's resolver gives the tenant
-                # context of; a trusted caller's call needs none
-                *TypeScriptAppRestConnection probe = SandboxManager::isSandboxed()
-                    ? TypeScriptAppRestConnection::getProbe(orig_config)
-                    : NOTHING;
+                bool as_host;
+                *TypeScriptAppRestConnection probe = TypeScriptAppRestConnection::getTenantProbe(orig_config,
+                    \as_host);
                 foreach *hash<AsyncCallInfo> call in ((post_auth, post_auth_code)) {
                     if (call) {
                         TypeScriptAppRestConnection::applyPostAuthCall(probe, call, \rv,
-                            "tsrest-" + appname.lwr() + "://");
+                            "tsrest-" + appname.lwr() + "://", as_host);
                     }
                 }
             }
@@ -2171,11 +2594,88 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         return rv;
     }
 
-    #! Returns the connection that a sandboxed caller's post-auth call is made for while a connection is created
-    /** The function runs before the connection exists, and the call of sandboxed code is made for a connection: the
-        host's tenant resolver gives the call's tenant context from it (TenantActionRunner::dispatch()).  Without one,
-        the call was refused, which was only logged: a tenant's connection went on without the function's options
-        (qoretechnologies/qore#8493).
+    #! Returns the connection that a post-auth call is made for, or @ref nothing for the host's own
+    /** The call of a sandboxed caller, and the call for a tenant's connection that trusted code creates, are made for
+        a connection that the host's resolver gives the tenant context of.  For trusted code, the resolver gets the
+        configuration's keys \c sandboxed and \c group_namespace, as they are, in the connection's \c internal_info
+        (see @ref typescriptactioninterface_connection_owner); they are not read for sandboxed code, which wrote the
+        configuration itself, except for a connection of the host that the host's own code creates under a sandbox that
+        does not restrict it: its call is made as one of trusted code.
+
+        @param config the configuration of the connection being created
+        @param as_host set to @ref True if the call is made as one of trusted code for the host's own sandboxed code
+
+        @throw TS-TENANT-ERROR the owner of the connection is not known (checkHostOwner())
+    */
+    private:internal static *TypeScriptAppRestConnection getTenantProbe(hash<auto> config, reference<bool> as_host) {
+        if (SandboxManager::isSandboxed()) {
+            if (TypeScriptAppRestConnection::isHostOwner(config) && TsaiProcessState::Internal.runnerIsHostCode()) {
+                TypeScriptAppRestConnection probe = TypeScriptAppRestConnection::getProbe(
+                    config - ("sandboxed", "group_namespace"));
+                probe.internal_info.sandboxed = False;
+                if (TsaiProcessState::Internal.runnerIsTenantSource(probe)) {
+                    TypeScriptAppRestConnection::refuseHostConfig(config);
+                }
+                as_host = True;
+                return;
+            }
+            return TypeScriptAppRestConnection::getProbe(config);
+        }
+        bool resolver = TenantActionRunner::hasTenantContextResolver();
+        if (!resolver && !TypeScriptAppRestConnection::isTenantOwner(config)) {
+            # a host without tenants
+            return;
+        }
+        TypeScriptAppRestConnection probe = TypeScriptAppRestConnection::getProbe(
+            config - ("sandboxed", "group_namespace"));
+        probe.internal_info += config{"sandboxed", "group_namespace"};
+        if (TenantActionRunner::isTenantCall(probe)) {
+            if (TypeScriptAppRestConnection::isHostOwner(config)) {
+                TypeScriptAppRestConnection::refuseHostConfig(config);
+            }
+            # refused by the runner if it has no context for the connection
+            probe.internal_info.sandboxed = True;
+            return probe;
+        }
+        TypeScriptAppRestConnection::checkHostOwner(config);
+    }
+
+    #! Refuses the configuration of a connection without a tenant context that does not say that it is the host's own
+    /** The error and its log entry name the connection and the configuration key, and no other value of the
+        configuration
+
+        @throw TS-TENANT-ERROR \c sandboxed is not @ref False, or the connection has a \c group_namespace
+    */
+    private:internal static checkHostOwner(hash<auto> config) {
+        *string reason;
+        if (TypeScriptAppRestConnection::hasGroup(config)) {
+            reason = "its configuration has the key \"group_namespace\", but the host gives it no tenant context";
+        } else if (config.sandboxed !== False) {
+            reason = "its configuration has no boolean key \"sandboxed\"";
+        }
+        if (reason) {
+            TypeScriptAppRestConnection::refuseConfig(config, reason);
+        }
+    }
+
+    #! Refuses the configuration of a connection of the host that the host gives a tenant context
+    private:internal static refuseHostConfig(hash<auto> config) {
+        TypeScriptAppRestConnection::refuseConfig(config,
+            "its configuration has the key \"sandboxed\" with False, but the host gives it a tenant context");
+    }
+
+    #! Refuses a configuration that does not tell the owner
+    private:internal static refuseConfig(hash<auto> config, string reason) {
+        string desc = sprintf("connection %y cannot be created: the connection's owner is not known: %s", config.name,
+            reason);
+        TSAI::error("%s", desc);
+        throw "TS-TENANT-ERROR", desc;
+    }
+
+    #! Returns the connection that a post-auth call is made for while a connection is created
+    /** The function runs before the connection exists, and a tenant's call is made for a connection: the host's
+        tenant resolver gives the call's tenant context from it (TenantActionRunner::dispatch(),
+        TenantActionRunner::dispatchTrusted()) (qoretechnologies/qore#8493).
 
         The probe is a connection with the same configuration, created without calling the post-auth functions.
 
@@ -2184,28 +2684,34 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     private:internal static TypeScriptAppRestConnection getProbe(hash<auto> config) {
         _tsrc_probe = True;
         on_exit remove _tsrc_probe;
-        return new TypeScriptAppRestConnection(config);
+        TypeScriptAppRestConnection rv(config);
+        rv.probe = True;
+        return rv;
     }
 
     #! Calls an app's post-auth function for a connection being created and adds the options it returns
-    /** @param probe the connection that a sandboxed caller's call is made for (getProbe())
+    /** @param probe the connection that a tenant's call is made for (getTenantProbe())
         @param call the function
         @param rv the connection's configuration, updated with the function's options
         @param conn_scheme the scheme of the app's connections, which replaces the scheme of a returned HTTP URL
+        @param as_host @ref True for a connection of the host that the host's own code creates under a sandbox
 
         @throw CONNECTION-OPTION-ERROR the function refused an option
         @throw TYPESCRIPT-POST-AUTH-ERROR the function failed otherwise
     */
     private:internal static applyPostAuthCall(*TypeScriptAppRestConnection probe, hash<AsyncCallInfo> call,
-            reference<hash<auto>> rv, string conn_scheme) {
+            reference<hash<auto>> rv, string conn_scheme, *bool as_host) {
         *hash<auto> new_opts;
+        hash<auto> args = {
+            "conn_name": rv.name,
+            "conn_opts": {
+                "url": rv.url,
+            } + rv.opts,
+        };
         try {
-            new_opts = TypeScriptActionDataProviderBase::getAsyncValueArgs(probe, call, {
-                "conn_name": rv.name,
-                "conn_opts": {
-                    "url": rv.url,
-                } + rv.opts,
-            });
+            new_opts = as_host
+                ? TsaiProcessState::Internal.runnerHostPostAuth(rv.opts.app, call.type, args)
+                : TypeScriptActionDataProviderBase::getAsyncValueArgs(probe, call, args);
         } catch (hash<ExceptionInfo> ex) {
             TypeScriptAppRestConnection::raisePostAuthError(rv.opts.app, call.label, ex);
         }
@@ -2311,7 +2817,9 @@ public class TypeScriptAwsAppRestClient inherits TypeScriptAppRestClient {
         hdr.Authorization = sprintf("%s Credential=%s/%s, SignedHeaders=%s, Signature=%s", AwsSignatureAlgorithm,
             aws_keyid, scope, signed_headers, sig);
 
-        debug("sending (signed) %y: path: %y body: %d bytes hdr: %y", method, path, body.size(), hdr);
+        # the path without its query, and the names of the headers
+        debug("sending (signed) %y: path: %y body: %d bytes hdr: %y", method, path.split("?")[0], body.size(),
+            keys hdr);
     }
 
     string getSignature(string http_method, string path, reference<hash<auto>> hdr, *data body, date gmtime,
@@ -2551,7 +3059,7 @@ public class TypeScriptAwsAppRestConnection inherits TypeScriptAppRestConnection
         @return a @ref TypeScriptAwsAppRestClient object
     */
     private TypeScriptAwsAppRestClient getImpl(bool connect = True, *hash<auto> rtopts) {
-        return new TypeScriptAwsAppRestClient(self, getConnectionOptions(), !connect);
+        return new TypeScriptAwsAppRestClient(self, getClientCreationOptions(), !connect);
     }
 }
 }

@@ -62,6 +62,11 @@ public hashdecl AsyncCallInfo {
     */
     bool unlimited = False;
 
+    #! True if the call is the event function of a trigger that can run for single polls
+    /** See @ref TypeScriptActionInterface::TenantActionRunner::startPoll() "TenantActionRunner::startPoll()"
+    */
+    bool single_poll = False;
+
     #! Post-processing of successful call results
     *code post_processing;
 
@@ -184,6 +189,8 @@ public class TypeScriptActionInterface {
             "getPendingAppSummaryInfo": \TypeScriptActionInterface::getPendingAppSummaryInfoUnchecked(),
             "getDiscoveryInventory": \TypeScriptActionInterface::getDiscoveryInventoryUnchecked(),
             "initApp": \TypeScriptActionInterface::initAppUnchecked(),
+            "checkAppAccess": \TypeScriptActionInterface::checkAppAccess(),
+            "getSharedAppDataProvider": \TypeScriptActionInterface::getSharedAppDataProvider(),
             "checkAppActions": \TypeScriptActionInterface::checkAppActionsUnchecked(),
             "getSchemaDataProvider": \TypeScriptActionInterface::getSchemaDataProviderUnchecked(),
             "deregisterFailedDynamicApp": \TypeScriptActionInterface::deregisterFailedDynamicAppUnchecked(),
@@ -253,11 +260,17 @@ public class TypeScriptActionInterface {
         */
         const CallTimeoutEnv = "QORE_TYPESCRIPT_CALL_TIMEOUT_SECS";
 
+        #! Default time after the failed start of an app until the module starts it again
+        const DefaultAppRetryDelay = 10m;
+
+        #! Environment variable that sets the time until a failed app is started again, as a positive number of seconds
+        const AppRetryDelayEnv = "QORE_TYPESCRIPT_APP_RETRY_SECS";
+
         #! Current canonical TypeScript provider-schema boundary version
         const ProviderSchemaVersion = 1;
 
-        #! Catalogue protocol supporting retryable schema metadata and connection-only registration
-        const CatalogueProtocolVersion = 2;
+        #! Catalogue protocol supporting retryable schema metadata, connection-only registration and single polls
+        const CatalogueProtocolVersion = 3;
 
         #! Stable owner identity for qualified discovery inventory
         const DiscoveryInventoryProviderName = "TypeScriptActionInterface";
@@ -284,6 +297,12 @@ public class TypeScriptActionInterface {
     }
 
     private:internal {
+        #! The errors that stop the running code whatever it does: a cancellation, an interruption, a limit of a sandbox
+        const StopErrors = (
+            "THREAD-CANCELLED", "PROGRAM-INTERRUPTED", "SANDBOX-TIMEOUT", "SANDBOX-MEMORY-LIMIT",
+            "STACK-LIMIT-EXCEEDED",
+        );
+
         #! The base directory for apps currently being registered
         /** App definitions can refer to their resources with paths relative to the directory holding the app
             catalogue (ex: \c "schemas/asana.swagger.json"); those paths must be resolved relative to that
@@ -424,6 +443,70 @@ public class TypeScriptActionInterface {
 
         #! Condition used to wait for a concurrent initialization of the same app to complete
         static Condition app_init_cond();
+
+        #! The apps whose own start failed: app name -> the error; guarded by @ref app_init_lock
+        /** Restricted code is refused such an app by name.  An entry is removed only when the app has started: the
+            host starts it again with initApp() at any time, and the module itself after a time (see appRetryMain() and
+            finishAppInit())
+        */
+        static hash<string, string> app_start_failures = {};
+
+        #! The time after the failed start of an app until the module starts it again
+        static date app_retry_delay
+            = TypeScriptActionInterfacePriv::getEnvTimeout(AppRetryDelayEnv, DefaultAppRetryDelay);
+
+        #! When the module starts an app itself: app name -> monotonic time in microseconds
+        /** Guarded by @ref app_init_lock; see requestAppStart() */
+        static hash<string, int> app_retry_times = {};
+
+        #! The app that the module's own thread starts now; guarded by @ref app_init_lock
+        static *string app_retry_current;
+
+        #! The module's own thread that starts apps: its TID, 0 until it runs, or @ref NOTHING if there is none
+        /** Guarded by @ref app_init_lock */
+        static *int app_retry_tid;
+
+        #! Wakes the module's own thread; used with @ref app_init_lock
+        static Condition app_retry_cond();
+
+        #! Starts appRetryMain() in a thread that no sandbox governs, or @ref NOTHING; removed when the process ends
+        static *code app_retry_start = TypeScriptActionInterface::initAppRetry();
+
+        #! The apps that are being taken out of the catalogue after a failed start: app name -> thread TID
+        /** Guarded by @ref app_init_lock; no thread starts an app that has an entry here (see finishAppInit())
+        */
+        static hash<string, int> app_removals = {};
+
+        #! The last reason in the log for an app that could not start: app name -> reason
+        /** Guarded by @ref app_init_lock; a reason that does not change is logged once, however often restricted code
+            uses the app
+        */
+        static hash<string, string> app_logged_failures = {};
+
+        #! The apps that are registered in the catalogue: app name -> True
+        static hash<string, bool> app_registered = {};
+
+        #! If the app declares I/O that a sandbox does not control: app name -> True or False (see checkAppAccess())
+        /** There is no entry until the declarations of the app are known
+        */
+        static hash<string, bool> app_uncontrolled = {};
+
+        #! The initializations of the pending connection schemes: app name -> closure (see initScheme())
+        static hash<string, code> app_scheme_inits = {};
+
+        #! Runs initAppRegistration() as the module's own code for any caller
+        /** An app is registered for every caller of the process, whoever uses it first: what the registration creates
+            must not record a sandbox or the restrictions of that caller (qoretechnologies/qore#9872)
+        */
+        static code init_app_registration
+            = SandboxManager::createTrustedBuildCall(\TypeScriptActionInterface::initAppRegistration());
+
+        #! Runs initActionRegistration() as the module's own code for any caller, as @ref init_app_registration does
+        static code init_action_registration
+            = SandboxManager::createTrustedBuildCall(\TypeScriptActionInterface::initActionRegistration());
+
+        #! Creates the root provider as the module's own code, whoever needs it first; see createRoot()
+        static code create_root = SandboxManager::createTrustedBuildCall(\TypeScriptActionInterface::createRoot());
 
         #! Time limit for calls of app and action functions; see setCallTimeout()
         static date call_timeout = TypeScriptActionInterfacePriv::getEnvTimeout(CallTimeoutEnv, DefaultCallTimeout);
@@ -654,9 +737,15 @@ TypeScriptActionInterface::setCallTimeout(1h);
         remove initialized_appmap{name};
         remove TsaiProcessState::app_pools{name};
         remove app_connection_registered{name};
+        remove app_registered{name};
+        remove app_uncontrolled{name};
+        remove app_scheme_inits{name};
+        TypeScriptActionInterface::forgetStartFailure(name);
         remove app_schema_error_map{name};
         remove actionmap{name};
-        TsaiProcessState::Internal.rootDeregisterChild(appname);
+        if (*AbstractDataProvider prov = TsaiProcessState::Internal.rootDeregisterChild(appname)) {
+            TsaiProcessState::Internal.appRemoveRequestTypes(prov);
+        }
 
         string sname = "tsrest-" + appname;
         remove samap{sname};
@@ -673,6 +762,8 @@ TypeScriptActionInterface::setCallTimeout(1h);
         remove app_include_response_headers_map{appname};
         remove app_schema_map{appname};
         remove app_schema_schema_map{appname};
+        remove app_schema_dp{appname};
+        remove app_schema_schema_dp{appname};
         remove google_app_map{appname};
         remove atmap{appname};
         ConnectionSchemeCache::deregisterScheme(sname);
@@ -1208,9 +1299,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             };
             TsaiProcessState::app_load_paths{name} = apps_dir + DirSep + dname;
             appcasemap{appname} = name;
-            ConnectionSchemeCache::registerPendingScheme("tsrest-" + appname, sub () {
-                TypeScriptActionInterface::initAppUnchecked(name);
-            });
+            TypeScriptActionInterface::registerPendingAppScheme(name);
             DataProviderActionCatalog::registerPendingApp(name, sub () {
                 TypeScriptActionInterface::initAppUnchecked(name);
             }, TypeScriptActionInterface::getModulePath());
@@ -1479,7 +1568,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         JavaScriptProgramPool pool;
         bool first;
         on_error TSAI::error("TypeScriptActionInterface: error registering app %y: %s", app.name,
-            get_exception_string($1));
+            TSAI::getExceptionText($1));
         try {
             hash<auto> pool_info = TsaiProcessState::Internal.poolGetPoolInfo(pgm);
             pool = pool_info.pool;
@@ -1520,7 +1609,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         JavaScriptProgramPool pool;
         bool first;
         on_error TSAI::error("TypeScriptActionInterface: error registering existing app %y: %s", app.name,
-            get_exception_string($1));
+            TSAI::getExceptionText($1));
         try {
             hash<auto> pool_info = TsaiProcessState::Internal.poolGetPoolInfo(pgm);
             pool = pool_info.pool;
@@ -1557,7 +1646,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         JavaScriptProgramPool pool;
         bool first;
         on_error TSAI::error("TypeScriptActionInterface: error registering app %y action %y: %s", action.app,
-            action.action, get_exception_string($1));
+            action.action, TSAI::getExceptionText($1));
         try {
             hash<auto> pool_info = TsaiProcessState::Internal.poolGetPoolInfo(pgm);
             pool = pool_info.pool;
@@ -1771,7 +1860,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             if (dynamic_info) {
                 app += dynamic_info;
                 DynamicAppContextHelper::addApp(app.name);
-                TSAI::info("Registering dynamic app with info: %N", dynamic_info);
+                TSAI::info("Registering dynamic app with info: %y", TypeScriptProxy::valueNames(dynamic_info));
             }
             TypeScriptActionInterface::normalizeProviderSchemaVersion(\app,
                 "app", app.name);
@@ -1945,10 +2034,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         # same initApp() closure), so do not re-register them.
         if (!CompletingPendingAppHelper::get()) {
             if (app.rest) {
-                string sname = "tsrest-" + appname;
-                ConnectionSchemeCache::registerPendingScheme(sname, sub () {
-                    TypeScriptActionInterface::initAppUnchecked(app.name);
-                });
+                TypeScriptActionInterface::registerPendingAppScheme(app.name);
             }
             DataProviderActionCatalog::registerPendingApp(app.name, sub () {
                 TypeScriptActionInterface::initAppUnchecked(app.name);
@@ -2036,6 +2122,14 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         TypeScriptActionInterface::initAppUnchecked(app);
         app = appcasemap{app} ?? app;
         TypeScriptActionInterface::checkAppSchemaError(app);
+        return actionmap{app}{action} && call_function(init_action_registration, app, action);
+    }
+
+    #! Registers a pending action; run only through @ref init_action_registration
+    /** The arguments name an action that the host's catalogue declared; an action is registered for every caller of the
+        process, whoever uses it first
+    */
+    private:internal static bool initActionRegistration(string app, string action) {
         if (*hash<ActionInfo> info = remove actionmap{app}{action}) {
             on_error actionmap{app}{action} = info;
             TypeScriptActionInterface::registerActionIntern(info.action, info.pool);
@@ -2049,7 +2143,9 @@ TypeScriptActionInterface::registerDiscoveryInventory((
 
     #! Initializes an app
     /** @param app the app
-        @param do_actions also initialize the app's actions
+        @param do_actions also initialize the app's actions, also if the app is initialized already: they are complete
+        when the call returns, and the error of an action that cannot be registered is raised.  Ignored in a call that
+        the initialization of the app itself makes on its thread
         @param dynamic_path the directory of a dynamic app to load if the app is not registered
 
         @return True if the app was initialized here
@@ -2072,17 +2168,28 @@ TypeScriptActionInterface::registerDiscoveryInventory((
     #! The unchecked implementation of initApp(), for the module's own code
     /** The registration of the app is the module's own, also when it runs for a sandboxed caller that uses the app
         first (see CatalogueRegistrationHelper)
+
+        @param app the app
+        @param do_actions the app's actions are also initialized
+        @param dynamic_path the directory of a dynamic app
+        @param scheme_lookup the call serves the lookup of the app's connection scheme: it is not known whether the
+        host's code or restricted code made the lookup (see initScheme())
     */
-    private:internal static bool initAppUnchecked(string app, *bool do_actions, *string dynamic_path) {
+    private:internal static bool initAppUnchecked(string app, *bool do_actions, *string dynamic_path,
+            *bool scheme_lookup) {
         CatalogueRegistrationHelper crh();
         # the error of an initialization that fails for a sandboxed caller, as when its sandbox refuses the files of
         # the app, can name the host's paths: the caller gets the error code only (qoretechnologies/qore#7185)
-        on_error if (!SandboxManager::isProcessWideRegistrationAllowed()) {
+        on_error if ($1.err != "APP-START-ERROR" && !SandboxManager::isProcessWideRegistrationAllowed()) {
             rethrow $1.err, sprintf("app %y could not be initialized for the calling code", app);
         }
         if (exists (*string rn = appcasemap{app})) {
             app = rn;
         }
+        # the host's own start of the app; checked here, as restricted code can be an outer caller
+        bool host_start = !scheme_lookup && SandboxManager::isProcessWideRegistrationAllowed()
+            && !SandboxManager::isCallerRestricted(DOM_UNCONTROLLED_API | DOM_EMBEDDED_LOGIC | DOM_PROCESS_CONTROL
+                | DOM_FILESYSTEM);
         # Serialize per-app initialization with an in-progress marker instead of holding a global
         # lock across app registration.  initAppIntern() and the registration code it drives lazily
         # load modules (REST schema validators via RestSchemaLoader, the app's own module via the
@@ -2099,42 +2206,423 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         # apps proceeds in parallel (each shared static map mutation is individually atomic under the
         # variable's own runtime lock).  A re-entrant initApp() on the same thread (from a module
         # initializer running under this app's own registration) short-circuits via the marker's TID.
+        bool claimed = False;
         {
             app_init_lock.lock();
             on_exit app_init_lock.unlock();
             while (True) {
                 *int owner = app_init_inprogress{app};
+                if (owner && owner == gettid()) {
+                    # re-entrant initApp() on this thread: the app is already being initialized
+                    # by us (nested module init callback) -> nothing to do
+                    return False;
+                }
+                if (!host_start && exists app_start_failures{app}) {
+                    # refused at once, also while the app is started again: the caller gets no reason, and does not
+                    # wait for the start, which can need a lock that the caller holds
+                    throw "APP-START-ERROR", sprintf("app %y could not be started", app);
+                }
+                if ((owner || app_removals{app}) && TypeScriptActionInterface::isAppRetry(app)) {
+                    # the module's own thread can have the lock of the connection schemes, which the other thread needs:
+                    # it leaves the app to that thread, whose failure requests the next start
+                    throw "APP-START-ERROR", sprintf("app %y is in use by another thread", app);
+                }
                 if (owner) {
-                    if (owner == gettid()) {
-                        # re-entrant initApp() on this thread: the app is already being initialized
-                        # by us (nested module init callback) -> nothing to do
+                    # another thread is initializing this app; wait for it to finish, then re-check
+                    app_init_cond.wait(app_init_lock);
+                    continue;
+                }
+                if (*int remover = app_removals{app}) {
+                    if (remover == gettid()) {
                         return False;
                     }
-                    # another thread is initializing this app; wait for it to finish, then re-check
+                    # another thread takes the app out of the catalogue after a failed start; the removal must not
+                    # meet a new start
                     app_init_cond.wait(app_init_lock);
                     continue;
                 }
                 if (initmap{app}) {
                     # already fully initialized
-                    return False;
+                    break;
                 }
                 # claim initialization of this app
                 app_init_inprogress{app} = gettid();
+                claimed = True;
                 break;
             }
         }
+        if (!claimed) {
+            if (do_actions) {
+                # the call that initialized the app may still be registering its actions, or have left some
+                TypeScriptActionInterface::checkAppActionsUnchecked(app);
+                # an action that the other call could not register is an error for this call, too
+                hash<string, bool> registered = map {$1.action: True},
+                    DataProviderActionCatalog::getActionsNoInit(app);
+                foreach hash<DataProviderInitializationFailureInfo> i in
+                        (DataProviderActionCatalog::getInitializationFailures((app,))) {
+                    if (i.action && !registered{i.action}) {
+                        throw i.error, i.description, i.argument;
+                    }
+                }
+            }
+            return False;
+        }
         # run registration with NO global lock held; finishAppInit() clears the marker and wakes any
         # waiters on both normal return and exception unwind (exception-safe)
-        on_exit TypeScriptActionInterface::finishAppInit(app);
-        return TypeScriptActionInterface::initAppIntern(app, do_actions, dynamic_path);
+        # a cancellation of the thread that ended the registration is still pending here: it is deferred, or it would
+        # end finishAppInit() at its lock, and every later user of the app would wait for the marker for good
+        bool initialized;
+        {
+            *hash<ExceptionInfo> failure;
+            on_exit defer_thread_cancel(\TypeScriptActionInterface::finishAppInit(), app, failure, host_start);
+            on_error failure = TypeScriptActionInterface::getStartFailure(app, $1);
+            if (dynamic_path && !appmap{app}) {
+                # the directory is the caller's: its code is loaded with the caller's rights, not as the module's own
+                # code
+                TypeScriptActionInterface::loadDynamicApp(app, dynamic_path);
+            }
+            initialized = call_function(init_app_registration, app, do_actions);
+        }
+        # the actions are registered after the marker is cleared: their registration can wait for the thread that
+        # initializes the app in the catalogue, and that thread waits for the marker
+        if (initialized && do_actions) {
+            TypeScriptActionInterface::checkAppActionsUnchecked(app);
+        }
+        return initialized;
     }
 
-    #! Clears the in-progress marker for the given app and wakes any threads waiting on it
-    private:internal static finishAppInit(string app) {
+    #! Registers an app; run only through @ref init_app_registration
+    /** The caller passes only the name of an app that is registered for initialization: nothing of the caller selects a
+        file or an address
+    */
+    private:internal static bool initAppRegistration(string app, *bool do_actions) {
+        return TypeScriptActionInterface::initAppIntern(app, do_actions);
+    }
+
+    #! Ends the start of an app: clears its in-progress marker and wakes any threads waiting on it
+    /** After a failed start of the host, the app closes only itself: restricted code is refused the app by name, and
+        the app is taken out of the catalogue, which otherwise refuses restricted code every app of the module while
+        the declarations of one are not known (see DataProvider::DataProviderSandboxCheck).  The app's directory and
+        the registration here stay, so the host can start it again with initApp()
+
+        The order of the locks: the place of the app in the catalogue or in the connection scheme cache (the thread
+        that runs the app's initialization there), then the marker of the app here, then the short locks of the two
+        registries and @ref app_init_lock.  So the marker is cleared before the catalogue is called: the thread that
+        has the app's place in the catalogue can wait for the marker.  @ref app_removals takes the marker's place: its
+        holder only takes the catalogue's short lock
+
+        @param app the app
+        @param failure the error of the app's own start, if it failed (see getStartFailure())
+        @param host_start the start was the host's own: the failure of a start that served restricted code can be due
+        to that code's restrictions, and must not close the app for all others
+    */
+    private:internal static finishAppInit(string app, *hash<ExceptionInfo> failure, *bool host_start) {
+        bool failed;
+        bool log_reason;
+        {
+            app_init_lock.lock();
+            on_exit app_init_lock.unlock();
+            remove app_init_inprogress{app};
+            if (failure && !appmap{app}) {
+                # no app of this module has the name, which any caller can choose, or the app was removed during its
+                # start: nothing is kept or started for it, and an app of other code with the name stays
+                failure = NOTHING;
+            }
+            failed = failure && host_start;
+            if (failure) {
+                string reason = failure.err + ": " + failure.desc;
+                # the module's own new start gives a reason that is in the log already only once
+                log_reason = (host_start && app_retry_current != app) || app_logged_failures{app} != reason;
+                app_logged_failures{app} = reason;
+                if (failed) {
+                    # the refusal is in force before the catalogue forgets the app
+                    app_start_failures{app} = reason;
+                    app_removals{app} = gettid();
+                    TypeScriptActionInterface::requestAppStart(app, app_retry_delay);
+                } else if (!exists app_start_failures{app}) {
+                    # the restrictions of the caller can be the cause: the module's own start tells
+                    TypeScriptActionInterface::requestAppStart(app, 0s);
+                }
+            } else if (TypeScriptActionInterface::hasStarted(app)) {
+                remove app_start_failures{app};
+                remove app_retry_times{app};
+                remove app_logged_failures{app};
+                # the module's own thread ends if no other app is left
+                app_retry_cond.broadcast();
+            }
+            app_init_cond.broadcast();
+        }
+        on_exit if (failed) {
+            app_init_lock.lock();
+            on_exit app_init_lock.unlock();
+            remove app_removals{app};
+            app_init_cond.broadcast();
+        }
+        if (log_reason) {
+            TSAI::error("app %y could not be started: %s", app, TSAI::getErrorLine(failure));
+        }
+        if (failed) {
+            TypeScriptActionInterface::removeFailedApp(app, failure);
+        }
+    }
+
+    #! Takes an app that could not start out of the catalogue; its failure is still reported there
+    /** This removes the catalogue's registration in memory only, unlike deregisterDynamicApp() of this class
+    */
+    private:internal static removeFailedApp(string app, hash<ExceptionInfo> failure) {
+        try {
+            DataProviderActionCatalog::deregisterDynamicApp(app);
+        } catch (hash<ExceptionInfo> ex) {
+            # the app stays pending in the catalogue, which refuses restricted code the apps of the module
+            TSAI::error("app %y could not be started and cannot be removed from the catalogue: %s", app,
+                TSAI::getErrorLine(ex));
+        }
+        # a connection scheme that stays pending would make every caller that loads all schemes fail; the start that
+        # works registers it.  One that the failed start registered stays: its connections are refused
+        string scheme = "tsrest-" + app.lwr();
+        try {
+            if (!inlist(scheme, ConnectionSchemeCache::listSchemes() ?? ())) {
+                ConnectionSchemeCache::deregisterScheme(scheme);
+            }
+        } catch (hash<ExceptionInfo> ex) {
+            TSAI::error("app %y could not be started and its connection scheme cannot be removed: %s", app,
+                TSAI::getErrorLine(ex));
+        }
+        # the removal also removes the failure
+        DataProviderActionCatalog::reportInitializationFailure("app", app, NOTHING, failure,
+            TypeScriptActionInterface::getModulePath());
+    }
+
+    #! Returns the error if the app itself could not start, or nothing
+    /** Not a failure of the app: an error after the app was registered, such as that of an action, and the end of a
+        thread that was stopped while the app started: the next use starts the app again
+    */
+    private:internal static *hash<ExceptionInfo> getStartFailure(string app, hash<ExceptionInfo> ex) {
+        if (TypeScriptActionInterface::hasStarted(app) || TypeScriptActionInterface::isStopError(ex)) {
+            return;
+        }
+        return ex;
+    }
+
+    #! Returns True if an error is that of a thread or a program that was stopped
+    /** The text of an error does not count: the app chooses it, and an app whose error looks like a stop would stay
+        pending in the catalogue, which then refuses restricted code every app of the module.  An app cannot choose the
+        code: an error out of JavaScript always has the code \c JAVASCRIPT-EXCEPTION.  A limit that was reached and an
+        access that was refused are failures of the app, as the app can cause them each time: only this app is closed,
+        and the module starts it again
+    */
+    private:internal static bool isStopError(hash<ExceptionInfo> ex) {
+        return thread_cancelled() || ex.err == "THREAD-CANCELLED" || ex.err == "PROGRAM-INTERRUPTED";
+    }
+
+    #! Returns True if the app was registered; an app without its action schemas is registered, too
+    private:internal static bool hasStarted(string app) {
+        return initmap{app} || app_registered{app};
+    }
+
+    #! Refuses a restricted caller an app; used by the app's connections and data providers and by the tenant runner
+    /** The connection scheme of an app is registered before the app, so a connection can exist of an app that could
+        not start and whose declarations are not known.  The declarations of an app that has started are checked here,
+        too
+
+        @param app the app
+        @param may_start the use starts the app, so an app that has not been started yet is not refused
+    */
+    private:internal static checkAppAccess(string app, *bool may_start) {
+        app = appcasemap{app.lwr()} ?? app;
+        # an app whose start is not complete, but whose declarations are known, is not refused
+        if (!TypeScriptActionInterface::hasStarted(app)
+                && (exists app_start_failures{app} || (!may_start && !exists app_uncontrolled{app}))) {
+            throw "APP-SANDBOX-ACCESS-DENIED", sprintf("app %y could not be started", app);
+        }
+        if (app_uncontrolled{app}) {
+            throw "APP-SANDBOX-ACCESS-DENIED", sprintf("app %y does network or filesystem I/O that the sandbox does "
+                "not control and is not declared sandbox-aware, so sandboxed code cannot use it", app);
+        }
+    }
+
+    #! Forgets the failed start of an app that is removed
+    private:internal static forgetStartFailure(string app) {
         app_init_lock.lock();
         on_exit app_init_lock.unlock();
-        remove app_init_inprogress{app};
-        app_init_cond.broadcast();
+        remove app_start_failures{app};
+        remove app_retry_times{app};
+        remove app_logged_failures{app};
+        app_retry_cond.broadcast();
+    }
+
+    #! Creates the capability that starts apps in the module's own thread, and the exit hook that ends the thread
+    /** Called when the module is loaded, in the context of the code that loads it
+
+        @return the capability, or @ref NOTHING if that code may not create it: then only initApp() starts a failed
+        app again
+    */
+    private:internal static *code initAppRetry() {
+        try {
+            code start = call_static_method("SandboxManager", "createSystemThreadCall",
+                \TypeScriptActionInterface::appRetryMain());
+            register_exit_hook(\TypeScriptActionInterface::stopAppRetries());
+            return start;
+        } catch (hash<ExceptionInfo> ex) {
+            # no thread: a failed app stays closed until the host starts it
+        }
+    }
+
+    #! Lets the module's own thread start an app after a time; no caller waits for it
+    /** The cause of a failure can be temporary, such as a lack of files or memory, and a start that serves restricted
+        code can fail due to the restrictions of that code.  The start in the module's own thread has the rights of the
+        module, so that what it creates and whether it fails do not depend on a user of the app
+
+        Called with @ref app_init_lock held
+
+        @param app the name of an app that is not started
+        @param delay the time until the start
+    */
+    private:internal static requestAppStart(string app, date delay) {
+        *code start = app_retry_start;
+        if (!start) {
+            return;
+        }
+        app_retry_times{app} = clock_get_monotonic_us() + delay.durationMicroseconds();
+        if (exists app_retry_tid) {
+            app_retry_cond.broadcast();
+            return;
+        }
+        app_retry_tid = 0;
+        try {
+            start();
+        } catch (hash<ExceptionInfo> ex) {
+            # no thread: the process ends, or it has too many of them; the next failure tries again
+            remove app_retry_tid;
+        }
+    }
+
+    #! The module's own thread: starts each app of @ref app_retry_times when its time has come, one after the other
+    /** The thread ends when no app is left.  Its start of an app is the host's own (see finishAppInit()), so a failed
+        one gives the app a new time
+    */
+    private:internal static appRetryMain() {
+        while (*string app = TypeScriptActionInterface::getNextAppRetry()) {
+            on_exit defer_thread_cancel(\TypeScriptActionInterface::endAppRetry(), app);
+            try {
+                if (!exists app_start_failures{app}) {
+                    # the scheme can still be pending: a lookup of it can have the lock of the registry, which the start
+                    # needs, and would wait for the start.  So the start is made by a lookup, which takes the lock first
+                    ConnectionSchemeCache::getScheme("tsrest-" + app.lwr());
+                }
+                # no lookup waits for this start: the scheme is registered, or restricted code is refused the app
+                TypeScriptActionInterface::initAppUnchecked(app);
+            } catch (hash<ExceptionInfo> ex) {
+                # the reason of a failure is in the log if it is a new one: see finishAppInit().  That is not the case if
+                # the start was stopped
+                if (app_retry_start && TypeScriptActionInterface::isStopError(ex)) {
+                    TSAI::error("app %y was not started: %s", app, TSAI::getErrorLine(ex));
+                }
+            }
+        }
+    }
+
+    #! Returns True if the calling thread is the module's own thread and starts the app
+    private:internal static bool isAppRetry(string app) {
+        return app_retry_current == app && app_retry_tid == gettid();
+    }
+
+    #! Waits for the time of the next app that the module starts itself
+    /** @return the name of the app, or @ref NOTHING if the thread ends: no app is left, or the process ends
+    */
+    private:internal static *string getNextAppRetry() {
+        app_init_lock.lock();
+        on_exit app_init_lock.unlock();
+        app_retry_tid = gettid();
+        # a new thread is started for the next app
+        on_exit if (!exists app_retry_current) {
+            remove app_retry_tid;
+        }
+        try {
+            while (app_retry_start && app_retry_times) {
+                *string next;
+                foreach hash<auto> i in (app_retry_times.pairIterator()) {
+                    if (!exists next || i.value < app_retry_times{next}) {
+                        next = i.key;
+                    }
+                }
+                int wait_us = app_retry_times{next} - clock_get_monotonic_us();
+                if (wait_us <= 0) {
+                    remove app_retry_times{next};
+                    app_retry_current = next;
+                    return next;
+                }
+                # woken when an app is added; rounded up, as a wait of 0 has no limit
+                app_retry_cond.wait(app_init_lock, (wait_us + 999) / 1000);
+            }
+        } catch (hash<ExceptionInfo> ex) {
+            # the thread was cancelled: the process ends
+        }
+    }
+
+    #! Ends the start of an app by the module's own thread
+    private:internal static endAppRetry(string app) {
+        app_init_lock.lock();
+        on_exit app_init_lock.unlock();
+        remove app_retry_current;
+        if (exists app_start_failures{app} && !exists app_retry_times{app}) {
+            # the start ended without a result, as when a limit of the process was reached
+            app_retry_times{app} = clock_get_monotonic_us() + app_retry_delay.durationMicroseconds();
+        }
+    }
+
+    #! Ends the module's own thread when the process ends, which waits for its threads
+    private:internal static stopAppRetries() {
+        app_init_lock.lock();
+        on_exit app_init_lock.unlock();
+        remove app_retry_start;
+        app_retry_cond.broadcast();
+        if (app_retry_tid) {
+            cancel_thread(app_retry_tid, "the process ends");
+        }
+    }
+
+    #! Registers the connection scheme of an app as pending
+    private:internal static registerPendingAppScheme(string app) {
+        code init = sub () {
+            TypeScriptActionInterface::initScheme(app);
+        };
+        app_scheme_inits{app} = init;
+        ConnectionSchemeCache::registerPendingScheme("tsrest-" + app.lwr(), init);
+    }
+
+    #! Starts an app for a lookup of its connection scheme
+    /** The lookup of restricted code runs this as deferred initialization, and nothing tells it from a lookup of the
+        host.  So its failure does not close the app for others, the error does not have the reason, which can have
+        paths of the host and is in the log, and the scheme stays pending: a failed lookup does not take the scheme
+        from the next caller
+    */
+    private:internal static initScheme(string app) {
+        try {
+            TypeScriptActionInterface::initAppUnchecked(app, NOTHING, NOTHING,
+                !TypeScriptActionInterface::isAppRetry(app));
+        } catch (hash<ExceptionInfo> ex) {
+            defer_thread_cancel(\TypeScriptActionInterface::restorePendingScheme(), app);
+            if (ex.err == "THREAD-CANCELLED" || ex.err == "PROGRAM-INTERRUPTED") {
+                rethrow;
+            }
+            throw ex.err, sprintf("app %y could not be started", app);
+        }
+    }
+
+    #! Registers the scheme of an app that could not start as pending again
+    private:internal static restorePendingScheme(string app) {
+        *code init = app_scheme_inits{app};
+        # a failed app has no pending scheme: see removeFailedApp()
+        if (!init || exists app_start_failures{app}) {
+            return;
+        }
+        try {
+            ConnectionSchemeCache::registerPendingScheme("tsrest-" + app.lwr(), init);
+        } catch (hash<ExceptionInfo> ex) {
+            # the scheme is registered already, or it is still pending
+            TSAI::debug("connection scheme of app %y: %s: %s", app, ex.err, ex.desc);
+        }
     }
 
     static hash<AppInfo> getInitializedRecordBasedAppInfo(string app) [dom=PROCESS_CONTROL] {
@@ -2159,13 +2647,29 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         return info;
     }
 
+    #! Loads a dynamic app from the directory given to initApp(), if it has one
+    private:internal static loadDynamicApp(string app, string dynamic_path) {
+        string fname = sprintf("%s/index.js", dynamic_path);
+        if (is_readable(fname)) {
+            TSAI::debug("Loading dynamic app %y from path %y", app, fname);
+            TypeScriptActionInterface::registerDynamicAppsFromJavaScriptIntern(dynamic_path, File::readTextFile(fname));
+        }
+    }
+
     #! Performs app initialization; must be called only with this app's in-progress marker held (see initApp())
     /** No global serialization lock is held here so that the module loads performed during app
         registration cannot deadlock against a concurrent module load that calls back into initApp().
         Per-app serialization is provided by the caller's in-progress marker; individual shared static
         map mutations are atomic under each variable's own runtime lock.
+
+        The thread that holds the marker does not start the app's actions, nor read the app from the catalogue: a
+        thread that initializes the app in the catalogue can wait for the marker.  Such a thread takes its place in
+        the catalogue first, then the marker, then the short locks
+
+        @param app the app
+        @param do_actions the caller initializes the app's actions when the marker is cleared
     */
-    private:internal static bool initAppIntern(string app, *bool do_actions, *string dynamic_path) {
+    private:internal static bool initAppIntern(string app, *bool do_actions) {
         if (initmap{app}) {
             return False;
         }
@@ -2186,19 +2690,8 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 }
             }
             return info.app."module"
-                ? TypeScriptActionInterface::initExistingAppIntern(info, do_actions)
+                ? TypeScriptActionInterface::initExistingAppIntern(info)
                 : TypeScriptActionInterface::initAppIntern(info, do_actions);
-        }
-        if (dynamic_path) {
-            string fname = sprintf("%s/index.js", dynamic_path);
-            if (is_readable(fname)) {
-                TSAI::debug("Loading dynamic app %y from path %y", app, fname);
-                # try to load the dynamic app from the given path
-                if (*list<string> apps = TypeScriptActionInterface::registerDynamicAppsFromJavaScriptIntern(
-                    dynamic_path, File::readTextFile(fname))) {
-                    return TypeScriptActionInterface::initAppIntern(app, do_actions);
-                }
-            }
         }
         throw "APP-ERROR", sprintf("No app %y has been registered for deferred initialization by the "
             "TypeScriptActionInterface module", app);
@@ -2233,7 +2726,10 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             info.app -= ("swagger", "swagger_schema_map", "initialization_error");
             info.app += metadata;
         }
-        if (!TypeScriptActionInterface::registerAppIntern(info.app, info.pool)) {
+        bool complete = TypeScriptActionInterface::registerAppIntern(info.app, info.pool);
+        # also without its action schemas
+        app_registered{info.app.name} = True;
+        if (!complete) {
             return False;
         }
         # always initialize record-based actions if applicable
@@ -2246,14 +2742,10 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         }
         initmap{info.app.name} = True;
         remove appmap{info.app.name};
-
-        if (do_actions) {
-            TypeScriptActionInterface::checkAppActionsUnchecked(info.app.name);
-        }
         return True;
     }
 
-    private:internal static bool initExistingAppIntern(hash<AppInfo> info, *bool do_actions) {
+    private:internal static bool initExistingAppIntern(hash<AppInfo> info) {
         # change the cwd to process relative paths and restore on exit
         string cwd = getcwd();
         on_exit chdir(cwd);
@@ -2262,10 +2754,6 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         initialized_appmap{info.app.name} = info;
         initmap{info.app.name} = True;
         remove appmap{info.app.name};
-
-        if (do_actions) {
-            TypeScriptActionInterface::checkAppActionsUnchecked(info.app.name);
-        }
         return True;
     }
 
@@ -2287,8 +2775,23 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         }
         TypeScriptActionInterface::initAppUnchecked(app);
         TypeScriptActionInterface::checkAppSchemaError(app);
+        # the catalogue registers the pending actions; a caller that comes while another thread registers them waits
+        # there until they are complete, and does not find an action missing
+        DataProviderActionCatalog::getApp(app);
+        # the actions that the catalogue could not register
         foreach string action in (keys actionmap{app}) {
-            TypeScriptActionInterface::initAppActionUnchecked(app, action);
+            try {
+                TypeScriptActionInterface::initAppActionUnchecked(app, action);
+            } catch (hash<ExceptionInfo> ex) {
+                # an action that cannot be registered stays pending, and trusted code gets its error; the app's other
+                # actions work for code in a sandbox, for which the action does not exist.  A caller that is stopped
+                # gets that error
+                if (SandboxManager::isProcessWideRegistrationAllowed()
+                    || ex.err =~ /^(THREAD-CANCELLED|PROGRAM-INTERRUPTED|SANDBOX-.*|.*-LIMIT.*)$/) {
+                    rethrow;
+                }
+                TSAI::debug("app %y action %y cannot be registered: %s", app, action, TSAI::getErrorLine(ex));
+            }
         }
     }
 
@@ -2325,7 +2828,8 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         on_error {
             DataProviderActionCatalog::reportInitializationFailure("app", app.name, NOTHING, $1,
                 TypeScriptActionInterface::getModulePath());
-            TSAI::error("%s", get_exception_string($1));
+            # the reason is logged once; see finishAppInit()
+            TSAI::debug("%s", TSAI::getExceptionText($1));
         }
         string appname = app.name.lwr();
 
@@ -2415,10 +2919,20 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         }
 
         if (schema) {
-            app_schema_map{appname} = schema;
+            app_schema_map{appname} = TsaiProcessState::publishSchema(schema);
         }
         if (schema_schema_map) {
-            app_schema_schema_map{appname} = schema_schema_map;
+            app_schema_schema_map{appname} = map {$1.key: TsaiProcessState::publishSchema($1.value)},
+                schema_schema_map.pairIterator();
+        }
+        # the providers of the schemas are kept for every caller too: they are created here, not for the first caller,
+        # which can be code in a sandbox (qoretechnologies/qore#9872)
+        if (schema) {
+            app_schema_dp{appname} = new RestSchemaDataProvider(app_schema_map{appname});
+        }
+        if (schema_schema_map) {
+            app_schema_schema_dp{appname} = map {$1.key: new RestSchemaDataProvider($1.value)},
+                app_schema_schema_map{appname}.pairIterator();
         }
         # Store include_response_headers flag if explicitly set (only store if False to save memory)
         if (exists include_response_headers && !include_response_headers) {
@@ -2682,8 +3196,6 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 scheme = ConnectionProvider::connection_scheme_presentation("TypeScriptActionInterface", sname,
                     app0.presentation_source_locale, scheme);
             }
-            ConnectionSchemeCache::registerScheme(sname, scheme);
-            samap{sname} = app.name;
             armap{appname} = map {$1.key: $1.value}, rest{TypeScriptAppRestOptionKeys}.pairIterator(), exists $1.value;
             app0.scheme = sname;
             if (exists url) {
@@ -2713,6 +3225,12 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             if (aws_service) {
                 aws_app_map{appname} = True;
             }
+            if (url_template_options) {
+                atmap{appname} = url_template_options;
+            }
+            samap{sname} = app.name;
+            # last: other threads can create connections of the app from here on, which need all of the above
+            ConnectionSchemeCache::registerScheme(sname, scheme);
         }
         if (*hash<auto> unknown = app0 - AppMetadataKeys) {
             throw "TYPESCRIPT-CATALOGUE-PROTOCOL-ERROR", sprintf(
@@ -2721,7 +3239,10 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 "including Qorus's qlib directory.", app.name, keys unknown, CatalogueProtocolVersion);
         }
         TypeScriptActionInterface::convertDataTerms(\app0);
-        DataProviderActionCatalog::registerApp(cast<hash<DataProviderAppInfo>>(app0));
+        hash<DataProviderAppInfo> app_info = cast<hash<DataProviderAppInfo>>(app0);
+        # before the catalogue has the app: from then on, a connection that exists already can be used
+        app_uncontrolled{app.name} = !DataProviderActionCatalog::isSandboxAllowed(app_info);
+        DataProviderActionCatalog::registerApp(app_info);
 
         TypeScriptActionAppDataProvider prov(appname);
         TypeScriptActionInterface::checkRootUnchecked();
@@ -2734,10 +3255,6 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             }
             google_app_map{appname} = google_app;
         }
-
-        if (url_template_options) {
-            atmap{appname} = url_template_options;
-        }
         app_connection_registered{app.name} = True;
     }
 
@@ -2746,7 +3263,8 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         on_error {
             DataProviderActionCatalog::reportInitializationFailure("app", app.name, NOTHING, $1,
                 TypeScriptActionInterface::getModulePath());
-            TSAI::error("%s", get_exception_string($1));
+            # the reason is logged once; see finishAppInit()
+            TSAI::debug("%s", TSAI::getExceptionText($1));
         }
 
         string appname = app.name.lwr();
@@ -3073,7 +3591,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
             registerAppChildDataProvider(app, prov);
             return True;
         } catch (hash<ExceptionInfo> ex) {
-            TSAI::warn("Failed to register child provider of app %y: %s: %s", app, ex.err, ex.desc);
+            TSAI::warn("Failed to register child provider of app %y: %s", app, TSAI::getErrorLine(ex));
         }
         return False;
     }
@@ -3196,7 +3714,20 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         TypeScriptActionInterface::checkAppSchemaError(action.app);
         TypeScriptActionInterface::convertDataTerms(\action);
         TypeScriptActionInterface::generateDataProvider(\action, pool);
+        # the action is registered with its provider or not at all: a provider that stayed without its action would
+        # refuse each later registration of the action
+        on_error defer_thread_cancel(\TypeScriptActionInterface::removeActionProvider(), action.app, action.action);
         DataProviderActionCatalog::registerAction(cast<hash<DataProviderActionInfo>>(action));
+    }
+
+    #! Removes the provider of an action that could not be registered
+    /** The provider stays if the error came after the action was stored
+    */
+    private:internal static removeActionProvider(string app, string action) {
+        if (select DataProviderActionCatalog::getActionsNoInit(app), $1.action == action) {
+            return;
+        }
+        TsaiProcessState::Internal.appDeregisterChild(TypeScriptActionInterface::getSharedAppDataProvider(app), action);
     }
 
     #! Converts the \c processing and \c billing declarations of a JavaScript app or action to their records
@@ -3407,10 +3938,21 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         *hash<AsyncCallInfo> get_example_event_data = TypeScriptActionInterface::tryGetAsyncAttribute(\action,
             "get_example_event_data", "example event data", pool, call_timeout, action.app, action.action);
 
+        # whether the event function can run for single polls (see TenantActionRunner::startPoll())
+        auto single_poll = remove action.single_poll;
+        if (exists single_poll && single_poll.typeCode() != NT_BOOLEAN) {
+            throw "TYPESCRIPT-ACTION-ERROR", sprintf("App %y action %y has an invalid \"single_poll\" attribute; got "
+                "type %y; expecting \"bool\"", action.app, action.action, single_poll.fullType());
+        }
+
         TypeScriptActionEventDataProviderBase child;
 
         string rv;
         if ((auto method = remove action.webhook_method).val()) {
+            if (single_poll) {
+                throw "TYPESCRIPT-ACTION-ERROR", sprintf("App %y action %y has an invalid \"single_poll\" attribute: a "
+                    "webhook event cannot be polled", action.app, action.action);
+            }
             if (method.typeCode() != NT_STRING) {
                 throw "TYPESCRIPT-ACTION-ERROR", sprintf("App %y action %y has an invalid \"webhook_method\" "
                     "attribute; got type %y; expecting \"string\"", action.app, action.action,
@@ -3537,6 +4079,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 "async_call": event_function,
                 # an event function runs until its events are stopped
                 "unlimited": True,
+                "single_poll": single_poll ?? False,
             };
             TsaiProcessState::registerAsyncCall(\event, "app", app.name, action.action);
             child = new TypeScriptActionEventDataProvider(action.action, event_id, event_info, get_example_event_data,
@@ -3618,6 +4161,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         - Webhook closures: webhook_register, webhook_deregister
         - Option closures: get_allowed_values, get_element_allowed_values, get_default_value,
           get_dependent_options, get_dependent_response_options, get_dynamic_type
+        - The closures of the action's override options; see registerOverrideOptionCalls()
     */
     private:internal static captureActionClosures(hash<auto> action, JavaScriptProgramPool pool) {
         string app = action.app;
@@ -3725,6 +4269,160 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                         };
                         TsaiProcessState::registerAsyncCall(\call, "app", app, act, i.key);
                     }
+                }
+            }
+        }
+
+        # The closures of the override options
+        TypeScriptActionInterface::registerOverrideOptionCalls(app, act, action.override_options, pool);
+    }
+
+    #! Registers the calls of the functions in the override options of an action, without the REST schema of the app
+    /** The options of an action with \c override_options are made from the REST schema when they are first used, which
+        can be for a sandboxed caller, whose call needs the process-wide entry and the function in the program of its
+        tenant.  So the calls are registered when the action is registered, and captured in pool clone mode, from the
+        definitions alone: no type is made, which would cost much more, and which would need stack for each level of a
+        nested type while the program of a tenant is built.
+
+        The keys are those that TypeScriptActionApiWithSchemaDataProvider::overrideOptions() gives the calls, as the
+        same code makes them.  It depends on the schema if an override changes an option or a field of an option, or
+        adds an option, and the calls of these have different keys: they are registered for each of the two cases.
+
+        An invalid definition is not reported here, but when the options are made.
+
+        @param app the app
+        @param action the action
+        @param override_options the \c override_options of the action, if any
+        @param pool the program pool of the app
+    */
+    private:internal static registerOverrideOptionCalls(string app, string action, auto override_options,
+            JavaScriptProgramPool pool) {
+        if (override_options.typeCode() != NT_HASH) {
+            return;
+        }
+        foreach hash<auto> i in (override_options.pairIterator()) {
+            if (i.value.typeCode() != NT_HASH) {
+                continue;
+            }
+            *hash<auto> funcs = map {$1.key: $1.value}, i.value.pairIterator(), $1.value.callp();
+            # the type of the elements of a list can also be given beside the type
+            bool nested = i.value.type.typeCode() == NT_HASH || exists i.value.element_type;
+            if (!funcs && !nested) {
+                continue;
+            }
+            try {
+                # the calls are kept in the call map or captured; this object is not used otherwise
+                ActionFunctionContext fctx(app, action, pool);
+                # the option itself
+                if (funcs) {
+                    hash<auto> action_ctx += {
+                        "app": app,
+                        "action": action,
+                    };
+                    hash<auto> h = i.value{"io_timeout_secs",} + funcs;
+                    TypeScriptActionInterface::getOptionFunctionsUnchecked(\action_ctx, fctx, i.key, \h, True);
+                }
+                # its field: one of the schema, and a new one
+                OverrideOptionHelper ooh(i.key);
+                string name = i.key.split(".").last();
+                foreach string path in (("option", TypeScriptActionInterface::appendProviderSchemaPath("option",
+                        "field", name))) {
+                    if (nested) {
+                        TypeScriptActionInterface::registerFieldCalls(path, i.value.type, i.value.required,
+                            i.value.element_type, fctx);
+                    }
+                    if (funcs) {
+                        hash<auto> h = funcs;
+                        TypeScriptActionInterface::getFieldHash(path, name, AbstractDataProviderTypeMap."auto", \h,
+                            NOTHING, fctx);
+                    }
+                }
+            } catch (hash<ExceptionInfo> ex) {
+                # this is no fault of the definition: the registration has to fail, or the functions would be missing
+                # as long as the process runs
+                if (inlist(ex.err, StopErrors)) {
+                    rethrow;
+                }
+                TSAI::debug("app %y action %y override option %y: %s: %s", app, action, i.key, ex.err, ex.desc);
+            }
+        }
+    }
+
+    #! Registers the calls of the functions of the fields in the definition of a type, at any depth
+    /** The calls get the keys that getType() gives them, whose paths this method makes in the same way, but the type is
+        not made, and a nested definition does not need more stack.
+
+        Of the errors that getType() raises for a definition, only an unknown type is reported.
+
+        @param path the path of the field with the type
+        @param type the definition of the type
+        @param required if the field is required
+        @param element_type the type of the elements, if it is given beside the type
+        @param fctx the context that the calls are registered with
+
+        @throw TYPE-ERROR a definition has an unknown type
+    */
+    private:internal static registerFieldCalls(string path, auto type, auto required, auto element_type,
+            ActionFunctionContext fctx) {
+        list<hash<auto>> todo();
+        push todo, {"path": path, "type": type, "required": required, "element_type": element_type};
+        while (todo) {
+            hash<auto> i = pop todo;
+            auto et = i.element_type;
+            *hash<auto> fields;
+            switch (i.type.typeCode()) {
+                case NT_STRING:
+                    if (!i.required && i.type !~ /^\*/ && i.type != "auto" && i.type != "any") {
+                        i.type = "*" + i.type;
+                    }
+                    path = TypeScriptActionInterface::appendProviderSchemaPath(i.path, "type", i.type);
+                    break;
+                case NT_HASH:
+                    if (i.type.google_input_type || i.type.google_output_type) {
+                        continue;
+                    }
+                    if (i.type.type.typeCode() != NT_STRING) {
+                        # the definition has the fields themselves
+                        path = TypeScriptActionInterface::appendProviderSchemaPath(i.path, "type", "hash");
+                        fields = i.type - ("required", "preselected", "readonly", "disabled");
+                        remove et;
+                        break;
+                    }
+                    path = TypeScriptActionInterface::appendProviderSchemaPath(i.path, "type", i.type.type);
+                    switch (i.type.type) {
+                        case "hash":
+                            if (i.type.fields.typeCode() == NT_HASH && i.type.fields) {
+                                fields = i.type.fields;
+                                remove et;
+                            }
+                            break;
+                        case "list":
+                        case "softlist":
+                            et = i.type.element_type ?? et;
+                            break;
+                        default:
+                            # as getType(): the caller reports it
+                            if (!DataTypeMap{i.type.type}) {
+                                throw "TYPE-ERROR", sprintf("Cannot match type %y to a known Qore type", i.type.type);
+                            }
+                            remove et;
+                    }
+                    break;
+                default:
+                    continue;
+            }
+            if (exists et) {
+                push todo, {"path": path + "/element", "type": et};
+            }
+            foreach hash<auto> f in (fields.pairIterator()) {
+                if (f.value.typeCode() != NT_HASH) {
+                    continue;
+                }
+                string field_path = TypeScriptActionInterface::appendProviderSchemaPath(path, "field", f.key);
+                push todo, {"path": field_path} + f.value{"type", "required", "element_type"};
+                if (*hash<auto> funcs = map {$1.key: $1.value}, f.value.pairIterator(), $1.value.callp()) {
+                    TypeScriptActionInterface::getFieldHash(field_path, f.key, AbstractDataProviderTypeMap."auto",
+                        \funcs, NOTHING, fctx);
                 }
             }
         }
@@ -3971,6 +4669,9 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
             }
             # Get include_response_headers flag (default: True for backwards compatibility)
             bool include_response_headers = app_include_response_headers_map{appname} ?? True;
+            # NOTE: all calls must be registered; the provider makes the override options only when they are used
+            TypeScriptActionInterface::registerOverrideOptionCalls(action.app, action.action, action.override_options,
+                pool);
             TypeScriptActionApiWithSchemaDataProvider dp(\action, openapi_path, api, path_vars,
                 (map {$1: True}, independent_path_vars), app_conn_opt_map{appname},
                 remove action.override_options, remove action.ignore_options, openapi_fctx, get_dynamic_request_type,
@@ -4002,36 +4703,61 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         action.path = "/" + action.action;
     }
 
-    /** Code that is sandboxed or acts for sandboxed code gets a copy of the provider: the provider itself is
-        process-wide and serves every caller (qoretechnologies/qore#6749)
+    #! Returns the data provider of an app
+    /** The caller gets a copy of the provider: the provider itself is process-wide and serves every caller
+        (qoretechnologies/qore#6749)
+
+        @param app the name of the app
+
+        @return the data provider of the app, without a connection
+
+        @throw APP-SANDBOX-ACCESS-DENIED the caller is restricted and may not use the app; see
+        @ref typescriptactioninterface_external_io
     */
     static TypeScriptActionAppDataProvider getAppDataProvider(string app) {
-        TypeScriptActionAppDataProvider prov = TypeScriptActionInterface::getSharedAppDataProvider(app);
-        if (!SandboxManager::isProcessWideRegistrationAllowed()) {
-            return prov.copyForCaller();
-        }
-        return prov;
-    }
-
-    #! Returns the process-wide provider of an app, for the module's own code
-    private:internal static TypeScriptActionAppDataProvider getSharedAppDataProvider(string app) {
         if (appmap{app}) {
             # route pending-app initialization through initApp() so it is serialized by the per-app
             # in-progress marker; calling initAppIntern() directly here would bypass the marker and
             # race a concurrent initApp() for the same app
             TypeScriptActionInterface::initAppUnchecked(app);
         }
-        string appname = app.lwr();
-        # the provider itself, also if the root provider gave a copy (to sandboxed code)
-        return TsaiProcessState::Internal.appShared(root.getChildProviderEx(appname));
+        # the root provider makes the copy and gives it its logger
+        return cast<TypeScriptActionAppDataProvider>(root.getChildProviderEx(app.lwr()));
     }
 
+    #! Returns the process-wide provider of an app, for the module's own code
+    private:internal static TypeScriptActionAppDataProvider getSharedAppDataProvider(string app) {
+        if (appmap{app}) {
+            # see getAppDataProvider()
+            TypeScriptActionInterface::initAppUnchecked(app);
+        }
+        return TsaiProcessState::Internal.rootGetShared(app.lwr());
+    }
+
+    #! Returns the data provider of an app with a connection of the app
+    /** @param app the name of the app in lower case
+        @param conn the connection
+
+        @return the data provider of the app
+
+        @throw APP-SANDBOX-ACCESS-DENIED the caller is restricted and may not use the app; see
+        @ref typescriptactioninterface_external_io
+    */
     static TypeScriptActionAppDataProvider getDataProvider(string app, TypeScriptAppRestConnection conn) {
         TypeScriptActionInterface::checkRootUnchecked();
         TypeScriptActionAppDataProvider parent = cast<TypeScriptActionAppDataProvider>(root.getChildProviderEx(app));
         return parent.copyWithParent(parent, conn);
     }
 
+    #! Returns the data provider of an app with a REST connection
+    /** @param app the name of the app in lower case
+        @param conn the connection
+
+        @return the data provider of the app
+
+        @throw APP-SANDBOX-ACCESS-DENIED the caller is restricted and may not use the app; see
+        @ref typescriptactioninterface_external_io
+    */
     static TypeScriptActionAppDataProvider getDataProvider(string app, RestConnection conn) {
         TypeScriptActionInterface::checkRootUnchecked();
         TypeScriptActionAppDataProvider parent = cast<TypeScriptActionAppDataProvider>(root.getChildProviderEx(app));
@@ -4053,15 +4779,25 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         if (root) {
             return;
         }
-        TypeScriptActionInterface::checkRootIntern();
+        call_function(create_root);
     }
 
-    private:internal static synchronized checkRootIntern() {
-        if (root) {
-            return;
+    #! Creates the root provider, as the module's own code; run only through @ref create_root
+    /** The provider is created without a lock: the first data provider of the process runs the static initializers,
+        which need the root provider, too, and the catalogue's thread runs them for a sandboxed caller, which waits
+        for it.  All objects of the class have the same children, so it does not matter which thread's object is kept
+    */
+    private:internal static createRoot() {
+        TypeScriptActionRootDataProvider prov();
+        prov.setLogger(TypeScriptActionInterfacePriv::getLogger());
+        TypeScriptActionInterface::setRoot(prov);
+    }
+
+    #! Keeps the root provider that is created first
+    private:internal static synchronized setRoot(TypeScriptActionRootDataProvider prov) {
+        if (!root) {
+            root = prov;
         }
-        root = new TypeScriptActionRootDataProvider();
-        root.setLogger(TypeScriptActionInterfacePriv::getLogger());
     }
 
     static *bool getOptionAllowedValuesFunction(reference<hash<auto>> action, ActionFunctionContext fctx, string key,
@@ -4476,20 +5212,21 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         foreach auto value in (values) {
             if (value.typeCode() != NT_HASH) {
                 throw "TYPESCRIPT-PROVIDER-SCHEMA-ERROR", sprintf(
-                    "%s entry must be an AllowedValueInfo hash with an exact value member; got %y",
-                    boundary, value);
+                    "%s entry must be an AllowedValueInfo hash with an exact value member; got type %y",
+                    boundary, value.fullType());
             }
             hash<auto> value_hash = value;
             if (!value_hash.hasKey("value")) {
                 throw "TYPESCRIPT-PROVIDER-SCHEMA-ERROR", sprintf(
-                    "%s entry must be an AllowedValueInfo hash with an exact value member; got %y",
-                    boundary, value);
+                    "%s entry must be an AllowedValueInfo hash with an exact value member; got a hash with the "
+                    "keys %y",
+                    boundary, keys value);
             }
             try {
                 normalized += cast<hash<AllowedValueInfo>>(value_hash);
             } catch (hash<ExceptionInfo> ex) {
                 throw "TYPESCRIPT-PROVIDER-SCHEMA-ERROR", sprintf(
-                    "%s entry is invalid: %s", boundary, ex.desc), ex.arg;
+                    "%s entry is invalid: %s", boundary, ex.desc);
             }
         }
         return normalized;
@@ -4658,7 +5395,8 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
             }
         } else if (name =~ /^\*/) {
             throw "TYPE-ERROR", sprintf("Cannot use an \"or-nothing\" type like %y when \"required\" is set; use "
-                "type %y instead", name, name[1..]);
+                "type %y instead", TypeScriptActionInterface::getTypeName(name),
+                TypeScriptActionInterface::getTypeName(name[1..]));
         }
         path = TypeScriptActionInterface::appendProviderSchemaPath(path,
             "type", name);
@@ -4675,19 +5413,21 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 rv.setPath(path);
                 return rv;
             } else {
-                throw "TYPE-ERROR", sprintf("Cannot use an element type with type %y", name);
+                throw "TYPE-ERROR", sprintf("Cannot use an element type with type %y",
+                    TypeScriptActionInterface::getTypeName(name));
             }
         }
         *AbstractDataProviderType type = AbstractDataProviderTypeMap{name};
         if (!type) {
-            throw "TYPE-ERROR", sprintf("Cannot match type %y to a known Qore type", name);
+            throw "TYPE-ERROR", sprintf("Cannot match type %y to a known Qore type",
+                TypeScriptActionInterface::getTypeName(name));
         }
         return type;
     }
 
     static AbstractDataProviderType getGoogleType(bool input, string path, hash<auto> h, *bool required,
             auto element_type, *ActionFunctionContext fctx, *bool ignore_dup) {
-        on_error rethrow $1.err, sprintf("%s (type: %y)", $1.desc, h);
+        on_error rethrow $1.err, sprintf("%s (type: %y)", $1.desc, TypeScriptActionInterface::getTypeNames(h));
         string key = input ? "google_input_type" : "google_output_type";
         if (h{key}.typeCode() != NT_HASH) {
             throw "TYPE-ERROR", sprintf("Expecting %y to be type \"hash\"; got %y instead", key, h{key}.fullType());
@@ -4707,11 +5447,22 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         }
         if (element_type) {
             throw "TYPE-ERROR", sprintf("Cannot use an element type with Google %s type %y %y",
-                input ? "input" : "output", app, type);
+                input ? "input" : "output", TypeScriptActionInterface::getTypeName(app),
+                TypeScriptActionInterface::getTypeName(type));
         }
-        AbstractDataProviderType rv = input
-            ? GoogleDataProviderBase::getInputTypeForSchema(app, type)
-            : GoogleDataProviderBase::getTypeForSchema(app, type);
+        # the text of the error has the two names; they are kept if they look like names
+        AbstractDataProviderType rv;
+        try {
+            rv = input
+                ? GoogleDataProviderBase::getInputTypeForSchema(app, type)
+                : GoogleDataProviderBase::getTypeForSchema(app, type);
+        } catch (hash<ExceptionInfo> ex) {
+            if (TypeScriptActionInterface::getTypeName(type) == type
+                && TypeScriptActionInterface::getTypeName(app) == app) {
+                rethrow;
+            }
+            TSAI::rethrowTypeError(ex);
+        }
         if (!required) {
             rv = rv.getOrNothingType();
         }
@@ -4754,7 +5505,8 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
 
         *Type type = DataTypeMap{(!required ? "*" : "") + remove h.type};
         if (!type) {
-            throw "TYPE-ERROR", sprintf("Cannot match type %y to a known Qore type", orig.type);
+            throw "TYPE-ERROR", sprintf("Cannot match type %y to a known Qore type",
+                TypeScriptActionInterface::getTypeName(orig.type));
         }
         hash<NameDescInfo> attr();
         map attr{$1.key} = $1.value, (remove h{"name", "display_name", "short_desc", "desc"}).pairIterator();
@@ -4762,7 +5514,12 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         AbstractDataProviderType rv;
         if (orig.type == "hash") {
             *hash<auto> f = remove h.fields;
-            HashDataType ht(type, attr.name, NOTHING, tags, default_value, attr);
+            HashDataType ht;
+            try {
+                ht = new HashDataType(type, attr.name, NOTHING, tags, default_value, attr);
+            } catch (hash<ExceptionInfo> ex) {
+                TSAI::rethrowTypeError(ex);
+            }
             if (f) {
                 TypeScriptActionInterface::getHashTypeIntern(path, ht, f, required, fctx, ignore_dup,
                     resolve_dynamic);
@@ -4785,7 +5542,11 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
             if (auto t = (remove h.element_type ?? element_type)) {
                 throw "TYPE-ERROR", sprintf("Type %y cannot support an element type", orig.type);
             }
-            rv = new QoreDataType(type, NOTHING, tags, default_value, attr);
+            try {
+                rv = new QoreDataType(type, NOTHING, tags, default_value, attr);
+            } catch (hash<ExceptionInfo> ex) {
+                TSAI::rethrowTypeError(ex);
+            }
         }
         if (h) {
             throw "TYPE-ERROR", sprintf("Type description at path %y has unknown keys: %y", path, keys h);
@@ -4815,18 +5576,70 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
             "default_value": default_value,
         };
         if (soft) {
-            SoftListDataType rv(info, et ?? AutoType);
+            SoftListDataType rv;
+            try {
+                rv = new SoftListDataType(info, et ?? AutoType);
+            } catch (hash<ExceptionInfo> ex) {
+                TSAI::rethrowTypeError(ex);
+            }
             rv.setPath(path);
             return rv;
         }
-        ListDataType rv(info, et ?? AutoType);
+        ListDataType rv;
+        try {
+            rv = new ListDataType(info, et ?? AutoType);
+        } catch (hash<ExceptionInfo> ex) {
+            TSAI::rethrowTypeError(ex);
+        }
         rv.setPath(path);
         return rv;
     }
 
+    #! Returns the name of a type if it looks like one, for the text of an error, and the type of the value otherwise
+    private:internal static string getTypeName(string name) {
+        return name.size() <= 80 && name =~ /^\*?[A-Za-z][A-Za-z0-9_-]*(<[A-Za-z0-9_*:<>, ]*>)?$/
+            ? name
+            : name.fullType();
+    }
+
+    #! Returns the names and types of the fields of a type description, for the text of an error
+    /** The description can come from a function of an app, and its default values and choices can be data of an account:
+        the text of the error can be logged
+
+        @param desc the description: a type name, a description of one type, or of the fields of a hash
+
+        @return the names and types without any other value; a name that is not that of a type is not returned
+    */
+    private:internal static auto getTypeNames(auto desc) {
+        switch (desc.typeCode()) {
+            case NT_STRING:
+                return exists DataTypeMap{desc} || exists AbstractDataProviderTypeMap{desc} ? desc : "unknown type";
+            case NT_HASH:
+                break;
+            default:
+                return desc.fullType();
+        }
+        # a field whose type is a description itself
+        if (desc.type.typeCode() == NT_HASH
+            && (desc.display_name ?? desc.short_desc ?? desc.desc).typeCode() == NT_STRING) {
+            return TypeScriptActionInterface::getTypeNames(desc.type);
+        }
+        if (desc.type.typeCode() != NT_STRING) {
+            return map {$1.key: TypeScriptActionInterface::getTypeNames($1.value)}, desc.pairIterator();
+        }
+        string type = TypeScriptActionInterface::getTypeNames(desc.type);
+        if (desc.fields.typeCode() == NT_HASH) {
+            return {"type": type, "fields": TypeScriptActionInterface::getTypeNames(desc.fields)};
+        }
+        if (exists desc.element_type) {
+            return {"type": type, "element_type": TypeScriptActionInterface::getTypeNames(desc.element_type)};
+        }
+        return type;
+    }
+
     static HashDataType getHashType(string path, hash<auto> h, *bool required, *ActionFunctionContext fctx,
             *bool ignore_dup, *hash<auto> tags, *bool resolve_dynamic) {
-        on_error rethrow $1.err, sprintf("%s (type: %y)", $1.desc, h);
+        on_error rethrow $1.err, sprintf("%s (type: %y)", $1.desc, TypeScriptActionInterface::getTypeNames(h));
         HashDataType type(required ? AutoHashType : AutoHashOrNothingType, NOTHING, NOTHING, tags);
         HashDataType rv = TypeScriptActionInterface::getHashTypeIntern(path,
             type, h, required, fctx, ignore_dup, resolve_dynamic);
@@ -4836,8 +5649,8 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
 
     static HashDataType getHashTypeIntern(string path, HashDataType type, hash<auto> h, *bool required,
             *ActionFunctionContext fctx, *bool ignore_dup, *bool resolve_dynamic) {
-        on_error rethrow $1.err, sprintf("%s (fields: %y)", $1.desc, h);
-        if (*hash<auto> err = (map {$1.key: $1.value}, h.pairIterator(), (
+        on_error rethrow $1.err, sprintf("%s (fields: %y)", $1.desc, TypeScriptActionInterface::getTypeNames(h));
+        if (*hash<auto> err = (map {$1.key: $1.value.fullType()}, h.pairIterator(), (
             $1.value.typeCode() != NT_HASH && $1.value.typeCode () != NT_STRING))) {
             throw "TYPE-ERROR", sprintf("%y: the following fields could not be parsed: %y", path, err);
         }
@@ -4855,7 +5668,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
 
     static TypeScriptDataField getField(string path, string name, string type, *ActionFunctionContext fctx,
             *bool ignore_dup, *bool resolve_dynamic) {
-        on_error rethrow $1.err, sprintf("%s (field: %N)", $1.desc, type);
+        on_error rethrow $1.err, sprintf("%s (field: %y)", $1.desc, name);
         bool req;
         if (type =~ /^\*/) {
             type = type[1..];
@@ -4873,7 +5686,8 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         hash<auto> rv;
         {
             hash<auto> orig = h;
-            on_error rethrow $1.err, sprintf("%s (field: %N)", $1.desc, orig);
+            on_error rethrow $1.err, sprintf("%s (field: %y)", $1.desc,
+                {name: TypeScriptActionInterface::getTypeNames(orig)});
             *bool req = remove h.required;
             path = TypeScriptActionInterface::appendProviderSchemaPath(path,
                 "field", name);
@@ -4885,8 +5699,14 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 throw "FIELD-ERROR", sprintf("Description for field %y has unknown keys: %y", name, keys h);
             }
         }
-        on_error rethrow $1.err, sprintf("%s (field desc: %N)", $1.desc, rv);
-        return new TypeScriptDataField(rv, fctx);
+        on_error rethrow $1.err, sprintf("%s (field: %y attributes: %y)", $1.desc, name, keys rv);
+        TypeScriptDataField field;
+        try {
+            field = new TypeScriptDataField(rv, fctx);
+        } catch (hash<ExceptionInfo> ex) {
+            TSAI::rethrowTypeError(ex);
+        }
+        return field;
     }
 
     static checkFieldDependencies(HashDataType type) {
@@ -4984,15 +5804,22 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         }
         if (exists (auto v = remove type_hash.default_value)) {
             info.default_value = v;
-        } else if (!exists info.default_value && exists (v = info.type.getDefaultValue())) {
-            info.default_value = v;
+        } else if (!exists info.default_value) {
+            try {
+                v = info.type.getDefaultValue();
+            } catch (hash<ExceptionInfo> ex) {
+                TSAI::rethrowTypeError(ex);
+            }
+            if (exists v) {
+                info.default_value = v;
+            }
         }
         if (exists (auto v = remove type_hash.example_value)) {
             info.example_value = v;
         }
         if (fctx) {
             if (exists (*code c = remove type_hash.get_allowed_values)) {
-                string key = sprintf("%s-%s", path, name);
+                string key = OverrideOptionHelper::getFunctionKey(path, name);
                 fctx.omap{key} = <AsyncCallInfo>{
                     "key": key,
                     "app": fctx.app,
@@ -5010,14 +5837,14 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 remove info.allowed_values;
                 if (resolve_dynamic) {
                     info.allowed_values = cast<AbstractDataProvider>(fctx).getReferenceDataSafe(key,
-                        DataProviderDataContextHelper::getHash());
+                        TSAI::getDataContextHash());
                 } else {
                     info.attr.ref_data = key;
                     info.attr.dynamic = True;
                 }
             }
             if (exists (*code c = remove type_hash.get_element_allowed_values)) {
-                string key = sprintf("%s-%s", path, name);
+                string key = OverrideOptionHelper::getFunctionKey(path, name);
                 fctx.eomap{key} = <AsyncCallInfo>{
                     "key": key,
                     "app": fctx.app,
@@ -5035,14 +5862,14 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 remove info.element_allowed_values;
                 if (resolve_dynamic) {
                     info.element_allowed_values = cast<AbstractDataProvider>(fctx).getElementReferenceDataSafe(key,
-                        DataProviderDataContextHelper::getHash());
+                        TSAI::getDataContextHash());
                 } else {
                     info.attr.element_ref_data = key;
                     info.attr.dynamic = True;
                 }
             }
             if (exists (*code c = remove type_hash.get_dynamic_type)) {
-                string key = sprintf("%s-%s", path, name);
+                string key = OverrideOptionHelper::getFunctionKey(path, name);
                 fctx.dtmap{key} = <AsyncCallInfo>{
                     "key": key,
                     "app": fctx.app,
@@ -5062,7 +5889,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 info.attr.dynamic = True;
             }
             if (exists (*code c = remove type_hash.get_dependent_options)) {
-                string key = sprintf("%s-%s", path, name);
+                string key = OverrideOptionHelper::getFunctionKey(path, name);
                 fctx.dmap{key} = <AsyncCallInfo>{
                     "key": key,
                     "app": fctx.app,
@@ -5079,7 +5906,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 info.attr.dynamic = True;
             }
             if (exists (*code c = remove type_hash.get_default_value)) {
-                string key = sprintf("%s-%s", path, name);
+                string key = OverrideOptionHelper::getFunctionKey(path, name);
                 fctx.dvmap{key} = <AsyncCallInfo>{
                     "key": key,
                     "app": fctx.app,
@@ -5097,7 +5924,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                     fctx.app, fctx.action, key);
                 if (resolve_dynamic) {
                     info.default_value = cast<AbstractDataProvider>(fctx).getReferenceDataValueSafe(ix,
-                        DataProviderDataContextHelper::getHash());
+                        TSAI::getDataContextHash());
                 } else {
                     info.attr.get_default_value = ix;
                     info.attr.dynamic = True;
@@ -5287,7 +6114,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         # the connection map is process-wide; refused before the options are read (qoretechnologies/qore#7185)
         TsaiProcessState::checkHostScope("execute an action with a TypeScript action test connection");
         on_error if (!silent) {
-            printf("%s\n", get_exception_string($1));
+            printf("%s\n", TSAI::getExceptionText($1));
         }
         return TypeScriptActionInterface::execAppActionIntern(app, action, connection, opts ? opts.toData() : NOTHING,
             request_options ? request_options.toData() : NOTHING);
@@ -5783,8 +6610,8 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
 
     private:internal static postProcessDynamicTypeInfoIntern(*LoggerInterface logger, hash<AsyncCallInfo> call,
             *softlist<auto> args, reference<*hash<auto>> info) {
-        if (args[0].conn_name && (auto req = DataProviderDataContextHelper::get())) {
-            TSAI::info("postProcessDynamicTypeInfoIntern() req: %y", req);
+        if (args[0].conn_name && (auto req = TSAI::getDataContext())) {
+            TSAI::info("postProcessDynamicTypeInfoIntern(): using the %s of the context", req.type());
             if (req.typeCode() == NT_LIST) {
                 # can be a list when the context data is set as the acutal args from ts-proxy
                 args = req;
@@ -5804,8 +6631,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 new_call.label = sprintf("Ad-hoc reference data function for app %y action %y option %y field %y",
                     call.app, call.action, call.key, i.key),
                 new_call.async_call = c;
-                info.fields{i.key}.allowed_values = TypeScriptActionDataProviderBase::getAsyncValueArgs(logger,
-                    new_call, args);
+                info.fields{i.key}.allowed_values = callFieldFunction(logger, new_call, args);
             }
             if (i.value.get_element_allowed_values.callp()) {
                 code c = remove info.fields{i.key}.get_element_allowed_values;
@@ -5814,8 +6640,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 new_call.label = sprintf("Ad-hoc element reference data function for app %y action %y option %y "
                     "field %y", call.app, call.action, call.key, i.key),
                 new_call.async_call = c;
-                info.fields{i.key}.element_allowed_values = TypeScriptActionDataProviderBase::getAsyncValueArgs(logger,
-                    new_call, args);
+                info.fields{i.key}.element_allowed_values = callFieldFunction(logger, new_call, args);
             }
             if (i.value.get_default_value.callp()) {
                 code c = remove info.fields{i.key}.get_default_value;
@@ -5824,47 +6649,116 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 new_call.label = sprintf("Ad-hoc default value function for app %y action %y option %y field %y",
                     call.app, call.action, call.key, i.key),
                 new_call.async_call = c;
-                info.fields{i.key}.default_value = TypeScriptActionDataProviderBase::getAsyncValueArgs(logger,
-                    new_call, args);
+                info.fields{i.key}.default_value = callFieldFunction(logger, new_call, args);
             }
         }
     }
 
+    #! Calls a function of a field of a dynamic type directly, in the program that returned it: it has no call key
+    private:internal static auto callFieldFunction(*LoggerInterface logger, hash<AsyncCallInfo> call,
+            *softlist<auto> args) {
+        on_error rethrow $1.err, sprintf("%s (context: %s)", $1.desc, call.label);
+        return TsaiProcessState::Internal.execAsyncValueDirect(logger, call, args);
+    }
+
+    #! Returns a copy of the type whose fields have the allowed values and default values for the request
+    /** The type itself is not changed: it can be the type of the action, which is used for every request
+
+        @param prov the data provider that the values are requested with
+        @param req the option values of the request
+        @param type the type to resolve
+
+        @return the copy, which belongs to the request
+    */
+    static HashDataType getResolvedType(TypeScriptActionDataProviderBase prov, auto req, HashDataType type) {
+        hash<string, AbstractDataProviderType> done = {};
+        HashDataType rv = cast<HashDataType>(TsaiProcessState::copyType(type, \done));
+        TypeScriptActionInterface::resolveDynamicType(prov, req, rv);
+        return rv;
+    }
+
+    #! Sets the allowed values and default values for a request in the fields of the type
+    /** The type is changed, so it must belong to the request; see getResolvedType()
+    */
     static resolveDynamicType(TypeScriptActionDataProviderBase prov, auto req, HashDataType type) {
-        # find allowed values
-        foreach TypeScriptDataField f in (type.getFields().iterator()) {
+        hash<string, bool> done = {};
+        TypeScriptActionInterface::resolveDynamicTypeIntern(prov, req, type, \done);
+    }
+
+    #! Sets the values in each type once: a type of a schema can contain itself
+    private:internal static resolveDynamicTypeIntern(TypeScriptActionDataProviderBase prov, auto req,
+            HashDataType type, reference<hash<string, bool>> done) {
+        if (done{type.uniqueHash()}) {
+            return;
+        }
+        done{type.uniqueHash()} = True;
+        # find allowed values; the fields of a type of a schema have other classes
+        foreach AbstractDataField f in (type.getFields().iterator()) {
             *hash<auto> attr = f.getAttributes();
             if (attr.ref_data.val()) {
                 f.setAllowedValues(prov.getReferenceData(attr.ref_data, req) ?? (), f.getAllowedValuesCreatable());
-                f.replaceAttributes(attr - "ref_data");
+                attr -= "ref_data";
+                f.replaceAttributes(attr);
             }
             if (attr.element_ref_data.val()) {
                 f.setElementAllowedValues(prov.getElementReferenceData(attr.element_ref_data, req) ?? (),
                     f.getElementAllowedValuesCreatable());
-                f.replaceAttributes(attr - "element_ref_data");
+                attr -= "element_ref_data";
+                f.replaceAttributes(attr);
             }
-            if (attr.default_ref_data) {
+            if (AnswerFunctionsHelper::isAnswerKey(attr.get_default_value)) {
+                # only this process has the function of an answer: the field has the value itself instead
+                auto v;
+                {
+                    DataProviderContextHelper current(prov);
+                    v = f.getDefaultValue();
+                }
+                attr -= ("get_default_value", "default_ref_data");
+                f.replaceAttributes(attr);
+                try {
+                    f.setDefaultValue(v);
+                } catch (hash<ExceptionInfo> ex) {
+                    TSAI::error("Failed to set the default value of field %y: %s", f.getName(),
+                        TSAI::getExceptionText(ex));
+                }
+            } else if (attr.default_ref_data) {
                 # a call registered for a sandboxed caller is kept in its own provider (see
                 # TsaiProcessState::registerAsyncCallArgs()), so the call is looked up there first
                 *hash<AsyncCallInfo> call;
                 try {
                     call = TsaiProcessState::findCall(prov, attr.get_default_value);
-                    auto v = prov.getAsyncValue(call, prov.getCallContextInfo(req));
+                    auto v = prov.getAsyncValueWithCache(call, req, prov.getCallContextInfo(req));
                     f.setDefaultValue(v);
+                    # the field returns the value of the request, and does not call the function again
+                    attr -= "get_default_value";
                 } catch (hash<ExceptionInfo> ex) {
                     TSAI::error("Failed to retrieve default value for field %y: %y: %s", f.getName(),
-                        call.label ?? attr.get_default_value, get_exception_string(ex));
+                        call.label ?? attr.get_default_value, TSAI::getExceptionText(ex));
                 }
-                f.replaceAttributes(attr - "default_ref_data");
+                attr -= "default_ref_data";
+                f.replaceAttributes(attr);
             }
-            AbstractDataProviderType t = f.getType();
+            AbstractDataProviderType t;
+            if (AnswerFunctionsHelper::isAnswerKey(attr.dynamic_type)) {
+                # as for the default value: the field has the type itself instead
+                {
+                    # the functions of the retrieved type belong to the provider as well
+                    DataProviderContextHelper current(prov);
+                    t = f.getType();
+                }
+                attr -= "dynamic_type";
+                f.replaceAttributes(attr);
+                cast<QoreDataField>(f).updateFieldType(t);
+            } else {
+                t = f.getType();
+            }
             if (t instanceof HashDataType) {
-                resolveDynamicType(prov, req, cast<HashDataType>(t));
+                resolveDynamicTypeIntern(prov, req, cast<HashDataType>(t), \done);
             }
             if (t instanceof ListDataType) {
                 ListDataType ldt = cast<ListDataType>(t);
                 if (ldt.getElementType() instanceof HashDataType) {
-                    resolveDynamicType(prov, req, cast<HashDataType>(ldt.getElementType()));
+                    resolveDynamicTypeIntern(prov, req, cast<HashDataType>(ldt.getElementType()), \done);
                 }
             }
         }
@@ -6116,8 +7010,90 @@ class TSAI inherits TypeScriptActionInterface {
         TSAI::logIntern(LoggerLevel::LevelFatal, fmt, argv, stderr);
     }
 
+    #! Returns the text of an exception for a log, without the data of errors (see TypeScriptProxy::exceptionText())
+    static string getExceptionText(hash<ExceptionInfo> ex) {
+        try {
+            ex = TSAI::withoutChildData(ex);
+        } catch (hash<ExceptionInfo> reason) {
+            return TypeScriptProxy::errorCodeText(ex, reason);
+        }
+        return TypeScriptProxy::exceptionText(ex);
+    }
+
+    #! Returns the code and the text of an exception for a log, on one line and without the data of errors
+    /** Only the codes if the text cannot be made (see TypeScriptProxy::exceptionText())
+    */
+    static string getErrorLine(hash<ExceptionInfo> ex) {
+        try {
+            ex = TypeScriptProxy::withoutErrorData(TSAI::withoutChildData(ex));
+            return sprintf("%s: %s", ex.err, TSAI::firstLine(ex.desc));
+        } catch (hash<ExceptionInfo> reason) {
+            return TypeScriptProxy::errorCodeText(ex, reason);
+        }
+    }
+
+    #! The codes of errors whose text has names only, and is kept in the error of a type; see rethrowTypeError()
+    const TypeErrorsKept = {
+        "APP-ERROR": True,
+        "DATA-PROVIDER-REGISTRATION-DENIED": True,
+        "PROGRAM-INTERRUPTED": True,
+        "SANDBOX-REGISTRATION-ERROR": True,
+        "THREAD-CANCELLED": True,
+    };
+
+    #! Raises an error of a type or field that is made from a description, without the values in its text
+    /** The texts of the types and fields have the default value or the choice that is not accepted, and those can be
+        data of an account; only the texts of the errors in @ref TypeErrorsKept are kept.  Called in a catch block and
+        not in an "on_error" statement, where this exception would be added to the original one
+    */
+    static rethrowTypeError(hash<ExceptionInfo> ex) {
+        if (TypeErrorsKept{ex.err}) {
+            throw ex.err, ex.desc;
+        }
+        throw ex.err, "the default value, a choice or another attribute is not accepted with this type";
+    }
+
+    #! Replaces the text of an error of a helper process, which has the data of the error, by the one for a log
+    private:internal static hash<ExceptionInfo> withoutChildData(hash<ExceptionInfo> ex) {
+        if (*string desc = _ts_child_error.desc) {
+            # text can have been added to it on the way to here
+            if (ex.desc.typeCode() == NT_STRING && ex.desc.find(desc) >= 0) {
+                ex.desc = replace(ex.desc, desc, _ts_child_error.text);
+                if (ex.err == "JAVASCRIPT-ASYNC-ERROR") {
+                    # the text of this error is made from the message in its argument
+                    ex.arg = {"message": ex.desc};
+                }
+            }
+        }
+        if (ex.next) {
+            ex.next = TSAI::withoutChildData(ex.next);
+        }
+        return ex;
+    }
+
     static logArgs(Logger::LoggerLevel level, string fmt, *list<auto> args) {
         TSAI::logIntern(level, fmt, args, stderr);
+    }
+
+    #! Returns the data context of the thread; the module's code reads it only here
+    /** In a tenant's call, it is a plain-data copy (see TenantActionRunner)
+
+        @throw TS-TENANT-ERROR a tenant's call reads a data context that is not plain data
+    */
+    static auto getDataContext() {
+        auto rv = DataProviderDataContextHelper::get();
+        if (!exists rv && (*hash<auto> err = _tenant_call.data_context_error)) {
+            # the call fails with this error also if the code between here and the runner handles or wraps it
+            _tenant_call.data_context_read = True;
+            throw "TS-TENANT-ERROR", err.desc, err.arg;
+        }
+        return rv;
+    }
+
+    #! Returns the data context of the thread if it is a hash; see getDataContext()
+    static *hash<auto> getDataContextHash() {
+        auto rv = TSAI::getDataContext();
+        return rv.typeCode() == NT_HASH ? rv : NOTHING;
     }
 
     #! Maximum length of a message of a tenant's call in the host's log; see logIntern()
@@ -6136,10 +7112,41 @@ class TSAI inherits TypeScriptActionInterface {
         Each string of the arguments, also in their lists and hashes, is cut at its first line before the message is
         formatted, as a format such as \c "%y" can write a line break of a string escaped, which keeps the text after
         it on the message's first line
+
+        In a thread that was stopped (see isStopped()) the message is not written if the logging raises an error, and
+        the code after the message runs; any other error of the logging is raised
     */
     static logIntern(Logger::LoggerLevel level, string fmt, *list<auto> args, File out) {
+        try {
+            TSAI::writeMessage(level, fmt, args, out);
+        } catch () {
+            if (!TSAI::isStopped()) {
+                rethrow;
+            }
+        }
+    }
+
+    #! Returns True if the thread was stopped: cancelled, or its program was interrupted or has reached a limit
+    /** The error of the stop is not hidden by this: the next operation that checks for it raises it again.  The message
+        of a log is not written with defer_thread_cancel(), as a logger can wait without a limit, for example for a
+        reader of the standard output, and nothing could then end the thread
+    */
+    static bool isStopped() {
+        # taking a lock checks for each kind of stop; this one is made for the check, so no thread waits for another
+        Mutex m();
+        try {
+            m.lock();
+        } catch () {
+            return True;
+        }
+        m.unlock();
+        return False;
+    }
+
+    #! Writes a message with the module's logger; see logIntern()
+    private:internal static writeMessage(Logger::LoggerLevel level, string fmt, *list<auto> args, File out) {
         if (TSAI::forTenant()) {
-            # the arguments are summarized first (see argSummary()): the message is formatted whatever the level
+            # the arguments are summarized first (see argsSummary()): the message is formatted whatever the level
             string msg = vsprintf(fmt, TSAI::firstLines(TSAI::argsSummary(args)));
             msg = TSAI::firstLine(msg);
             if (msg.length() > MaxTenantMessage) {
@@ -6155,39 +7162,29 @@ class TSAI inherits TypeScriptActionInterface {
         }
     }
 
-    #! The most values that argSummary() walks in a value
+    #! The most values that argsSummary() walks in the arguments of a message
     const MaxSummaryValues = 100;
 
-    #! The most elements of a list or a hash that argSummary() gives
+    #! The most elements of a list or a hash that argsSummary() gives
     const MaxSummaryElements = 20;
 
-    #! The deepest nesting that argSummary() gives
+    #! The deepest nesting that argsSummary() gives
     const MaxSummaryDepth = 8;
 
-    #! Returns a summary of a value for a log message: at most 100 of its values, 20 elements of a list or a hash and
-    #! 8 levels of nesting
-    /** A value of a caller, such as a tenant's request, is logged with this summary: LoggerUtil::getArgSummary() and
-        a format such as \c "%y" walk every path of a value, and a value that holds its lists or hashes more than once
-        (n levels of a list that holds the level below it twice) has 2^n paths, which they would walk all, also when
-        the message is not logged; this summary walks at most 100 values (qoretechnologies/qore#9266).  Strings are
-        cut as LoggerUtil::getArgSummary() cuts them, and an object is given as the name of its class.
-
-        @param v the value
-
-        @return the summary: a list or a hash cut where a limit is reached, with a string that says what was left out
+    #! Returns the summary of each argument of a log message: at most 100 of their values, 20 elements of a list or a
+    #! hash and 8 levels of nesting
+    /** A format such as \c "%y" walks every path of a value, and a value that holds its lists or hashes more than once
+        (n levels of a list that holds the level below it twice) has 2^n paths, which it would walk all, also when the
+        message is not logged (qoretechnologies/qore#9266).  Strings are cut as LoggerUtil::getArgSummary() cuts them,
+        and an object is given as the name of its class.  The values are shown: a value of a caller is logged with
+        TypeScriptProxy::valueNames()
     */
-    static auto argSummary(auto v) {
-        int budget = MaxSummaryValues;
-        return TSAI::argSummaryIntern(v, 0, \budget);
-    }
-
-    #! Returns the summary of each argument of a log message, with the limits of argSummary() for all of them
     static *list<auto> argsSummary(*list<auto> args) {
         int budget = MaxSummaryValues;
         return map TSAI::argSummaryIntern($1, 0, \budget), args;
     }
 
-    #! Returns the summary of a value (see argSummary()); \a budget is the number of values that may still be walked
+    #! Returns the summary of a value (see argsSummary()); \a budget is the number of values that may still be walked
     private:internal static auto argSummaryIntern(auto v, int depth, reference<int> budget) {
         switch (v.typeCode()) {
             case NT_LIST: {

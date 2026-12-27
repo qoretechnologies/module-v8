@@ -41,19 +41,29 @@ public class TypeScriptActionGoogleApiDataProvider inherits TypeScriptActionApiD
 
     private:internal {
         GoogleApiDataProvider google_api;
+
+        #! The constructor arguments of the Google provider after its REST client (API, resource, path arguments)
+        list<auto> google_api_args;
     }
 
     constructor(string name, hash<auto> google_action, *hash<AsyncCallInfo> api,
             ActionFunctionContext fctx, *hash<AsyncCallInfo> get_dynamic_request_type,
             *hash<AsyncCallInfo> get_dynamic_response_type)
             : TypeScriptActionApiDataProvider(name, api, fctx, get_dynamic_request_type, get_dynamic_response_type) {
-        google_api = new GoogleApiDataProvider(new RestClientIo({"url": "https://www.googleapis.com"}),
-            google_action.app.api, google_action.resource, google_action.path_args ?? google_action.app.path_args);
+        google_api_args = (google_action.app.api, google_action.resource,
+            google_action.path_args ?? google_action.app.path_args);
+        google_api = newGoogleProvider(new RestClientIo({"url": "https://www.googleapis.com"}));
+    }
+
+    private:internal GoogleApiDataProvider newGoogleProvider(RestClientIo rest) {
+        return new GoogleApiDataProvider(rest, google_api_args[0], google_api_args[1], google_api_args[2]);
     }
 
     private synchronized checkRestClient(*hash<auto> action_opts) {
         TypeScriptActionDataProviderBase::checkRestClient(action_opts);
-        google_api.setRestClient(conn.getAsync());
+        # each object has a Google provider with the client of its own connection; the client of an existing one can be
+        # set only by its owner
+        google_api = newGoogleProvider(conn.getAsync());
     }
 
     #! Makes a request and returns the response
