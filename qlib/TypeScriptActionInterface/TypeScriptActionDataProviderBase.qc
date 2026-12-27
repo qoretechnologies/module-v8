@@ -244,6 +244,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         gives such providers itself (TypeScriptAppRestConnection::getDataProvider()).  The provider that is copied does
         not change; the owner of the connection decides how the calls of the copy are made
 
+        A copy with a connection made by code that is sandboxed or acts for sandboxed code has the logger of this
+        connection, or none if the connection has none.  A copy made by the host's code keeps the logger of the
+        provider, if any
+
         @param conn the connection for the copy, if any
 
         @return the copy
@@ -251,6 +255,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     TypeScriptActionDataProviderBase copyForConnection(*RestConnection conn) {
         TypeScriptActionDataProviderBase rv = copy();
         if (conn) {
+            if (!SandboxManager::isProcessWideRegistrationAllowed()) {
+                # copy() gave it the logger of the connection of this provider
+                rv.logger = NOTHING;
+            }
             rv.setNewConnection(conn);
         }
         return rv;
