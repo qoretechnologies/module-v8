@@ -299,10 +299,37 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         if (!logger && (*LoggerInterface clogger = conn.getLogger())) {
             setLogger(clogger);
         }
-        self.conn = conn;
         checkConnectionOwner(conn);
+        changeConnection(conn);
         resetConnectionData();
         connectionSet();
+    }
+
+    #! Changes the connection, and removes the clients that were made for the former one
+    /** copy() takes all members of the provider at one moment, without \c client_lock, so the order counts: the
+        connection is set when the former clients are removed, and a client of the new one after it.  A copy never has
+        a connection and a client of another one
+
+        @param conn the new connection
+        @param client a client of this connection for the main system's code, if there is one already
+    */
+    private changeConnection(RestConnection conn, *RestClient client) {
+        # released after the lock, as this can close their connections
+        *RestConnection former_conn;
+        *RestClient former;
+        *RestClient former_tenant;
+        AutoLock al(client_lock);
+        former_conn = self.conn;
+        former = remove rest;
+        former_tenant = remove tenant_rest;
+        remove tenant_rest_domain;
+        # a client that is being created for the other connection is not kept; see getKeptRestClient()
+        remove creations;
+        ++conn_no;
+        self.conn = conn;
+        if (client) {
+            rest = client;
+        }
     }
 
     #! Notes that a tenant's code gives the provider a connection of another class, which does not tell its owner
@@ -339,26 +366,16 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         if (!logger) {
             logger = conn.getLogger();
         }
-        self.conn = conn;
         checkConnectionOwner(conn);
+        changeConnection(conn);
         resetConnectionData();
         connectionSet();
     }
 
     #! Removes what was retrieved with another connection; subclasses that keep more of it override it
+    /** Called when the connection has been changed; see changeConnection() for the clients
+    */
     private resetConnectionData() {
-        {
-            # released after the lock, as this can close their connections
-            *RestClient former;
-            *RestClient former_tenant;
-            AutoLock al(client_lock);
-            former = remove rest;
-            former_tenant = remove tenant_rest;
-            remove tenant_rest_domain;
-            # a client that is being created for the other connection is not kept; see getKeptRestClient()
-            remove creations;
-            ++conn_no;
-        }
         remove dtcache;
         remove docache;
         # the functions of the answers of the other connection
@@ -502,12 +519,17 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     }
 
     auto getAsyncValueWithCache(hash<AsyncCallInfo> api, *hash<auto> cache_opts, ...) {
-        # the connection that getCallContextInfo() gives to the function
-        *RestConnection conn = self.conn ?? _thread_conn;
-        return getAsyncValueArgs(self, api, argv, cache_opts + {
-            "conn_opts": conn ? conn.getRealOptions() + {
+        # the options of the connection that the function gets, also if the provider gets another connection meanwhile
+        *hash<auto> conn_opts;
+        if (argv[0] instanceof hash<DataContextInfo> && argv[0].conn_opts) {
+            conn_opts = argv[0].conn_opts;
+        } else if (*RestConnection conn = self.conn ?? _thread_conn) {
+            conn_opts = conn.getRealOptions() + {
                 "url": conn.real_url,
-            } : NOTHING,
+            };
+        }
+        return getAsyncValueArgs(self, api, argv, cache_opts + {
+            "conn_opts": conn_opts,
         }, True);
     }
 
@@ -1188,6 +1210,20 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         }
     }
 
+    #! Returns the call context info of a call that is made with the given connection
+    /** The provider can get another connection during the call; see getCallContextInfo()
+    */
+    private *hash<DataContextInfo> getConnectionContextInfo(RestConnection conn, *hash<auto> action_opts) {
+        *hash<DataContextInfo> rv = getCallContextInfo(action_opts);
+        if (rv.conn_opts) {
+            rv.conn_name = conn.name;
+            rv.conn_opts = conn.getRealOptions() + {
+                "url": conn.real_url,
+            };
+        }
+        return rv;
+    }
+
     #! Returns a data type for the given base type and request / option data
     /** A sandboxed caller gets copies of the types of the options (qoretechnologies/qore#7185)
     */
@@ -1445,9 +1481,12 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             # a request with another address than that of the connection is made with a client of its own, as the
             # client of the provider is shared by concurrent calls and by calls without the option
             bool own_client = hasConnectionUpdate(action_opts);
+            # the client, the key of the cache and the texts of errors are for the same connection, also if the provider
+            # gets another one meanwhile
+            *RestConnection conn = self.conn;
             *RestClient client;
             if (!own_client) {
-                client = getKeptRestClient();
+                client = getKeptRestClient(\conn);
             }
             string path = ref_rest.path;
             if (action_opts) {
@@ -1465,7 +1504,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 debug("Retrieving %sreference data with REST for data provider %y type %y: %s %s", rtype, getName(),
                     type, ref_rest.method, ref_rest.path);
                 if (own_client) {
-                    client = getUpdatedRestClient(action_opts);
+                    client = getUpdatedRestClient(conn, action_opts);
                 }
                 on_error rethrow $1.err, sprintf("%s: info: %y", $1.desc, {
                     "request-uri": TypeScriptAppRestConnection::scrubRequestUri(conn, info."request-uri"),
@@ -1486,7 +1525,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                     debug("Retrieving %sreference data with REST for data provider %y type %y: %s %s", rtype,
                         getName(), type, ref_rest.method, ref_rest.path);
                     if (own_client) {
-                        client = getUpdatedRestClient(action_opts);
+                        client = getUpdatedRestClient(conn, action_opts);
                     }
                     on_error rethrow $1.err, sprintf("%s: info: %y", $1.desc, {
                         "request-uri": TypeScriptAppRestConnection::scrubRequestUri(conn, info."request-uri"),
@@ -1736,7 +1775,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         checkCallerAccess();
         # no client is kept for the main system's code in a provider that a tenant's code made
         if (!tenant_provider) {
-            getKeptRestClient();
+            *RestConnection conn;
+            getKeptRestClient(\conn);
         }
     }
 
@@ -1749,8 +1789,13 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         be created, each of them tries itself.  Calls of different code create their clients at the same time, so each
         of them can log in.  If the provider gets another connection meanwhile, the client is not used, and one for the
         new connection is created
+
+        Restricted code whose sandbox has no isolation domain is not known to be the same as any other: each of its
+        calls gets a client of its own, which is not kept
+
+        @param client_conn set to the connection that the client is for: the provider can get another one at any time
     */
-    private:internal RestClient getKeptRestClient() {
+    private:internal RestClient getKeptRestClient(reference<*RestConnection> client_conn) {
         *string domain;
         if (TenantActionRunner::isTenantCode()) {
             domain = (new V8::SandboxCapture()).getIsolationDomain() ?? "";
@@ -1763,14 +1808,15 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             {
                 AutoLock al(client_lock);
                 conn = self.conn;
+                client_conn = conn;
                 if (!exists domain) {
                     if (rest && !tenant_provider) {
                         return rest;
                     }
-                } else if (tenant_rest && tenant_rest_domain == domain) {
+                } else if (domain.val() && tenant_rest && tenant_rest_domain == domain) {
                     return tenant_rest;
                 }
-                if (exists domain || !tenant_provider) {
+                if (exists domain ? domain.val() : !tenant_provider) {
                     creation = getCreation(key);
                     user = new AutoReadLock(creation.users);
                 }
@@ -1780,13 +1826,15 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 return newRestClient(conn);
             }
             AutoLock al(creation.m);
+            # the provider can have got another connection while this call waited: there is no login for the former one
+            if (!isCurrent(creation)) {
+                continue;
+            }
             if (!creation.client) {
                 RestClient client = newRestClient(conn);
                 if (!keepRestClient(creation, key, domain, client)) {
                     continue;
                 }
-            } else if (!isCurrent(creation)) {
-                continue;
             }
             return creation.client;
         }
@@ -1822,9 +1870,11 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         }
         creation.client = client;
         if (exists domain) {
-            former = tenant_rest;
-            tenant_rest = client;
+            # in this order, as copy() reads the members without the lock: a client is never there with the domain of
+            # another tenant
+            former = remove tenant_rest;
             tenant_rest_domain = domain;
+            tenant_rest = client;
         } else {
             former = rest;
             rest = client;
@@ -1849,25 +1899,26 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             && exists action_opts{cuo.option};
     }
 
-    #! Returns a new client of the connection with the address that the options of an action select
-    private:internal RestClient getUpdatedRestClient(hash<auto> action_opts) {
+    #! Returns a new client of a connection with the address that the options of an action select
+    private:internal RestClient getUpdatedRestClient(RestConnection conn, hash<auto> action_opts) {
         # code that may not run the app's code is refused before the login of the connection is renewed
         if (!TsaiProcessState::Internal.runnerIsHostCaller()) {
             TenantActionRunner::checkDispatchAccess();
         }
         RestClient rv = newRestClient(conn);
-        checkUpdateRestOptions(rv, action_opts);
+        checkUpdateRestOptions(rv, action_opts, conn);
         return rv;
     }
 
     #! Gives a client the address that the app's \c connection_update_option function returns for the options
     /** @param rest the client; it must not be shared, as the address holds for the requests with these options only
         @param action_opts the options of the action
+        @param conn the connection of the client
     */
-    private checkUpdateRestOptions(RestClient rest, hash<auto> action_opts) {
+    private checkUpdateRestOptions(RestClient rest, hash<auto> action_opts, RestConnection conn) {
         if ((*hash<auto> cuo = TsaiProcessState::getConnectionUpdateOptions(conn.getAppName()))
             && (exists (auto v = action_opts{cuo.option}))) {
-            *hash<DataContextInfo> arg = getCallContextInfo(action_opts);
+            *hash<DataContextInfo> arg = getConnectionContextInfo(conn, action_opts);
             debug("Retrieving connection update data with JS for data provider %y option: %s = %y arg: %y",
                 getName(), cuo.option, TypeScriptProxy::valueNames(v), TypeScriptProxy::valueNames(arg));
             *string new_url = getAsyncValue(cuo."code", arg);

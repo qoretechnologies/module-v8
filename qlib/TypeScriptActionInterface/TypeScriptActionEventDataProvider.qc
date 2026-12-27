@@ -268,9 +268,8 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
             throw "UPDATE-CONNECTION-ERROR", sprintf("Data provider %y requires a \"RestClient\" object; got "
                 "%y instead", self.className(), connobj.className());
         }
-        self.conn = conn;
+        changeConnection(cast<RestConnection>(conn), cast<RestClient>(connobj));
         resetConnectionData();
-        self.rest = cast<RestClient>(connobj);
         try {
             stop();
             # the restarted event function runs until the provider is stopped again

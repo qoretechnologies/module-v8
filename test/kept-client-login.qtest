@@ -37,6 +37,9 @@ class LoginHandler inherits AbstractHttpRequestHandler {
     public {
         #! the logins that are held: the client's ID, and a queue that gets \c True if the login succeeds
         Queue held();
+
+        #! the client's ID -> the values that it gets, if they are not the same as for the others
+        hash<string, list<string>> values;
     }
 
     private {
@@ -53,8 +56,9 @@ class LoginHandler inherits AbstractHttpRequestHandler {
         hash<auto> json = {"Content-Type": "application/json"};
         if (hdr.path !~ /token/) {
             AutoLock al(m);
-            push requests, (hdr.authorization =~ x/^Bearer (.*)-\d+$/)[0] ?? "none";
-            return makeResponse(200, make_json({"items": ("one", "two")}), json);
+            string id = (hdr.authorization =~ x/^Bearer (.*)-\d+$/)[0] ?? "none";
+            push requests, id;
+            return makeResponse(200, make_json({"items": values{id} ?? ("one", "two")}), json);
         }
         string id = (body.toString() =~ x/client_id=([^&]+)/)[0] ?? "none";
         string token;
@@ -162,6 +166,66 @@ class HoldingMutex inherits Mutex {
     }
 }
 
+#! A connection that calls a function once, after its options are read
+class HookedConnection inherits TypeScriptAppRestConnection {
+    public {
+        *code on_options;
+    }
+
+    constructor(hash<auto> config) : TypeScriptAppRestConnection(config) {
+    }
+
+    *hash<auto> getRealOptions() {
+        *hash<auto> rv = TypeScriptAppRestConnection::getRealOptions();
+        if (*code c = remove on_options) {
+            c();
+        }
+        return rv;
+    }
+}
+
+#! An action that calls a function before what it retrieved with the former connection is removed
+class HookedProvider inherits TypeScriptActionApiDataProvider {
+    public {
+        *code on_reset;
+    }
+
+    #! @param prov the provider that has the options
+    constructor(TypeScriptActionDataProviderBase prov)
+            : TypeScriptActionApiDataProvider(prov.getName(), <AsyncCallInfo>{"key": "own", "app": prov.app, "action": prov.action,
+                "type": "api_function", "label": "own", "async_call": hash<auto> sub () { return {}; }}, NOTHING, NOTHING, prov) {
+    }
+
+    private resetConnectionData() {
+        if (*code c = remove on_reset) {
+            c();
+        }
+        TypeScriptActionApiDataProvider::resetConnectionData();
+    }
+}
+
+#! An event that calls a function after what it retrieved with the former connection was removed
+class HookedEventProvider inherits TypeScriptActionEventDataProvider {
+    public {
+        *code on_reset;
+    }
+
+    #! @param prov the provider that has the options
+    constructor(TypeScriptActionDataProviderBase prov)
+            : TypeScriptActionEventDataProvider("events", "event", <DataProviderMessageInfo>{"desc": "event",
+                "type": AbstractDataProviderTypeMap."any"}, NOTHING, NOTHING, prov,
+                <AsyncCallInfo>{"key": "own", "app": prov.app, "action": "events", "type": "event_function", "label": "own",
+                "async_call": sub (auto ctx) {}}) {
+    }
+
+    private resetConnectionData() {
+        TypeScriptActionEventDataProvider::resetConnectionData();
+        if (*code c = remove on_reset) {
+            c();
+        }
+    }
+}
+
 class KeptClientLoginTest inherits QUnit::Test {
     private {
         const App = "kept-client-login";
@@ -181,6 +245,9 @@ class KeptClientLoginTest inherits QUnit::Test {
         #! a call that the host's resolver makes
         *code hook;
 
+        #! the calls of the function for the values of an option
+        int function_calls = 0;
+
         #! the callers: the main system, and tenants
         hash<string, code> readers;
     }
@@ -199,6 +266,14 @@ class KeptClientLoginTest inherits QUnit::Test {
         addTestCase("a login that is cancelled", \cancelledTest());
         addTestCase("a call within the creation of the client", \nestedTest());
         addTestCase("many tenants", \manyTest());
+        addTestCase("another connection before the login of a call that waited", \waitedTest(), False);
+        addTestCase("another connection after the login that a call waited for", \waitedTest(), True);
+        addTestCase("another connection between the client and the values that are kept", \keptValuesTest());
+        addTestCase("another connection between the arguments of a function and its answer", \keptAnswerTest());
+        addTestCase("the answers of a function that are kept", \sameKeyTest());
+        addTestCase("a copy while the connection is changed", \changeCopyTest());
+        addTestCase("a client that is created while the connection of an event is changed", \eventClientTest());
+        addTestCase("restricted code without an isolation domain", \noDomainTest());
         addTestCase("the connection of an event data provider", \eventTest());
         set_return_value(main());
     }
@@ -225,7 +300,11 @@ class KeptClientLoginTest inherits QUnit::Test {
                 "oauth2_token_url": token_url}} + text, pool);
         TypeScriptActionInterface::registerAction({"app": App, "action": "choose", "action_code": DPAT_API,
             "api_function": hash<auto> sub (auto obj, *hash<auto> opts) { return {}; },
-            "options": {"first": values, "second": values, "third": values}} + text, pool);
+            "options": {"first": values, "second": values, "third": values,
+                "function": text + {"type": "string", "get_allowed_values": list<string> sub (auto ctx) {
+                    ++function_calls;
+                    return (ctx.conn_opts.oauth2_client_id,);
+                }}}} + text, pool);
         TypeScriptActionInterface::registerAction({"app": App, "action": "events", "action_code": DPAT_EVENT,
             "event_info": {"desc": App, "type": {"type": "hash", "fields": {"n": text + {"type": "int"}}}},
             "event_function": sub (auto ctx) {}} + text, pool);
@@ -250,15 +329,17 @@ class KeptClientLoginTest inherits QUnit::Test {
         return map $1.value, cast<AbstractDataProvider>(prov).getReferenceData(option);
     }
 
-    #! Returns a program with a tenant's code
-    private static Program program(string domain, bool uncontrolled = False) {
+    #! Returns a program with a tenant's code, or with restricted code without an isolation domain
+    private static Program program(*string domain, bool uncontrolled = False) {
         Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
         p.parse(Code, "tenant " + domain);
         SandboxManager sm();
         sm.setNetworkDefaultPolicy(True);
         sm.setFilesystemDefaultPolicy(True);
         sm.setUncontrolledApiPolicy(uncontrolled);
-        sm.setIsolationDomain(domain);
+        if (domain) {
+            sm.setIsolationDomain(domain);
+        }
         p.setSandboxManager(sm);
         return p;
     }
@@ -270,8 +351,12 @@ class KeptClientLoginTest inherits QUnit::Test {
 
     #! Returns a connection without a token; its ID is in its logins and in its requests
     private TypeScriptAppRestConnection connection(string id) {
-        return new TypeScriptAppRestConnection({"name": id, "url": "tsrest-" + App + "://", "sandboxed": False,
-            "opts": {"oauth2_client_id": id, "oauth2_client_secret": "made-up", "ssl_verify_cert": False}});
+        return new TypeScriptAppRestConnection(config(id));
+    }
+
+    private hash<auto> config(string id) {
+        return {"name": id, "url": "tsrest-" + App + "://", "sandboxed": False,
+            "opts": {"oauth2_client_id": id, "oauth2_client_secret": "made-up", "ssl_verify_cert": False}};
     }
 
     private AbstractDataProvider provider(string id) {
@@ -535,6 +620,165 @@ class KeptClientLoginTest inherits QUnit::Test {
         }
         assertEq(Values, read(prov, "first"));
         assertEq(0, creations.getValue(prov).size());
+    }
+
+    #! A call has got the creation of its client; when its turn comes, the provider has another connection
+    /** @param made another call has made the client with the former connection
+    */
+    waitedTest(bool made) {
+        foreach hash<auto> i in ({"host": "host", "tenant a": "tenant:a"}.pairIterator()) {
+            string id = newId();
+            string id2 = newId();
+            AbstractDataProvider prov = provider(id);
+            code c = readers{i.key};
+            # as in beforeLoginTest()
+            handler.refuseNext(id);
+            assertRegex("HTTP status code 400", errorOf(c, prov, "first"), i.key);
+            HoldingMutex m();
+            object entry = creations(prov){i.value};
+            entry.m = m;
+            handler.take(id);
+
+            Call call(auto sub () { return c(prov, "first"); });
+            {
+                on_exit m.release.push(True);
+                assertTrue(m.held.get(20s), i.key);
+                if (made) {
+                    assertEq(Values, c(prov, "second"), i.key);
+                    assertEq({"logins": (id,), "requests": (id,)}, handler.take(id), i.key);
+                }
+                cast<TypeScriptActionDataProviderBase>(prov).setConnection(connection(id2));
+            }
+            assertEq(Values, call.get(), i.key);
+            assertEq({"logins": (id2,), "requests": (id2,)}, handler.take((id, id2)), i.key);
+        }
+    }
+
+    #! The host's resolver is asked when the call has its client, and before its values are kept
+    keptValuesTest() {
+        on_exit remove hook;
+        string id = newId();
+        string id2 = newId();
+        handler.values += {id: ("former",), id2: ("new",)};
+        AbstractDataProvider prov = provider(id);
+        TypeScriptAppRestConnection conn = connection(id2);
+        assertEq(("former",), read(prov, "first"));
+        hook = sub () { cast<TypeScriptActionDataProviderBase>(prov).setConnection(conn); };
+        assertEq(("former",), read(prov, "second"));
+        assertNothing(hook);
+        assertEq((id, id), handler.take((id, id2)).requests);
+        assertEq(("new",), read(prov, "second"));
+        assertEq((id2,), handler.take((id, id2)).requests);
+        # the values of the former connection are kept for it
+        assertEq(("former",), read(provider(id), "second"));
+        assertEq((), handler.take((id, id2)).requests);
+    }
+
+    #! The options of the connection are read for the arguments of the function
+    keptAnswerTest() {
+        string id = newId();
+        string id2 = newId();
+        HookedConnection former(config(id));
+        AbstractDataProvider prov = former.getDataProvider().getChildProviderEx("choose");
+        TypeScriptAppRestConnection conn = connection(id2);
+        former.on_options = sub () { cast<TypeScriptActionDataProviderBase>(prov).setConnection(conn); };
+        assertEq((id,), read(prov, "function"));
+        assertNothing(former.on_options);
+        assertEq((id2,), read(prov, "function"));
+        assertEq((id,), read(provider(id), "function"));
+    }
+
+    #! An answer is found again, whether the options of the connection are in the arguments or not
+    sameKeyTest() {
+        string id = newId();
+        AbstractDataProvider prov = provider(id);
+        function_calls = 0;
+        assertEq((id,), read(prov, "function"));
+        assertEq((id,), read(prov, "function"));
+        assertEq((id,), read(provider(id), "function"));
+        assertEq(1, function_calls);
+
+        TypeScriptActionDataProviderBase base = cast<TypeScriptActionDataProviderBase>(prov);
+        int calls = 0;
+        hash<AsyncCallInfo> call = <AsyncCallInfo>{"key": "own", "app": App, "action": "choose", "type": "get_allowed_values",
+            "label": "own " + id, "async_call": int sub (auto arg) { return ++calls; }};
+        hash<auto> opts = {"first": "one"};
+        assertEq(1, base.getAsyncValueWithCache(call, opts, "no context"));
+        assertEq(1, base.getAsyncValueWithCache(call, opts, base.getCallContextInfo(opts)));
+        assertEq(2, base.getAsyncValueWithCache(call, {"first": "two"}, base.getCallContextInfo(opts)));
+    }
+
+    #! A copy never has the client of another connection
+    changeCopyTest() {
+        foreach string caller in (keys readers) {
+            string id = newId();
+            string id2 = newId();
+            HookedProvider prov(cast<TypeScriptActionDataProviderBase>(provider(id)));
+            prov.setConnection(connection(id));
+            code c = readers{caller};
+            assertEq(Values, c(prov, "first"), caller);
+            *AbstractDataProvider copy;
+            prov.on_reset = sub () { copy = prov.copy(); };
+            prov.setConnection(connection(id2));
+            handler.take((id, id2));
+            assertEq(id2, copy.getCallContextInfo().conn_name, caller);
+            assertEq(Values, c(copy, "second"), caller);
+            assertEq({"logins": (id2,), "requests": (id2,)}, handler.take((id, id2)), caller);
+        }
+    }
+
+    #! The host gives the event a client: no other one takes its place
+    eventClientTest() {
+        string id = newId();
+        string id2 = newId();
+        HookedEventProvider prov(cast<TypeScriptActionDataProviderBase>(provider(id)));
+        on_exit prov.stop();
+        prov.setConnection(connection(id));
+        TypeScriptAppRestConnection conn = connection(id2);
+        RestClient::RestClient client = conn.get();
+        handler.take(id2);
+        *Call call;
+        *Queue release;
+        prov.on_reset = sub () {
+            handler.holdNext(id2);
+            call = new Call(auto sub () {
+                # the call ends without a login if it uses the client that the host gives
+                on_exit handler.held.push({"id": id2});
+                return read(prov, "first");
+            });
+            release = handler.held.get(20s).release;
+        };
+        prov.updateConnectionObjects(conn, client);
+        if (release) {
+            release.push(True);
+        }
+        assertEq(Values, call.get());
+        assertTrue(Class::forName("TypeScriptActionInterface::TypeScriptActionDataProviderBase")
+            .getNormalMember("rest").getValue(prov) == client);
+        assertEq({"logins": (), "requests": (id2,)}, handler.take((id, id2)));
+    }
+
+    #! Such code is not known to be the same as any other: no client is kept for it
+    noDomainTest() {
+        string id = newId();
+        AbstractDataProvider prov = provider(id);
+        Program p = program();
+        Program denied = program();
+        denied.getSandboxManager().addNetworkDeniedIPRange("127.0.0.0/8");
+        assertTrue(p.callFunction("restricted"));
+        assertEq(Values, p.callFunction("read", prov, "first"));
+        assertRegex("NETWORK-ACCESS-DENIED",
+            errorOf(auto sub (object prov, string option) { return denied.callFunction("read", prov, option); }, prov,
+                "second"));
+        assertEq({"logins": (id,), "requests": (id,)}, handler.take(id));
+        assertEq(Values, program().callFunction("read", prov, "second"));
+        assertEq({"logins": (id,), "requests": (id,)}, handler.take(id));
+        assertEq(0, creations(prov).size());
+        # the client of a tenant is kept
+        foreach string option in ("first", "second") {
+            assertEq(Values, readers."tenant a"(prov, option));
+        }
+        assertEq({"logins": (id,), "requests": (id, id)}, handler.take(id));
     }
 
     #! Only the main system updates the connection of an event data provider

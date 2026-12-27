@@ -14,6 +14,7 @@
 %requires HttpServer
 %requires ConnectionProvider
 %requires DataProvider
+%requires RestClient
 %requires v8
 %try-module json
 %define MISSING_EXTERNAL_MODULE
@@ -39,6 +40,8 @@ class AccountHandler inherits AbstractHttpRequestHandler {
 
     private {
         list<string> requests = ();
+        #! the address, the path and the token of each request
+        list<string> logins = ();
         Mutex m();
     }
 
@@ -47,6 +50,7 @@ class AccountHandler inherits AbstractHttpRequestHandler {
         {
             AutoLock al(m);
             push requests, sprintf("%s/%s", hdr.host, path);
+            push logins, sprintf("%s/%s %s", hdr.host, path, (hdr.authorization =~ x/^Bearer (.*)$/)[0]);
         }
         hash<auto> json = {"Content-Type": "application/json"};
         if (*Counter c = together) {
@@ -60,8 +64,39 @@ class AccountHandler inherits AbstractHttpRequestHandler {
 
     list<string> take() {
         AutoLock al(m);
-        on_exit requests = ();
+        on_exit {
+            requests = ();
+            logins = ();
+        }
         return requests;
+    }
+
+    #! Returns the address, the path and the token of each request, and removes all
+    list<string> takeLogins() {
+        AutoLock al(m);
+        on_exit {
+            requests = ();
+            logins = ();
+        }
+        return logins;
+    }
+}
+
+#! A connection that calls a function once, after it has made a client
+class HookedConnection inherits TypeScriptAppRestConnection {
+    public {
+        *code on_client;
+    }
+
+    constructor(hash<auto> config) : TypeScriptAppRestConnection(config) {
+    }
+
+    RestClient::RestClient get(bool connect = True, *hash<auto> rtopts) {
+        RestClient::RestClient rv = TypeScriptAppRestConnection::get(connect, rtopts);
+        if (*code c = remove on_client) {
+            c();
+        }
+        return rv;
     }
 }
 
@@ -70,6 +105,8 @@ class ConnectionUpdateOptionTest inherits QUnit::Test {
         const App = "update-option";
         #! an app without the modifier
         const PlainApp = App + "-none";
+        #! an app whose path has a value of an option of the connection
+        const MappedApp = App + "-mapped";
 
         #! the kinds of requests that the module makes itself, with the end of the path
         const Kinds = {
@@ -92,6 +129,8 @@ class ConnectionUpdateOptionTest inherits QUnit::Test {
         string one;
         string two;
         string denied;
+        #! the address of another connection
+        string other;
 
         #! a program with the rules of the workspace
         Program workspace;
@@ -104,6 +143,10 @@ class ConnectionUpdateOptionTest inherits QUnit::Test {
         addTestCase("the addresses of requests at the same time", \concurrentTest());
         addTestCase("a value list that is kept", \keptTest());
         addTestCase("an app without the modifier", \plainAppTest());
+        addTestCase("another connection between the client and the address", \otherConnectionTest(), True);
+        addTestCase("another connection between the client and the address, without the option",
+            \otherConnectionTest(), False);
+        addTestCase("another connection between the client and the values of the path", \otherPathTest());
         addTestCase("the rules of a workspace, in its own code", \workspaceTest(), True);
         addTestCase("the rules of a workspace, in the host's code", \workspaceTest(), False);
         addTestCase("the rules of a workspace for the connection's own address", \ownAddressTest());
@@ -121,6 +164,7 @@ class ConnectionUpdateOptionTest inherits QUnit::Test {
         one = address("127.0.0.1");
         two = address("127.0.0.1");
         denied = address("127.0.0.2");
+        other = address("127.0.0.1");
 
         SandboxManager sm();
         sm.setNetworkDefaultPolicy(True);
@@ -144,7 +188,8 @@ class ConnectionUpdateOptionTest inherits QUnit::Test {
         api.registerApp({name, ...text(name), groups: ['Other'], logo: 'PHN2Zy8+', logo_file_name: 'test.svg',
             logo_mime_type: 'image/svg+xml', openapi: %s,
             rest: {data: 'json', url: 'https://app.example', oauth2_grant_type: 'none'},
-            rest_modifiers: {options: {url: opt('url'), accounts: opt('accounts')}, ...modifiers}});
+            rest_modifiers: {options: {url: opt('url'), accounts: opt('accounts'),
+                openapi_base_path: opt('base path'), region: opt('region')}, ...modifiers}});
         api.registerAction({app: name, action: 'read', ...text('read'), action_code: 2,
             openapi_path: '/{account}/items/GET'});
         api.registerAction({app: name, action: 'choose', ...text('choose'), action_code: 2,
@@ -157,6 +202,7 @@ class ConnectionUpdateOptionTest inherits QUnit::Test {
         return server ? 'http://' + server : undefined;
     }}});
     register('update-option-none', {});
+    register('update-option-mapped', {conn_option_map: {region: 'account'}});
 }};
 ", make_json(path + "schema.json"));
         string script = path + "catalogue.js";
@@ -167,7 +213,7 @@ class ConnectionUpdateOptionTest inherits QUnit::Test {
                 pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
             });
         TenantActionRunner::setCatalogue(script, (dir.path,), pool);
-        map TypeScriptActionInterface::initApp($1, True), (App, PlainApp);
+        map TypeScriptActionInterface::initApp($1, True), (App, PlainApp, MappedApp);
 
         # the connections with the name "own" are the workspace's
         TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
@@ -212,6 +258,14 @@ class ConnectionUpdateOptionTest inherits QUnit::Test {
             "url": "http://" + server,
             "accounts": make_json({"one": one, "two": two, "denied": denied}),
         }})).getDataProvider();
+    }
+
+    #! Returns the configuration of a connection
+    private hash<auto> config(string app, string name, string server, hash<auto> opts) {
+        return {"name": name, "url": "tsrest-" + app + "://", "sandboxed": False, "opts": {
+            "url": "http://" + server,
+            "accounts": make_json({"one": one, "two": two, "denied": denied}),
+        } + opts};
     }
 
     #! Returns the provider of the action that makes a kind of request
@@ -299,6 +353,50 @@ class ConnectionUpdateOptionTest inherits QUnit::Test {
             assertEq(own, request(action(provider(PlainApp), i.key), i.key, "one"), i.key);
             assertEq((own + "/one/" + i.value,), handler.take(), i.key);
         }
+    }
+
+    #! The request goes to an address of the connection whose login it has
+    /** @param option if the function returns the address
+    */
+    otherConnectionTest(bool option) {
+        string app = option ? App : PlainApp;
+        string address = option ? one : own;
+        foreach hash<auto> i in (Kinds.pairIterator()) {
+            # the path of the service's schema, which the options of a connection can change
+            string path = (i.value == "items" ? "/%s/one/" : "/one/") + i.value;
+            HookedConnection former(config(app, app + " former", own, {"token": "former-login",
+                "openapi_base_path": "/former"}));
+            TypeScriptAppRestConnection conn(config(app, app + " new", other, {"token": "new-login",
+                "openapi_base_path": "/new", "accounts": make_json({"one": other})}));
+            AbstractDataProvider prov = action(former.getDataProvider(), i.key);
+            former.on_client = sub () { cast<TypeScriptActionDataProviderBase>(prov).setConnection(conn); };
+            auto rv = request(prov, i.key, "one");
+            assertNothing(former.on_client, i.key);
+            string to_new = other + sprintf(path, "new") + " new-login";
+            if (!option && i.value == "values") {
+                # the client of a value list is kept, so the call uses the one of the new connection
+                assertEq(other, rv, i.key);
+                assertEq((to_new,), handler.takeLogins(), i.key);
+                continue;
+            }
+            assertEq(address, rv, i.key);
+            assertEq((address + sprintf(path, "former") + " former-login",), handler.takeLogins(), i.key);
+            assertEq(other, request(prov, i.key, "one"), i.key + ": the next call");
+            assertEq((to_new,), handler.takeLogins(), i.key + ": the next call");
+        }
+    }
+
+    #! A value of the path that comes from the options of the connection is the one of the connection of the login
+    otherPathTest() {
+        HookedConnection former(config(MappedApp, "former", own, {"token": "former-login", "region": "former"}));
+        TypeScriptAppRestConnection conn(config(MappedApp, "new", other, {"token": "new-login", "region": "new"}));
+        AbstractDataProvider prov = former.getDataProvider().getChildProviderEx("read");
+        former.on_client = sub () { cast<TypeScriptActionDataProviderBase>(prov).setConnection(conn); };
+        prov.doRequest({});
+        assertNothing(former.on_client);
+        assertEq((own + "/former/items former-login",), handler.takeLogins());
+        prov.doRequest({});
+        assertEq((other + "/new/items new-login",), handler.takeLogins());
     }
 
     #! A connection of the workspace: the address that the function returns is subject to the workspace's rules
