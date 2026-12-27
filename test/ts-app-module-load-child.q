@@ -27,6 +27,7 @@
     - \c cancel: by a thread of the host that is cancelled while the module of the generic API call action is loaded
     - \c limit: the same for a sandbox whose time limit is reached
     - \c earlier: after another load of the module of the action was cancelled
+    - \c failed: after the host's load of the module of the action, which fails
     - \c restricted: by the host, for a Program that can neither load modules nor control the process
     - \c governed: by the code of a sandbox that can load modules, but not control the process
 */
@@ -83,6 +84,12 @@ class AppModuleLoadChild inherits AppStoppedStartTestBase {
                 break;
             case "earlier":
                 stopEarlierLoad();
+                # whether the module can be used after that depends on the version of Qore
+                report.second = AppModuleLoadChild::loadActionModule();
+                load_module("TypeScriptActionInterface");
+                break;
+            case "failed":
+                report.first = AppModuleLoadChild::loadActionModule();
                 load_module("TypeScriptActionInterface");
                 break;
             case "restricted": {
@@ -127,6 +134,16 @@ public string sub load() {
             print("RESULT " + make_json(report) + "\n");
             flush();
             exit(0);
+        }
+    }
+
+    #! Loads the module of the generic API call action; returns the error, if there is one
+    private static string loadActionModule() {
+        try {
+            load_module("RestClientDataProvider");
+            return "loaded";
+        } catch (hash<ExceptionInfo> ex) {
+            return ex.err + ": " + ex.desc;
         }
     }
 

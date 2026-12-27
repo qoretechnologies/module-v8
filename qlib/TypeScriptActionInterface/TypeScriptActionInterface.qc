@@ -2337,6 +2337,11 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 foreach hash<DataProviderInitializationFailureInfo> i in
                         (DataProviderActionCatalog::getInitializationFailures((app,))) {
                     if (i.action && !registered{i.action}) {
+                        # the record can be made for restricted code, and has no reason then
+                        *hash<string, string> error = TypeScriptActionInterfacePriv::getGenericActionError();
+                        if (error && i.action == AbstractDataProvider::GenericApiCallActionName) {
+                            throw error.err, error.desc;
+                        }
                         throw i.error, i.description, i.argument;
                     }
                 }

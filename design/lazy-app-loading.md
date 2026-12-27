@@ -166,7 +166,8 @@ initialization, and a stop is held back meanwhile: the catalogue would load it a
 stop of that start would end the load. Qore does not load a module again whose load failed, so no app of the process
 would have the action any more. This module does not require it with `%requires`: if other code's load of it was
 stopped before, the apps must still start, without the action. The catalogue then tries the load at each start, also
-in this step, and reports the error. The order in the step:
+in this step, and reports the error. If restricted code uses the app first, Qore gives this error no reason, so an
+explicit start by the host raises the error of this module's own load. The order in the step:
 1. the start is still the current one: an app that was removed since the start began (`app_removal_counts`) can be
    registered again as a newer version. The old start ends with `APP-START-OVERTAKEN` and changes nothing, also not the
    state of the newer app. This is checked again after each change of a registry, as a listener on the step's own
