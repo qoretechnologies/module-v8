@@ -4558,7 +4558,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         # the app is not removed between the check and the store: what the catalogue does there needs no lock that a
         # removing thread can hold, if it has its worker; see design/lazy-app-loading.md
         *ActionStoreHelper ash = first_use ? new ActionStoreHelper(action.app, info.removals) : NOTHING;
-        # known before the action can be used: a tenant's call never runs another function for an action of the host
+        # the record is made before the catalogue stores the action
         hash<auto> old = defer_thread_cancel(\TypeScriptActionInterface::setHostAction(), action.app, action.action,
             info.host);
         on_error defer_thread_cancel(\TypeScriptActionInterface::restoreHostAction(), action.app, action.action, old,

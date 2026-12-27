@@ -216,9 +216,9 @@ A second registration of an action:
 The functions of an action that the host's own code registered with `registerAction()` exist only in the host's program.
 A tenant's program loads the app's own code, which can have an action with the same name. `host_actions` says which
 registered actions are the host's (`isHostAction()`), and a tenant's call of one is refused like the call of an action
-that the program does not have (`TenantActionRunner::getFunction()`). The record is made before the action is stored, so
-that no call comes between; while a registration that then fails is made, a tenant's call of the app's own action with
-the name is refused, too.
+that the program does not have (`TenantActionRunner::getFunction()`). The record is made before the catalogue stores the
+action; while a registration that then fails is made, a tenant's call of the app's own action with the name is refused,
+too.
 
 Known limit: all registrations by the code of apps and scripts count as the app's own, also those by the code of another
 app. A tenant's call runs the function that the app's own code gives the action when a tenant's program loads it. This
