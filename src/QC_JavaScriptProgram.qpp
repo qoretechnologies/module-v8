@@ -189,7 +189,7 @@ int JavaScriptProgram::getOverHeapSize() [flags=CONSTANT] {
 
     @see getDataSize()
 
-    @since v8 2.2
+    @since v8 2.3
 */
 nothing JavaScriptProgram::setConversionLimit(int limit) {
     jsp->setConversionLimit(xsink, limit);
@@ -198,7 +198,7 @@ nothing JavaScriptProgram::setConversionLimit(int limit) {
 //! Returns the memory that the data of one conversion can use in %Qore in bytes, or 0 if the program has no limit
 /** @see setConversionLimit()
 
-    @since v8 2.2
+    @since v8 2.3
 */
 int JavaScriptProgram::getConversionLimit() [flags=RET_VALUE_ONLY] {
     return jsp->getConversionLimit();
@@ -216,7 +216,7 @@ int JavaScriptProgram::getConversionLimit() [flags=RET_VALUE_ONLY] {
 
     @return the value with the data
 
-    @since v8 2.2
+    @since v8 2.3
 */
 auto JavaScriptProgram::toData(auto value, bool plain = False) {
     QoreV8ProgramHelper v8h(xsink, jsp);
@@ -238,7 +238,7 @@ auto JavaScriptProgram::toData(auto value, bool plain = False) {
 
     @see setConversionLimit()
 
-    @since v8 2.2
+    @since v8 2.3
 */
 static int JavaScriptProgram::getDataSize(auto data) [flags=RET_VALUE_ONLY] {
     return qore_v8_data_size(data, xsink);

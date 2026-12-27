@@ -2567,7 +2567,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         - It raises no error, sends no request, waits for nothing and calls no code in an option: if the values cannot
           be compared, the answer is @ref False, also in a thread that is being stopped
 
-        @since %TypeScriptActionInterface 1.4
+        @since %TypeScriptActionInterface 1.5
     */
     bool isPostAuthDone() {
         return isPostAuthDone(url, opts);
@@ -2583,7 +2583,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
 
         @return as isPostAuthDone(), but for the given values in place of the present \c url and \c opts
 
-        @since %TypeScriptActionInterface 1.4
+        @since %TypeScriptActionInterface 1.5
     */
     bool isPostAuthDone(string url, *hash<auto> opts) {
         return post_auth_state != ""

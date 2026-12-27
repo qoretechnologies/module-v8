@@ -12,7 +12,7 @@
 %requires Logger
 %requires yaml
 %requires uuid
-%requires v8
+%requires v8 >= 2.3.0
 
 %exec-class TsProxy
 

@@ -4,18 +4,28 @@
 
     @tableofcontents
 
-    @section v8_2_2_1 v8 Module Version 2.2.1
-    - the code of a JavaScript program no longer runs after the program is stopped (see
-      @ref V8::JavaScriptProgram::terminate() "JavaScriptProgram::terminate()") or destroyed; worker threads that the
-      program started end when it is destroyed and no value of it, such as a promise, is left
-    - a JavaScript program's memory clean-up is finished before its environment is freed
-
-    @section v8_2_2 v8 Module Version 2.2
+    @section v8_2_3 v8 Module Version 2.3
+    - the entries of version 2.2 that came with version 1.3 of the TypeScriptActionInterface module were added without a new
+      version number of the v8 module; version 2.3 has all of them.  With version 2.2, require
+      <tt>TypeScriptActionInterface >= 1.3</tt> for them
     - Fixed a bug where Webflow's action that lists the items of a collection ended with an error before it sent a request
       when a limit for the time of publication was given
-    - Contentful: entries and assets are written and read in the default language of the chosen environment, which is
-      read from the service for each call, where the default language that was read first for a space was used for all
-      its environments
+    - @b Behaviour @b change: Contentful: entries and assets are written and read in the default language of the chosen
+      environment, which is read from the service for each call; if it cannot be read, the action ends with an error
+      before anything is sent; before, the default language that was read first for a space was used for all its
+      environments
+    - SendGrid: each call of an action has a client of its own
+    - Shopify: "create draft order" takes a date until which the inventory is reserved, and "create gift card" a date
+      for the notification of the recipient
+    - Outlook: "list events" takes a start and an end
+    - Outlook: "manage email" deletes or moves the message that the call names, also one that is not in the list of
+      the newest messages, and refuses a move without a target folder before anything is sent
+    - Google Sheets: "create worksheet" and "copy worksheet" also succeed if the new worksheet has the ID 0
+    - in a @ref v8restricted "restricted program", \c blob() of an answer, and of a \c Response made from a stream,
+      gives the data
+    - @b Behaviour @b change: \c fetch() in a @ref v8restricted "restricted program" sends a form, a \c Blob or a
+      stream as the body of a request; any other object that is no body, such as a plain object, is refused before the
+      request is made, also by \c http and \c https; before, the text of the object was sent
     - @b Behaviour @b change: a table of the Notion app is the data source that has exactly the title that is given; before,
       it was the first result of the title search of Notion, which also finds similar titles, so records could be read
       from or created in another data source; a title that no data source has, or that more than one has, is an error
@@ -51,10 +61,6 @@
       host, \c SIGHUP and \c SIGUSR2 now end the process too), and a program that started the server ends at its
       end, after which a call that would have gone to the server is refused; see
       @ref typescriptactioninterface_process_server
-    - @b Behaviour @b change: an update or a delete of records through a table of a TypeScript app is refused with the
-      error \c APP-TABLE-CONDITION-UNSUPPORTED before anything is changed, with and without a condition; use one of the
-      app's single actions instead, if it has one; this applies to every TypeScript app, also to an app that an
-      administrator added to the server, and there is no way to allow it for such an app yet
     - @b Behaviour @b change: actions that create or change something in an app no longer repeat a request by themselves
       when the service didn't confirm it; the action ends with an error instead, so that nothing is done twice
       (Active Directory, Amazon apps, Claude, Contentful, Google Contacts, Google Docs, Google Forms, Google Sheets,
@@ -83,12 +89,6 @@
       - Jira "edit issue": the description is sent only if it is given; before, an edit without it replaced the
         description of the issue by the text "Hello world", so issues that were edited with an older version may have
         lost their description
-    - @ref V8::JavaScriptPromise::wait() "JavaScriptPromise::wait()" runs the promise jobs and \c process.nextTick()
-      callbacks that are queued before it waits for an event; before, they could run only after an unrelated event,
-      such as the end of the call's own timer; an exception that such a callback throws and that nothing catches is
-      raised by the wait
-    - @ref V8::JavaScriptProgram::terminate() "JavaScriptProgram::terminate()" also ends the promise jobs that are queued
-      when it is called, and the conversion of a value between JavaScript and %Qore
     - @b Behaviour @b change: Baserow "update row", Supabase "upsert row" and Azure DevOps "update work item" send
       only the columns or fields that are given; before, a workflow also wrote the default values that the service has
       for the others over the stored values; a new row in Supabase gets the default values from the database
@@ -106,8 +106,6 @@
     - @ref V8::SandboxCapture::copyPlainData() "SandboxCapture::copyPlainData()" and
       @ref V8::SandboxCapture::copyPlainDataMembers() "SandboxCapture::copyPlainDataMembers()" count the size of the
       data and take a limit for it, and they end with an exception when the thread is cancelled
-    - Claude: "list models" and the choice of the model in "send message" read every page of the list; before, they asked
-      for the first page again and again when the service had more models than fit on one page
     - @b Behaviour @b change: Odoo "update lead" changes the state (active or archived), the type and the priority of a
       lead only if they are given, and refuses a call without a field to change; before, it made the lead active, of the
       type "lead" and, if other sales details were given, of the priority "1"
@@ -118,15 +116,56 @@
       "get record" and "delete record" took the answer for a success; for an action that creates or deletes, the error
       says that the service didn't confirm it; "delete record" succeeds only if the answer says that this record is
       deleted
-    - an exception that an app's code throws after a call of its function has ended is logged and no longer raised
-      instead of the result of the call; a stop of the program during the last pass of its event loop is raised, and a
-      call whose program was stopped before that pass keeps its result, unless the program must still convert it; a
-      program of the in-process pool that was terminated is replaced before the next call
     - @b Behaviour @b change: QuickBooks "create invoice", "update invoice", "create estimate" and "create refund
       receipt" send the quantity and the unit price of a line, also 0, in the details of the line, where QuickBooks
       expects them; QuickBooks can refuse a line whose amount is not the quantity times the unit price
     - @b Behaviour @b change: QuickBooks "create invoice", "update invoice" and "create estimate" send the service date of
       a line as a day in the details of the line; before, only "create estimate" sent it, and on the line itself
+    - the data that a restricted program returns to %Qore has a limit, which is checked while the data is converted
+      (@ref V8::JavaScriptProgram::setConversionLimit() "JavaScriptProgram::setConversionLimit()", 256 MiB by default);
+      for the calls and the event sources of tenants it is their memory limit (\c heap_limit), also for the records
+      that a call collects and the events that wait for a poll.  If an object is a \c Proxy that gives another prototype
+      than that of its target, the names that it inherits from there are left out of its data
+    - added @ref V8::JavaScriptProgram::toData() "JavaScriptProgram::toData()",
+      @ref V8::JavaScriptProgram::getConversionLimit() "JavaScriptProgram::getConversionLimit()" and
+      @ref V8::JavaScriptProgram::getDataSize() "JavaScriptProgram::getDataSize()"
+    - Outlook, Teams: the start and the end of an event or meeting are sent as the local time in the chosen time zone;
+      Outlook sent the local time of the server and Teams the time in UTC, both with the name of the chosen time zone, so
+      that the event could be created at another hour.
+      With the time zone \c "Europe/Berlin", 09:00 that a user in Berlin picks in the form (stored as
+      \c "2026-07-16T07:00:00.000Z") is 09:00 in Berlin, whatever the time zone of the server is.
+      @b Behaviour @b change: a date value that was made without an offset, which only code or a step written by hand can
+      have, is a time in the time zone of the server, not in the chosen one: with a server in UTC and
+      \c "Europe/Berlin", the date value \c 2026-07-16T09:00:00 is now 11:00 in Berlin, and was 09:00 before; give the
+      offset, as in \c 2026-07-16T09:00:00+02:00.  A text is refused for these options, as before.
+      The time zone must be an IANA name or a Windows name in the table of the Unicode CLDR; an event with another name is
+      refused before it is sent
+    - Asana: the action that updates a task can be used: its options could not be read, as one of them is a field that
+      Asana sets itself
+
+    @section v8_2_2_1 v8 Module Version 2.2.1
+    - the code of a JavaScript program no longer runs after the program is stopped (see
+      @ref V8::JavaScriptProgram::terminate() "JavaScriptProgram::terminate()") or destroyed; worker threads that the
+      program started end when it is destroyed and no value of it, such as a promise, is left
+    - a JavaScript program's memory clean-up is finished before its environment is freed
+
+    @section v8_2_2 v8 Module Version 2.2
+    - @b Behaviour @b change: an update or a delete of records through a table of a TypeScript app is refused with the
+      error \c APP-TABLE-CONDITION-UNSUPPORTED before anything is changed, with and without a condition; use one of the
+      app's single actions instead, if it has one; this applies to every TypeScript app, also to an app that an
+      administrator added to the server, and there is no way to allow it for such an app yet
+    - @ref V8::JavaScriptPromise::wait() "JavaScriptPromise::wait()" runs the promise jobs and \c process.nextTick()
+      callbacks that are queued before it waits for an event; before, they could run only after an unrelated event,
+      such as the end of the call's own timer; an exception that such a callback throws and that nothing catches is
+      raised by the wait
+    - @ref V8::JavaScriptProgram::terminate() "JavaScriptProgram::terminate()" also ends the promise jobs that are queued
+      when it is called, and the conversion of a value between JavaScript and %Qore
+    - Claude: "list models" and the choice of the model in "send message" read every page of the list; before, they asked
+      for the first page again and again when the service had more models than fit on one page
+    - an exception that an app's code throws after a call of its function has ended is logged and no longer raised
+      instead of the result of the call; a stop of the program during the last pass of its event loop is raised, and a
+      call whose program was stopped before that pass keeps its result, unless the program must still convert it; a
+      program of the in-process pool that was terminated is replaced before the next call
     - the list of the providers of a TypeScript app is made without calling the app's functions, so that it needs no
       answer of the service and a trigger whose type function fails does not end it; every caller gets providers of
       its own for the app, its actions, triggers and tables, so that a connection or a logger that is set on one is not
@@ -174,14 +213,6 @@
       the program are reset with the isolate's lock held, the Qore values that the program releases are released
       after its destruction, and the module's shutdown waits for a destruction in progress before it frees the
       program's environment
-    - the data that a restricted program returns to %Qore has a limit, which is checked while the data is converted
-      (@ref V8::JavaScriptProgram::setConversionLimit() "JavaScriptProgram::setConversionLimit()", 256 MiB by default);
-      for the calls and the event sources of tenants it is their memory limit (\c heap_limit), also for the records
-      that a call collects and the events that wait for a poll.  If an object is a \c Proxy that gives another prototype
-      than that of its target, the names that it inherits from there are left out of its data
-    - added @ref V8::JavaScriptProgram::toData() "JavaScriptProgram::toData()",
-      @ref V8::JavaScriptProgram::getConversionLimit() "JavaScriptProgram::getConversionLimit()" and
-      @ref V8::JavaScriptProgram::getDataSize() "JavaScriptProgram::getDataSize()"
     - a plain JavaScript object passed to a %Qore function, constructor or method that takes a \c hash is now passed as a
       \c hash (see @ref v8javascript_javascript_objects_as_hashes); it was passed as a @ref V8::JavaScriptObject,
       which no such parameter accepts, so JavaScript code could not call these %Qore APIs
@@ -220,19 +251,6 @@
       Google Ads moves to \c google-ads-api 26.1.0 and API version \c v26, and the catalogue needs Node 22.12 or
       later to load it (see \c ts/DEPENDENCIES.md)
       (<a href="https://github.com/qoretechnologies/module-v8/issues/389">issue 389</a>)
-    - Outlook, Teams: the start and the end of an event or meeting are sent as the local time in the chosen time zone;
-      Outlook sent the local time of the server and Teams the time in UTC, both with the name of the chosen time zone, so
-      that the event could be created at another hour.
-      With the time zone \c "Europe/Berlin", 09:00 that a user in Berlin picks in the form (stored as
-      \c "2026-07-16T07:00:00.000Z") is 09:00 in Berlin, whatever the time zone of the server is.
-      @b Behaviour @b change: a date value that was made without an offset, which only code or a step written by hand can
-      have, is a time in the time zone of the server, not in the chosen one: with a server in UTC and
-      \c "Europe/Berlin", the date value \c 2026-07-16T09:00:00 is now 11:00 in Berlin, and was 09:00 before; give the
-      offset, as in \c 2026-07-16T09:00:00+02:00.  A text is refused for these options, as before.
-      The time zone must be an IANA name or a Windows name in the table of the Unicode CLDR; an event with another name is
-      refused before it is sent
-    - Asana: the action that updates a task can be used: its options could not be read, as one of them is a field that
-      Asana sets itself
     - Firestore: the names in a request's path (the document ID, the collections and documents of a path, and the project)
       are sent percent-encoded, as Firestore's REST API requires; names can have \c "#", \c "?" and \c "%".
       @b Behaviour @b change: a name is literal text, so \c "%23" in a name is sent as \c "%2523", and a document ID

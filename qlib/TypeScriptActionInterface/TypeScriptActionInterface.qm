@@ -50,13 +50,15 @@
 %requires GoogleDataProvider
 
 %requires json
-%requires process
-%requires v8
+# 2.3.0: the streams of a process are ended by one thread at a time
+%requires process >= 2.3.0
+# the functions of the module that this version uses came without a new version number before
+%requires v8 >= 2.3.0
 %requires yaml
 %requires uuid
 
 module TypeScriptActionInterface {
-    version = "1.4";
+    version = "1.5";
     desc = "User module providing an API for Qore DataProvider app actions in TypeScript";
     author = "David Nichols <david@qore.org>";
     url = "http://qore.org";
@@ -738,6 +740,244 @@ rest_modifiers: {
 
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
+    @section TypeScriptActionInterface_v1_5 TypeScriptActionInterface v1.5
+    - a block search in an app's table takes search options that all have the same value type, such as a limit alone;
+      before, it was refused with \c RUNTIME-TYPE-ERROR
+    - the module requires ConnectionProvider 3.10, RestClient 2.32 and Logger 1.5
+    - the module requires module-process 2.3.0 or newer, which ends the streams of a child process safely when several
+      threads wait for it, and version 2.3.0 or newer of the v8 module
+    - the YouTube action \c update_video_details keeps the values that are not given, for the host and for tenants;
+      before, a new title or category cleared the description and the tags, and a new privacy setting or \c forKids
+      reset the license, the embedding and the public statistics.  The action reads the video first, so a change that
+      somebody else makes between the two requests is overwritten.  An empty list of tags still means that no tags are
+      given
+    - @b Behaviour @b change: the option \c forKids of the YouTube actions \c update_video_details and \c upload_video
+      has an effect now; before, it was sent in a property that only YouTube sets.  An upload without the option sends
+      no declaration: the option has no default value \c False any more
+    - the Google Tasks action \c update_task keeps the values that are not given; before, a new title cleared the
+      notes and the due date
+    - the Google Sheets action \c format_spreadsheet_rows keeps the text formats that are not given; before, setting
+      one of them, such as bold text, reset the others, such as the font size and the color.  Its options have no
+      default value \c False any more, as \c wrap_text switched the wrapping off if it was not given; \c False for
+      \c bold, \c italic, \c strikethrough and \c underline still has no effect
+    - the actions, value lists and triggers of Google Contacts, Google Docs, Google Forms, Google Meet, Google Sheets,
+      Google Tasks and YouTube run for tenants; before, each request failed with \c TS-TENANT-APP-UNSUPPORTED
+    - the actions of Google Analytics run for tenants, where they make their requests over HTTP; the host uses gRPC as
+      before
+    - the Google Sheets action to delete a row requires the row number, which has no default value any more; the actions
+      to delete, clear, format and update rows and the tables accept only whole row numbers from 1, and before any
+      request: one wrong number in a list is an error, where the tables left it out before
+    - the actions of Google Sheets, Google Tasks and YouTube that change or delete something, and the Google Docs action
+      that adds text, refuse an ID without text, \c "." and \c ".." before any request; the Google Contacts action that
+      adds a contact to a group accepts only the resource names of a group and a contact, and the YouTube action that
+      updates a video changes nothing if the video is not found
+    - records can be created and searched in the tables of the Google Sheets app; before, each request was refused because
+      the sheet that the caller gave was not found.  The function of an app that gives the fields of a table gets the
+      options of the record operation, and the fields are retrieved again when a call has another value for a required
+      option, such as another sheet; before, the fields of the first sheet were used for every sheet
+    - a record with a value for a column that the sheet does not have is refused in the tables of the Google Sheets app
+      before anything is written; before, the value was lost.  The actions that add and update rows check the columns of
+      the sheet as well
+    - the tables and the actions of the Google Sheets app work with a sheet whose title has spaces or punctuation or is
+      like the name of a cell, such as \c Q1, and a worksheet can be created with more than 26 columns
+    - the headers of a spreadsheet that the Google Sheets app creates are written to the sheet that the service's answer
+      names, also if that sheet has the ID 0, and an answer without a sheet is an error; before, the headers were left out
+      without an error in both cases
+    - deleting a row with the Google Sheets app looks up the sheet before the request, not after it
+    - a worksheet that the Google Sheets app replaces is deleted in the request that adds the new one, so the old
+      worksheet is kept if the new one cannot be added
+    - the login of a refresh is kept, and given to the \c update_options callback of the connection, also if the thread
+      of the request is stopped (it is cancelled, or its program is interrupted or at its time limit) when the answer is
+      there; before, a refresh token that the service had replaced was lost, and the user had to log in again.
+      @b Behaviour @b change: after a refresh, the callback gets the login before the app's
+      \c set_options_post_auth_code function is called, and the options that the function returns in a call of its own
+    - @b behaviour @b change: the REST modifier \c connection_update_option, which had no effect, gives a request the
+      address that the app's function returns for the value of the action's option; it is used for the actions that are
+      described by a schema and for the value lists that are read with a REST request.  With the DocuSign eSignature
+      app, such a request for another account than the default one now goes to the server of that account, where it
+      went to the server of the default account, and it is refused if the address that the connection has stored for
+      the account is not valid; the app's triggers and its lists of documents and recipients use the server of the
+      default account as before
+    - @b behaviour @b change: the requests that the module makes itself for a tenant's connection when trusted code
+      uses it (actions described by a schema, generic API calls, REST value lists and Google actions) are governed by
+      the host's sandbox for the tenant, as the calls of an app's functions are; they are refused if the host has not
+      set it or if the app cannot be used in a sandbox (see @ref typescriptactioninterface_connection_owner); REST value
+      lists of such a connection are not kept for later calls.  When trusted code uses a data provider that a tenant's
+      code has created, they are made only for a tenant's connection, whoever used the provider before.  The client
+      that a data provider keeps for its REST value lists is used only for the caller for whom it was made
+    - when a data provider creates the client for its REST value lists, only calls of the same caller wait for its
+      login, and code whose sandbox has an isolation domain cannot update the connection of an event data provider
+    - the client of a connection with a secret part in its URL path always has the mask of the connection, whatever its
+      options contain
+    - each call of a Google action uses the client that was made for it
+    - if a data provider gets another connection during a call, an action that is described by a schema and a REST
+      value list have the address and the options of the connection whose login they use, the values of an option are
+      kept for the connection that they were read with, and a copy of the data provider has only clients of its own
+      connection
+    - restricted code whose sandbox has no isolation domain gets a client of its own for each REST value list
+    - a redirect of an app's server to another origin does not get the headers that the connection's options
+      \c headers and \c ping_headers have, nor the header that \c token_api_key_header names, and errors and logs do
+      not show their values (see
+      @ref typescriptactioninterface_connection_headers)
+    - the requests of a tenant's action to the connection's own address use the CA certificates, the pinned certificate
+      and the client certificate of the connection, so that an app can use a server whose certificate is not signed by a
+      public CA; the TLS options that an app's function returns for a connection are not taken over; a warning is
+      logged if a connection has such options and no \c https address that they are for (see @ref tenant_tls_options)
+    - @b behaviour @b change: the clients that a connection creates for its login, its ping and the calls of the server
+      use the CA certificates in \c ssl_ca_cert_data, which they ignored: these certificates replace the default ones,
+      as in other connections, also for the login.  A connection fails now if its option has a CA certificate that did
+      not sign the certificate of its server, or if its login is at another host whose certificate another CA signed,
+      such as a public one.  Remove the option if the server has a certificate of a public CA; otherwise add the CA
+      certificate of the login's host to the option, which can have more than one
+    - @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()" marks an action with its registered
+      name, also if its file has another name, and records no app that is not registered; @b behaviour @b change: the
+      value lists, dependent options and types of a marked action are refused as the action itself
+    - a connection whose options are all strings no longer fails with \c RUNTIME-TYPE-ERROR if a post-auth function
+      returns an option of another type (see @ref typescriptactioninterface_connection_errors)
+    - the requests of a single poll of a trigger use the TLS options of the connection as the requests of an
+      action do
+    - Zoom: the times of a meeting or webinar that is created or updated are sent in UTC with "Z"; they were sent with
+      the offset of the server's time zone, a form that Zoom does not document
+    - if a server redirects a request that an app's functions make to another server, the request is sent there without
+      the login of the connection, so the app can report that the login was refused (401), and a request whose body
+      would be sent again there is refused with an error that asks for the final address: in both cases, enter the final
+      address in the connection; see @ref typescriptactioninterface_redirects
+    - a connection of an app with post-auth functions can be serialized: the functions are looked up by the app's name
+      in the process that uses the connection, and values that the app caches for the connection are not serialized, nor
+      taken from the data of an earlier version, nor is the state of the cache
+      (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
+    - a client of an app that cannot be started, made in trusted code, is refused with the error of the start
+      (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
+    - the serialized data of a TypeScriptAppRestConnection must name one app, and can have no functions; other data is
+      refused with a \c DESERIALIZATION-ERROR when the connection is restored
+      (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
+    - the configuration of a TypeScriptAppRestConnection accepts \c post_auth_done for options that have the options of
+      the app's post-auth functions already; the functions are then not called again; a host gives it only for options
+      that the module itself has produced for the connection and that nobody has changed since
+      (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
+    - added @ref TypeScriptActionInterface::TypeScriptAppRestConnection::isPostAuthDone() "TypeScriptAppRestConnection::isPostAuthDone()",
+      which says if a connection has the options of the app's post-auth functions, so that a host can give
+      \c post_auth_done with them
+      (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
+    - a connection that is created with \c post_auth_done keeps the URL of its configuration, also if its app has
+      a fixed URL or takes it from an option, and has the app's own URL if that URL has no host; a restored connection
+      takes the description of its app's connections from the app; until the app is started in the process, the
+      information of the connection shows no option value and does not start the app
+      (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
+    - a restored connection takes the app's rules for the templates and for the masked parts of its URLs from the app;
+      the path of its URL is masked in its information until the app is started in the process
+      (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
+    - processes whose directory for temporary files has a path that is too long for a socket no longer use the same
+      socket file; the helper processes of the server could not be started when two such processes ran
+    - the socket file of a process for its helper processes is \c ts-proxy-<pid>-<UUID>.sock (the UUID without dashes), so
+      that processes with the same host name and PID in containers that share the directory for temporary files no
+      longer remove each other's file; the file of a process that is killed stays in that directory, as no later process
+      uses its name; only processes of the same user can connect to the socket, whatever the umask is
+    - a helper process of the server writes the stacks of its threads on each \c SIGUSR1 to a new file in the directory
+      for temporary files (\c ts-proxy-<pid>-<UUID>.log), which only its user can read; these files are never removed.
+      If other users can write to the directory, it must have the sticky bit
+    - @b Behaviour @b change: creating records in a table of an app raises \c CREATE-RECORD-ERROR if the app's result does
+      not have one value for each given record; before, records could get the IDs of other records.  Some of the records
+      may exist then, so they must be looked up before any of them is created again.  An error of an app that created
+      only a part of the records has the app's own statement in its args: the places and IDs of the created records as
+      \c created, and the places of the records known not to have been created as \c not_created
+      (<a href="https://github.com/qoretechnologies/qore/issues/10089">issue 10089</a>)
+    - @ref TypeScriptActionInterface::TypeScriptAppRestClient::introspectOAuth2Token() "introspectOAuth2Token()" sends
+      a token only to an address that starts with \c "https://", and raises \c OAUTH2-INTROSPECTION-ERROR for another
+      one, also for \c "rests://", before anything is sent; with \c oauth2_alt_token_url, both addresses are checked.
+      A server on this host is accepted without encryption, for development and tests.  The module requires RestClient
+      2.32.
+    - @b Behaviour @b change: a search in a Freshdesk table without a limit gives every matching record, where it gave
+      100, so it can make more requests and take longer; a limit above 100 that is no multiple of 100 gave some records
+      twice and left others out; a search with a condition ends with an error if more than the 300 records match that the
+      service gives for a query; and a limit of 0 gives no records.  Tickets created more than 30 days ago are found too,
+      which the service leaves out of its list unless it is asked for them: two lists are read, so a search in the
+      tickets makes more requests.  It ends with an error if a list has more than the 30000 tickets that the service
+      gives.  Its reference does not say whether a ticket older than 30 days that was never changed is in the list
+    - fixed the functions of fields in a type that \c get_dynamic_type returns: \c get_allowed_values,
+      \c get_element_allowed_values and \c get_default_value are called also in the fields of a hash or of a list of
+      hashes, at each depth, so that the type has their values; only the functions of the type's own fields were called
+      before.  If one of them fails, the type is not given, for the host as for tenants
+    - @b Behaviour @b change: one record that is created or upserted in a table reaches the app as one record, also if
+      a field of it has a list; before, each value of the first list made a record of its own, with the other values of
+      the record repeated, and an empty list none.  Depending on the app, the caller got only the first record back, or
+      an error although the records had been created.  Code that passed several records in columns to
+      \c createRecord() or \c upsertRecord() now gets one record; \c createRecordsBulk() and
+      \c upsertRecordsBulk() take several records, in a list or in columns, as before
+      (<a href="https://github.com/qoretechnologies/qore/issues/10186">issue 10186</a>)
+    - a map of the app directories (\c ts-app-dirs.yaml) with a value that is empty or not a string is not used at all,
+      also for the programs of tenants: every app is loaded, and the map is written anew
+    - sandboxed code, and code that acts for it, can no longer call
+      @ref TypeScriptActionInterface::TypeScriptActionDataProviderBase::setConnection() "setConnection()" of a data
+      provider that it got from the module or from the host, or of a copy that it made of one; it gets a provider with a
+      connection of its own from
+      @ref TypeScriptActionInterface::TypeScriptActionDataProviderBase::copyForConnection() "copyForConnection()"
+    - sandboxed code that takes a data provider of a Google app without a connection gets one with a client of its own at
+      each call; code that may not use the network (@ref Qore::PO_NO_NETWORK "PO_NO_NETWORK") gets one without a client,
+      which has the description and the types of the action and refuses requests with \c PERMISSION-DENIED
+    - a copy of a data provider that sandboxed code makes with
+      @ref TypeScriptActionInterface::TypeScriptActionDataProviderBase::copyForConnection() "copyForConnection()" logs
+      with the logger of the connection given, and does not log if this connection has none
+    - @b Behaviour @b change: the actions and triggers of a QuickBooks connection with the instance type \c quickbooks,
+      the default, work on the real (production) company, so an automation that is already switched on reads and writes
+      there as soon as a version with this change is installed; TypeScriptActionInterface 1.3 has it already.  A
+      connection for tests needs the instance type \c sandbox-quickbooks
+    - @b Behaviour @b change: Google Sheets: 0 and \c False are written into added rows as given; before, their cells
+      were empty
+    - @b Behaviour @b change: a search in an app's table that ended with an error keeps ending with it; before, the
+      next call gave the block after the lost one, without an error
+    - a search in an app's table runs to its end also if it starts a new helper process of the server
+    - the condition of a TypeScriptBulkRecordInterface has each value with its record, also a value that is a list
+    - a call of code in a sandbox that may not control threads can start a further helper process of the server
+    - code in a sandbox can use the generic API call of a connection whose client has a token signer, and copy the
+      client
+    - the map of the app directories (\c ts-app-dirs.yaml) is replaced as a whole when it is written, if the
+      permissions of its directory allow it, so that a process that starts meanwhile can read it
+    - @b Behaviour @b change: a search in an app's table that requires a result (\c requires_result) and finds no record
+      raises \c NO-DATA, as the option says; before, it ended normally, so code that uses the option must expect the
+      error.  A search that finds exactly as many records as \c max_records allows ends normally; before, it could raise
+      \c MAX-RECORDS-EXCEEDED after the last record.  The end of a search was counted as a record in both cases
+    - the module ends its thread that starts failed apps again when the program exits, also when a cancellation of the
+      main thread is pending and in a child process created with \c fork()
+    - a stop of an event data provider whose event function runs in a \c ts-proxy child process returns when the
+      process server has been shut down, also when the provider is destroyed; before, it waited without end; see
+      @ref TypeScriptActionInterface::TypeScriptActionEventDataProvider::stop() "TypeScriptActionEventDataProvider::stop()"
+    - @b Behaviour @b change: the process server no longer sets handlers for \c SIGTERM, \c SIGINT, \c SIGHUP and
+      \c SIGUSR2, which replaced those of the host and kept the process from ending on these signals; the host is
+      responsible for its signals (without a handler of the host, \c SIGHUP and \c SIGUSR2 now end the process as
+      \c SIGTERM and \c SIGINT do), and a program that started the server ends at its end, as the server is shut
+      down then; a call made after that, which would have gone to the server, is refused with
+      \c TS-SERVER-ERROR; see @ref typescriptactioninterface_process_server
+    - @b Behaviour @b change:
+      @ref TypeScriptActionInterface::TypeScriptActionInterface::shutdownServer() "shutdownServer()" returns when an
+      observer of an event of the server makes a call while the server is shut down; before, the shutdown and the
+      call waited for each other without end; while the server is shut down, a call that would start it on demand,
+      and @ref TypeScriptActionInterface::TypeScriptActionInterface::startServer() "startServer()", are refused with
+      \c TS-SERVER-ERROR, where they waited for the shutdown before
+    - a connection or a data provider that code whose sandbox has an isolation domain creates is a tenant's, also if the
+      sandbox allows uncontrolled APIs, and such code can give a data provider only a connection of its own tenant (see
+      @ref typescriptactioninterface_connection_owner)
+    - the process server and its further child processes are started with the rights of the module, not with those of
+      the code whose call needs them: a call of code that may not control processes can start them on demand if the
+      code is that of the host's main system.  If the start fails, such code gets the error's code and a fixed text;
+      the reason is in the module's log
+    - the searches of the main system's code that a sandbox governs run in the process server or in a program of the
+      in-process pool as those of other code of the host, so that no other call waits for them
+    - a search whose process server is stopped before the last records are read fails with \c SEARCH-ERROR; before, it
+      ended as if there were no more records
+    - the code of a host's main system that a sandbox governs can call the actions of the apps and search their tables
+      directly again, also if its parse options do not allow process control; the code of a tenant cannot (see
+      @ref typescriptactioninterface_tenants)
+    - sandboxed code can use the connections of an app that has a secret part in its URL path; before, the client for
+      such code could not be created.  The secret part is masked in the client's errors and log messages as for other
+      code
+    - the options at the end of a schema location that restricted code gives are literal values, and a \c conn or
+      \c connection location with any option is refused if that code is restricted from the file system or the network
+      (see @ref typescriptactioninterface_caller_paths)
+    - \c info, \c openapi_schema_map, \c swagger_schema_map and the entries of the maps of an app definition must be
+      hashes, and restricted code cannot register an app with a schema location whose scheme has no handler (see
+      @ref typescriptactioninterface_caller_paths)
+
     @section TypeScriptActionInterface_v1_4 TypeScriptActionInterface v1.4
     - an app is registered in one step at the end of its start: a start that is stopped or fails no longer leaves a part
       of the app registered, a removed or replaced app is no longer registered by a start that began before, and an app
@@ -922,222 +1162,6 @@ rest_modifiers: {
       action that it names; before, it also registered the other pending actions of the app
 
     @section typescriptactioninterfaceupcoming Upcoming release
-    - the options at the end of a schema location that restricted code gives are literal values, and a \c conn or
-      \c connection location with any option is refused if that code is restricted from the file system or the network
-      (see @ref typescriptactioninterface_caller_paths)
-    - \c info, \c openapi_schema_map, \c swagger_schema_map and the entries of the maps of an app definition must be
-      hashes, and restricted code cannot register an app with a schema location whose scheme has no handler (see
-      @ref typescriptactioninterface_caller_paths)
-    - a block search in an app's table takes search options that all have the same value type, such as a limit alone;
-      before, it was refused with \c RUNTIME-TYPE-ERROR
-    - the module requires ConnectionProvider 3.10, RestClient 2.32 and Logger 1.5
-    - the YouTube action \c update_video_details keeps the values that are not given, for the host and for tenants;
-      before, a new title or category cleared the description and the tags, and a new privacy setting or \c forKids
-      reset the license, the embedding and the public statistics.  The action reads the video first, so a change that
-      somebody else makes between the two requests is overwritten.  An empty list of tags still means that no tags are
-      given
-    - @b Behaviour @b change: the option \c forKids of the YouTube actions \c update_video_details and \c upload_video
-      has an effect now; before, it was sent in a property that only YouTube sets.  An upload without the option sends
-      no declaration: the option has no default value \c False any more
-    - the Google Tasks action \c update_task keeps the values that are not given; before, a new title cleared the
-      notes and the due date
-    - the Google Sheets action \c format_spreadsheet_rows keeps the text formats that are not given; before, setting
-      one of them, such as bold text, reset the others, such as the font size and the color.  Its options have no
-      default value \c False any more, as \c wrap_text switched the wrapping off if it was not given; \c False for
-      \c bold, \c italic, \c strikethrough and \c underline still has no effect
-    - the actions, value lists and triggers of Google Contacts, Google Docs, Google Forms, Google Meet, Google Sheets,
-      Google Tasks and YouTube run for tenants; before, each request failed with \c TS-TENANT-APP-UNSUPPORTED
-    - the actions of Google Analytics run for tenants, where they make their requests over HTTP; the host uses gRPC as
-      before
-    - the Google Sheets action to delete a row requires the row number, which has no default value any more; the actions
-      to delete, clear, format and update rows and the tables accept only whole row numbers from 1, and before any
-      request: one wrong number in a list is an error, where the tables left it out before
-    - the actions of Google Sheets, Google Tasks and YouTube that change or delete something, and the Google Docs action
-      that adds text, refuse an ID without text, \c "." and \c ".." before any request; the Google Contacts action that
-      adds a contact to a group accepts only the resource names of a group and a contact, and the YouTube action that
-      updates a video changes nothing if the video is not found
-    - records can be created and searched in the tables of the Google Sheets app; before, each request was refused because
-      the sheet that the caller gave was not found.  The function of an app that gives the fields of a table gets the
-      options of the record operation, and the fields are retrieved again when a call has another value for a required
-      option, such as another sheet; before, the fields of the first sheet were used for every sheet
-    - a record with a value for a column that the sheet does not have is refused in the tables of the Google Sheets app
-      before anything is written; before, the value was lost.  The actions that add and update rows check the columns of
-      the sheet as well
-    - the tables and the actions of the Google Sheets app work with a sheet whose title has spaces or punctuation or is
-      like the name of a cell, such as \c Q1, and a worksheet can be created with more than 26 columns
-    - the headers of a spreadsheet that the Google Sheets app creates are written to the sheet that the service's answer
-      names, also if that sheet has the ID 0, and an answer without a sheet is an error; before, the headers were left out
-      without an error in both cases
-    - deleting a row with the Google Sheets app looks up the sheet before the request, not after it
-    - a worksheet that the Google Sheets app replaces is deleted in the request that adds the new one, so the old
-      worksheet is kept if the new one cannot be added
-    - the login of a refresh is kept, and given to the \c update_options callback of the connection, also if the thread
-      of the request is stopped (it is cancelled, or its program is interrupted or at its time limit) when the answer is
-      there; before, a refresh token that the service had replaced was lost, and the user had to log in again.
-      @b Behaviour @b change: after a refresh, the callback gets the login before the app's
-      \c set_options_post_auth_code function is called, and the options that the function returns in a call of its own
-    - @b behaviour @b change: the REST modifier \c connection_update_option, which had no effect, gives a request the
-      address that the app's function returns for the value of the action's option; it is used for the actions that are
-      described by a schema and for the value lists that are read with a REST request.  With the DocuSign eSignature
-      app, such a request for another account than the default one now goes to the server of that account, where it
-      went to the server of the default account, and it is refused if the address that the connection has stored for
-      the account is not valid; the app's triggers and its lists of documents and recipients use the server of the
-      default account as before
-    - @b behaviour @b change: the requests that the module makes itself for a tenant's connection when trusted code
-      uses it (actions described by a schema, generic API calls, REST value lists and Google actions) are governed by
-      the host's sandbox for the tenant, as the calls of an app's functions are; they are refused if the host has not
-      set it or if the app cannot be used in a sandbox (see @ref typescriptactioninterface_connection_owner); REST value
-      lists of such a connection are not kept for later calls.  When trusted code uses a data provider that a tenant's
-      code has created, they are made only for a tenant's connection, whoever used the provider before.  The client
-      that a data provider keeps for its REST value lists is used only for the caller for whom it was made
-    - when a data provider creates the client for its REST value lists, only calls of the same caller wait for its
-      login, and code whose sandbox has an isolation domain cannot update the connection of an event data provider
-    - the client of a connection with a secret part in its URL path always has the mask of the connection, whatever its
-      options contain
-    - each call of a Google action uses the client that was made for it
-    - if a data provider gets another connection during a call, an action that is described by a schema and a REST
-      value list have the address and the options of the connection whose login they use, the values of an option are
-      kept for the connection that they were read with, and a copy of the data provider has only clients of its own
-      connection
-    - restricted code whose sandbox has no isolation domain gets a client of its own for each REST value list
-    - a redirect of an app's server to another origin does not get the headers that the connection's options
-      \c headers and \c ping_headers have, and errors and logs do not show their values (see
-      @ref typescriptactioninterface_connection_headers)
-    - the requests of a tenant's action to the connection's own address use the CA certificates, the pinned certificate
-      and the client certificate of the connection, so that an app can use a server whose certificate is not signed by a
-      public CA; the TLS options that an app's function returns for a connection are not taken over; a warning is
-      logged if a connection has such options and no \c https address that they are for (see @ref tenant_tls_options)
-    - @b behaviour @b change: the clients that a connection creates for its login, its ping and the calls of the server
-      use the CA certificates in \c ssl_ca_cert_data, which they ignored: these certificates replace the default ones,
-      as in other connections, also for the login.  A connection fails now if its option has a CA certificate that did
-      not sign the certificate of its server, or if its login is at another host whose certificate another CA signed,
-      such as a public one.  Remove the option if the server has a certificate of a public CA; otherwise add the CA
-      certificate of the login's host to the option, which can have more than one
-    - @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()" marks an action with its registered
-      name, also if its file has another name, and records no app that is not registered; @b behaviour @b change: the
-      value lists, dependent options and types of a marked action are refused as the action itself
-    - a connection whose options are all strings no longer fails with \c RUNTIME-TYPE-ERROR if a post-auth function
-      returns an option of another type (see @ref typescriptactioninterface_connection_errors)
-    - the requests of a single poll of a trigger use the TLS options of the connection as the requests of an
-      action do
-    - Zoom: the times of a meeting or webinar that is created or updated are sent in UTC with "Z"; they were sent with
-      the offset of the server's time zone, a form that Zoom does not document
-    - if a server redirects a request that an app's functions make to another server, the request is sent there without
-      the login of the connection, so the app can report that the login was refused (401), and a request whose body
-      would be sent again there is refused with an error that asks for the final address: in both cases, enter the final
-      address in the connection; see @ref typescriptactioninterface_redirects
-    - a connection of an app with post-auth functions can be serialized: the functions are looked up by the app's name
-      in the process that uses the connection, and values that the app caches for the connection are not serialized, nor
-      taken from the data of an earlier version, nor is the state of the cache
-      (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
-    - a client of an app that cannot be started, made in trusted code, is refused with the error of the start
-      (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
-    - the serialized data of a TypeScriptAppRestConnection must name one app, and can have no functions; other data is
-      refused with a \c DESERIALIZATION-ERROR when the connection is restored
-      (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
-    - the configuration of a TypeScriptAppRestConnection accepts \c post_auth_done for options that have the options of
-      the app's post-auth functions already; the functions are then not called again; a host gives it only for options
-      that the module itself has produced for the connection and that nobody has changed since
-      (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
-    - added @ref TypeScriptActionInterface::TypeScriptAppRestConnection::isPostAuthDone() "TypeScriptAppRestConnection::isPostAuthDone()",
-      which says if a connection has the options of the app's post-auth functions, so that a host can give
-      \c post_auth_done with them
-      (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
-    - a connection that is created with \c post_auth_done keeps the URL of its configuration, also if its app has
-      a fixed URL or takes it from an option, and has the app's own URL if that URL has no host; a restored connection
-      takes the description of its app's connections from the app; until the app is started in the process, the
-      information of the connection shows no option value and does not start the app
-      (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
-    - a restored connection takes the app's rules for the templates and for the masked parts of its URLs from the app;
-      the path of its URL is masked in its information until the app is started in the process
-      (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
-    - processes whose directory for temporary files has a path that is too long for a socket no longer use the same
-      socket file; the helper processes of the server could not be started when two such processes ran
-    - the socket file of a process for its helper processes is \c ts-proxy-<pid>-<UUID>.sock (the UUID without dashes), so
-      that processes with the same host name and PID in containers that share the directory for temporary files no
-      longer remove each other's file; the file of a process that is killed stays in that directory, as no later process
-      uses its name; only processes of the same user can connect to the socket, whatever the umask is
-    - a helper process of the server writes the stacks of its threads on each \c SIGUSR1 to a new file in the directory
-      for temporary files (\c ts-proxy-<pid>-<UUID>.log), which only its user can read; these files are never removed.
-      If other users can write to the directory, it must have the sticky bit
-    - @b Behaviour @b change: creating records in a table of an app raises \c CREATE-RECORD-ERROR if the app's result does
-      not have one value for each given record; before, records could get the IDs of other records.  Some of the records
-      may exist then, so they must be looked up before any of them is created again.  An error of an app that created
-      only a part of the records has the app's own statement in its args: the places and IDs of the created records as
-      \c created, and the places of the records known not to have been created as \c not_created
-      (<a href="https://github.com/qoretechnologies/qore/issues/10089">issue 10089</a>)
-    - @ref TypeScriptActionInterface::TypeScriptAppRestClient::introspectOAuth2Token() "introspectOAuth2Token()" sends
-      a token only to an address that starts with \c "https://", and raises \c OAUTH2-INTROSPECTION-ERROR for another
-      one, also for \c "rests://", before anything is sent; with \c oauth2_alt_token_url, both addresses are checked.
-      A server on this host is accepted without encryption, for development and tests.  The module requires RestClient
-      2.32.
-    - @b Behaviour @b change: a search in a Freshdesk table without a limit gives every matching record, where it gave
-      100, so it can make more requests and take longer; a limit above 100 that is no multiple of 100 gave some records
-      twice and left others out; a search with a condition ends with an error if more than the 300 records match that the
-      service gives for a query; and a limit of 0 gives no records.  Tickets created more than 30 days ago are found too,
-      which the service leaves out of its list unless it is asked for them: two lists are read, so a search in the
-      tickets makes more requests.  It ends with an error if a list has more than the 30000 tickets that the service
-      gives.  Its reference does not say whether a ticket older than 30 days that was never changed is in the list
-    - fixed the functions of fields in a type that \c get_dynamic_type returns: \c get_allowed_values,
-      \c get_element_allowed_values and \c get_default_value are called also in the fields of a hash or of a list of
-      hashes, at each depth, so that the type has their values; only the functions of the type's own fields were called
-      before.  If one of them fails, the type is not given, for the host as for tenants
-    - @b Behaviour @b change: one record that is created or upserted in a table reaches the app as one record, also if
-      a field of it has a list; before, each value of the first list made a record of its own, with the other values of
-      the record repeated, and an empty list none, while the caller only got the first one back.  Code that passed
-      several records in columns to \c createRecord() or \c upsertRecord() now gets one record;
-      \c createRecordsBulk() and \c upsertRecordsBulk() take several records, in a list or in columns, as before
-    - a map of the app directories (\c ts-app-dirs.yaml) with a value that is empty or not a string is not used at all,
-      also for the programs of tenants: every app is loaded, and the map is written anew
-    - sandboxed code, and code that acts for it, can no longer call
-      @ref TypeScriptActionInterface::TypeScriptActionDataProviderBase::setConnection() "setConnection()" of a data
-      provider that it got from the module or from the host, or of a copy that it made of one; it gets a provider with a
-      connection of its own from
-      @ref TypeScriptActionInterface::TypeScriptActionDataProviderBase::copyForConnection() "copyForConnection()"
-    - sandboxed code that takes a data provider of a Google app without a connection gets one with a client of its own at
-      each call; code that may not use the network (@ref Qore::PO_NO_NETWORK "PO_NO_NETWORK") gets one without a client,
-      which has the description and the types of the action and refuses requests with \c PERMISSION-DENIED
-    - a copy of a data provider that sandboxed code makes with
-      @ref TypeScriptActionInterface::TypeScriptActionDataProviderBase::copyForConnection() "copyForConnection()" logs
-      with the logger of the connection given, and does not log if this connection has none
-    - @b Behaviour @b change: a search in an app's table that requires a result (\c requires_result) and finds no record
-      raises \c NO-DATA, as the option says; before, it ended normally, so code that uses the option must expect the
-      error.  A search that finds exactly as many records as \c max_records allows ends normally; before, it could raise
-      \c MAX-RECORDS-EXCEEDED after the last record.  The end of a search was counted as a record in both cases
-    - the module ends its thread that starts failed apps again when the program exits, also when a cancellation of the
-      main thread is pending and in a child process created with \c fork()
-    - a stop of an event data provider whose event function runs in a \c ts-proxy child process returns when the
-      process server has been shut down, also when the provider is destroyed; before, it waited without end; see
-      @ref TypeScriptActionInterface::TypeScriptActionEventDataProvider::stop() "TypeScriptActionEventDataProvider::stop()"
-    - @b Behaviour @b change: the process server no longer sets handlers for \c SIGTERM, \c SIGINT, \c SIGHUP and
-      \c SIGUSR2, which replaced those of the host and kept the process from ending on these signals; the host is
-      responsible for its signals (without a handler of the host, \c SIGHUP and \c SIGUSR2 now end the process as
-      \c SIGTERM and \c SIGINT do), and a program that started the server ends at its end, as the server is shut
-      down then; a call made after that, which would have gone to the server, is refused with
-      \c TS-SERVER-ERROR; see @ref typescriptactioninterface_process_server
-    - @b Behaviour @b change:
-      @ref TypeScriptActionInterface::TypeScriptActionInterface::shutdownServer() "shutdownServer()" returns when an
-      observer of an event of the server makes a call while the server is shut down; before, the shutdown and the
-      call waited for each other without end; while the server is shut down, a call that would start it on demand,
-      and @ref TypeScriptActionInterface::TypeScriptActionInterface::startServer() "startServer()", are refused with
-      \c TS-SERVER-ERROR, where they waited for the shutdown before
-    - a connection or a data provider that code whose sandbox has an isolation domain creates is a tenant's, also if the
-      sandbox allows uncontrolled APIs, and such code can give a data provider only a connection of its own tenant (see
-      @ref typescriptactioninterface_connection_owner)
-    - the process server and its further child processes are started with the rights of the module, not with those of
-      the code whose call needs them: a call of code that may not control processes can start them on demand if the
-      code is that of the host's main system.  If the start fails, such code gets the error's code and a fixed text;
-      the reason is in the module's log
-    - the searches of the main system's code that a sandbox governs run in the process server or in a program of the
-      in-process pool as those of other code of the host, so that no other call waits for them
-    - a search whose process server is stopped before the last records are read fails with \c SEARCH-ERROR; before, it
-      ended as if there were no more records
-    - the code of a host's main system that a sandbox governs can call the actions of the apps and search their tables
-      directly again, also if its parse options do not allow process control; the code of a tenant cannot (see
-      @ref typescriptactioninterface_tenants)
-    - sandboxed code can use the connections of an app that has a secret part in its URL path; before, the client for
-      such code could not be created.  The secret part is masked in the client's errors and log messages as for other
-      code
     - QuickBooks actions use production for the default \c quickbooks instance and the sandbox for
       \c sandbox-quickbooks, and reject unknown instance types
       (<a href="https://github.com/qoretechnologies/qore/issues/9863">issue 9863</a>)
