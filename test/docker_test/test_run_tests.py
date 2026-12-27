@@ -25,6 +25,11 @@ spec = importlib.util.spec_from_file_location("run_tests", RUNNER)
 run_tests = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(run_tests)
 
+# what QUnit prints at the end of a file that passed
+SUMMARY = "Ran 1 test case, 1 succeeded (1 assertion)"
+# what the runner says of a file that ended with 0 without it
+NO_SUMMARY = " without QUnit's summary: it did not run to its end"
+
 
 class RunTestsTest(unittest.TestCase):
     def setUp(self):
@@ -49,9 +54,12 @@ class RunTestsTest(unittest.TestCase):
         for name in ("CI_JOB_STARTED_AT", "CI_JOB_TIMEOUT"):
             self.env.pop(name, None)
         for test in run_tests.NO_CATALOGUE:
-            self.script(test, "exit 0")
+            self.script(test, ":")
 
-    def script(self, test, body, marker=None, memory=None):
+    def script(self, test, body, marker=None, memory=None, summary=SUMMARY):
+        """Write a file that ends with QUnit's summary, if its body does not end it before."""
+        if summary:
+            body += f"\necho '{summary}'"
         name = test if test.startswith("test/") else f"test/{test}.qtest"
         (self.directory / name).write_text((f"# test-parallel:{marker}\n" if marker else "")
                                            + (f"# test-memory:{memory}\n" if memory else "") + body + "\n")
@@ -137,22 +145,22 @@ class RunTestsTest(unittest.TestCase):
         self.assertEqual(3, len((self.directory / "parallel").read_text().split()))
 
     def test_the_largest_and_the_longest_files_start_first(self):
-        self.script("large", "exit 0", memory=" 4000 - why")
-        self.script("little", "exit 0", memory=" 100 - why")
+        self.script("large", ":", memory=" 4000 - why")
+        self.script("little", ":", memory=" 100 - why")
         for name in ("a", "b", "c", "d", "new"):
-            self.script(name, "exit 0", " exclusive - why" if name == "a" else None)
+            self.script(name, ":", " exclusive - why" if name == "a" else None)
         order = [test.path[5:-6] for test in self.starting_order(a=1, b=5, c=300, d=61, large=2, little=3)]
         self.assertEqual(["a", "large", "c", "d", "new", "b", "little"], order)
 
     def test_a_file_starts_when_its_memory_fits(self):
         # the jobs would allow all of them at once
         run = run_tests.TestRun([], 4, 10000, 1)
-        self.script("big", "exit 0", memory=" 6000 - why")
-        self.script("big-2", "exit 0", memory=" 5000 - why")
-        self.script("huge", "exit 0", memory=" 20000 - why")
-        self.script("small", "exit 0")
-        self.script("small-2", "exit 0")
-        self.script("alone", "exit 0", " exclusive - why")
+        self.script("big", ":", memory=" 6000 - why")
+        self.script("big-2", ":", memory=" 5000 - why")
+        self.script("huge", ":", memory=" 20000 - why")
+        self.script("small", ":")
+        self.script("small-2", ":")
+        self.script("alone", ":", " exclusive - why")
         tests = {test.path[5:-6]: test for test in self.starting_order()}
         self.assertEqual(3072, tests["small"].memory)
 
@@ -247,7 +255,7 @@ class RunTestsTest(unittest.TestCase):
         self.script("also-bad", "exit 1", " exclusive - why")
         # no signal is blocked in a file
         self.script("terminated", "kill -TERM $$; kill -CHLD $$; exit 0")
-        self.script("good", "exit 0")
+        self.script("good", ":")
         result = self.run_all(status=1)
         self.assertTrue(result.stdout.endswith(
             "Failed tests:\n  test/also-bad.qtest\n  test/bad.qtest\n  test/killed.qtest\n"
@@ -266,7 +274,7 @@ class RunTestsTest(unittest.TestCase):
         self.script("b", "read x < a-b; echo b1; echo x > b-a; read x < a-b; echo b2 >&2; echo b3")
         output = self.run_all("--jobs", "2").stdout
         for name in ("a", "b"):
-            self.assertIn(f"{name}1\n{name}2\n{name}3\n-- passed: test/{name}.qtest, ", output)
+            self.assertIn(f"{name}1\n{name}2\n{name}3\n{SUMMARY}\n-- passed: test/{name}.qtest, ", output)
 
     def test_a_failure_beside_three_other_files(self):
         # all four run at the same time: "good" lets the others go on when each of them has written its first line
@@ -280,21 +288,21 @@ class RunTestsTest(unittest.TestCase):
                     memory=" 100 - why")
         # before the other files, which are smaller here
         for test in run_tests.NO_CATALOGUE:
-            self.script(test, "exit 0", " exclusive - why")
+            self.script(test, ":", " exclusive - why")
         output = self.run_all("--jobs", "4", "--time-limit", "5", status=1).stdout
         self.assertIn("fails 1\nfails 2\n-- FAILED (exit status 7): test/fails.qtest, ", output)
         self.assertIn("crashes 1\ncrashes 2\n-- FAILED (signal 11): test/crashes.qtest, ", output)
         self.assertRegex(output, r"hangs 1\nhangs 2\n\n=== the time limit of 5 s is over; processes of the file:\n"
                                  r"===   process [0-9]+ \(sh -eu test/hangs\.qtest\)\n"
                                  r"-- FAILED \(time limit of 5 s\): test/hangs\.qtest, ")
-        self.assertIn("good 1\ngood 2\n-- passed: test/good.qtest, ", output)
+        self.assertIn(f"good 1\ngood 2\n{SUMMARY}\n-- passed: test/good.qtest, ", output)
         self.assertTrue(output.endswith(
             "Failed tests:\n  test/crashes.qtest\n  test/fails.qtest\n  test/hangs.qtest\n"), output)
 
     def test_the_end_of_the_time_of_the_job(self):
         self.addCleanup(self.end_processes)
         os.mkfifo(self.directory / "never")
-        self.script("first", "exit 0", " exclusive - why")
+        self.script("first", ":", " exclusive - why")
         # it starts next, as it is the largest one
         self.script("stuck", "echo stuck output; sleep 1000 & echo $! >> children; read x < never",
                     memory=" 4000 - why")
@@ -337,10 +345,67 @@ class RunTestsTest(unittest.TestCase):
                         {"CI_JOB_STARTED_AT": "2026-12-27T10:00:00Z", "CI_JOB_TIMEOUT": "2h"}):
             self.assertRaises(run_tests.UsageError, run_tests.run_time, environ, start)
 
+    def check_summary_fault(self, body, summary, reason):
+        """Run a file that ends with 0, but not as a test that passed, among files that pass."""
+        self.script("faulty", body, summary=summary)
+        self.script("good", ":")
+        output = self.run_all(status=1).stdout
+        self.assertIn(f"-- FAILED (exit status 0{reason}): test/faulty.qtest, ", output)
+        self.assertIn("-- passed: test/good.qtest, ", output)
+        self.assertIn("-- 11 test files, 11 ran, 1 failed, ", output)
+        self.assertTrue(output.endswith("Failed tests:\n  test/faulty.qtest\n"), output)
+
+    def test_a_launcher_that_skips_a_file(self):
+        # the runner's prefix ends with 0 and does not start one of the files
+        self.script("sentinel", "echo ran > marker; exit 7")
+        self.script("good", ":")
+        launcher = self.directory / "launcher"
+        launcher.write_text('#!/bin/sh\ncase "$*" in *test/sentinel.qtest*) exit 0;; esac\nexec "$@"\n')
+        launcher.chmod(0o755)
+        output = self.run_all("--jobs", "2", str(launcher), status=1).stdout
+        self.assertFalse((self.directory / "marker").exists())
+        self.assertIn(f"-- FAILED (exit status 0{NO_SUMMARY}): test/sentinel.qtest, ", output)
+        self.assertIn("-- 11 test files, 11 ran, 1 failed, ", output)
+        self.assertTrue(output.endswith("Failed tests:\n  test/sentinel.qtest\n"), output)
+
+    def test_a_file_that_ends_before_its_first_case(self):
+        self.check_summary_fault("echo 'QUnit Test \"T\" v1.0'; exit 0", SUMMARY, NO_SUMMARY)
+
+    def test_a_summary_that_is_not_a_whole_line(self):
+        for cut in ("Ran 12 test cases, 12 succ", "Ran 12 test cases, 12 succeeded (45 assertions",
+                    "Ran 12 test cases, 12 succeeded", "an 12 test cases, 12 succeeded (45 assertions)",
+                    "expected: Ran 12 test cases, 12 succeeded (45 assertions)",
+                    "Ran 12 test cases, 12 succeeded (45 assertions) expected"):
+            with self.subTest(cut):
+                self.check_summary_fault(f"echo '{cut}'", None, NO_SUMMARY)
+        # the last line without its end
+        self.check_summary_fault(f"printf '{SUMMARY}'", None, NO_SUMMARY)
+
+    def test_a_summary_of_no_case(self):
+        self.check_summary_fault(":", "Ran 0 test cases (0 assertions)", ", but it ran no test case")
+
+    def test_a_summary_with_failed_cases(self):
+        for summary, failed, errors in (
+                ("Ran 4 test cases, 1 succeeded, 2 failed, 1 skipped (2 assertions, 1 succeeded)", 2, 0),
+                ("Ran 4 test cases, 3 succeeded, 1 error (2 assertions)", 0, 1),
+                ("Ran 9 test cases, 1 failed, 8 errors (1 assertion, 0 succeeded)", 1, 8)):
+            with self.subTest(summary):
+                self.check_summary_fault(":", summary,
+                                         f", but its summary has {failed} failed test cases and {errors} errors")
+
+    def test_a_file_whose_cases_are_all_skipped_passes(self):
+        self.script("one", ":", summary="Ran 1 test case, 1 skipped (0 assertions)")
+        self.script("many", ":", summary="Ran 3 test cases, 3 skipped (2 assertions, 2 skipped)")
+        output = self.run_all().stdout
+        self.assertIn("-- passed: test/one.qtest, ", output)
+        self.assertIn("-- passed: test/many.qtest, ", output)
+        self.assertTrue(output.endswith(
+            "Tests with skipped test cases:\n  test/many.qtest: 3\n  test/one.qtest: 1\n"), output)
+
     def test_skipped_cases_are_listed(self):
-        self.script("some", "echo 'Ran 9 test cases, 1 skipped (0 assertions)'\n"
-                            "echo 'Ran 12 test cases, 10 succeeded, 2 skipped (45 assertions)'\necho after")
-        self.script("none", "echo 'Ran 3 test cases, 3 succeeded (4 assertions)'")
+        self.script("some", "echo 'Ran 9 test cases, 9 skipped (0 assertions)'\necho after",
+                    summary="Ran 12 test cases, 10 succeeded, 2 skipped (45 assertions)")
+        self.script("none", ":", summary="Ran 3 test cases, 3 succeeded (4 assertions)")
         self.script("failed", "echo 'Ran 2 test cases, 1 error, 1 skipped (4 assertions)'; exit 1")
         self.assertTrue(self.run_all(status=1).stdout.endswith(
             "Tests with skipped test cases:\n  test/failed.qtest: 1\n  test/some.qtest: 2\n"
@@ -378,7 +443,7 @@ class RunTestsTest(unittest.TestCase):
         result = subprocess.run([sys.executable, "-I", "-B", str(RUNNER)], cwd=self.directory, env=self.env,
                                 capture_output=True, timeout=TIMEOUT)
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assertIn(b"\xff\x00end\n-- passed: test/raw.qtest, ", result.stdout)
+        self.assertIn(b"\xff\x00end\n" + SUMMARY.encode() + b"\n-- passed: test/raw.qtest, ", result.stdout)
 
     def test_fixtures_run_without_the_live_catalog(self):
         report = 'echo "$0 ${QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT-} ${QORE_TYPESCRIPT_ACTION_SCRIPTS-}' \
@@ -412,13 +477,13 @@ class RunTestsTest(unittest.TestCase):
         for marker in (" exclusive", " exclusive -", " exclusive - ", "exclusive - why", " serial - why",
                        " exclusive - why\n# test-parallel: exclusive - again"):
             with self.subTest(marker=marker):
-                self.script("marked", "exit 0", marker)
+                self.script("marked", ":", marker)
                 result = self.run_all(status=2)
                 self.assertIn("test/marked.qtest: a marker must be", result.stderr)
         for memory in (" 0 - why", " 4000", " 4000 - ", " many - why", "4000 - why", " -1 - why",
                        " 4000 - why\n# test-memory: 5000 - again"):
             with self.subTest(memory=memory):
-                self.script("marked", "exit 0", memory=memory)
+                self.script("marked", ":", memory=memory)
                 self.assertIn("test/marked.qtest: a marker must be", self.run_all(status=2).stderr)
         self.assertFalse((self.directory / "ran").exists(), "no file runs")
 
@@ -439,7 +504,7 @@ class RunTestsTest(unittest.TestCase):
         held = os.open(self.directory / "held", os.O_RDONLY | os.O_NONBLOCK)
         self.addCleanup(os.close, held)
         # "e" leaves a process in a session of its own with a child, and "f" one that ends by itself
-        for name, end in (("a", "exit 0"), ("b", "exit 3"), ("c", "kill -9 $$"), ("d", "kill -9 0")):
+        for name, end in (("a", ":"), ("b", "exit 3"), ("c", "kill -9 $$"), ("d", "kill -9 0")):
             self.script(name, f"exec 9> held; sleep 1000 & echo $! >> children; echo {name} output; {end}")
         self.script("e", "exec 9> held; mkfifo ready; setsid sh -c 'echo $$ >> children; sleep 2000 & "
                          "echo $! >> children; echo ready > ready; wait' & read x < ready")
@@ -451,14 +516,15 @@ class RunTestsTest(unittest.TestCase):
             "  test/e.qtest\nFailed tests:\n  test/b.qtest\n  test/c.qtest\n  test/d.qtest\n"), result.stdout)
         # "d" ended its own child with itself, and nothing else
         self.assertIn("-- FAILED (signal 9): test/d.qtest, ", result.stdout)
-        for name in ("a", "b", "c", "d"):
-            self.assertIn(f"{name} output\n-- ", result.stdout)
+        self.assertIn(f"a output\n{SUMMARY}\n-- passed: ", result.stdout)
+        for name in ("b", "c", "d"):
+            self.assertIn(f"{name} output\n-- FAILED ", result.stdout)
         for name in ("a", "b", "c"):
             self.assertRegex(result.stdout,
                              rf"-- left running by test/{name}\.qtest, ended now: process [0-9]+ \(sleep 1000\)\n")
         self.assertRegex(result.stdout, r"-- left running by test/e\.qtest, ended now: process [0-9]+ \(sh -c ")
         self.assertRegex(result.stdout, r"-- left running by test/e\.qtest, ended now: process [0-9]+ \(sleep 2000\)")
-        self.assertIn("later output\n-- ", result.stdout)
+        self.assertIn(f"later output\n{SUMMARY}\n-- ", result.stdout)
         # the last writer has ended
         self.assertEqual(b"", self.read(held, None))
 
@@ -493,7 +559,7 @@ class RunTestsTest(unittest.TestCase):
                          json.loads(result.stdout.splitlines()[-1]))
 
     def test_durations(self):
-        self.script("a", "exit 0")
+        self.script("a", ":")
         self.script("bad", "exit 1")
         written = self.directory / "durations.tsv"
         self.run_all("--write-durations", str(written), status=1)

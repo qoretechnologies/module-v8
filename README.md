@@ -50,7 +50,9 @@ NODE_PATH=/usr/share/nodejs qore --enable-debug test/sandbox-uncontrolled-api.qt
 
 The CI jobs run the files `test/*.qtest` with `test/docker_test/run-tests.py`,
 several at a time: one for each two CPUs of the job, at most four, and only as many
-as fit into its memory. A test must not share a port or a file with another one:
+as fit into its memory. A file passes only if it ends with the exit status 0
+and prints QUnit's summary (`Ran 3 test cases, ...`) without failed test cases or
+errors. A test must not share a port or a file with another one:
 listen on port 0, and write below `TMPDIR`, which is a new directory for each file.
 A file that checks how long something takes, or that needs more than half of a job's
 memory, runs alone and says so on a line of its own:

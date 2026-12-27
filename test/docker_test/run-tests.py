@@ -35,6 +35,11 @@ ended. Processes that a file leaves running are named in the log and ended.
 A CI job has a time limit too. The run ends RESERVED_TIME before it: the files that run are ended and fail, and the ones
 that did not run are named. Without a CI job the run ends after RUN_TIME.
 
+Every file is a QUnit test: it passes only if it ends with the exit status 0 and its output has QUnit's summary of a
+complete run ("Ran 3 test cases, 2 succeeded, 1 skipped (9 assertions)"), without failed test cases or errors. A file
+that ends with 0 without the summary fails, and so does one whose summary is incomplete or has no test case; one whose
+test cases are all skipped passes.
+
 The exit status is 0 if every file ran and passed, 1 if a file failed or did not run, and 2 if the files could not be
 run.
 """
@@ -63,9 +68,12 @@ NO_CATALOGUE = frozenset((
 ))
 CATALOGUE_VARIABLES = ("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT", "QORE_TYPESCRIPT_ACTION_SCRIPTS",
                        "QORE_TYPESCRIPT_ACTION_TEST_SCRIPTS")
-# QUnit's summary of a file
-SUMMARY = re.compile(rb"^Ran [0-9]+ test cases?, (.*)$", re.MULTILINE)
-SKIPPED = re.compile(rb"\b([0-9]+) skipped")
+# QUnit's summary of a file, the line that Test::printPlaintextSummary() prints after the last test case; QUnit leaves
+# out each count that is 0
+SUMMARY = re.compile(rb"Ran (?P<cases>[0-9]+) test cases?(?:, (?P<succeeded>[0-9]+) succeeded)?"
+                     rb"(?:, (?P<failed>[0-9]+) failed)?(?:, (?P<errors>[0-9]+) errors?)?"
+                     rb"(?:, (?P<skipped>[0-9]+) skipped)?"
+                     rb" \([0-9]+ assertions?(?:, [0-9]+ succeeded)?(?:, [0-9]+ skipped)?\)\n")
 MARKER = re.compile(rb"^# test-(parallel|memory):(.*)$", re.MULTILINE)
 EXCLUSIVE = re.compile(rb" exclusive - \S.*")
 MEMORY = re.compile(rb" ([1-9][0-9]*) - \S.*")
@@ -198,12 +206,26 @@ def run_time(environ, now):
     return max(0, end - RESERVED_TIME - now)
 
 
-def skipped_cases(output):
-    """Return how many test cases QUnit reports as skipped at the end of the output of a file."""
-    output.seek(max(0, output.seek(0, os.SEEK_END) - (1 << 16)))
-    summaries = SUMMARY.findall(output.read())
-    skipped = SKIPPED.search(summaries[-1]) if summaries else None
-    return int(skipped[1]) if skipped else 0
+def read_summary(output):
+    """Return the counts of QUnit's last summary in the output of a file, or None if there is no complete one."""
+    output.seek(0)
+    last = None
+    for line in output:
+        if summary := SUMMARY.fullmatch(line):
+            last = summary
+    return last and {name: int(count or 0) for name, count in last.groupdict().items()}
+
+
+def check_summary(summary):
+    """Return why a file that ended with the exit status 0 did not pass, or None if it passed."""
+    if summary is None:
+        return "exit status 0 without QUnit's summary: it did not run to its end"
+    if not summary["cases"]:
+        return "exit status 0, but it ran no test case"
+    if summary["failed"] or summary["errors"]:
+        return (f"exit status 0, but its summary has {summary['failed']} failed test cases and "
+                f"{summary['errors']} errors")
+    return None
 
 
 class TestRun:
@@ -288,6 +310,7 @@ class TestRun:
                 self.running[test] = None
                 status = process.wait()
             seconds = time.monotonic() - begun
+            summary = read_summary(output)
             report.seek(0)
             result = json.loads(report.read() or b"null")
             if result is None:
@@ -296,16 +319,15 @@ class TestRun:
                 left = []
             else:
                 failure = f"time limit of {self.time_limit} s" if result["timeout"] \
-                    else describe(result["status"]) if result["status"] else None
+                    else describe(result["status"]) if result["status"] else check_summary(summary)
                 left = result["left"]
             self.say(f"{f'FAILED ({failure})' if failure else 'passed'}: {test.path}, {seconds:.1f} s", output)
             for process in left:
                 self.say(f"left running by {test.path}, ended now: {process}")
-            skipped = skipped_cases(output)
             with self.changed:
                 self.durations[test.path] = seconds
-                if skipped:
-                    self.skipped[test.path] = skipped
+                if summary and summary["skipped"]:
+                    self.skipped[test.path] = summary["skipped"]
                 if failure:
                     self.failed.append(test.path)
                 if left:
