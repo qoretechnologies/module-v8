@@ -257,7 +257,9 @@ class LogValuesTest inherits QUnit::Test {
         string path = fifo_dir.path + "/output";
         {
             File output();
-            output.open2("/dev/fd/1", O_WRONLY | O_APPEND);
+            # a copy of the descriptor: a pipe of another user can be written to, but not opened by its path
+            output.open2("/dev/null", O_WRONLY);
+            output.redirect(stdout);
             File f();
             f.open2(path, O_CREAT | O_WRONLY | O_TRUNC);
             flush();
