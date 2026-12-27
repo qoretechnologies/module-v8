@@ -1,6 +1,6 @@
 // Copyright 2026 Qore Technologies, s.r.o.
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
-import { enums, services } from 'google-ads-api';
+import { GoogleAdsMessage } from '../client';
 import { GOOGLE_ADS_APP_NAME, GoogleAdsError } from '../constants';
 import {
   CUSTOMER_ID_OPTION,
@@ -49,11 +49,6 @@ const options = {
   },
 } satisfies TQoreOptions;
 
-const adjustmentTypeMap: Record<string, number> = {
-  RESTATEMENT: enums.ConversionAdjustmentType.RESTATEMENT,
-  RETRACTION: enums.ConversionAdjustmentType.RETRACTION,
-};
-
 const uploadConversionAdjustment = QoreAppCreator.createLocalizedAction<typeof options>({
   app: GOOGLE_ADS_APP_NAME,
   action,
@@ -93,13 +88,13 @@ const uploadConversionAdjustment = QoreAppCreator.createLocalizedAction<typeof o
       throw new GoogleAdsError('adjusted_value is required for RESTATEMENT adjustments');
     }
 
-    const customerId = String(customer.credentials.customer_id).replace(/-/g, '');
+    const customerId = customer.customer_id;
     const conversionAction = `customers/${customerId}/conversionActions/${conversion_action_id}`;
 
     try {
-      const adjustment: services.IConversionAdjustment = {
+      const adjustment: GoogleAdsMessage = {
         conversion_action: conversionAction,
-        adjustment_type: adjustmentTypeMap[adjustment_type],
+        adjustment_type,
         adjustment_date_time,
         ...(order_id ? { order_id } : {}),
         ...(gclid
@@ -121,11 +116,7 @@ const uploadConversionAdjustment = QoreAppCreator.createLocalizedAction<typeof o
           : {}),
       };
 
-      const response = await customer.conversionAdjustmentUploads.uploadConversionAdjustments({
-        customer_id: customerId,
-        conversion_adjustments: [adjustment],
-        partial_failure: true,
-      } as services.UploadConversionAdjustmentsRequest);
+      const response = await customer.uploadConversionAdjustments([adjustment]);
 
       const results = response.results || [];
       const hasPartialFailure = !!response.partial_failure_error;

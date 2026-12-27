@@ -627,6 +627,26 @@
           "source": "Target Impression Share",
           "message": "Docelowy udział w wyświetleniach"
         },
+        "app.R29vZ2xlQWRz.action.Y3JlYXRlX2NhbXBhaWdu.option.Y29udGFpbnNfZXVfcG9saXRpY2FsX2FkdmVydGlzaW5n.display_name": {
+          "source": "EU political advertising",
+          "message": "Reklama polityczna w UE"
+        },
+        "app.R29vZ2xlQWRz.action.Y3JlYXRlX2NhbXBhaWdu.option.Y29udGFpbnNfZXVfcG9saXRpY2FsX2FkdmVydGlzaW5n.short_desc": {
+          "source": "Whether the campaign contains political advertising in the EU",
+          "message": "Czy kampania zawiera reklamę polityczną w UE"
+        },
+        "app.R29vZ2xlQWRz.action.Y3JlYXRlX2NhbXBhaWdu.option.Y29udGFpbnNfZXVfcG9saXRpY2FsX2FkdmVydGlzaW5n.desc": {
+          "source": "Your statement whether this campaign contains political advertising in the European Union. Google requires it for new campaigns, and there is no default value.",
+          "message": "Twoje oświadczenie, czy ta kampania zawiera reklamę polityczną w Unii Europejskiej. Google wymaga go w przypadku nowych kampanii i nie ma wartości domyślnej."
+        },
+        "app.R29vZ2xlQWRz.action.Y3JlYXRlX2NhbXBhaWdu.option.Y29udGFpbnNfZXVfcG9saXRpY2FsX2FkdmVydGlzaW5n.allowed-value.c3RyaW5nOkRPRVNfTk9UX0NPTlRBSU5fRVVfUE9MSVRJQ0FMX0FEVkVSVElTSU5H.display_name": {
+          "source": "Does not contain EU political advertising",
+          "message": "Nie zawiera reklamy politycznej w UE"
+        },
+        "app.R29vZ2xlQWRz.action.Y3JlYXRlX2NhbXBhaWdu.option.Y29udGFpbnNfZXVfcG9saXRpY2FsX2FkdmVydGlzaW5n.allowed-value.c3RyaW5nOkNPTlRBSU5TX0VVX1BPTElUSUNBTF9BRFZFUlRJU0lORw.display_name": {
+          "source": "Contains EU political advertising",
+          "message": "Zawiera reklamę polityczną w UE"
+        },
         "app.R29vZ2xlQWRz.action.Y3JlYXRlX2NhbXBhaWdu.option.dGFyZ2V0X2dvb2dsZV9zZWFyY2g.display_name": {
           "source": "Target Google search",
           "message": "Kieruj na Wyszukiwarkę Google"
@@ -3064,8 +3084,8 @@
           "message": "Liczba dni do automatycznego usunięcia członka"
         },
         "app.R29vZ2xlQWRz.action.Y3JlYXRlX2N1c3RvbWVyX2xpc3Q.option.bWVtYmVyc2hpcF9saWZlX3NwYW4.desc": {
-          "source": "The number of days a user remains on the list. Set to 10000 for no expiration.",
-          "message": "Liczba dni, przez które użytkownik pozostaje na liście. Ustaw 10000, aby wyłączyć wygasanie."
+          "source": "The number of days a user remains on the list, 540 at most.",
+          "message": "Liczba dni, przez które użytkownik pozostaje na liście, maksymalnie 540."
         },
         "app.R29vZ2xlQWRz.action.YWRkX2NvbnRhY3RzX3RvX2N1c3RvbWVyX2xpc3Q.display_name": {
           "source": "Add contacts to customer list",

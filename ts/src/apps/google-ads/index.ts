@@ -36,6 +36,5 @@ export default (locale: Locales) =>
     },
     rest_modifiers: {
       options: GOOGLE_ADS_CONN_OPTIONS,
-      required_options: 'developer_token',
     },
   }) satisfies TQoreAppWithActions;

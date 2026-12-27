@@ -776,20 +776,20 @@
           "message": "Connect to Google Ads"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWFkcw.message.c2V0dXA.content": {
-          "source": "To connect to Google Ads, you need a **Google OAuth2 connection** and a following additional options:\n\n## Developer Token\nA developer token is required to access the Google Ads API. To obtain one:\n1. Sign in to your **Google Ads Manager Account**\n2. Navigate to **Tools & Settings** > **API Center**\n3. Apply for a developer token if you don't have one\n4. Copy the 22-character alphanumeric token\n\n## Manager Account ID (Optional)\nIf you're using a Manager Account (MCC) to access client accounts, enter the Manager Account ID (10 digits, without hyphens).\n\n**Note:** The Google Ads Customer Account is selected per action. After connecting, you will be able to choose from your accessible customer accounts when configuring each action.",
-          "message": "To connect to Google Ads, you need a **Google OAuth2 connection** and a following additional options:\n\n## Developer Token\nA developer token is required to access the Google Ads API. To obtain one:\n1. Sign in to your **Google Ads Manager Account**\n2. Navigate to **Tools & Settings** > **API Center**\n3. Apply for a developer token if you don't have one\n4. Copy the 22-character alphanumeric token\n\n## Manager Account ID (Optional)\nIf you're using a Manager Account (MCC) to access client accounts, enter the Manager Account ID (10 digits, without hyphens).\n\n**Note:** The Google Ads Customer Account is selected per action. After connecting, you will be able to choose from your accessible customer accounts when configuring each action."
+          "source": "To connect to Google Ads, you need a **Google OAuth2 connection**.\n\n## Developer Token\nA developer token is no longer needed: Google ended developer tokens in September 2026 and ignores them. Leave the option empty.\n\n## Manager Account ID (Optional)\nIf you're using a Manager Account (MCC) to access client accounts, enter the Manager Account ID (10 digits, without hyphens).\n\n**Note:** The Google Ads Customer Account is selected per action. After connecting, you will be able to choose from your accessible customer accounts when configuring each action.",
+          "message": "To connect to Google Ads, you need a **Google OAuth2 connection**.\n\n## Developer Token\nA developer token is no longer needed: Google ended developer tokens in September 2026 and ignores them. Leave the option empty.\n\n## Manager Account ID (Optional)\nIf you're using a Manager Account (MCC) to access client accounts, enter the Manager Account ID (10 digits, without hyphens).\n\n**Note:** The Google Ads Customer Account is selected per action. After connecting, you will be able to choose from your accessible customer accounts when configuring each action."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWFkcw.option.ZGV2ZWxvcGVyX3Rva2Vu.display_name": {
           "source": "Developer token",
           "message": "Developer token"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWFkcw.option.ZGV2ZWxvcGVyX3Rva2Vu.short_desc": {
-          "source": "Your Google Ads API developer token",
-          "message": "Your Google Ads API developer token"
+          "source": "No longer needed: Google ignores developer tokens",
+          "message": "No longer needed: Google ignores developer tokens"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWFkcw.option.ZGV2ZWxvcGVyX3Rva2Vu.desc": {
-          "source": "A 22-character alphanumeric developer token obtained from your Google Ads Manager Account API Center.",
-          "message": "A 22-character alphanumeric developer token obtained from your Google Ads Manager Account API Center."
+          "source": "Not needed for a new connection: Google ended developer tokens in September 2026 and ignores them. A connection that has a token works as before.",
+          "message": "Not needed for a new connection: Google ended developer tokens in September 2026 and ignores them. A connection that has a token works as before."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWFkcw.option.bG9naW5fY3VzdG9tZXJfaWQ.display_name": {
           "source": "Manager account ID",

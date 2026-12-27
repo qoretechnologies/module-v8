@@ -13,18 +13,21 @@ import * as path from 'path';
 import * as ts from 'typescript';
 import { findActionsReadingContextOpts } from './action-context-opts-check';
 
-// the Google Ads client is replaced: the tests see the customer ID that an action gives it
+// the Google Ads client sends nothing: the tests see the customer ID that an action gives it
 const googleAdsCustomers: { customer_id: string }[] = [];
 jest.mock('../apps/google-ads/client', () => {
-  // a customer whose every method resolves to an empty list, also of the objects it returns
-  const stub = (): any =>
-    new Proxy(async () => [], {
-      get: (_target, prop) => (prop === 'then' ? undefined : stub()),
-    });
+  const client = jest.requireActual('../apps/google-ads/client');
   return {
-    createGoogleAdsCustomer: (config: { customer_id: string }) => {
-      googleAdsCustomers.push(config);
-      return stub();
+    ...client,
+    GoogleAdsCustomer: class extends client.GoogleAdsCustomer {
+      constructor(config: { customer_id: string }) {
+        super(config);
+        googleAdsCustomers.push(config);
+      }
+
+      async post() {
+        return {};
+      }
     },
   };
 });
@@ -101,24 +104,14 @@ describe("The values of an action's options in a call as the module makes it", (
       googleAdsCustomers.length = 0;
     });
 
-    const connection = {
-      token: 'made-up-token',
-      developer_token: 'made-up-developer-token',
-      oauth2_client_id: 'made-up-id',
-      oauth2_client_secret: 'made-up-secret',
-      oauth2_refresh_token: 'made-up-refresh-token',
-    };
+    const connection = { token: 'made-up-token', developer_token: 'made-up-developer-token' };
+    const actions = Object.entries(GoogleAdsActions) as [string, IQoreAppActionWithFunction][];
 
-    // the actions that make their requests with the Google Ads client
-    const clientActions = Object.entries(GoogleAdsActions).filter(
-      ([name]) => !/ContactsToCustomerList|ContactsFromCustomerList/.test(name)
-    ) as [string, IQoreAppActionWithFunction][];
-
-    it('has the actions that use the client', () => {
-      expect(clientActions.length).toBeGreaterThanOrEqual(36);
+    it('has 38 actions', () => {
+      expect(actions).toHaveLength(38);
     });
 
-    it.each(clientActions)(
+    it.each(actions)(
       '%s gives the client the customer ID of its options',
       async (_name, action) => {
         // every option of the action has a value, as a user fills them in
@@ -136,33 +129,6 @@ describe("The values of an action's options in a call as the module makes it", (
         expect(googleAdsCustomers.map((c) => c.customer_id)).toContain('123-456-7890');
       }
     );
-
-    it.each([
-      ['AddContactsToCustomerList', (GoogleAdsActions as any).AddContactsToCustomerList],
-      ['RemoveContactsFromCustomerList', (GoogleAdsActions as any).RemoveContactsFromCustomerList],
-    ])('%s sends its request for the customer ID of its options', async (_name, action) => {
-      const urls: string[] = [];
-      const fetchSpy = jest.spyOn(global, 'fetch').mockImplementation(async (input: any) => {
-        urls.push(String(input));
-        return new Response(JSON.stringify({ error: { message: 'stand-in' } }), { status: 400 });
-      });
-      try {
-        await expect(
-          (action as IQoreAppActionWithFunction).api_function(
-            {
-              customer_id: '123-456-7890',
-              user_list_id: '42',
-              contacts: [{ email: 'a@example.com' }],
-            },
-            undefined,
-            moduleContext(connection)
-          )
-        ).rejects.toThrow();
-        expect(urls[0]).toContain('/customers/1234567890/');
-      } finally {
-        fetchSpy.mockRestore();
-      }
-    });
   });
 
   describe('SeaTable', () => {

@@ -1,6 +1,6 @@
 // Copyright 2026 Qore Technologies, s.r.o.
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
-import { services } from 'google-ads-api';
+import { GoogleAdsMessage } from '../client';
 import { GOOGLE_ADS_APP_NAME, GoogleAdsError } from '../constants';
 import {
   CUSTOMER_ID_OPTION,
@@ -69,11 +69,11 @@ const uploadClickConversion = QoreAppCreator.createLocalizedAction<typeof option
       );
     }
 
-    const customerId = String(customer.credentials.customer_id).replace(/-/g, '');
+    const customerId = customer.customer_id;
     const conversionAction = `customers/${customerId}/conversionActions/${conversion_action_id}`;
 
     try {
-      const conversion: services.IClickConversion = {
+      const conversion: GoogleAdsMessage = {
         gclid,
         conversion_action: conversionAction,
         conversion_date_time,
@@ -84,11 +84,7 @@ const uploadClickConversion = QoreAppCreator.createLocalizedAction<typeof option
         ...(order_id ? { order_id } : {}),
       };
 
-      const response = await customer.conversionUploads.uploadClickConversions({
-        customer_id: customerId,
-        conversions: [conversion],
-        partial_failure: true,
-      } as services.UploadClickConversionsRequest);
+      const response = await customer.uploadClickConversions([conversion]);
 
       const results = response.results || [];
       const hasPartialFailure = !!response.partial_failure_error;

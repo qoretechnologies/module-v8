@@ -8,6 +8,7 @@ import {
   getGoogleAdsErrorMessage,
 } from '../helpers/constants';
 import { getGoogleAdsCampaignAllowedValues } from '../helpers/get-campaign-allowed-values';
+import { getGoogleAdsDateRangeCondition } from '../helpers/get-date-range-condition';
 
 const action = 'run_ad_group_report';
 
@@ -35,11 +36,11 @@ const options = {
     allowed_values: DATE_RANGE_ALLOWED_VALUES,
   },
   start_date: {
-    type: 'date',
+    type: 'softstring',
     required: false,
   },
   end_date: {
-    type: 'date',
+    type: 'softstring',
     required: false,
   },
   limit: {
@@ -66,12 +67,9 @@ const runAdGroupReport = QoreAppCreator.createLocalizedAction<typeof options>({
         whereClauses.push(`campaign.id = ${campaign_id}`);
       }
 
-      if (date_range === 'CUSTOM') {
-        if (start_date && end_date) {
-          whereClauses.push(`segments.date BETWEEN '${start_date}' AND '${end_date}'`);
-        }
-      } else if (date_range) {
-        whereClauses.push(`segments.date DURING ${date_range}`);
+      const dates = getGoogleAdsDateRangeCondition(date_range, start_date, end_date);
+      if (dates) {
+        whereClauses.push(dates);
       }
 
       const whereClause = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';

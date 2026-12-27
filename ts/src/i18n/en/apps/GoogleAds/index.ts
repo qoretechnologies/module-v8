@@ -18,14 +18,10 @@ const GoogleAdsAppEn = {
     'budget and bidding strategies, offline conversion uploads, customer match audiences, and lead form triggers.',
   connectionMessage: {
     title: 'Connect to Google Ads',
-    content: `To connect to Google Ads, you need a **Google OAuth2 connection** and a following additional options:
+    content: `To connect to Google Ads, you need a **Google OAuth2 connection**.
 
 ## Developer Token
-A developer token is required to access the Google Ads API. To obtain one:
-1. Sign in to your **Google Ads Manager Account**
-2. Navigate to **Tools & Settings** > **API Center**
-3. Apply for a developer token if you don't have one
-4. Copy the 22-character alphanumeric token
+A developer token is no longer needed: Google ended developer tokens in September 2026 and ignores them. Leave the option empty.
 
 ## Manager Account ID (Optional)
 If you're using a Manager Account (MCC) to access client accounts, enter the Manager Account ID (10 digits, without hyphens).
@@ -113,6 +109,12 @@ If you're using a Manager Account (MCC) to access client accounts, enter the Man
           displayName: 'Bidding strategy',
           shortDesc: 'Campaign bidding strategy',
           longDesc: 'The bidding strategy to use for this campaign.',
+        },
+        contains_eu_political_advertising: {
+          displayName: 'EU political advertising',
+          shortDesc: 'Whether the campaign contains political advertising in the EU',
+          longDesc:
+            'Your statement whether this campaign contains political advertising in the European Union. Google requires it for new campaigns, and there is no default value.',
         },
         target_google_search: {
           displayName: 'Target Google search',
@@ -995,7 +997,7 @@ If you're using a Manager Account (MCC) to access client accounts, enter the Man
         membership_life_span: {
           displayName: 'Membership life span',
           shortDesc: 'Days until a member is automatically removed',
-          longDesc: 'The number of days a user remains on the list. Set to 10000 for no expiration.',
+          longDesc: 'The number of days a user remains on the list, 540 at most.',
         },
       },
     },

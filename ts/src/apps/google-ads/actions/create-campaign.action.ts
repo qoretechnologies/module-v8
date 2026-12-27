@@ -1,6 +1,6 @@
 // Copyright 2026 Qore Technologies, s.r.o.
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
-import { enums, MutateOperation, resources } from 'google-ads-api';
+import { GoogleAdsMessage, GoogleAdsMutateOperation } from '../client';
 import { GOOGLE_ADS_APP_NAME, GoogleAdsError } from '../constants';
 import {
   CUSTOMER_ID_OPTION,
@@ -52,6 +52,21 @@ const options = {
       { value: 'TARGET_IMPRESSION_SHARE', display_name: 'Target Impression Share' },
     ],
   },
+  // no default: the statement is the advertiser's own
+  contains_eu_political_advertising: {
+    type: 'string',
+    required: true,
+    allowed_values: [
+      {
+        value: 'DOES_NOT_CONTAIN_EU_POLITICAL_ADVERTISING',
+        display_name: 'Does not contain EU political advertising',
+      },
+      {
+        value: 'CONTAINS_EU_POLITICAL_ADVERTISING',
+        display_name: 'Contains EU political advertising',
+      },
+    ],
+  },
   target_google_search: {
     type: 'bool',
     required: false,
@@ -64,19 +79,6 @@ const options = {
   },
 } satisfies TQoreOptions;
 
-const channelTypeMap: Record<string, number> = {
-  SEARCH: enums.AdvertisingChannelType.SEARCH,
-  DISPLAY: enums.AdvertisingChannelType.DISPLAY,
-  SHOPPING: enums.AdvertisingChannelType.SHOPPING,
-  VIDEO: enums.AdvertisingChannelType.VIDEO,
-  PERFORMANCE_MAX: enums.AdvertisingChannelType.PERFORMANCE_MAX,
-};
-
-const statusMap: Record<string, number> = {
-  ENABLED: enums.CampaignStatus.ENABLED,
-  PAUSED: enums.CampaignStatus.PAUSED,
-};
-
 const createCampaign = QoreAppCreator.createLocalizedAction<typeof options>({
   app: GOOGLE_ADS_APP_NAME,
   action,
@@ -88,6 +90,7 @@ const createCampaign = QoreAppCreator.createLocalizedAction<typeof options>({
       'channel_type',
       'daily_budget',
       'bidding_strategy',
+      'contains_eu_political_advertising',
     ]);
 
     const {
@@ -96,6 +99,7 @@ const createCampaign = QoreAppCreator.createLocalizedAction<typeof options>({
       status = 'PAUSED',
       daily_budget,
       bidding_strategy,
+      contains_eu_political_advertising,
       target_google_search = true,
       target_search_network = true,
     } = obj || {};
@@ -105,32 +109,34 @@ const createCampaign = QoreAppCreator.createLocalizedAction<typeof options>({
       !channel_type ||
       daily_budget === undefined ||
       daily_budget === null ||
-      !bidding_strategy
+      !bidding_strategy ||
+      !contains_eu_political_advertising
     ) {
       throw new GoogleAdsError(
-        'Name, channel type, daily budget, and bidding strategy are required'
+        'Name, channel type, daily budget, bidding strategy, and the statement on EU political advertising are required'
       );
     }
 
-    const customerId = String(customer.credentials.customer_id).replace(/-/g, '');
+    const customerId = customer.customer_id;
 
     try {
-      const budgetOperation: MutateOperation<resources.ICampaignBudget> = {
+      const budgetOperation: GoogleAdsMutateOperation = {
         entity: 'campaign_budget',
         operation: 'create',
         resource: {
           resource_name: `customers/${customerId}/campaignBudgets/-1`,
           name: `${name} Budget`,
           amount_micros: toMicros(daily_budget),
-          delivery_method: enums.BudgetDeliveryMethod.STANDARD,
+          delivery_method: 'STANDARD',
           explicitly_shared: false,
         },
       };
 
-      const campaignResource: resources.ICampaign = {
+      const campaignResource: GoogleAdsMessage = {
         name,
-        advertising_channel_type: channelTypeMap[channel_type],
-        status: statusMap[status] ?? enums.CampaignStatus.PAUSED,
+        advertising_channel_type: channel_type,
+        contains_eu_political_advertising,
+        status: status || 'PAUSED',
         campaign_budget: `customers/${customerId}/campaignBudgets/-1`,
         network_settings: {
           target_google_search: target_google_search ?? true,
@@ -156,23 +162,20 @@ const createCampaign = QoreAppCreator.createLocalizedAction<typeof options>({
           break;
         case 'TARGET_IMPRESSION_SHARE':
           campaignResource.target_impression_share = {
-            location: enums.TargetImpressionShareLocation.ANYWHERE_ON_PAGE,
+            location: 'ANYWHERE_ON_PAGE',
           };
           break;
         default:
           throw new GoogleAdsError(`Unsupported bidding strategy: ${bidding_strategy}`);
       }
 
-      const campaignOperation: MutateOperation<resources.ICampaign> = {
+      const campaignOperation: GoogleAdsMutateOperation = {
         entity: 'campaign',
         operation: 'create',
         resource: campaignResource,
       };
 
-      const response = await customer.mutateResources([
-        budgetOperation,
-        campaignOperation,
-      ] as MutateOperation<resources.ICampaignBudget | resources.ICampaign>[]);
+      const response = await customer.mutateResources([budgetOperation, campaignOperation]);
 
       const campaignResourceName = response.mutate_operation_responses?.find(
         (r) => r.campaign_result?.resource_name

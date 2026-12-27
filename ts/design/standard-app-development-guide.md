@@ -169,22 +169,30 @@ mapping in one call. Do not use `fetchPaginated()` directly for this purpose.
 When a third-party SDK provides better type safety, authentication handling, or complex API
 abstractions than raw HTTP calls, use the library directly.
 
-### Google Ads Reference
+### Check That the Library Works in a Workspace
 
-Google Ads uses the `google-ads-api` SDK which provides strongly-typed operations for campaign
-management, reporting, and resource manipulation.
+The actions also run in a workspace's own program, which can send requests with `fetch()` but has no
+module that opens connections by itself (`net`, `tls`, `http2`). A library that needs one of them,
+for example because it speaks gRPC, cannot run there. Find out before you choose a library, and call
+the actions in a workspace in a test (`test/google-ads.qtest`).
+
+### Google Ads: an Own Client Instead of a Library
+
+The library for the Google Ads API speaks gRPC, so the app sends the requests of the API's REST form
+itself, with the access token of the connection.
 
 **Reference files:**
-- `src/apps/google-ads/client.ts` — initializes `GoogleAdsApi` client with OAuth2 credentials
-- `src/apps/google-ads/actions/create-campaign.action.ts` — uses SDK methods
-- `src/apps/google-ads/helpers/get-campaign-allowed-values.ts` — uses SDK for allowed values
+- `src/apps/google-ads/client.ts` — addresses, headers, pages, update masks, and the texts of errors
+- `src/apps/google-ads/actions/create-campaign.action.ts` — makes two changes together
+- `src/apps/google-ads/helpers/get-campaign-allowed-values.ts` — a query for allowed values
+- `src/tests/google-ads-https.test.ts` — checks the request of each action
 
 ### When to Use a Library
 
 - The API has an official SDK with strong typing (Google APIs, Webflow, Klaviyo)
 - Authentication is complex (OAuth2 with service accounts, API key rotation)
 - The SDK provides abstractions that would be expensive to reimplement
-- The API uses non-REST protocols (gRPC, GraphQL with codegen)
+- The API uses GraphQL with codegen
 
 ### Other Library-Based Apps
 

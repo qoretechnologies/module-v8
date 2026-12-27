@@ -1,6 +1,6 @@
 // Copyright 2026 Qore Technologies, s.r.o.
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
-import { enums, MutateOperation, resources } from 'google-ads-api';
+import { GoogleAdsMessage, GoogleAdsMutateOperation } from '../client';
 import { GOOGLE_ADS_APP_NAME, GoogleAdsError } from '../constants';
 import {
   CUSTOMER_ID_OPTION,
@@ -36,19 +36,15 @@ const options = {
   },
 } satisfies TQoreOptions;
 
-const statusMap: Record<string, number> = {
-  ENABLED: enums.CampaignStatus.ENABLED,
-  PAUSED: enums.CampaignStatus.PAUSED,
-  REMOVED: enums.CampaignStatus.REMOVED,
-};
-
 const updateCampaign = QoreAppCreator.createLocalizedAction<typeof options>({
   app: GOOGLE_ADS_APP_NAME,
   action,
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { customer } = getGoogleAdsCustomerFromContext({ ...context, opts: obj } as any, ['campaign_id']);
+    const { customer } = getGoogleAdsCustomerFromContext({ ...context, opts: obj } as any, [
+      'campaign_id',
+    ]);
 
     const { campaign_id, name, status } = obj || {};
 
@@ -60,10 +56,10 @@ const updateCampaign = QoreAppCreator.createLocalizedAction<typeof options>({
       throw new GoogleAdsError('At least one field to update (name or status) is required');
     }
 
-    const customerId = String(customer.credentials.customer_id).replace(/-/g, '');
+    const customerId = customer.customer_id;
 
     try {
-      const campaignResource: resources.ICampaign = {
+      const campaignResource: GoogleAdsMessage = {
         resource_name: `customers/${customerId}/campaigns/${campaign_id}`,
       };
 
@@ -72,10 +68,10 @@ const updateCampaign = QoreAppCreator.createLocalizedAction<typeof options>({
       }
 
       if (status) {
-        campaignResource.status = statusMap[status];
+        campaignResource.status = status;
       }
 
-      const updateOperation: MutateOperation<resources.ICampaign> = {
+      const updateOperation: GoogleAdsMutateOperation = {
         entity: 'campaign',
         operation: 'update',
         resource: campaignResource,

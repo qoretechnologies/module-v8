@@ -63,7 +63,7 @@ Reference: `src/apps/survey-monkey/` (basic), `src/apps/dropbox/` (advanced)
 **b) Third-Party Library** — for complex SDKs with typed operations.
 Initialize the library client in `client.ts` or `helpers/constants.ts`, use it across actions.
 
-Reference: `src/apps/google-ads/` (google-ads-api SDK)
+Reference: `src/apps/webflow/` (webflow-api SDK)
 
 ### 2. Swagger-based App
 
@@ -140,7 +140,8 @@ src/schemas/<app>.swagger.json   # OpenAPI schema
 
 **`client.ts`** — For standard apps. Either:
 - Extends `QoreApiClient` with minimal overrides (Survey Monkey pattern)
-- Wraps a third-party library (Google Ads pattern)
+- Sends the requests itself where the API needs its own form of them (Google Ads pattern)
+- Wraps a third-party library
 - Exports a singleton instance for use across the app
 
 **`index.ts`** — The app entry point:

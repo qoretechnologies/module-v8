@@ -142,13 +142,21 @@ describe('Azure DevOps API revisions', () => {
 });
 
 describe('Google Ads API version', () => {
-  it('addresses the same API version from REST as the SDK speaks', () => {
-    // the app uses both: the SDK for most work, raw REST for listAccessibleCustomers and the
-    // offline user-data jobs. google-ads-api's major tracks the API version, so a bump has to move
-    // both together or the two halves address different versions — the Facebook Pages failure
-    const sdkMajor = require('google-ads-api/package.json').version.split('.')[0];
+  it('is named in the file that owns it and nowhere else', () => {
+    // the app sends all its requests itself, so the pin is one constant: a version that is written
+    // out at a call site would stay behind when the constant moves — the Facebook Pages failure
+    const appDir = join(__dirname, '..', 'apps', 'google-ads');
+    const offenders = (readdirSync(appDir, { recursive: true }) as string[]).filter(
+      (file) =>
+        file.endsWith('.ts') &&
+        file !== 'constants.ts' &&
+        /googleads\.googleapis\.com\/(?!\$\{GOOGLE_ADS_API_VERSION\}\/)/.test(
+          readFileSync(join(appDir, file), 'utf8')
+        )
+    );
 
-    expect(GOOGLE_ADS_API_VERSION).toBe(`v${sdkMajor}`);
+    expect(GOOGLE_ADS_API_VERSION).toMatch(/^v\d+$/);
+    expect(offenders).toEqual([]);
   });
 });
 
