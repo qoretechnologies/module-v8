@@ -1,0 +1,93 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+
+%requires json
+%requires QUnit
+
+%exec-class ShortStringSizesTest
+
+#! The size of a string in data does not depend on how the value holds it
+/** A string of up to 6 bytes in UTF-8 can be held in the value itself, or in a string object as a longer one.  Each
+    case runs in a process of its own with both kinds of string; which kind a string is comes from Qore's debug
+    functions, so that the cases need a debug build of Qore.
+*/
+class ShortStringSizesTest inherits QUnit::Test {
+    public {
+        #! the strings of the child: their bytes
+        const Bytes = (0, 1, 2, 6, 6, 7, 7);
+
+        #! how often each case that gives a size has the string in its data
+        const Count = {"value": 1, "list": 2, "hash": 2, "copy": 2, "call-argument": 0, "call-result": 1,
+            "converted": 1, "call-enum": 1};
+
+        const MaxInline = 6;
+    }
+
+    constructor() : QUnit::Test("short-string-sizes", "1.0", \ARGV) {
+        addTestCase("a string", \sizeTest(), "value");
+        addTestCase("a string in a list", \sizeTest(), "list");
+        addTestCase("a string in a hash", \sizeTest(), "hash");
+        addTestCase("the copy of the values of a call", \sizeTest(), "copy");
+        addTestCase("an argument of a workspace call", \sizeTest(), "call-argument");
+        addTestCase("the result of a workspace call", \sizeTest(), "call-result");
+        addTestCase("converted data", \sizeTest(), "converted");
+        addTestCase("a value of an enum as the argument of a workspace call", \enumTest());
+        set_return_value(main());
+    }
+
+    sizeTest(string name) {
+        checkDebug();
+        list<auto> rows = run(name);
+        assertEq(Bytes, (map $1.bytes, rows));
+        *int empty = rows[0].node.size;
+        foreach hash<auto> row in (rows) {
+            string label = sprintf("%s, row %d with %d bytes", name, $#, row.bytes);
+            assertFalse(row.node."inline", label + ": a string object");
+            assertEq(row.bytes <= MaxInline, row."inline"."inline", label + ": held in the value");
+            foreach string kind in ("node", "inline") {
+                assertNeq(False, row{kind}.same, label + ": the string is unchanged: " + kind);
+                assertEq(exists empty ? empty + Count{name} * row.bytes : NOTHING, row{kind}.size,
+                    label + ": the size: " + kind);
+            }
+        }
+    }
+
+    enumTest() {
+        checkDebug();
+        list<auto> rows = run("call-enum");
+        assertEq((1, 6), (map $1.bytes, rows));
+        foreach hash<auto> row in (rows) {
+            string label = sprintf("a text of %d bytes", row.bytes);
+            assertFalse(row.node."inline", label + ": a string object");
+            assertTrue(row."inline"."inline", label + ": held in the value");
+            assertTrue(row.node.same, label);
+            assertTrue(row."inline".same, label);
+            assertEq(row.node.size, row."inline".size, label);
+        }
+        assertEq(5, rows[1].node.size - rows[0].node.size);
+    }
+
+    private checkDebug() {
+        if (!existsFunction("dbg_make_short_string") || !existsFunction("dbg_is_short_string")) {
+            testSkip("the functions that make and recognize a string held in a value need a debug build of Qore");
+        }
+    }
+
+    #! Runs a case in a child process and returns the result of each string
+    private list<auto> run(string name) {
+        string qore = ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        *string mode = (select QORE_ARGV, $1 =~ /^--exec-mode=/)[0];
+        int rc;
+        string out = backquote(sprintf("%s -b --enable-debug %s %s/short-string-sizes-child.q %s 2>&1", qore,
+            mode ?? "", get_script_dir(), name), \rc);
+        assertEq(0, rc, out.substr(-2000));
+        *string json = (out =~ x/^RESULT: (.*)$/m)[0];
+        assertNeq(NOTHING, json, out.substr(-2000));
+        return parse_json(json);
+    }
+}
