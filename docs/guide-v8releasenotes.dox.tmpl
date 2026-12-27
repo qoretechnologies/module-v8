@@ -142,6 +142,12 @@
       refused before it is sent
     - Asana: the action that updates a task can be used: its options could not be read, as one of them is a field that
       Asana sets itself
+    - @b Behaviour @b change: Supabase: the name of a table is sent as one name of the address, in all actions, the
+      trigger and the record-based access: characters such as \c /, \c ?, \c # and \c % are part of the name, also in a
+      name that is encoded already, and so are spaces at its end; \c . and \c .. are refused before a request is sent;
+      usual names, also with a space between words, give the same request as before
+    - @b Behaviour @b change: Supabase "delete rows" refuses \c nan(1) like \c NaN as the value with \c neq, \c lt and
+      \c lte
 
     @section v8_2_2_2 v8 Module Version 2.2.2
     - @b Behaviour @b change: a @ref V8::JavaScriptObject that is used in another @ref V8::JavaScriptProgram than its

@@ -8,6 +8,7 @@ import {
   getSupabaseTableColumnsResponseType,
 } from '../helpers/get-table-fields';
 import { SupabaseFilterOperatorAllowedValues } from '../helpers/get-filter-operator-allowed-values';
+import { getSupabaseTablePath } from '../helpers/get-table-path';
 
 const action = 'list_rows';
 
@@ -82,7 +83,7 @@ const listRows = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const client = createSupabaseClient({ token, projectId });
-      let query: any = client.from(tableName).select('*');
+      let query: any = client.from(getSupabaseTablePath(tableName)).select('*');
 
       if (filter && filter.field && filter.operator && filter.value !== undefined) {
         const { field, operator, value } = filter;

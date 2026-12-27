@@ -4,6 +4,7 @@ import { withoutDefaultValues } from '../../../global/helpers/without-default-va
 import { SUPABASE_APP_NAME, SupabaseError } from '../constants';
 import { createSupabaseClient } from '../helpers/constants';
 import { getSupabaseTableAllowedValues } from '../helpers/get-table-allowed-values';
+import { getSupabaseTablePath } from '../helpers/get-table-path';
 import {
   getSupabaseTableColumnOptions,
   getSupabaseTableColumnsResponseType,
@@ -59,7 +60,7 @@ const upsertRow = QoreAppCreator.createLocalizedAction<typeof options>({
       };
 
       const { data, error } = await client
-        .from(tableName)
+        .from(getSupabaseTablePath(tableName))
         .upsert([values], upsertOptions)
         .select()
         .single();

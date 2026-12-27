@@ -2,6 +2,7 @@ import { TQoreUpsertRecordsFunction } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, mapColumnFormatToObject } from '../../../../global/helpers';
 import { SupabaseError, SupabaseErrorCodeToQoreErrorCodeMap } from '../../constants';
 import { createSupabaseClient } from '../constants';
+import { getSupabaseTablePath } from '../get-table-path';
 
 export const upsertSupabaseRecord: TQoreUpsertRecordsFunction = async (context, records, opts) => {
   const { projectId, token } = getQoreContextRequiredValues({
@@ -21,7 +22,10 @@ export const upsertSupabaseRecord: TQoreUpsertRecordsFunction = async (context, 
   try {
     const client = createSupabaseClient({ projectId, token });
 
-    const { error } = await client.from(tableName).upsert(formattedRecords).select();
+    const { error } = await client
+      .from(getSupabaseTablePath(tableName))
+      .upsert(formattedRecords)
+      .select();
 
     if (error) {
       throw new SupabaseError(

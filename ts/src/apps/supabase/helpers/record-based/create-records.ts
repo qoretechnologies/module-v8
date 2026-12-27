@@ -6,6 +6,7 @@ import {
 } from '../../../../global/helpers';
 import { SupabaseError, SupabaseErrorCodeToQoreErrorCodeMap } from '../../constants';
 import { createSupabaseClient } from '../constants';
+import { getSupabaseTablePath } from '../get-table-path';
 
 export const createSupabaseRecords: TQoreCreateRecordsFunction = async (context, records, opts) => {
   const { projectId, token } = getQoreContextRequiredValues({
@@ -25,7 +26,10 @@ export const createSupabaseRecords: TQoreCreateRecordsFunction = async (context,
 
     const formattedRecords = mapColumnFormatToObject(records);
 
-    const { data, error } = await client.from(tableName).insert(formattedRecords).select();
+    const { data, error } = await client
+      .from(getSupabaseTablePath(tableName))
+      .insert(formattedRecords)
+      .select();
 
     if (error) {
       throw new SupabaseError(

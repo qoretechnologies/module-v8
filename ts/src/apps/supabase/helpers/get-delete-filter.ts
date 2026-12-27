@@ -106,7 +106,10 @@ export const getSupabaseDeleteFilter = (filter: any): TDeleteFilter => {
 
   // the result of a calculation without a number: for the service it is greater than all numbers, so these operators
   // would name every row that has one
-  if (['neq', 'lt', 'lte'].includes(operator) && /^\s*[+-]?nan\s*$/i.test(String(value))) {
+  if (
+    ['neq', 'lt', 'lte'].includes(operator) &&
+    /^\s*[+-]?nan(\(\w*\))?\s*$/i.test(String(value))
+  ) {
     return refuse(
       `the filter's value is NaN (not a number), which the operator "${operator}" can't take`
     );

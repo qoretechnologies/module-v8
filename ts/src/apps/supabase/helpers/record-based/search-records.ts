@@ -5,6 +5,7 @@ import {
 import { getQoreContextRequiredValues, mapObjectToColumnFormat } from '../../../../global/helpers';
 import { SupabaseError } from '../../constants';
 import { createSupabaseClient } from '../constants';
+import { getSupabaseTablePath } from '../get-table-path';
 import { applySupabaseWhereCondition } from './apply-where-condition';
 
 export const searchSupabaseRecords: TQoreSearchRecordsFunction = async (ctx, where, opts) => {
@@ -21,7 +22,7 @@ export const searchSupabaseRecords: TQoreSearchRecordsFunction = async (ctx, whe
   }
 
   const client = createSupabaseClient({ token, projectId });
-  let query = client.from(tableName).select('*', { count: 'exact' });
+  let query = client.from(getSupabaseTablePath(tableName)).select('*', { count: 'exact' });
 
   if (where) {
     query = applySupabaseWhereCondition(query, where);

@@ -259,6 +259,7 @@ describe('Supabase "Delete rows"', () => {
         ['NaN', NaN],
         ['the text "NaN"', 'NaN'],
         ['the text " -nan "', ' -nan '],
+        ['the text "nan(1)", which is NaN for a "float8" column', 'nan(1)'],
       ])('and %s', (_name, value) =>
         refuses(
           { field: 'id', operator, value },
