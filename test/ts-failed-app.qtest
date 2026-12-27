@@ -100,6 +100,7 @@ exports.actionsCatalogue = {
         }
         api.registerApp({'name': app, ...text(app), 'groups': ['Other'], 'logo': 'PHN2Zy8+',
             'logo_file_name': 'test.svg', 'logo_mime_type': 'image/svg+xml',
+            ...(app === 'Late' ? {'rest_modifiers': {'set_options_post_auth_code': async () => ({})}} : {}),
             ...(app === 'Late' ? {'external_io': true, ...(broken ? {'processing': {'unknown': 1}} : {})} : {}),
             'rest': {'data': 'json', 'url': 'tsrest-' + app.toLowerCase() + '://app.example.com'}});
         api.registerAction(action(app, 'action1'));
@@ -332,6 +333,15 @@ class LazyStart {
         assertRegex("^APP-ERROR: .*already registered another app", rv.started);
     }
 
+    #! What the host gets when it asks a connection for a client while an app of other code has the app's name
+    /** The client needs the app's post-auth functions, which are known only when the app has started.  So the use of the
+        host starts the app again and gets the error of this start, never a client that leaves out a step of the login
+    */
+    private checkHostRefused(string app, string text, *string label) {
+        assertRegex(sprintf("^APP-ERROR: app %y cannot be registered: other code has already registered another app",
+            app), text, label);
+    }
+
     #! The text that every caller gets for the connection scheme of an app that could not start
     private static string unknown(string app) {
         return sprintf("SCHEME-ERROR: Connection provider scheme %y is not registered", "tsrest-" + app.lwr());
@@ -414,13 +424,18 @@ class LazyStart {
         # a connection that was made while the app was registered is refused if the start then fails
         rv = run(("connect:GoodOne", "taken:Late", "restricted:client:GoodOne", "restricted:client:Late",
             "restricted:async:Late", "restricted:ping:Late", "restricted:open:Late", "sandboxed:client:Late",
-            "host:client:Late"), ());
+            "host:client:Late", "free:Late", "host:client:Late", "functions:Late", "functions:GoodOne"), ());
         checkTaken(rv[1]);
         assertEq("client", rv[2]);
         foreach auto text in (rv[3..7]) {
             assertEq(FailedAppTest::refused("APP-SANDBOX-ACCESS-DENIED", "Late"), text, "result " + $#);
         }
-        assertEq("client", rv[8], "the host");
+        # the host gets the reason
+        checkHostRefused("Late", rv[8], "the host");
+        # without the other app the host's use starts the app: the client has the app's post-auth functions
+        assertEq("client", rv[10], "the host, when the other app is removed");
+        assertEq(("post_auth_code",), rv[11]);
+        assertEq((), rv[12], "an app without such functions");
     }
 
     uncontrolledTest() {
@@ -636,8 +651,12 @@ class LazyStart {
     #! A connection type that can be used has the options of the app
     publishedTest() {
         list<auto> rv = run(("published:GoodOne", "host:client:GoodOne", "host:open:GoodOne"), ());
-        assertEq({"started": True, "during": "connected"}, rv[0]);
+        # the thread that starts the app gets a client of it at that moment: it does not wait for itself
+        assertEq({"started": True, "during": "connected", "client": "client", "functions": ()}, rv[0]);
         assertEq(("client", "action1"), rv[1..2]);
+        # the client has the app's post-auth functions then
+        assertEq({"started": True, "during": "connected", "client": "client", "functions": ("post_auth_code",)},
+            run(("published:Late",), ())[0]);
 
         # restricted code uses the connection when the catalogue has the app, and the start is not complete yet
         # (each in a process of its own, as this use starts the apps that are left)
@@ -672,12 +691,15 @@ class LazyStart {
 
         # an app that fails when its declarations are known, and allow its use, is refused
         rv = run(("taken:GoodTwo", "connect:GoodOne", "restricted:client:GoodTwo", "restricted:async:GoodTwo",
-            "restricted:open:GoodTwo", "restricted:client:GoodOne", "host:client:GoodTwo"), "Late");
+            "restricted:open:GoodTwo", "restricted:client:GoodOne", "host:client:GoodTwo", "free:GoodTwo",
+            "host:client:GoodTwo"), "Late");
         checkTaken(rv[0]);
         foreach auto text in (rv[2..4]) {
             assertEq(FailedAppTest::refused("APP-SANDBOX-ACCESS-DENIED", "GoodTwo"), text, "result " + $#);
         }
-        assertEq(("client", "client"), rv[5..6]);
+        assertEq("client", rv[5]);
+        checkHostRefused("GoodTwo", rv[6]);
+        assertEq("client", rv[8], "when the other app is removed");
     }
 
     restrictedStartTest() {

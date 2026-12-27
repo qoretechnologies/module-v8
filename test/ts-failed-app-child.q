@@ -416,6 +416,12 @@ public auto sub catalogue(string app) {
                 conns{app} = newConnection(cls, app);
                 return "connected";
             }
+            # the names of the app's post-auth functions that a new client of the host has
+            case "functions": {
+                object client = connection(app).get(False);
+                Class cls = Class::forName("TypeScriptAppRestClient");
+                return (map $1, ("post_auth", "post_auth_code"), cls.getNormalMember($1).getValue(client)) ?? ();
+            }
             case "tree": return FailedAppChild::getTree(dir);
             # if the restrictions of the code that looks up a connection type first reach the start that a module makes
             case "restrictions": {
@@ -507,7 +513,7 @@ public auto sub catalogue(string app) {
             case "removal": return removal(app);
             case "failing": return failing(args[1], args[2]);
             case "overtaken": return overtaken(args[1], args[2], args[3] == "failed");
-            # the host starts the app; a connection is made at the moment when its type is registered
+            # the host starts the app; a connection and its client are made at the moment when its type is registered
             case "published": {
                 StaticMember lock = Class::forName("ConnectionProvider::ConnectionSchemeCache").getStaticMember("lck");
                 auto old = lock.getValue();
@@ -515,6 +521,9 @@ public auto sub catalogue(string app) {
                 hash<auto> rv;
                 lock.setValue(new HookMutex(sub () {
                     rv.during = result(("make", app));
+                    # the client of the thread that starts the app
+                    rv.client = result(("host", "client", app));
+                    rv.functions = result(("functions", app));
                 }));
                 rv.started = call_static_method(Interface, "initApp", app, True);
                 return rv;
