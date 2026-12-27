@@ -11,7 +11,7 @@
 %bcond_without docs
 %global _find_debuginfo_dwz_opts %{nil}
 Name: qore-v8-module
-Version: 2.2.1
+Version: 2.2.2
 Release: 1%{?dist}
 Summary: JavaScript and TypeScript integration for Qore
 License: LGPL-2.1-or-later AND MIT AND Apache-2.0
@@ -141,6 +141,9 @@ qore-data-provider-i18n --no-color --check-tree --require-standard-locales \
 %doc %{_docdir}/%{name}-doc/
 %endif
 %changelog
+* Sun Dec 27 2026 David Nichols <david@qore.org> - 2.2.2-1
+- Update to version 2.2.2.
+
 * Sun Dec 27 2026 David Nichols <david@qore.org> - 2.2.1-1
 - Update to version 2.2.1.
 

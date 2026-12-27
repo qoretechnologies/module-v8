@@ -4,6 +4,11 @@
 
     @tableofcontents
 
+    @section v8_2_2_2 v8 Module Version 2.2.2
+    - @b Behaviour @b change: a @ref V8::JavaScriptObject that is used in another @ref V8::JavaScriptProgram than its
+      own raises a \c JAVASCRIPT-PROGRAM-ERROR exception; its data is given to another program with
+      @ref V8::JavaScriptObject::toData() "JavaScriptObject::toData()"
+
     @section v8_2_2_1 v8 Module Version 2.2.1
     - the code of a JavaScript program no longer runs after the program is stopped (see
       @ref V8::JavaScriptProgram::terminate() "JavaScriptProgram::terminate()") or destroyed; worker threads that the
@@ -74,9 +79,6 @@
       the program are reset with the isolate's lock held, the Qore values that the program releases are released
       after its destruction, and the module's shutdown waits for a destruction in progress before it frees the
       program's environment
-    - a @ref V8::JavaScriptObject that is used in another @ref V8::JavaScriptProgram than its own raises a
-      \c JAVASCRIPT-PROGRAM-ERROR exception; its data is given to another program with
-      @ref V8::JavaScriptObject::toData() "JavaScriptObject::toData()"
     - a plain JavaScript object passed to a %Qore function, constructor or method that takes a \c hash is now passed as a
       \c hash (see @ref v8javascript_javascript_objects_as_hashes); it was passed as a @ref V8::JavaScriptObject,
       which no such parameter accepts, so JavaScript code could not call these %Qore APIs

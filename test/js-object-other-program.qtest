@@ -149,7 +149,9 @@ function Box(v) { this.v = v; }
                 results.push(g.getError(auto sub () {
                     # each thread is in its own program when it converts the object of the other one
                     inside.dec();
-                    inside.waitForZero(20s);
+                    if (inside.waitForZero(20s)) {
+                        throw "THREAD-LATE", "the other thread did not enter its program in time";
+                    }
                     return o;
                 }));
             } catch (hash<ExceptionInfo> ex) {
