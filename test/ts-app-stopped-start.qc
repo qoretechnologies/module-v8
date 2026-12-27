@@ -388,8 +388,10 @@ public hash<string, string> sub connection(object conn) {
     /** @param full with the parse options that a host gives the code of its users; otherwise with a sandbox only
         @param more more code of the workspace
         @param restrictions more parse options of a workspace that has not the full ones
+        @param domain the isolation domain of the workspace
     */
-    private static Program getWorkspace(bool full = False, string more = "", int restrictions = 0) {
+    private static Program getWorkspace(bool full = False, string more = "", int restrictions = 0,
+            string domain = "stopped-start") {
         Program p(full
             ? PO_MODERN | PO_REQUIRE_OUR | PO_NO_TOP_LEVEL_STATEMENTS | PO_NO_THREAD_CONTROL | PO_NO_PROCESS_CONTROL
                 | PO_NO_INHERIT_USER_FUNC_VARIANTS | PO_NO_INHERIT_GLOBAL_VARS | PO_NO_INHERIT_USER_CLASSES
@@ -405,7 +407,7 @@ public hash<string, string> sub connection(object conn) {
             sm.blockPrivateNetworks();
         }
         sm.setFilesystemDefaultPolicy(False);
-        sm.setIsolationDomain("stopped-start");
+        sm.setIsolationDomain(domain);
         p.setSandboxManager(sm);
         map p.loadModule($1), ("ConnectionProvider", "DataProvider");
         p.parse(Source + more, "workspace");
