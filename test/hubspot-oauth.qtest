@@ -541,9 +541,16 @@ class HubspotOAuthTest inherits QUnit::Test {
             ("/cms/v3/domains", {"Authorization": "Bearer crm-token"}));
         assertThrows("HUBSPOT-CMS-CAPABILITY-ERROR", \client.restGet(),
             ("/cms/v3/domains", {"Authorization": "Basic fixture"}));
+        # more than one header, whatever the case of the names
+        assertThrows("HUBSPOT-CMS-CAPABILITY-ERROR", "one Bearer authorization header", \client.restGet(),
+            ("/cms/v3/domains", {"Authorization": "Bearer cms-token", "authorization": "Bearer cms-token"}));
+        # a header of any case takes the place of the client's own one (qore#10217), and its token is the one checked
         assertThrows("HUBSPOT-CMS-CAPABILITY-ERROR", \client.restGet(),
-            ("/cms/v3/domains", {"authorization": "Bearer cms-token"}));
+            ("/cms/v3/domains", {"authorization": "Bearer crm-token"}));
         assertEq(calls, handler.count("/cms/v3/domains"));
+        assertEq("cms-1", client.restGet("/cms/v3/domains", {"authorization": "Bearer cms-token"}).body.results[0].id);
+        assertEq(calls + 1, handler.count("/cms/v3/domains"));
+        calls = handler.count("/cms/v3/domains");
         assertThrows("HUBSPOT-CMS-CAPABILITY-ERROR", \client.restPost(), ("/cms/v3/domains", {}));
         assertEq(calls, handler.count("/cms/v3/domains"), "domain writes need a separate grant");
         conn = connection("crm-token");
