@@ -1094,6 +1094,8 @@ rest_modifiers: {
       provider that it got from the module or from the host, or of a copy that it made of one; it gets a provider with a
       connection of its own from
       @ref TypeScriptActionInterface::TypeScriptActionDataProviderBase::copyForConnection() "copyForConnection()"
+    - sandboxed code that takes a data provider of a Google app without a connection gets one with a client of its own at
+      each call
     - @b Behaviour @b change: a search in an app's table that requires a result (\c requires_result) and finds no record
       raises \c NO-DATA, as the option says; before, it ended normally, so code that uses the option must expect the
       error.  A search that finds exactly as many records as \c max_records allows ends normally; before, it could raise

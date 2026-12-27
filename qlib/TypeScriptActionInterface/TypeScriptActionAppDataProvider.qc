@@ -344,11 +344,16 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
         google_api_provider = GoogleApiParentDataProviderClass.newObjectArgs(args);
 
         # set a dummy REST client
-        google_api_provider.setRestClient(new RestClientIo({"url": "https://www.googleapis.com"}));
+        google_api_provider.setRestClient(TypeScriptActionAppDataProvider::newDummyClient());
 
         list<hash<DataProviderActionInfo>> actions = ();
         addActions(\actions, app, google_api_provider);
         return actions;
+    }
+
+    #! Returns a client without a login, for a Google provider that has no connection
+    private:internal static RestClientIo newDummyClient() {
+        return new RestClientIo({"url": "https://www.googleapis.com"});
     }
 
     private:internal addActions(reference<list<hash<DataProviderActionInfo>>> actions, string app,
@@ -469,10 +474,14 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
             return;
         }
         # the client of a connection is given to the constructors: the client of an existing provider can be set only by
-        # its owner
-        GoogleApiParentDataProvider google = conn
-            ? GoogleApiParentDataProviderClass.newObjectArgs(
-                (TenantActionRunner::getConnectionClient(conn, True, True, self),) + google_api_args)
+        # its owner; a sandboxed caller without a connection gets a client of its own too, as the provider returns it
+        *object client = conn
+            ? TenantActionRunner::getConnectionClient(conn, True, True, self)
+            : (SandboxManager::isProcessWideRegistrationAllowed()
+                ? NOTHING
+                : TypeScriptActionAppDataProvider::newDummyClient());
+        GoogleApiParentDataProvider google = client
+            ? GoogleApiParentDataProviderClass.newObjectArgs((client,) + google_api_args)
             : google_api_provider;
         if ((*AbstractDataProvider p = google.getChildProvider(name)) && (p instanceof GoogleDataProviderBase)) {
             if (!conn) {

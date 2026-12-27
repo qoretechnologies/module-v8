@@ -112,7 +112,27 @@ class GoogleProviderClientTest inherits QUnit::Test {
             "auto sub request(string app, string url, string token, string child, hash<auto> req) {\n"
             "    return provider(app, url, token, child).doRequest(req);\n"
             "}\n"
-            "auto sub call(object prov, hash<auto> req) { return prov.doRequest(req); }\n";
+            "auto sub call(object prov, hash<auto> req) { return prov.doRequest(req); }\n"
+            "object sub shown(string app, string child) {\n"
+            "    return TypeScriptActionInterface::getAppDataProvider(app).getChildProviderEx(child);\n"
+            "}\n"
+            "*string sub setPath(string app, string child, string path) {\n"
+            "    object client = shown(app, child).getRestClient();\n"
+            "    client.setConnectionPath(path);\n"
+            "    return client.getConnectionPath();\n"
+            "}\n"
+            "hash<auto> sub alter(string app, string child) {\n"
+            "    object type = shown(app, child).getRequestType();\n"
+            "    hash<auto> rv;\n"
+            "    foreach hash<auto> i in ({\n"
+            "        'field': sub () { type.addField(new DataProvider::QoreDataField('more', 'more',"
+            " DataProvider::AbstractDataProviderTypeMap.'string')); },\n"
+            "        'default': sub () { type.getFields().note.setDefaultValue('changed'); },\n"
+            "    }.pairIterator()) {\n"
+            "        try {\n            i.value();\n            rv{i.key} = 'no error';\n"
+            "        } catch (hash<ExceptionInfo> ex) {\n            rv{i.key} = ex.err;\n        }\n"
+            "    }\n    return rv;\n"
+            "}\n";
     }
 
     private {
@@ -129,6 +149,8 @@ class GoogleProviderClientTest inherits QUnit::Test {
         addTestCase("a call uses the client that was made for it", \callClientTest());
         addTestCase("the rules of the caller", \callerRulesTest());
         addTestCase("the provider without a connection", \noConnectionTest());
+        addTestCase("the client of a provider without a connection", \noConnectionClientTest());
+        addTestCase("the types of a provider without a connection", \noConnectionTypeTest());
         set_return_value(main());
     }
 
@@ -275,6 +297,46 @@ class GoogleProviderClientTest inherits QUnit::Test {
             assertEq(("id", "name", "note"), sort(keys p.getRequestType().getFields()), child);
         }
         assertEq((), handler.taken());
+    }
+
+    #! A sandboxed caller without a connection gets a provider with a client that no other code has
+    noConnectionClientTest() {
+        code client = object sub (*Program p) {
+            object prov = p
+                ? p.callFunction("shown", App, "update")
+                : TypeScriptActionInterface::getAppDataProvider(App).getChildProviderEx("update");
+            return prov.getRestClient();
+        };
+        Program tenant = program(True);
+        list<object> clients = (client(tenant), client(tenant), client(program(True, "b")));
+        object main = client();
+        string address = main.getUrl();
+        assertRegex("^https://www\\.googleapis\\.com", address);
+        map assertFalse($1 == main, "client " + $#), clients;
+        assertFalse(clients[0] == clients[1]);
+        assertFalse(clients[0] == clients[2]);
+        # what a tenant's code changes in its client stays there
+        assertEq("/changed", tenant.callFunction("setPath", App, "update", "/changed"));
+        foreach object other in (clients + (client(tenant), main, client())) {
+            assertEq(address, other.getUrl());
+            assertEq(NOTHING, other.getConnectionPath());
+        }
+        assertEq((), handler.taken());
+    }
+
+    #! The types of the Google library are the same objects for all callers: a tenant's code cannot change them
+    noConnectionTypeTest() {
+        code type = AbstractDataProviderType sub () {
+            return TypeScriptActionInterface::getAppDataProvider(App).getChildProviderEx("update").getRequestType();
+        };
+        hash<string, AbstractDataField> before = type().getFields();
+        assertEq(NOTHING, before.note.getDefaultValue());
+        assertEq({"field": "SANDBOX-REGISTRATION-ERROR", "default": "SANDBOX-REGISTRATION-ERROR"},
+            program(True).callFunction("alter", App, "update"));
+        hash<string, AbstractDataField> after = type().getFields();
+        assertEq(sort(keys before), sort(keys after));
+        assertEq(NOTHING, after.note.getDefaultValue());
+        assertEq(before.note.isMandatory(), after.note.isMandatory());
     }
 
     #! Returns a Program of the host's or of a tenant with the code of the calls
