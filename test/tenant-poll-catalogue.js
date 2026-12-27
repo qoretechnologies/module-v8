@@ -164,7 +164,7 @@ const webhook = {
 
 exports.actionsCatalogue = {
     registerAppActions: (api) => {
-        for (const name of ['poll-test', 'poll-refused', 'poll-bad-value', 'poll-bad-hook']) {
+        for (const name of ['poll-test', 'poll-refused', 'poll-host', 'poll-bad-value', 'poll-bad-hook']) {
             api.registerApp({
                 name,
                 "display_name": name,
@@ -176,9 +176,10 @@ exports.actionsCatalogue = {
                 "logo_mime_type": "image/svg+xml",
             });
         }
-        for (const app of ['poll-test', 'poll-refused']) {
+        for (const app of ['poll-test', 'poll-refused', 'poll-host']) {
             api.registerAction(event(app, 'steps', {"event_function": runSteps, "single_poll": true}));
         }
+        api.registerAction(event('poll-host', 'own', {"event_function": runFeed, "single_poll": true}));
         api.registerAction(event('poll-test', 'feed', {"event_function": runFeed, "single_poll": true}));
         api.registerAction(event('poll-test', 'unlisted', {"event_function": runSteps}));
         api.registerAction(event('poll-test', 'refused', {"event_function": runSteps, "single_poll": false}));

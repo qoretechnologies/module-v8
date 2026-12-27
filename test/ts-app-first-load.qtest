@@ -1,0 +1,93 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%no-child-restrictions
+
+%requires QUnit
+%requires json
+
+%exec-class AppFirstLoadTest
+
+#! The first start of an app in a process that is stopped harms no app
+/** What the first start of a process loads or prepares is used by all apps.  Each row therefore has a process of its
+    own, in which no code has loaded or used anything of an app.  Its first start is stopped by a cancellation or by
+    the time limit of the workspace; then another workspace, the host and a workspace again use this app and two others.
+
+    A row for each place of a start takes long: the test takes every 8th place, and all of them if
+    \c QORE_TEST_ALL_PLACES is set.  ts-app-stopped-workspace.qtest stops at each place in one process
+*/
+class AppFirstLoadTest inherits QUnit::Test {
+    public {
+        #! the distance between the places
+        const Step = 8;
+
+        #! no start has so many places
+        const LastPlace = 200;
+    }
+
+    constructor() : QUnit::Test("The first app start of a process is stopped", "1.0", \ARGV) {
+        addTestCase("in the load of a module", \moduleTest());
+        foreach string kind in ("Plain", "Tables") {
+            foreach string how in ("cancel", "limit") {
+                addTestCase(sprintf("%s: at the places of the start, by a %s", kind, how), \placeTest(), (kind, how));
+            }
+        }
+        set_return_value(main());
+    }
+
+    #! A start loads no module, so that no stop can end the load of one
+    moduleTest() {
+        foreach string kind in ("Plain", "Tables") {
+            foreach list<string> l in (("workspace", "cancel"), ("workspace", "limit"), ("host", "cancel")) {
+                string label = sprintf("%s, %s, %s", kind, l[0], l[1]);
+                hash<auto> rv = run(kind, l[0], l[1], "load");
+                assertEq((), rv.modules, label + ": the modules that the start loads");
+                assertFalse(rv.reached, label + ": the start is stopped in the load of a module");
+                check(label, rv);
+            }
+        }
+    }
+
+    placeTest(string kind, string how) {
+        int step = ENV.QORE_TEST_ALL_PLACES ? 1 : Step;
+        int stopped = 0;
+        int place = 1;
+        while (place < LastPlace) {
+            hash<auto> rv = run(kind, "workspace", how, place.toString());
+            check(sprintf("%s, %s, place %d", kind, how, place), rv);
+            if (!rv.reached) {
+                break;
+            }
+            if (rv.result != sprintf("%y", rv.app)) {
+                ++stopped;
+            }
+            place += step;
+        }
+        # the module's own steps and those of the registries are among the places
+        assertGt(40, place, "the places of a start");
+        assertGt(0, stopped, "a start was stopped");
+    }
+
+    #! Checks that everybody gets all of each app
+    private check(string label, hash<auto> rv) {
+        assertEq(9, rv.asked, label + ": the answers");
+        assertEq({}, rv.answers, label + ": the answers that are wrong");
+    }
+
+    #! Runs the child and returns its report
+    private hash<auto> run(string kind, string who, string how, string place) {
+        string qore = ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        int rc;
+        string out = backquote(sprintf("%s -b %s/ts-app-first-load-child.q %s %s %s %s 2>&1", qore, get_script_dir(),
+            kind, who, how, place), \rc);
+        *list<*string> m = out =~ x/^RESULT (.*)$/m;
+        if (rc || !m) {
+            throw "CHILD-ERROR", sprintf("%s, %s, %s, %s: %s", kind, who, how, place, out);
+        }
+        return parse_json(m[0]);
+    }
+}

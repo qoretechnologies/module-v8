@@ -1,0 +1,336 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires ConnectionProvider
+%requires DataProvider
+%requires FsUtil
+%requires Logger
+%requires ProviderIndexUtil
+%requires QUnit
+%requires reflection
+
+%include ts-app-stopped-start.qc
+%include ts-app-own-start.qc
+
+%exec-class AppSecondStartTest
+
+#! A place in the module's own thread, which is not known before it starts the app
+class OwnThreadPlace inherits StopPlace {
+    public {
+        #! if the cache of the connection types had called the module before the thread was stopped
+        bool in_start = False;
+    }
+
+    constructor(*int place, code stop, *code<bool()> here) : StopPlace(place, stop, here) {
+    }
+
+    check(bool module) {
+        if (!tid && OwnStart::isOwnThread()) {
+            tid = gettid();
+        }
+        if (!reached && !in_start && tid == gettid()) {
+            in_start = AppSecondStartTest::inFunction("initScheme");
+        }
+        StopPlace::check(module);
+    }
+}
+
+#! Keeps the messages
+class KeepingLogger inherits PlaceLogger {
+    public {
+        #! a logger is registered for the process, so the messages are not members of the object
+        static list<string> messages = ();
+    }
+
+    logArgs(LoggerLevel level, string fmt, auto args) {
+        KeepingLogger::messages += vsprintf(fmt, args);
+        PlaceLogger::logArgs(level, fmt, args);
+    }
+}
+
+#! The second attempt to start an app whose code could not be loaded
+/** After a lookup that failed, the module's own thread starts the app again at once.  If the cause has ended, the app
+    has all its actions; otherwise the app is refused until the host starts it, or the module after some time
+*/
+class AppSecondStartTest inherits AppStoppedStartTestBase {
+    private {
+        OwnStart own;
+    }
+
+    constructor() : AppStoppedStartTestBase("App second start", {"Plain": 330}) {
+        addTestCase("a load that fails once", \onceTest());
+        addTestCase("a load that fails twice", \twiceTest());
+        addTestCase("callers during the first attempt", \firstCallersTest());
+        addTestCase("callers during the second attempt", \secondCallersTest());
+        addTestCase("a stop of the module's own thread in the second attempt", \ownStopTest());
+        addTestCase("a stop of a caller in the second attempt", \callerStopTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        AppStoppedStartTestBase::globalSetUp();
+        DataProvider::setGlobalLogger(new KeepingLogger());
+        own = new OwnStart(locks);
+    }
+
+    globalTearDown() {
+        own.restore();
+        AppStoppedStartTestBase::globalTearDown();
+    }
+
+    private string badFile(string app) {
+        return tmp.path + "/cat/apps/" + app + "/bad";
+    }
+
+    #! Lets the load of an app fail after a number of actions
+    private setFault(string app, string fault) {
+        File f();
+        f.open2(badFile(app), O_CREAT | O_WRONLY | O_TRUNC, 0644);
+        f.write(fault);
+        f.close();
+    }
+
+    #! The cause of the failure ends before the module's own thread starts the app again
+    private endFaultBeforeRetry(string app) {
+        string file = badFile(app);
+        own.before(sub () { unlink(file); });
+    }
+
+    private static string use(string who, string app) {
+        try {
+            return who == "host" ? AppStoppedStartTestBase::hostLookup(app)
+                : AppStoppedStartTestBase::lookup(AppStoppedStartTestBase::getWorkspace(), app);
+        } catch (hash<ExceptionInfo> ex) {
+            return ex.err + ": " + ex.desc;
+        }
+    }
+
+    private static string refused(string app) {
+        return sprintf("SCHEME-ERROR: Connection provider scheme \"tsrest-%s\" is not registered", app.lwr());
+    }
+
+    private static string failed(string app) {
+        return sprintf("JAVASCRIPT-EXCEPTION: app %y could not be started", app);
+    }
+
+    #! The number of times that the code of an app was run
+    private static int getLoads(string app) {
+        return (select KeepingLogger::messages, $1 == sprintf("Registered TypeScript app %y", app)).size();
+    }
+
+    #! Everything is there, although nobody has called initApp()
+    private checkComplete(string app, string label) {
+        assertEq(Actions.Plain, sort(map $1.action, DataProviderActionCatalog::getActions(app)), label);
+        assertEq(sprintf("%y", Actions.Plain), AppStoppedStartTestBase::askWorkspace(app).list, label);
+        map assertEq(app, AppSecondStartTest::use($1, app), label), ("host", "workspace");
+        assertEq((), DataProviderActionCatalog::getInitializationFailures((app,)) ?? (), label);
+        assertEq(2, AppSecondStartTest::getLoads(app), label);
+        assertEq("", checkApp(app), label);
+    }
+
+    onceTest() {
+        on_exit own.enable();
+        foreach string who in ("host", "workspace") {
+            foreach string fault in ("0", "1", "1000") {
+                string label = sprintf("%s, fault %s", who, fault);
+                string app = nextApp("Plain");
+                setFault(app, fault);
+                endFaultBeforeRetry(app);
+                assertEq(AppSecondStartTest::failed(app), AppSecondStartTest::use(who, app), label);
+                own.ended.get(60s);
+                checkComplete(app, label);
+            }
+        }
+    }
+
+    twiceTest() {
+        foreach string who in ("host", "workspace") {
+            foreach string fault in ("0", "1", "1000") {
+                string label = sprintf("%s, fault %s", who, fault);
+                string app = nextApp("Plain");
+                setFault(app, fault);
+                assertEq(AppSecondStartTest::failed(app), AppSecondStartTest::use(who, app), label);
+                own.ended.get(60s);
+                map assertEq(AppSecondStartTest::refused(app), AppSecondStartTest::use($1, app), label),
+                    ("host", "workspace");
+                assertEq((), DataProviderActionCatalog::getActions(app) ?? (), label);
+                # a refused use does not load the code again
+                assertEq(2, AppSecondStartTest::getLoads(app), label);
+                # the reason is in the log and in the catalogue's list of failures
+                list<hash<DataProviderInitializationFailureInfo>> failures
+                    = DataProviderActionCatalog::getInitializationFailures((app,));
+                assertEq(("app",), (map $1.kind, failures), label);
+                assertEq("JAVASCRIPT-EXCEPTION", failures[0].error, label);
+                assertRegex("made-up fault", failures[0].description, label);
+                assertEq(1, (select KeepingLogger::messages, $1 =~ /could not be started: JAVASCRIPT-EXCEPTION/
+                    && $1 =~ /made-up fault/ && $1.find(sprintf("app %y ", app)) >= 0).size(), label);
+                # the end of the cause alone changes nothing; the host starts the app
+                unlink(badFile(app));
+                assertEq(AppSecondStartTest::refused(app), AppSecondStartTest::use(who, app), label);
+                AppStoppedStartTestBase::start(app);
+                assertEq(3, AppSecondStartTest::getLoads(app), label);
+                assertEq("", checkApp(app), label);
+            }
+        }
+    }
+
+    #! Starts callers that use an app at the same time, and returns their number when they wait or have ended
+    private int startCallers(string app, WaitCondition cond, Queue answers) {
+        # the uses of the actions wait for the start; a lookup of the type can wait in the cache of the types
+        background sub () { answers.push(AppSecondStartTest::use("host", app)); }();
+        background sub () { answers.push(AppSecondStartTest::use("workspace", app)); }();
+        background sub () {
+            try {
+                answers.push(sprintf("%y", sort(map $1.action, DataProviderActionCatalog::getActionsEx(app))));
+            } catch (hash<ExceptionInfo> ex) {
+                answers.push(ex.err + ": " + ex.desc);
+            }
+        }();
+        cond.waiting.get(60s);
+        return 3;
+    }
+
+    static bool inFunction(string name) {
+        return (select get_all_thread_call_stacks(){gettid()}, regex($1."function", "(^|::)" + name + "$"))[0]
+            ? True : False;
+    }
+
+    private hash<auto> runWithCallers(string app, bool second) {
+        WaitCondition cond();
+        StaticMember member = Class::forName(Interface).getStaticMember("app_init_cond");
+        auto saved = member.getValue();
+        member.setValue(cond);
+        on_exit member.setValue(saved);
+        Queue answers();
+        int callers = 0;
+        code act = sub (int tid) { callers = startCallers(app, cond, answers); };
+        string first;
+        if (second) {
+            OwnThreadPlace stop(NOTHING, act, bool sub () {
+                return AppSecondStartTest::inFunction("publishAppIntern");
+            });
+            setPlace(stop);
+            on_exit setPlace();
+            first = AppSecondStartTest::use("host", app);
+            own.ended.get(60s);
+        } else {
+            StopPlace stop(NOTHING, act, bool sub () {
+                return AppSecondStartTest::getLoads(app) == 1;
+            });
+            first = runStopped(stop, auto sub () { return AppSecondStartTest::use("host", app); }).result ?? "";
+            own.ended.get(60s);
+        }
+        assertEq(3, callers, app);
+        return {"first": first, "answers": sort(map answers.get(60s), xrange(callers))};
+    }
+
+    private setPlace(*StopPlace place) {
+        foreach PlaceMutex m in (locks) {
+            m.place = place;
+        }
+        PlaceLogger::place = place;
+    }
+
+    firstCallersTest() {
+        string app = nextApp("Plain");
+        setFault(app, "1");
+        endFaultBeforeRetry(app);
+        on_exit own.enable();
+        hash<auto> rv = runWithCallers(app, False);
+        assertEq(AppSecondStartTest::failed(app), rv.first);
+        # each waiting caller gets the app from the second attempt
+        assertEq(sort((app, app, sprintf("%y", Actions.Plain))), rv.answers);
+        checkComplete(app, "first attempt");
+    }
+
+    secondCallersTest() {
+        string app = nextApp("Plain");
+        setFault(app, "1");
+        endFaultBeforeRetry(app);
+        on_exit own.enable();
+        hash<auto> rv = runWithCallers(app, True);
+        assertEq(AppSecondStartTest::failed(app), rv.first);
+        assertEq(sort((app, app, sprintf("%y", Actions.Plain))), rv.answers);
+        checkComplete(app, "second attempt");
+    }
+
+    ownStopTest() {
+        on_exit own.enable();
+        hash<string, list<int>> wrong = {};
+        int place = 0;
+        int stopped = 0;
+        while (True) {
+            string app = nextApp("Plain");
+            setFault(app, "1");
+            endFaultBeforeRetry(app);
+            OwnThreadPlace stop(++place, \cancel());
+            {
+                setPlace(stop);
+                on_exit setPlace();
+                AppSecondStartTest::use("host", app);
+                own.ended.get(60s);
+            }
+            if (!stop.reached) {
+                break;
+            }
+            if (!AppStoppedStartTestBase::getMember("initmap"){app}) {
+                ++stopped;
+            }
+            OwnStart::forgetThread();
+            # the module's part of a lookup starts when the cache of the types calls it
+            if (string text = checkApp(app, stop.in_start ? (place % 2 ? "host" : "workspace") : NOTHING)) {
+                text = replace(text, app, "APP");
+                wrong{text} = (wrong{text} ?? ()) + place;
+            }
+        }
+        if (m_options.verbose > 2) {
+            printf("own thread: %d places, %d starts stopped\n", place - 1, stopped);
+        }
+        assertEq({}, wrong, sprintf("%d places", place - 1));
+        assertGt(20, stopped);
+    }
+
+    callerStopTest() {
+        # the module's own thread does not start the app, so that the caller makes the second attempt
+        own.disable();
+        on_exit own.enable();
+        foreach string who in ("lookup", "start") {
+            hash<string, list<int>> wrong = {};
+            int place = 0;
+            int stopped = 0;
+            while (True) {
+                string app = nextApp("Plain");
+                setFault(app, "1");
+                assertEq(AppSecondStartTest::failed(app), AppSecondStartTest::use("host", app));
+                unlink(badFile(app));
+                StopPlace stop(++place, \cancel());
+                hash<auto> rv = runStopped(stop, auto sub () {
+                    return who == "start" ? AppStoppedStartTestBase::start(app)
+                        : AppStoppedStartTestBase::hostLookup(app);
+                });
+                if (!stop.reached) {
+                    break;
+                }
+                if (rv.error) {
+                    ++stopped;
+                }
+                # the module's part of a lookup starts when the cache of the types calls it
+                if (string text = checkApp(app, stop.in_module ? (place % 2 ? "host" : "workspace") : NOTHING)) {
+                    text = replace(text, app, "APP");
+                    wrong{text} = (wrong{text} ?? ()) + place;
+                }
+            }
+            if (m_options.verbose > 2) {
+                printf("%s: %d places, %d starts stopped\n", who, place - 1, stopped);
+            }
+            assertEq({}, wrong, sprintf("%s: %d places", who, place - 1));
+            assertGt(20, stopped, who);
+        }
+    }
+}

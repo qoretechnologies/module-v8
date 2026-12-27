@@ -263,6 +263,7 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         addTestCase("polls that were stopped do not count, and the last ones are kept", \stoppedTest());
         addTestCase("supportsPoll()", \supportsTest());
         addTestCase("the registration of single polls", \registrationTest());
+        addTestCase("a trigger that code of the host replaced", \hostTriggerTest());
         addTestCase("shutting the runner down stops every poll", \shutdownTest());
         addTestCase("a shutdown while a poll or an event source is started", \shutdownDuringStartTest());
         addTestCase("the module's unload stops every poll", \unloadTest());
@@ -1667,6 +1668,30 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         # the key does not reach the action catalogue
         hash<auto> info = {} + DataProviderActionCatalog::getAppActionEx(App, "steps");
         assertFalse(info.hasKey("single_poll"));
+    }
+
+    #! The tenant's program has the function of the app's own code, which does not run instead of the host's
+    hostTriggerTest() {
+        TypeScriptActionInterface::initApp("poll-host");
+        TypeScriptActionInterface::registerAction({"app": "poll-host", "action": "steps", "display_name": "steps",
+            "short_desc": "steps", "desc": "host", "action_code": DPAT_EVENT, "single_poll": True,
+            "event_info": {"desc": "steps", "type": {"type": "hash", "fields": {
+                "n": {"type": "any", "display_name": "n", "short_desc": "n", "desc": "n"}}}},
+            "event_function": sub () {}}, catalogue_pool);
+        assertEq("host", DataProviderActionCatalog::getAppActionEx("poll-host", "steps").desc);
+        string t = newTenant();
+        hash<auto> options = {"steps": (("set", {}),)};
+        hash<auto> rv = call("start", t, ("poll-host", "steps", options, NOTHING, {}));
+        assertNothing(rv.err, sprintf("%y", rv));
+        rv = call("wait", t, (rv.result,));
+        assertEq("TS-TENANT-ERROR", rv.err, sprintf("%y", rv));
+        assertRegex("has no such event function", rv.desc);
+        rv = call("start-events", t, ("poll-host", "steps", options));
+        assertEq("TS-TENANT-ERROR", rv.err, sprintf("%y", rv));
+        assertRegex("has no event function", rv.desc);
+        # the app's own trigger
+        rv = call("start", t, ("poll-host", "own", {"last": 1}, {"last": 0}, {}));
+        assertEq(({"n": 1},), call("wait", t, (rv.result,)).result.events);
     }
 
     shutdownTest() {

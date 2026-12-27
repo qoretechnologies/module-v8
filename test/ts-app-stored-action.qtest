@@ -1,0 +1,227 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires ConnectionProvider
+%requires DataProvider
+%requires FsUtil
+%requires Logger
+%requires ProviderIndexUtil
+%requires QUnit
+%requires reflection
+
+%exec-class AppStoredActionTest
+
+%include ts-app-stopped-start.qc
+
+#! A stop that comes after an action was registered does not register the action again later
+/** The first registration of an action fails, so the action waits.  A workspace that uses a connection of the app
+    registers it, and is stopped at each place.  Then another workspace and the host use the app: the host's start does
+    not find an action that is registered and waits at the same time
+*/
+class AppStoredActionTest inherits AppStoppedStartTestBase {
+    public {
+        #! the time limit of the workspace that is stopped, in milliseconds
+        const Limit = 1000;
+
+        #! more places than a registration has
+        const MaxPlaces = 60;
+
+        #! the code of the workspace
+        const Children = "
+public string sub children(object conn) {
+    return text(auto sub () { return sort(conn.getDataProvider().getChildProviderNames()); });
+}
+";
+    }
+
+    private {
+        #! the apps for each kind of stop, which are used one after the other
+        hash<string, list<string>> apps;
+        #! the app for a stop in the store of the catalogue
+        hash<string, string> store_apps;
+    }
+
+    constructor() : AppStoppedStartTestBase("App action stored", {"Plain": 2 * MaxPlaces + 2}) {
+        addTestCase("a cancellation or the time limit at each place", \storedTest());
+        addTestCase("a stop in the store of the catalogue", \storeTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        AppStoppedStartTestBase::globalSetUp();
+        call_static_method("TypeScriptActionInterface::TenantActionRunner", "setTenantContextResolver",
+            *hash<auto> sub (AbstractConnection conn) {
+                if (SandboxManager::isRestricted()) {
+                    return {"tenant": "stored", "connection": conn.name, "conn_opts": conn.getRealOptions()};
+                }
+            });
+        # a workspace's first read registers the waiting actions of all apps, so that all apps are prepared first
+        foreach string how in ("cancel", "limit") {
+            apps{how} = map prepare(), xrange(MaxPlaces);
+            store_apps{how} = prepare();
+        }
+    }
+
+    storedTest() {
+        foreach string how in ("cancel", "limit") {
+            hash<string, list<int>> wrong = {};
+            int waiting = 0;
+            int place = 0;
+            while (*string app = shift apps{how}) {
+                ++place;
+                if (AppStoredActionTest::isWaiting(app)) {
+                    ++waiting;
+                }
+                if (!stopUse(app, how, place).reached) {
+                    break;
+                }
+                # the first registration failed: a workspace that uses the connection registers the actions
+                hash<string, string> expected = {
+                    "children": sprintf("%y", ("__call__", "action1", "action2")),
+                    "action": sprintf("%y", "action1"),
+                    "start": "started",
+                    "actions": sprintf("%y", Actions.Plain),
+                };
+                hash<auto> answer = AppStoppedStartTestBase::getAnswer(hash<auto> sub () {
+                    return AppStoredActionTest::askWorkspaceAndHost(app);
+                });
+                foreach hash<auto> i in (expected.pairIterator()) {
+                    if (answer{i.key} !== i.value) {
+                        string text = i.key + ": " + replace(sprintf("%y", answer{i.key} ?? answer), app, "APP");
+                        wrong{text} = (wrong{text} ?? ()) + place;
+                    }
+                }
+            }
+            assertEq({}, wrong, how + ": the answers that are wrong, with their places");
+            assertEq(place, waiting, how + ": the action waited before each use");
+            assertGt(10, place, how + ": the places of the registration");
+            assertLt(MaxPlaces, place, how + ": the last use was not stopped");
+        }
+    }
+
+    #! A stop is held back while the catalogue stores an action, and arrives after it
+    storeTest() {
+        foreach string how in ("cancel", "limit") {
+            string app = store_apps{how};
+            hash<auto> h = stopUse(app, how, NOTHING, bool sub () { return AppStoredActionTest::inStore(); });
+            assertTrue(h.reached, how + ": the catalogue was storing the action");
+            # the call of the workspace ends with the error, which its code catches and returns, or it is raised outside
+            string error = h.result.error ?? (h.result.result ?? "").toString();
+            assertRegex(how == "cancel" ? "^THREAD-CANCELLED" : "^SANDBOX-TIMEOUT", error, how
+                + ": the stop is not lost");
+            # nobody has used the app since
+            assertEq(("action1",), (map $1.action, DataProviderActionCatalog::getActionsNoInit(app),
+                $1.action == "action1"), how + ": the action is stored");
+            assertEq((), (map $1.error, DataProviderActionCatalog::getInitializationFailures((app,)),
+                $1.action == "action1" && $1.error !~ /^APP-SCHEMAS/), how + ": no failure is reported");
+            assertEq("started", AppStoredActionTest::askWorkspaceAndHost(app).start, how);
+            assertEq(Actions.Plain, sort(map $1.action,
+                DataProviderActionCatalog::getActionsForScheme("tsrest-" + app.lwr())),
+                how + ": the actions of the connection scheme");
+        }
+    }
+
+    #! Returns True if the thread is in the catalogue's store of an action
+    private static bool inStore() {
+        try {
+            throw "TEST", "";
+        } catch (hash<ExceptionInfo> ex) {
+            return exists (map True, ex.callstack, $1."function" =~ /::storeAction$/)[0];
+        }
+    }
+
+    #! Returns an app that is started, and whose actions wait as their first registration failed
+    private string prepare() {
+        string app = nextApp("Plain");
+        call_static_method(Interface, "initApp", app);
+        # as if the schemas of the app were missing at first
+        StaticMember errors = Class::forName(Interface).getStaticMember("app_schema_error_map");
+        errors.setValue((errors.getValue() ?? {})
+            + {app: <ExceptionInfo>{"err": "APP-SCHEMAS-UNAVAILABLE", "desc": "made-up"}});
+        on_exit errors.setValue(errors.getValue() - app);
+        foreach string action in ("action1", "action2") {
+            try {
+                DataProviderActionCatalog::getAppActionEx(app, action);
+                throw "TEST-ERROR", sprintf("%s: %s is registered", app, action);
+            } catch (hash<ExceptionInfo> ex) {
+                if (ex.err != "ACTION-ERROR") {
+                    rethrow;
+                }
+            }
+        }
+        return app;
+    }
+
+    #! What another workspace gets, and then the host, which starts the app
+    private static hash<auto> askWorkspaceAndHost(string app) {
+        Program p = AppStoppedStartTestBase::getWorkspace(False, Children);
+        AbstractConnection conn = AppStoredActionTest::getConnection(app);
+        hash<auto> rv = SandboxManager::callGoverned(hash<auto> sub () {
+            return {
+                "children": p.callFunction("children", conn),
+                "action": p.callFunction("get_action", app),
+            };
+        }, p);
+        try {
+            AppStoppedStartTestBase::start(app);
+            rv.start = "started";
+        } catch (hash<ExceptionInfo> ex) {
+            rv.start = ex.err + ": " + ex.desc;
+        }
+        rv.actions = sprintf("%y", sort(map $1.action, DataProviderActionCatalog::getActionsEx(app)));
+        return rv;
+    }
+
+    private static AbstractConnection getConnection(string app) {
+        return ConnectionSchemeCache::getSchemeEx("tsrest-" + app.lwr()).cls.newObject({
+            "name": "conn",
+            "url": "tsrest-" + app.lwr() + "://app.example.com",
+        });
+    }
+
+    private static bool isWaiting(string app) {
+        return exists AppStoppedStartTestBase::getMember("actionmap"){app}.action1;
+    }
+
+    #! A workspace uses a connection of the app and is stopped
+    /** @param app the app
+        @param how "cancel" or "limit"
+        @param place the place, or
+        @param here decides if the thread is stopped
+        @return \c reached: if the thread was stopped; \c result: see runStopped()
+    */
+    private hash<auto> stopUse(string app, string how, *int place, *code<bool()> here) {
+        Program p = AppStoppedStartTestBase::getWorkspace(False, Children);
+        AbstractConnection conn = AppStoredActionTest::getConnection(app);
+        if (how == "limit") {
+            p.getSandboxManager().setWallTimeLimit(Limit);
+        }
+        date start;
+        StopPlace stop(place, sub (int tid) {
+            if (how == "cancel") {
+                cancel(tid);
+                return;
+            }
+            try {
+                date left = start + milliseconds(Limit + 50) - now_us();
+                if (left > 0s) {
+                    usleep(left);
+                }
+            } catch (hash<ExceptionInfo> ex) {
+                # the limit was reached
+            }
+        }, here);
+        stop.at_owner = exists here;
+        hash<auto> rv = runStopped(stop, auto sub () {
+            start = now_us();
+            return SandboxManager::callGoverned(auto sub () { return p.callFunction("children", conn); }, p);
+        });
+        return {"reached": stop.reached, "result": rv};
+    }
+}
