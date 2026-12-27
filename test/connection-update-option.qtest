@@ -143,6 +143,7 @@ class ConnectionUpdateOptionTest inherits QUnit::Test {
         addTestCase("the addresses of requests at the same time", \concurrentTest());
         addTestCase("a value list that is kept", \keptTest());
         addTestCase("an app without the modifier", \plainAppTest());
+        addTestCase("a REST connection that is not one of the app", \plainConnectionTest());
         addTestCase("another connection between the client and the address", \otherConnectionTest(), True);
         addTestCase("another connection between the client and the address, without the option",
             \otherConnectionTest(), False);
@@ -352,6 +353,21 @@ class ConnectionUpdateOptionTest inherits QUnit::Test {
         foreach hash<auto> i in (Kinds.pairIterator()) {
             assertEq(own, request(action(provider(PlainApp), i.key), i.key, "one"), i.key);
             assertEq((own + "/one/" + i.value,), handler.take(), i.key);
+        }
+    }
+
+    #! The host can give an app's provider any REST connection: the requests go to its address, whatever the options are
+    plainConnectionTest() {
+        foreach hash<auto> i in (Kinds.pairIterator()) {
+            foreach string app in (App, PlainApp) {
+                string label = i.key + ": " + app;
+                # a name for each app, as value lists are kept for a connection
+                RestConnection conn({"name": "plain-" + app, "url": "rest://" + other});
+                AbstractDataProvider prov = action(TypeScriptActionInterface::getDataProvider(app, conn), i.key);
+                assertNothing(conn.getAppName(), label);
+                assertEq(other, request(prov, i.key, "one"), label);
+                assertEq((other + "/one/" + i.value,), handler.take(), label);
+            }
         }
     }
 

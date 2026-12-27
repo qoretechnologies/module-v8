@@ -1904,7 +1904,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     }
 
     #! Returns @ref True if the app's \c connection_update_option can give a request with these options another address
-    /** @param action_opts the options of the action, or the request of the action, which can be any value
+    /** The function of the app gets the options of a connection of the app, so a request with another REST connection
+        always goes to the address of that connection
+
+        @param action_opts the options of the action, or the request of the action, which can be any value
     */
     private bool hasConnectionUpdate(auto action_opts) {
         return conn && action_opts.typeCode() == NT_HASH

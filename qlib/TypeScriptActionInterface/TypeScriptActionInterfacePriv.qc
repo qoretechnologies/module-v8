@@ -1708,8 +1708,11 @@ class TsaiProcessState {
     }
 
     #! Returns the connection update options of an app, if any
-    static *hash<auto> getConnectionUpdateOptions(string app) {
-        return app_conn_update_map{app.lwr()};
+    /** @param app the name of the app of a connection; a connection that is not one of an app has none, and has no such
+        options
+    */
+    static *hash<auto> getConnectionUpdateOptions(*string app) {
+        return app ? app_conn_update_map{app.lwr()} : NOTHING;
     }
 
     #! Returns the names of the apps that a catalogue registered, or that are registered from the index
