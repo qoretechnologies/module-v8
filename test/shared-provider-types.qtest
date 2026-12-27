@@ -5,6 +5,8 @@
 # The types that an app's functions give for a connection reach only the providers that have this connection: listing
 # the providers of an app, or giving a connection to one of them, changes nothing for other callers, with and without
 # the process server
+#
+# test-memory: 5300 - its processes needed 5241 MiB together in a debug build
 %modern
 %no-child-restrictions
 %prepend-module-path "${SCRIPT_DIR}/../qlib"

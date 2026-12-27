@@ -6,6 +6,8 @@
 # runs with its messages for debugging.  The test's own child (ts-proxy-log-child.q) makes the calls with the ts-proxy
 # of this directory's repository; what the parent wrote is searched: its log, with the output of the server process,
 # and its own output
+#
+# test-memory: 3800 - its processes needed 3723 MiB together in a debug build
 %modern
 %requires qore >= 3.0
 %requires QUnit

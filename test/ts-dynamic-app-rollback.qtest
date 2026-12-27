@@ -39,8 +39,8 @@ class TypeScriptDynamicAppRollbackTest inherits QUnit::Test {
             "QORE_TYPESCRIPT_ACTION_TEST_SCRIPTS", "QORE_DATA_PROVIDERS", "QORE_CONNECTION_PROVIDERS",
             "QORE_DATASOURCE_PROVIDERS", "QORE_PROVIDER_INDEX_DIR");
 
-        #! the master catalogue: no apps of its own; registers the dynamic apps of a file with their actions through
-        #! the API, as the real one does: the app's inventory, then the app, then its actions one by one
+        #! the master catalogue: one app of its own, "ShippedApp"; registers the dynamic apps of a file with their
+        #! actions through the API, as the real one does: the app's inventory, then the app, then its actions one by one
         /** A file exports its app as \c default; a file can export a second app as \c extra, which is registered
             after the first, as a catalogue that registers more than one app from a file would
         */
@@ -53,7 +53,14 @@ function registerOne(api, app) {
     actions.forEach((action) => api.registerAction(action));
 }
 exports.actionsCatalogue = {
-    registerAppActions: function(api) {},
+    registerAppActions: function(api) {
+        const app = 'ShippedApp';
+        registerOne(api, { name: app, display_name: app, desc: 'shipped', short_desc: 'shipped',
+            logo: 'PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4=', logo_file_name: 'fixture.svg',
+            logo_mime_type: 'image/svg+xml',
+            actions: [{ app, action: 'first', action_code: 2, display_name: 'Action', short_desc: 'Action',
+                desc: 'shipped', response_type: 'string', api_function: () => 'shipped' }] });
+    },
     getNewAppDirs: function() { return []; },
     registerCustomApp: function(api, appFolder) {
         const mod = require(path.join(appFolder, 'index.js'));
@@ -89,6 +96,7 @@ exports.actionsCatalogue = {
         addTestCase("a failure before the app is registered leaves no inventory", \failureBeforeApp());
         addTestCase("a file with more than one app registers none of them", \moreThanOneApp());
         addTestCase("an app name that is not a directory name leaves no trace", \invalidName());
+        addTestCase("an uploaded app does not take the place of a shipped app that was started", \shippedName());
         addTestCase("an app that cannot be initialized leaves no trace", \initFailureNew());
         addTestCase("an app that cannot be initialized does not replace the previous version",
             \initFailureReplace());
@@ -259,6 +267,20 @@ exports.actionsCatalogue = {
         string app = "Rollback/Invalid";
         assertThrows("APP-REGISTRATION-ERROR", "APP-ERROR", \register(), (app, "v1", ("{ action: 'first' }",)));
         assertNoTrace(app);
+    }
+
+    #! A shipped app that was started keeps its name, with and without \c replace
+    shippedName() {
+        assertEq("shipped", DataProviderActionCatalog::getAppActionEx("ShippedApp", "first").desc);
+        foreach hash<auto> i in ({"has already been registered": False, "Cannot remove non-dynamic app": True}
+                .pairIterator()) {
+            assertThrows("APP-REGISTRATION-ERROR", i.key, \register(), ("ShippedApp", "uploaded",
+                ("{ action: 'first' }", "{ action: 'other' }"), i.value), i.key);
+            assertEq(False, DataProviderActionCatalog::getAppEx("ShippedApp").dynamic ?? False, i.key);
+            assertEq(("first",), getActionNames("ShippedApp"), i.key);
+            assertEq("shipped", DataProviderActionCatalog::getAppActionEx("ShippedApp", "first").desc, i.key);
+            assertEq((), getDirs(), i.key);
+        }
     }
 
     initFailureNew() {

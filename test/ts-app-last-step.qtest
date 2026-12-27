@@ -1,0 +1,905 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires ConnectionProvider
+%requires DataProvider
+%requires FsUtil
+%requires Logger
+%requires ProviderIndexUtil
+%requires QUnit
+%requires reflection
+
+%exec-class AppLastStepTest
+
+%include ts-app-stopped-start.qc
+
+#! Counts the changes of the catalogue, and can run code for each
+class StepListener inherits DataProviderCatalogChangeListener {
+    public {
+        *code changed;
+    }
+
+    catalogChanged(int revision) {
+        if (*code c = changed) {
+            c();
+        }
+    }
+}
+
+#! The last step of a start gives an app to the catalogue and to the connection types; nothing comes between
+/** Each case stops the thread of a start at a certain place of the step, and lets another thread act there
+*/
+class AppLastStepTest inherits AppStoppedStartTestBase {
+    public {
+        #! a module of other code with the provider of an action
+        const OtherModule = "%modern
+module LastStepOtherApp {
+    version = \"1.0\";
+    desc = \"an app of other code\";
+    author = \"Qore Technologies, s.r.o.\";
+    url = \"http://qore.org\";
+    license = \"MIT\";
+}
+%requires DataProvider
+public namespace LastStepOtherApp {
+public class OtherAppProvider inherits DataProvider::AbstractDataProvider {
+    string getName() {
+        return \"other\";
+    }
+    private auto doRequestImpl(auto req, *hash<auto> request_options) {
+        return \"answer of the other app\";
+    }
+    private *DataProvider::AbstractDataProviderType getRequestTypeImpl() {
+    }
+    private *DataProvider::AbstractDataProviderType getResponseTypeImpl() {
+    }
+    private hash<DataProviderInfo> getStaticInfoImpl() {
+        return <DataProviderInfo>{\"name\": \"other\", \"type\": \"OtherAppProvider\", \"supports_request\": True};
+    }
+}
+}
+";
+    }
+
+    private {
+        #! the path of the module
+        static string other_module;
+    }
+
+    constructor() : AppStoppedStartTestBase("App last step", {
+        "Plain": 40,
+        "Tables": 20,
+    }) {
+        # first: nothing has loaded the module of the generic API call action
+        addTestCase("the step loads no module", \moduleTest());
+        addTestCase("the step holds one lock at a time", \lockTest());
+        addTestCase("a start that was overtaken", \overtakenTest());
+        addTestCase("a connection that is created in the step", \connectionInStepTest());
+        addTestCase("an app that the catalogue refuses", \refusedAppTest());
+        addTestCase("an app that the catalogue refuses during a stop", \refusedAndStoppedTest());
+        addTestCase("a name that other code takes after the last check", \takenNameTest());
+        addTestCase("an app of other code with the name", \otherAppTest());
+        addTestCase("a workspace cannot take a name", \workspaceNameTest());
+        addTestCase("an action that the catalogue refuses", \refusedActionTest());
+        addTestCase("a failed start of an app whose actions wait", \waitingActionsTest());
+        addTestCase("a connection type of other code", \otherTypeTest());
+        addTestCase("a thread with both locks", \bothLocksTest());
+        addTestCase("a listener that reads the catalogue", \readingListenerTest());
+        addTestCase("a listener that asks for the app", \askingListenerTest());
+        addTestCase("a listener that removes the app", \removingListenerTest());
+        addTestCase("a listener that fails", \failingListenerTest());
+        addTestCase("a data provider that other code registered with the name", \otherProviderTest());
+        addTestCase("an app of another module that cannot start", \otherModuleTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        AppStoppedStartTestBase::globalSetUp();
+        other_module = tmp.path + "/LastStepOtherApp.qm";
+        File f();
+        f.open2(other_module, O_CREAT | O_WRONLY | O_TRUNC, 0644);
+        f.write(OtherModule);
+    }
+
+    #! Returns True if the calling thread is in the last step of a start
+    private static bool inStep() {
+        return AppLastStepTest::inCall("publishAppIntern");
+    }
+
+    #! Returns a pool for an app that the test registers
+    private static object getPool() {
+        return Class::forName("JavaScriptProgramPool").newObject("var exports = {};", "last-step.js",
+            sub (auto pgm) {});
+    }
+
+    private static string typeName(string app) {
+        return "tsrest-" + app.lwr();
+    }
+
+    private static bool typeRegistered(string app) {
+        return inlist(AppLastStepTest::typeName(app), ConnectionSchemeCache::listSchemes());
+    }
+
+    private static bool typeWaiting(string app) {
+        return inlist(AppLastStepTest::typeName(app), ConnectionSchemeCache::listAllSchemeNames())
+            && !AppLastStepTest::typeRegistered(app);
+    }
+
+    private static bool inCatalogue(string app) {
+        return (select DataProviderActionCatalog::getAllAppsNoInit(), $1.name == app) ? True : False;
+    }
+
+    #! Runs code in a thread of its own and returns its result
+    private static auto runOther(code c) {
+        Queue result();
+        background sub () {
+            try {
+                result.push({"rv": c()});
+            } catch (hash<ExceptionInfo> ex) {
+                result.push({"error": ex.err, "desc": ex.desc});
+            }
+        }();
+        hash<auto> h = result.get(60s);
+        if (h.error) {
+            throw h.error, h.desc;
+        }
+        return h.rv;
+    }
+
+    #! Runs a start that is held at a place of the step while other code runs
+    /** @param app the app
+        @param here decides if the start is held
+        @param act the other code
+        @param start the start, if it is not one by the host
+        @param at_owner the start is also held where a registry asks if the thread has its lock; see inCall()
+    */
+    private hash<auto> runHeld(string app, code<bool()> here, code<nothing(int)> act, *code start,
+            bool at_owner = False) {
+        StopPlace stop(NOTHING, act, bool sub () { return AppLastStepTest::inStep() && here(); });
+        stop.at_owner = at_owner;
+        hash<auto> rv = runStopped(stop, start ?? auto sub () { return AppLastStepTest::start(app); });
+        assertTrue(stop.reached, sprintf("%s: the place was reached: %y", app, rv));
+        return rv;
+    }
+
+    #! Returns True in a function of a registry, which first asks if the thread has its lock
+    /** All versions of the registries ask this on entry; how they take the lock then is different
+    */
+    private static bool inCall(string name) {
+        try {
+            throw "TEST", "";
+        } catch (hash<ExceptionInfo> ex) {
+            return exists (map True, ex.callstack, regex($1."function", "(^|::)" + name + "$"))[0];
+        }
+    }
+
+    #! The step has checked the name of the app once, and will check it again after it has registered the type
+    private static code<bool()> beforeLastCheck() {
+        return bool sub () { return AppLastStepTest::inCall("ConnectionSchemeCache::registerScheme"); };
+    }
+
+    #! The step has checked the name for the last time: the type is registered, and the app is not in the catalogue
+    private static code<bool()> afterLastCheck(string app) {
+        return bool sub () {
+            return AppLastStepTest::inCall("DataProviderActionCatalog::registerPendingAppAction")
+                && AppLastStepTest::typeRegistered(app) && !AppLastStepTest::inCatalogue(app);
+        };
+    }
+
+    moduleTest() {
+        # the catalogue would load it at the start of the first app, where a stop would end the load: Qore does not load
+        # a module again whose load failed, and no app would have the action any more
+        assertTrue(DataProviderActionCatalog::hasGenericApiCallActionBuilder(), "loaded with the module");
+        string app = nextApp("Plain");
+        hash<string, bool> before;
+        runHeld(app, bool sub () { return True; }, sub (int tid) {
+            before = map {$1: True}, keys get_module_hash();
+        });
+        assertTrue(before.RestClientDataProvider);
+        assertEq((), keys (get_module_hash() - keys before), "loaded in or after the step");
+        assertEq("", checkApp(app));
+    }
+
+    lockTest() {
+        PlaceMutex catalogue = locks[0];
+        PlaceMutex types = locks[1];
+        foreach string kind in ("Plain", "Tables") {
+            string app = nextApp(kind);
+            hash<string, int> seen = {};
+            StopPlace stop(NOTHING, sub (int tid) {}, bool sub () {
+                if (AppLastStepTest::inStep()) {
+                    ++seen{sprintf("%d%d", catalogue.lockOwner(), types.lockOwner())};
+                }
+                return False;
+            });
+            runStopped(stop, auto sub () { return AppLastStepTest::start(app); });
+            # called before a lock is taken and after it is released: no lock may be held then
+            assertEq(("00",), keys seen, kind);
+            assertGt(5, seen."00", kind);
+        }
+    }
+
+    #! The old start is prepared; the app is registered again as a newer version; then the old one reaches the step
+    overtakenTest() {
+        foreach string how in ("start", "lookup") {
+            string app = nextApp("Plain");
+            hash<auto> rv = runHeld(app, bool sub () { return True; }, sub (int tid) {
+                AppLastStepTest::runOther(sub () {
+                    call_static_method(Interface, "deregisterDynamicApp", app);
+                    call_static_method(Interface, "registerApp", {
+                        "name": app,
+                        "display_name": "newer",
+                        "short_desc": "newer",
+                        "desc": "newer",
+                        "groups": ("Other",),
+                        "logo": "PHN2Zy8+",
+                        "logo_file_name": "test.svg",
+                        "logo_mime_type": "image/svg+xml",
+                        "rest": {"data": "json", "url": AppLastStepTest::typeName(app) + "://newer.example.com"},
+                    }, AppLastStepTest::getPool());
+                });
+            }, how == "start" ? NOTHING : auto sub () { return AppLastStepTest::hostLookup(app); });
+            assertEq("APP-START-OVERTAKEN", rv.error, how);
+            # nothing of the newer version is used up
+            assertTrue(AppLastStepTest::typeWaiting(app), how + ": the type waits");
+            assertFalse(AppLastStepTest::inCatalogue(app), how + ": the app waits");
+            assertFalse(AppLastStepTest::getMember("initmap"){app} ?? False, how + ": not started");
+            assertEq(NOTHING, AppLastStepTest::getMember("app_start_failures"){app}, how + ": not failed");
+            AppLastStepTest::start(app);
+            assertEq("newer", DataProviderActionCatalog::getAppEx(app).display_name, how);
+            assertEq("newer", ConnectionSchemeCache::getSchemeEx(AppLastStepTest::typeName(app)).display_name, how);
+            assertEq(("make-api-call",), (map $1.action, DataProviderActionCatalog::getActionsEx(app)), how);
+        }
+    }
+
+    private static list<string> childActions(AbstractConnection conn) {
+        return sort(select conn.getDataProvider().getChildProviderNames(), $1 =~ /^action/);
+    }
+
+    #! Another thread gets a connection between the registration of the type and that of the app
+    connectionInStepTest() {
+        WaitCondition cond();
+        StaticMember member = Class::forName(Interface).getStaticMember("app_init_cond");
+        auto saved = member.getValue();
+        member.setValue(cond);
+        on_exit member.setValue(saved);
+        # what comes between: nothing; an app of other code with the name, which can be removed; one that stays
+        foreach string other in ("no other app", "a dynamic app", "a fixed app") {
+            string label = other;
+            string app = nextApp("Plain");
+            Queue result();
+            AbstractConnection conn;
+            runHeld(app, AppLastStepTest::afterLastCheck(app), sub (int tid) {
+                conn = AppLastStepTest::runOther(AbstractConnection sub () {
+                    return ConnectionSchemeCache::getSchemeEx(AppLastStepTest::typeName(app)).cls.newObject({
+                        "name": "conn",
+                        "url": AppLastStepTest::typeName(app) + "://app.example.com",
+                    });
+                });
+                background sub () {
+                    try {
+                        result.push(AppLastStepTest::childActions(conn));
+                    } catch (hash<ExceptionInfo> ex) {
+                        result.push(ex.err);
+                    }
+                }();
+                # the use of the connection waits for the start
+                cond.waiting.get(60s);
+                if (other != "no other app") {
+                    AppLastStepTest::obstruct(app, other == "a dynamic app");
+                }
+            }, NOTHING, True);
+            auto rv = result.get(60s);
+            if (other != "no other app") {
+                # the use of the connection starts the app again, with the same end
+                assertEq("APP-ERROR", rv, label);
+                assertThrows("APP-ERROR", \conn.getDataProvider(), NOTHING, label);
+                assertFalse(AppLastStepTest::typeRegistered(app), label);
+                checkOther(app, label, True);
+                if (other == "a fixed app") {
+                    continue;
+                }
+                # the code that registered the other app removes it
+                DataProviderActionCatalog::deregisterDynamicApp(app);
+                AppLastStepTest::start(app);
+                rv = AppLastStepTest::childActions(conn);
+            }
+            assertEq(("action1", "action2"), rv, label);
+            assertEq(("action1", "action2"), AppLastStepTest::childActions(conn), label);
+            assertEq("", checkApp(app), label);
+        }
+    }
+
+    #! Other code takes the name of an app in the catalogue, which refuses the module's app then
+    private static obstruct(string app, bool dynamic = True) {
+        DataProviderActionCatalog::registerApp(<DataProviderAppInfo>{
+            "name": app,
+            "display_name": "other",
+            "short_desc": "other",
+            "desc": "other",
+            "groups": ("Other",),
+            "logo": <0123>,
+            "logo_file_name": "test.svg",
+            "logo_mime_type": "image/svg+xml",
+            "dynamic": dynamic,
+        });
+        DataProviderActionCatalog::registerAction(<DataProviderActionInfo>{
+            "app": app,
+            "action": "other-action",
+            "path": "other",
+            "cls": "LastStepOtherApp::OtherAppProvider",
+            "cls_mod": other_module,
+            "display_name": "other",
+            "short_desc": "other",
+            "desc": "other",
+            "action_code": DPAT_API,
+        });
+    }
+
+    #! The app of other code is the one that the catalogue has, and it can be used
+    /** @param app the app
+        @param label for the assertions
+        @param late the other code took the name after the last check: the actions of the module's app were registered
+        as waiting, and the catalogue reports them as failed; otherwise it has nothing of the module's app
+    */
+    private checkOther(string app, string label, *bool late) {
+        assertEq("other", DataProviderActionCatalog::getAppEx(app).display_name, label);
+        assertEq(("other-action",), (map $1.action, DataProviderActionCatalog::getActionsEx(app)), label);
+        assertEq("answer of the other app", DataProviderActionCatalog::getDataProviderForAction(
+            DataProviderActionCatalog::getAppActionEx(app, "other-action")).doRequest({}), label);
+        assertEq(late ? ("action action1: APP-ERROR", "action action2: APP-ERROR") : (),
+            AppLastStepTest::getFailures(app), label);
+        # a workspace finds it, too
+        Program p = AppLastStepTest::getWorkspace();
+        assertEq("[\"other-action\"]", SandboxManager::callGoverned(string sub () {
+            return p.callFunction("list_actions", app);
+        }, p), label);
+    }
+
+    private static list<string> getFailures(string app) {
+        return sort(map sprintf("%s %s: %s", $1.kind, $1.action ?? "", $1.error),
+            DataProviderActionCatalog::getInitializationFailures((app,)));
+    }
+
+    #! Known limit: other code takes the name after the step has checked it for the last time
+    /** The catalogue refuses the module's app, and the other app stays and can be used.  Failures of the module's
+        actions are reported for the name until the other app is removed
+    */
+    takenNameTest() {
+        string app = nextApp("Plain");
+        hash<auto> rv = runHeld(app, AppLastStepTest::afterLastCheck(app), sub (int tid) {
+            AppLastStepTest::obstruct(app);
+        }, NOTHING, True);
+        assertEq("APP-ERROR", rv.error);
+        assertRegex("^Application \"" + app + "\" already registered: ", rv.desc);
+        assertFalse(AppLastStepTest::typeRegistered(app), "the type is removed");
+        checkOther(app, "after the start", True);
+        assertThrows("APP-ERROR", "cannot be registered: other code has already registered another app",
+            \AppLastStepTest::start(), app);
+        checkOther(app, "after another start", True);
+        DataProviderActionCatalog::deregisterDynamicApp(app);
+        assertEq((), AppLastStepTest::getFailures(app), "the other app is removed");
+        assertEq("", checkApp(app));
+    }
+
+    #! What the step registered is taken back, and the type waits again if it did before
+    refusedAppTest() {
+        # the module starts an app itself after a failed lookup, which would change what is checked here
+        StaticMember retry = Class::forName(Interface).getStaticMember("app_retry_start");
+        auto saved = retry.getValue();
+        retry.setValue(NOTHING);
+        on_exit retry.setValue(saved);
+        # a thread of the host takes the name: the thread of a workspace cannot
+        Queue names();
+        Queue taken();
+        background sub () {
+            while (*string name = names.get()) {
+                AppLastStepTest::obstruct(name);
+                taken.push(True);
+            }
+        }();
+        on_exit names.push(NOTHING);
+        hash<string, Program> workspaces = {
+            # with a sandbox and an isolation domain
+            "workspace": AppLastStepTest::getWorkspace(),
+            # also without the right to change registries
+            "restricted workspace": AppLastStepTest::getWorkspace(False, "", PO_NO_PROCESS_CONTROL),
+        };
+        foreach string how in ("start", "lookup", "workspace", "restricted workspace") {
+            string app = nextApp("Plain");
+            *code start;
+            if (how == "lookup") {
+                start = auto sub () { return AppLastStepTest::hostLookup(app); };
+            } else if (how != "start") {
+                start = auto sub () {
+                    string text = AppLastStepTest::lookup(workspaces{how}, app);
+                    if (text != app) {
+                        throw (text =~ x/^([A-Z-]+): /)[0] ?? "UNKNOWN", text;
+                    }
+                    return text;
+                };
+            }
+            hash<auto> rv = runHeld(app, AppLastStepTest::beforeLastCheck(), sub (int tid) {
+                names.push(app);
+                taken.get(60s);
+            }, start, True);
+            assertEq("APP-ERROR", rv.error, how);
+            if (how == "start") {
+                assertRegex("other code has already registered another app with the name", rv.desc, how);
+            }
+            checkOther(app, how);
+            assertFalse(AppLastStepTest::typeRegistered(app), how + ": the type is removed");
+            # an app that could not start for the host has no waiting type: see removeFailedApp()
+            assertEq(how != "start", AppLastStepTest::typeWaiting(app), how + ": the type waits");
+            if (how != "start") {
+                assertEq(NOTHING, AppLastStepTest::getMember("app_start_failures"){app}, how + ": no failure is kept");
+            }
+            assertFalse(AppLastStepTest::getMember("initmap"){app} ?? False, how + ": not started");
+            assertFalse(AppLastStepTest::getMember("app_registered"){app} ?? False, how + ": not registered");
+            assertEq(NOTHING, AppLastStepTest::getMember("armap"){app.lwr()}, how + ": no entry");
+            DataProviderActionCatalog::deregisterDynamicApp(app);
+            assertEq("", checkApp(app, how == "start" ? NOTHING : how == "lookup" ? "host" : "workspace"), how);
+        }
+    }
+
+    #! The catalogue refuses the app while a stop of the thread is waiting: the start counts as stopped
+    /** No failure is recorded then, so only the step itself lets the type wait again
+    */
+    refusedAndStoppedTest() {
+        string app = nextApp("Plain");
+        assertTrue(AppLastStepTest::typeWaiting(app));
+        hash<auto> rv = runHeld(app, AppLastStepTest::beforeLastCheck(), sub (int tid) {
+            AppLastStepTest::obstruct(app);
+            cancel(tid);
+        }, NOTHING, True);
+        assertRegex("^(APP-ERROR|THREAD-CANCELLED)$", rv.error);
+        checkOther(app, "stopped");
+        assertFalse(AppLastStepTest::typeRegistered(app), "the type is removed");
+        assertEq(NOTHING, AppLastStepTest::getMember("app_start_failures"){app}, "no failure");
+        assertTrue(AppLastStepTest::typeWaiting(app), "the type waits");
+        DataProviderActionCatalog::deregisterDynamicApp(app);
+        assertEq("", checkApp(app, "host"));
+    }
+
+    #! Each start is refused while other code has an app with the name
+    otherAppTest() {
+        foreach bool dynamic in (True, False) {
+            string label = dynamic ? "dynamic" : "fixed";
+            string app = nextApp("Plain");
+            # the app waits in the catalogue: the other code removes it first
+            DataProviderActionCatalog::deregisterDynamicApp(app);
+            AppLastStepTest::obstruct(app, dynamic);
+            for (int i = 0; i < 2; ++i) {
+                try {
+                    AppLastStepTest::start(app);
+                    assertTrue(False, label + ": the start was not refused");
+                } catch (hash<ExceptionInfo> ex) {
+                    assertEq("APP-ERROR", ex.err, label);
+                    assertRegex("app \"" + app + "\" cannot be registered: other code has already registered another "
+                        "app with the name \"" + app + "\" \\(\"other\"\\)", ex.desc, label);
+                }
+                checkOther(app, label);
+            }
+            assertFalse(AppLastStepTest::typeRegistered(app), label);
+        }
+    }
+
+    #! A workspace cannot take the name of an app: neither one that waits nor a new one
+    workspaceNameTest() {
+        hash<string, string> calls = {
+            "register": "registerApp(<DataProviderAppInfo>{'name': app, 'display_name': 'workspace', "
+                "'short_desc': 'workspace', 'desc': 'workspace', 'groups': ('Other',), 'logo': <0123>, "
+                "'logo_file_name': 'test.svg', 'logo_mime_type': 'image/svg+xml', 'dynamic': True})",
+            "register waiting": "registerPendingApp(app, sub () {})",
+            "remove": "deregisterDynamicApp(app)",
+        };
+        string code_pattern = "public string sub change(string app) {
+    try {
+        %s;
+    } catch (hash<ExceptionInfo> ex) {
+        return ex.err;
+    }
+    return 'ok';
+}
+";
+        foreach hash<auto> i in (calls.pairIterator()) {
+            string app = nextApp("Plain");
+            string direct = sprintf(code_pattern, "DataProviderActionCatalog::" + i.value);
+            # with a sandbox only
+            Program p = AppLastStepTest::getWorkspace(False, direct);
+            foreach string name in (app, "NewName") {
+                assertEq("DATA-PROVIDER-REGISTRATION-DENIED", SandboxManager::callGoverned(string sub () {
+                    return p.callFunction("change", name);
+                }, p), i.key + " " + name);
+            }
+            # with the parse options that a host gives its users: the parser refuses the call
+            string text;
+            try {
+                p = AppLastStepTest::getWorkspace(True, direct);
+            } catch (hash<ExceptionInfo> ex) {
+                text = ex.err + ": " + ex.desc;
+            }
+            assertRegex("^PARSE-EXCEPTION: .*PROCESS_CONTROL", text, i.key + ", parsed");
+            # a call that the parser cannot see
+            string late = i.value;
+            late =~ s/\(/", /;
+            p = AppLastStepTest::getWorkspace(True,
+                sprintf(code_pattern, "call_static_method(\"DataProviderActionCatalog\", \"" + late));
+            assertEq("INVALID-FUNCTION-ACCESS", SandboxManager::callGoverned(string sub () {
+                return p.callFunction("change", app);
+            }, p), i.key + ", called by name");
+            assertEq("", checkApp(app), i.key);
+        }
+        assertFalse(AppLastStepTest::inCatalogue("NewName"));
+    }
+
+    #! The catalogue refuses an action of an app that it has accepted
+    refusedActionTest() {
+        string app = nextApp("Tables");
+        hash<auto> rv = runHeld(app, bool sub () {
+            return AppLastStepTest::inCatalogue(app)
+                && (select DataProviderActionCatalog::getActionsNoInit(app), $1.action == "make-api-call")
+                && !(select DataProviderActionCatalog::getActionsNoInit(app), $1.action == "search");
+        }, sub (int tid) {
+            AppLastStepTest::runOther(sub () {
+                DataProviderActionCatalog::registerAction(<DataProviderActionInfo>{
+                    "app": app,
+                    "action": "search",
+                    "path": "other",
+                    "display_name": "other",
+                    "short_desc": "other",
+                    "desc": "other",
+                    "action_code": DPAT_API,
+                });
+            });
+        });
+        assertEq("ACTION-ERROR", rv.error);
+        assertFalse(AppLastStepTest::typeRegistered(app), "the type is removed");
+        assertFalse(AppLastStepTest::getMember("initmap"){app} ?? False, "not started");
+        assertFalse(AppLastStepTest::getMember("app_registered"){app} ?? False, "not registered");
+        assertTrue(exists AppLastStepTest::getMember("app_start_failures"){app}, "failed");
+        assertTrue((select DataProviderActionCatalog::getInitializationFailures((app,)), !$1.action) ? True : False,
+            "the catalogue reports the failure");
+        # none of the actions that the start registered in one call
+        assertEq(("make-api-call", "search"), sort(map $1.action, DataProviderActionCatalog::getActionsNoInit(app)));
+        assertRegex("APP-START-ERROR|SCHEME-ERROR",
+            AppLastStepTest::lookup(AppLastStepTest::getWorkspace(), app), "a workspace");
+        # the next start repairs the app when the other action is gone
+        foreach string name in ("app_actionmap", "top_actionmap", "smap") {
+            StaticMember m = Class::forName("DataProvider::DataProviderActionCatalog").getStaticMember(name);
+            hash<auto> h = m.getValue();
+            switch (name) {
+                case "app_actionmap":
+                    remove h{app}.search;
+                    break;
+                case "top_actionmap":
+                    remove h{app + "/search"};
+                    break;
+                case "smap": {
+                    # the actions of the connection type
+                    string scheme = "tsrest-" + app.lwr();
+                    h{scheme} = select h{scheme}, $1.action != "search";
+                    break;
+                }
+            }
+            m.setValue(h);
+        }
+        assertEq("", checkApp(app));
+    }
+
+    #! A failed start takes the app out of the catalogue with its actions, which wait there; the next start repairs it
+    waitingActionsTest() {
+        int calls = 0;
+        object pool = AppLastStepTest::getPool();
+        call_static_method(Interface, "registerApp", {
+            "name": "WaitingApp",
+            "display_name": "WaitingApp",
+            "short_desc": "WaitingApp",
+            "desc": "WaitingApp",
+            "groups": ("Other",),
+            "logo": "PHN2Zy8+",
+            "logo_file_name": "test.svg",
+            "logo_mime_type": "image/svg+xml",
+            "rest": {"data": "json", "url": "tsrest-waitingapp://app.example.com"},
+            # what it reads is not there for the first start
+            "schema_metadata": auto sub () {
+                if (++calls == 1) {
+                    throw "NOT-YET-ERROR", "made-up fault";
+                }
+                return {};
+            },
+        }, pool);
+        map call_static_method(Interface, "registerAction", {
+            "app": "WaitingApp",
+            "action": $1,
+            "display_name": $1,
+            "short_desc": $1,
+            "desc": $1,
+            "action_code": DPAT_API,
+            "api_function": auto sub (auto obj) { return obj; },
+        }, pool), ("action1", "action2");
+        assertThrows("NOT-YET-ERROR", \call_static_method(), (Interface, "initApp", "WaitingApp"));
+        assertFalse(AppLastStepTest::inCatalogue("WaitingApp"));
+        assertTrue(call_static_method(Interface, "initApp", "WaitingApp"));
+        assertEq(2, calls);
+        assertEq(("action1", "action2", "make-api-call"),
+            sort(map $1.action, DataProviderActionCatalog::getActionsEx("WaitingApp")));
+        assertEq((), DataProviderActionCatalog::getInitializationFailures(("WaitingApp",)) ?? ());
+    }
+
+    #! Only the type that the step registered is removed
+    otherTypeTest() {
+        string app = nextApp("Plain");
+        string name = AppLastStepTest::typeName(app);
+        hash<auto> rv = runHeld(app, AppLastStepTest::afterLastCheck(app), sub (int tid) {
+            AppLastStepTest::runOther(sub () {
+                hash<ConnectionSchemeInfo> scheme = ConnectionSchemeCache::deregisterScheme(name);
+                scheme.display_name = "other";
+                ConnectionSchemeCache::registerScheme(name, scheme);
+            });
+            AppLastStepTest::obstruct(app);
+        }, NOTHING, True);
+        assertEq("APP-ERROR", rv.error);
+        assertTrue(AppLastStepTest::typeRegistered(app));
+        assertEq("other", ConnectionSchemeCache::getSchemeEx(name).display_name);
+    }
+
+    #! A thread that holds both locks, as one that writes the provider index does, and the step
+    bothLocksTest() {
+        string app = nextApp("Tables");
+        PlaceMutex catalogue = locks[0];
+        PlaceMutex types = locks[1];
+        Queue held();
+        Queue release();
+        Queue done();
+        runHeld(app, bool sub () { return True; }, sub (int tid) {
+            background sub () {
+                # in the order of the provider index
+                types.lock();
+                catalogue.lock();
+                held.push(True);
+                release.get(60s);
+                catalogue.unlock();
+                types.unlock();
+                done.push(True);
+            }();
+            held.get(60s);
+            # the next lock of the step has to wait: the other thread goes on when the step comes to it
+            StopPlace next(NOTHING, sub (int t) { release.push(True); }, bool sub () { return True; });
+            next.tid = tid;
+            foreach PlaceMutex m in (locks) {
+                m.place = next;
+            }
+        });
+        assertTrue(done.get(60s));
+        assertEq("", checkApp(app));
+    }
+
+    readingListenerTest() {
+        StepListener listener();
+        int id = DataProviderActionCatalog::addCatalogChangeListener(listener);
+        on_exit DataProviderActionCatalog::removeCatalogChangeListener(id);
+        foreach string kind in ("Plain", "Tables") {
+            string app = nextApp(kind);
+            hash<string, bool> seen = {};
+            list<string> errors = ();
+            listener.changed = sub () {
+                if (!AppLastStepTest::inStep()) {
+                    return;
+                }
+                try {
+                    *hash<DataProviderAppInfo> info
+                        = (select DataProviderActionCatalog::getAllAppsNoInit(), $1.name == app)[0];
+                    list<string> actions = sort(map $1.action, DataProviderActionCatalog::getActionsNoInit(app)) ?? ();
+                    ConnectionSchemeCache::getScheme(AppLastStepTest::typeName(app));
+                    seen{info ? info.display_name + ": " + actions.join(" ") : "none"} = True;
+                } catch (hash<ExceptionInfo> ex) {
+                    errors += ex.err + ": " + ex.desc;
+                }
+            };
+            AppLastStepTest::start(app);
+            remove listener.changed;
+            assertEq((), errors, kind);
+            hash<string, bool> allowed = {
+                "none": True,
+                app + ": ": True,
+                app + ": make-api-call": True,
+            };
+            if (kind == "Tables") {
+                allowed{app + ": create delete make-api-call search search-single update upsert"} = True;
+            }
+            assertEq({}, seen - keys allowed, kind);
+            assertTrue(seen{app + ": make-api-call"}, kind);
+            assertEq("", checkApp(app), kind);
+        }
+    }
+
+    #! Other code of the host has a data provider with the name of the app: the start is refused, and the provider stays
+    otherProviderTest() {
+        object root = call_static_method(Interface, "getRoot");
+        StaticMember children = Class::getClass(root).getStaticMember("childMap");
+        string source = nextApp("Plain");
+        AppLastStepTest::start(source);
+        AbstractDataProvider other = call_static_method(Interface, "getAppDataProvider", source);
+        foreach string kind in ("Plain", "Tables") {
+            string app = nextApp(kind);
+            root.registerChild(app.lwr(), other);
+            # the second start is refused, too, as the first one has not removed the provider
+            for (int i = 0; i < 2; ++i) {
+                string label = sprintf("%s: start %d", kind, i + 1);
+                assertThrows("TYPESCRIPT-CHILD-ERROR", "already registered", \AppLastStepTest::start(), app, label);
+                assertTrue(children.getValue(){app.lwr()} === other, label + ": the provider of the other code");
+                assertFalse(AppLastStepTest::typeRegistered(app), label);
+                assertFalse(AppLastStepTest::inCatalogue(app), label);
+            }
+            root.deregisterChild(app.lwr());
+            AppLastStepTest::start(app);
+            assertTrue(children.getValue(){app.lwr()} !== other, kind + ": the provider of the app");
+            assertEq("", checkApp(app), kind);
+        }
+    }
+
+    #! The first call of a listener comes before the catalogue has the app: it is told so, and a later call gets the app
+    askingListenerTest() {
+        StepListener listener();
+        int id = DataProviderActionCatalog::addCatalogChangeListener(listener);
+        on_exit DataProviderActionCatalog::removeCatalogChangeListener(id);
+        foreach string kind in ("Plain", "Tables") {
+            string app = nextApp(kind);
+            list<string> answers = ();
+            listener.changed = sub () {
+                if (!AppLastStepTest::inStep()) {
+                    return;
+                }
+                try {
+                    answers += DataProviderActionCatalog::getAppEx(app).name;
+                } catch (hash<ExceptionInfo> ex) {
+                    answers += ex.err;
+                }
+            };
+            AppLastStepTest::start(app);
+            remove listener.changed;
+            assertEq("APP-ERROR", answers[0], kind + ": the first call");
+            assertEq(app, answers.last(), kind + ": the last call");
+            assertEq({"APP-ERROR": True, app: True}, map {$1: True}, answers, kind);
+            assertEq((), (select DataProviderActionCatalog::getInitializationFailures(), $1.app == app) ?? (), kind);
+            assertEq("", checkApp(app), kind);
+        }
+    }
+
+    #! Registers a new dynamic app with two actions
+    private static string newDynamicApp(string app) {
+        object pool = AppLastStepTest::getPool();
+        call_static_method(Interface, "registerApp", {
+            "name": app,
+            "display_name": app,
+            "short_desc": app,
+            "desc": app,
+            "groups": ("Other",),
+            "logo": "PHN2Zy8+",
+            "logo_file_name": "test.svg",
+            "logo_mime_type": "image/svg+xml",
+            "rest": {"data": "json", "url": AppLastStepTest::typeName(app) + "://app.example.com"},
+            "dynamic": True,
+        }, pool);
+        map call_static_method(Interface, "registerAction", {
+            "app": app,
+            "action": $1,
+            "display_name": $1,
+            "short_desc": $1,
+            "desc": $1,
+            "action_code": DPAT_API,
+            "api_function": auto sub (auto obj) { return obj; },
+        }, pool), ("action1", "action2");
+        return app;
+    }
+
+    #! A listener removes the app at each change that the step makes in the catalogue
+    /** The start ends there, and nothing of the app stays registered.  Only a dynamic app can be removed when the
+        catalogue has it
+    */
+    removingListenerTest() {
+        StepListener listener();
+        int id = DataProviderActionCatalog::addCatalogChangeListener(listener);
+        on_exit DataProviderActionCatalog::removeCatalogChangeListener(id);
+        StaticMember waiting = Class::forName("DataProvider::DataProviderActionCatalog").getStaticMember(
+            "initactionmap");
+        foreach string kind in ("Plain", "Tables", "Dynamic") {
+            int change = 0;
+            int removals = 0;
+            while (True) {
+                ++change;
+                string app = kind == "Dynamic" ? AppLastStepTest::newDynamicApp(kind + change) : nextApp(kind);
+                string label = sprintf("%s, change %d", kind, change);
+                int calls = 0;
+                *string removal;
+                listener.changed = sub () {
+                    if (AppLastStepTest::inStep() && !removal && ++calls == change) {
+                        try {
+                            call_static_method(Interface, "deregisterDynamicApp", app);
+                            removal = "removed";
+                        } catch (hash<ExceptionInfo> ex) {
+                            removal = ex.err;
+                        }
+                    }
+                };
+                *string error;
+                try {
+                    AppLastStepTest::start(app);
+                } catch (hash<ExceptionInfo> ex) {
+                    error = ex.err;
+                }
+                remove listener.changed;
+                if (removal != "removed") {
+                    # the step makes fewer changes, or the app stays
+                    assertEq(kind == "Dynamic" ? NOTHING : "PERMISSION-DENIED", removal, label);
+                    assertEq(NOTHING, error, label);
+                    break;
+                }
+                ++removals;
+                assertEq("APP-START-OVERTAKEN", error, label);
+                assertFalse(AppLastStepTest::inCatalogue(app), label + ": the app");
+                assertFalse(inlist(AppLastStepTest::typeName(app), ConnectionSchemeCache::listAllSchemeNames()),
+                    label + ": the type");
+                assertEq((), (map $1.action, DataProviderActionCatalog::getActionsNoInit(app)), label);
+                assertEq(NOTHING, waiting.getValue(){app}, label + ": actions that wait");
+                assertEq((), AppLastStepTest::getFailures(app), label);
+                foreach string member in ("app_catalogue_entries", "app_uncontrolled", "app_registered", "initmap",
+                        "appmap", "actionmap", "app_start_failures") {
+                    assertEq(NOTHING, AppLastStepTest::getMember(member){app}, label + ": " + member);
+                }
+                assertEq(NOTHING, AppLastStepTest::getMember("armap"){app.lwr()}, label);
+            }
+            # each of the two actions that wait; those of the dynamic app were given to the catalogue before its start
+            if (kind == "Dynamic") {
+                assertGe(1, removals, kind);
+            } else {
+                assertEq(2, removals, kind);
+            }
+        }
+    }
+
+    #! The catalogue keeps the errors of its listeners: the step goes on
+    failingListenerTest() {
+        StepListener listener();
+        int id = DataProviderActionCatalog::addCatalogChangeListener(listener);
+        on_exit DataProviderActionCatalog::removeCatalogChangeListener(id);
+        int calls = 0;
+        listener.changed = sub () {
+            ++calls;
+            throw "LISTENER-ERROR", "made-up fault";
+        };
+        foreach string kind in ("Plain", "Tables") {
+            int before = calls;
+            string app = nextApp(kind);
+            assertEq("", checkApp(app), kind);
+            assertGt(before, calls, kind);
+        }
+    }
+
+    #! What another module registered of its app stays: the catalogue's entry and the connection type
+    otherModuleTest() {
+        int calls = 0;
+        DataProviderActionCatalog::registerPendingApp("OtherModuleApp", sub () { ++calls; });
+        ConnectionSchemeCache::registerPendingScheme(AppLastStepTest::typeName("OtherModuleApp"), sub () { ++calls; });
+        on_exit ConnectionSchemeCache::deregisterScheme(AppLastStepTest::typeName("OtherModuleApp"));
+        # the provider of the app cannot be created
+        assertThrows("UNKNOWN-CLASS", \call_static_method(), (Interface,
+            "registerExistingApp", {
+                "name": "OtherModuleApp",
+                "module": "Util",
+                "root_provider": "NoSuchClassOfTheTest",
+            }, AppLastStepTest::getPool()));
+        hash<auto> waiting = Class::forName("DataProvider::DataProviderActionCatalog").getStaticMember("initmap")
+            .getValue();
+        assertTrue(exists waiting.OtherModuleApp, "the app still waits in the catalogue");
+        assertTrue(AppLastStepTest::typeWaiting("OtherModuleApp"), "the type still waits");
+        assertEq(0, calls);
+    }
+}

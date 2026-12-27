@@ -3,6 +3,8 @@
 # Copyright 2026 Qore Technologies, s.r.o.
 # SPDX-License-Identifier: MIT
 # test-platform: macos - ts-proxy child processes, shutdown, restart, event listener and master stop races
+#
+# test-parallel: exclusive - it checks that starts and stops of a server end within 2 to 4 seconds
 
 %modern
 %prepend-module-path "${SCRIPT_DIR}/../qlib"
@@ -49,7 +51,9 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
         const App = "js-openapi-test";
         const Action = "js-event-checkpoint-loop";
         const Key = sprintf("app-%s-%s-event_function", App, Action);
-        const Guard = 15s;
+        #! bounds a wait for an event that must come: the wait ends with its event, so this only detects a hang; where
+        #! the length of a wait is checked, the case has a limit of its own
+        const Guard = 120s;
         #! bounds a wait that includes the start of a child process, which takes about 10s with all apps on an idle
         #! machine and several times as long on a loaded one; the wait ends with its event, so this only detects a hang
         const ChildStartGuard = 120s;
@@ -861,7 +865,7 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
             }
         });
 
-        # Single absolute escape time (5s < Guard=15s)
+        # Single absolute escape time (5s < Guard)
         date t0 = now_us();
         date flood_escape = t0 + 5s;
 
@@ -1370,14 +1374,14 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
                     cb_lock_res.push({"done": True, "got_lock": False, "rc": -2, "err": NOTHING, "desc": NOTHING});
                     return;
                 }
-                # Bounded timed lock (3s < Guard=15s) catching any lock exception into a tagged result
+                # Bounded timed lock catching any lock exception into a tagged result; the test waits longer for it
                 bool got_lock = False;
                 int rc = -1;
                 *string lerr;
                 *string ldesc;
                 try {
                     Mutex gl = JavaScriptProgramProxy::getGlobalLock();
-                    rc = gl.lock(3s);
+                    rc = gl.lock(Guard);
                     got_lock = (rc == 0);
                     if (got_lock) {
                         gl.unlock();
@@ -1452,7 +1456,7 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
         release_cb.push(True);
 
         # Join both callback probe and shutdown thread before asserting so M4a always unwinds cleanly (rc=1, never 124)
-        hash<auto> lr = cb_lock_res.get(Guard);
+        hash<auto> lr = cb_lock_res.get(Guard + Guard);
         cb_joined = True;
         hash<auto> sr = shut_done.get(Guard);
         shut_joined = True;
@@ -1514,7 +1518,8 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
             if (self_p.uniqueHash() == p1_key) {
                 pinned_sock_q.push(gen.sock);
                 p1_stopping.push(True);
-                auto tok = release_p1.get(Guard);
+                # longer than the two waits of the test before the release
+                auto tok = release_p1.get(Guard + Guard + Guard);
                 if (tok !== True) {
                     throw "BARRIER-TIMEOUT", "release_p1 was not explicitly signaled";
                 }
@@ -1584,7 +1589,7 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
         # Bounded waiter registration check so M4b (waiter bypass) fails with tagged assertion rc=1 instead of QUEUE-TIMEOUT
         bool waiter_registered = False;
         try {
-            waiter_registered = s2_waiter_reg.get(2s);
+            waiter_registered = s2_waiter_reg.get(Guard);
         } catch (hash<ExceptionInfo> ex) {
             if (ex.err != "QUEUE-TIMEOUT") {
                 rethrow;
@@ -1596,7 +1601,7 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
         if (waiter_registered) {
             try {
                 Mutex gl = JavaScriptProgramProxy::getGlobalLock();
-                handoff_rc = gl.lock(3s);
+                handoff_rc = gl.lock(Guard);
                 handoff_locked = (handoff_rc == 0);
                 if (handoff_locked) {
                     gl.unlock();

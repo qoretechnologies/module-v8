@@ -41,8 +41,15 @@ tree-already-tested:
 
 test-ubuntu:
   stage: test
-  # The job runs every test file one after another, which can take longer than the project's limit of one hour
+  # The build and every test file can take longer than the project's limit of one hour; run-tests.py ends the run ten
+  # minutes before this limit and names the files that did not run
   timeout: 150 minutes
+  # run-tests.py runs one test file for each two CPUs of the limit, at most four, in the memory of the limit less 1 GiB
+  variables: &test-resources
+    KUBERNETES_CPU_REQUEST: "4"
+    KUBERNETES_CPU_LIMIT: "8"
+    KUBERNETES_MEMORY_REQUEST: 12Gi
+    KUBERNETES_MEMORY_LIMIT: 16Gi
   rules:
     - if: $MODULE_PARENT_SOURCE != "schedule"
   needs:
@@ -62,6 +69,7 @@ test-alpine:
   stage: test
   # As for test-ubuntu
   timeout: 150 minutes
+  variables: *test-resources
   rules:
     - if: $MODULE_PARENT_SOURCE != "schedule"
   needs:

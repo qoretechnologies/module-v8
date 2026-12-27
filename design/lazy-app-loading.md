@@ -112,7 +112,9 @@ of the host, `TypeScriptActionInterface::finishAppInit()`:
 1. records the failure (`app_start_failures`): from then on, restricted code is refused the app by name;
 2. clears the marker of the start (`app_init_inprogress`);
 3. takes the app out of the catalogue with `DataProviderActionCatalog::deregisterDynamicApp()`, which only removes the
-   catalogue's records in memory (`TypeScriptActionInterface::deregisterDynamicApp()` also deletes the app's directory);
+   catalogue's records in memory (`TypeScriptActionInterface::deregisterDynamicApp()` also deletes the app's directory),
+   if the entry of the catalogue is the one that the module registered (see below). An app that another module registers
+   (`registerExistingApp()`) stays, too: this module could not register it again;
 4. takes the app's connection scheme out if it is still pending: a caller that loads all schemes
    (`ConnectionSchemeCache::getLoadAll()`) would fail each time;
 5. reports the failure again, as the removal also removes it: hosts show the reason from there.
@@ -154,8 +156,174 @@ scheme are out of the registries, a lookup of the app, of its actions or of its 
 The error of a scheme lookup has no reason, as it could have
 paths of the host; the pending scheme is registered again, so the next lookup finds it.
 
-A start registers the app's connection scheme only when the options of its connections are in place, as users can look
-the scheme up while the module starts the app in the background.
+## The last step of a start
+
+A start prepares everything first and registers the app in one step (`publishApp()`), so an app is registered
+completely or not at all, wherever the thread of the start is stopped. `defer_thread_cancel()` holds a stop back until
+the step ends. The step runs no code of the app, makes no request and holds no lock that a start needs:
+`RestClientDataProvider`, which gives the catalogue the generic API call action, is loaded at the end of this module's
+initialization, and a stop is held back meanwhile: the catalogue would load it at the start of the first app, and a
+stop of that start would end the load. Qore does not load a module again whose load failed, so no app of the process
+would have the action any more. This module does not require it with `%requires`: if other code's load of it was
+stopped before, the apps must still start, without the action. The catalogue then tries the load at each start, also
+in this step, and reports the error. If restricted code uses the app first, Qore gives this error no reason, so an
+explicit start by the host raises the error of this module's own load. The order in the step:
+1. the start is still the current one: an app that was removed since the start began (`app_removal_counts`) can be
+   registered again as a newer version. The old start ends with `APP-START-OVERTAKEN` and changes nothing, also not the
+   state of the newer app. This is checked again after each change of a registry, as a listener on the step's own
+   thread can remove the app;
+2. the catalogue has no app of other code with the name;
+3. the root provider's child, and the maps that the connections of the app need;
+4. the connection scheme: the catalogue adds the generic API call action only if the scheme is registered;
+5. the actions that wait for their first use, the app with the generic API call action, and the actions for tables;
+6. the maps of the module that say that the app has started.
+
+If the catalogue refuses the app or an action, 3 and 4 are taken back (`unpublishConnection()`): the scheme only if it
+is still the one that the step registered, and it is pending again if it was pending before. The catalogue keeps an
+app that is not a dynamic one when it refuses an action of it; the app counts as failed, and the next start registers
+the rest.
+
+An action can be registered while its app starts in another thread, or in a listener of the catalogue on the same
+thread. The entry of the action in `actionmap` says who gives it to the catalogue:
+- without a mark, nobody has: the next step does (`registerWaitingAction()`). The start that loads the app's code enters
+  its actions like this, and so is one registered while a failed app is taken out of the catalogue. An action that the
+  catalogue refused in a step, and those of a failed app that was taken out, get this state again;
+- `owner` is the number of the call that is giving the action to the catalogue at the moment (`handOverAction()`). A
+  step leaves the action out, and any use of it but the catalogue's own does not see it. The call completes the
+  registration, also if the app has started meanwhile: the catalogue takes a waiting action for an app that waits and
+  for one that is registered;
+- `waiting`: the catalogue got the action. It takes its own entry out before the first use; if that fails, only
+  `actionmap` has the action still, and `initApp()` with the app's actions tries it again.
+
+Every change of `actionmap`, with the check for it, is made in one section under `app_init_lock`. The lock is never held
+in a call of the catalogue, so its listeners run without this lock. A stop of the thread is held back in the call, also
+in what a listener does there, such as a start of the app. The mark goes away however the call ends (`endHandOver()`).
+
+If the app's start fails meanwhile, it is not known if the catalogue has the action: the app is taken out of the
+catalogue when the last call with an entry, a new start and another removal of the app have ended
+(`app_late_removals`, `removeLateApp()`). The removal belongs to the start that failed (`app_removal_counts`): an app
+that started since then, or that was registered with the name since then, stays.
+
+A second registration of an action:
+- the app has not started, or the first call has not ended: it gets an error, and the first one stays. The error is not
+  recorded as a failure of the action;
+- the app has started, and the action was not used yet: it replaces the first one as a whole;
+- the action was used: its provider refuses the second one;
+- the app's own code has an action with the name of one that other code registered first: the catalogue keeps the one of
+  the other code, and the app starts without its own, with a line in the log. An error would end each start of the app.
+
+The functions of an action that the host's own code registered with `registerAction()` exist only in the host's program.
+A tenant's program loads the app's own code, which can have an action with the same name. `host_actions` says which
+registered actions are the host's (`isHostAction()`), and a tenant's call of one is refused like the call of an action
+that the program does not have (`TenantActionRunner::getFunction()`). The record is made before the action is stored, so
+that no call comes between; while a registration that then fails is made, a tenant's call of the app's own action with
+the name is refused, too.
+
+Known limit: all registrations by the code of apps and scripts count as the app's own, also those by the code of another
+app. A tenant's call runs the function that the app's own code gives the action when a tenant's program loads it. This
+can be another one than the registered function, for example if the code of another app registered the action, if the
+code of an app or a script replaced the action, or if an upload replaced the app and a tenant's program still loads the
+app's former code. All of this code was loaded by the host.
+
+If the registration ends with an error before the action is stored, the former record comes back, unless the app was
+removed since. An error after the store, such as a stop of the thread in the delivery to the listeners, leaves the
+action registered: its record and its provider stay. The owner of the registration notes the store (`ActionStoreOwner`).
+The name alone does not say it, as other code can have registered an action with the name in the catalogue directly, and
+the catalogue refuses the second one. If the catalogue takes no owner, it is asked for the name, unless it had an action
+with the name before (`isActionStored()`). Known limit of that case: if other code registers the name in the catalogue
+directly between this check and the store, the refused registration counts as stored, and its provider and its record
+stay. Known limit: a removal does not wait for a registration by the host in an app that has started. If the app is
+removed, registered again and started within such a registration, the action is stored in the newer version without the
+record, and without its provider, which was registered in the removed version. If the newer version has an action with
+the name that waits for its first use, the catalogue drops that one, while its entry stays in `actionmap`.
+
+The provider of an action is registered before the action is stored. If the registration fails or is overtaken, only the
+provider object that this call registered is removed, from the provider object of the app that it was registered in: a
+newer version can have an action with the name. A first use compares the count of removals after it has looked up the
+provider of the app, so it never registers its provider in a newer version. The list of the children is checked and
+changed in one section of `child_lock`, which is held in no other call.
+
+Known limit, older than version 1.4: with a process server or an in-process pool, a call of the host for an action that
+host code registered or replaced is looked up in a program that loaded the app's own code. So it runs the app's function
+of that name, or fails if there is none. Only a call made in the host's own program runs the registered function.
+
+A removal of the app takes its entries away in the same section that counts the removal. A first use that takes an entry
+out remembers the count, so that an action whose registration fails does not come back for a newer version of the app.
+The step that stores the action checks the count again, and marks the store in the same section (`beginActionStore()`,
+`action_stores`): the action of a removed app is dropped, and one that a newer version registered stays and waits. The
+mark goes away however the store ends (`ActionStoreHelper`). A removal and a store of an app never miss each other, as
+each sets its mark and reads that of the other in one section under `app_init_lock`:
+- the removal has its mark: the store does not wait, as a listener of the removal can wait for the first use. This is
+  true for the store only: before it, a first use looks up the app and its provider, and that can wait for a removal
+  that runs. So a listener must not wait there for another thread's first use, which the catalogue forbids, too. The
+  action is not stored. Known limit: a refused removal, as of an app that is not dynamic, hides the action only from the
+  catalogue, and the first call through a connection of the app or `initApp()` with the app's actions brings it back:
+  both register all actions that wait. Until then a lookup in the catalogue fails as for an unknown action;
+- the store has its mark: the removal waits until the catalogue has the action, which the removal takes out again. It
+  does not wait for the listeners that the store calls after that. The registration names an owner (`ActionStoreOwner`,
+  `DataProvider::noteRegistrationOwner()`), whose `runPublication()` the catalogue calls: the mark goes away there, when
+  the catalogue has the action and no lock of its own is held any more, and before the listeners are called.
+
+The thread of a removal can hold the lock of a JavaScript program while it waits, as an upload that replaces an app
+does. So nothing between the mark and the store may need such a lock. With the catalogue's worker, no function of the
+app and no listener is called there. A listener can wait for a removal, also for one that waited before the action was
+stored.
+
+Users of the app and other stores wait for neither mark of a store.
+
+Known limits, where a listener or a function of the app is called while the mark is set. A removal of the app in another
+thread waits for its end then, and the two stand still if it needs the removal, or a lock that the removing thread
+holds; that wait has no time limit and cannot be cancelled:
+- the thread of the store holds the lock of a REST schema: the catalogue takes no owner then, and calls the listeners on
+  this thread before the mark goes away;
+- the catalogue has no worker: it calls the `get_dynamic_options` function of an action with `override_options` in the
+  registration, and that one can call functions of the app. The catalogue has no worker if the module DataProvider was
+  first loaded by restricted code.
+
+A first use by a tenant is no such case. Normally the worker of the catalogue registers the action, in a thread that no
+sandbox governs. If the first use has failed, and was not only stopped, the action waits in the module only: the next
+call that lists or looks up the app's actions in its provider registers it on the caller's thread, as the module's own
+code (`init_action_registration`). The catalogue takes the owner in both cases.
+
+The load of a waiting app on the thread that uploads another one, as by a listener, suspends the context of the upload
+(`DynamicAppContextSuspendHelper`): the app is not a part of that upload, and what its load registered stays if the
+upload is refused.
+
+A listener that asks for the app on the thread that removes it gets an answer at once, before any wait: a start or a
+removal in another thread can wait for the end of this one.
+
+Known limit: if the app is removed while an action is given to the catalogue, or while a first use of the action is
+stopped, the action can stay there as waiting without its app, and the catalogue refuses an action with the name for a
+newer version of the app. Its entry is gone, so the removal of a newer version that fails does not wait for the end of
+such a call.
+
+Known limit: without the catalogue's worker, the catalogue registers a waiting action at once. The actions of the app's
+code are given to it in the step before it has the app, so it refuses them and records the errors. They are unknown
+after `initApp()` until a call of it with the app's actions registers them.
+
+An action that is registered after the step, when it is first used, is stored by the catalogue without a stop in
+between (`registerActions()`), and an error that ends its registration because the caller was stopped keeps its code:
+the catalogue tries such a registration again with the next use, and takes another error for a lasting failure of the
+action.
+
+`AppChangeHelper` keeps other threads from a step or a removal of the same app meanwhile. The step takes the lock of the
+connection schemes and that of the catalogue one after the other and never holds both; the writer of the provider index
+takes the first and then the second. A change of the catalogue calls its listeners on the thread of the step, so a stop
+is held back while they run.
+
+A connection that is created between 4 and 5 waits for the start at its first use. If the start fails, that use starts
+the app again, and gets the error of this start.
+
+The entry of the catalogue is the module's if the module registered it (`app_catalogue_entries`) and the app there has
+the same definition (`ownsCatalogueEntry()`). Restricted code cannot register or remove an app, so only code of the host
+can take a name. Known limits:
+- the comparison and the removal are two calls: an app that other code puts in the place of the module's between them is
+  removed;
+- the catalogue does not tell who registered an entry that waits for its first use: one that other code puts in the
+  place of the module's is taken for the module's.
+
+`deregisterDynamicApp()` of the module, the replacement of a dynamic app and the undoing of a failed dynamic
+registration remove the app by its name.
 
 The module checks the app's own declarations, too (`checkAppAccess()`): restricted code
 (`SandboxManager::isRestricted()`) is refused an app with `external_io` and without `sandbox_aware`. The checks:
@@ -171,7 +339,13 @@ The module checks the app's own declarations, too (`checkAppAccess()`): restrict
   `dispatch()`;
 - `TenantActionRunner::getAction()`, for the runner's functions that take the name of an app.
 
-Tests: `test/ts-failed-app.qtest`, `test/ts-app-first-use.qtest`.
+The type of a request or a response only describes an action and stays readable.
+
+Tests: `test/ts-failed-app.qtest`, `test/ts-app-first-use.qtest`, `test/ts-app-last-step.qtest`,
+`test/ts-app-stopped-start.qtest`, `test/ts-app-stopped-workspace.qtest`, `test/ts-app-stopped-twice-*.qtest`,
+`test/ts-app-next-use-*.qtest`, `test/ts-app-first-load.qtest`, `test/ts-app-module-load.qtest`,
+`test/ts-app-stored-action.qtest`, `test/ts-app-first-start.qtest`, `test/ts-app-first-start-index.qtest`,
+`test/ts-app-second-start.qtest`, `test/ts-app-action-registration.qtest`.
 
 ## Transparency acceptance test
 

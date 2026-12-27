@@ -144,6 +144,8 @@ env -u NODE_PATH -u NODE_OPTIONS -u QORE_MODULE_DIR_ONLY -u QORE_INCLUDE_DIR -u 
     "$MODULE_SRC_DIR/ts/debian/expected-inventory.json"
 # CI tree reuse: the develop skip decision and its GitHub status
 python3 "${MODULE_SRC_DIR}/test/docker_test/test_tree_tested.py"
+# the runner of the tests below
+python3 -I -B -W error "${MODULE_SRC_DIR}/test/docker_test/test_run_tests.py"
 node --test \
     "${MODULE_SRC_DIR}/test/tenant-scan-dependencies.test.cjs" \
     "${MODULE_SRC_DIR}/test/docker_test/schema-inputs.test.cjs" \
@@ -181,29 +183,12 @@ export QORE_MODULE_DIR=${MODULE_SRC_DIR}/qlib:${MODULE_SRC_DIR}/build:${QORE_MOD
 cd ${MODULE_SRC_DIR}
 # the tests must load the modules that this job built, not the copies that the image already has
 ${MODULE_SRC_DIR}/test/docker_test/check-loaded-modules.sh ${MODULE_SRC_DIR}/build gosu qore:qore
-failed_tests=()
-for test in test/*.qtest; do
-    if [ "$test" = test/hubspot-oauth.qtest ] || [ "$test" = test/shopify-oauth.qtest ] \
-        || [ "$test" = test/log-values.qtest ] || [ "$test" = test/app-connection-options.qtest ] \
-        || [ "$test" = test/ts-app-initialization.qtest ] \
-        || [ "$test" = test/request-options.qtest ] \
-        || [ "$test" = test/ts-post-auth-options.qtest ] \
-        || [ "$test" = test/ts-schema-type-build.qtest ] || [ "$test" = test/ts-schema-sandbox-first.qtest ]; then
-        # These fixtures register their own local apps; do not preload the live catalog.
-        gosu qore:qore env -u QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT -u QORE_TYPESCRIPT_ACTION_SCRIPTS \
-            -u QORE_TYPESCRIPT_ACTION_TEST_SCRIPTS qore --enable-debug "$test" -vv || failed_tests+=("$test")
-    else
-        gosu qore:qore qore --enable-debug "$test" -vv || failed_tests+=("$test")
-    fi
-done
+# several files at a time, as many as the CPUs and the memory of the job allow (see run-tests.py)
+tests_status=0
+python3 -I -B ${MODULE_SRC_DIR}/test/docker_test/run-tests.py \
+    --write-durations "$qualification_dir/test-durations-${CI_JOB_NAME:-local}.tsv" gosu qore:qore || tests_status=$?
 
 # ... and they still do once the tests have run
 ${MODULE_SRC_DIR}/test/docker_test/check-loaded-modules.sh ${MODULE_SRC_DIR}/build gosu qore:qore
 
-if [ "${#failed_tests[@]}" -gt 0 ]; then
-    echo "Failed tests:"
-    for t in "${failed_tests[@]}"; do
-        echo "  $t"
-    done
-    exit 1
-fi
+exit ${tests_status}

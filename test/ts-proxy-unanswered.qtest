@@ -5,6 +5,8 @@
 #
 # A command that ends without its complete reply, because its thread is cancelled for example, ends the ts-proxy child
 # process, and every reply has the number of its command
+#
+# test-memory: 6500 - its processes needed 6467 MiB together in a debug build
 %modern
 %prepend-module-path "${SCRIPT_DIR}/../qlib"
 

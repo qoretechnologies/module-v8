@@ -2,6 +2,8 @@
 # -*- mode: qore; indent-tabs-mode: nil -*-
 # Copyright 2026 Qore Technologies, s.r.o.
 # SPDX-License-Identifier: MIT
+#
+# test-memory: 3600 - its processes needed 3565 MiB together in a debug build
 
 %modern
 %prepend-module-path "${SCRIPT_DIR}/../qlib"

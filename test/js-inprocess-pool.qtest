@@ -302,7 +302,7 @@ async function runWithTimeout(promise, delay) {
 
     #! Test dispatching calls through the in-process pool via the data provider path
     private dispatchIntegrationTest() {
-        # initialize the "js-test" app (triggers registerAppIntern which sets up REST options)
+        # initialize the "js-test" app (which sets up the REST options)
         TypeScriptActionInterface::initApp("js-test");
 
         # test making an API call through the pool via the data provider

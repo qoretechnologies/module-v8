@@ -1,0 +1,188 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%no-child-restrictions
+
+%requires FsUtil
+%requires QUnit
+%requires json
+
+%exec-class AppModuleLoadTest
+
+#! The load of the module of the apps, which loads the module of the generic API call action
+/** Qore does not load a module again whose load was stopped, so each row has a process of its own.  A stop, or an error
+    of the module of the action, never keeps the apps from starting
+*/
+class AppModuleLoadTest inherits QUnit::Test {
+    public {
+        const Generic = "make-api-call";
+
+        #! the actions of the apps, without the generic one
+        const Actions = {
+            "Plain1": ("action1", "action2"),
+            "Plain2": ("action1", "action2"),
+            "Tables1": ("action1", "action2", "create", "delete", "search", "search-single", "update", "upsert"),
+        };
+
+        #! the message of the module if it cannot load the other one
+        const Message = "the generic API call action is not available: cannot load module \"RestClientDataProvider\": ";
+
+        #! the error of the catalog if the module of the action could not be initialized; a reason can follow
+        const NotLoaded = "LOAD-MODULE-ERROR: module 'RestClientDataProvider' cannot be loaded because its "
+            "initialization failed";
+    }
+
+    private {
+        TmpDir tmp();
+    }
+
+    constructor() : QUnit::Test("The load of the module of the apps", "1.0", \ARGV) {
+        addTestCase("by the host", \plainTest());
+        addTestCase("a stop in the load of the generic action's module", \stopTest());
+        addTestCase("the generic action's module was stopped before", \earlierTest());
+        addTestCase("for restricted code", \restrictedTest());
+        addTestCase("the generic action's module has an error", \errorTest());
+        addTestCase("the generic action's module had an error before", \earlierErrorTest());
+        addTestCase("the generic action's module does not exist", \missingTest());
+        set_return_value(main());
+    }
+
+    plainTest() {
+        checkComplete(run("plain"));
+    }
+
+    stopTest() {
+        foreach hash<auto> i in ({"cancel": "THREAD-CANCELLED", "limit": "SANDBOX-TIMEOUT"}.pairIterator()) {
+            hash<auto> rv = run(i.key);
+            assertTrue(rv.first.reached, i.key + ": stopped in the load");
+            # held back, and not lost
+            assertEq(i.value, rv.first.result, i.key + ": the thread is stopped after the load");
+            checkComplete(rv);
+        }
+    }
+
+    earlierTest() {
+        hash<auto> rv = run("earlier");
+        assertEq({"result": "THREAD-CANCELLED", "reached": True}, rv.first, "the connection's load");
+        # newer versions of Qore hold a stop back while a module is initialized: the module can be used after it
+        if (rv.second == "loaded") {
+            checkComplete(rv);
+        } else {
+            string reason = "initialization failed on a prior attempt: THREAD-CANCELLED";
+            assertTrue(rv.second.find(reason) >= 0, rv.second);
+            checkWithout(rv, reason, NotLoaded);
+        }
+    }
+
+    restrictedTest() {
+        hash<auto> rv = run("restricted");
+        assertRegex("MODULE", rv.refused ?? "", "the code cannot load the module itself");
+        assertFalse(rv.before, "not loaded before the host loads it for the code");
+        checkComplete(rv);
+
+        rv = run("governed");
+        assertEq("loaded", rv.first, "the code of a sandbox loads the module");
+        assertTrue(rv.after);
+        checkComplete(rv);
+    }
+
+    errorTest() {
+        checkWithout(run("plain", getBrokenModule("modules")), "MADE-UP-ERROR: the reason", NotLoaded);
+    }
+
+    earlierErrorTest() {
+        hash<auto> rv = run("failed", getBrokenModule("earlier"));
+        assertEq("MADE-UP-ERROR: the reason", rv.first, "the host's load");
+        checkWithout(rv, "initialization failed on a prior attempt: MADE-UP-ERROR: the reason", NotLoaded);
+    }
+
+    #! Returns a directory with a module of the generic action that cannot be initialized
+    private string getBrokenModule(string name) {
+        string dir = tmp.path + "/" + name;
+        mkdir(dir);
+        File f();
+        f.open2(dir + "/RestClientDataProvider.qm", O_CREAT | O_WRONLY | O_TRUNC, 0644);
+        f.write("%new-style\nmodule RestClientDataProvider {\n    version = \"99.0\";\n    desc = \"made-up\";\n"
+            "    author = \"test\";\n    url = \"http://qore.org\";\n    init = sub () {\n"
+            "        throw \"MADE-UP-ERROR\", \"the reason\";\n    };\n}\n");
+        f.close();
+        return dir;
+    }
+
+    missingTest() {
+        # a directory with all modules that the child uses but this one, and no other directory
+        hash<auto> files = run("plain").files;
+        assertTrue(exists remove files.RestClientDataProvider, "found before");
+        string dir = tmp.path + "/all";
+        mkdir(dir);
+        foreach hash<auto> i in (files.pairIterator()) {
+            # a module can have a directory of its own
+            string path = basename(dirname(i.value)) == i.key ? dirname(i.value) : i.value;
+            symlink(path, dir + "/" + basename(path));
+        }
+        *string saved = getenv("QORE_MODULE_DIR_ONLY");
+        on_exit saved ? setenv("QORE_MODULE_DIR_ONLY", saved) : unsetenv("QORE_MODULE_DIR_ONLY");
+        setenv("QORE_MODULE_DIR_ONLY", "1");
+        hash<auto> rv = run("plain", dir, False);
+        assertFalse(rv.generic);
+        checkWithout(rv, "no module with this name could be found", "no module with this name could be found");
+    }
+
+    #! Everybody gets all actions of each app
+    private checkComplete(hash<auto> rv) {
+        assertEq("loaded", rv.interface);
+        assertTrue(rv.generic && rv.builder, "the generic action's module is loaded");
+        assertFalse(rv.out.find(Message) >= 0, rv.out);
+        foreach hash<auto> i in (Actions.pairIterator()) {
+            string expected = sprintf("%y", sort(i.value + Generic));
+            assertEq({"workspace": expected, "host": {"start": "started", "list": expected}},
+                rv.apps{i.key} - "failures", i.key);
+            assertEq((), rv.apps{i.key}.failures ?? (), i.key);
+        }
+    }
+
+    #! Everybody gets the actions of each app but the generic one, and the reason is reported
+    /** @param rv the report of the child
+        @param reason what the log and the host's explicit start of an app say
+        @param recorded what the record of the catalog says: a workspace uses each app first, and Qore does not give the
+        code of a sandbox the reason for which a module could not be initialized
+    */
+    private checkWithout(hash<auto> rv, string reason, string recorded) {
+        assertEq("loaded", rv.interface);
+        assertFalse(rv.builder);
+        assertTrue(rv.out.find(Message) >= 0, rv.out);
+        assertTrue(rv.out.substr(rv.out.find(Message)).split("\n")[0].find(reason) >= 0, rv.out);
+        foreach hash<auto> i in (Actions.pairIterator()) {
+            string expected = sprintf("%y", i.value);
+            assertEq(expected, rv.apps{i.key}.workspace, i.key);
+            assertEq(expected, rv.apps{i.key}.host.list, i.key);
+            # an explicit start of an app that is started reports what is missing
+            assertTrue(rv.apps{i.key}.host.start.find(reason) >= 0, rv.apps{i.key}.host.start);
+            *list<auto> failures = rv.apps{i.key}.failures;
+            assertEq(1, failures.size(), i.key);
+            assertTrue(failures[0].find(Generic + ": ") == 0 && failures[0].find(recorded) >= 0, failures[0]);
+        }
+    }
+
+    #! Runs the child and returns its report with its output
+    private hash<auto> run(string how, *string module_dir, bool more = True) {
+        *string saved = getenv("QORE_MODULE_DIR");
+        on_exit saved ? setenv("QORE_MODULE_DIR", saved) : unsetenv("QORE_MODULE_DIR");
+        if (module_dir) {
+            setenv("QORE_MODULE_DIR", module_dir + (more && saved ? ":" + saved : ""));
+        }
+        string qore = ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        int rc;
+        string out = backquote(sprintf("%s -b %s/ts-app-module-load-child.q %s 2>&1", qore, get_script_dir(), how),
+            \rc);
+        *list<*string> m = out =~ x/^RESULT (.*)$/m;
+        if (rc || !m) {
+            throw "CHILD-ERROR", sprintf("%s: %s", how, out);
+        }
+        return parse_json(m[0]) + {"out": out};
+    }
+}
