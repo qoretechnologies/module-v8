@@ -45,23 +45,40 @@ class MarkingConnection inherits TypeScriptAppRestConnection {
     }
 }
 
-#! Runs code directly before a connection scheme is registered
-/** The registration asks for the owner of the lock of the registry then
+#! Runs code directly before a connection scheme is registered, or at any other use of the registry
+/** The registry asks for the owner of its lock then
 */
 class RegistrationMutex inherits Mutex {
     private {
         *code hook;
+        bool any_use;
+    }
+
+    constructor(code hook, bool any_use = False) {
+        self.hook = hook;
+        self.any_use = any_use;
+    }
+
+    bool lockOwner() {
+        if (hook && (any_use || (select get_thread_call_stack(), $1.function =~ /registerScheme$/))) {
+            call_function(remove hook);
+        }
+        return Mutex::lockOwner();
+    }
+}
+
+#! Runs code when it is destroyed: at the point where the value that has it is replaced or removed
+class DestructionHook {
+    private {
+        code hook;
     }
 
     constructor(code hook) {
         self.hook = hook;
     }
 
-    bool lockOwner() {
-        if (hook && (select get_thread_call_stack(), $1.function =~ /registerScheme$/)) {
-            call_function(remove hook);
-        }
-        return Mutex::lockOwner();
+    destructor() {
+        call_function(hook);
     }
 }
 
@@ -167,6 +184,7 @@ class TsPostAuthStateTest inherits QUnit::Test {
         addTestCase("a restored connection of an app that is being removed", \removedAppTest());
         addTestCase("a connection created while its app is removed", \removedWhileCreatedTest());
         addTestCase("connections when the scheme of a starting app gets visible", \startOrderTest());
+        addTestCase("a connection created while its app starts", \duringStartTest());
         addTestCase("a mark of the caller", \callerMarkTest());
         addTestCase("a connection created inside another one's constructor", \nestedTest());
         addTestCase("connections created by several threads", \threadsTest());
@@ -388,6 +406,51 @@ class TsPostAuthStateTest inherits QUnit::Test {
             }
         }
         return value;
+    }
+
+    #! A connection that is created while its app starts is complete, or it is refused
+    /** The start stores what the connections of the app need in several maps, and then registers the scheme.  One of
+        the maps has a value of the test for the app, which the start replaces: a connection is created at that point.
+        It reads the maps first and looks up the scheme then; the test registers the scheme directly before, as the
+        start does if it goes on meanwhile.  The options are stored last: without them, the connection is refused
+    */
+    duringStartTest() {
+        const string App = "state-early";
+        const string Scheme = "tsrest-state-early";
+        hash<auto> config = getConfig(App, {"address": "https://user.example.com/links/invented-part/api"});
+        hash<ConnectionSchemeInfo> info = ConnectionSchemeCache::getSchemeEx("tsrest-state-option");
+        info.schemes = {Scheme: True};
+        info.base_scheme_map = {"https": Scheme};
+        StaticMember lock = Class::forName("ConnectionProvider::ConnectionSchemeCache").getStaticMember("lck");
+        code create = hash<auto> sub () {
+            auto old = lock.getValue();
+            on_exit lock.setValue(old);
+            lock.setValue(new RegistrationMutex(sub () {
+                ConnectionSchemeCache::registerScheme(Scheme, info);
+            }, True));
+            try {
+                TypeScriptAppRestConnection c(config);
+                return {"url": c.url, "shown": c.getInfo().url};
+            } catch (hash<ExceptionInfo> ex) {
+                return {"err": ex.err, "text": ex.desc.equalPartial("Cannot find any REST options for app")};
+            }
+        };
+        hash<auto> refused = {"err": "TYPESCRIPT-APP-ERROR", "text": True};
+        assertEq(refused, create(), "before the start");
+
+        list<hash<auto>> during = ();
+        StaticMember rules = Class::forName("TypeScriptActionInterface::TypeScriptActionInterface")
+            .getStaticMember("app_secret_url_path_map");
+        rules.setValue(rules.getValue() + {App: {"hook": new DestructionHook(sub () {
+            during += create();
+        })}});
+        assertEq((), during);
+        TypeScriptActionInterface::initApp(App, True);
+        assertEq((refused,), during, "during the start");
+        assertEq({
+            "url": Scheme + "://user.example.com/links/invented-part/api",
+            "shown": Scheme + "://user.example.com/links/<masked>/api",
+        }, create(), "after the start");
     }
 
     #! A starting app has all its rules when other threads can see its scheme

@@ -3787,11 +3787,9 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         if (conn.scheme_name) {
             samap{conn.scheme_name} = app;
         }
-        # an app without own options has an empty entry
+        # first here and set last: a connection that another thread creates meanwhile is refused without this entry, and
+        # with it finds all the others (see getRestConfig())
         remove armap{appname};
-        if (exists conn.rest_options) {
-            armap{appname} = conn.rest_options;
-        }
         remove aumap{appname};
         if (exists conn.url) {
             aumap{appname} = conn.url;
@@ -3806,6 +3804,10 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         TypeScriptActionInterface::setMapEntry(\app_ping_response_error_map, appname, conn.ping_response_errors);
         TypeScriptActionInterface::setMapEntry(\aws_app_map, appname, conn.aws);
         TypeScriptActionInterface::setMapEntry(\atmap, appname, conn.url_template_options);
+        # an app without own options has an empty entry
+        if (exists conn.rest_options) {
+            armap{appname} = conn.rest_options;
+        }
     }
 
     #! Sets an entry of a map of the module, or removes it if the value is missing or empty
@@ -7153,9 +7155,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
     #! Returns REST options for the given app
     static hash<auto> getRestConfig(string app, *hash<auto> config) {
         string appname = app.lwr();
-        if ((*string url = aumap{appname}).val()) {
-            config.url = url;
-        }
+        # read first: setConnectionMaps() stores this entry after those of the other maps
         *hash<auto> opts = armap{appname};
         if (!opts) {
             # the registered apps are listed only for trusted code (qoretechnologies/qore#6749)
@@ -7164,6 +7164,9 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
             }
             throw "TYPESCRIPT-APP-ERROR", sprintf("Cannot find any REST options for app %y (apps with REST options "
                 "registered: %y)", app, keys armap);
+        }
+        if ((*string url = aumap{appname}).val()) {
+            config.url = url;
         }
         *hash<auto> conn_opts = config.opts;
         config.opts = (map {$1.key: $1.value}, opts.pairIterator(), exists $1.value) + conn_opts;

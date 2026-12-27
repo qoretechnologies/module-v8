@@ -755,6 +755,8 @@ rest_modifiers: {
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
     @section TypeScriptActionInterface_v1_5 TypeScriptActionInterface v1.5
+    - a connection that code creates while another thread starts its app has everything that the app sets for its
+      connections, or is refused with the same error as before the start
     - the polling methods of an app's connection (\c getPollImpl(), \c startPollConnect() and \c startPollRequest())
       make the same access check as \c get()
     - a block search in an app's table takes search options that all have the same value type, such as a limit alone;

@@ -74,6 +74,11 @@ exports.actionsCatalogue = {
             rules.rest_modifiers.options.site = opt("site", {});
             api.registerApp(rules);
         }
+        // an app whose connections get their URL from an option; the test starts it itself
+        const early = app("state-early", {"url_from_option": "address"});
+        Object.assign(early.rest_modifiers.options, {"url": opt("url", {}), "address": opt("address", {})});
+        Object.assign(early.rest_modifiers, {"required_options": "address", "secret_url_path": "/links/([^/]+)"});
+        api.registerApp(early);
         // the description of the app's connections says which server is the user's, and names the app in an error
         const server = app("state-server", {}, {"url": "https://fixed.example.com"});
         server.display_name = "State Server";
