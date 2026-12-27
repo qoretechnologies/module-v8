@@ -18,7 +18,7 @@
 */
 class FailedAppTest inherits QUnit::Test {
     public {
-        #! the apps: "Broken" cannot be loaded; "Late" fails when its connection scheme is registered already
+        #! the apps: "Broken" cannot be loaded; "Late" has a definition that is refused after its code was loaded
         const Apps = ("GoodOne", "GoodTwo", "Broken", "Late");
 
         #! a master catalogue that loads the app of a directory on demand
@@ -236,6 +236,12 @@ exports.actionsCatalogue = {
         return sprintf("%s: app %y could not be started", err, app);
     }
 
+    #! The step "taken" made a connection while the app was registered, and then the start failed
+    private checkTaken(hash<auto> rv) {
+        assertEq("connected", rv.during);
+        assertRegex("^APP-ERROR: .*already registered another app", rv.started);
+    }
+
     #! The text that every caller gets for the connection scheme of an app that could not start
     private static string unknown(string app) {
         return sprintf("SCHEME-ERROR: Connection provider scheme %y is not registered", "tsrest-" + app.lwr());
@@ -302,9 +308,24 @@ exports.actionsCatalogue = {
     }
 
     lateTest() {
-        list<auto> rv = run(("connect:GoodOne", "connect:Late", "restricted:client:GoodOne", "restricted:client:Late",
+        # the lookup that starts the app fails with the code of the error; after the module's second attempt the type
+        # is not registered: no connection can be made, and the answer is the same for the host and for restricted code
+        list<auto> rv = run(("connect:Late", "retry-thread:failed", "restricted:scheme:Late", "host:scheme:Late",
+            "make:Late", "restricted:scheme:NoSuch"));
+        assertEq(FailedAppTest::refused("HASHDECL-INIT-ERROR", "Late"), rv[0]);
+        assertEq((FailedAppTest::unknown("Late"), FailedAppTest::unknown("Late")), rv[2..3]);
+        assertRegex("^TYPESCRIPT-APP-ERROR: Cannot find any REST options", rv[4]);
+        assertEq(FailedAppTest::unknown("NoSuch"), rv[5], "the same answer for a name that no app has");
+        rv = run(("restricted:scheme:Late", "retry-thread:failed", "restricted:scheme:Late"));
+        # the restrictions of the caller can make this start fail before the definition does
+        assertRegex("^[A-Z-]+: app \"Late\" could not be started$", rv[0]);
+        assertEq(FailedAppTest::unknown("Late"), rv[2]);
+
+        # a connection that was made while the app was registered is refused if the start then fails
+        rv = run(("connect:GoodOne", "taken:Late", "restricted:client:GoodOne", "restricted:client:Late",
             "restricted:async:Late", "restricted:ping:Late", "restricted:open:Late", "sandboxed:client:Late",
-            "host:client:Late"));
+            "host:client:Late"), ());
+        checkTaken(rv[1]);
         assertEq("client", rv[2]);
         foreach auto text in (rv[3..7]) {
             assertEq(FailedAppTest::refused("APP-SANDBOX-ACCESS-DENIED", "Late"), text, "result " + $#);
@@ -342,12 +363,14 @@ exports.actionsCatalogue = {
 
         # an app that failed late, and declares uncontrolled I/O
         rv = run(("conflict:Late", "init:Late", "connect:GoodOne", "restricted:client:GoodOne", "init:Late",
-            "connect:Late", "restricted:client:Late", "host:client:Late"), ());
+            "free:Late", "init:Late", "connect:Late", "restricted:client:Late", "host:client:Late"), ());
         assertRegex("^APP-ERROR: .*already registered", rv[1]);
         assertEq("client", rv[3]);
-        assertTrue(rv[4]);
-        assertRegex("^APP-SANDBOX-ACCESS-DENIED: .*Late", rv[6]);
-        assertEq("client", rv[7]);
+        assertRegex("^APP-ERROR: .*already registered", rv[4], "the app of other code stays");
+        assertEq("free", rv[5]);
+        assertEq(True, rv[6]);
+        assertRegex("^APP-SANDBOX-ACCESS-DENIED: .*Late", rv[8]);
+        assertEq("client", rv[9]);
     }
 
     #! The cause of a failure can be temporary, and the use of another app is enough for the failed start
@@ -365,14 +388,15 @@ exports.actionsCatalogue = {
             assertEq(("client", "client", "action1", "action1"), rv[8..11], user);
         }
 
-        # an app that failed after its connection scheme was registered is started again, too: that shows in the other
-        # reason of the refusal, and the host can use it
-        list<auto> rv = run(("conflict:Late", "init:Late", "connect:GoodOne", "connect:Late",
-            "recover:restricted:client:Late", "failures:1", "restricted:client:GoodOne", "host:client:Late"),
+        # an app that failed in the last step of its start is started again, too, when the cause is gone: that shows in
+        # the other reason of the refusal, and the host can use it
+        list<auto> rv = run(("conflict:Late", "init:Late", "connect:GoodOne", "free:Late", "recover:connect:Late",
+            "restricted:client:Late", "failures:1", "restricted:client:GoodOne", "host:client:Late"),
             "Broken", "1");
-        assertRegex("^APP-SANDBOX-ACCESS-DENIED: .*Late.* that the sandbox does not control", rv[4]);
-        assertEq(("Broken JAVASCRIPT-EXCEPTION",), rv[5]);
-        assertEq(("client", "client"), rv[6..7]);
+        assertEq(("free", "connected"), rv[3..4]);
+        assertRegex("^APP-SANDBOX-ACCESS-DENIED: .*Late.* that the sandbox does not control", rv[5]);
+        assertEq(("Broken JAVASCRIPT-EXCEPTION",), rv[6]);
+        assertEq(("client", "client"), rv[7..8]);
     }
 
     failedRetryTest() {
@@ -514,12 +538,12 @@ exports.actionsCatalogue = {
                 : "^APP-SANDBOX-ACCESS-DENIED: .*Late.* that the sandbox does not control", rv[3].during ?? "", i.key);
         }
 
-        # restricted code asks a connection for the provider when the declarations of the app are not known yet, and
-        # waits for the start: the app that declares uncontrolled I/O is refused
+        # another thread asks a connection for the provider while the app is registered: its declarations are known, so
+        # restricted code is refused the app that declares uncontrolled I/O at once; every other use waits for the start
         foreach string user in ("sandboxed", "restricted", "host") {
             rv = run(("init:GoodTwo", "awaited:" + user + ":Late"), ());
             assertTrue(rv[1].started, user);
-            assertTrue(rv[1].waits, user + ": the caller waits for the start");
+            assertEq(user == "host", rv[1].waits, user + ": the caller waits for the start");
             assertRegex(user == "host"
                 ? "^provider$"
                 : "^APP-SANDBOX-ACCESS-DENIED: .*Late.* that the sandbox does not control", rv[1].result ?? "", user);
@@ -536,14 +560,13 @@ exports.actionsCatalogue = {
         }
 
         # an app that fails when its declarations are known, and allow its use, is refused
-        rv = run(("conflict:GoodTwo", "init:GoodTwo", "connect:GoodOne", "connect:GoodTwo", "restricted:client:GoodTwo",
-            "restricted:async:GoodTwo", "restricted:open:GoodTwo", "restricted:client:GoodOne", "host:client:GoodTwo"),
-            "Late");
-        assertRegex("^APP-ERROR: .*already registered", rv[1]);
-        foreach auto text in (rv[4..6]) {
+        rv = run(("taken:GoodTwo", "connect:GoodOne", "restricted:client:GoodTwo", "restricted:async:GoodTwo",
+            "restricted:open:GoodTwo", "restricted:client:GoodOne", "host:client:GoodTwo"), "Late");
+        checkTaken(rv[0]);
+        foreach auto text in (rv[2..4]) {
             assertEq(FailedAppTest::refused("APP-SANDBOX-ACCESS-DENIED", "GoodTwo"), text, "result " + $#);
         }
-        assertEq(("client", "client"), rv[7..8]);
+        assertEq(("client", "client"), rv[5..6]);
     }
 
     restrictedStartTest() {
@@ -642,14 +665,15 @@ exports.actionsCatalogue = {
     }
 
     removalTest() {
-        list<auto> rv = run(("conflict:Late", "connect:Late", "retry-thread:failed", "conflict:Late", "removal:Late",
-            "failures", "host:catalogue:Late", "host:client:Late"), ());
+        list<auto> rv = run(("taken:Late", "removal:Late", "failures", "host:catalogue:Late", "host:client:Late"),
+            ());
+        checkTaken(rv[0]);
         # the refusal is in force before the app is taken out, and a new start waits until it is out
         assertEq({"restricted": FailedAppTest::refused("APP-SANDBOX-ACCESS-DENIED", "Late"),
-            "host": "waits for the removal", "failed": "APP-ERROR", "host_after": "started"}, rv[4]);
-        assertEq((), rv[5] ?? (), "the app that was started again is not taken out");
-        assertEq("Late", rv[6]);
-        assertEq("client", rv[7]);
+            "host": "waits for the removal", "failed": "APP-ERROR", "host_after": "started"}, rv[1]);
+        assertEq((), rv[2] ?? (), "the app that was started again is not taken out");
+        assertEq("Late", rv[3]);
+        assertEq("client", rv[4]);
     }
 
     failingTest() {
@@ -683,11 +707,11 @@ exports.actionsCatalogue = {
     }
 
     raceTest() {
-        hash<auto> rv = run(("connect:Late", "race"))[1];
+        hash<auto> rv = run(("taken:Late", "race"), "Broken")[1];
         assertEq(("client",), rv.good, "the other app");
         assertEq((FailedAppTest::refused("APP-SANDBOX-ACCESS-DENIED", "Late"),), rv.late);
         assertEq(("client",), rv.host);
-        assertEq(("Broken JAVASCRIPT-EXCEPTION", "Late HASHDECL-INIT-ERROR"), rv.init);
+        assertEq(("Broken JAVASCRIPT-EXCEPTION", "Late APP-ERROR"), rv.init);
         assertGt(0, (rv.scheme ?? ()).size());
         foreach string text in (rv.scheme) {
             assertRegex("^([A-Z-]+: app \"Broken\" could not be started|" + FailedAppTest::unknown("Broken") + ")$",

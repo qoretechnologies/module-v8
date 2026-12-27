@@ -1,0 +1,137 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires ConnectionProvider
+%requires DataProvider
+%requires FsUtil
+%requires Logger
+%requires ProviderIndexUtil
+%requires QUnit
+%requires reflection
+
+%exec-class AppStoppedWorkspaceTest
+
+%include ts-app-stopped-start.qc
+
+#! A start of an app that a workspace makes and that is stopped does not harm the app for anybody else
+/** The first use of an app is stopped at each place of the start, by a cancellation of the thread or by the time limit
+    of the workspace.  After each stop, another workspace uses the app first, and then the host: each of them gets the
+    connection type and all actions, in a list and one by one, and gets them in time
+*/
+class AppStoppedWorkspaceTest inherits AppStoppedStartTestBase {
+    public {
+        #! the first time limit of a workspace in milliseconds: long enough for a start on a machine without load
+        const FirstLimit = 500;
+
+        #! the longest time limit in milliseconds
+        const LastLimit = 64000;
+
+        #! a sweep ends after this number of places with a wrong answer: each answer that does not come takes a minute
+        const MaxWrong = 5;
+    }
+
+    private {
+        int limit = FirstLimit;
+    }
+
+    constructor() : AppStoppedStartTestBase("App start stopped for a workspace", {"Plain": 400, "Tables": 400}) {
+        foreach string kind in ("Plain", "Tables") {
+            addTestCase(kind + ": a cancellation at each place", \cancelTest(), kind);
+            addTestCase(kind + ": the time limit at each place", \limitTest(), kind);
+        }
+        set_return_value(main());
+    }
+
+    cancelTest(string kind) {
+        stopEverywhere(kind, *hash<auto> sub (string app, int place) {
+            Program p = AppStoppedStartTestBase::getWorkspace();
+            StopPlace stop(place, \cancel());
+            hash<auto> rv = runStopped(stop, auto sub () { return AppStoppedStartTestBase::lookup(p, app); });
+            return rv + {"reached": stop.reached};
+        });
+    }
+
+    limitTest(string kind) {
+        stopEverywhere(kind, *hash<auto> sub (string app, int place) {
+            Program p = AppStoppedStartTestBase::getWorkspace();
+            p.getSandboxManager().setWallTimeLimit(limit);
+            date start;
+            StopPlace stop(place, sub (int tid) {
+                # the limit counts from the start of the call, and it does not end a wait of the module's own code: the
+                # thread stays here until the time is over
+                try {
+                    date left = start + milliseconds(limit + 50) - now_us();
+                    if (left > 0s) {
+                        usleep(left);
+                    }
+                } catch (hash<ExceptionInfo> ex) {
+                    # the limit was reached
+                }
+            });
+            hash<auto> rv = runStopped(stop, auto sub () {
+                start = now_us();
+                return AppStoppedStartTestBase::lookup(p, app);
+            });
+            if (!stop.reached && now_us() - start >= milliseconds(limit)) {
+                # the time was over before the place: the place is tried again with more time
+                if (limit >= LastLimit) {
+                    throw "TEST-ERROR", sprintf("place %d is not reached in %d ms", place, limit);
+                }
+                limit *= 2;
+                return NOTHING;
+            }
+            return rv + {"reached": stop.reached};
+        });
+    }
+
+    #! Stops the first use of an app at each place of its start, one after the other
+    /** @param kind the kind of the apps
+        @param use uses an app and is stopped at a place; returns the result, with \c reached if the place was
+        reached, or nothing if the place must be tried again
+    */
+    private stopEverywhere(string kind, code<*hash<auto>(string, int)> use) {
+        hash<string, list<int>> wrong = {};
+        int stops = 0;
+        int count = 0;
+        int place = 1;
+        while (True) {
+            string app = nextApp(kind);
+            *hash<auto> rv = use(app, place);
+            if (rv && !rv.reached) {
+                assertEq(app, rv.result, "a use that is not stopped");
+                break;
+            }
+            if (rv && rv.result !== app) {
+                ++stops;
+            }
+            foreach hash<auto> i in ({
+                "another workspace": hash<auto> sub () { return askWorkspace(app); },
+                "the host": hash<auto> sub () { return askHost(app); },
+                "a workspace after the host": hash<auto> sub () { return askWorkspace(app); },
+            }.pairIterator()) {
+                hash<auto> answer = getAnswer(i.value);
+                if (answer != getExpected(app)) {
+                    string text = i.key + ": " + replace(sprintf("%y", answer), app, "APP");
+                    wrong{text} = (wrong{text} ?? ()) + place;
+                    ++count;
+                }
+            }
+            if (count >= MaxWrong) {
+                break;
+            }
+            if (rv) {
+                ++place;
+            }
+        }
+        assertEq({}, wrong, sprintf("%s: %d places", kind, place - 1));
+        assertGt(0, stops, kind + ": a use was stopped");
+        # the module's own steps and those of the registries are among the places
+        assertGt(40, place, kind + ": the places of a start");
+    }
+}

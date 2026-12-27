@@ -1,0 +1,18 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%include ts-app-next-use.qc
+
+%exec-class AppNextUsePart1
+
+#! runs part 1 of 7 of the cases (see ts-app-next-use.qc)
+class AppNextUsePart1 inherits AppNextUseTest {
+    constructor() : AppNextUseTest(1) {
+    }
+}

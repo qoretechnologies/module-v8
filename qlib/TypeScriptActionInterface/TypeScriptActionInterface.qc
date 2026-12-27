@@ -189,6 +189,11 @@ public class TypeScriptActionInterface {
             "getPendingAppSummaryInfo": \TypeScriptActionInterface::getPendingAppSummaryInfoUnchecked(),
             "getDiscoveryInventory": \TypeScriptActionInterface::getDiscoveryInventoryUnchecked(),
             "initApp": \TypeScriptActionInterface::initAppUnchecked(),
+            "beginAppChange": \TypeScriptActionInterface::beginAppChange(),
+            "endAppChange": \TypeScriptActionInterface::endAppChange(),
+            "beginActionStore": \TypeScriptActionInterface::beginActionStore(),
+            "endActionStore": \TypeScriptActionInterface::endActionStore(),
+            "isHostAction": \TypeScriptActionInterface::isHostAction(),
             "checkAppAccess": \TypeScriptActionInterface::checkAppAccess(),
             "getSharedAppDataProvider": \TypeScriptActionInterface::getSharedAppDataProvider(),
             "checkAppActions": \TypeScriptActionInterface::checkAppActionsUnchecked(),
@@ -263,6 +268,9 @@ public class TypeScriptActionInterface {
         #! Default time after the failed start of an app until the module starts it again
         const DefaultAppRetryDelay = 10m;
 
+        #! The error that ends the first use of an action whose app was removed; see beginActionStore()
+        const ActionOvertakenError = "ACTION-OVERTAKEN";
+
         #! Environment variable that sets the time until a failed app is started again, as a positive number of seconds
         const AppRetryDelayEnv = "QORE_TYPESCRIPT_APP_RETRY_SECS";
 
@@ -333,6 +341,9 @@ public class TypeScriptActionInterface {
         static hash<string, bool> initmap = {};
 
         #! Action map for delayed initialization: app -> action -> info
+        /** An entry is made and changed with @ref app_init_lock held; see enterAction(), claimAction() and
+            endHandOver()
+        */
         static hash<string, hash<string, hash<ActionInfo>>> actionmap = {};
 
         #! Lightweight producer inventory: app -> action -> True
@@ -476,6 +487,44 @@ public class TypeScriptActionInterface {
         /** Guarded by @ref app_init_lock; no thread starts an app that has an entry here (see finishAppInit())
         */
         static hash<string, int> app_removals = {};
+
+        #! The number of times that an app was removed: app name -> number; guarded by @ref app_init_lock
+        /** A start remembers the number when it begins: if it is another one later, the app that is registered then is
+            not the one that the start began with (see checkCurrentStart())
+        */
+        static hash<string, int> app_removal_counts = {};
+
+        #! The entries of the catalogue that this module registered: app name -> \c app: the app, if it is registered
+        /** An app that the catalogue initializes on demand has an entry without \c app.  Only an entry that this module
+            registered is removed after a failed start; see ownsCatalogueEntry()
+        */
+        static hash<string, hash<auto>> app_catalogue_entries = {};
+
+        #! The apps whose registration a thread changes in one step: app name -> thread TID
+        /** Guarded by @ref app_init_lock; see AppChangeHelper */
+        static hash<string, int> app_changes = {};
+
+        #! The threads that are about to store an action in the catalogue: app name -> number -> thread TID
+        /** Guarded by @ref app_init_lock; only a removal of the app waits for them.  An entry goes away when the
+            catalogue has the action, before it calls its listeners.  See ActionStoreHelper */
+        static hash<string, hash<string, int>> action_stores = {};
+
+        #! The number of the last store of an action; guarded by @ref app_init_lock
+        static int action_store_count = 0;
+
+        #! The number of the last call that gave an action to the catalogue; guarded by @ref app_init_lock
+        static int action_hand_overs = 0;
+
+        #! The registered actions that the host's own code registered: app name -> action name -> True
+        /** Guarded by @ref app_init_lock; the programs of tenants have only the functions of the app's own code (see
+            isHostAction())
+        */
+        static hash<string, hash<string, bool>> host_actions = {};
+
+        #! The failed apps that are taken out of the catalogue later; see removeLateApp()
+        /** app name -> \c removals and \c failure: the arguments of removeFailedApp(); guarded by @ref app_init_lock
+        */
+        static hash<string, hash<auto>> app_late_removals = {};
 
         #! The last reason in the log for an app that could not start: app name -> reason
         /** Guarded by @ref app_init_lock; a reason that does not change is logged once, however often restricted code
@@ -702,7 +751,11 @@ TypeScriptActionInterface::setCallTimeout(1h);
         # the directory of an app that is registered pending, without a catalog record yet; only a dynamic app
         # has one
         *string pending_path = appmap{name}.app.dynamic ? appmap{name}.app.info.path : NOTHING;
+        # a start of the app that runs registers it before this, or not at all
+        AppChangeHelper ach(name);
         *hash<DataProviderAppInfo> app = DataProviderActionCatalog::deregisterDynamicApp(name);
+        remove app_catalogue_entries{name};
+        TypeScriptActionInterface::countRemoval(name, app || exists appcasemap{name.lwr()});
         bool inventory_changed = False;
         if (!preserve_discovery_inventory) {
             AutoLock al(discovery_inventory_lock);
@@ -742,30 +795,18 @@ TypeScriptActionInterface::setCallTimeout(1h);
         remove app_scheme_inits{name};
         TypeScriptActionInterface::forgetStartFailure(name);
         remove app_schema_error_map{name};
-        remove actionmap{name};
         if (*AbstractDataProvider prov = TsaiProcessState::Internal.rootDeregisterChild(appname)) {
             TsaiProcessState::Internal.appRemoveRequestTypes(prov);
         }
 
         string sname = "tsrest-" + appname;
-        remove samap{sname};
-        remove armap{appname};
-        remove aumap{appname};
-        remove TsaiProcessState::app_post_auth_map{appname};
-        remove TsaiProcessState::app_post_auth_code_map{appname};
-        remove TsaiProcessState::app_conn_update_map{appname};
-        remove app_conn_opt_map{appname};
-        remove app_url_option_map{appname};
-        remove app_secret_url_path_map{appname};
-        remove app_ping_response_error_map{appname};
-        remove aws_app_map{appname};
+        TypeScriptActionInterface::setConnectionMaps(name, <AppConnectionInfo>{});
         remove app_include_response_headers_map{appname};
         remove app_schema_map{appname};
         remove app_schema_schema_map{appname};
         remove app_schema_dp{appname};
         remove app_schema_schema_dp{appname};
         remove google_app_map{appname};
-        remove atmap{appname};
         ConnectionSchemeCache::deregisterScheme(sname);
         return {"path": path};
     }
@@ -863,7 +904,7 @@ TypeScriptActionInterface::setCallTimeout(1h);
                 TypeScriptActionInterface::initAppUnchecked(app, do_actions);
             } catch (hash<ExceptionInfo> ex) {
                 # Action initialization already retains the exact action failure; do not mark a successfully
-                # initialized app as failed. Also cover errors before registerAppIntern(), such as lazy loads.
+                # initialized app as failed. Also cover errors before publishApp(), such as lazy loads.
                 if (!initmap{app}) {
                     DataProviderActionCatalog::reportInitializationFailure("app", app, NOTHING, ex,
                         TypeScriptActionInterface::getModulePath());
@@ -1300,9 +1341,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             TsaiProcessState::app_load_paths{name} = apps_dir + DirSep + dname;
             appcasemap{appname} = name;
             TypeScriptActionInterface::registerPendingAppScheme(name);
-            DataProviderActionCatalog::registerPendingApp(name, sub () {
-                TypeScriptActionInterface::initAppUnchecked(name);
-            }, TypeScriptActionInterface::getModulePath());
+            TypeScriptActionInterface::registerPendingCatalogueApp(name);
             ++count;
         }
         return count;
@@ -1637,11 +1676,19 @@ TypeScriptActionInterface::registerDiscoveryInventory((
     static registerAction(JavaScriptObject action) [dom=PROCESS_CONTROL] {
         # process-wide (qoretechnologies/qore#6749)
         TsaiProcessState::checkHostScope("register an action in the TypeScript action interface");
-        TypeScriptActionInterface::registerActionUnchecked(action);
+        TypeScriptActionInterface::registerActionObject(action, True);
     }
 
-    #! The unchecked implementation of registerAction(), for the module's own code
+    #! The unchecked implementation of registerAction(), for the code of the apps
     private:internal static registerActionUnchecked(JavaScriptObject action) {
+        TypeScriptActionInterface::registerActionObject(action, False);
+    }
+
+    #! Registers an action given as a JavaScript object
+    /** @param action the action
+        @param host the action is registered by the host's own code, not by the code of an app or a script
+    */
+    private:internal static registerActionObject(JavaScriptObject action, bool host) {
         JavaScriptProgram pgm = action.getProgram();
         JavaScriptProgramPool pool;
         bool first;
@@ -1666,7 +1713,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                     "action", action.app, action.action, ex);
                 rethrow;
             }
-            TypeScriptActionInterface::registerActionUnchecked(action_data, pool);
+            TypeScriptActionInterface::registerActionUnchecked(action_data, pool, host);
             TSAI::debug("Registered TypeScript app %y action %y: %s", action.app, action.action);
         }
     }
@@ -1868,7 +1915,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
 
         if (_pool_clone_mode) {
             # In clone mode, extract all app-level closures via the shared tryGetAsyncAttribute path.
-            # Also extract REST modifier closures that are normally registered in registerAppIntern.
+            # Also extract REST modifier closures that are normally registered in prepareAppConnection.
             captureAppClosures(app, pool);
             return;
         }
@@ -2002,8 +2049,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         # the pool is set with the app's registration, after the checks above: an app that is refused (for
         # example as a duplicate) does not change the pool of the app that is registered, and a replacement,
         # which deregisters the previous version above, keeps the pool (qore#8389)
-        TsaiProcessState::app_pools{app.name} = pool;
-        appmap{app.name} = <AppInfo>{
+        hash<AppInfo> info = <AppInfo>{
             "app": app,
             "schema_metadata": schema_metadata,
             "cwd": TypeScriptActionInterface::getRegistrationDir(),
@@ -2026,8 +2072,14 @@ TypeScriptActionInterface::registerDiscoveryInventory((
 
             "pool": pool,
         };
-
-        appcasemap{appname} = app.name;
+        {
+            AppChangeHelper ach(app.name);
+            # the app that a start loads can have been removed meanwhile
+            TypeScriptActionInterface::checkCurrentStart(app.name);
+            TsaiProcessState::app_pools{app.name} = pool;
+            appmap{app.name} = info;
+            appcasemap{appname} = app.name;
+        }
 
         # When completing an app registered pending from the index, the pending
         # connection scheme + catalogue entry are already in place (pointing at the
@@ -2036,9 +2088,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             if (app.rest) {
                 TypeScriptActionInterface::registerPendingAppScheme(app.name);
             }
-            DataProviderActionCatalog::registerPendingApp(app.name, sub () {
-                TypeScriptActionInterface::initAppUnchecked(app.name);
-            }, TypeScriptActionInterface::getModulePath());
+            TypeScriptActionInterface::registerPendingCatalogueApp(app.name);
         }
         TSAI::info("Registered TypeScript app %y -> %y", app.name, app.info);
         TSAI::debug("Registered TypeScript app %y", app.name);
@@ -2117,11 +2167,19 @@ TypeScriptActionInterface::registerDiscoveryInventory((
     }
 
     #! The unchecked implementation of initAppAction(), for the module's own code
-    private:internal static bool initAppActionUnchecked(string app, string action) {
+    /** @param app the app
+        @param action the action
+        @param from_catalogue the catalogue makes the call, which has the action: any other caller does not see an
+        action that a thread is still giving to the catalogue
+    */
+    private:internal static bool initAppActionUnchecked(string app, string action, *bool from_catalogue) {
         CatalogueRegistrationHelper crh();
         TypeScriptActionInterface::initAppUnchecked(app);
         app = appcasemap{app} ?? app;
         TypeScriptActionInterface::checkAppSchemaError(app);
+        if (!from_catalogue && exists actionmap{app}{action}.owner) {
+            return False;
+        }
         return actionmap{app}{action} && call_function(init_action_registration, app, action);
     }
 
@@ -2130,12 +2188,20 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         process, whoever uses it first
     */
     private:internal static bool initActionRegistration(string app, string action) {
-        if (*hash<ActionInfo> info = remove actionmap{app}{action}) {
-            on_error actionmap{app}{action} = info;
-            TypeScriptActionInterface::registerActionIntern(info.action, info.pool);
-            if (!actionmap{app}) {
-                remove actionmap{app};
+        if (*hash<ActionInfo> info = TypeScriptActionInterface::takeAction(app, action, True)) {
+            on_error defer_thread_cancel(\TypeScriptActionInterface::restoreWaitingAction(), app, action, info);
+            try {
+                TypeScriptActionInterface::registerActionIntern(info, True);
+            } catch (hash<ExceptionInfo> ex) {
+                if (ex.err != ActionOvertakenError) {
+                    rethrow;
+                }
+                # the app was removed: the action is unknown, unless a newer version has registered its own.  A removal
+                # that still runs can be refused: then the action waits again
+                defer_thread_cancel(\TypeScriptActionInterface::restoreWaitingAction(), app, action, info);
+                return False;
             }
+            defer_thread_cancel(\TypeScriptActionInterface::removeEmptyActionMap(), app);
             return True;
         }
         return False;
@@ -2150,6 +2216,8 @@ TypeScriptActionInterface::registerDiscoveryInventory((
 
         @return True if the app was initialized here
 
+        @throw APP-START-OVERTAKEN the app was removed while it was initialized, and can be registered again as a
+        newer version: the call registered nothing
         @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the app is
         registered in the process-wide registries; the module initializes an app on demand for every caller
         @throw PERMISSION-DENIED \a dynamic_path is given and the calling code, or the code that a host-created object
@@ -2207,6 +2275,8 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         # variable's own runtime lock).  A re-entrant initApp() on the same thread (from a module
         # initializer running under this app's own registration) short-circuits via the marker's TID.
         bool claimed = False;
+        # the start is one of the app that is registered now
+        int removals;
         {
             app_init_lock.lock();
             on_exit app_init_lock.unlock();
@@ -2222,7 +2292,12 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                     # wait for the start, which can need a lock that the caller holds
                     throw "APP-START-ERROR", sprintf("app %y could not be started", app);
                 }
-                if ((owner || app_removals{app}) && TypeScriptActionInterface::isAppRetry(app)) {
+                if (app_changes{app} == gettid()) {
+                    # a listener of the catalogue asks for the app while this thread removes it: checked before each
+                    # wait, as the start or the removal of another thread waits for the end of this one
+                    return False;
+                }
+                if ((owner || app_removals{app} || app_changes{app}) && TypeScriptActionInterface::isAppRetry(app)) {
                     # the module's own thread can have the lock of the connection schemes, which the other thread needs:
                     # it leaves the app to that thread, whose failure requests the next start
                     throw "APP-START-ERROR", sprintf("app %y is in use by another thread", app);
@@ -2232,12 +2307,12 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                     app_init_cond.wait(app_init_lock);
                     continue;
                 }
-                if (*int remover = app_removals{app}) {
+                if (*int remover = app_removals{app} ?? app_changes{app}) {
                     if (remover == gettid()) {
                         return False;
                     }
-                    # another thread takes the app out of the catalogue after a failed start; the removal must not
-                    # meet a new start
+                    # another thread takes the app out of the catalogue after a failed start, or removes the app; the
+                    # removal must not meet a new start
                     app_init_cond.wait(app_init_lock);
                     continue;
                 }
@@ -2247,6 +2322,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 }
                 # claim initialization of this app
                 app_init_inprogress{app} = gettid();
+                removals = app_removal_counts{app} ?? 0;
                 claimed = True;
                 break;
             }
@@ -2261,6 +2337,11 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 foreach hash<DataProviderInitializationFailureInfo> i in
                         (DataProviderActionCatalog::getInitializationFailures((app,))) {
                     if (i.action && !registered{i.action}) {
+                        # the record can be made for restricted code, and has no reason then
+                        *hash<string, string> error = TypeScriptActionInterfacePriv::getGenericActionError();
+                        if (error && i.action == AbstractDataProvider::GenericApiCallActionName) {
+                            throw error.err, error.desc;
+                        }
                         throw i.error, i.description, i.argument;
                     }
                 }
@@ -2274,7 +2355,9 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         bool initialized;
         {
             *hash<ExceptionInfo> failure;
-            on_exit defer_thread_cancel(\TypeScriptActionInterface::finishAppInit(), app, failure, host_start);
+            on_exit defer_thread_cancel(\TypeScriptActionInterface::finishAppInit(), app, removals, failure,
+                host_start);
+            AppStartHelper ash(app, removals);
             on_error failure = TypeScriptActionInterface::getStartFailure(app, $1);
             if (dynamic_path && !appmap{app}) {
                 # the directory is the caller's: its code is loaded with the caller's rights, not as the module's own
@@ -2312,22 +2395,32 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         holder only takes the catalogue's short lock
 
         @param app the app
+        @param removals the number of removals of the app when the start began; see @ref app_removal_counts
         @param failure the error of the app's own start, if it failed (see getStartFailure())
         @param host_start the start was the host's own: the failure of a start that served restricted code can be due
         to that code's restrictions, and must not close the app for all others
     */
-    private:internal static finishAppInit(string app, *hash<ExceptionInfo> failure, *bool host_start) {
+    private:internal static finishAppInit(string app, int removals, *hash<ExceptionInfo> failure,
+            *bool host_start) {
         bool failed;
+        # an app that another module registers in the catalogue
+        bool other_module;
         bool log_reason;
         {
             app_init_lock.lock();
             on_exit app_init_lock.unlock();
             remove app_init_inprogress{app};
-            if (failure && !appmap{app}) {
+            bool overtaken = removals != (app_removal_counts{app} ?? 0);
+            # @ref appmap has the apps that this module registered and that have not started: an app that started
+            # leaves it, and one that is removed, too.  So a failure without an entry is not one of an app of this
+            # module
+            if (failure && (overtaken || !appmap{app})) {
                 # no app of this module has the name, which any caller can choose, or the app was removed during its
-                # start: nothing is kept or started for it, and an app of other code with the name stays
+                # start: nothing is kept or started for it, and an app of other code with the name stays.  The app
+                # that is registered now can be a newer version, which this result does not concern
                 failure = NOTHING;
             }
+            other_module = appmap{app}.app."module".val();
             failed = failure && host_start;
             if (failure) {
                 string reason = failure.err + ": " + failure.desc;
@@ -2343,7 +2436,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                     # the restrictions of the caller can be the cause: the module's own start tells
                     TypeScriptActionInterface::requestAppStart(app, 0s);
                 }
-            } else if (TypeScriptActionInterface::hasStarted(app)) {
+            } else if (!overtaken && TypeScriptActionInterface::hasStarted(app)) {
                 remove app_start_failures{app};
                 remove app_retry_times{app};
                 remove app_logged_failures{app};
@@ -2353,25 +2446,105 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             app_init_cond.broadcast();
         }
         on_exit if (failed) {
-            app_init_lock.lock();
-            on_exit app_init_lock.unlock();
-            remove app_removals{app};
-            app_init_cond.broadcast();
+            TypeScriptActionInterface::endAppRemoval(app);
+        } else {
+            TypeScriptActionInterface::removeLateApp(app);
         }
         if (log_reason) {
             TSAI::error("app %y could not be started: %s", app, TSAI::getErrorLine(failure));
         }
         if (failed) {
-            TypeScriptActionInterface::removeFailedApp(app, failure);
+            TypeScriptActionInterface::removeFailedApp(app, removals, failure, other_module);
         }
+    }
+
+    #! Ends the removal of a failed app from the catalogue: the app can be started again
+    private:internal static endAppRemoval(string app) {
+        {
+            app_init_lock.lock();
+            on_exit app_init_lock.unlock();
+            remove app_removals{app};
+            app_init_cond.broadcast();
+        }
+        TypeScriptActionInterface::removeLateApp(app);
+    }
+
+    #! Takes a failed app out of the catalogue if its removal was left to a later time, and nothing delays it any more
+    /** Called when anything ends that can delay it: a call that gives an action to the catalogue, a start and a
+        removal.  The last one of them does it: the thread that takes the entry of @ref app_late_removals, in the same
+        section that checks everything and sets the mark in @ref app_removals.
+
+        The catalogue is called without the lock.  The mark protects the time until then: no thread starts the app,
+        gives an action of it to the catalogue, or begins another removal like this one.  Only a removal by the host
+        can come between, and removeFailedApp() looks for it again when no other thread can change the app any more
+    */
+    private:internal static removeLateApp(string app) {
+        *hash<auto> late;
+        {
+            app_init_lock.lock();
+            on_exit app_init_lock.unlock();
+            if (!app_late_removals{app} || app_init_inprogress{app} || app_removals{app}
+                || (map 1, actionmap{app}.iterator(), exists $1.owner)) {
+                return;
+            }
+            late = remove app_late_removals{app};
+            # the removal belongs to the start that failed: an app that a later start registered stays, and one that
+            # was registered with the name since then, too
+            if (late.removals != (app_removal_counts{app} ?? 0) || TypeScriptActionInterface::hasStarted(app)) {
+                return;
+            }
+            app_removals{app} = gettid();
+        }
+        on_exit TypeScriptActionInterface::endAppRemoval(app);
+        TypeScriptActionInterface::removeFailedApp(app, late.removals, late.failure, False);
     }
 
     #! Takes an app that could not start out of the catalogue; its failure is still reported there
     /** This removes the catalogue's registration in memory only, unlike deregisterDynamicApp() of this class
+
+        @param app the app
+        @param removals the number of removals of the app when the start began
+        @param failure the error of the start
+        @param other_module another module registered the app (see registerExistingApp()): it stays in the catalogue,
+        as this module could not register it there again
+
+        While a thread gives an action of the app to the catalogue, it is not known if the catalogue has the action
+        already: the removal is left to that thread; see removeLateApp().  Called with an entry in @ref app_removals,
+        so that no other thread begins to give an action to the catalogue meanwhile
     */
-    private:internal static removeFailedApp(string app, hash<ExceptionInfo> failure) {
+    private:internal static removeFailedApp(string app, int removals, hash<ExceptionInfo> failure,
+            bool other_module) {
+        if (other_module) {
+            return;
+        }
+        AppChangeHelper ach(app);
+        if (removals != (app_removal_counts{app} ?? 0)) {
+            # the app that is registered now is not the one that failed
+            return;
+        }
+        {
+            app_init_lock.lock();
+            on_exit app_init_lock.unlock();
+            if (map 1, actionmap{app}.iterator(), exists $1.owner) {
+                app_late_removals{app} = {
+                    "removals": removals,
+                    "failure": failure,
+                };
+                return;
+            }
+            # this is the removal
+            remove app_late_removals{app};
+        }
         try {
-            DataProviderActionCatalog::deregisterDynamicApp(app);
+            # an app of other code with the name stays
+            if (TypeScriptActionInterface::ownsCatalogueEntry(app)) {
+                DataProviderActionCatalog::deregisterDynamicApp(app);
+            }
+            remove app_catalogue_entries{app};
+            # the next start registers the actions there again
+            app_init_lock.lock();
+            on_exit app_init_lock.unlock();
+            map actionmap{app}{$1}.waiting = False, keys actionmap{app};
         } catch (hash<ExceptionInfo> ex) {
             # the app stays pending in the catalogue, which refuses restricted code the apps of the module
             TSAI::error("app %y could not be started and cannot be removed from the catalogue: %s", app,
@@ -2389,8 +2562,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 TSAI::getErrorLine(ex));
         }
         # the removal also removes the failure
-        DataProviderActionCatalog::reportInitializationFailure("app", app, NOTHING, failure,
-            TypeScriptActionInterface::getModulePath());
+        TypeScriptActionInterface::reportAppFailure(app, failure);
     }
 
     #! Returns the error if the app itself could not start, or nothing
@@ -2637,7 +2809,8 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         if (exists (*string rn = appcasemap{app})) {
             app = rn;
         }
-        *hash<AppInfo> info = initialized_appmap{app};
+        # an app that starts creates its data provider for the tables before it is registered
+        *hash<AppInfo> info = initialized_appmap{app} ?? AppStartHelper::getInfo(app);
         if (!info) {
             throw "APP-ERROR", sprintf("No app %y has been initialized", app);
         }
@@ -2681,6 +2854,11 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 # keeping the already-registered pending scheme + catalogue entry.
                 string load_path = info.pending_path;
                 {
+                    # after a load that was stopped or failed, the next start loads the app again
+                    on_error defer_thread_cancel(\TypeScriptActionInterface::restorePendingApp(), app, info);
+                    # a listener of the catalogue can start the app on the thread of an upload of another one: the app is
+                    # not a part of that upload
+                    DynamicAppContextSuspendHelper dacsh();
                     CompletingPendingAppHelper cpah(info.cwd);
                     TypeScriptActionInterfacePriv::loadAppFromPath(load_path);
                 }
@@ -2698,9 +2876,8 @@ TypeScriptActionInterface::registerDiscoveryInventory((
     }
 
     private:internal static bool initAppIntern(hash<AppInfo> info, *bool do_actions) {
-        on_error if (!initmap{info.app.name}) {
-            DataProviderActionCatalog::reportInitializationFailure("app", info.app.name, NOTHING, $1,
-                TypeScriptActionInterface::getModulePath());
+        on_error if (!initmap{info.app.name} && TypeScriptActionInterface::isCurrentStart(info.app.name)) {
+            TypeScriptActionInterface::reportAppFailure(info.app.name, $1);
         }
         # change the cwd to process relative paths and restore on exit
         string cwd = getcwd();
@@ -2726,23 +2903,14 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             info.app -= ("swagger", "swagger_schema_map", "initialization_error");
             info.app += metadata;
         }
-        bool complete = TypeScriptActionInterface::registerAppIntern(info.app, info.pool);
-        # also without its action schemas
-        app_registered{info.app.name} = True;
-        if (!complete) {
-            return False;
-        }
-        # always initialize record-based actions if applicable
-        {
-            on_error remove initialized_appmap{info.app.name};
-            initialized_appmap{info.app.name} = info;
-            if (info.get_table_list) {
-                TypeScriptActionInterface::registerRecordBasedActions(info);
-            }
-        }
-        initmap{info.app.name} = True;
-        remove appmap{info.app.name};
-        return True;
+        TypeScriptActionInterface::checkDynamicAppName(info.app.name);
+        # the reason is logged once; see finishAppInit()
+        on_error TSAI::debug("%s", TSAI::getExceptionText($1));
+        hash<AppStartInfo> start = TypeScriptActionInterface::prepareApp(info);
+        TypeScriptActionInterface::publishApp(start);
+        TSAI::debug("TypeScriptActionInterface: registered app %y", info.app.name);
+        # an app without its action schemas is registered, but its start is not complete
+        return !start.schema_error;
     }
 
     private:internal static bool initExistingAppIntern(hash<AppInfo> info) {
@@ -2750,10 +2918,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         string cwd = getcwd();
         on_exit chdir(cwd);
         chdir(info.cwd);
-        TypeScriptActionInterface::registerExistingAppIntern(info.app, info.pool);
-        initialized_appmap{info.app.name} = info;
-        initmap{info.app.name} = True;
-        remove appmap{info.app.name};
+        TypeScriptActionInterface::registerExistingAppIntern(info);
         return True;
     }
 
@@ -2787,7 +2952,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 # actions work for code in a sandbox, for which the action does not exist.  A caller that is stopped
                 # gets that error
                 if (SandboxManager::isProcessWideRegistrationAllowed()
-                    || ex.err =~ /^(THREAD-CANCELLED|PROGRAM-INTERRUPTED|SANDBOX-.*|.*-LIMIT.*)$/) {
+                    || TypeScriptActionInterface::isStopOrLimitError(ex)) {
                     rethrow;
                 }
                 TSAI::debug("app %y action %y cannot be registered: %s", app, action, TSAI::getErrorLine(ex));
@@ -2821,16 +2986,12 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         return app_schema_error_map{appcasemap{app} ?? app};
     }
 
-    private:internal static bool registerAppIntern(hash<auto> app, JavaScriptProgramPool pool) {
+    #! Prepares an app from its definition; nothing is registered here for other threads (see publishApp())
+    private:internal static hash<AppStartInfo> prepareApp(hash<AppInfo> info) {
+        hash<auto> app = info.app;
+        hash<AppStartInfo> rv = <AppStartInfo>{"info": info};
         #printf("TypeScriptActionInterface::registerApp() %y %y\n", now_us(), app.name);
         TypeScriptActionInterface::checkDynamicAppName(app.name);
-        on_success TSAI::debug("TypeScriptActionInterface: registered app %y", app.name);
-        on_error {
-            DataProviderActionCatalog::reportInitializationFailure("app", app.name, NOTHING, $1,
-                TypeScriptActionInterface::getModulePath());
-            # the reason is logged once; see finishAppInit()
-            TSAI::debug("%s", TSAI::getExceptionText($1));
-        }
         string appname = app.name.lwr();
 
         # Missing action schemas must not block the app's connection or OAuth2 metadata.
@@ -2914,46 +3075,39 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         }
         app -= ("openapi_options", "openapi_paths", "openapi_type_overrides");
         if (!app_connection_registered{app.name}) {
-            TypeScriptActionInterface::registerAppConnection(app, pool, schema ? True : False,
+            rv.conn = TypeScriptActionInterface::prepareAppConnection(app, schema ? True : False,
                 schema_schema_map ? True : False);
-        }
-
-        if (schema) {
-            app_schema_map{appname} = TsaiProcessState::publishSchema(schema);
-        }
-        if (schema_schema_map) {
-            app_schema_schema_map{appname} = map {$1.key: TsaiProcessState::publishSchema($1.value)},
-                schema_schema_map.pairIterator();
         }
         # the providers of the schemas are kept for every caller too: they are created here, not for the first caller,
         # which can be code in a sandbox (qoretechnologies/qore#9872)
         if (schema) {
-            app_schema_dp{appname} = new RestSchemaDataProvider(app_schema_map{appname});
+            rv.schema = TsaiProcessState::publishSchema(schema);
+            rv.schema_dp = new RestSchemaDataProvider(rv.schema);
         }
         if (schema_schema_map) {
-            app_schema_schema_dp{appname} = map {$1.key: new RestSchemaDataProvider($1.value)},
-                app_schema_schema_map{appname}.pairIterator();
+            rv.schema_map = map {$1.key: TsaiProcessState::publishSchema($1.value)},
+                schema_schema_map.pairIterator();
+            rv.schema_map_dp = map {$1.key: new RestSchemaDataProvider($1.value)}, rv.schema_map.pairIterator();
         }
         # Store include_response_headers flag if explicitly set (only store if False to save memory)
         if (exists include_response_headers && !include_response_headers) {
-            app_include_response_headers_map{appname} = include_response_headers;
+            rv.include_response_headers = include_response_headers;
         }
-        if (schema_error) {
-            app_schema_error_map{app.name} = schema_error;
-            foreach string action in (keys actionmap{app.name}) {
-                DataProviderActionCatalog::reportInitializationFailure("action", app.name, action, schema_error,
-                    TypeScriptActionInterface::getModulePath());
-            }
-            return False;
+        rv.schema_error = schema_error;
+        if (!schema_error && info.get_table_list) {
+            # always initialize record-based actions if applicable
+            TypeScriptActionInterface::prepareRecordBasedActions(info, \rv);
         }
-        remove app_schema_error_map{app.name};
-        return True;
+        return rv;
     }
 
-    #! Registers schema-independent app identity, connection options, and authentication callbacks once
-    private:internal static registerAppConnection(hash<auto> app, JavaScriptProgramPool pool, bool has_schema,
+    #! Prepares an app's identity, connection options and authentication callbacks, which do not depend on its schemas
+    /** Nothing is registered here for other threads: publishApp() does that
+    */
+    private:internal static hash<AppConnectionInfo> prepareAppConnection(hash<auto> app, bool has_schema,
             bool has_schema_map) {
         string appname = app.name.lwr();
+        hash<AppConnectionInfo> rv();
         hash<auto> app0 += app;
         if (app.logo) {
             app0.logo = parse_base64_string(app.logo);
@@ -3196,41 +3350,23 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 scheme = ConnectionProvider::connection_scheme_presentation("TypeScriptActionInterface", sname,
                     app0.presentation_source_locale, scheme);
             }
-            armap{appname} = map {$1.key: $1.value}, rest{TypeScriptAppRestOptionKeys}.pairIterator(), exists $1.value;
+            rv += {
+                "scheme_name": sname,
+                "scheme": scheme,
+                "rest_options": (map {$1.key: $1.value}, rest{TypeScriptAppRestOptionKeys}.pairIterator(),
+                    exists $1.value) ?? {},
+                "url": url,
+                "post_auth": post_auth,
+                "post_auth_code": post_auth_code,
+                "conn_update": conn_update,
+                "conn_opt_map": conn_opt_map,
+                "url_from_option": url_from_option,
+                "secret_url_path": secret_url_path,
+                "ping_response_errors": ping_response_errors,
+                "aws": aws_service.val(),
+                "url_template_options": url_template_options,
+            };
             app0.scheme = sname;
-            if (exists url) {
-                aumap{appname} = url;
-            }
-            if (post_auth) {
-                TsaiProcessState::app_post_auth_map{appname} = post_auth;
-            }
-            if (post_auth_code) {
-                TsaiProcessState::app_post_auth_code_map{appname} = post_auth_code;
-            }
-            if (conn_update) {
-                TsaiProcessState::app_conn_update_map{appname} = conn_update;
-            }
-            if (conn_opt_map) {
-                app_conn_opt_map{appname} = conn_opt_map;
-            }
-            if (url_from_option) {
-                app_url_option_map{appname} = url_from_option;
-            }
-            if (secret_url_path) {
-                app_secret_url_path_map{appname} = secret_url_path;
-            }
-            if (ping_response_errors) {
-                app_ping_response_error_map{appname} = ping_response_errors;
-            }
-            if (aws_service) {
-                aws_app_map{appname} = True;
-            }
-            if (url_template_options) {
-                atmap{appname} = url_template_options;
-            }
-            samap{sname} = app.name;
-            # last: other threads can create connections of the app from here on, which need all of the above
-            ConnectionSchemeCache::registerScheme(sname, scheme);
         }
         if (*hash<auto> unknown = app0 - AppMetadataKeys) {
             throw "TYPESCRIPT-CATALOGUE-PROTOCOL-ERROR", sprintf(
@@ -3239,26 +3375,20 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 "including Qorus's qlib directory.", app.name, keys unknown, CatalogueProtocolVersion);
         }
         TypeScriptActionInterface::convertDataTerms(\app0);
-        hash<DataProviderAppInfo> app_info = cast<hash<DataProviderAppInfo>>(app0);
-        # before the catalogue has the app: from then on, a connection that exists already can be used
-        app_uncontrolled{app.name} = !DataProviderActionCatalog::isSandboxAllowed(app_info);
-        DataProviderActionCatalog::registerApp(app_info);
-
-        TypeScriptActionAppDataProvider prov(appname);
-        TypeScriptActionInterface::checkRootUnchecked();
-        TsaiProcessState::Internal.rootRegisterChild(appname, prov);
-
+        rv.app_info = cast<hash<DataProviderAppInfo>>(app0);
+        rv.prov = new TypeScriptActionAppDataProvider(appname);
         if (google_app) {
             if (google_app.resource.val()) {
-                # register all actions for the app
-                TsaiProcessState::Internal.appRegisterGoogleAppActions(prov, app.name, google_app);
+                # all actions of the app
+                rv.actions = TsaiProcessState::Internal.appPrepareGoogleAppActions(rv.prov, app.name, google_app);
             }
-            google_app_map{appname} = google_app;
+            rv.google_app = google_app;
         }
-        app_connection_registered{app.name} = True;
+        return rv;
     }
 
-    private:internal static registerExistingAppIntern(hash<auto> app, JavaScriptProgramPool pool) {
+    private:internal static registerExistingAppIntern(hash<AppInfo> info) {
+        hash<auto> app = info.app;
         on_success TSAI::debug("TypeScriptActionInterface: registered app %y", app.name);
         on_error {
             DataProviderActionCatalog::reportInitializationFailure("app", app.name, NOTHING, $1,
@@ -3267,10 +3397,409 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             TSAI::debug("%s", TSAI::getExceptionText($1));
         }
 
-        string appname = app.name.lwr();
-        TypeScriptActionAppDataProvider prov(appname, app."root_provider" ?? app."module");
-        TypeScriptActionInterface::checkRootUnchecked();
-        TsaiProcessState::Internal.rootRegisterChild(appname, prov);
+        # the app's module registers the app in the catalogue
+        TypeScriptActionInterface::publishApp(<AppStartInfo>{
+            "info": info,
+            "conn": <AppConnectionInfo>{
+                "prov": new TypeScriptActionAppDataProvider(app.name.lwr(), app."root_provider" ?? app."module"),
+            },
+        });
+    }
+
+    #! Registers what a start prepared of an app: the last step of the start
+    /** A stop of the thread takes effect after the step: the app is registered completely then.  Before the step,
+        nothing of the app is registered for other threads.  The step runs no code of the app, and it loads no module,
+        unless the load of the generic action's module has failed before: the catalogue tries it again (see
+        TypeScriptActionInterfacePriv::loadGenericActionModule()).  The catalogue calls its change listeners on this
+        thread
+
+        The step never holds the lock of the connection schemes and that of the catalogue at the same time
+
+        @throw APP-START-OVERTAKEN the app was removed since the start began, and can be registered again as a newer
+        version: nothing of the app that this start prepared is registered
+    */
+    private:internal static publishApp(hash<AppStartInfo> start) {
+        defer_thread_cancel(\TypeScriptActionInterface::publishAppIntern(), start);
+    }
+
+    #! The last step of a start; see publishApp()
+    private:internal static publishAppIntern(hash<AppStartInfo> start) {
+        string app = start.info.app.name;
+        string appname = app.lwr();
+        AppChangeHelper ach(app);
+        TypeScriptActionInterface::checkCurrentStart(app);
+
+        *hash<AppConnectionInfo> conn = start.conn;
+        if (conn.app_info) {
+            TypeScriptActionInterface::checkCatalogueEntry(conn.app_info);
+        }
+        # if this step registered the data provider and the connection scheme, and if the scheme was pending before
+        bool own_provider = False;
+        bool own_scheme = False;
+        bool pending_scheme = False;
+        on_error if (conn && TypeScriptActionInterface::isCurrentStart(app)) {
+            TypeScriptActionInterface::unpublishConnection(app, conn, own_provider, own_scheme, pending_scheme);
+        }
+        if (conn) {
+            TypeScriptActionInterface::checkRootUnchecked();
+            TsaiProcessState::Internal.rootRegisterChild(appname, conn.prov);
+            own_provider = True;
+            # other threads can create connections of the app from the registration of the scheme on, which need these
+            TypeScriptActionInterface::setConnectionMaps(app, conn);
+            if (conn.app_info) {
+                app_uncontrolled{app} = !DataProviderActionCatalog::isSandboxAllowed(conn.app_info);
+            }
+            if (conn.scheme) {
+                pending_scheme = TypeScriptActionInterface::isSchemePending(conn.scheme_name);
+                own_scheme = ConnectionSchemeCache::registerScheme(conn.scheme_name, conn.scheme);
+            }
+        }
+        # a listener of the catalogue, or another thread, can have registered an app with the name since the check
+        # above: the actions of this module's app are not registered for it
+        bool own_entry;
+        if (conn.app_info) {
+            if (own_entry = TypeScriptActionInterface::checkCatalogueEntry(conn.app_info)) {
+                app_catalogue_entries{app} = app_catalogue_entries{app} ?? {};
+            }
+        }
+        # the actions that the catalogue does not have yet.  One that another thread, or a listener of the catalogue,
+        # registers from here on is given to the catalogue there; see registerActionUnchecked()
+        foreach string action in (keys actionmap{app}) {
+            TypeScriptActionInterface::registerWaitingAction(app, action);
+            # a listener of the catalogue can have removed the app: checked after each change, so that nothing is
+            # registered for an app that was removed
+            TypeScriptActionInterface::checkCurrentStart(app);
+        }
+        if (conn.app_info) {
+            DataProviderActionCatalog::registerApp(conn.app_info);
+            TypeScriptActionInterface::checkCurrentStart(app);
+            if (own_entry) {
+                app_catalogue_entries{app} = {"app": conn.app_info};
+            }
+        }
+        if (list<hash<DataProviderActionInfo>> actions = (conn.actions ?? ()) + (start.actions ?? ())) {
+            DataProviderActionCatalog::registerActions(actions);
+            TypeScriptActionInterface::checkCurrentStart(app);
+        }
+
+        # the app is registered; nothing below can fail
+        if (start.tables) {
+            TsaiProcessState::Internal.appRegisterChild(TsaiProcessState::Internal.rootGetShared(appname), "tables",
+                start.tables);
+        }
+        if (conn) {
+            if (conn.google_app) {
+                google_app_map{appname} = conn.google_app;
+            }
+            app_connection_registered{app} = True;
+        }
+        if (start.schema) {
+            app_schema_map{appname} = start.schema;
+            app_schema_dp{appname} = start.schema_dp;
+        }
+        if (start.schema_map) {
+            app_schema_schema_map{appname} = start.schema_map;
+            app_schema_schema_dp{appname} = start.schema_map_dp;
+        }
+        if (exists start.include_response_headers) {
+            app_include_response_headers_map{appname} = start.include_response_headers;
+        }
+        # also without its action schemas
+        app_registered{app} = True;
+        if (start.schema_error) {
+            app_schema_error_map{app} = start.schema_error;
+            map DataProviderActionCatalog::reportInitializationFailure("action", app, $1, start.schema_error,
+                TypeScriptActionInterface::getModulePath()), keys actionmap{app};
+            return;
+        }
+        remove app_schema_error_map{app};
+        initialized_appmap{app} = start.info;
+        initmap{app} = True;
+        remove appmap{app};
+    }
+
+    #! Registers an app of this module in the catalogue, which starts it when it is first used
+    private:internal static registerPendingCatalogueApp(string app) {
+        # set before: the catalogue can start the app in the registration
+        app_catalogue_entries{app} = {};
+        on_error remove app_catalogue_entries{app};
+        DataProviderActionCatalog::registerPendingApp(app, sub () {
+            TypeScriptActionInterface::initAppUnchecked(app);
+        }, TypeScriptActionInterface::getModulePath());
+    }
+
+    #! Returns the app that is registered in the catalogue under a name, if there is one; no app is started
+    private:internal static *hash<DataProviderAppInfo> getCatalogueApp(string app) {
+        return (select DataProviderActionCatalog::getAllAppsNoInit(), $1.name == app)[0];
+    }
+
+    #! Returns True if two apps have the same definition; as the catalogue compares them in registerApp()
+    private:internal static bool isSameApp(hash<DataProviderAppInfo> l, hash<DataProviderAppInfo> r) {
+        list<string> ignored = AppActionFlags + "disable_generic_api_call";
+        return (l - ignored) == (r - ignored);
+    }
+
+    #! Returns True if the entry of the catalogue under the name of an app is the one that this module registered
+    /** Other code of the host can remove an app and register one of its own with the name: the app that is registered
+        is compared with the one that this module registered.  Restricted code cannot register an app
+    */
+    private:internal static bool ownsCatalogueEntry(string app) {
+        *hash<auto> own = app_catalogue_entries{app};
+        if (!exists own) {
+            return False;
+        }
+        *hash<DataProviderAppInfo> now = TypeScriptActionInterface::getCatalogueApp(app);
+        return !now || (own.app && TypeScriptActionInterface::isSameApp(now, own.app));
+    }
+
+    #! Refuses an app if other code has registered another app with its name in the catalogue
+    /** @return @ref True if the entry of the catalogue is this module's when the app is registered, @ref False if other
+        code has registered an app with the same definition, which the catalogue accepts
+
+        @throw APP-ERROR other code has registered another app with the name
+    */
+    private:internal static bool checkCatalogueEntry(hash<DataProviderAppInfo> info) {
+        *hash<DataProviderAppInfo> now = TypeScriptActionInterface::getCatalogueApp(info.name);
+        if (!now || TypeScriptActionInterface::ownsCatalogueEntry(info.name)) {
+            return True;
+        }
+        if (!TypeScriptActionInterface::isSameApp(now, info)) {
+            throw "APP-ERROR", sprintf("app %y cannot be registered: other code has already registered another app "
+                "with the name %y (%y) in the catalog", info.name, info.name, now.display_name);
+        }
+        return False;
+    }
+
+    #! Reports the failure of an app in the catalogue, unless the app with its name there is one of other code
+    private:internal static reportAppFailure(string app, hash<ExceptionInfo> ex) {
+        if (TypeScriptActionInterface::getCatalogueApp(app) && !TypeScriptActionInterface::ownsCatalogueEntry(app)) {
+            return;
+        }
+        DataProviderActionCatalog::reportInitializationFailure("app", app, NOTHING, ex,
+            TypeScriptActionInterface::getModulePath());
+    }
+
+    #! Takes back what the last step of a start registered of an app's connection when the catalogue refused the app
+    /** The catalogue keeps an app that is not a dynamic one and that it has accepted, when it refuses an action of it.
+        The app has not started then: the next start registers the same app and its actions there again
+
+        @param app the app
+        @param conn what the start prepared
+        @param own_provider the step registered the data provider; one that other code registered stays
+        @param own_scheme the step registered the scheme
+        @param pending_scheme the scheme was pending before
+    */
+    private:internal static unpublishConnection(string app, hash<AppConnectionInfo> conn, bool own_provider,
+            bool own_scheme, bool pending_scheme) {
+        if (own_provider) {
+            TsaiProcessState::Internal.rootDeregisterChild(app.lwr());
+        }
+        remove app_uncontrolled{app};
+        if (own_scheme && TypeScriptActionInterface::deregisterOwnScheme(conn.scheme_name, conn.scheme)
+                && pending_scheme) {
+            TypeScriptActionInterface::restorePendingScheme(app);
+        }
+        TypeScriptActionInterface::setConnectionMaps(app, <AppConnectionInfo>{});
+    }
+
+    #! Deregisters a connection scheme if it is the one that the caller registered
+    /** @param name the name of the scheme
+        @param scheme the scheme as the caller registered it
+
+        @return @ref True if it was deregistered, @ref False if other code has changed the scheme
+    */
+    private:internal static bool deregisterOwnScheme(string name, hash<ConnectionSchemeInfo> scheme) {
+        while (True) {
+            int revision = ConnectionSchemeCache::getRegistryRevision();
+            try {
+                # compared and deregistered under the lock of the registry
+                return ConnectionSchemeCache::publishStableRegistrySnapshot(revision, bool sub () {
+                    # the registry adds the list of the sensitive options
+                    if (!inlist(name, ConnectionSchemeCache::listSchemes())
+                            || ConnectionSchemeCache::getScheme(name) - "sensitive_options"
+                                !== scheme - "sensitive_options") {
+                        return False;
+                    }
+                    ConnectionSchemeCache::deregisterScheme(name);
+                    return True;
+                });
+            } catch (hash<ExceptionInfo> ex) {
+                if (ex.err != "CONNECTION-SCHEME-SNAPSHOT-STALE") {
+                    rethrow;
+                }
+                # another thread changed the registry meanwhile
+            }
+        }
+    }
+
+    #! Returns True if a connection scheme is known but not registered yet
+    private:internal static bool isSchemePending(string name) {
+        return inlist(name, ConnectionSchemeCache::listAllSchemeNames())
+            && !inlist(name, ConnectionSchemeCache::listSchemes());
+    }
+
+    #! Sets the entries of the module's maps that the connections of an app need; those without a value are removed
+    private:internal static setConnectionMaps(string app, hash<AppConnectionInfo> conn) {
+        string appname = app.lwr();
+        remove samap{"tsrest-" + appname};
+        if (conn.scheme_name) {
+            samap{conn.scheme_name} = app;
+        }
+        # an app without own options has an empty entry
+        remove armap{appname};
+        if (exists conn.rest_options) {
+            armap{appname} = conn.rest_options;
+        }
+        remove aumap{appname};
+        if (exists conn.url) {
+            aumap{appname} = conn.url;
+        }
+        TypeScriptActionInterface::setMapEntry(\TsaiProcessState::app_post_auth_map, appname, conn.post_auth);
+        TypeScriptActionInterface::setMapEntry(\TsaiProcessState::app_post_auth_code_map, appname,
+            conn.post_auth_code);
+        TypeScriptActionInterface::setMapEntry(\TsaiProcessState::app_conn_update_map, appname, conn.conn_update);
+        TypeScriptActionInterface::setMapEntry(\app_conn_opt_map, appname, conn.conn_opt_map);
+        TypeScriptActionInterface::setMapEntry(\app_url_option_map, appname, conn.url_from_option);
+        TypeScriptActionInterface::setMapEntry(\app_secret_url_path_map, appname, conn.secret_url_path);
+        TypeScriptActionInterface::setMapEntry(\app_ping_response_error_map, appname, conn.ping_response_errors);
+        TypeScriptActionInterface::setMapEntry(\aws_app_map, appname, conn.aws);
+        TypeScriptActionInterface::setMapEntry(\atmap, appname, conn.url_template_options);
+    }
+
+    #! Sets an entry of a map of the module, or removes it if the value is missing or empty
+    private:internal static setMapEntry(reference m, string key, auto value) {
+        if (value.val()) {
+            m{key} = value;
+        } else {
+            remove m{key};
+        }
+    }
+
+    #! Makes an app pending again whose load was stopped or failed
+    /** The next start loads the app again, which gives the module the actions again
+    */
+    private:internal static restorePendingApp(string app, hash<AppInfo> info) {
+        AppChangeHelper ach(app);
+        if (TypeScriptActionInterface::isCurrentStart(app)) {
+            appmap{app} = info;
+            # an action that other code registered for the app stays
+            app_init_lock.lock();
+            on_exit app_init_lock.unlock();
+            map remove actionmap{app}{$1.key}, actionmap{app}.pairIterator(), $1.value.loaded;
+        }
+    }
+
+    #! Returns False if the app was removed since this thread's start of it began
+    private:internal static bool isCurrentStart(string app) {
+        *int removals = AppStartHelper::getRemovals(app);
+        return !exists removals || removals == (app_removal_counts{app} ?? 0);
+    }
+
+    #! Refuses the start of an app that was removed since the start began
+    /** Called in a step (see AppChangeHelper), so that the answer holds until the step ends
+
+        @throw APP-START-OVERTAKEN the app was removed
+    */
+    private:internal static checkCurrentStart(string app) {
+        if (!TypeScriptActionInterface::isCurrentStart(app)) {
+            throw "APP-START-OVERTAKEN", sprintf("app %y was removed while it started; this start registered nothing",
+                app);
+        }
+    }
+
+    #! Counts a removal of an app: a start of it that runs registers nothing any more
+    /** @param app the app
+        @param known an app with the name was registered: its waiting actions go with it.  Both are one step for other
+        threads: an entry that is taken out before belongs to the app of the old count; see restoreWaitingAction()
+    */
+    private:internal static countRemoval(string app, bool known) {
+        app_init_lock.lock();
+        on_exit app_init_lock.unlock();
+        app_removal_counts{app} = (app_removal_counts{app} ?? 0) + 1;
+        if (known) {
+            remove actionmap{app};
+            remove host_actions{app};
+        }
+    }
+
+    #! Begins a step that changes the registration of an app; waits for a step of another thread (see AppChangeHelper)
+    /** It also waits for a thread that is about to store an action of the app, until the catalogue has the action.  It
+        does not wait for the change listeners that the catalogue calls then on that thread: the caller can hold a lock
+        that one of them needs, such as that of a JavaScript program
+
+        @return @ref False if this thread is in such a step already
+    */
+    private:internal static bool beginAppChange(string app) {
+        app_init_lock.lock();
+        on_exit app_init_lock.unlock();
+        while (*int owner = app_changes{app} ?? (map $1, action_stores{app}.iterator(), $1 != gettid())[0]) {
+            if (owner == gettid()) {
+                return False;
+            }
+            app_init_cond.wait(app_init_lock);
+        }
+        app_changes{app} = gettid();
+        return True;
+    }
+
+    #! Begins to store an action that was taken out of the waiting ones, unless its app was removed since
+    /** The check and the mark are one step for other threads.  A removal of the app that begins later waits until the
+        action is stored; users of the app and other threads that store an action of it do not.  This call does not
+        wait: a thread that removes the app can wait for this one, in a listener of the catalogue.  No other step of an
+        app that has started runs beside the first use of an action
+
+        @param app the app
+        @param removals the number of removals of the app when the action was taken out; see takeAction()
+
+        @return the number for endActionStore(), or @ref nothing if this thread is in a step of the app: no other thread
+        removes it then
+
+        @throw ACTION-OVERTAKEN the app was removed, or another thread is removing it
+    */
+    private:internal static *string beginActionStore(string app, int removals) {
+        app_init_lock.lock();
+        on_exit app_init_lock.unlock();
+        TypeScriptActionInterface::checkNotOvertaken(app, removals);
+        if (app_changes{app}) {
+            return;
+        }
+        string rv = (++action_store_count).toString();
+        action_stores{app}{rv} = gettid();
+        return rv;
+    }
+
+    #! Raises an error if an app was removed, or another thread is removing it; called with @ref app_init_lock held
+    /** @param app the app
+        @param removals the number of removals of the app when the caller took the action out; see takeAction()
+
+        @throw ACTION-OVERTAKEN the app was removed, or another thread is removing it
+    */
+    private:internal static checkNotOvertaken(string app, int removals) {
+        *int owner = app_changes{app};
+        if (removals != (app_removal_counts{app} ?? 0) || (owner && owner != gettid())) {
+            throw ActionOvertakenError, sprintf("app %y was removed while an action of it was registered", app);
+        }
+    }
+
+    #! Ends what beginActionStore() began; called again when it has ended, it does nothing
+    private:internal static endActionStore(string app, string num) {
+        app_init_lock.lock();
+        on_exit app_init_lock.unlock();
+        if (action_stores{app}{num}) {
+            remove action_stores{app}{num};
+            if (!action_stores{app}) {
+                remove action_stores{app};
+            }
+            app_init_cond.broadcast();
+        }
+    }
+
+    #! Ends a step that changes the registration of an app
+    private:internal static endAppChange(string app) {
+        app_init_lock.lock();
+        on_exit app_init_lock.unlock();
+        remove app_changes{app};
+        app_init_cond.broadcast();
     }
 
     #! Loads a REST schema, caching its source under a bounded digest of its location and allowed paths
@@ -3416,14 +3945,15 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         return schema_source;
     }
 
-    private:internal static registerRecordBasedActions(hash<AppInfo> info) [dom=PROCESS_CONTROL] {
-        int cnt;
+    #! Prepares the actions and the provider of an app's tables
+    private:internal static prepareRecordBasedActions(hash<AppInfo> info, reference<hash<AppStartInfo>> start) {
+        list<hash<DataProviderActionInfo>> actions = ();
         # option function map; type -> function map
         hash<string, hash<string, hash<auto>>> ofmap;
         hash<DataProviderInfo> prov_info = TypeScriptActionRecordBasedDataProvider::getDataProviderInfo(info, \ofmap);
         if (info.search_records) {
             string desc = sprintf("Search for matching records in the given table in app %y", info.app.name);
-            DataProviderActionCatalog::registerAction(<DataProviderActionInfo>{
+            push actions, <DataProviderActionInfo>{
                 "app": info.app.name,
                 "action": "search",
                 "display_name": "Search Records",
@@ -3437,9 +3967,9 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 "groups": ("Record-Based",),
                 "data_dependent_options": True,
                 "data_provider_info": prov_info,
-            });
+            };
             desc = sprintf("Search for a single matching record in the given table in app %y", info.app.name);
-            DataProviderActionCatalog::registerAction(<DataProviderActionInfo>{
+            push actions, <DataProviderActionInfo>{
                 "app": info.app.name,
                 "action": "search-single",
                 "display_name": "Find a Single Record",
@@ -3453,12 +3983,11 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 "groups": ("Record-Based",),
                 "data_dependent_options": True,
                 "data_provider_info": prov_info,
-            });
-            ++cnt;
+            };
         }
         if (info.create_records) {
             string desc = sprintf("Create new records in the given table in app %y", info.app.name);
-            DataProviderActionCatalog::registerAction(<DataProviderActionInfo>{
+            push actions, <DataProviderActionInfo>{
                 "app": info.app.name,
                 "action": "create",
                 "display_name": "Create Records",
@@ -3472,12 +4001,11 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 "groups": ("Record-Based",),
                 "data_dependent_options": True,
                 "data_provider_info": prov_info,
-            });
-            ++cnt;
+            };
         }
         if (info.update_records) {
             string desc = sprintf("Update existing records in the given table in app %y", info.app.name);
-            DataProviderActionCatalog::registerAction(<DataProviderActionInfo>{
+            push actions, <DataProviderActionInfo>{
                 "app": info.app.name,
                 "action": "update",
                 "display_name": "Update Records",
@@ -3491,12 +4019,11 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 "groups": ("Record-Based",),
                 "data_dependent_options": True,
                 "data_provider_info": prov_info,
-            });
-            ++cnt;
+            };
         }
         if (info.upsert_records) {
             string desc = sprintf("Upsert records in the given table in app %y", info.app.name);
-            DataProviderActionCatalog::registerAction(<DataProviderActionInfo>{
+            push actions, <DataProviderActionInfo>{
                 "app": info.app.name,
                 "action": "upsert",
                 "display_name": "Upsert Records",
@@ -3510,12 +4037,11 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 "groups": ("Record-Based",),
                 "data_dependent_options": True,
                 "data_provider_info": prov_info,
-            });
-            ++cnt;
+            };
         }
         if (info.delete_records) {
             string desc = sprintf("Delete records from the given table in app %y", info.app.name);
-            DataProviderActionCatalog::registerAction(<DataProviderActionInfo>{
+            push actions, <DataProviderActionInfo>{
                 "app": info.app.name,
                 "action": "delete",
                 "display_name": "Delete Records",
@@ -3529,10 +4055,9 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 "groups": ("Record-Based",),
                 "data_dependent_options": True,
                 "data_provider_info": prov_info,
-            });
-            ++cnt;
+            };
         }
-        if (!cnt) {
+        if (!actions) {
             throw "APP-ERROR", sprintf("App %y is a record-based app but has no record-based actions", info.app.name);
         }
         ActionFunctionContext fctx(info.app.name, "tables", info.pool);
@@ -3554,9 +4079,9 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 }
             }
         }
-        TypeScriptActionAppDataProvider prov = TypeScriptActionInterface::getSharedAppDataProvider(info.app.name);
-        TsaiProcessState::Internal.appRegisterChild(prov, "tables", new TypeScriptActionTablesDataProvider(fctx,
-            prov_info, ofmap));
+        start.actions = actions;
+        AppStartHelper::setInfo(info);
+        start.tables = new TypeScriptActionTablesDataProvider(fctx, prov_info, ofmap);
     }
 
     static scanType(hash<auto> h, reference<hash<string, bool>> tmap, *hash<auto> definitions, *string name) {
@@ -3657,11 +4182,16 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
     static registerAction(hash<auto> action, JavaScriptProgramPool pool) [dom=PROCESS_CONTROL] {
         # process-wide (qoretechnologies/qore#6749)
         TsaiProcessState::checkHostScope("register an action in the TypeScript action interface");
-        TypeScriptActionInterface::registerActionUnchecked(action, pool);
+        TypeScriptActionInterface::registerActionUnchecked(action, pool, True);
     }
 
     #! The unchecked implementation of registerAction(), for the module's own code
-    private:internal static registerActionUnchecked(hash<auto> action, JavaScriptProgramPool pool) {
+    /** @param action the action
+        @param pool the program pool of the action
+        @param host the action is registered by the host's own code, not by the code of an app or a script
+    */
+    private:internal static registerActionUnchecked(hash<auto> action, JavaScriptProgramPool pool,
+            bool host = False) {
         if (action.app.typeCode() != NT_STRING || !action.app.val()
                 || action.action.typeCode() != NT_STRING
                 || !action.action.val()) {
@@ -3678,56 +4208,376 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         }
         TypeScriptActionInterface::rememberDiscoveryIdentity(action.app,
             action.action);
-        on_error DataProviderActionCatalog::reportInitializationFailure(
-            "action", action.app, action.action, $1,
-            TypeScriptActionInterface::getModulePath());
+        on_error defer_thread_cancel(\TypeScriptActionInterface::reportActionFailure(), action.app, action.action, $1);
         TypeScriptActionInterface::normalizeProviderSchemaVersion(\action,
             "action", action.app + "/" + action.action);
+        hash<ActionInfo> info = <ActionInfo>{
+            "action": action,
+            "pool": pool,
+            "host": host,
+        };
         # register the action immediately if the app has already been registered
         if (initmap{action.app}) {
-            *hash<ActionInfo> pending = remove actionmap{action.app}{action.action};
+            *hash<ActionInfo> pending = TypeScriptActionInterface::takeAction(action.app, action.action);
             on_error if (pending) {
-                actionmap{action.app}{action.action} = pending;
+                defer_thread_cancel(\TypeScriptActionInterface::restoreWaitingAction(), action.app, action.action,
+                    pending);
             }
-            TypeScriptActionInterface::registerActionIntern(action, pool);
-            if (!actionmap{action.app}) {
-                remove actionmap{action.app};
+            TypeScriptActionInterface::registerActionIntern(info, False, exists pending);
+            defer_thread_cancel(\TypeScriptActionInterface::removeEmptyActionMap(), action.app);
+            return;
+        }
+        if (CompletingPendingAppHelper::get() && AppStartHelper::isStarting(action.app)) {
+            # an app that its start loads gives the catalogue its actions when it is registered there
+            AppChangeHelper ach(action.app);
+            TypeScriptActionInterface::checkCurrentStart(action.app);
+            info.loaded = True;
+            if (TypeScriptActionInterface::enterAction(action.app, action.action, info) === 0) {
+                TSAI::warn("app %y: the action %y of the app's code is not used, as other code registered an action "
+                    "with the name first", action.app, action.action);
             }
             return;
         }
-        actionmap{action.app}{action.action} = <ActionInfo>{
-            "action": action,
-            "pool": pool,
-        };
-        DataProviderActionCatalog::registerPendingAppAction(action.app, action.action, sub () {
-            TypeScriptActionInterface::initAppActionUnchecked(action.app, action.action);
-        });
+        # the app can start in another thread, or in a listener of the catalogue, at any time: the start leaves the
+        # action to this thread, which completes the registration also if the app has started meanwhile
+        TypeScriptActionInterface::handOverAction(action.app, action.action, info);
     }
 
-    private:internal static registerActionIntern(hash<auto> action, JavaScriptProgramPool pool) {
+    #! Enters an action that waits for its first use
+    /** The check and the entry are one step for other threads
+
+        @param app the app
+        @param action the action
+        @param info the entry
+        @param hand_over the caller gives the action to the catalogue; see handOverAction()
+
+        @return the number of the caller's call if the caller has to give the action to the catalogue.  It does not if
+        the app failed and is being removed from the catalogue: the next start of the app gives the action to it.
+        0 if nothing was entered: the app's code is being loaded, and other code registered an action with the name
+        first, which stays.  An error would end this start of the app and each later one
+
+        @throw APP-ERROR the action waits already
+    */
+    private:internal static *int enterAction(string app, string action, hash<ActionInfo> info, *bool hand_over) {
+        app_init_lock.lock();
+        on_exit app_init_lock.unlock();
+        if (*hash<ActionInfo> other = actionmap{app}{action}) {
+            if (info.loaded && !other.loaded) {
+                return 0;
+            }
+            throw "APP-ERROR", sprintf("Application %y action %y is already pending", app, action);
+        }
+        if (hand_over && !app_removals{app}) {
+            info.owner = ++action_hand_overs;
+        }
+        actionmap{app}{action} = info;
+        return info.owner;
+    }
+
+    #! Takes the entry of an action that waits, if there is one, to register the action now
+    /** @param app the app
+        @param action the action
+        @param first_use the catalogue uses the action, which it has, also if the thread that gave it to the catalogue
+        has not returned from there
+
+        @throw APP-ERROR a thread is giving the action to the catalogue, and this is not the first use
+    */
+    private:internal static *hash<ActionInfo> takeAction(string app, string action, *bool first_use) {
+        app_init_lock.lock();
+        on_exit app_init_lock.unlock();
+        if (!first_use && exists actionmap{app}{action}.owner) {
+            throw "APP-ERROR", sprintf("Application %y action %y is already pending", app, action);
+        }
+        if (*hash<ActionInfo> info = remove actionmap{app}{action}) {
+            info.removals = app_removal_counts{app} ?? 0;
+            return info;
+        }
+    }
+
+    #! Makes the caller the one that gives an action to the catalogue
+    /** @return the number of the caller's call, or @ref nothing if the catalogue has the action, or another call is
+        giving it to the catalogue
+    */
+    private:internal static *int claimAction(string app, string action) {
+        app_init_lock.lock();
+        on_exit app_init_lock.unlock();
+        *hash<ActionInfo> info = actionmap{app}{action};
+        if (!info || info.waiting || exists info.owner) {
+            return;
+        }
+        return actionmap{app}{action}.owner = ++action_hand_overs;
+    }
+
+    #! Registers an action as waiting in the catalogue, unless the catalogue has it or a thread is giving it to it
+    /** Called in the last step of a start
+    */
+    private:internal static registerWaitingAction(string app, string action) {
+        TypeScriptActionInterface::handOverAction(app, action);
+    }
+
+    #! Gives an action to the catalogue, which registers it when it is first used
+    /** Nothing is done if the catalogue has the action, or another call gives it to the catalogue; see enterAction()
+        and claimAction().
+
+        No lock is held: the catalogue calls its change listeners on this thread, and one can start the app.  The
+        catalogue takes a waiting action for an app that waits and for one that is registered: it makes no difference
+        if the app starts or is removed meanwhile.  A stop of the thread takes effect after the call, so that an error
+        says that the catalogue does not have the action; also a start that a listener makes there is not stopped
+
+        @param app the app
+        @param action the action
+        @param info the entry of a new action.  Without it, the action has an entry already, which stays if the
+        catalogue refuses the action: the next start tries it again
+    */
+    private:internal static handOverAction(string app, string action, *hash<ActionInfo> info) {
+        # the number of the call, which the action's entry has; what takes it away again is set up before
+        *int owner;
+        bool accepted = False;
+        on_exit if (owner) {
+            defer_thread_cancel(\TypeScriptActionInterface::endHandOver(), app, action, owner, accepted, !info);
+        }
+        code init = sub () {
+            TypeScriptActionInterface::initAppActionUnchecked(app, action, True);
+        };
+        owner = info ? TypeScriptActionInterface::enterAction(app, action, info, True)
+            : TypeScriptActionInterface::claimAction(app, action);
+        if (!owner) {
+            return;
+        }
+        defer_thread_cancel(\DataProviderActionCatalog::registerPendingAppAction(), app, action, init);
+        accepted = True;
+    }
+
+    #! Ends the call that gave an action to the catalogue; see handOverAction()
+    /** The catalogue can have used the action already: then it has no entry any more, or one without an owner.  If the
+        app failed meanwhile, it is taken out of the catalogue here
+    */
+    private:internal static endHandOver(string app, string action, int owner, bool accepted, bool keep) {
+        # also if the entry is gone: the failed app can wait for the end of this call
+        on_exit TypeScriptActionInterface::removeLateApp(app);
+        app_init_lock.lock();
+        on_exit app_init_lock.unlock();
+        if (actionmap{app}{action}.owner == owner) {
+            if (accepted || keep) {
+                actionmap{app}{action}.waiting = accepted;
+                remove actionmap{app}{action}.owner;
+            } else {
+                remove actionmap{app}{action};
+            }
+        }
+        if (!actionmap{app}) {
+            remove actionmap{app};
+        }
+    }
+
+    #! Removes the map of an app's waiting actions if it is empty
+    private:internal static removeEmptyActionMap(string app) {
+        app_init_lock.lock();
+        on_exit app_init_lock.unlock();
+        if (!actionmap{app}) {
+            remove actionmap{app};
+        }
+    }
+
+    #! Registers an action in the catalogue
+    /** @param info the action
+        @param first_use the action waited for its first use: it is registered only if its app was not removed since
+        it was taken out of the waiting ones
+        @param replaces the action replaces a waiting one, which the caller puts back after an error; the caller
+        reports the error then
+
+        @throw ACTION-OVERTAKEN the app was removed, and can be registered again as a newer version; only with
+        \a first_use
+    */
+    private:internal static registerActionIntern(hash<ActionInfo> info, bool first_use, bool replaces = False) {
+        hash<auto> action = info.action;
         on_error {
-            DataProviderActionCatalog::reportInitializationFailure("action", action.app, action.action, $1,
-                TypeScriptActionInterface::getModulePath());
+            if (!replaces && $1.err != ActionOvertakenError) {
+                defer_thread_cancel(\TypeScriptActionInterface::reportActionFailure(), action.app, action.action, $1);
+            }
             rethrow $1.err, sprintf("%s (while registering action %y for app %y)", $1.desc, action.action,
                 action.app), $1.arg;
         }
         TypeScriptActionInterface::checkAppSchemaError(action.app);
         TypeScriptActionInterface::convertDataTerms(\action);
-        TypeScriptActionInterface::generateDataProvider(\action, pool);
         # the action is registered with its provider or not at all: a provider that stayed without its action would
-        # refuse each later registration of the action
-        on_error defer_thread_cancel(\TypeScriptActionInterface::removeActionProvider(), action.app, action.action);
-        DataProviderActionCatalog::registerAction(cast<hash<DataProviderActionInfo>>(action));
+        # refuse each later registration of the action.  Only the provider of this call is removed
+        *hash<auto> registered;
+        ActionStoreOwner owner();
+        # an action that code registered in the catalogue directly has no provider here
+        bool known = TypeScriptActionInterface::isActionRegistered(action.app, action.action);
+        on_error defer_thread_cancel(\TypeScriptActionInterface::removeActionProvider(), action.app, action.action,
+            registered, owner, known);
+        TypeScriptActionInterface::generateDataProvider(\action, info.pool, \registered,
+            first_use ? info.removals : NOTHING);
+        # the app is not removed between the check and the store: what the catalogue does there needs no lock that a
+        # removing thread can hold, if it has its worker; see design/lazy-app-loading.md
+        *ActionStoreHelper ash = first_use ? new ActionStoreHelper(action.app, info.removals) : NOTHING;
+        # known before the action can be used: a tenant's call never runs another function for an action of the host
+        hash<auto> old = defer_thread_cancel(\TypeScriptActionInterface::setHostAction(), action.app, action.action,
+            info.host);
+        on_error defer_thread_cancel(\TypeScriptActionInterface::restoreHostAction(), action.app, action.action, old,
+            owner, known);
+        hash<DataProviderActionInfo> action_info = cast<hash<DataProviderActionInfo>>(action);
+        if (ash) {
+            ash.registerAction(owner, action_info);
+        } else {
+            owner.registerAction(action_info);
+        }
+    }
+
+    #! Returns True if the catalogue has stored the action of a registration that raised an error
+    /** A stop of the thread, or an error in the delivery, can come after the store.  The name alone does not say it:
+        the catalogue refuses the action if other code registered one with the name there directly
+
+        @param app the app
+        @param action the action
+        @param owner the owner of the registration
+        @param known the catalogue had an action with the name before the registration; used only if the catalogue has
+        not called the owner
+    */
+    private:internal static bool isActionStored(string app, string action, ActionStoreOwner owner, bool known) {
+        return owner.isStored() ?? (!known && TypeScriptActionInterface::isActionRegistered(app, action));
+    }
+
+    #! Records if an action that is registered was registered by the host's own code
+    /** @return what was recorded before, for restoreHostAction()
+    */
+    private:internal static hash<auto> setHostAction(string app, string action, bool host) {
+        app_init_lock.lock();
+        on_exit app_init_lock.unlock();
+        hash<auto> rv = {
+            "host": host_actions{app}{action} ?? False,
+            "removals": app_removal_counts{app} ?? 0,
+        };
+        TypeScriptActionInterface::storeHostAction(app, action, host);
+        return rv;
+    }
+
+    #! Records what was recorded before an action that could not be registered
+    /** The record stays if the error came after the action was stored.  If the app was removed since, the record is
+        that of a newer version, and stays, too
+    */
+    private:internal static restoreHostAction(string app, string action, hash<auto> old, ActionStoreOwner owner,
+            bool known) {
+        if (TypeScriptActionInterface::isActionStored(app, action, owner, known)) {
+            return;
+        }
+        app_init_lock.lock();
+        on_exit app_init_lock.unlock();
+        if (old.removals == (app_removal_counts{app} ?? 0)) {
+            TypeScriptActionInterface::storeHostAction(app, action, old.host);
+        }
+    }
+
+    #! Changes @ref host_actions; called with @ref app_init_lock held
+    private:internal static storeHostAction(string app, string action, bool host) {
+        if (host) {
+            host_actions{app}{action} = True;
+        } else if (host_actions{app}{action}) {
+            remove host_actions{app}{action};
+            if (!host_actions{app}) {
+                remove host_actions{app};
+            }
+        }
+    }
+
+    #! Returns True if the registered action with the name was registered by the host's own code
+    /** The functions of such an action exist only in the host's program.  A program that loads the app's code can have
+        an action of the app's own with the name, whose functions are not those of the registered one
+    */
+    private:internal static bool isHostAction(string app, string action) {
+        app_init_lock.lock();
+        on_exit app_init_lock.unlock();
+        return host_actions{app}{action} ?? False;
+    }
+
+    #! Reports that an action could not be registered
+    /** An action that a stop met after it was stored is registered, and did not fail.  If another action with the name
+        waits or is registered, the error is that of a second registration: only its caller gets it, and the action
+        that is there has not failed
+    */
+    private:internal static reportActionFailure(string app, string action, hash<ExceptionInfo> ex) {
+        if (actionmap{app}{action} || TypeScriptActionInterface::isActionRegistered(app, action)) {
+            return;
+        }
+        DataProviderActionCatalog::reportInitializationFailure("action", app, action, ex,
+            TypeScriptActionInterface::getModulePath());
+    }
+
+    #! Returns True if an error is that of a caller that was stopped or that reached a limit of its sandbox
+    private:internal static bool isStopOrLimitError(hash<ExceptionInfo> ex) {
+        return ex.err =~ /^(THREAD-CANCELLED|PROGRAM-INTERRUPTED|SANDBOX-.*|.*-LIMIT.*)$/;
+    }
+
+    #! Registers an action as waiting again after its registration failed
+    /** An action that a stop met after it was stored is registered, and does not wait: the next use would register it
+        again, which its provider refuses
+    */
+    private:internal static restoreWaitingAction(string app, string action, hash<ActionInfo> info) {
+        if (TypeScriptActionInterface::isActionRegistered(app, action)) {
+            TypeScriptActionInterface::removeEmptyActionMap(app);
+            return;
+        }
+        # the catalogue had the action, also if the thread that gave it to the catalogue has not returned from there
+        remove info.owner;
+        info.waiting = True;
+        app_init_lock.lock();
+        on_exit app_init_lock.unlock();
+        # an action of an app that was removed since does not come back: a newer version registers its own
+        if (info.removals == (app_removal_counts{app} ?? 0) && !actionmap{app}{action}) {
+            actionmap{app}{action} = info;
+        }
+    }
+
+    #! Returns True if an action is registered in the catalogue; no app is started
+    private:internal static bool isActionRegistered(string app, string action) {
+        return exists (select DataProviderActionCatalog::getActionsNoInit(app), $1.action == action)[0];
     }
 
     #! Removes the provider of an action that could not be registered
-    /** The provider stays if the error came after the action was stored
+    /** The provider stays if the error came after the action was stored.  The app can have been removed, and a newer
+        version can have an action with the name: neither is looked up, as only what the call registered is removed
+
+        @param app the app
+        @param action the action
+        @param registered what registerActionProvider() registered in the call, if anything
+        @param owner the owner of the registration
+        @param known for isActionStored()
     */
-    private:internal static removeActionProvider(string app, string action) {
-        if (select DataProviderActionCatalog::getActionsNoInit(app), $1.action == action) {
+    private:internal static removeActionProvider(string app, string action, *hash<auto> registered,
+            ActionStoreOwner owner, bool known) {
+        if (!registered || TypeScriptActionInterface::isActionStored(app, action, owner, known)) {
             return;
         }
-        TsaiProcessState::Internal.appDeregisterChild(TypeScriptActionInterface::getSharedAppDataProvider(app), action);
+        TsaiProcessState::Internal.appDeregisterChild(registered.prov, action, registered.child);
+    }
+
+    #! Registers the provider of an action in the provider of its app
+    /** @param app the app
+        @param action the action
+        @param child the provider of the action
+        @param registered for removeActionProvider(): \c prov, the provider of the app, and \c child
+        @param removals the number of removals of the app when an action was taken out for its first use: the provider is
+        not registered in a newer version of the app
+
+        @throw ACTION-OVERTAKEN the app was removed, or another thread is removing it
+    */
+    private:internal static registerActionProvider(string app, string action, TypeScriptActionDataProviderBase child,
+            reference<*hash<auto>> registered, *int removals) {
+        TypeScriptActionAppDataProvider prov = TypeScriptActionInterface::getSharedAppDataProvider(app);
+        if (exists removals) {
+            # after the lookup: a newer version gets its provider after the removal was counted
+            app_init_lock.lock();
+            on_exit app_init_lock.unlock();
+            TypeScriptActionInterface::checkNotOvertaken(app, removals);
+        }
+        registered = {
+            "prov": prov,
+            "child": child,
+        };
+        TsaiProcessState::Internal.appRegisterChild(prov, action, child);
+        TSAI::debug("Registered provider/action %s/%s", prov.getName(), action);
     }
 
     #! Converts the \c processing and \c billing declarations of a JavaScript app or action to their records
@@ -3814,7 +4664,8 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
     }
 
     #! Returns the path to the data provider
-    private:internal static generateDataProvider(reference<hash<auto>> action, JavaScriptProgramPool pool) {
+    private:internal static generateDataProvider(reference<hash<auto>> action, JavaScriptProgramPool pool,
+            reference<*hash<auto>> registered, *int removals) {
         # Normalize swagger_* aliases to openapi_* (openapi_* are the primary property names)
         if (action.swagger_schema) {
             action.openapi_schema = remove action.swagger_schema;
@@ -3825,8 +4676,10 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
 
         hash<DataProviderAppInfo> app;
         {
-            on_error rethrow "TYPESCRIPT-ACTION-ERROR", sprintf("Error registering action %y: %s: %s", action.action,
-                $1.err, $1.desc);
+            on_error if (!TypeScriptActionInterface::isStopOrLimitError($1)) {
+                rethrow "TYPESCRIPT-ACTION-ERROR", sprintf("Error registering action %y: %s: %s", action.action,
+                    $1.err, $1.desc);
+            }
             app = TypeScriptActionInterface::getAppForRegistration(action.app);
         }
         string appname = action.app.lwr();
@@ -3849,12 +4702,13 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
 
         switch (action.action_code) {
             case DPAT_API: {
-                TypeScriptActionInterface::generateApiDataProvider(app, \action, pool, schema);
+                TypeScriptActionInterface::generateApiDataProvider(app, \action, pool, schema, \registered, removals);
                 break;
             }
 
             case DPAT_EVENT: {
-                string type = TypeScriptActionInterface::generateEventDataProvider(app, \action, pool, schema);
+                string type = TypeScriptActionInterface::generateEventDataProvider(app, \action, pool, schema,
+                    \registered, removals);
                 string actionname = action.action.lwr();
                 if (!emap{appname}{actionname}) {
                     emap{appname}{actionname} = type;
@@ -3870,7 +4724,8 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
 
     private:internal static string generateEventDataProvider(hash<DataProviderAppInfo> app,
             reference<hash<auto>> action,
-            JavaScriptProgramPool pool, *AbstractRestSchemaValidator schema) {
+            JavaScriptProgramPool pool, *AbstractRestSchemaValidator schema,
+            reference<*hash<auto>> registered, *int removals) {
         ActionFunctionContext fctx(app.name, action.action, pool);
         # get event info
         string event_id;
@@ -3897,8 +4752,10 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                     "\"event_info.desc\" attribute; got type %y; expecting \"string\"", action.app,
                     action.action, event.desc.fullType());
             }
-            on_error rethrow "TYPESCRIPT-ACTION-ERROR", sprintf("App %y action %y has an invalid \"event_info\" "
-                "attribute: %s: %s", action.app, action.action, $1.err, $1.desc);
+            on_error if (!TypeScriptActionInterface::isStopOrLimitError($1)) {
+                rethrow "TYPESCRIPT-ACTION-ERROR", sprintf("App %y action %y has an invalid \"event_info\" "
+                    "attribute: %s: %s", action.app, action.action, $1.err, $1.desc);
+            }
 
             event_info = <DataProviderMessageInfo>{
                 "desc": event.desc,
@@ -4087,10 +4944,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
             rv = AES_JS_EVENT;
         }
 
-        TypeScriptActionAppDataProvider prov = TypeScriptActionInterface::getSharedAppDataProvider(action.app);
-        TsaiProcessState::Internal.appRegisterChild(prov, action.action, child);
-
-        #printf("Registered %s %s (%y)\n", action.app, action.action);
+        TypeScriptActionInterface::registerActionProvider(action.app, action.action, child, \registered, removals);
 
         action.action_val = event_id;
         action.path = "/" + action.action;
@@ -4098,7 +4952,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
     }
 
     #! Extracts app-level async closures in pool clone mode without modifying global state
-    /** This method must be kept in sync with registerApp(hash, pool) and registerAppIntern().
+    /** This method must be kept in sync with registerApp(hash, pool) and prepareAppConnection().
         It captures all closures that would normally be registered during app registration:
         - Table/record closures: get_table_list, get_record_type, search_records, create_records,
           update_records, upsert_records, delete_records (direct app attributes)
@@ -4465,7 +5319,8 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
     }
 
     private:internal static generateApiDataProvider(hash<DataProviderAppInfo> app, reference<hash<auto>> action,
-            JavaScriptProgramPool pool, *AbstractRestSchemaValidator schema) {
+            JavaScriptProgramPool pool, *AbstractRestSchemaValidator schema,
+            reference<*hash<auto>> registered, *int removals) {
         string appname = app.name.lwr();
         hash<auto> google_action;
         if (auto h = remove action.google_action) {
@@ -4695,10 +5550,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
             }
         }
 
-        TypeScriptActionAppDataProvider prov = TypeScriptActionInterface::getSharedAppDataProvider(action.app);
-        TsaiProcessState::Internal.appRegisterChild(prov, action.action, child);
-
-        TSAI::debug("Registered provider/action %s/%s", prov.getName(), action.action);
+        TypeScriptActionInterface::registerActionProvider(action.app, action.action, child, \registered, removals);
 
         action.path = "/" + action.action;
     }
@@ -4958,8 +5810,11 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
             }
             hash<RestGetAllowedValuesInfo> info;
             {
-                on_error rethrow "TYPESCRIPT-ACTION-ERROR", sprintf("App %y action %y option %y has an invalid "
-                    "\"rest_get_allowed_values\" attribute: %s: %s", action.app, action.action, key, $1.err, $1.desc);
+                on_error if (!TypeScriptActionInterface::isStopOrLimitError($1)) {
+                    rethrow "TYPESCRIPT-ACTION-ERROR", sprintf("App %y action %y option %y has an invalid "
+                        "\"rest_get_allowed_values\" attribute: %s: %s", action.app, action.action, key, $1.err,
+                        $1.desc);
+                }
                 info = cast<hash<RestGetAllowedValuesInfo>>(rest_get_allowed_values);
             }
             if (*hash<auto> missing = (RestGetAllowedValuesRequiredKeys - keys info)) {
@@ -4987,9 +5842,11 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
             }
             hash<RestGetAllowedValuesInfo> info;
             {
-                on_error rethrow "TYPESCRIPT-ACTION-ERROR", sprintf("App %y action %y option %y has an invalid "
-                    "\"rest_get_element_allowed_values\" attribute: %s: %s", action.app, action.action, key, $1.err,
-                    $1.desc);
+                on_error if (!TypeScriptActionInterface::isStopOrLimitError($1)) {
+                    rethrow "TYPESCRIPT-ACTION-ERROR", sprintf("App %y action %y option %y has an invalid "
+                        "\"rest_get_element_allowed_values\" attribute: %s: %s", action.app, action.action, key, $1.err,
+                        $1.desc);
+                }
                 info = cast<hash<RestGetAllowedValuesInfo>>(rest_get_element_allowed_values);
             }
             if (*hash<auto> missing = (RestGetAllowedValuesRequiredKeys - keys info)) {
@@ -6958,6 +7815,69 @@ hashdecl ActionInfo {
 
     # The program pool info
     JavaScriptProgramPool pool;
+
+    # The catalogue has the action as waiting
+    bool waiting = False;
+
+    # The number of the call that is giving the action to the catalogue; the start of the app leaves the action to it
+    *int owner;
+
+    # A start that loaded the app's code entered the action
+    bool loaded = False;
+
+    # The host's own code registered the action, not the code of an app or a script
+    bool host = False;
+
+    # The number of removals of the app when the entry was taken to register the action
+    int removals = 0;
+}
+
+#! What a start prepared of an app's identity and connection (see TypeScriptActionInterface::publishApp())
+hashdecl AppConnectionInfo {
+    #! The app for the catalogue; none if another module registers it there
+    *hash<DataProviderAppInfo> app_info;
+    #! The app's provider in the root provider
+    *TypeScriptActionAppDataProvider prov;
+    #! Actions that are registered with the app
+    *list<hash<DataProviderActionInfo>> actions;
+    #! The Google API of the app
+    *hash<GoogleAppInfo> google_app;
+
+    #! The name of the connection scheme, if the app has one
+    *string scheme_name;
+    *hash<ConnectionSchemeInfo> scheme;
+
+    # the entries of the module's maps that a connection of the app needs; see setConnectionMaps()
+    *hash<auto> rest_options;
+    *string url;
+    *hash<AsyncCallInfo> post_auth;
+    *hash<AsyncCallInfo> post_auth_code;
+    *hash<auto> conn_update;
+    *hash<string, string> conn_opt_map;
+    *string url_from_option;
+    auto secret_url_path;
+    *list<hash<auto>> ping_response_errors;
+    bool aws = False;
+    *hash<string, bool> url_template_options;
+}
+
+#! What a start prepared of an app (see TypeScriptActionInterface::publishApp())
+hashdecl AppStartInfo {
+    hash<AppInfo> info;
+    #! The app's identity and connection, unless an earlier start registered the app without its action schemas
+    *hash<AppConnectionInfo> conn;
+
+    *AbstractRestSchemaValidator schema;
+    *RestSchemaDataProvider schema_dp;
+    *hash<string, AbstractRestSchemaValidator> schema_map;
+    *hash<string, RestSchemaDataProvider> schema_map_dp;
+    *bool include_response_headers;
+    #! The app is registered without its action schemas
+    *hash<ExceptionInfo> schema_error;
+
+    #! The actions of the app's tables
+    *list<hash<DataProviderActionInfo>> actions;
+    *TypeScriptActionTablesDataProvider tables;
 }
 }
 

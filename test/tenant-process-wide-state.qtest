@@ -14,6 +14,8 @@
 # allowed for tenants for a reason given here, or refused for a sandboxed tenant before it does anything, and a
 # refused entry point also declares PROCESS_CONTROL (qoretechnologies/qore#7185).
 # test-platform: macos - starts ts-proxy child processes for the instances of the proxy classes
+#
+# test-memory: 3400 - its processes needed 3334 MiB together in a debug build
 %modern
 %no-child-restrictions
 %requires qore >= 3.0
@@ -711,6 +713,12 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "private method": "return X::get();\n}\n"
                 "class X inherits TypeScriptActionInterface::TypeScriptActionInterface {\n"
                 "static string get() { return sprintf(\"%y\", getModulePath()); }",
+            # the error of the module's own load of another module, which has the host's paths
+            "load error": "return sprintf(\"%y\", TypeScriptActionInterfacePriv::TypeScriptActionInterfacePriv::"
+                "getGenericActionError());",
+            "load error by a subclass": "return X::get();\n}\n"
+                "class X inherits TypeScriptActionInterfacePriv::TypeScriptActionInterfacePriv {\n"
+                "static string get() { return sprintf(\"%y\", generic_action_error); }",
             # the private state of the other classes of the module, through a subclass
             "program pool map": "return X::get();\n}\n"
                 "class X inherits TypeScriptActionInterface::JavaScriptProgramPool {\n"
@@ -785,6 +793,7 @@ class TenantProcessWideStateTest inherits QUnit::Test {
     constructor() : QUnit::Test("TenantProcessWideState", "1.0", \ARGV) {
         addTestCase("tenants cannot use the public API of the process-wide state", \apiTest());
         addTestCase("tenants cannot read the process-wide state directly", \directTest());
+        addTestCase("tenants cannot find the module's internal classes by reflection", \reflectionTest());
         addTestCase("tenants get working copies of the providers of the apps", \copyTest());
         addTestCase("the host's state is unchanged by the tenants", \hostStateTest());
         addTestCase("trusted code uses the public API", \trustedTest());
@@ -997,6 +1006,36 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             expected{k} = {"tenant-a": err, "tenant-b": err};
         }
         assertEq(expected, all);
+    }
+
+    reflectionTest() {
+%ifdef NoReflection
+        testSkip("the reflection module is not available");
+%else
+        # the first class is public: reflection works in these Programs
+        string body = "return (map Class::forName($1).getName(), (\"TypeScriptActionInterface::"
+            "TypeScriptActionInterface\", %s)).last();";
+        hash<string, string> cases = {
+            "public": "\"TypeScriptActionInterface::TypeScriptActionInterface\"",
+            "internal": "\"TypeScriptActionInterfacePriv::TypeScriptActionInterfacePriv\"",
+            "state": "\"TypeScriptActionInterfacePriv::TsaiProcessState\"",
+        };
+        hash<auto> results = {};
+        foreach hash<auto> i in (cases.pairIterator()) {
+            string code_str = sprintf(body, i.value);
+            string modules = "%requires reflection\n";
+            results{i.key}.tenant = TenantProcessWideStateTest::tenant("tenant-r", code_str, NOTHING, modules)
+                .callFunction("t", {});
+            # a Program that a tenant creates, called later by trusted code
+            Program p = TenantProcessWideStateTest::program("tenant-s", "Program sub t(string src) { "
+                "Program p(PO_NEW_STYLE); p.parse(src, \"child\"); return p; }", True);
+            Program child = p.callFunction("t", TenantProcessWideStateTest::runSource(code_str, modules));
+            results{i.key}.child = child.callFunction("run", {});
+        }
+        hash<auto> found = {"tenant": "TypeScriptActionInterface", "child": "TypeScriptActionInterface"};
+        hash<auto> unknown = {"tenant": "UNKNOWN-CLASS", "child": "UNKNOWN-CLASS"};
+        assertEq({"public": found, "internal": unknown, "state": unknown}, results);
+%endif
     }
 
     copyTest() {

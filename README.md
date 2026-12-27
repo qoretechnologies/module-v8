@@ -46,6 +46,41 @@ its tests, for example where TypeScript comes from Debian's `node-typescript`:
 NODE_PATH=/usr/share/nodejs qore --enable-debug test/sandbox-uncontrolled-api.qtest -v
 ```
 
+## The tests in CI
+
+The CI jobs run the files `test/*.qtest` with `test/docker_test/run-tests.py`,
+several at a time: one for each two CPUs of the job, at most four, and only as many
+as fit into its memory. A file passes only if it ends with the exit status 0
+and prints QUnit's summary (`Ran 3 test cases, ...`) without failed test cases or
+errors. A test must not share a port or a file with another one:
+listen on port 0, and write below `TMPDIR`, which is a new directory for each file.
+A file that checks how long something takes, or that needs more than half of a job's
+memory, runs alone and says so on a line of its own:
+
+```
+# test-parallel: exclusive - <why>
+```
+
+Another file whose processes need more than 3 GiB of memory together says how much:
+
+```
+# test-memory: <MiB> - <why>
+```
+
+These files start first, then the longest ones, by
+`test/docker_test/test-durations.tsv`. A job writes the same list with its own times
+to `qualification/test-durations-<job>.tsv`; copy it from a green job after adding
+long tests. A file that runs longer than 30 minutes fails with the call stacks of its
+threads, and processes that a file leaves running are named and ended. The whole run
+ends ten minutes before the time limit of the job; the files that did not run by then
+are named, and the job fails.
+
+To run all of them in the same way in a prepared environment:
+
+```bash
+python3 test/docker_test/run-tests.py
+```
+
 ## CI verification after merges
 
 For pushes to `develop`, the `tree-already-tested` preflight checks whether the

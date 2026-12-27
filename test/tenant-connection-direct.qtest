@@ -4,6 +4,8 @@
 #
 # Trusted code's calls for a tenant's connection are made in the tenant's context, with and without the process server,
 # also when the connection is being created; the host's own connections keep using the full runtime and the server
+#
+# test-parallel: exclusive - its processes needed 8955 MiB together, more than half of a job's memory
 %modern
 %no-child-restrictions
 %prepend-module-path "${SCRIPT_DIR}/../qlib"
