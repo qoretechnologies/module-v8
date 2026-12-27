@@ -449,7 +449,10 @@
     "firestore/actions/get-collection.action.ts": 1,
     "firestore/actions/get-document.action.ts": 1,
     "firestore/actions/list-collections.action.ts": 1,
+    "firestore/actions/list-documents.action.ts": 1,
+    "firestore/actions/query-documents.action.ts": 1,
     "firestore/actions/update-document.action.ts": 1,
+    "firestore/triggers/new-document.trigger.ts": 1,
     "google-ads/actions/add-keywords.action.ts": 1,
     "google-ads/actions/add-negative-keywords.action.ts": 1,
     "google-ads/actions/create-ad-group.action.ts": 1,
@@ -483,5 +486,61 @@
     "shopify/helpers/record-based/constants.ts": 1,
     "supabase/actions/list-tables.action.ts": 1,
     "twilio/actions/create-call-with-tts.action.ts": 1
+  },
+  "as_it_is": {
+    "attio/actions/update-list-entry.action.ts": {
+      "rawPath(ATTIO_APP_API_URL)": {
+        "uses": 1,
+        "why": "the address of the service, a constant of the app"
+      }
+    },
+    "attio/actions/update-object-record.action.ts": {
+      "rawPath(ATTIO_APP_API_URL)": {
+        "uses": 1,
+        "why": "the address of the service, a constant of the app"
+      }
+    },
+    "google-ads/actions/add-contacts-to-customer-list.action.ts": {
+      "pathNames(jobResourceName)": {
+        "uses": 2,
+        "why": "the name of the job from the answer of the service, such as customers/1/offlineUserDataJobs/2; each part is encoded"
+      }
+    },
+    "google-ads/actions/remove-contacts-from-customer-list.action.ts": {
+      "pathNames(jobResourceName)": {
+        "uses": 2,
+        "why": "the name of the job from the answer of the service, such as customers/1/offlineUserDataJobs/2; each part is encoded"
+      }
+    },
+    "google-chat/actions/delete-message.action.ts": {
+      "pathNames(name)": {
+        "uses": 1,
+        "why": "the full name of a message, spaces/A/messages/B, whose form is checked before; each part is encoded"
+      }
+    },
+    "google-chat/actions/send-message.action.ts": {
+      "pathNames(spaceId)": {
+        "uses": 1,
+        "why": "the name of a space as Google Chat gives it, spaces/A; each part is encoded"
+      }
+    },
+    "outlook/actions/manage-email.ts": {
+      "rawPath(messagePath)": {
+        "uses": 1,
+        "why": "a path of this file, whose ID is encoded already"
+      }
+    },
+    "sendgrid/actions/remove-contacts-from-list.action.ts": {
+      "rawPath(listPath)": {
+        "uses": 1,
+        "why": "a path of this file, whose ID is encoded already"
+      }
+    },
+    "teams/actions/update-channel.ts": {
+      "rawPath(channelPath)": {
+        "uses": 3,
+        "why": "a path of this file, whose IDs are encoded already"
+      }
+    }
   }
 }

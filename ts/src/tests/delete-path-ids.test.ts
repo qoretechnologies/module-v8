@@ -26,6 +26,9 @@ const answer = (method: string, target: string): any => {
   if (method === 'GET' && /\/channels\//.test(target)) {
     return { id: 'c', displayName: 'C', membershipType: 'private' };
   }
+  if (method === 'POST' && target === '/v1/pages') {
+    return { id: 'i', properties: {} };
+  }
   if (/^\/v1\/data_sources\//.test(target)) {
     return { properties: { Name: { type: 'title' } } };
   }
@@ -852,6 +855,12 @@ const NOTION_ROWS: TRow[] = [
 const LITERAL_ROWS: TRow[] = [
   row(
     'airtable',
+    'create_record',
+    (id) => ({ base_id: 'b', table_id: id, a: 'b' }),
+    (id) => `POST /v0/b/${id}/?`
+  ),
+  row(
+    'airtable',
     'delete_record',
     (id) => ({ base_id: 'b', table_id: id, record_id: 'r' }),
     (id) => `DELETE /v0/b/${id}/r?`
@@ -1032,7 +1041,7 @@ describe.each([
           error: String(error),
         }));
         // not because there is no such action
-        expect(result?.error).not.toMatch(/has no action/);
+        expect(String(result?.error)).not.toMatch(/has no action/);
         expect({ id, requests, error: !!result?.error }).toEqual({ id, requests: [], error: true });
       }
     });
@@ -1165,6 +1174,45 @@ describe.each([
 
   it.each(REFUSED)('refuses the comment %j before any request', async (comment) => {
     await expect(act(comment)).rejects.toThrow();
+    expect(requests).toEqual([]);
+  });
+});
+
+describe('Facebook: create a post', () => {
+  const post = (page_id: string) =>
+    run('facebook-pages', 'create_page_post', { page_id, message: 'm' });
+
+  it('the page is one name in every request', async () => {
+    await post('../p?').catch(() => undefined);
+    const paths = requests.map((r) => r.replace(/\/v[\d.]+\/|\?.*$/g, ''));
+    expect(paths.slice(0, 2)).toEqual(['GET ..%2Fp%3F', 'POST ..%2Fp%3F/feed']);
+  });
+
+  it.each(REFUSED)('refuses the page %j before any request', async (page) => {
+    await expect(post(page)).rejects.toThrow();
+    expect(requests).toEqual([]);
+  });
+});
+
+describe('Notion: create a database item', () => {
+  const create = (data_source_id: string) =>
+    run('notion', 'create_database_item', { data_source_id, properties: { Name: 'a' } });
+
+  it.each(IDS.filter(([id]) => !id.includes('..')))(
+    'reads the data source %j as %j',
+    async (id, expected) => {
+      await create(id);
+      expect(requests).toEqual([`GET /v1/data_sources/${expected}`, 'POST /v1/pages']);
+    }
+  );
+
+  it('sends nothing for a data source with two dots, which the client library refuses', async () => {
+    await expect(create('../b')).rejects.toThrow('path traversal');
+    expect(requests).toEqual([]);
+  });
+
+  it.each(REFUSED)('refuses the data source %j before any request', async (id) => {
+    await expect(create(id)).rejects.toThrow();
     expect(requests).toEqual([]);
   });
 });
