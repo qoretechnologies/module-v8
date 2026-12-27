@@ -89,5 +89,37 @@ class LibnodeTest(unittest.TestCase):
         self.assertEqual((self.build / "selected").read_text(), str(self.match))
 
 
+class ImportCallbacksTest(unittest.TestCase):
+    """The check of V8's import callbacks: restricted programs refuse imports as before."""
+
+    KNOWN = "void SetHostImportModuleDynamicallyCallback(\n  Callback c);\nvoid SetHostInitializeImportMetaObjectCallback("
+
+    def configure(self, header):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "v8-isolate.h").write_text(header)
+            module = Path(__file__).resolve().parents[1] / "cmake" / "CheckV8ImportCallbacks.cmake"
+            (root / "CMakeLists.txt").write_text(
+                'cmake_minimum_required(VERSION 3.21)\nproject(probe NONE)\n'
+                f'set(_node_include_dir "{root}")\ninclude("{module}")\n'
+            )
+            result = subprocess.run(["cmake", "-S", root, "-B", root / "build"], capture_output=True, text=True)
+            return result.returncode, " ".join(result.stderr.split())
+
+    def test_known_callbacks(self):
+        self.assertEqual(self.configure(self.KNOWN), (0, ""))
+        self.assertEqual(self.configure(self.KNOWN + "SetHostImportModuleWithPhaseDynamicallyCallback("), (0, ""))
+
+    def test_unknown_callback(self):
+        returncode, stderr = self.configure(self.KNOWN + "SetHostImportOtherCallback(")
+        self.assertNotEqual(returncode, 0)
+        self.assertIn("does not know: SetHostImportOtherCallback.", stderr)
+
+    def test_missing_callback(self):
+        returncode, stderr = self.configure("")
+        self.assertNotEqual(returncode, 0)
+        self.assertIn("has no SetHostImportModuleDynamicallyCallback()", stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

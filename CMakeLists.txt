@@ -36,6 +36,7 @@ option(QORE_V8_STRICT_DOCS "Fail V8 documentation builds on warnings" OFF)
 set(QORE_TYPESCRIPT_MODULE "typescript" CACHE STRING "TypeScript compiler module name or absolute path")
 
 include(cmake/FindQoreLibnode.cmake)
+include(cmake/CheckV8ImportCallbacks.cmake)
 include_directories(BEFORE "${_node_include_dir}")
 
 if (DEFINED ENV{V8_CPPGC_INCLUDE_DIR})

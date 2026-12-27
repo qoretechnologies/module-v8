@@ -1214,6 +1214,23 @@ static v8::MaybeLocal<v8::Promise> qore_v8_restricted_import(v8::Local<v8::Conte
     return resolver->GetPromise();
 }
 
+#if V8_MAJOR_VERSION > 13 || (V8_MAJOR_VERSION == 13 && V8_MINOR_VERSION >= 1)
+//! Restricted programs refuse imports as before
+static v8::MaybeLocal<v8::Promise> qore_v8_restricted_import_phase(v8::Local<v8::Context> context,
+        v8::Local<v8::Data> host_defined_options, v8::Local<v8::Value> resource_name, v8::Local<v8::String> specifier,
+        [[maybe_unused]] v8::ModuleImportPhase phase, v8::Local<v8::FixedArray> import_attributes) {
+    return qore_v8_restricted_import(context, host_defined_options, resource_name, specifier, import_attributes);
+}
+#endif
+
+//! Restricted programs refuse imports as before; see cmake/CheckV8ImportCallbacks.cmake
+static void qore_v8_refuse_imports(v8::Isolate* isolate) {
+    isolate->SetHostImportModuleDynamicallyCallback(qore_v8_restricted_import);
+#if V8_MAJOR_VERSION > 13 || (V8_MAJOR_VERSION == 13 && V8_MINOR_VERSION >= 1)
+    isolate->SetHostImportModuleWithPhaseDynamicallyCallback(qore_v8_restricted_import_phase);
+#endif
+}
+
 //! bridge(json): calls the host bridge of a restricted program with a JSON string and returns its JSON string
 /** Only a string crosses: the host bridge gets no JavaScript object, and the program gets no Qore value; a Qore
     exception is raised in JavaScript as the string "ERR: desc" (see QoreV8Program::raiseV8Exception())
@@ -1268,7 +1285,7 @@ static void qore_v8_restricted_bridge(const v8::FunctionCallbackInfo<v8::Value>&
 
 //! lockImports(): installs the refusal of dynamic import() (the bootstrap's first statement, after Node's own setup)
 static void qore_v8_restricted_lock_imports(const v8::FunctionCallbackInfo<v8::Value>& info) {
-    info.GetIsolate()->SetHostImportModuleDynamicallyCallback(qore_v8_restricted_import);
+    qore_v8_refuse_imports(info.GetIsolate());
 }
 
 int QoreV8Program::setRestrictedBootstrapData(ExceptionSink* xsink, v8::Local<v8::Context> context,
@@ -1557,7 +1574,7 @@ int QoreV8Program::initProgram(ExceptionSink* xsink) {
         v8::MaybeLocal<v8::Value> loadenv_ret = node::LoadEnvironment(env, envstr.c_str());
         if (restricted) {
             // also after the load, should Node have installed its callback again
-            isolate->SetHostImportModuleDynamicallyCallback(qore_v8_restricted_import);
+            qore_v8_refuse_imports(isolate);
         }
         if (loadenv_ret.IsEmpty()) {
             // Call checkException() while valid is still true so we can properly convert the exception
