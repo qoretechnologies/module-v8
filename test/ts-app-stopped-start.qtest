@@ -44,7 +44,7 @@ class AppStoppedStartTest inherits AppStoppedStartTestBase {
         addTestCase("a provider of the app is kept", \providerTest());
         addTestCase("a second caller while a start is stopped", \secondCallerTest());
         addTestCase("a cancelled caller does not wait for a slow app", \slowTest());
-        addTestCase("a start that is refused to a workspace", \refusedTest());
+        addTestCase("an app that a workspace with all its restrictions starts", \restrictedTest());
         set_return_value(main());
     }
 
@@ -362,12 +362,51 @@ public string sub scheme_and_work(string app) {
         }
     }
 
-    refusedTest() {
+    #! The code of a workspace with the parse options of a host's users starts an app by its first use
+    /** The app is registered for every caller of the process, so it must be the same as one that the host started,
+        whoever looks at it, and nothing of it may depend on the restrictions of the workspace
+    */
+    restrictedTest() {
         Program p = AppStoppedStartTest::getWorkspace(True);
+        # programs that have used none of the apps
+        hash<string, Program> viewers = {
+            "host": AppStoppedStartTest::getHostProgram(),
+            "workspace": AppStoppedStartTest::getWorkspace(),
+            "restricted workspace": AppStoppedStartTest::getWorkspace(True),
+        };
         foreach string kind in ("Plain", "Tables", "Tables") {
             string app = nextApp(kind);
-            assertRegex("^(INVALID-FUNCTION-ACCESS|SCHEME-ERROR): ", AppStoppedStartTest::lookup(p, app), app);
+            assertFalse(AppStoppedStartTest::getMember("initmap"){app} ?? False, app);
+            assertEq(app, AppStoppedStartTest::lookup(p, app), app);
+            assertTrue(AppStoppedStartTest::getMember("initmap"){app} ?? False, app);
+            string host_app = nextApp(kind);
+            AppStoppedStartTest::start(host_app);
+            # before the host uses the app: checkApp() starts it, and so could complete it
+            foreach hash<auto> i in (viewers.pairIterator()) {
+                hash<string, string> expected = AppStoppedStartTest::describe(i.value, host_app);
+                # the comparison is not one of two equal errors
+                assertEq("APP", expected.type_name, app + ": " + i.key);
+                assertEq(expected, AppStoppedStartTest::describe(i.value, app), app + ": " + i.key);
+            }
             assertEq("", checkApp(app), app);
         }
+    }
+
+    #! Returns a Program of the host with the code that the workspaces have
+    private static Program getHostProgram() {
+        Program p(PO_NEW_STYLE);
+        map p.loadModule($1), ("ConnectionProvider", "DataProvider");
+        p.parse(Source, "host");
+        return p;
+    }
+
+    #! Returns all that the code of a Program can see of an app, with "APP" in the place of the app's name
+    private static hash<string, string> describe(Program p, string app) {
+        list<string> actions = Actions{(app =~ x/^([A-Za-z]+)/)[0]};
+        code ask = hash<string, string> sub () {
+            return p.callFunction("describe", app, actions) + {"type_name": p.callFunction("scheme", app)};
+        };
+        hash<string, string> rv = p.getSandboxManager() ? SandboxManager::callGoverned(ask, p) : ask();
+        return map {$1.key: regex_subst($1.value, app, "APP", RE_Global | RE_Caseless)}, rv.pairIterator();
     }
 }
