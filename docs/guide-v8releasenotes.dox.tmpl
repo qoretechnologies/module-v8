@@ -143,6 +143,11 @@
     - Asana: the action that updates a task can be used: its options could not be read, as one of them is a field that
       Asana sets itself
 
+    @section v8_2_2_2 v8 Module Version 2.2.2
+    - @b Behaviour @b change: a @ref V8::JavaScriptObject that is used in another @ref V8::JavaScriptProgram than its
+      own raises a \c JAVASCRIPT-PROGRAM-ERROR exception; its data is given to another program with
+      @ref V8::JavaScriptObject::toData() "JavaScriptObject::toData()"
+
     @section v8_2_2_1 v8 Module Version 2.2.1
     - the code of a JavaScript program no longer runs after the program is stopped (see
       @ref V8::JavaScriptProgram::terminate() "JavaScriptProgram::terminate()") or destroyed; worker threads that the

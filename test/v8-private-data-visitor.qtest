@@ -36,6 +36,9 @@ class V8PrivateDataVisitorTest inherits QUnit::Test {
             \jsObjectParentTest());
         addTestCase("JavaScriptObject of a program that stopped running code is refused",
             \jsObjectExitedProgramTest());
+        addTestCase("functions walk to their JavaScriptProgram", \functionTest());
+        addTestCase("functions of a TypeScriptProgram walk to it", \tsFunctionTest());
+        addTestCase("values are refused while the destruction of the program is deferred", \deferredDestroyTest());
         addTestCase("SandboxCapture value-free for host and refused for sandbox", \sandboxCaptureTest());
         addTestCase("host app action with JavaScriptProgram holding sandbox closure is refused",
             \hostAppActionRefusedTest());
@@ -176,7 +179,9 @@ V8::SandboxCapture sub make_capture() {
             "function stop() { process.exit(0); }", "exited-parent.js");
         JavaScriptObject obj = pgm.getGlobal().obj;
         JavaScriptObject g = pgm.getGlobal();
+        code stop = g.stop.toData();
         checkAccepted(obj, "JavaScriptObject of a running clean program");
+        checkAccepted(stop, "function of a running clean program");
 
         g.keep(sandbox_closure);
         checkRefused(obj, "JavaScriptObject of a running program holding sandbox closure");
@@ -187,11 +192,72 @@ V8::SandboxCapture sub make_capture() {
             "the program runs no code after process.exit()");
         checkRefused(pgm, "JavaScriptProgram holding sandbox closure after process.exit()");
         checkRefused(obj, "JavaScriptObject of a program holding sandbox closure after process.exit()");
+        checkRefused(stop, "function of a program holding sandbox closure after process.exit()");
         assertEq("JavaScriptProgram", obj.getProgram().className(),
             "the object still gives its program after process.exit()");
 
         delete pgm;
         checkAccepted(obj, "JavaScriptObject of a deleted program");
+        checkAccepted(stop, "function of a deleted program");
+    }
+
+    functionTest() {
+        JavaScriptProgram pgm("var saved = null; function keep(f) { saved = f; } function run(v) { return saved(v); } "
+            "var api = {name: 'api', run: run, list: [run]};", "function-test.js");
+        JavaScriptObject g = pgm.getGlobal();
+        code run = g.run.toData();
+        # an object is converted to a hash with the functions that it holds
+        hash<auto> api = g.api.toData();
+        checkAccepted(run, "function of a host program");
+        checkAccepted(api, "hash with functions of a host program");
+        checkAccepted(auto sub () { return run(1); }, "host closure that captured the function");
+        SandboxManager::checkProcessWideRegistrationOf("register a function", run);
+
+        # the host's closure passes, and the function calls it
+        code host_closure = int sub (auto v) { return v + 1; };
+        g.keep(host_closure);
+        assertEq(3, run(2));
+        checkAccepted(run, "function of a program holding a host closure");
+
+        g.keep(sandbox_closure);
+        checkRefused(run, "function of a program holding a sandbox closure");
+        checkRefused(api, "hash with functions of a program holding a sandbox closure");
+        checkRefused(api.list, "list with a function of a program holding a sandbox closure");
+        checkRefused(auto sub () { return run(1); }, "host closure that captured the function");
+        assertThrows("SANDBOX-REGISTRATION-ERROR", \SandboxManager::checkProcessWideRegistrationOf(),
+            ("register a function", run));
+
+        # the function of a destroyed program can call nothing
+        delete pgm;
+        checkAccepted(run, "function of a destroyed program");
+        assertThrows("JAVASCRIPT-PROGRAM-ERROR", run, 1);
+    }
+
+    tsFunctionTest() {
+        TypeScriptProgram pgm("let saved: any = null; function keep(f: any): void { saved = f; } "
+            "function run(v: any): any { return saved(v); }", "function-test.ts");
+        code run = pgm.getGlobal().run.toData();
+        checkAccepted(run, "function of a host TypeScriptProgram");
+        pgm.getGlobal().keep(sandbox_closure);
+        checkRefused(run, "function of a TypeScriptProgram holding a sandbox closure");
+    }
+
+    deferredDestroyTest() {
+        JavaScriptProgram pgm("function call(f) { f(); return 1; }", "deferred-destroy.js");
+        JavaScriptObject g = pgm.getGlobal();
+        code call = g.call.toData();
+        checkAccepted(g, "JavaScriptObject before the program is destroyed");
+        bool called;
+        g.call(sub () {
+            # the program is destroyed when the JavaScript call in progress returns
+            delete pgm;
+            checkRefused(g, "JavaScriptObject while the destruction is deferred");
+            checkRefused(call, "function while the destruction is deferred");
+            called = True;
+        });
+        assertTrue(called);
+        checkAccepted(g, "JavaScriptObject after the program is destroyed");
+        checkAccepted(call, "function after the program is destroyed");
     }
 
     sandboxCaptureTest() {

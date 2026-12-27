@@ -78,6 +78,7 @@ const Source = %y;
 string mode = ARGV[0];
 JavaScriptProgram js(Source, \"fork-parent.js\");
 JavaScriptObject global = js.getGlobal();
+code add = global.add.toData();
 if (mode =~ /^compile/) {
     # the platform's worker threads compile the module when the process is copied
     global.startCompile();
@@ -178,6 +179,12 @@ if (!pid) {
             rc = check(sub () { JavaScriptProgram js2(\"1\", \"fork-child.js\"); });
             if (rc) {
                 exit(40 + rc);
+            }
+            # the registration checks cannot read what the program and its objects and functions hold
+            foreach auto v in ((js, global, add)) {
+                if (SandboxManager::isProcessWideRegistrationAllowedFor(v)) {
+                    exit(50 + $#);
+                }
             }
             # the exit code alone does not show that the checks ran: a child that crashed in V8 could end with 0
             printf(\"child checks: OK\\n\");
