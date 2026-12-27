@@ -1,0 +1,101 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+
+%requires json
+%requires QUnit
+
+%exec-class ShortStringsTest
+
+#! A string that the module gets from Qore code can be held in any way
+/** A string of up to 6 bytes in UTF-8 can be held in the value itself, or in a string object as a longer one.  Each
+    case runs in a process of its own with both kinds of string; which kind a string is comes from Qore's debug
+    functions, so that the cases need a debug build of Qore.  A string in another encoding is converted.
+*/
+class ShortStringsTest inherits QUnit::Test {
+    public {
+        #! the strings of the child: their bytes
+        const TextBytes = (0, 1, 2, 6, 6, 7, 7);
+        const CodeBytes = (0, 1, 6, 7);
+
+        const MaxInline = 6;
+    }
+
+    constructor() : QUnit::Test("short-strings", "1.0", \ARGV) {
+        addTestCase("a root directory of a restricted program", \rootsTest());
+        addTestCase("the answer of the network bridge", \bridgeTest());
+        addTestCase("the code of the exception that refuses a constant of a class", \constantTest());
+        set_return_value(main());
+    }
+
+    rootsTest() {
+        foreach hash<auto> row in (run("roots", TextBytes)) {
+            foreach string kind in ("node", "inline", "latin1") {
+                string label = sprintf("a root of %d bytes, %s", row.bytes, kind);
+                hash<auto> h = row{kind};
+                if (!row.bytes) {
+                    assertEq("JAVASCRIPT-PROGRAM-ERROR", h.err, label);
+                    assertRegex("must be a list of directory names", h.desc, label);
+                    continue;
+                }
+                assertNothing(h.err, label + ": " + h.desc);
+                assertEq("lib", h.loaded, label);
+                assertRegex("^refused: .*outside of the module's roots", h.beside, label);
+            }
+        }
+    }
+
+    bridgeTest() {
+        foreach hash<auto> row in (run("bridge", TextBytes)) {
+            foreach string kind in ("node", "inline", "latin1") {
+                string label = sprintf("an answer of %d bytes, %s: %y", row.bytes, kind, row{kind}.result);
+                assertEq(1, row{kind}.calls, label);
+                assertRegex(row.bytes ? "is not valid JSON" : "end of JSON input", row{kind}.result, label);
+                assertEq(row.bytes > 0, row{kind}.has_text, label);
+            }
+            assertEq(row.node.result, row."inline".result);
+            assertEq(row.node.result, row.latin1.result);
+        }
+    }
+
+    constantTest() {
+        foreach hash<auto> row in (run("constant", CodeBytes)) {
+            foreach string kind in ("node", "inline") {
+                string label = sprintf("a code of %d bytes, %s", row.bytes, kind);
+                # the class works, without the constant that was refused
+                assertEq((5, False), row{kind}.result, label);
+                assertEq(1, row{kind}.refused, label);
+            }
+        }
+    }
+
+    #! Runs a case in a child process and returns the result of each string
+    /** @param name the case
+        @param bytes the bytes of the strings
+    */
+    private list<auto> run(string name, list<int> bytes) {
+        if (!existsFunction("dbg_make_short_string") || !existsFunction("dbg_is_short_string")) {
+            testSkip("the functions that make and recognize a string held in a value need a debug build of Qore");
+        }
+        string qore = ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        *string mode = (select QORE_ARGV, $1 =~ /^--exec-mode=/)[0];
+        int rc;
+        string out = backquote(sprintf("%s -b --enable-debug %s %s/short-strings-child.q %s 2>&1", qore, mode ?? "",
+            get_script_dir(), name), \rc);
+        assertEq(0, rc, out.substr(-2000));
+        *string json = (out =~ x/^RESULT: (.*)$/m)[0];
+        assertNeq(NOTHING, json, out.substr(-2000));
+        list<auto> rows = parse_json(json);
+        assertEq(bytes, (map $1.bytes, rows));
+        foreach hash<auto> row in (rows) {
+            assertFalse(row.node."inline", sprintf("%s, row %d: a string object", name, $#));
+            assertEq(row.bytes <= MaxInline, row."inline"."inline", sprintf("%s, row %d: held in the value", name, $#));
+            assertNeq(True, row.latin1."inline", sprintf("%s, row %d: another encoding", name, $#));
+        }
+        return rows;
+    }
+}

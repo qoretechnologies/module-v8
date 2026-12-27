@@ -290,14 +290,14 @@ QoreV8Program::QoreV8Program(const QoreString& source_code, const QoreString& so
         ConstListIterator li(roots.get<const QoreListNode>());
         while (li.next()) {
             QoreValue v = li.getValue();
-            if (v.getType() != NT_STRING || v.get<const QoreStringNode>()->empty()) {
+            if (QoreStringDataHelper(v).empty()) {
                 xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "the option \"roots\" must be a list of "
                     "directory names");
                 valid = false;
                 return;
             }
-            TempEncodingHelper root(v.get<const QoreStringNode>(), QCS_UTF8, xsink);
-            if (!root) {
+            QoreStringValueHelper root(v, QCS_UTF8, xsink);
+            if (*xsink) {
                 valid = false;
                 return;
             }
@@ -1594,8 +1594,8 @@ static void qore_v8_restricted_bridge(const v8::FunctionCallbackInfo<v8::Value>&
         QoreV8Program::raiseV8Exception(xsink, isolate);
         return;
     }
-    TempEncodingHelper str(rv->get<const QoreStringNode>(), QCS_UTF8, &xsink);
-    if (!str) {
+    QoreStringValueHelper str(*rv, QCS_UTF8, &xsink);
+    if (xsink) {
         QoreV8Program::raiseV8Exception(xsink, isolate);
         return;
     }
