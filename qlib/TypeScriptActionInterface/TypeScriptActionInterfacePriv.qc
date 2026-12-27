@@ -35,18 +35,32 @@ class TypeScriptActionInterfacePriv {
         catalog tries the load again with each app, and reports the action that is missing and the reason
     */
     static loadGenericActionModule() {
-        *hash<ExceptionInfo> error;
+        *hash<string, string> error;
         defer_thread_cancel(sub () {
             try {
                 load_module("RestClientDataProvider");
             } catch (hash<ExceptionInfo> ex) {
-                error = ex;
+                error = {"err": sprintf("%s", ex.err), "desc": sprintf("%s", ex.desc)};
             }
         });
         if (error) {
+            generic_action_error = error;
             TSAI::logArgs(LoggerLevel::LevelError, "the generic API call action is not available: "
                 "cannot load module \"RestClientDataProvider\": %s: %s", (error.err, error.desc));
         }
+    }
+
+    #! Returns the error of loadGenericActionModule(), if there was one; only for an app's start by the host
+    /** The catalog's record of the error is made when an app is used first.  If a sandbox governs that use, Qore does
+        not give the reason for which a module cannot be loaded; this error has the reason
+    */
+    static *hash<string, string> getGenericActionError() {
+        return generic_action_error;
+    }
+
+    private:internal {
+        #! The error of loadGenericActionModule(); see getGenericActionError()
+        static *hash<string, string> generic_action_error;
     }
 
     private {
