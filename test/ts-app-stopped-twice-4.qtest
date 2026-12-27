@@ -11,7 +11,7 @@
 
 %exec-class AppStoppedTwicePart4
 
-#! runs part 4 of 4 of the cases (see ts-app-stopped-twice.qc)
+#! runs part 4 of 6 of the cases (see ts-app-stopped-twice.qc)
 class AppStoppedTwicePart4 inherits AppStoppedTwiceTest {
     constructor() : AppStoppedTwiceTest(4) {
     }

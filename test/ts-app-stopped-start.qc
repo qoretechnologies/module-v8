@@ -61,15 +61,16 @@ class PlaceMutex inherits Mutex {
     }
 
     lock() {
-        if (place) {
-            place.check(module);
+        if (*StopPlace p = place) {
+            p.check(module);
         }
         Mutex::lock();
     }
 
     bool lockOwner() {
-        if (place && place.at_owner) {
-            place.check(module);
+        *StopPlace p = place;
+        if (p && p.at_owner) {
+            p.check(module);
         }
         return Mutex::lockOwner();
     }
@@ -79,8 +80,8 @@ class PlaceMutex inherits Mutex {
         if (*code c = notify) {
             c();
         }
-        if (place) {
-            place.check(module);
+        if (*StopPlace p = place) {
+            p.check(module);
         }
     }
 }
@@ -90,12 +91,17 @@ class PlaceLogger inherits Logger {
     public {
         #! not a member of the object: a logger is registered for the process, with everything that it refers to
         static *StopPlace place;
+        #! called with the text of each message
+        static *code notify;
     }
 
     constructor() : Logger("stop places", LoggerLevel::getLevelAll()) {
     }
 
     logArgs(LoggerLevel level, string fmt, auto args) {
+        if (*code c = PlaceLogger::notify) {
+            c(vsprintf(fmt, args));
+        }
         if (*StopPlace p = PlaceLogger::place) {
             p.check(False);
         }
@@ -125,6 +131,12 @@ class WaitCondition inherits Condition {
 */
 class AppStoppedStartTestBase inherits QUnit::Test {
     public {
+        #! more places than a start of an app of the kind "Plain" or "Tables" has where it can be stopped
+        /** Each lock and each unlock is a place.  Measured: 117 for "Plain" and 123 for "Tables", one more for the
+            first app of a process.  Each further action of an app takes at least 18 places
+        */
+        const StartPlaces = 130;
+
         #! the names of the actions of an app of each kind
         const Actions = {
             "Plain": ("action1", "action2", "make-api-call"),
@@ -152,6 +164,12 @@ const tables = {'get_table_list': async () => ['t'], 'search_records': records, 
 exports.actionsCatalogue = {
     registerAppActions: function(api) {},
     getNewAppDirs: function() { return []; },
+    // registers the app of an uploaded file and its actions one by one, as the real catalogue does
+    registerCustomApp: function(api, dir) {
+        const { actions, ...app } = require(dir + '/index.js').default;
+        api.registerApp(app);
+        actions.forEach((i) => api.registerAction(i));
+    },
     loadAppFromPath: function(api, path) {
         const app = path.split('/').pop();
         if (app.startsWith('Slow')) {
@@ -176,7 +194,9 @@ exports.actionsCatalogue = {
             if (n === bad) {
                 throw new Error('made-up fault');
             }
-            api.registerAction(action(app, 'action' + (n + 1)));
+            // the catalogue has this action, and it fails when it is registered
+            const bad_action = n === 1 && app.startsWith('Odd') ? {'processing': {'unknown': 1}} : {};
+            api.registerAction({...action(app, 'action' + (n + 1)), ...bad_action});
         }
         if (bad === 1000) {
             throw new Error('made-up fault');
@@ -367,15 +387,16 @@ public hash<string, string> sub connection(object conn) {
     #! Returns a Program of a workspace
     /** @param full with the parse options that a host gives the code of its users; otherwise with a sandbox only
         @param more more code of the workspace
+        @param restrictions more parse options of a workspace that has not the full ones
     */
-    private static Program getWorkspace(bool full = False, string more = "") {
+    private static Program getWorkspace(bool full = False, string more = "", int restrictions = 0) {
         Program p(full
             ? PO_MODERN | PO_REQUIRE_OUR | PO_NO_TOP_LEVEL_STATEMENTS | PO_NO_THREAD_CONTROL | PO_NO_PROCESS_CONTROL
                 | PO_NO_INHERIT_USER_FUNC_VARIANTS | PO_NO_INHERIT_GLOBAL_VARS | PO_NO_INHERIT_USER_CLASSES
                 | PO_NO_INHERIT_USER_HASHDECLS | PO_ALLOW_WEAK_REFERENCES | PO_NO_INHERIT_PROGRAM_DATA
                 | (PO_LOCKDOWN & ~(PO_NO_MODULES | PO_NO_THREAD_CLASSES | PO_NO_NETWORK | PO_NO_DATABASE))
                 | PO_NO_UNCONTROLLED_APIS | PO_NO_EMBEDDED_LOGIC | PO_NO_CHILD_PO_RESTRICTIONS
-            : PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+            : PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS | restrictions);
         SandboxManager sm();
         if (full) {
             sm.setEnforcementLevel(QSEL_TENANT_ISOLATION);

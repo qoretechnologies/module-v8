@@ -46,6 +46,53 @@ class BuildCounter inherits Counter {
     }
 }
 
+#! The lock of the catalogue: it stops a thread at the first unlock after the catalogue has stored an action
+class StopMutex inherits Mutex {
+    public {
+        #! the thread to stop
+        *int tid;
+        #! returns True if the catalogue has the action
+        *code<bool()> stored;
+        bool stopped = False;
+    }
+
+    private {
+        bool busy = False;
+    }
+
+    unlock() {
+        Mutex::unlock();
+        if (stopped || busy || !tid || tid != gettid() || !StopMutex::inStore()) {
+            return;
+        }
+        busy = True;
+        on_exit busy = False;
+        if (!stored()) {
+            return;
+        }
+        stopped = True;
+        int target = tid;
+        # a thread cannot stop itself
+        defer_thread_cancel(sub () {
+            Counter done(1);
+            background sub () {
+                on_exit done.dec();
+                cancel_thread(target, "stopped after the store");
+            }();
+            done.waitForZero();
+        });
+    }
+
+    #! Returns True if the catalogue registers an action in this thread
+    private static bool inStore() {
+        try {
+            throw "TEST", "";
+        } catch (hash<ExceptionInfo> ex) {
+            return exists (map True, ex.callstack, $1."function" =~ /DataProviderActionCatalog::registerActions$/)[0];
+        }
+    }
+}
+
 #! The types of an app's REST schema are complete for every caller after code in a sandbox read them first
 /** (qoretechnologies/qore#9872) */
 class SchemaSandboxFirstTest inherits QUnit::Test {
@@ -447,11 +494,32 @@ AbstractDataProviderType sub own() {
 
     #! An error after the action was stored leaves its provider
     private storedActionTest() {
-        string app = registerApp(False, NOTHING, "https://example.invalid", False, ("orders",));
+        string app = registerApp(False, NOTHING, "https://example.invalid", True, ("orders",));
         on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
-        assertEq({"orders": Complete}, hostProgram().callFunction("read", app, ("orders",)));
-        Class::forName("TypeScriptActionInterface").getStaticMethod("removeActionProvider").call(app, "orders");
-        assertEq({"orders": Complete}, hostProgram().callFunction("read", app, ("orders",)), "after the undo");
+        TypeScriptActionInterface::initApp(app);
+        # the thread that uses the action first is stopped when the catalogue has the action
+        StopMutex stop();
+        stop.stored = bool sub () {
+            return exists (map True, DataProviderActionCatalog::getActionsNoInit(app), $1.action == "orders")[0];
+        };
+        StaticMember member = Class::forName("DataProvider::DataProviderActionCatalog").getStaticMember("lck");
+        Mutex saved = member.getValue();
+        member.setValue(stop);
+        on_exit member.setValue(saved);
+        Queue result();
+        background sub () {
+            string rv = "ok";
+            try {
+                stop.tid = gettid();
+                TypeScriptActionInterface::initAppAction(app, "orders");
+            } catch (hash<ExceptionInfo> ex) {
+                rv = ex.err;
+            }
+            defer_thread_cancel(sub () { result.push(rv); });
+        }();
+        assertEq("THREAD-CANCELLED", result.get(60s));
+        assertTrue(stop.stopped);
+        assertEq({"orders": Complete}, hostProgram().callFunction("read", app, ("orders",)), "after the error");
     }
 
     #! The type does not depend on who reads it first, nor on the settings of the first reader

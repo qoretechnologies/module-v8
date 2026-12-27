@@ -50,6 +50,9 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
         #! Dynamic child data providers; only maintained in the parent
         hash<string, TypeScriptActionDataProviderBase> childMap;
 
+        #! Held to check and change @ref childMap in one step; no other lock is taken and no code is called with it
+        static Mutex child_lock();
+
         #! Original data provider object
         TypeScriptActionAppDataProvider parent;
 
@@ -191,9 +194,21 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
     }
 
     #! Deregisters a child for the module's own code
+    /** @param p the process-wide provider of the app
+        @param child the name of the child
+        @param own only this object is removed; another one that has the name stays
+    */
     private:internal static *AbstractDataProvider deregisterChildInternal(TypeScriptActionAppDataProvider p,
-            string child) {
-        *AbstractDataProvider prov = remove p.childMap{child};
+            string child, *AbstractDataProvider own) {
+        *AbstractDataProvider prov;
+        {
+            child_lock.lock();
+            on_exit child_lock.unlock();
+            if (exists own && p.childMap{child} != own) {
+                return;
+            }
+            prov = remove p.childMap{child};
+        }
         if (prov instanceof TypeScriptActionApiWithSchemaDataProvider) {
             TsaiProcessState::Internal.removeRequestType(prov);
         }
@@ -222,15 +237,19 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
 
     #! Register a new child (action) data provider
     private:internal registerChildIntern(string pathname, DataProvider::AbstractDataProvider prov) {
-        if (childMap{pathname}) {
-            throw "TYPESCRIPT-CHILD-ERROR", sprintf("child %y already registered", pathname);
-        }
         if (!(prov instanceof TypeScriptActionDataProviderBase)) {
             throw "TYPESCRIPT-CHILD-ERROR", sprintf("Child must be an instance of "
                 "\"TypeScriptActionDataProviderBase\"; class provider: %y", prov.className());
         }
 
-        childMap{pathname} = prov;
+        {
+            child_lock.lock();
+            on_exit child_lock.unlock();
+            if (childMap{pathname}) {
+                throw "TYPESCRIPT-CHILD-ERROR", sprintf("child %y already registered", pathname);
+            }
+            childMap{pathname} = prov;
+        }
 
         # add children to the root data provider
         if (registerChildMethod) {

@@ -92,6 +92,7 @@ public class OtherAppProvider inherits DataProvider::AbstractDataProvider {
         addTestCase("a thread with both locks", \bothLocksTest());
         addTestCase("a listener that reads the catalogue", \readingListenerTest());
         addTestCase("a listener that asks for the app", \askingListenerTest());
+        addTestCase("a listener that removes the app", \removingListenerTest());
         addTestCase("a listener that fails", \failingListenerTest());
         addTestCase("a data provider that other code registered with the name", \otherProviderTest());
         addTestCase("an app of another module that cannot start", \otherModuleTest());
@@ -108,7 +109,7 @@ public class OtherAppProvider inherits DataProvider::AbstractDataProvider {
 
     #! Returns True if the calling thread is in the last step of a start
     private static bool inStep() {
-        return (select get_all_thread_call_stacks(){gettid()}, $1."function" =~ /publishAppIntern$/)[0] ? True : False;
+        return AppLastStepTest::inCall("publishAppIntern");
     }
 
     #! Returns a pool for an app that the test registers
@@ -394,11 +395,40 @@ public class OtherAppProvider inherits DataProvider::AbstractDataProvider {
         auto saved = retry.getValue();
         retry.setValue(NOTHING);
         on_exit retry.setValue(saved);
-        foreach string how in ("start", "lookup") {
+        # a thread of the host takes the name: the thread of a workspace cannot
+        Queue names();
+        Queue taken();
+        background sub () {
+            while (*string name = names.get()) {
+                AppLastStepTest::obstruct(name);
+                taken.push(True);
+            }
+        }();
+        on_exit names.push(NOTHING);
+        hash<string, Program> workspaces = {
+            # with a sandbox and an isolation domain
+            "workspace": AppLastStepTest::getWorkspace(),
+            # also without the right to change registries
+            "restricted workspace": AppLastStepTest::getWorkspace(False, "", PO_NO_PROCESS_CONTROL),
+        };
+        foreach string how in ("start", "lookup", "workspace", "restricted workspace") {
             string app = nextApp("Plain");
-            hash<auto> rv = runHeld(app, AppLastStepTest::beforeLastCheck(),
-                sub (int tid) { AppLastStepTest::obstruct(app); },
-                how == "start" ? NOTHING : auto sub () { return AppLastStepTest::hostLookup(app); }, True);
+            *code start;
+            if (how == "lookup") {
+                start = auto sub () { return AppLastStepTest::hostLookup(app); };
+            } else if (how != "start") {
+                start = auto sub () {
+                    string text = AppLastStepTest::lookup(workspaces{how}, app);
+                    if (text != app) {
+                        throw (text =~ x/^([A-Z-]+): /)[0] ?? "UNKNOWN", text;
+                    }
+                    return text;
+                };
+            }
+            hash<auto> rv = runHeld(app, AppLastStepTest::beforeLastCheck(), sub (int tid) {
+                names.push(app);
+                taken.get(60s);
+            }, start, True);
             assertEq("APP-ERROR", rv.error, how);
             if (how == "start") {
                 assertRegex("other code has already registered another app with the name", rv.desc, how);
@@ -406,12 +436,15 @@ public class OtherAppProvider inherits DataProvider::AbstractDataProvider {
             checkOther(app, how);
             assertFalse(AppLastStepTest::typeRegistered(app), how + ": the type is removed");
             # an app that could not start for the host has no waiting type: see removeFailedApp()
-            assertEq(how == "lookup", AppLastStepTest::typeWaiting(app), how + ": the type waits");
+            assertEq(how != "start", AppLastStepTest::typeWaiting(app), how + ": the type waits");
+            if (how != "start") {
+                assertEq(NOTHING, AppLastStepTest::getMember("app_start_failures"){app}, how + ": no failure is kept");
+            }
             assertFalse(AppLastStepTest::getMember("initmap"){app} ?? False, how + ": not started");
             assertFalse(AppLastStepTest::getMember("app_registered"){app} ?? False, how + ": not registered");
             assertEq(NOTHING, AppLastStepTest::getMember("armap"){app.lwr()}, how + ": no entry");
             DataProviderActionCatalog::deregisterDynamicApp(app);
-            assertEq("", checkApp(app, how == "lookup" ? "host" : NOTHING), how);
+            assertEq("", checkApp(app, how == "start" ? NOTHING : how == "lookup" ? "host" : "workspace"), how);
         }
     }
 
@@ -737,6 +770,98 @@ public class OtherAppProvider inherits DataProvider::AbstractDataProvider {
             assertEq({"APP-ERROR": True, app: True}, map {$1: True}, answers, kind);
             assertEq((), (select DataProviderActionCatalog::getInitializationFailures(), $1.app == app) ?? (), kind);
             assertEq("", checkApp(app), kind);
+        }
+    }
+
+    #! Registers a new dynamic app with two actions
+    private static string newDynamicApp(string app) {
+        object pool = AppLastStepTest::getPool();
+        call_static_method(Interface, "registerApp", {
+            "name": app,
+            "display_name": app,
+            "short_desc": app,
+            "desc": app,
+            "groups": ("Other",),
+            "logo": "PHN2Zy8+",
+            "logo_file_name": "test.svg",
+            "logo_mime_type": "image/svg+xml",
+            "rest": {"data": "json", "url": AppLastStepTest::typeName(app) + "://app.example.com"},
+            "dynamic": True,
+        }, pool);
+        map call_static_method(Interface, "registerAction", {
+            "app": app,
+            "action": $1,
+            "display_name": $1,
+            "short_desc": $1,
+            "desc": $1,
+            "action_code": DPAT_API,
+            "api_function": auto sub (auto obj) { return obj; },
+        }, pool), ("action1", "action2");
+        return app;
+    }
+
+    #! A listener removes the app at each change that the step makes in the catalogue
+    /** The start ends there, and nothing of the app stays registered.  Only a dynamic app can be removed when the
+        catalogue has it
+    */
+    removingListenerTest() {
+        StepListener listener();
+        int id = DataProviderActionCatalog::addCatalogChangeListener(listener);
+        on_exit DataProviderActionCatalog::removeCatalogChangeListener(id);
+        StaticMember waiting = Class::forName("DataProvider::DataProviderActionCatalog").getStaticMember(
+            "initactionmap");
+        foreach string kind in ("Plain", "Tables", "Dynamic") {
+            int change = 0;
+            int removals = 0;
+            while (True) {
+                ++change;
+                string app = kind == "Dynamic" ? AppLastStepTest::newDynamicApp(kind + change) : nextApp(kind);
+                string label = sprintf("%s, change %d", kind, change);
+                int calls = 0;
+                *string removal;
+                listener.changed = sub () {
+                    if (AppLastStepTest::inStep() && !removal && ++calls == change) {
+                        try {
+                            call_static_method(Interface, "deregisterDynamicApp", app);
+                            removal = "removed";
+                        } catch (hash<ExceptionInfo> ex) {
+                            removal = ex.err;
+                        }
+                    }
+                };
+                *string error;
+                try {
+                    AppLastStepTest::start(app);
+                } catch (hash<ExceptionInfo> ex) {
+                    error = ex.err;
+                }
+                remove listener.changed;
+                if (removal != "removed") {
+                    # the step makes fewer changes, or the app stays
+                    assertEq(kind == "Dynamic" ? NOTHING : "PERMISSION-DENIED", removal, label);
+                    assertEq(NOTHING, error, label);
+                    break;
+                }
+                ++removals;
+                assertEq("APP-START-OVERTAKEN", error, label);
+                assertFalse(AppLastStepTest::inCatalogue(app), label + ": the app");
+                assertFalse(inlist(AppLastStepTest::typeName(app), ConnectionSchemeCache::listAllSchemeNames()),
+                    label + ": the type");
+                assertEq((), (map $1.action, DataProviderActionCatalog::getActionsNoInit(app)), label);
+                assertEq(NOTHING, waiting.getValue(){app}, label + ": actions that wait");
+                assertEq((), AppLastStepTest::getFailures(app), label);
+                foreach string member in ("app_catalogue_entries", "app_uncontrolled", "app_registered", "initmap",
+                        "appmap", "actionmap", "app_start_failures") {
+                    assertEq(NOTHING, AppLastStepTest::getMember(member){app}, label + ": " + member);
+                }
+                assertEq(NOTHING, AppLastStepTest::getMember("armap"){app.lwr()}, label);
+            }
+            # each of the two actions that wait; those of the dynamic app were given to the catalogue before its start
+            if (kind == "Dynamic") {
+                assertGe(1, removals, kind);
+            } else {
+                assertEq(2, removals, kind);
+            }
         }
     }
 

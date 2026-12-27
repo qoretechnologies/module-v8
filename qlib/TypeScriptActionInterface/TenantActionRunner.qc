@@ -1436,12 +1436,13 @@ public class TenantActionRunner {
         on_exit if (!started) {
             TenantActionRunner::releaseProgram(c.tenant, info.app, pgm);
         }
-        if (!pgm.call_map{key}) {
+        *code func = TenantActionRunner::getFunction(pgm, key);
+        if (!func) {
             throw ErrorContext, sprintf("action %y of app %y has no event function (webhook events are not "
                 "available to tenants)", action, app);
         }
         hash<AsyncCallInfo> api = TsaiProcessState::getCall(key);
-        api.async_call = pgm.call_map{key};
+        api.async_call = func;
         api.label = sprintf("tenant events: %s", key);
         # the source is created in the trusted call: an object that is created while sandboxed code is on the stack
         # carries its sandbox, and every method of the object would run under it
@@ -2012,11 +2013,12 @@ public class TenantActionRunner {
             if (!p.begin(pgm)) {
                 return;
             }
-            if (!pgm.call_map{key}) {
+            *code func = TenantActionRunner::getFunction(pgm, key);
+            if (!func) {
                 throw ErrorContext, sprintf("app %y has no such event function (%y)", p.app, key);
             }
             hash<AsyncCallInfo> api = TsaiProcessState::getCall(key);
-            api.async_call = pgm.call_map{key};
+            api.async_call = func;
             api.label = sprintf("tenant poll: %s", key);
             p.runFunction(api, dctx, call);
             p.end();
@@ -2540,7 +2542,7 @@ globalThis.qoreTenantScan = function (entry, root_list) {
         # the time limit in milliseconds: the caller's, else the action's, capped by the maximum
         int to_ms;
         if (work.key) {
-            *code call = pgm.call_map{work.key};
+            *code call = TenantActionRunner::getFunction(pgm, work.key);
             if (!call) {
                 throw ErrorContext, sprintf("app %y has no such action function (%y)", app, work.key);
             }
@@ -3073,6 +3075,19 @@ globalThis.qoreTenantScan = function (entry, root_list) {
             "call_map": calls,
             "bridge_key": bridge_key,
         };
+    }
+
+    #! Returns the function of a call in a tenant's program
+    /** @return @ref nothing if the program has none, also if it has one of the name that is not the registered one: the
+        program has the functions of the app's own code only, and other code can have registered an action with the
+        name of one of the app's own
+    */
+    private:internal static *code getFunction(hash<auto> pgm, string key) {
+        *hash<AsyncCallInfo> api = TsaiProcessState::acmap{key};
+        if (exists api.action && TsaiProcessState::Internal.isHostAction(api.app, api.action)) {
+            return;
+        }
+        return pgm.call_map{key};
     }
 
     #! Records that the program with the given bridge is no longer being built

@@ -1428,6 +1428,11 @@ class AppStartHelper {
         return _app_start.app == app ? _app_start.info : NOTHING;
     }
 
+    #! Returns True if the thread is starting the app
+    static bool isStarting(string app) {
+        return _app_start.app == app;
+    }
+
     #! Returns the number of removals of the app when the thread's start of it began, or @ref nothing without a start
     static *int getRemovals(string app) {
         return _app_start.app == app ? _app_start.removals : NOTHING;
@@ -1452,6 +1457,90 @@ class AppChangeHelper {
     destructor() {
         if (claimed) {
             defer_thread_cancel(TsaiProcessState::Internal.endAppChange, app);
+        }
+    }
+}
+
+#! Registers an action in the catalogue, and knows if the catalogue has stored it
+/** The catalogue runs a registration that names an object of this class as its owner in runPublication(), and delivers
+    the change afterwards; no lock of the catalogue is held between the two.  This owner has no lock of its own
+*/
+class ActionStoreOwner inherits DataProvider::PublishedSchemaObject {
+    private:internal {
+        #! if the action was stored; @ref nothing: the catalogue has not called this owner
+        *bool stored;
+        *code after_store;
+    }
+
+    #! Registers the action; to be called once
+    /** The catalogue ignores the owner if the thread holds the lock of a REST schema (see
+        DataProvider::noteRegistrationOwner()), and in a sandboxed thread, but the module registers its actions as its
+        own code, also for a sandboxed caller
+
+        @param action the action
+        @param after_store called when the catalogue has the action, before it calls its change listeners; not called
+        if the catalogue ignores the owner
+    */
+    registerAction(hash<DataProviderActionInfo> action, *code after_store) {
+        self.after_store = after_store;
+        # a list, whose actions the catalogue stores without a stop in between: a stop in the store of a single action
+        # would leave the action out of the list of its connection scheme
+        DataProvider::runRegistrationScope(sub () {
+            DataProvider::noteRegistrationOwner(action.app, action.action, self);
+            DataProviderActionCatalog::registerActions((action,));
+        });
+    }
+
+    #! Runs the registration; if it raises an error, nothing is stored
+    auto runPublication(code publish) {
+        stored = False;
+        auto rv = publish();
+        stored = True;
+        if (after_store) {
+            after_store();
+        }
+        return rv;
+    }
+
+    #! Returns if the catalogue has stored the action of this call, or @ref nothing if it ignored the owner
+    *bool isStored() {
+        return stored;
+    }
+}
+
+#! Keeps other threads from removing an app while an action of it is stored in the catalogue
+/** See TypeScriptActionInterface::beginActionStore().  A removal that waits goes on when the catalogue has the action:
+    it does not wait for the change listeners, which can need any lock that the removing thread holds
+*/
+class ActionStoreHelper {
+    private {
+        string app;
+        *string num;
+    }
+
+    constructor(string app, int removals) {
+        self.app = app;
+        num = defer_thread_cancel(TsaiProcessState::Internal.beginActionStore, app, removals);
+    }
+
+    #! Registers the action in the catalogue
+    /** If the catalogue ignores the owner, the mark stays until the listeners that the catalogue calls on this thread
+        have ended
+    */
+    registerAction(ActionStoreOwner owner, hash<DataProviderActionInfo> action) {
+        string app = self.app;
+        *string num = self.num;
+        owner.registerAction(action, sub () {
+            if (num) {
+                defer_thread_cancel(TsaiProcessState::Internal.endActionStore, app, num);
+            }
+        });
+    }
+
+    #! Ends the mark if the action was not stored, or without a call of the owner
+    destructor() {
+        if (num) {
+            defer_thread_cancel(TsaiProcessState::Internal.endActionStore, app, num);
         }
     }
 }

@@ -25,7 +25,7 @@
 
 %exec-class AppFirstStartIndexTest
 
-%include ts-app-stopped-start.qc
+%include ts-app-counted-places.qc
 
 %ifndef MISSING_EXTERNAL_MODULE
 #! A data index that is written after the first use of an app was stopped lists the app with all its actions
@@ -34,18 +34,19 @@
     with the same directories knows the apps only from the index: its workspaces read the actions from the index as
     long as the module of the apps is not loaded, and from the catalogue afterwards
 */
-class AppFirstStartIndexTest inherits AppStoppedStartTestBase {
-    public {
-        #! more places than the catalogue has while it registers the actions of an app
-        const MaxPlaces = 20;
-    }
-
-    constructor() : AppStoppedStartTestBase("App first start index", {"Plain": MaxPlaces}) {
+class AppFirstStartIndexTest inherits AppCountedPlacesTestBase {
+    constructor() : AppCountedPlacesTestBase("App first start index", {"Plain": 2}) {
         addTestCase("an index that is written after stops", \indexTest());
         set_return_value(main());
     }
 
     private indexTest() {
+        # the catalogue starts the app, so it knows the module of the app: the index lists no app without one, as
+        # an app that is started by a lookup of its connection type
+        code<auto(string)> use = auto sub (string app) { return DataProviderActionCatalog::getActionsEx(app); };
+        int places = countPlaces("Plain", use, \AppFirstStartIndexTest::isRegistering());
+        # one app for each place, and one that is not stopped
+        supplyApps("Plain", places + 1);
         # the place of the stop, by the app
         hash<string, int> stops = {};
         int place = 0;
@@ -56,16 +57,15 @@ class AppFirstStartIndexTest inherits AppStoppedStartTestBase {
             StopPlace stop(NOTHING, \cancel(), bool sub () {
                 return AppFirstStartIndexTest::isRegistering() && ++count == place;
             });
-            # the catalogue starts the app, so it knows the module of the app: the index lists no app without one, as
-            # an app that is started by a lookup of its connection type
-            hash<auto> rv = runStopped(stop, auto sub () { return DataProviderActionCatalog::getActionsEx(app); });
+            hash<auto> rv = runStopped(stop, auto sub () { return use(app); });
             if (!stop.reached) {
                 break;
             }
             assertTrue(rv.error == "THREAD-CANCELLED" || rv.pending, "the thread was stopped");
             stops{app} = place;
         }
-        assertGt(4, place, "the places of the registration");
+        assertGt(4, places, "the places of the registration");
+        assertEq(places + 1, place, "the last app was not stopped, as the place is behind the last one");
         list<string> apps = keys stops;
 
         string dir = tmp.path + "/index";

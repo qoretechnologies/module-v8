@@ -1,0 +1,2347 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires ConnectionProvider
+%requires DataProvider
+%requires FsUtil
+%requires Logger
+%requires ProviderIndexUtil
+%requires QUnit
+%requires reflection
+
+%exec-class AppActionRegistrationTest
+
+%include ts-app-stopped-start.qc
+
+#! Can run code for each change of the catalogue
+class ChangeListener inherits DataProviderCatalogChangeListener {
+    public {
+        *code changed;
+    }
+
+    catalogChanged(int revision) {
+        if (*code c = changed) {
+            c();
+        }
+    }
+}
+
+#! Runs code with the mark of a held schema lock: the catalogue takes no owner of a registration then
+class SchemaLock inherits DataProvider::PublishedSchemaObject {
+    static auto run(code c) {
+        return PublishedSchemaObject::runWithSchemaLock(c);
+    }
+}
+
+#! An action is registered while its app starts, fails or is removed, or while another thread registers it, too
+/** An action that is not registered yet when its app starts is given to the catalogue by the code that registers it,
+    and not by the start.  There are two places where other code comes between: before the catalogue has the action, and
+    when the catalogue has it and calls its change listeners on the thread of the registration
+*/
+class AppActionRegistrationTest inherits AppStoppedStartTestBase {
+    public {
+        #! the two places in a registration
+        const Before = "before the catalogue has the action";
+        const After = "when the catalogue has the action";
+
+        #! the longest time that other code can take
+        const OtherTime = 60s;
+
+        #! the ways to start an app
+        const Starts = {
+            "initApp()": sub (string app) { call_static_method(Interface, "initApp", app); },
+            "a use of the app": sub (string app) { DataProviderActionCatalog::getAppEx(app); },
+            "a use of the action": sub (string app) {
+                DataProviderActionCatalog::getAppAction(app, "action1");
+            },
+            "initApp() with its actions": sub (string app) {
+                AppStoppedStartTestBase::start(app);
+            },
+            "a first use by a workspace": sub (string app) {
+                Program p = AppStoppedStartTestBase::getWorkspace();
+                string rv = SandboxManager::callGoverned(string sub () { return p.callFunction("list_actions", app); },
+                    p);
+                if (rv !~ /make-api-call/) {
+                    throw "WORKSPACE-ERROR", rv;
+                }
+            },
+            "checkAppActions()": sub (string app) { call_static_method(Interface, "checkAppActions", app); },
+        };
+
+        #! the action that the catalogue adds to each app
+        const GenericAction = "make-api-call";
+    }
+
+    private {
+        ChangeListener listener();
+        int listener_id;
+        object pool;
+        int num = 0;
+    }
+
+    constructor() : AppStoppedStartTestBase("Registration of an action beside a start", {"Plain": 30, "Odd": 2}) {
+        addTestCase("a load that fails keeps the action of other code", \failedLoadTest());
+        foreach string place in (Before, After) {
+            map addTestCase(sprintf("a start with %s %s", $1, place), \startTest(), (place, $1)), keys Starts;
+        }
+        map addTestCase(sprintf("the name of an action of the app's code, registered %s", $1), \sameNameTest(), ($1,)),
+            ("before the start", "in the load of the app", "after the app's own", "before a load that fails");
+        addTestCase("the same action again after a start", \replacedActionTest());
+        addTestCase("the error of a second registration", \duplicateErrorTest());
+        foreach string place in ("registerActionIntern", "beginActionStore") {
+            addTestCase("a removal in the first use of an action: " + place, \replacedInUseTest(), (place, False));
+            addTestCase("a newer version in the first use of an action: " + place, \replacedInUseTest(), (place, True));
+        }
+        addTestCase("a first use beside a removal", \removalBesideUseTest());
+        addTestCase("a first use beside a removal that is refused, then a start", \refusedRemovalTest(), (False,));
+        addTestCase("a first use beside a removal that is refused, then a call", \refusedRemovalTest(), (True,));
+        addTestCase("another thread stores an action while one is stored", \besideStoreTest(), ("another store",));
+        addTestCase("another thread uses the app while an action is stored", \besideStoreTest(), ("a start",));
+        addTestCase("a listener of a store removes the app", \removalInStoreTest(), (False,));
+        addTestCase("a listener of a store waits for a removal in another thread", \removalInStoreTest(), (True,));
+        addTestCase("a removal beside a second registration", \removalBesideSecondTest());
+        addTestCase("a removal waits for a store", \removalWaitsTest());
+        addTestCase("a thread that stores an action removes the app", \ownRemovalTest());
+        addTestCase("a newer version that is removed in a listener of a store", \newerInStoreTest());
+        addTestCase("an upload that replaces an app beside a store", \replaceBesideStoreTest());
+        addTestCase("a listener of an upload starts another app: a new app", \startInUploadTest(), (False,));
+        addTestCase("a listener of an upload starts another app: a replaced app", \startInUploadTest(), (True,));
+        foreach bool replace in (False, True) {
+            string how = replace ? "a replaced app" : "a new app";
+            addTestCase("a refused upload keeps an app that a listener started: " + how, \refusedUploadTest(),
+                (replace, False));
+            addTestCase("a refused upload keeps the failure of an app that a listener started: " + how,
+                \refusedUploadTest(), (replace, True));
+            addTestCase("a listener of an upload starts the uploaded app: " + how, \ownStartInUploadTest(), (replace,));
+        }
+        addTestCase("a removal that waits looks again when it is woken", \wokenRemovalTest(), (True,));
+        addTestCase("a removal that waits goes on when the action is stored", \wokenRemovalTest(), (False,));
+        addTestCase("a removal waits for two stores, but not for their listeners", \twoStoresTest());
+        addTestCase("a first use that ends late keeps the provider of the newer version", \lateEndTest());
+        addTestCase("a first use that goes on late adds no provider to the newer version", \lateProviderTest());
+        addTestCase("a removal at each place of the registration of a provider", \providerPlacesTest());
+        addTestCase("a second registration while an action is stored keeps the provider", \secondProviderTest());
+        addTestCase("two registrations of a provider at once", \sameProviderTest());
+        addTestCase("a listener of a store raises an error", \endedStoreTest(), (False,));
+        addTestCase("a store is cancelled", \endedStoreTest(), (True,));
+        addTestCase("calls in the host's program and of a tenant: an action of the host", \hostActionTest(), (False,));
+        addTestCase("calls in the host's program and of a tenant: a replaced action", \hostActionTest(), (True,));
+        foreach bool locked in (False, True) {
+            string how = locked ? ", with the lock of a REST schema" : "";
+            addTestCase("a replacement that is stopped after the store" + how, \stopAfterStoreTest(), (True, locked));
+            addTestCase("a first use that is stopped after the store" + how, \stopAfterStoreTest(), (False, locked));
+            addTestCase("a replacement that is stopped before the store" + how, \stopBeforeStoreTest(), (True, locked));
+            addTestCase("a first use that is stopped before the store" + how, \stopBeforeStoreTest(), (False, locked));
+            addTestCase("an action that the catalogue has from other code" + how, \directActionTest(),
+                (False, locked));
+        }
+        addTestCase("an action that the catalogue gets from other code before the store", \directActionTest(),
+            (True, False));
+        addTestCase("the entries are changed under the lock", \entryLockTest());
+        addTestCase("starts without the worker of the catalogue", \noWorkerTest());
+        addTestCase("a lookup of the action after such a start", \lookupTest());
+        addTestCase("a start that fails in a registration", \failedStartTest());
+        addTestCase("a start that fails, and one that works, in a registration", \failedAndGoodStartTest());
+        addTestCase("a start that fails, and a newer version, in a registration", \failedAndNewerAppTest());
+        addTestCase("a start that fails, and an app of other code, in a registration", \failedAndOtherAppTest());
+        addTestCase("a late removal keeps other threads from the app", \lateRemovalMarkTest());
+        addTestCase("two registrations and a failed start", \twoRegistrationsTest());
+        addTestCase("a registration that ends before the failed start", \lateRemovalTest());
+        addTestCase("a registration that ends in a second start that fails", \secondStartTest(), (True,));
+        addTestCase("a registration that ends in a second start that works", \secondStartTest(), (False,));
+        addTestCase("a first use that is stopped after the registration has ended", \stoppedUseTest());
+        addTestCase("an app's code that registers an action of another app", \otherAppTest());
+        addTestCase("a registration while a failed app is taken out of the catalogue", \failedRemovalTest());
+        addTestCase("a removal in a registration", \removalTest());
+        addTestCase("a registration in the last step of a start", \inStepTest());
+        addTestCase("a registration that is cancelled", \cancelledTest());
+        addTestCase("a registration that the catalogue refuses", \refusedTest());
+        addTestCase("a listener that raises an error", \failingListenerTest());
+        addTestCase("the same action again", \sameActionTest());
+        addTestCase("two threads with the same action", \sameActionThreadsTest());
+        addTestCase("registrations beside a start, without a fixed place", \raceTest());
+        addTestCase("an upload beside a list of all apps", \uploadTest());
+        addTestCase("an upload beside starts and lists, without a fixed place", \uploadRaceTest());
+        # after the cases that need an app that nobody has used: with a connection, governed code has the worker of the
+        # catalogue start all apps that wait, and use their actions
+        addTestCase("a first use by governed code: a lookup", \governedStoreTest(), (False,));
+        addTestCase("a first use by governed code: a connection", \governedStoreTest(), (True,));
+        # last: a thread that waits for good would stop the other cases
+        addTestCase("a listener asks for an app that is removed while it starts", \removalListenerTest(), (False,));
+        addTestCase("a listener asks for a failed app that is removed", \removalListenerTest(), (True,));
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        AppStoppedStartTestBase::globalSetUp();
+        listener_id = DataProviderActionCatalog::addCatalogChangeListener(listener);
+        pool = Class::forName("JavaScriptProgramPool").newObject("var exports = {};", "action-registration.js",
+            sub (auto pgm) {});
+    }
+
+    globalTearDown() {
+        DataProviderActionCatalog::removeCatalogChangeListener(listener_id);
+        AppStoppedStartTestBase::globalTearDown();
+    }
+
+    #! Registers a new app and returns its name
+    private string newApp(*hash<auto> more, *string name) {
+        string app = name ?? ("Reg" + ++num);
+        call_static_method(Interface, "registerApp", {
+            "name": app,
+            "display_name": app,
+            "short_desc": app,
+            "desc": app,
+            "groups": ("Other",),
+            "logo": "PHN2Zy8+",
+            "logo_file_name": "test.svg",
+            "logo_mime_type": "image/svg+xml",
+            "rest": {"data": "json", "url": "tsrest-" + app.lwr() + "://app.example.com"},
+        } + more, pool);
+        return app;
+    }
+
+    #! Registers an action
+    private register(string app, string action, string desc = "first") {
+        call_static_method(Interface, "registerAction", {
+            "app": app,
+            "action": action,
+            "display_name": action,
+            "short_desc": action,
+            "desc": desc,
+            "action_code": DPAT_API,
+            "api_function": auto sub (auto obj, auto opts, auto ctx) { return desc; },
+        }, pool);
+    }
+
+    #! Runs code and returns its error, or "ok"
+    private static string getError(code c) {
+        try {
+            c();
+        } catch (hash<ExceptionInfo> ex) {
+            return ex.err + ": " + ex.desc;
+        }
+        return "ok";
+    }
+
+    #! Runs code in another thread, waits for it, and returns its error, or "ok"
+    private static string runOther(code c) {
+        Queue result();
+        background sub () { result.push(AppActionRegistrationTest::getError(c)); }();
+        return result.get(OtherTime);
+    }
+
+    #! Returns True if the catalogue has an action that waits for its first use
+    private static bool waitsInCatalogue(string app, string action) {
+        return exists Class::forName("DataProvider::DataProviderActionCatalog").getStaticMember("initactionmap")
+            .getValue(){app}{action};
+    }
+
+    #! Returns True if the catalogue has an app, which waits for its start or is registered
+    private static bool inCatalogue(string app) {
+        return exists Class::forName("DataProvider::DataProviderActionCatalog").getStaticMember("initmap")
+            .getValue(){app} || exists (map True, DataProviderActionCatalog::getAllAppsNoInit(), $1.name == app)[0];
+    }
+
+    #! Returns the entry of a failed app that is taken out of the catalogue later, if there is one
+    private static auto getLateRemoval(string app) {
+        return AppActionRegistrationTest::findMember("app_late_removals"){app};
+    }
+
+    #! Returns the value of a member of the module, or @ref nothing if another version of the module has no such member
+    private static auto findMember(string name) {
+        try {
+            return AppStoppedStartTestBase::getMember(name);
+        } catch (hash<ExceptionInfo> ex) {
+            if (ex.err != "UNKNOWN-STATIC-MEMBER") {
+                rethrow;
+            }
+        }
+    }
+
+    #! Returns True if the module has an entry for an action that waits
+    private static bool isEntered(string app, string action) {
+        return exists AppStoppedStartTestBase::getMember("actionmap"){app}{action};
+    }
+
+    #! Returns the number of the call that gives an action to the catalogue, if there is one
+    private static auto getOwner(string app, string action) {
+        *hash<auto> entry = AppStoppedStartTestBase::getMember("actionmap"){app}{action};
+        return (map $1.value, entry.pairIterator(), $1.key == "owner")[0];
+    }
+
+    #! Runs a registration, and other code once at a place in it; returns the result of the registration
+    private string registerWith(string app, string action, string place, code other, string desc = "first") {
+        code go = string sub () {
+            return AppActionRegistrationTest::getError(sub () { register(app, action, desc); });
+        };
+        bool reached = False;
+        string rv;
+        if (place == After) {
+            int tid = gettid();
+            listener.changed = sub () {
+                if (!reached && gettid() == tid && AppActionRegistrationTest::waitsInCatalogue(app, action)) {
+                    reached = True;
+                    other();
+                }
+            };
+            on_exit remove listener.changed;
+            rv = go();
+        } else {
+            StopPlace stop(NOTHING, sub (int tid) { other(); }, bool sub () {
+                return AppActionRegistrationTest::inCall("DataProviderActionCatalog::registerPendingAppAction");
+            });
+            stop.at_owner = True;
+            hash<auto> h = runStopped(stop, go);
+            rv = h.result ?? (h.error + ": " + h.desc);
+            reached = stop.reached;
+        }
+        assertTrue(reached, place + ": the place was reached: " + rv);
+        return rv;
+    }
+
+    #! Returns True in a function of a registry; see AppLastStepTest::inCall()
+    private static bool inCall(string name) {
+        try {
+            throw "TEST", "";
+        } catch (hash<ExceptionInfo> ex) {
+            return exists (map True, ex.callstack, regex($1."function", "(^|::)" + name + "$"))[0];
+        }
+    }
+
+    #! Returns the names of the actions that the module itself has for an app
+    private static list<string> getNames(string app) {
+        return sort(map $1.action, DataProviderActionCatalog::getActionsEx(app));
+    }
+
+    #! Checks that an app and its actions are complete for the host and for a workspace
+    private checkComplete(string app, list<string> actions, string label, bool generic = True) {
+        list<string> expected = sort(generic ? actions + GenericAction : actions);
+        assertEq("ok", AppActionRegistrationTest::getError(sub () { AppStoppedStartTestBase::start(app); }),
+            label + ": a later start");
+        assertEq(expected, AppActionRegistrationTest::getNames(app), label + ": the actions");
+        assertEq((), (map sprintf("%s: %s: %s", $1.action ?? "app", $1.error, $1.description),
+            DataProviderActionCatalog::getInitializationFailures((app,))), label + ": failures");
+        foreach string name in ("actionmap", "app_removals") {
+            assertEq(NOTHING, AppStoppedStartTestBase::getMember(name){app}, label + ": " + name);
+        }
+        assertEq(NOTHING, AppActionRegistrationTest::getLateRemoval(app), label + ": late removal");
+        foreach string action in (actions) {
+            assertEq("first", DataProviderActionCatalog::getAppActionEx(app, action).desc, label + ": " + action);
+        }
+        Program p = AppStoppedStartTestBase::getWorkspace();
+        assertEq(sprintf("%y", expected), SandboxManager::callGoverned(string sub () {
+            return p.callFunction("list_actions", app);
+        }, p), label + ": the actions for a workspace");
+    }
+
+    #! The host starts the app in a registration of one of its actions: neither the start nor the registration fails
+    startTest(string place, string how) {
+        foreach bool same in (True, False) {
+            string label = same ? "the same thread" : "another thread";
+            string app = newApp();
+            string start;
+            code go = sub () { call_function(Starts{how}, app); };
+            assertEq("ok", registerWith(app, "action1", place, sub () {
+                start = same ? AppActionRegistrationTest::getError(go) : AppActionRegistrationTest::runOther(go);
+            }), label + ": the registration");
+            assertEq("ok", start, label + ": the start");
+            register(app, "action2");
+            checkComplete(app, ("action1", "action2"), label);
+        }
+    }
+
+    #! Checks an app of the index of which other code registered the first action; its other action is its own
+    private checkOwnName(string app, string desc, string label) {
+        list<string> names = ("action1", "action2", GenericAction);
+        assertEq(names, AppActionRegistrationTest::getNames(app), label);
+        assertEq(desc, DataProviderActionCatalog::getAppActionEx(app, "action1").desc, label);
+        assertEq("action2", DataProviderActionCatalog::getAppActionEx(app, "action2").desc, label);
+        assertEq((), DataProviderActionCatalog::getInitializationFailures((app,)), label);
+        assertEq(NOTHING, AppStoppedStartTestBase::getMember("actionmap"){app}, label);
+        Program p = AppStoppedStartTestBase::getWorkspace();
+        assertEq(sprintf("%y", names), SandboxManager::callGoverned(string sub () {
+            return p.callFunction("list_actions", app);
+        }, p), label);
+    }
+
+    #! The first action with the name stays, and the app starts
+    sameNameTest(string place) {
+        string app = nextApp("Plain");
+        code add = sub () { register(app, "action1"); };
+        code start = sub () { AppStoppedStartTestBase::start(app); };
+        list<string> lines = ();
+        PlaceLogger::notify = sub (string line) {
+            if (line =~ /is not used, as other code/) {
+                lines += line;
+            }
+        };
+        on_exit remove PlaceLogger::notify;
+        bool in_load = place == "in the load of the app" || place == "after the app's own";
+        if (in_load) {
+            string name = place == "after the app's own" ? "action2" : "action1";
+            string rv;
+            StopPlace stop(NOTHING, sub (int tid) { rv = AppActionRegistrationTest::runOther(add); }, bool sub () {
+                # before the app's own code enters the action with the name, or the next one
+                return AppActionRegistrationTest::inCall("registerActionUnchecked")
+                    && !(map True, locks, $1.lockOwner())
+                    && (name == "action1" || AppActionRegistrationTest::isEntered(app, "action1"));
+            });
+            hash<auto> h = runStopped(stop, start);
+            assertTrue(stop.reached);
+            assertEq(NOTHING, h.error, h.desc);
+            assertRegex(name == "action1" ? "^ok$" : "^APP-ERROR: .*already pending", rv);
+            checkOwnName(app, name == "action1" ? "first" : "action1", place);
+            assertEq(name == "action1" ? 1 : 0, lines.size());
+            return;
+        }
+        add();
+        int starts = 1;
+        if (place == "before a load that fails") {
+            File f();
+            string path = tmp.path + "/cat/apps/" + app + "/bad";
+            f.open2(path, O_CREAT | O_WRONLY | O_TRUNC, 0644);
+            f.write("1");
+            f.close();
+            assertRegex("made-up fault", AppActionRegistrationTest::getError(start));
+            unlink(path);
+            ++starts;
+        }
+        assertEq("ok", AppActionRegistrationTest::getError(start));
+        checkOwnName(app, "first", place);
+        assertEq(starts, lines.size());
+        assertRegex(app, lines[0]);
+        assertRegex("action1", lines[0]);
+    }
+
+    #! Returns the provider of an app with a connection
+    private static auto getProvider(string app) {
+        return ConnectionSchemeCache::getSchemeEx("tsrest-" + app.lwr()).cls.newObject({
+            "name": "conn",
+            "url": "tsrest-" + app.lwr() + "://app.example.com",
+        }).getDataProvider();
+    }
+
+    #! Returns what the function of an action returns
+    private static auto callAction(string app, string action) {
+        return AppActionRegistrationTest::getProvider(app).getChildProviderEx(action).doRequest({});
+    }
+
+    #! An action that was not used yet is replaced as a whole when its app has started; one that was used stays
+    replacedActionTest() {
+        string app = newApp();
+        register(app, "action1");
+        call_static_method(Interface, "initApp", app);
+        register(app, "action1", "second");
+        for (int i = 0; i < 2; ++i) {
+            assertEq("second", DataProviderActionCatalog::getAppActionEx(app, "action1").desc);
+            assertEq("second", AppActionRegistrationTest::callAction(app, "action1"));
+            assertEq(("action1", GenericAction), AppActionRegistrationTest::getNames(app));
+            assertEq((), DataProviderActionCatalog::getInitializationFailures((app,)));
+            assertEq(NOTHING, AppStoppedStartTestBase::getMember("actionmap"){app});
+            if (!i) {
+                assertNeq("ok", AppActionRegistrationTest::getError(sub () { register(app, "action1", "third"); }));
+            }
+        }
+    }
+
+    #! Only the caller of the second registration gets its error: the action that is there has not failed
+    duplicateErrorTest() {
+        string app = newApp();
+        string second;
+        string start;
+        list<auto> failures;
+        assertEq("ok", registerWith(app, "action1", Before, sub () {
+            call_static_method(Interface, "initApp", app);
+            second = AppActionRegistrationTest::getError(sub () { register(app, "action1", "second"); });
+            failures = DataProviderActionCatalog::getInitializationFailures((app,));
+            start = AppActionRegistrationTest::runOther(sub () { AppStoppedStartTestBase::start(app); });
+        }));
+        assertRegex("^APP-ERROR: .*already pending", second);
+        assertEq((), failures);
+        assertEq("ok", start);
+        checkComplete(app, ("action1",), "started");
+
+        # an app that waits, and one that is used
+        app = newApp();
+        register(app, "action1");
+        for (int i = 0; i < 2; ++i) {
+            assertRegex("^[A-Z]", AppActionRegistrationTest::getError(sub () { register(app, "action1", "second"); }));
+            assertEq((), DataProviderActionCatalog::getInitializationFailures((app,)));
+            checkComplete(app, ("action1",), "waits");
+        }
+        # the first one waits, and its app has started
+        app = newApp();
+        register(app, "action1");
+        call_static_method(Interface, "initApp", app);
+        assertNeq("ok", AppActionRegistrationTest::getError(sub () {
+            call_static_method(Interface, "registerAction", {"app": app, "action": "action1", "action_code": "bad"},
+                pool);
+        }));
+        assertEq((), DataProviderActionCatalog::getInitializationFailures((app,)));
+        assertTrue(AppActionRegistrationTest::isEntered(app, "action1"));
+        checkComplete(app, ("action1",), "started, and waits");
+        assertEq("first", AppActionRegistrationTest::callAction(app, "action1"));
+
+        # an action that does not exist has failed
+        assertNeq("ok", AppActionRegistrationTest::getError(sub () {
+            call_static_method(Interface, "registerAction", {"app": app, "action": "bad", "action_code": "bad"}, pool);
+        }));
+        assertEq(("bad",), (map $1.action, DataProviderActionCatalog::getInitializationFailures((app,))));
+    }
+
+    #! The action of the older version does not come back, and the one of the newer version stays
+    /** @param place the function in which the first use of the action is stopped; it goes on after the removal
+        @param newer a newer version of the app and of the action is registered after the removal
+    */
+    replacedInUseTest(string place, bool newer) {
+        string app = newApp({"dynamic": True});
+        register(app, "action1", "old");
+        call_static_method(Interface, "initApp", app);
+        code add = sub () {
+            newApp({"dynamic": True}, app);
+            register(app, "action1");
+        };
+        string other;
+        StopPlace stop(NOTHING, sub (int tid) {
+            other = AppActionRegistrationTest::runOther(sub () {
+                call_static_method(Interface, "deregisterDynamicApp", app);
+                if (newer) {
+                    add();
+                }
+            });
+        }, bool sub () { return AppActionRegistrationTest::inCall(place); });
+        stop.at_owner = True;
+        hash<auto> h = runStopped(stop, auto sub () {
+            return DataProviderActionCatalog::getAppAction(app, "action1").desc;
+        });
+        assertTrue(stop.reached);
+        assertEq("ok", other);
+        # the caller does not get the action of the older version
+        assertNeq("old", h.result);
+        if (newer) {
+            assertEq(NOTHING, h.error, h.desc);
+            assertTrue(AppActionRegistrationTest::isEntered(app, "action1"));
+            assertTrue(AppActionRegistrationTest::waitsInCatalogue(app, "action1"));
+        } else {
+            assertFalse(AppActionRegistrationTest::isEntered(app, "action1"));
+            if (place == "beginActionStore") {
+                # an app that is gone has not failed
+                assertEq((), DataProviderActionCatalog::getInitializationFailures((app,)));
+            }
+            assertEq("ok", AppActionRegistrationTest::getError(add));
+        }
+        assertEq(NOTHING, AppActionRegistrationTest::findMember("host_actions"){app});
+        checkComplete(app, ("action1",), "the newer version");
+        assertEq("first", AppActionRegistrationTest::callAction(app, "action1"));
+        call_static_method(Interface, "deregisterDynamicApp", app);
+        assertEq(NOTHING, AppActionRegistrationTest::findMember("host_actions"){app});
+    }
+
+    #! The first use of an action does not wait for a removal, whose listener can wait for the first use
+    removalBesideUseTest() {
+        string app = newApp({"dynamic": True});
+        register(app, "action1", "old");
+        call_static_method(Interface, "initApp", app);
+        Queue in_removal();
+        Queue ended();
+        Queue removed();
+        string waited = "not called";
+        StopPlace stop(NOTHING, sub (int tid) {
+            background sub () {
+                int remover = gettid();
+                listener.changed = sub () {
+                    if (gettid() == remover && waited == "not called") {
+                        waited = "no answer";
+                        in_removal.push(True);
+                        ended.get(OtherTime);
+                        waited = "ok";
+                    }
+                };
+                on_exit remove listener.changed;
+                removed.push(AppActionRegistrationTest::getError(sub () {
+                    call_static_method(Interface, "deregisterDynamicApp", app);
+                }));
+            }();
+            in_removal.get(OtherTime);
+        }, bool sub () { return AppActionRegistrationTest::inCall("beginActionStore"); });
+        hash<auto> h = runStopped(stop, auto sub () {
+            on_exit ended.push(True);
+            return DataProviderActionCatalog::getAppAction(app, "action1").desc;
+        });
+        assertTrue(stop.reached);
+        assertEq(NOTHING, h.result);
+        assertEq("ok", removed.get(OtherTime));
+        assertEq("ok", waited);
+        newApp({"dynamic": True}, app);
+        register(app, "action1");
+        checkComplete(app, ("action1",), "a newer version");
+    }
+
+    #! An action whose first use met a removal that the catalogue refuses is registered again
+    /** @param call a call of the action by a connection of the app registers it, otherwise the next start with actions
+    */
+    refusedRemovalTest(bool call) {
+        # only a dynamic app can be removed
+        string app = newApp();
+        register(app, "action1");
+        call_static_method(Interface, "initApp", app);
+        PlaceMutex lock = locks[0];
+        Queue in_removal();
+        Queue ended();
+        Queue removed();
+        bool met;
+        on_exit remove lock.notify;
+        StopPlace stop(NOTHING, sub (int tid) {
+            background sub () {
+                int remover = gettid();
+                lock.notify = sub () {
+                    if (!exists met && gettid() == remover
+                        && AppActionRegistrationTest::inCall("DataProviderActionCatalog::deregisterDynamicApp")) {
+                        met = AppStoppedStartTestBase::getMember("app_changes"){app} == remover;
+                        in_removal.push(True);
+                        ended.get(OtherTime);
+                    }
+                };
+                removed.push(AppActionRegistrationTest::getError(sub () {
+                    call_static_method(Interface, "deregisterDynamicApp", app);
+                }));
+            }();
+            in_removal.get(OtherTime);
+        }, bool sub () { return AppActionRegistrationTest::inCall("beginActionStore"); });
+        hash<auto> h = runStopped(stop, auto sub () {
+            on_exit ended.push(True);
+            return DataProviderActionCatalog::getAppAction(app, "action1").desc;
+        });
+        assertTrue(stop.reached);
+        assertRegex("^PERMISSION-DENIED: .*non-dynamic", removed.get(OtherTime));
+        remove lock.notify;
+        assertEq(True, met);
+        assertEq(NOTHING, h.result);
+        assertEq(NOTHING, h.error, h.desc);
+        assertTrue(AppActionRegistrationTest::isEntered(app, "action1"));
+        # until then the catalogue does not know the action, also when it is asked again
+        for (int i = 0; i < 2; ++i) {
+            assertRegex("^ACTION-ERROR: .*action1", AppActionRegistrationTest::getError(sub () {
+                DataProviderActionCatalog::getAppActionEx(app, "action1");
+            }));
+        }
+        if (call) {
+            assertEq("first", AppActionRegistrationTest::callAction(app, "action1"));
+            assertEq("first", DataProviderActionCatalog::getAppActionEx(app, "action1").desc);
+        }
+        checkComplete(app, ("action1",), "the removal was refused");
+        assertEq("first", AppActionRegistrationTest::callAction(app, "action1"));
+    }
+
+    #! A second registration that fails leaves the record of the newer version
+    removalBesideSecondTest() {
+        string app = newApp({"dynamic": True});
+        register(app, "action1", "old");
+        call_static_method(Interface, "initApp", app);
+        string other;
+        StopPlace stop(NOTHING, sub (int tid) {
+            other = AppActionRegistrationTest::runOther(sub () {
+                call_static_method(Interface, "deregisterDynamicApp", app);
+                newApp({"dynamic": True}, app);
+                register(app, "action1");
+                AppStoppedStartTestBase::start(app);
+            });
+        }, bool sub () { return AppActionRegistrationTest::inCall("DataProviderActionCatalog::registerActions"); });
+        stop.at_owner = True;
+        hash<auto> h = runStopped(stop, sub () { register(app, "action1", "second"); });
+        assertTrue(stop.reached);
+        assertEq("ok", other);
+        assertTrue(exists h.error);
+        checkComplete(app, ("action1",), "the newer version");
+        assertEq({"action1": True}, AppActionRegistrationTest::findMember("host_actions"){app});
+    }
+
+    #! Returns True if an action is registered in the catalogue
+    private static bool isStored(string app, string action) {
+        return exists (map True, DataProviderActionCatalog::getActionsNoInit(app), $1.action == action)[0];
+    }
+
+    #! Registers a waiting action, and runs other code in a listener that is called for it; returns the error, or "ok"
+    private string storeWith(string app, string action, code other) {
+        int tid = gettid();
+        bool called = False;
+        listener.changed = sub () {
+            if (!called && gettid() == tid && AppActionRegistrationTest::isStored(app, action)) {
+                called = True;
+                other();
+            }
+        };
+        on_exit remove listener.changed;
+        string rv = AppActionRegistrationTest::getError(sub () {
+            call_static_method(Interface, "initAppAction", app, action);
+        });
+        assertTrue(called);
+        return rv;
+    }
+
+    #! A thread that stores an action holds up no other user of the app, and no other thread that stores one
+    besideStoreTest(string what) {
+        string app = newApp();
+        map register(app, $1), ("action1", "action2");
+        call_static_method(Interface, "initApp", app);
+        string rv = "not called";
+        bool stored;
+        assertEq("ok", storeWith(app, "action1", sub () {
+            rv = AppActionRegistrationTest::runOther(sub () {
+                if (what == "a start") {
+                    call_static_method(Interface, "initApp", app);
+                } else {
+                    call_static_method(Interface, "initAppAction", app, "action2");
+                }
+            });
+            stored = AppActionRegistrationTest::isStored(app, "action2");
+        }));
+        assertEq("ok", rv);
+        assertEq(what != "a start", stored);
+        checkComplete(app, ("action1", "action2"), what);
+    }
+
+    #! The removal does not wait for the listeners of a store
+    removalInStoreTest(bool other_thread) {
+        string app = newApp({"dynamic": True});
+        register(app, "action1", "old");
+        call_static_method(Interface, "initApp", app);
+        string rv = "not called";
+        code go = sub () { call_static_method(Interface, "deregisterDynamicApp", app); };
+        storeWith(app, "action1", sub () {
+            rv = other_thread ? AppActionRegistrationTest::runOther(go) : AppActionRegistrationTest::getError(go);
+        });
+        assertEq("ok", rv);
+        assertFalse(AppActionRegistrationTest::inCatalogue(app));
+        newApp({"dynamic": True}, app);
+        register(app, "action1");
+        checkComplete(app, ("action1",), "a newer version");
+    }
+
+    #! Calls code in the thread that stores the first action of an app, before the catalogue has the action
+    private hash<auto> stopStore(string app, code todo) {
+        StopPlace stop(NOTHING, sub (int tid) { todo(); }, bool sub () {
+            return exists AppActionRegistrationTest::findMember("action_stores"){app}
+                && AppActionRegistrationTest::inCall("DataProviderActionCatalog::registerActions");
+        });
+        stop.at_owner = True;
+        hash<auto> rv = runStopped(stop, auto sub () {
+            return call_static_method(Interface, "initAppAction", app, "action1");
+        });
+        assertTrue(stop.reached);
+        return rv;
+    }
+
+    #! A removal that begins while an action is stored waits, and takes the action out again
+    removalWaitsTest() {
+        string app = newApp({"dynamic": True});
+        register(app, "action1", "old");
+        call_static_method(Interface, "initApp", app);
+        # what the removal does first: it waits, or it ends
+        Queue events();
+        StaticMember member = Class::forName(Interface).getStaticMember("app_init_cond");
+        Condition saved = member.getValue();
+        WaitCondition cond();
+        member.setValue(cond);
+        on_exit {
+            member.setValue(saved);
+            # ends the thread that reads the waits
+            cond.waiting.push(NOTHING);
+        }
+        string first;
+        bool in_catalogue;
+        stopStore(app, sub () {
+            background sub () {
+                int remover = gettid();
+                background sub () {
+                    while (*int tid = cond.waiting.get()) {
+                        if (tid == remover) {
+                            events.push("waits");
+                        }
+                    }
+                }();
+                events.push(AppActionRegistrationTest::getError(sub () {
+                    call_static_method(Interface, "deregisterDynamicApp", app);
+                }));
+            }();
+            first = events.get(OtherTime);
+            in_catalogue = AppActionRegistrationTest::inCatalogue(app);
+        });
+        assertEq("waits", first);
+        string last = first;
+        while (last == "waits") {
+            last = events.get(OtherTime);
+        }
+        assertTrue(in_catalogue);
+        assertEq("ok", last);
+        assertFalse(AppActionRegistrationTest::inCatalogue(app));
+        newApp({"dynamic": True}, app);
+        register(app, "action1");
+        checkComplete(app, ("action1",), "a newer version");
+    }
+
+    #! The thread that stores an action can remove the app itself before the catalogue has the action
+    ownRemovalTest() {
+        string app = newApp({"dynamic": True});
+        register(app, "action1", "old");
+        call_static_method(Interface, "initApp", app);
+        string rv = "not called";
+        hash<auto> h = stopStore(app, sub () {
+            rv = AppActionRegistrationTest::getError(sub () {
+                call_static_method(Interface, "deregisterDynamicApp", app);
+            });
+        });
+        assertEq("ok", rv);
+        # the app of the action is gone
+        assertRegex("APP|ACTION", h.error);
+        assertFalse(AppActionRegistrationTest::inCatalogue(app));
+        newApp({"dynamic": True}, app);
+        register(app, "action1");
+        checkComplete(app, ("action1",), "a newer version");
+    }
+
+    #! A removal ends the mark of the store: it does not concern a newer version, whose removal does not wait for it
+    newerInStoreTest() {
+        string app = newApp({"dynamic": True});
+        register(app, "action1", "old");
+        call_static_method(Interface, "initApp", app);
+        list<string> rv = ();
+        code go = sub () { call_static_method(Interface, "deregisterDynamicApp", app); };
+        storeWith(app, "action1", sub () {
+            rv += AppActionRegistrationTest::runOther(go);
+            newApp({"dynamic": True}, app);
+            # it waits for its first use: the catalogue does not have it
+            register(app, "action1", "second");
+            rv += AppActionRegistrationTest::runOther(go);
+        });
+        assertEq(("ok", "ok"), rv);
+        assertFalse(AppActionRegistrationTest::inCatalogue(app));
+        newApp({"dynamic": True}, app);
+        register(app, "action1");
+        checkComplete(app, ("action1",), "the newest version");
+    }
+
+    #! A removal that waits for a store ends in a listener of the store
+    /** @param woken something else wakes it, too
+    */
+    wokenRemovalTest(bool woken) {
+        string app = newApp({"dynamic": True});
+        string other = newApp();
+        register(app, "action1", "old");
+        call_static_method(Interface, "initApp", app);
+        Queue events();
+        StaticMember member = Class::forName(Interface).getStaticMember("app_init_cond");
+        Condition saved = member.getValue();
+        WaitCondition cond();
+        member.setValue(cond);
+        on_exit member.setValue(saved);
+        string removed = "not called";
+        int storing;
+        *int waiting;
+        *int again;
+        listener.changed = sub () {
+            # the first call after the stop: the action was stored
+            if (gettid() == storing && removed == "not called") {
+                removed = "no answer";
+                removed = events.get(OtherTime);
+            }
+        };
+        on_exit remove listener.changed;
+        stopStore(app, sub () {
+            storing = gettid();
+            background sub () {
+                events.push(AppActionRegistrationTest::getError(sub () {
+                    call_static_method(Interface, "deregisterDynamicApp", app);
+                }));
+            }();
+            # only the removal can wait here
+            waiting = cond.waiting.get(OtherTime);
+            if (woken) {
+                # the end of the start of another app wakes all threads that wait
+                AppActionRegistrationTest::runOther(sub () { call_static_method(Interface, "initApp", other); });
+                again = cond.waiting.get(OtherTime);
+            }
+        });
+        assertTrue(waiting > 0);
+        if (woken) {
+            assertEq(waiting, again);
+        }
+        if (removed == "not called") {
+            # the removal went on before the store delivered its change, and its thread delivered it
+            removed = events.get(OtherTime);
+        }
+        assertEq("ok", removed);
+        assertFalse(AppActionRegistrationTest::inCatalogue(app));
+        newApp({"dynamic": True}, app);
+        register(app, "action1");
+        checkComplete(app, ("action1",), "a newer version");
+    }
+
+    #! Stops another thread in the first use of an action, before the catalogue has the action
+    /** @param result gets the result of the first use
+
+        @return the first use goes on when the queue has an entry
+    */
+    private Queue holdStore(string app, string action, Queue result) {
+        Queue reached();
+        Queue go();
+        StopPlace stop(NOTHING, sub (int tid) {
+            reached.push(True);
+            go.get(OtherTime);
+        }, bool sub () { return AppActionRegistrationTest::inCall("DataProviderActionCatalog::registerActions"); });
+        stop.at_owner = True;
+        background sub () {
+            try {
+                result.push(runStopped(stop, auto sub () {
+                    return call_static_method(Interface, "initAppAction", app, action);
+                }) + {"reached": stop.reached});
+            } catch (hash<ExceptionInfo> ex) {
+                result.push({"error": ex.err, "desc": ex.desc});
+            }
+            # a first use that was not stopped
+            reached.push(False);
+        }();
+        assertTrue(reached.get(OtherTime), action);
+        return go;
+    }
+
+    #! A removal waits until the catalogue has the actions of two stores, and for no listener of them
+    twoStoresTest() {
+        string app = newApp({"dynamic": True});
+        map register(app, $1, "old"), ("action1", "action2");
+        call_static_method(Interface, "initApp", app);
+        StaticMember member = Class::forName(Interface).getStaticMember("app_init_cond");
+        Condition saved = member.getValue();
+        WaitCondition cond();
+        member.setValue(cond);
+        on_exit {
+            member.setValue(saved);
+            # a removal that still waits looks again
+            cond.broadcast();
+        }
+        Queue results();
+        hash<string, Queue> go = map {$1: holdStore(app, $1, results)}, ("action1", "action2");
+        # both go on however the test ends
+        on_error map $1.push(True), go.iterator();
+        # the threads of the stores wait in their listeners for the end of the removal
+        int main = gettid();
+        *int remover;
+        Counter removal(1);
+        bool late = False;
+        Queue in_listener();
+        listener.changed = sub () {
+            if (gettid() != main && gettid() != remover && removal.getCount()) {
+                in_listener.push(True);
+                if (removal.waitForZero(OtherTime)) {
+                    late = True;
+                }
+            }
+        };
+        on_exit remove listener.changed;
+        # what the removal does: it waits, or it ends
+        Queue removed();
+        background sub () {
+            remover = gettid();
+            string rv = AppActionRegistrationTest::getError(sub () {
+                call_static_method(Interface, "deregisterDynamicApp", app);
+            });
+            removal.dec();
+            removed.push(rv);
+        }();
+        # only the removal can wait here
+        int waiting = cond.waiting.get(OtherTime);
+        assertEq(remover, waiting);
+        go.action1.push(True);
+        assertTrue(in_listener.get(OtherTime));
+        # the first store has woken it, and it waits for the second one
+        assertEq(remover, cond.waiting.get(OtherTime));
+        assertTrue(AppActionRegistrationTest::isStored(app, "action1"));
+        assertEq(1, removal.getCount());
+        go.action2.push(True);
+        assertEq("ok", removed.get(OtherTime));
+        assertFalse(late, "a listener waited in vain for the removal");
+        for (int i = 0; i < 2; ++i) {
+            hash<auto> h = results.get(OtherTime);
+            assertTrue(h.reached);
+        }
+        remove listener.changed;
+        assertFalse(AppActionRegistrationTest::inCatalogue(app));
+        newApp({"dynamic": True}, app);
+        register(app, "action1");
+        checkComplete(app, ("action1",), "a newer version");
+    }
+
+    #! An upload that replaces an app holds the JavaScript program that a listener of a store needs
+    replaceBesideStoreTest() {
+        string app = "Upload" + ++num;
+        string other = nextApp("Plain");
+        list<string> actions = upload(app, 2);
+        call_static_method(Interface, "initApp", app);
+        StaticMember member = Class::forName(Interface).getStaticMember("app_init_cond");
+        Condition saved = member.getValue();
+        WaitCondition cond();
+        member.setValue(cond);
+        on_exit member.setValue(saved);
+        Queue replaced();
+        string loaded = "not called";
+        int storing;
+        int replacing;
+        # an app of the index that nobody has used: it is loaded in the program that registers the upload
+        code load = sub () { call_static_method(Interface, "initApp", other); };
+        listener.changed = sub () {
+            # the first call after the stop: the action was stored.  The upload goes on then, and its thread can be the
+            # one that delivers the change
+            if (loaded == "not called" && (gettid() == storing || gettid() == replacing)) {
+                loaded = "no answer";
+                loaded = gettid() == storing ? AppActionRegistrationTest::runOther(load)
+                    : AppActionRegistrationTest::getError(load);
+            }
+        };
+        on_exit remove listener.changed;
+        assertFalse(exists AppStoppedStartTestBase::getMember("initmap"){other});
+        stopStore(app, sub () {
+            storing = gettid();
+            background sub () {
+                replacing = gettid();
+                replaced.push(AppActionRegistrationTest::getError(sub () { upload(app, 2, True); }));
+            }();
+            # only the upload can wait here
+            cond.waiting.get(OtherTime);
+        });
+        # first the end of the upload, whose thread can have called the listener
+        assertEq("ok", replaced.get(OtherTime));
+        assertEq("ok", loaded);
+        remove listener.changed;
+        assertTrue(exists AppStoppedStartTestBase::getMember("initmap"){other});
+        checkComplete(app, actions, "the upload");
+    }
+
+    #! An app that a listener starts in an upload of another app is not a part of the upload
+    startInUploadTest(bool replace) {
+        string app = "Upload" + ++num;
+        string other = nextApp("Plain");
+        if (replace) {
+            upload(app, 2);
+        }
+        string loaded = "not called";
+        int tid = gettid();
+        listener.changed = sub () {
+            # do not start the app at the first change of an upload: the module makes it with the lock of its inventory
+            # held (discovery_inventory_lock), and a start needs that lock, so it would fail with LOCK-ERROR.  This is a
+            # known limit of listeners that start an app, and not what this case is for
+            if (loaded == "not called" && gettid() == tid && !locks[3].lockOwner()) {
+                loaded = "no answer";
+                loaded = AppActionRegistrationTest::getError(sub () {
+                    call_static_method(Interface, "initApp", other);
+                });
+            }
+        };
+        on_exit remove listener.changed;
+        list<string> actions;
+        assertEq("ok", AppActionRegistrationTest::getError(sub () { actions = upload(app, 2, replace); }));
+        assertEq("ok", loaded);
+        remove listener.changed;
+        checkComplete(app, actions, "the upload");
+        assertEq("ok", AppActionRegistrationTest::getError(sub () { AppStoppedStartTestBase::start(other); }));
+        assertEq(("action1", "action2", GenericAction), AppActionRegistrationTest::getNames(other));
+    }
+
+    #! An upload that is refused does not undo what the start of another app in one of its listeners did
+    /** @param replace the upload replaces an app
+        @param bad an action of the other app cannot be registered
+    */
+    refusedUploadTest(bool replace, bool bad) {
+        string app = "Upload" + ++num;
+        string other = nextApp(bad ? "Odd" : "Plain");
+        if (replace) {
+            upload(app, 2);
+        }
+        string loaded = "not called";
+        int tid = gettid();
+        listener.changed = sub () {
+            # do not start the app at the first change of an upload: the module makes it with the lock of its inventory
+            # held (discovery_inventory_lock), and a start needs that lock, so it would fail with LOCK-ERROR.  This is a
+            # known limit of listeners that start an app, and not what this case is for
+            if (loaded == "not called" && gettid() == tid && !locks[3].lockOwner()) {
+                loaded = "no answer";
+                loaded = AppActionRegistrationTest::getError(sub () {
+                    call_static_method(Interface, "initApp", other, True);
+                });
+            }
+        };
+        on_exit remove listener.changed;
+        # the second action has the name of the first one
+        assertRegex("^APP-REGISTRATION-ERROR: .*action1.*already pending", AppActionRegistrationTest::getError(sub () {
+            upload(app, 2, replace, True);
+        }));
+        remove listener.changed;
+        assertRegex(bad ? "unknown" : "^ok$", loaded);
+        assertEq({"action1": True, "action2": True},
+            AppStoppedStartTestBase::getMember("discovery_inventory_map"){other});
+        assertTrue(AppStoppedStartTestBase::getMember("initmap"){other});
+        assertEq(bad ? ("action2",) : (), (map $1.action,
+            DataProviderActionCatalog::getInitializationFailures((other,))));
+        assertEq("action1", DataProviderActionCatalog::getAppActionEx(other, "action1").action);
+        # the upload is undone
+        assertEq(replace, AppActionRegistrationTest::inCatalogue(app));
+        assertEq(replace ? {"action1": True, "action2": True} : NOTHING,
+            AppStoppedStartTestBase::getMember("discovery_inventory_map"){app});
+    }
+
+    #! A listener starts the uploaded app itself, at each change of the catalogue that the upload makes
+    ownStartInUploadTest(bool newer) {
+        list<string> results = ();
+        for (int place = 1; True; ++place) {
+            string app = "Upload" + ++num;
+            if (newer) {
+                upload(app, 2);
+            }
+            int calls = 0;
+            string started = "not called";
+            int tid = gettid();
+            listener.changed = sub () {
+                if (gettid() == tid && ++calls == place) {
+                    started = AppActionRegistrationTest::getError(sub () {
+                        call_static_method(Interface, "initApp", app);
+                    });
+                }
+            };
+            on_exit remove listener.changed;
+            list<string> actions;
+            string label = sprintf("change %d", place);
+            assertEq("ok", AppActionRegistrationTest::getError(sub () { actions = upload(app, 2, newer); }), label);
+            remove listener.changed;
+            checkComplete(app, actions, label);
+            if (calls < place) {
+                break;
+            }
+            results += replace(started, app, "APP");
+        }
+        # the first change of the new app comes before the module has it
+        assertEq(("APP-ERROR: No app \"APP\" has been registered for deferred initialization by the "
+            "TypeScriptActionInterface module",), (select results, $1 != "ok"));
+        assertGt(1, results.size());
+    }
+
+    #! Removes an app and starts a newer version of it, in another thread
+    private replaceApp(string app) {
+        assertEq("ok", AppActionRegistrationTest::runOther(sub () {
+            call_static_method(Interface, "deregisterDynamicApp", app);
+            newApp({"dynamic": True}, app);
+            register(app, "action1");
+            call_static_method(Interface, "initApp", app);
+        }));
+    }
+
+    #! The clean-up of a first use whose app was replaced leaves the provider that another thread has just registered
+    lateEndTest() {
+        string app = newApp({"dynamic": True});
+        register(app, "action1", "old");
+        call_static_method(Interface, "initApp", app);
+        Queue results();
+        *Queue go;
+        StopPlace stop(NOTHING, sub (int tid) {
+            replaceApp(app);
+            # the first use of the newer version has registered its provider, and the catalogue has no action yet
+            go = holdStore(app, "action1", results);
+        }, bool sub () { return AppActionRegistrationTest::inCall("beginActionStore"); });
+        runStopped(stop, auto sub () {
+            return DataProviderActionCatalog::getAppAction(app, "action1").desc;
+        });
+        assertTrue(stop.reached);
+        go.push(True);
+        hash<auto> h = results.get(OtherTime);
+        assertTrue(h.reached);
+        assertEq(NOTHING, h.error, h.desc);
+        checkComplete(app, ("action1",), "the newer version");
+        assertEq("first", AppActionRegistrationTest::callAction(app, "action1"));
+    }
+
+    #! A first use whose app was replaced does not register its provider in the newer version
+    lateProviderTest() {
+        string app = newApp({"dynamic": True});
+        register(app, "action1", "old");
+        call_static_method(Interface, "initApp", app);
+        bool replaced = False;
+        *string used;
+        StopPlace stop(NOTHING, sub (int tid) {}, bool sub () {
+            # the action was taken out for its first use, and nothing of it is registered yet
+            if (!replaced && !AppActionRegistrationTest::isEntered(app, "action1")
+                && AppActionRegistrationTest::inCall("takeAction")) {
+                replaced = True;
+                replaceApp(app);
+            } else if (replaced && !used && AppActionRegistrationTest::inCall("beginActionStore")) {
+                # not with a lookup in the catalogue, which would wait there for the end of this first use
+                used = "no answer";
+                used = AppActionRegistrationTest::runOther(sub () {
+                    call_static_method(Interface, "initAppAction", app, "action1");
+                });
+            }
+            return False;
+        });
+        stop.at_owner = True;
+        runStopped(stop, auto sub () {
+            return DataProviderActionCatalog::getAppAction(app, "action1").desc;
+        });
+        assertTrue(replaced);
+        # it ends before it stores the action, or the newer version is not affected
+        assertEq("ok", used ?? "ok");
+        checkComplete(app, ("action1",), "the newer version");
+        assertEq("first", AppActionRegistrationTest::callAction(app, "action1"));
+    }
+
+    #! The app is replaced at each place of the step that registers the provider of an action
+    providerPlacesTest() {
+        int places = 0;
+        while (True) {
+            string app = newApp({"dynamic": True});
+            register(app, "action1", "old");
+            call_static_method(Interface, "initApp", app);
+            int count = 0;
+            StopPlace stop(NOTHING, sub (int tid) { replaceApp(app); }, bool sub () {
+                return AppActionRegistrationTest::inCall("registerActionProvider") && ++count > places;
+            });
+            stop.at_owner = True;
+            runStopped(stop, auto sub () {
+                return DataProviderActionCatalog::getAppAction(app, "action1").desc;
+            });
+            if (!stop.reached) {
+                break;
+            }
+            ++places;
+            checkComplete(app, ("action1",), "place " + places);
+            assertEq("first", AppActionRegistrationTest::callAction(app, "action1"), "place " + places);
+        }
+        # at least before and after the check of the removals
+        assertGe(2, places);
+    }
+
+    #! A registration that is refused as another thread has registered its provider does not remove that provider
+    secondProviderTest() {
+        string app = newApp();
+        register(app, "action1");
+        call_static_method(Interface, "initApp", app);
+        Queue results();
+        Queue go = holdStore(app, "action1", results);
+        assertRegex("already registered", AppActionRegistrationTest::runOther(sub () {
+            register(app, "action1", "second");
+        }));
+        go.push(True);
+        hash<auto> h = results.get(OtherTime);
+        assertTrue(h.reached);
+        assertEq(NOTHING, h.error, h.desc);
+        checkComplete(app, ("action1",), "after the second registration");
+        assertEq("first", AppActionRegistrationTest::callAction(app, "action1"));
+    }
+
+    #! The check for a provider with the name and its registration are one step
+    sameProviderTest() {
+        string app = newApp();
+        register(app, "action1", "old");
+        call_static_method(Interface, "initApp", app);
+        StaticMember member = Class::getClass(AppActionRegistrationTest::getProvider(app))
+            .getStaticMember("child_lock");
+        Mutex saved = member.getValue();
+        PlaceMutex lock();
+        member.setValue(lock);
+        on_exit member.setValue(saved);
+        string other = "not called";
+        StopPlace stop(NOTHING, sub (int tid) {
+            remove lock.place;
+            other = AppActionRegistrationTest::runOther(sub () { register(app, "action1"); });
+        }, bool sub () { return AppActionRegistrationTest::inCall("registerChildIntern"); });
+        lock.place = stop;
+        string rv = AppActionRegistrationTest::runOther(sub () {
+            stop.tid = gettid();
+            call_static_method(Interface, "initAppAction", app, "action1");
+        });
+        assertTrue(stop.reached);
+        assertEq("ok", other);
+        assertRegex("already registered", rv);
+        checkComplete(app, ("action1",), "after both");
+        assertEq("first", AppActionRegistrationTest::callAction(app, "action1"));
+    }
+
+    #! Governed code uses an action first: the store is the module's own, and its mark is gone before the listeners
+    /** @param connection the action is used with a connection of the app, otherwise it is looked up in the catalogue
+    */
+    governedStoreTest(bool connection) {
+        string app = newApp();
+        register(app, "action1");
+        call_static_method(Interface, "initApp", app);
+        *bool sandboxed;
+        *bool marked;
+        foreach PlaceMutex m in (locks) {
+            m.notify = sub () {
+                if (!exists sandboxed && AppActionRegistrationTest::inCall("DataProviderActionCatalog::registerActions")
+                    && !AppActionRegistrationTest::isStored(app, "action1")) {
+                    sandboxed = SandboxManager::isSandboxed();
+                }
+            };
+        }
+        listener.changed = sub () {
+            if (!exists marked && AppActionRegistrationTest::isStored(app, "action1")) {
+                marked = exists AppActionRegistrationTest::findMember("action_stores"){app};
+            }
+        };
+        on_exit {
+            remove listener.changed;
+            foreach PlaceMutex m in (locks) {
+                remove m.notify;
+            }
+        }
+        Program p = AppStoppedStartTestBase::getWorkspace();
+        assertEq("action1", SandboxManager::callGoverned(auto sub () {
+            return connection ? AppActionRegistrationTest::getProvider(app).getChildProviderEx("action1").getName()
+                : DataProviderActionCatalog::getAppActionEx(app, "action1").action;
+        }, p));
+        assertTrue(AppActionRegistrationTest::isStored(app, "action1"));
+        # the catalogue calls no function of the app in the registration, and it uses the owner
+        assertEq(False, sandboxed);
+        assertNeq(True, marked);
+    }
+
+    #! The mark of a store goes away however the store ends
+    endedStoreTest(bool cancelled) {
+        string app = newApp({"dynamic": True});
+        register(app, "action1");
+        call_static_method(Interface, "initApp", app);
+        if (cancelled) {
+            hash<auto> h = stopStore(app, sub () { cancel(gettid()); });
+            assertTrue(h.error == "THREAD-CANCELLED" || h.pending, h.error);
+        } else {
+            storeWith(app, "action1", sub () { throw "LISTENER-ERROR"; });
+        }
+        foreach string name in ("action_stores", "app_changes") {
+            assertEq(NOTHING, AppActionRegistrationTest::findMember(name){app}, name);
+        }
+        checkComplete(app, ("action1",), "after the store");
+        assertEq("ok", AppActionRegistrationTest::runOther(sub () {
+            call_static_method(Interface, "deregisterDynamicApp", app);
+        }));
+    }
+
+    #! Returns the context of a tenant's call
+    private static auto getTenant() {
+        return TypedHash::forName("TypeScriptActionInterface::TsTenantContext").doCast({
+            "tenant": "t1",
+            "conn_opts": {"url": "https://app.example.com"},
+        });
+    }
+
+    #! Makes a call of an action as a tenant; returns the result or the error
+    private static string callAsTenant(string app, string action) {
+        try {
+            return sprintf("%y", call_static_method("TypeScriptActionInterface::TenantActionRunner", "exec",
+                AppActionRegistrationTest::getTenant(), app, action, {}));
+        } catch (hash<ExceptionInfo> ex) {
+            return ex.err + ": " + ex.desc;
+        }
+    }
+
+    #! A tenant's program has the functions of the app's own code only: another function never runs instead
+    /** There is no process server and no in-process pool: the calls of the host are made in its own program.  With one
+        of them, the call of the host does not run the registered function; see design/lazy-app-loading.md
+
+        @param started if the app has started when the host registers the action
+    */
+    hostActionTest(bool started) {
+        string app = nextApp("Plain");
+        if (started) {
+            call_static_method(Interface, "initApp", app);
+            # a registration that fails changes nothing, before the catalogue is called and when it refuses the action:
+            # the app's own action waits still, and is not recorded as the host's
+            foreach hash<auto> bad in ({"no_such_key": True}, {"short_desc": ""}) {
+                string error = AppActionRegistrationTest::getError(sub () {
+                    call_static_method(Interface, "registerAction", {"app": app, "action": "action2",
+                        "display_name": "x", "short_desc": "x", "desc": "x", "action_code": DPAT_API,
+                        "api_function": auto sub (auto obj, auto opts, auto ctx) { return "host"; }} + bad, pool);
+                });
+                assertRegex(bad.firstKey(), error);
+                assertEq(NOTHING, AppActionRegistrationTest::findMember("host_actions"){app}, error);
+            }
+            assertEq(sprintf("%y", {"action": "action2"}), AppActionRegistrationTest::callAsTenant(app, "action2"));
+        }
+        register(app, "action1");
+        register(app, "action3");
+        AppStoppedStartTestBase::start(app);
+        assertEq("first", AppActionRegistrationTest::callAction(app, "action1"));
+        # the same error as for an action that the app's own code does not have
+        foreach string action in ("action1", "action3") {
+            string key = sprintf("app-%s-%s-api_function", app, action);
+            assertEq(sprintf("TS-TENANT-ERROR: app %y has no such action function (%y)", app, key),
+                AppActionRegistrationTest::callAsTenant(app, action), action);
+        }
+        # the app's own action
+        assertEq(sprintf("%y", {"action": "action2"}), AppActionRegistrationTest::callAsTenant(app, "action2"));
+        assertEq("first", AppActionRegistrationTest::callAction(app, "action1"));
+    }
+
+    #! Replaces an action of the app's own, or uses one that the host registered first, and stops the thread in it
+    /** @param started if the app has started when the host registers the action
+        @param locked with the lock of a REST schema: a stop of the thread that comes after the store takes effect after
+        the registration then, so an error is raised in its place
+        @param stored if the thread is stopped when the catalogue has the action, or before
+
+        @return the app
+    */
+    private string stopAtStore(bool started, bool locked, bool stored) {
+        string app = nextApp("Plain");
+        code go;
+        if (started) {
+            call_static_method(Interface, "initApp", app);
+            go = sub () { register(app, "action2"); };
+        } else {
+            register(app, "action2");
+            call_static_method(Interface, "initApp", app);
+            go = sub () { call_static_method(Interface, "initAppAction", app, "action2"); };
+        }
+        assertFalse(AppActionRegistrationTest::isStored(app, "action2"));
+        code here = bool sub () {
+            return AppActionRegistrationTest::inCall("DataProviderActionCatalog::registerActions")
+                && AppActionRegistrationTest::isStored(app, "action2") == stored;
+        };
+        bool raise = locked && stored;
+        bool raised = False;
+        StopPlace stop(NOTHING, sub (int tid) { cancel(tid); }, bool sub () { return !raise && here(); });
+        if (raise) {
+            foreach PlaceMutex m in (locks) {
+                m.notify = sub () {
+                    if (!raised && stop.tid == gettid() && here()) {
+                        raised = True;
+                        throw "LATE-ERROR", "raised after the store";
+                    }
+                };
+            }
+        }
+        on_exit {
+            foreach PlaceMutex m in (locks) {
+                remove m.notify;
+            }
+        }
+        hash<auto> h = runStopped(stop, auto sub () { return locked ? SchemaLock::run(go) : go(); });
+        assertTrue(raise ? raised : stop.reached);
+        assertEq(raise ? "LATE-ERROR" : "THREAD-CANCELLED", h.error, h.desc);
+        assertEq(stored, AppActionRegistrationTest::isStored(app, "action2"));
+        return app;
+    }
+
+    #! Checks that an action of the host is registered: the host can call it, and a tenant's call is refused
+    private checkHostAction(string app, string action) {
+        assertEq(sprintf("TS-TENANT-ERROR: app %y has no such action function (%y)", app,
+            sprintf("app-%s-%s-api_function", app, action)), AppActionRegistrationTest::callAsTenant(app, action));
+        assertEq({action: True}, AppActionRegistrationTest::findMember("host_actions"){app});
+        assertEq("first", AppActionRegistrationTest::callAction(app, action));
+    }
+
+    #! The action is registered, although its registration raised an error
+    stopAfterStoreTest(bool started, bool locked) {
+        checkHostAction(stopAtStore(started, locked, True), "action2");
+    }
+
+    #! The action is not registered: the former one waits still, and has no record until its next use
+    stopBeforeStoreTest(bool started, bool locked) {
+        string app = stopAtStore(started, locked, False);
+        assertEq(NOTHING, AppActionRegistrationTest::findMember("host_actions"){app});
+        if (started) {
+            assertEq(sprintf("%y", {"action": "action2"}), AppActionRegistrationTest::callAsTenant(app, "action2"));
+        } else {
+            # the next use is a tenant's call
+            checkHostAction(app, "action2");
+        }
+    }
+
+    #! Other code registers an action in the catalogue directly: the registration here is refused, and leaves nothing
+    /** @param later the other code comes after the registration has begun, otherwise before it
+        @param locked with the lock of a REST schema
+    */
+    directActionTest(bool later, bool locked) {
+        string app = newApp();
+        call_static_method(Interface, "initApp", app);
+        code direct = sub () {
+            DataProviderActionCatalog::registerAction(<DataProviderActionInfo>{
+                "app": app,
+                "action": "action1",
+                "display_name": "direct",
+                "short_desc": "direct",
+                "desc": "direct",
+                "action_code": DPAT_API,
+                "path": "/direct",
+            });
+        };
+        if (!later) {
+            direct();
+        }
+        string other = "ok";
+        StopPlace stop(NOTHING, sub (int tid) {
+            if (later) {
+                other = AppActionRegistrationTest::runOther(direct);
+            }
+        }, bool sub () { return AppActionRegistrationTest::inCall("DataProviderActionCatalog::registerActions"); });
+        code go = sub () { register(app, "action1"); };
+        hash<auto> h = runStopped(stop, auto sub () { return locked ? SchemaLock::run(go) : go(); });
+        assertTrue(stop.reached);
+        assertEq("ok", other);
+        assertEq("ACTION-ERROR", h.error, h.desc);
+        assertRegex("already registered", h.desc);
+        assertEq("direct", DataProviderActionCatalog::getAppActionEx(app, "action1").desc);
+        assertEq(NOTHING, AppActionRegistrationTest::findMember("host_actions"){app});
+        assertEq(NOTHING, AppActionRegistrationTest::getProvider(app).getChildProvider("action1"));
+    }
+
+    #! The first use and a removal of the app take an entry away only with the lock
+    entryLockTest() {
+        foreach hash<auto> i in ({
+            "takeAction": sub (string app) { DataProviderActionCatalog::getAppActionEx(app, "action1"); },
+            "countRemoval": sub (string app) { call_static_method(Interface, "deregisterDynamicApp", app); },
+        }.pairIterator()) {
+            string app = newApp({"dynamic": True});
+            register(app, "action1");
+            call_static_method(Interface, "initApp", app);
+            list<bool> entered = ();
+            PlaceMutex module_lock = locks[2];
+            StopPlace stop(NOTHING, sub (int tid) {}, bool sub () {
+                if (AppActionRegistrationTest::inCall(i.key)) {
+                    entered += AppActionRegistrationTest::isEntered(app, "action1");
+                }
+                return False;
+            });
+            hash<auto> h = runStopped(stop, sub () { call_function(i.value, app); });
+            assertEq(NOTHING, h.error, i.key + ": " + h.desc);
+            # when the thread asks for the lock, and when it has released it
+            assertEq((True, False), entered, i.key);
+        }
+    }
+
+    #! The catalogue registers a waiting app or action at once
+    noWorkerTest() {
+        StaticMember worker = Class::forName("DataProvider::DataProviderActionCatalog")
+            .getStaticMember("lazy_worker_start");
+        auto start = worker.getValue();
+        assertTrue(exists start);
+        foreach bool later in (True, False) {
+            string label = later ? "a start" : "a registration";
+            string app;
+            if (later) {
+                app = newApp();
+                register(app, "action1");
+                register(app, "action2");
+            }
+            {
+                worker.setValue(NOTHING);
+                on_exit worker.setValue(start);
+                if (!later) {
+                    # the first start fails in the registration of the app, and the first action starts it again
+                    app = newFailingApp();
+                    register(app, "action1");
+                    register(app, "action2");
+                }
+                assertEq("ok", AppActionRegistrationTest::getError(sub () { AppStoppedStartTestBase::start(app); }),
+                    label);
+            }
+            checkComplete(app, ("action1", "action2"), label);
+        }
+
+        # an app of the index: the catalogue gets the actions of its code in the last step, before it has the app, and
+        # refuses them; the start with the app's actions registers them
+        string app = nextApp("Plain");
+        {
+            worker.setValue(NOTHING);
+            on_exit worker.setValue(start);
+            assertEq("ok", AppActionRegistrationTest::getError(sub () { AppStoppedStartTestBase::start(app); }));
+        }
+        checkOwnName(app, "action1", "an app of the index");
+    }
+
+    #! The listener gets an answer at once: the start or the removal in the other thread waits for the end of this one
+    removalListenerTest(bool failed) {
+        string app = failed ? newFailingApp({"dynamic": True}) : newApp({"dynamic": True});
+        string asked = "not asked";
+        string removed;
+        StopPlace stop(NOTHING, sub (int tid) {
+            removed = AppActionRegistrationTest::runOther(sub () {
+                int remover = gettid();
+                listener.changed = sub () {
+                    if (gettid() == remover && asked == "not asked") {
+                        asked = "no answer";
+                        asked = AppActionRegistrationTest::getError(sub () {
+                            call_static_method(Interface, "initApp", app);
+                        });
+                    }
+                };
+                on_exit remove listener.changed;
+                call_static_method(Interface, "deregisterDynamicApp", app);
+            });
+        }, bool sub () {
+            return AppActionRegistrationTest::inCall("beginAppChange")
+                && AppActionRegistrationTest::inCall(failed ? "removeFailedApp" : "publishAppIntern");
+        });
+        hash<auto> h = runStopped(stop, auto sub () { return call_static_method(Interface, "initApp", app); });
+        assertTrue(stop.reached);
+        assertEq("ok", asked);
+        assertEq("ok", removed);
+        assertEq(failed ? "NOT-YET-ERROR" : "APP-START-OVERTAKEN", h.error, h.desc);
+        assertFalse(AppActionRegistrationTest::inCatalogue(app));
+        newApp({"dynamic": True}, app);
+        register(app, "action1");
+        checkComplete(app, ("action1",), "a newer version");
+    }
+
+    #! The app has started without the action, which is unknown until its registration has ended
+    lookupTest() {
+        string app = newApp();
+        register(app, "action2");
+        hash<string, string> errors = {};
+        Program p = AppStoppedStartTestBase::getWorkspace();
+        code ask = sub () {
+            AppStoppedStartTestBase::start(app);
+            foreach string action in ("action1", "unknown") {
+                errors{action} = AppActionRegistrationTest::getError(sub () {
+                    DataProviderActionCatalog::getAppActionEx(app, action);
+                });
+            }
+            assertEq(sort(("action2", GenericAction)), AppActionRegistrationTest::getNames(app));
+            assertEq(sprintf("%y", sort(("action2", GenericAction))), SandboxManager::callGoverned(string sub () {
+                return p.callFunction("list_actions", app);
+            }, p));
+            assertFalse(call_static_method(Interface, "initAppAction", app, "action1"));
+            assertEq((), DataProviderActionCatalog::getInitializationFailures((app,)));
+        };
+        assertEq("ok", registerWith(app, "action1", Before, ask));
+        assertNeq("ok", errors.unknown);
+        assertEq(replace(errors.unknown, "unknown", "action1"), errors.action1);
+        assertEq("action1", DataProviderActionCatalog::getAppActionEx(app, "action1").action);
+        checkComplete(app, ("action1", "action2"), "after the registration");
+    }
+
+    #! The first start of the app fails in the registration: the next start registers the action
+    failedStartTest() {
+        # the module starts a failed app itself later
+        foreach string place in (Before, After) {
+            foreach bool same in (True, False) {
+                string label = sprintf("%s, %s thread", place, same ? "the same" : "another");
+                int calls = 0;
+                string app = newApp({
+                    # what it reads is not there for the first start
+                    "schema_metadata": auto sub () {
+                        if (++calls == 1) {
+                            throw "NOT-YET-ERROR", "made-up fault";
+                        }
+                        return {};
+                    },
+                });
+                register(app, "action2");
+                string start;
+                code go = sub () { call_static_method(Interface, "initApp", app); };
+                assertEq("ok", registerWith(app, "action1", place, sub () {
+                    start = same ? AppActionRegistrationTest::getError(go) : AppActionRegistrationTest::runOther(go);
+                }), label);
+                assertRegex("^NOT-YET-ERROR: ", start, label);
+                # the failed app is taken out of the catalogue when the registration ends
+                assertFalse(AppActionRegistrationTest::inCatalogue(app), label);
+                foreach string action in ("action1", "action2") {
+                    assertFalse(AppActionRegistrationTest::waitsInCatalogue(app, action), label + ": " + action);
+                }
+                assertEq(("app: NOT-YET-ERROR",), (map sprintf("%s: %s", $1.action ?? "app", $1.error),
+                    DataProviderActionCatalog::getInitializationFailures((app,))), label);
+                assertEq(NOTHING, AppStoppedStartTestBase::getMember("app_removals"){app}, label);
+                # an action that is registered now waits for the next start, too
+                register(app, "action3");
+                assertTrue(call_static_method(Interface, "initApp", app), label);
+                assertEq(2, calls, label);
+                checkComplete(app, ("action1", "action2", "action3"), label);
+            }
+        }
+    }
+
+    #! The app has started when the registration ends: it stays in the catalogue
+    failedAndGoodStartTest() {
+        foreach string place in (Before, After) {
+            string app = newFailingApp();
+            register(app, "action2");
+            list<string> starts = ();
+            assertEq("ok", registerWith(app, "action1", place, sub () {
+                code go = sub () { call_static_method(Interface, "initApp", app); };
+                starts = map AppActionRegistrationTest::getError(go), xrange(2);
+            }), place);
+            assertRegex("^NOT-YET-ERROR: ", starts[0], place);
+            assertEq("ok", starts[1], place);
+            checkComplete(app, ("action1", "action2"), place);
+        }
+    }
+
+    #! The app that failed is replaced before the registration ends: the newer version stays in the catalogue
+    failedAndNewerAppTest() {
+        foreach bool started in (False, True) {
+            string label = started ? "started" : "waits";
+            string app = newFailingApp({"dynamic": True});
+            string start;
+            assertEq("ok", registerWith(app, "action1", After, sub () {
+                start = AppActionRegistrationTest::getError(sub () { call_static_method(Interface, "initApp", app); });
+                call_static_method(Interface, "deregisterDynamicApp", app);
+                newApp({"dynamic": True, "display_name": "newer"}, app);
+                register(app, "action2");
+                if (started) {
+                    call_static_method(Interface, "initApp", app);
+                }
+            }, "removed"), label);
+            assertRegex("^NOT-YET-ERROR: ", start, label);
+            assertTrue(AppActionRegistrationTest::inCatalogue(app), label);
+            assertTrue(AppActionRegistrationTest::waitsInCatalogue(app, "action2"), label);
+            checkComplete(app, ("action2",), label);
+            assertEq("newer", DataProviderActionCatalog::getAppEx(app).display_name, label);
+        }
+    }
+
+    #! Other code removed the app that failed and registered one of its own: that one stays in the catalogue
+    failedAndOtherAppTest() {
+        string app = newFailingApp({"dynamic": True});
+        string start;
+        assertEq("ok", registerWith(app, "action1", After, sub () {
+            start = AppActionRegistrationTest::getError(sub () { call_static_method(Interface, "initApp", app); });
+            DataProviderActionCatalog::deregisterDynamicApp(app);
+            DataProviderActionCatalog::registerApp(<DataProviderAppInfo>{
+                "name": app,
+                "display_name": "other code",
+                "short_desc": "other code",
+                "desc": "other code",
+                "groups": ("Other",),
+                "logo": "PHN2Zy8+",
+                "logo_file_name": "test.svg",
+                "logo_mime_type": "image/svg+xml",
+                "dynamic": True,
+            });
+        }));
+        assertRegex("^NOT-YET-ERROR: ", start);
+        assertEq(("other code",), (map $1.display_name, DataProviderActionCatalog::getAllAppsNoInit(),
+            $1.name == app));
+        assertEq(NOTHING, AppStoppedStartTestBase::getMember("app_removals"){app});
+        assertEq(NOTHING, AppActionRegistrationTest::getLateRemoval(app));
+        DataProviderActionCatalog::deregisterDynamicApp(app);
+    }
+
+    #! An action that another thread registers meanwhile waits for the next start
+    lateRemovalMarkTest() {
+        string app = newFailingApp();
+        string start;
+        string other;
+        bool marked = False;
+        bool waits = True;
+        StopPlace stop(NOTHING, sub (int tid) {
+            marked = AppStoppedStartTestBase::getMember("app_removals"){app} == tid;
+            other = AppActionRegistrationTest::runOther(sub () { register(app, "action2"); });
+            waits = AppActionRegistrationTest::waitsInCatalogue(app, "action2");
+        }, bool sub () {
+            return AppActionRegistrationTest::inCall("removeLateApp")
+                && AppActionRegistrationTest::inCall("DataProviderActionCatalog::deregisterDynamicApp");
+        });
+        stop.at_owner = True;
+        hash<auto> h = runStopped(stop, auto sub () {
+            return registerWith(app, "action1", After, sub () {
+                start = AppActionRegistrationTest::runOther(sub () {
+                    call_static_method(Interface, "initApp", app);
+                });
+            });
+        });
+        assertEq("ok", h.result, h.desc);
+        assertTrue(stop.reached);
+        assertRegex("^NOT-YET-ERROR: ", start);
+        assertTrue(marked);
+        assertEq("ok", other);
+        assertFalse(waits);
+        checkComplete(app, ("action1", "action2"), "the next start");
+    }
+
+    #! The last registration that ends takes the failed app out of the catalogue
+    twoRegistrationsTest() {
+        # one after the other, and then at the same time
+        for (int i = 0; i < 30; ++i) {
+            string app = newFailingApp();
+            Queue held();
+            hash<string, Queue> go;
+            hash<string, Queue> results;
+            # the threads of the registrations that are not held yet
+            hash<string, string> threads;
+            listener.changed = sub () {
+                string tid = gettid().toString();
+                if (threads{tid} && AppActionRegistrationTest::waitsInCatalogue(app, threads{tid})) {
+                    string action = remove threads{tid};
+                    held.push(True);
+                    go{action}.get(OtherTime);
+                }
+            };
+            on_exit remove listener.changed;
+            foreach string action in ("action1", "action2") {
+                go{action} = new Queue();
+                Queue result();
+                results{action} = result;
+                background sub () {
+                    threads{gettid().toString()} = action;
+                    result.push(AppActionRegistrationTest::getError(sub () { register(app, action); }));
+                }();
+                held.get(OtherTime);
+            }
+            assertRegex("^NOT-YET-ERROR: ", AppActionRegistrationTest::getError(sub () {
+                call_static_method(Interface, "initApp", app);
+            }));
+            assertTrue(AppActionRegistrationTest::inCatalogue(app));
+            if (i) {
+                map $1.push(True), go.iterator();
+                map assertEq("ok", $1.get(OtherTime)), results.iterator();
+            } else {
+                foreach string action in (keys go) {
+                    assertTrue(AppActionRegistrationTest::inCatalogue(app), action);
+                    go{action}.push(True);
+                    assertEq("ok", results{action}.get(OtherTime), action);
+                }
+            }
+            assertFalse(AppActionRegistrationTest::inCatalogue(app), "run " + i);
+            assertEq(NOTHING, AppStoppedStartTestBase::getMember("app_removals"){app});
+            assertEq(NOTHING, AppActionRegistrationTest::getLateRemoval(app));
+            assertEq("ok", AppActionRegistrationTest::getError(sub () { AppStoppedStartTestBase::start(app); }));
+            assertEq(("action1", "action2", GenericAction), AppActionRegistrationTest::getNames(app));
+        }
+    }
+
+    #! Registers an app whose first start fails
+    private string newFailingApp(*hash<auto> more) {
+        int calls = 0;
+        return newApp({
+            "schema_metadata": auto sub () {
+                if (++calls == 1) {
+                    throw "NOT-YET-ERROR", "made-up fault";
+                }
+                return {};
+            },
+        } + more);
+    }
+
+    #! Starts a registration in another thread, which is held in the catalogue's call of its listeners
+    /** @param go the thread goes on when this has an entry
+        @param result the result of the registration
+
+        Returns when the thread is held
+    */
+    private holdRegistration(string app, string action, Queue go, Queue result) {
+        Queue held();
+        background sub () {
+            string rv;
+            string error = AppActionRegistrationTest::getError(sub () {
+                rv = registerWith(app, action, After, sub () {
+                    held.push(True);
+                    go.get(OtherTime);
+                });
+            });
+            result.push(rv ?? error);
+        }();
+        held.get(OtherTime);
+    }
+
+    #! The start has left the removal of its app to the registration, which ends while the start still has its mark
+    lateRemovalTest() {
+        string app = newFailingApp();
+        register(app, "action2");
+        Queue go();
+        Queue result();
+        holdRegistration(app, "action1", go, result);
+        string rv;
+        bool late = False;
+        bool left = False;
+        StopPlace stop(NOTHING, sub (int tid) {
+            late = exists AppActionRegistrationTest::getLateRemoval(app)
+                && exists AppStoppedStartTestBase::getMember("app_removals"){app};
+            go.push(True);
+            rv = result.get(OtherTime);
+            # the thread that has the mark removes the app, and no other one
+            left = AppActionRegistrationTest::inCatalogue(app)
+                && exists AppActionRegistrationTest::getLateRemoval(app)
+                && AppStoppedStartTestBase::getMember("app_removals"){app} == tid;
+        }, bool sub () { return AppActionRegistrationTest::inCall("endAppRemoval"); });
+        hash<auto> h = runStopped(stop, auto sub () { return call_static_method(Interface, "initApp", app); });
+        assertTrue(stop.reached);
+        assertTrue(late);
+        assertTrue(left);
+        assertEq("NOT-YET-ERROR", h.error);
+        assertEq("ok", rv);
+        assertFalse(AppActionRegistrationTest::inCatalogue(app));
+        map assertFalse(AppActionRegistrationTest::waitsInCatalogue(app, $1), $1), ("action1", "action2");
+        assertEq(NOTHING, AppActionRegistrationTest::getLateRemoval(app));
+        checkComplete(app, ("action1", "action2"), "the next start");
+    }
+
+    #! The first start left the removal of the app; the registration ends in the second start
+    /** If the second start fails, it removes the app, which is not done again.  If it works, the app stays
+    */
+    secondStartTest(bool fails) {
+        Queue go();
+        Queue result();
+        string app = "Reg" + ++num;
+        int calls = 0;
+        string rv;
+        bool left = False;
+        newApp({
+            "schema_metadata": auto sub () {
+                if (++calls == 2) {
+                    go.push(True);
+                    rv = result.get(OtherTime);
+                    left = AppActionRegistrationTest::inCatalogue(app)
+                        && exists AppActionRegistrationTest::getLateRemoval(app);
+                }
+                if (calls < (fails ? 3 : 2)) {
+                    throw "NOT-YET-ERROR", "made-up fault";
+                }
+                return {};
+            },
+        }, app);
+        holdRegistration(app, "action1", go, result);
+        code start = sub () { call_static_method(Interface, "initApp", app); };
+        assertRegex("^NOT-YET-ERROR: ", AppActionRegistrationTest::getError(start));
+        hash<string, bool> removed = {};
+        StopPlace stop(NOTHING, sub (int tid) {}, bool sub () {
+            if (AppActionRegistrationTest::inCall("removeFailedApp")) {
+                removed{AppActionRegistrationTest::inCall("removeLateApp") ? "later" : "by the start"} = True;
+            }
+            return False;
+        });
+        stop.at_owner = True;
+        hash<auto> h = runStopped(stop, start);
+        assertEq(fails ? "NOT-YET-ERROR" : NOTHING, h.error, h.desc);
+        assertEq("ok", rv);
+        assertTrue(left);
+        assertEq(NOTHING, AppActionRegistrationTest::getLateRemoval(app));
+        assertEq(fails ? {"by the start": True} : {}, removed);
+        assertEq(!fails, AppActionRegistrationTest::inCatalogue(app));
+        assertEq(!fails, AppActionRegistrationTest::waitsInCatalogue(app, "action1"));
+        checkComplete(app, ("action1",), "the next start");
+    }
+
+    #! The action waits for its next use, and no thread seems to give it to the catalogue
+    stoppedUseTest() {
+        string app = newApp();
+        Queue go();
+        Queue result();
+        holdRegistration(app, "action1", go, result);
+        string rv;
+        StopPlace stop(NOTHING, sub (int tid) {
+            go.push(True);
+            rv = result.get(OtherTime);
+            cancel(tid);
+        }, bool sub () {
+            # the catalogue has a function of the same name
+            return AppActionRegistrationTest::inCall("TypeScriptActionInterface::registerActionIntern");
+        });
+        stop.at_owner = True;
+        hash<auto> h = runStopped(stop, auto sub () {
+            return DataProviderActionCatalog::getAppActionEx(app, "action1").action;
+        });
+        assertTrue(stop.reached);
+        assertEq("ok", rv);
+        assertEq("THREAD-CANCELLED", h.error, h.desc);
+        assertTrue(AppActionRegistrationTest::isEntered(app, "action1"));
+        assertEq(NOTHING, AppActionRegistrationTest::getOwner(app, "action1"));
+        checkComplete(app, ("action1",), "the next use");
+    }
+
+    #! The other app does not start with the first one: the catalogue has the action at once
+    otherAppTest() {
+        string app = nextApp("Plain");
+        string other = newApp();
+        string rv;
+        bool waits = False;
+        StopPlace stop(NOTHING, sub (int tid) {
+            rv = AppActionRegistrationTest::getError(sub () { register(other, "action1"); });
+            waits = AppActionRegistrationTest::waitsInCatalogue(other, "action1");
+        }, bool sub () {
+            return AppActionRegistrationTest::inCall("registerActionUnchecked")
+                && !(map True, locks, $1.lockOwner());
+        });
+        hash<auto> h = runStopped(stop, auto sub () { return AppStoppedStartTestBase::start(app); });
+        assertEq(NOTHING, h.error, h.desc);
+        assertTrue(stop.reached);
+        assertEq("ok", rv);
+        assertTrue(waits);
+        checkComplete(other, ("action1",), "the other app");
+    }
+
+    #! The action waits for the next start, which gives it to the catalogue
+    failedRemovalTest() {
+        string app = newFailingApp();
+        register(app, "action1");
+        string rv;
+        # an error of an assertion would be handled as one of the removal
+        bool waits = True;
+        StopPlace stop(NOTHING, sub (int tid) {
+            rv = AppActionRegistrationTest::runOther(sub () { register(app, "action2"); });
+            waits = AppActionRegistrationTest::waitsInCatalogue(app, "action2");
+        }, bool sub () {
+            return AppActionRegistrationTest::inCall("removeFailedApp")
+                && AppActionRegistrationTest::inCall("DataProviderActionCatalog::deregisterDynamicApp");
+        });
+        stop.at_owner = True;
+        hash<auto> h = runStopped(stop, auto sub () { return AppStoppedStartTestBase::start(app); });
+        assertTrue(stop.reached);
+        assertEq("NOT-YET-ERROR", h.error);
+        assertEq("ok", rv);
+        # the next start adds it, not the registration
+        assertFalse(waits);
+        checkComplete(app, ("action1", "action2"), "the next start");
+    }
+
+    #! The app starts and is removed in the registration, and a newer version with the action is registered
+    removalTest() {
+        foreach string place in (Before, After) {
+            foreach bool started in (True, False) {
+                string label = sprintf("%s, %s", place, started ? "started" : "not started");
+                string app = newApp({"dynamic": True});
+                string rv = registerWith(app, "action1", place, sub () {
+                    if (started) {
+                        call_static_method(Interface, "initApp", app);
+                    }
+                    call_static_method(Interface, "deregisterDynamicApp", app);
+                    newApp({"dynamic": True}, app);
+                    register(app, "action1");
+                }, "removed");
+                # the catalogue has the action of the newer version already, or the older one was removed from it
+                assertRegex(place == Before ? "^APP-ERROR: .*already" : "^ok$", rv, label);
+                register(app, "action2");
+                # the error of the older registration is not one of the newer action
+                assertEq((), DataProviderActionCatalog::getInitializationFailures((app,)), label);
+                checkComplete(app, ("action1", "action2"), label);
+            }
+        }
+    }
+
+    #! An action that is registered after the step has given the app's actions to the catalogue
+    inStepTest() {
+        foreach string how in ("a listener", "another thread") {
+            string app = newApp();
+            register(app, "action1");
+            string rv = "not reached";
+            bool started = True;
+            code go = sub () { register(app, "action2"); };
+            if (how == "a listener") {
+                listener.changed = sub () {
+                    # the catalogue has the app, and the module does not have it as started
+                    if (rv == "not reached" && (select DataProviderActionCatalog::getAllAppsNoInit(), $1.name == app)) {
+                        started = AppStoppedStartTestBase::getMember("initmap"){app} ?? False;
+                        rv = AppActionRegistrationTest::getError(go);
+                    }
+                };
+                on_exit remove listener.changed;
+                AppStoppedStartTestBase::start(app);
+                assertFalse(started, how);
+            } else {
+                StopPlace stop(NOTHING, sub (int tid) { rv = AppActionRegistrationTest::runOther(go); }, bool sub () {
+                    return AppActionRegistrationTest::inCall("DataProviderActionCatalog::registerApp");
+                });
+                stop.at_owner = True;
+                hash<auto> h = runStopped(stop, auto sub () { return AppStoppedStartTestBase::start(app); });
+                assertEq(NOTHING, h.error, how + ": " + h.desc);
+            }
+            assertEq("ok", rv, how);
+            checkComplete(app, ("action1", "action2"), how);
+        }
+    }
+
+    #! The stop takes effect after the catalogue has the action, or before the action is entered
+    cancelledTest() {
+        for (int place = 1; True; ++place) {
+            string app = newApp();
+            StopPlace stop(place, \cancel());
+            stop.at_owner = True;
+            hash<auto> h = runStopped(stop, auto sub () { register(app, "action1"); return True; });
+            if (!stop.reached) {
+                assertGt(5, place, "the places of a registration");
+                break;
+            }
+            string label = sprintf("place %d: %y", place, h.error);
+            bool entered = AppActionRegistrationTest::isEntered(app, "action1");
+            assertEq(entered, AppActionRegistrationTest::waitsInCatalogue(app, "action1"), label);
+            assertEq(NOTHING, AppActionRegistrationTest::getOwner(app, "action1"), label);
+            if (!entered) {
+                # the registration ended before: it is repeated
+                assertEq("THREAD-CANCELLED", h.error, label);
+                register(app, "action1");
+            }
+            assertEq("ok", AppActionRegistrationTest::getError(sub () { AppStoppedStartTestBase::start(app); }), label);
+            assertEq(("action1", GenericAction), AppActionRegistrationTest::getNames(app), label);
+        }
+    }
+
+    #! The catalogue has an action of other code with the name: the module keeps no entry, and the app can start
+    refusedTest() {
+        string app = newApp();
+        bool used = False;
+        DataProviderActionCatalog::registerPendingAppAction(app, "action1", sub () { used = True; });
+        assertRegex("^APP-ERROR: .*already pending", AppActionRegistrationTest::getError(sub () {
+            register(app, "action1");
+        }));
+        assertFalse(AppActionRegistrationTest::isEntered(app, "action1"));
+        register(app, "action2");
+        assertEq("ok", AppActionRegistrationTest::getError(sub () { AppStoppedStartTestBase::start(app); }));
+        assertTrue(used);
+        assertEq(("action2", GenericAction), AppActionRegistrationTest::getNames(app));
+    }
+
+    failingListenerTest() {
+        string app = newApp();
+        int calls = 0;
+        assertEq("ok", registerWith(app, "action1", After, sub () {
+            ++calls;
+            throw "LISTENER-ERROR", "made-up fault";
+        }));
+        assertEq(1, calls);
+        assertEq(NOTHING, AppActionRegistrationTest::getOwner(app, "action1"));
+        checkComplete(app, ("action1",), "after the error");
+    }
+
+    #! The second registration is refused, and the first one's data stays
+    sameActionTest() {
+        foreach string desc in ("first", "second") {
+            string app = newApp();
+            register(app, "action1");
+            assertRegex("^APP-ERROR: .*already pending", AppActionRegistrationTest::getError(sub () {
+                register(app, "action1", desc);
+            }), desc);
+            assertEq("first", DataProviderActionCatalog::getAppActionEx(app, "action1").desc, desc);
+            # the function is the first one, too
+            assertEq("first", AppActionRegistrationTest::callAction(app, "action1"), desc);
+
+            # on the same thread, in the first registration; the app waits, or has started
+            foreach bool started in (False, True) {
+                foreach string place in (Before, After) {
+                    string label = sprintf("%s, %s, %s", desc, started ? "started" : "waits", place);
+                    app = newApp();
+                    string second;
+                    assertEq("ok", registerWith(app, "action1", place, sub () {
+                        if (started) {
+                            call_static_method(Interface, "initApp", app);
+                        }
+                        second = AppActionRegistrationTest::getError(sub () { register(app, "action1", desc); });
+                    }), label);
+                    assertRegex("^APP-ERROR: .*already pending", second, label);
+                    assertEq("first", DataProviderActionCatalog::getAppActionEx(app, "action1").desc, label);
+                    assertEq(("action1", GenericAction), AppActionRegistrationTest::getNames(app), label);
+                }
+            }
+        }
+    }
+
+    #! A thread is held before it enters the action, and another one registers the action meanwhile
+    sameActionThreadsTest() {
+        foreach string desc in ("first", "second") {
+            string app = newApp();
+            string other;
+            PlaceMutex module_lock = locks[2];
+            StopPlace stop(NOTHING, sub (int tid) {
+                other = AppActionRegistrationTest::runOther(sub () { register(app, "action1"); });
+            }, bool sub () {
+                return AppActionRegistrationTest::inCall("enterAction") && !module_lock.lockOwner();
+            });
+            hash<auto> h = runStopped(stop, auto sub () { register(app, "action1", desc); return "ok"; });
+            assertTrue(stop.reached, desc);
+            assertEq("ok", other, desc);
+            assertEq("APP-ERROR", h.error, desc);
+            assertRegex("already pending", h.desc, desc);
+            assertEq("first", DataProviderActionCatalog::getAppActionEx(app, "action1").desc, desc);
+            assertEq(("action1", GenericAction), AppActionRegistrationTest::getNames(app), desc);
+        }
+
+        # without a fixed place
+        hash<string, int> wrong = {};
+        for (int i = 0; i < 200; ++i) {
+            string app = newApp();
+            Counter ready(2);
+            Queue results();
+            foreach string desc in ("one", "two") {
+                background sub () {
+                    ready.dec();
+                    ready.waitForZero();
+                    string rv = AppActionRegistrationTest::getError(sub () { register(app, "action1", desc); });
+                    results.push({"desc": desc, "rv": rv});
+                }();
+            }
+            list<hash<auto>> l = map results.get(OtherTime), xrange(2);
+            list<string> ok = map $1.desc, l, $1.rv == "ok";
+            string desc = DataProviderActionCatalog::getAppActionEx(app, "action1").desc;
+            if (ok != (desc,)) {
+                ++wrong{sprintf("registered %y, has %y", ok, desc)};
+            }
+        }
+        assertEq({}, wrong);
+    }
+
+    #! One thread registers an app with many actions while another one asks for the app
+    raceTest() {
+        const int Apps = 300;
+        const int AppActions = 20;
+        list<string> actions = map "action" + ($1 + 1), xrange(AppActions);
+        list<string> expected = sort(actions + GenericAction);
+        hash<string, int> wrong = {};
+        for (int i = 0; i < Apps; ++i) {
+            string app = newApp();
+            Queue result();
+            background sub () {
+                result.push(AppActionRegistrationTest::getError(sub () {
+                    # at another place of the registrations for each app
+                    usleep((i % 10) * 500us);
+                    DataProviderActionCatalog::getAppEx(app);
+                }));
+            }();
+            foreach string action in (actions) {
+                string rv = AppActionRegistrationTest::getError(sub () { register(app, action); });
+                if (rv != "ok") {
+                    ++wrong{"registration: " + replace(rv, app, "APP")};
+                }
+            }
+            string rv = result.get(OtherTime);
+            if (rv != "ok") {
+                ++wrong{"start: " + replace(rv, app, "APP")};
+            }
+            rv = AppActionRegistrationTest::getError(sub () { AppStoppedStartTestBase::start(app); });
+            if (rv != "ok" || AppActionRegistrationTest::getNames(app) != expected
+                    || DataProviderActionCatalog::getInitializationFailures((app,))) {
+                ++wrong{"at the end: " + replace(rv, app, "APP")};
+            }
+        }
+        assertEq({}, wrong);
+    }
+
+    #! Uploads an app with a number of actions; returns their names
+    private list<string> upload(string app, int count, bool replace = False, bool bad = False) {
+        list<string> actions = map "action" + ($1 + 1), xrange(count);
+        if (bad) {
+            # the upload is refused
+            actions += actions[0];
+        }
+        string text = "'display_name': 'n', 'short_desc': 'n', 'desc': 'first'";
+        string source = sprintf("exports.default = {'name': '%s', %s, 'groups': ['Other'], 'logo': 'PHN2Zy8+', "
+            "'logo_file_name': 'test.svg', 'logo_mime_type': 'image/svg+xml', 'rest': {'data': 'json', "
+            "'url': 'tsrest-%s://app.example.com'}, 'actions': [%s]};", app, text, app.lwr(),
+            (map sprintf("{'app': '%s', 'action': '%s', %s, 'action_code': 2, 'api_function': async () => 'first'}",
+                app, $1, text), actions).join(", "));
+        string dir = tmp.path + "/dynamic";
+        if (!is_dir(dir)) {
+            mkdir(dir);
+        }
+        call_static_method(Interface, "registerDynamicAppsFromJavaScript", dir, source, replace);
+        return actions;
+    }
+
+    #! Another thread lists all apps, or starts the app, at each place of the registration of an uploaded app's actions
+    uploadTest() {
+        # the other thread cannot load an app of the index meanwhile: that needs the program that registers the upload
+        map AppStoppedStartTestBase::start("Plain" + ($1 + 1)), xrange(counts.Plain);
+        hash<string, code> others = {
+            "a list": sub (string app) { DataProviderActionCatalog::getAllApps(); },
+            "a start": sub (string app) { call_static_method(Interface, "initApp", app); },
+        };
+        foreach hash<auto> i in (others.pairIterator()) {
+            foreach bool replace in (False, True) {
+                foreach string place in (Before, After) {
+                    string label = sprintf("%s, %s, %s", i.key, replace ? "replaced" : "new", place);
+                    string app = "Upload" + ++num;
+                    if (replace) {
+                        upload(app, 2);
+                    }
+                    int calls = 0;
+                    hash<string, bool> errors = {};
+                    list<string> actions;
+                    *int tid;
+                    code go = sub () {
+                        ++calls;
+                        errors{AppActionRegistrationTest::runOther(sub () { call_function(i.value, app); })} = True;
+                    };
+                    code<bool()> here = bool sub () {
+                        if (place == Before && !calls && AppActionRegistrationTest::inCall(
+                                "DataProviderActionCatalog::registerPendingAppAction")) {
+                            go();
+                        }
+                        return False;
+                    };
+                    listener.changed = sub () {
+                        if (place == After && !calls && gettid() == tid
+                                && AppActionRegistrationTest::waitsInCatalogue(app, "action1")) {
+                            go();
+                        }
+                    };
+                    on_exit remove listener.changed;
+                    StopPlace stop(NOTHING, sub (int t) {}, here);
+                    stop.at_owner = True;
+                    hash<auto> h = runStopped(stop, auto sub () {
+                        tid = gettid();
+                        return actions = upload(app, 4, replace);
+                    });
+                    assertEq(NOTHING, h.error, label + ": " + h.desc);
+                    assertEq(1, calls, label);
+                    assertEq({"ok": True}, errors, label);
+                    checkComplete(app, actions, label);
+                }
+            }
+        }
+    }
+
+    uploadRaceTest() {
+        hash<string, int> wrong = {};
+        for (int i = 0; i < 20; ++i) {
+            string app = "Upload" + ++num;
+            bool done = False;
+            Counter threads(2);
+            Queue errors();
+            foreach string how in ("list", "start") {
+                background sub () {
+                    on_exit threads.dec();
+                    while (!done) {
+                        try {
+                            if (how == "list") {
+                                DataProviderActionCatalog::getAllApps();
+                            } else if (AppStoppedStartTestBase::getMember("appmap"){app}) {
+                                call_static_method(Interface, "initApp", app);
+                            }
+                        } catch (hash<ExceptionInfo> ex) {
+                            errors.push(how + ": " + ex.err + ": " + ex.desc);
+                        }
+                    }
+                }();
+            }
+            string rv = AppActionRegistrationTest::getError(sub () { upload(app, 10, i % 2 == 1); });
+            done = True;
+            threads.waitForZero();
+            if (rv != "ok") {
+                ++wrong{replace(rv, app, "APP")};
+                continue;
+            }
+            while (!errors.empty()) {
+                ++wrong{replace(errors.get(), app, "APP")};
+            }
+            if (AppActionRegistrationTest::getNames(app)
+                    != sort((map "action" + ($1 + 1), xrange(10)) + GenericAction)) {
+                ++wrong{"the actions"};
+            }
+        }
+        assertEq({}, wrong);
+    }
+
+    #! An action that the host registered for an app of the index stays when the load of the app's code fails
+    failedLoadTest() {
+        string app = nextApp("Plain");
+        register(app, "own-action");
+        File f();
+        string path = tmp.path + "/cat/apps/" + app + "/bad";
+        f.open2(path, O_CREAT | O_WRONLY | O_TRUNC, 0644);
+        f.write("1");
+        f.close();
+        assertNeq("ok", AppActionRegistrationTest::getError(sub () { AppStoppedStartTestBase::start(app); }));
+        assertEq(("own-action",), keys AppStoppedStartTestBase::getMember("actionmap"){app});
+        unlink(path);
+        AppStoppedStartTestBase::start(app);
+        assertEq(("action1", "action2", GenericAction, "own-action"), AppActionRegistrationTest::getNames(app));
+    }
+}

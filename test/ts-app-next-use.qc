@@ -38,9 +38,6 @@ class AppNextUseTest inherits AppStoppedStartTestBase {
             "workspace type": "SCHEME-ERROR: Connection provider scheme \"tsrest-app\" is not registered",
         };
 
-        #! more places than a start has
-        const MaxPlaces = 95;
-
         #! the parts of the test
         /** \c step: only each of so many places is used, beginning with another one for each use, as a comparison of an
             app with tables takes longer; all places with the environment variable \c QORE_TEST_ALL_PLACES
@@ -101,7 +98,7 @@ class AppNextUseTest inherits AppStoppedStartTestBase {
     private static hash<string, int> getCounts(int part) {
         hash<auto> p = Parts[part - 1];
         # two undisturbed apps for each use and for the start by the host, and one for the result of a use
-        int n = 2 + 3 * p.uses.size() + p.uses.size() * (p.failed ? 2 * Faults.size() : MaxPlaces);
+        int n = 2 + 3 * p.uses.size() + p.uses.size() * (p.failed ? 2 * Faults.size() : StartPlaces);
         return map {$1: n}, p.kinds;
     }
 
@@ -256,6 +253,9 @@ class AppNextUseTest inherits AppStoppedStartTestBase {
                 StopPlace stop(place, \cancel());
                 hash<auto> rv = runStopped(stop, auto sub () { return AppNextUseTest::start(app); });
                 if (!stop.reached) {
+                    # this start was not stopped, so it has counted all places
+                    assertLt(StartPlaces, stop.count, kind + ", " + use + ": the places of a start");
+                    assertGt(stop.count, place, kind + ", " + use + ": stopped as far as the last place");
                     break;
                 }
                 ++count;
