@@ -484,9 +484,10 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     - the headers that @ref Qore::HTTPClient::isOriginBoundHeader() "HTTPClient::isOriginBoundHeader()" names and
       \c Proxy-Authorization are removed for the rest of the redirects, also if a later one leads back, and so is the
       login of the \c auth option of \c axios
-    - a request that would repeat its body there (the status 307 or 308, or 301 or 302 for another method than
-      \c POST) fails with the message "The service redirected the request to another server. Enter the final address
-      of the service in the connection."; with \c fetch(), an empty text is a body too
+    - a request that writes, which is one with another method than \c GET, \c HEAD, \c OPTIONS and \c TRACE, fails
+      there, also if it has no body or if the status of the redirect makes it a \c GET request, and so does any request
+      with a body; the message names the other server with its scheme, host and port, and says that the first one may
+      have carried out a request that writes; with \c fetch(), an empty text is a body too
     - a redirect at the same server is followed with the login and the body.  An answer such as 308 without a
       \c Location is no redirect: the app gets it
     - an app that handles redirects itself, with <tt>redirect: "manual"</tt> or <tt>maxRedirects: 0</tt>, gets each
@@ -519,14 +520,22 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       resolution and for each redirect; the host can refuse more with
       @ref TypeScriptActionInterface::TenantActionRunner::setEgressPolicy() "setEgressPolicy()" and meter the bytes
       with @ref TypeScriptActionInterface::TenantActionRunner::setEgressMeter() "setEgressMeter()"
-    - a redirect of a request of the program to another origin (scheme, host or port) is made without the headers that
-      @ref Qore::HTTPClient::isOriginBoundHeader() "HTTPClient::isOriginBoundHeader()" names (\c Authorization,
-      \c Cookie, \c X-Api-Key and headers whose names contain \c token, \c secret, \c api-key, \c apikey, \c password
-      or \c auth) and without \c Proxy-Authorization, also for the rest of the redirects; a credential in a header with
-      another name is sent on: use <tt>redirect: "manual"</tt> for it
-    - a redirect that would repeat the request's body at another origin (the status 307 or 308, or 301 or 302 for
-      another method than \c POST) is an error, as a body can carry credentials too; the error asks for the final
-      address of the service
+    - at a redirect to another origin (scheme, host or port), only headers that tell nothing of the program are sent:
+      \c Accept and the headers whose names start with \c Accept-, \c Cache-Control, \c Pragma, \c Range,
+      \c User-Agent and the conditions of a request (such as \c If-None-Match).  Every other header can carry a login
+      and is removed for the rest of the redirects, also if a later one leads back
+    - a request of the program that writes, which is one with another method than \c GET, \c HEAD, \c OPTIONS and
+      \c TRACE, is not repeated at another origin, also if it has no body or if the status of the redirect (301, 302
+      or 303) makes it a \c GET request: it is an error that names the other server and says that the first one may
+      have carried out the request.  So is any request with a body, as a body can carry credentials too
+    - a request that writes and was refused so is not sent again in the same call: a library that repeats it (the same
+      method, URL and body) gets the same error.  Another call sends it, and so does an event source, which runs until
+      it is stopped
+    - \c http.request() and \c https.request() return a redirect as an answer, as in Node.js, and the library that made
+      the request follows it by its own rules, such as \c axios, \c node-fetch or the client of Azure DevOps; the
+      requests that it makes for the addresses of redirects have the rules above, and so have those of a program that
+      requests the address itself.  An address in an answer that is no redirect, such as one for a download or an
+      upload, is requested as the program does it
     - a redirect from \c http with the port 80 to \c https with the port 443 at the same host keeps the request's headers
       and body, as at the same origin; no other change of the scheme, the host (also a subdomain) or the port does, and
       the request that follows is checked as any other
@@ -538,6 +547,9 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     - the \c Location of a redirect is resolved with @ref Qore::resolve_url() "resolve_url()"; one of another scheme than
       \c http or \c https, or with user information (ex: <tt>https://user:password\@host/path</tt>), is an error, and
       the fragment of the \c Location is not sent
+    - the path and the query of a \c Location are sent and given to the program as the server wrote them, also if they
+      contain another URL with user information; user information before the host is given to the program as
+      <tt>\<masked\></tt>, and so it is in the error of an action
     - the URL of a request is sent as Node.js sends it: \c fetch() and \c http.request() with a URL encode only what the
       URL has raw (a space, a character that is not ASCII), and what is percent-encoded already stays as it is; the
       \c path option of \c http.request() is sent as given, after a slash if it does not start with one, and a character

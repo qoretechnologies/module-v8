@@ -726,8 +726,27 @@ public class TenantActionRunner {
         #! the error of a request of a program whose call has ended
         const ErrorNoCall = "the program serves no call: a request after the end of its call is refused";
 
-        #! a part of the error of a redirect that would repeat the body of a request at another server
-        const RedirectBodyError = "its body is not sent there";
+        #! a part of the error of a redirect that would repeat a request that writes at another server
+        const RedirectBodyError = "it is not repeated there";
+        #! the server that redirects a request got it
+        const RedirectWriteHint = " The first server may already have carried it out: check before you send it again.";
+        #! the headers that a request keeps when a redirect leads to another origin: they describe what the program
+        #! accepts and never who it is.  Any other header can carry a login, whatever its name is
+        const OtherOriginHeaders = {
+            "accept": True,
+            "accept-charset": True,
+            "accept-encoding": True,
+            "accept-language": True,
+            "cache-control": True,
+            "if-match": True,
+            "if-modified-since": True,
+            "if-none-match": True,
+            "if-range": True,
+            "if-unmodified-since": True,
+            "pragma": True,
+            "range": True,
+            "user-agent": True,
+        };
 
         #! the greatest size of a request without its body, in bytes, as the program gives it to the bridge: its URL and
         #! its headers
@@ -758,8 +777,7 @@ public class TenantActionRunner {
         const FreeTenantBodies = 1024 * 1024;
 
         #! the error of a redirect to a URL with user information
-        const RedirectUserInfoError = "the server redirected the request to a URL with user information, or with a URL "
-            "with user information in it";
+        const RedirectUserInfoError = "the server redirected the request to a URL with user information";
 
         #! The TLS options of a connection that the requests to the connection's own address are made with
         /** None of them turns the check of the server off: \c ssl_verify_cert is not among them.  Neither is
@@ -3689,7 +3707,7 @@ public class TenantActionRunner {
     private:internal static hash<ExceptionInfo> mapErrorInternal(string app, hash<ExceptionInfo> ex, *string action,
             bool governed = True, *string bridge_key) {
         try {
-            TenantActionRunner::rethrowMapped(app, ex, False, action, governed, bridge_key);
+            TenantActionRunner::rethrowMapped(app, ex, NOTHING, action, governed, bridge_key);
         } catch (hash<ExceptionInfo> mapped) {
             return mapped;
         }
@@ -4459,7 +4477,7 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
     private:internal static raiseCallError(string app, string bridge_key, hash<ExceptionInfo> ex, *string action,
             bool governed) {
         TenantActionRunner::raiseRefusedBody(app, bridge_key, ex, action);
-        TenantActionRunner::rethrowMapped(app, ex, TenantActionRunner::wasRedirected(bridge_key), action, governed,
+        TenantActionRunner::rethrowMapped(app, ex, TenantActionRunner::getRedirectedTo(bridge_key), action, governed,
             bridge_key);
     }
 
@@ -4801,13 +4819,13 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
     #! Raises the defined error for an exception of a call: plain-data args, no credentials or headers
     /** @param app the app
         @param ex the exception
-        @param redirected @ref True if the bridge refused to repeat the body of a request of the call at another server:
-        the error of that refusal says what to do, and no other error of the app's code has its text
+        @param redirected the \c server where the bridge refused to repeat a request of the call, if any, and if the
+        request \c writes: the error of that refusal says what to do, and no other error of the app's code has its text
         @param action the action, if the function of the call belongs to one
         @param governed @ref False only if no sandbox governs the call: a refusal then names the builtin
         @param bridge_key the key of the bridge of the program that ran the function, if it ran
     */
-    private:internal static rethrowMapped(string app, hash<ExceptionInfo> ex, bool redirected = False,
+    private:internal static rethrowMapped(string app, hash<ExceptionInfo> ex, *hash<auto> redirected,
             *string action, bool governed = True, *string bridge_key) {
         string desc = ex.desc ?? "";
         if (ex.err == ErrorEgress || desc =~ /NETWORK-ACCESS-DENIED|TS-TENANT-EGRESS-DENIED/) {
@@ -4816,8 +4834,9 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
                     "https://user:password@host, and is not requested: enter the address without them";
             }
             if (redirected && desc.contains(RedirectBodyError)) {
-                throw ErrorEgress, "The service redirected the request to another server. Enter the final address of "
-                    "the service in the connection.";
+                throw ErrorEgress, sprintf("The service redirected the request to another server (%s), so the request "
+                    "was not sent there.%s Check the address in the connection; change it only if you know that this "
+                    "server belongs to the service.", redirected.server, redirected.writes ? RedirectWriteHint : "");
             }
             throw ErrorEgress, "a request of the action was refused by the network policy";
         }
@@ -4840,6 +4859,7 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             int i = line.rfind("Error: ");
             message = i >= 0 ? line.substr(i + 7) : line;
         }
+        message = TenantActionRunner::maskUserInfo(message);
         # an option that an app's function refuses (the TypeScript ConnectionOptionError) keeps its code, which the
         # connection raises (qoretechnologies/qore#8493)
         if (ex.err == "CONNECTION-OPTION-ERROR"
@@ -6391,20 +6411,53 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         ++request_counts{bridge_key};
     }
 
-    #! Records that the body of a request of the call that a program serves is not sent to another server
+    #! Records that a request of the call that a program serves is not repeated at another server
     /** The mark is on the call, not in the text of the error, which any code of the app can write
+
+        @param bridge_key the key of the program
+        @param server the scheme, the host and the port of the other server
+        @param writes if the request can change data
     */
-    private:internal static setRedirected(string bridge_key) {
+    private:internal static setRedirected(string bridge_key, string server, bool writes) {
         AutoLock al(bridge_lock);
         if (program_calls{bridge_key}) {
-            program_calls{bridge_key}.redirected = True;
+            program_calls{bridge_key}.redirected = {"server": server, "writes": writes};
         }
     }
 
-    #! Returns True if setRedirected() was called for the call that a program serves
-    private:internal static bool wasRedirected(string bridge_key) {
+    #! Returns what setRedirected() was called with for the call that a program serves, if it was
+    private:internal static *hash<auto> getRedirectedTo(string bridge_key) {
         AutoLock al(bridge_lock);
-        return program_calls{bridge_key}.redirected ?? False;
+        return program_calls{bridge_key}.redirected;
+    }
+
+    #! Records that a redirect of a request that writes was refused in the call that a program serves
+    /** The record ends with the call.  The function of an event source has none: it runs until the source is stopped,
+        and what it sends again after a while is a new request
+
+        @param bridge_key the key of the program
+        @param request the request (see getRequestKey())
+        @param desc the error
+    */
+    private:internal static noteRefusedWrite(*string bridge_key, string request, string desc) {
+        AutoLock al(bridge_lock);
+        if (bridge_key && program_calls{bridge_key} && !program_calls{bridge_key}.continues) {
+            program_calls{bridge_key}.refused_writes{request} = desc;
+        }
+    }
+
+    #! Returns the error of a request that noteRefusedWrite() recorded in the same call
+    /** The service may have carried the request out already, so that it gets it once, also if a library repeats it, as
+        client libraries do with a request that failed without an answer
+    */
+    private:internal static *string getRefusedWrite(*string bridge_key, string request) {
+        AutoLock al(bridge_lock);
+        return bridge_key ? program_calls{bridge_key}.refused_writes{request} : NOTHING;
+    }
+
+    #! Returns what makes two requests of a call the same: the method, the URL and the body
+    private:internal static string getRequestKey(string method, string url, *binary body) {
+        return sprintf("%s %s %s", method, body ? body.toSHA256() : "", url);
     }
 
     #! Makes a request of the bridge, following redirects itself so that each hop is checked
@@ -6437,6 +6490,30 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         on_error if (src && !noted) {
             src.noteStatus();
         }
+        # a request of a library that follows a redirect itself (http.request() returns it as Node.js does): the origins
+        # that redirected to this URL, and what the bridge returned with the redirect
+        bool left = (req.step.left ?? False)
+            || exists (select req.step.from, !TenantActionRunner::keepsCredentials($1, url))[0];
+        *string wrote = req.step.wrote;
+        # the request that writes, as the first server got it
+        *string first = req.step.first;
+        if (TenantActionRunner::writes(method)) {
+            string request = TenantActionRunner::getRequestKey(method, url, body);
+            if (*string refused = TenantActionRunner::getRefusedWrite(bridge_key, request)) {
+                throw ErrorEgress, refused;
+            }
+            first = first ?? request;
+        }
+        on_error if (first && $1.err == ErrorEgress && $1.desc.contains(RedirectBodyError)) {
+            TenantActionRunner::noteRefusedWrite(bridge_key, first, $1.desc);
+        }
+        if (left) {
+            if (TenantActionRunner::writes(method)) {
+                wrote = method;
+            }
+            headers = TenantActionRunner::getOtherOriginHeaders(url, headers, wrote ?? (body ? method : NOTHING),
+                req.step.status ?? 0, call, bridge_key);
+        }
         for (int hop = 0; hop <= MaxRedirects; ++hop) {
             # the end of the program does not end a request: no redirect is followed after the time limit of the call
             if (call.deadline && now_us() > call.deadline) {
@@ -6454,8 +6531,8 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             (string base, string target) = TenantActionRunner::splitUrl(url);
             # as fetch() in Node.js; the text can hold a password and is not in the error
             if (base =~ /@|%40/) {
-                throw ErrorEgress, "a request to a URL with user information is refused: give the login in the "
-                    "connection";
+                throw ErrorEgress, req.step ? RedirectUserInfoError
+                    : "a request to a URL with user information is refused: give the login in the connection";
             }
             url = base + target;
             hash<UrlInfo> ui = parse_url(base);
@@ -6479,6 +6556,9 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
                 "url": base,
                 "pre_encoded_urls": True,
                 "redirect_passthru": True,
+                # a response with an error status is returned as every other one: in the argument of an exception,
+                # Qore's client masks the user information of every URL in the headers, also in a query
+                "error_passthru": True,
                 "timeout": req.timeout_ms ?? 60000,
                 "connect_timeout": 30000,
                 # the client stops at the limit while it receives and unpacks the body
@@ -6533,28 +6613,33 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
                     throw ErrorLimit, "the response exceeds the size limit", {"limit": "response", "max":
                         MaxResponseBytes};
                 }
-                # as a plain hash, as in rethrowMapped()
-                *hash<auto> arg = ex.arg.typeCode() == NT_HASH ? cast<hash>(ex.arg) : NOTHING;
-                if (ex.err == "HTTP-CLIENT-RECEIVE-ERROR" && arg.status_code) {
-                    resp = arg;
-                } else {
-                    rethrow;
-                }
+                rethrow;
             }
             int status = resp.status_code ?? 0;
             if (src && status >= 400) {
                 src.noteStatus(status);
                 noted = True;
             }
+            *hash<auto> step;
+            if (status >= 300 && status < 400 && resp.location) {
+                # also if the status changes the method to GET
+                if (TenantActionRunner::writes(method)) {
+                    wrote = method;
+                }
+                if (req.redirect == "manual") {
+                    step = {
+                        "left": left,
+                        "wrote": wrote,
+                        "first": first,
+                        "status": status,
+                    };
+                }
+            }
             if (status >= 300 && status < 400 && resp.location && req.redirect != "manual") {
                 if (req.redirect == "error") {
                     throw ErrorEgress, "the request does not allow redirects, and the server redirected it";
                 }
                 TenantActionRunner::checkUrlLength(resp.location);
-                # Qore's client masks user information in the value, so that the URL is not known
-                if (resp.location =~ /<masked>@/) {
-                    throw ErrorEgress, RedirectUserInfoError;
-                }
                 # the Location value is a reference relative to the URL of this request (RFC 9110 section 10.2.2)
                 string next = resolve_url(url, TenantActionRunner::normalizeLocation(resp.location),
                     RESOLVE_URL_NO_FRAGMENT);
@@ -6569,18 +6654,15 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
                 if (TenantActionRunner::splitUrl(next)[0] =~ /@|%40/) {
                     throw ErrorEgress, RedirectUserInfoError;
                 }
-                # a Qore client that does not mask it: the next request would send it as credentials
+                # the next request would send it as credentials
                 hash<UrlInfo> next_info = parse_url(TenantActionRunner::splitUrl(next)[0]);
                 if (exists next_info.username || exists next_info.password) {
                     throw ErrorEgress, RedirectUserInfoError;
                 }
                 # the credentials are for the origin that the program sends them to: they are removed for the rest of
-                # the redirects, as fetch() does it, also if a later one leads back to that origin; Qore's HTTP
-                # clients define which headers carry them, except the one for a proxy, which the bridge has no use for
-                bool other_origin = !TenantActionRunner::keepsCredentials(url, next);
-                if (other_origin) {
-                    headers -= (map $1, keys headers, HTTPClient::isOriginBoundHeader($1)
-                        || $1.lwr() == "proxy-authorization");
+                # the redirects, as fetch() does it, also if a later one leads back to that origin
+                if (!TenantActionRunner::keepsCredentials(url, next)) {
+                    left = True;
                 }
                 url = next;
                 if ((status == 303 && method != "HEAD") || ((status == 301 || status == 302) && method == "POST")) {
@@ -6589,14 +6671,9 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
                     # the headers that describe the body
                     headers -= (map $1, keys headers, $1 =~ /^(content-|transfer-encoding$)/i);
                 }
-                # a body can carry credentials (the client's secret in a request for a token), and nothing tells
-                # which ones do: it is not repeated at another origin
-                if (other_origin && body) {
-                    if (call) {
-                        TenantActionRunner::setRedirected(bridge_key);
-                    }
-                    throw ErrorEgress, sprintf("the server redirected the %s request to another origin (status %d): %s",
-                        method, status, RedirectBodyError);
+                if (left) {
+                    headers = TenantActionRunner::getOtherOriginHeaders(url, headers,
+                        wrote ?? (body ? method : NOTHING), status, call, bridge_key);
                 }
                 continue;
             }
@@ -6604,6 +6681,12 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             binary b = out.typeCode() == NT_STRING ? binary(out) : (out ?? binary());
             bytes_in += b.size();
             resp = TenantActionRunner::describeUnpackedBody(resp, b.size());
+            if (status >= 300 && exists resp.location) {
+                # a header that is given twice is a list
+                resp.location = resp.location.typeCode() == NT_LIST
+                    ? (map TenantActionRunner::maskLocation(url, $1), resp.location)
+                    : TenantActionRunner::maskLocation(url, resp.location);
+            }
             return make_json({
                 "status": status,
                 "status_text": resp.status_message ?? "",
@@ -6612,6 +6695,8 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
                 "body_b64": make_base64_string(b),
                 # the program's own URL as it gave it, if the request was not redirected
                 "url": hop ? url : req.url,
+                # what the program's bootstrap gives with the next request if that one follows this redirect
+                "step": step,
             });
         }
         throw ErrorEgress, "too many redirects";
@@ -6860,6 +6945,74 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         return path + replace(l[1] ?? "", "'", "%27");
     }
 
+    #! Returns the Location value that the program gets with a redirect: without the user information of its authority
+    /** A request to such a URL is refused, also if a library makes it, so that the program has no use for the user
+        information, and a library would give it in its errors.  The path and the query are as the server sent them: a
+        library that follows the redirect requests exactly this address.
+
+        Libraries read the value as browsers do: tabs and line ends count for nothing, and a "\\" is a "/"
+
+        @param url the URL of the request
+        @param location the value of the header
+    */
+    private:internal static string maskLocation(string url, string location) {
+        string text = regex_subst(regex_subst(location, "[\t\r\n]", "", RE_Global), "^[\\x00-\\x20]+", "");
+        *list<*string> l = regex_extract(text, "^((?:([a-z][a-z0-9+.-]*):)?([/\\\\]*))[^/\\\\?#]*(?:@|%40)([\\s\\S]*)$",
+            RE_Caseless);
+        if (!l) {
+            return location;
+        }
+        # without two slashes, an http or https value has an authority only if its scheme is not the one of the URL
+        if (l[2].length() < 2 && (l[1] !~ /^https?$/i || url.lwr().equalPartial(l[1].lwr() + ":"))) {
+            return location;
+        }
+        return l[0] + "<masked>@" + l[3];
+    }
+
+    #! Returns a text without the user information of the URLs in it, for the message of an action's error
+    /** A library can give the address of a request that failed, which a server can have given in a redirect
+    */
+    private:internal static string maskUserInfo(string text) {
+        # by bytes: a text with invalid characters is still the message
+        return force_encoding(regex_subst(force_encoding(text, "ISO-8859-1"), "((?:/|%2f){2})[^\\x00-\\x20/\\\\?#]*@",
+            "$1<masked>@", RE_Caseless | RE_Global), text.encoding());
+    }
+
+    #! Returns True if a request with the method can change data: the method decides it, not a body
+    private:internal static bool writes(string method) {
+        return method !~ /^(GET|HEAD|OPTIONS|TRACE)$/i;
+    }
+
+    #! Returns the headers that a request keeps at another origin than the one that the program sent it to
+    /** A request that writes is not repeated there, with or without a body, and not as a \c GET request either: its
+        answer would tell the program that the data is written.  Nor is a body, which can carry credentials (the
+        client's secret in a request for a token), as nothing tells which ones do
+
+        @param url the URL there; an error has only its scheme, host and port, as the rest can hold a login
+        @param headers the headers of the request
+        @param method the method of the request that is not repeated, if any
+        @param status the status of the redirect
+        @param call the call that the program serves
+        @param bridge_key the key of the program
+    */
+    private:internal static hash<auto> getOtherOriginHeaders(string url, hash<auto> headers, *string method,
+            int status, *hash<auto> call, *string bridge_key) {
+        if (method) {
+            (string scheme, string host, int port) = TenantActionRunner::getOrigin(url);
+            # the host has no user information; an IPv6 address gets its brackets
+            string server = sprintf("%s://%s", scheme, host =~ /:/ && host !~ /^\[/ ? "[" + host + "]" : host);
+            if (port != (scheme == "https" ? 443 : 80)) {
+                server += ":" + port;
+            }
+            if (call) {
+                TenantActionRunner::setRedirected(bridge_key, server, TenantActionRunner::writes(method));
+            }
+            throw ErrorEgress, sprintf("the server redirected the %s request to another origin, %s (status %d): %s",
+                method, server, status, RedirectBodyError);
+        }
+        return map {$1.key: $1.value}, headers.pairIterator(), OtherOriginHeaders{$1.key.lwr()};
+    }
+
     #! Returns True if a redirect keeps the credentials and the body of the request
     /** This is so at the same origin (the scheme, the host and the port), and in exactly one other case: from \c http
         with the port 80 to \c https with the port 443 at the same host, as a service sends its clients to its own
@@ -7085,7 +7238,7 @@ class TenantEventSource {
     runFunction(hash<AsyncCallInfo> api, hash<DataContextInfo> dctx, hash<auto> call) {
         # the call that the program's bridge serves, with the source for the stop of a request, bound to the program
         # until the function ends: its code can make requests from any thread, also after an await
-        ProgramCallBinding binding(pgm.bridge_key, call + {"src": self}, pgm.mark);
+        ProgramCallBinding binding(pgm.bridge_key, call + {"src": self, "continues": True}, pgm.mark);
         # the binding ends with the function, before the program is released (see cleanup())
         on_exit delete binding;
         try {

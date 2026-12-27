@@ -85,7 +85,9 @@ exports.actionsCatalogue = {
             const send = (url) => new Promise((resolve, reject) => {
                 const done = (res) => {
                     res.on('error', reject);
-                    res.on('end', () => resolve(res.statusCode));
+                    // a redirect is an answer, which the client follows as a library does
+                    res.on('end', () => resolve(res.headers.location ? send(new URL(res.headers.location, url).href)
+                        : res.statusCode));
                     res.resume();
                 };
                 const lib = require(name);

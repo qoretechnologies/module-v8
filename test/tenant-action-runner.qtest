@@ -943,13 +943,25 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
             "the sandbox's rules": scheme + "://10.1.2.3/",
             "a redirect": base + "/redirect-private",
         };
+        # who refuses it: a direct request, with or without a body, by the policy and the rules; the request that
+        # follows a redirect by the rules as well, but a request that writes is not repeated at another server in any
+        # case
+        hash<string, string> reasons = {
+            "the host's policy": "the host's egress policy refused the request",
+            "the sandbox's rules": "the sandbox's network policy refused the request",
+            "a redirect": client =~ /request$/
+                ? "redirected the POST request to another origin, http://10\\.255\\.255\\.1 .*it is not repeated there"
+                : "the sandbox's network policy refused the request",
+        };
         foreach hash<auto> i in (targets.pairIterator()) {
             # fetch() and axios send this one in the call itself, which egressPrivateTest() and others check
             if (client !~ /^(fetch|axios)$/) {
                 checkRequests(p, id, client, False, (i.value,), (denied,), i.key + ", first request");
             }
             checkRequests(p, id, client, True, (i.value,), (denied,), i.key + ", first request after a timer");
-            checkRequests(p, id, client, False, (ok, i.value), ("200", denied), i.key + ", second request");
+            list<auto> l = checkRequests(p, id, client, False, (ok, i.value), ("200", denied), i.key
+                + ", second request");
+            assertRegex(reasons{i.key}, l[1], client + ": " + i.key);
             # a refused request does not end the checks: the next one is allowed, and the one after it is refused
             checkRequests(p, id, client, False, (i.value, ok, i.value), (denied, "200", denied), i.key
                 + ", after a refused request");
@@ -995,13 +1007,14 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
         assertEq(before, EgressHandler::untrusted_requests.getCount(), client + ": the refused server got nothing");
     }
 
-    #! Calls the action "requests" and checks the status or the error of each request
-    private checkRequests(Program p, string id, string client, bool timer, softlist<string> urls,
+    #! Calls the action "requests", checks the status or the error of each request, and returns them
+    private list<auto> checkRequests(Program p, string id, string client, bool timer, softlist<string> urls,
             softlist<string> expected, string label) {
         hash<auto> rv = run(p, id, "requests", {"client": client, "timer": timer, "urls": urls},
             {"connection": "conn-" + id});
         list<auto> l = map $1 =~ /TS-TENANT-EGRESS-DENIED/ ? "TS-TENANT-EGRESS-DENIED" : $1, rv.result.requests;
         assertEq(expected, l, sprintf("%s: %s: %y", client, label, rv));
+        return rv.result.requests;
     }
 
     #! Returns the bytes of each metered request of the tenant's connection

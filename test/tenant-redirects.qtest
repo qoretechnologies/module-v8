@@ -21,6 +21,9 @@ class RedirectHandler inherits AbstractHttpRequestHandler {
     public {
         static list<hash<auto>> received = ();
         static Mutex lck();
+        #! a request of "/hold" is answered when the test releases it
+        static Queue holding();
+        static Queue released();
     }
 
     hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
@@ -35,6 +38,13 @@ class RedirectHandler inherits AbstractHttpRequestHandler {
                 "body": body ? body.toString() : NOTHING,
                 "hdr": hdr,
             };
+        }
+        if (hdr.path =~ /hold$/) {
+            holding.push(True);
+            released.get(1m);
+        }
+        if (*list<*string> m = (hdr.path =~ x/\/?status\/(\d+)$/)) {
+            return makeResponse(m[0].toInt(), "the reason", {"Content-Type": MimeTypeText, "X-Info": "details"});
         }
         if (*list<*string> m = (hdr.path =~ x/\/?hop\/(\d+)\/([0-9a-f]+)(?:$|\?|%23|#)/)) {
             return makeResponse(m[0].toInt(), "moved", {
@@ -74,9 +84,27 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
             "apiKey": "secret-supabase",
             "api-key": "secret-brevo",
             "X-API-KEY": "secret-x-api-key",
+            # a name that nothing tells of a login
+            "X-Partner": "secret-partner",
+        };
+        #! the headers that another origin gets
+        const Harmless = {
+            "Accept": "text/plain",
+            "Accept-Charset": "utf-8",
+            "Accept-Encoding": "identity",
+            "Accept-Language": "en",
+            "Cache-Control": "no-cache",
+            "If-Match": "\"a\"",
+            "If-Modified-Since": "Thu, 24 Dec 2026 10:00:00 GMT",
+            "If-None-Match": "\"b\"",
+            "If-Range": "\"c\"",
+            "If-Unmodified-Since": "Fri, 25 Dec 2026 10:00:00 GMT",
+            "Pragma": "no-cache",
+            "Range": "bytes=0-9",
+            "User-Agent": "test/1",
         };
         const Names = ("authorization", "cookie", "x-shopify-access-token", "api-token", "xc-token", "apikey",
-            "api-key", "x-api-key");
+            "api-key", "x-api-key", "x-partner");
 
         #! the credentials for a proxy: Qore's clients send them only to a proxy, its older versions also to a server
         const ProxyName = "proxy-authorization";
@@ -87,6 +115,11 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         static JavaScriptProgramPool catalogue_pool;
         #! the scheme of the URLs that the host's policy refuses, if any
         static *string refused_scheme;
+        #! the host and the port that the host's policy refuses, if any
+        static *string refused_server;
+        #! the servers that the host's policy was asked for
+        static list<string> asked = ();
+        static Mutex asked_lck();
 
         HttpServer server;
         #! the first origin
@@ -103,6 +136,8 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         *SSLPrivateKey ssl_key;
         string dir;
         *string old_cert_file;
+        #! the calls that the test makes in threads of their own
+        Counter calls();
     }
 
     constructor() : QUnit::Test("TenantRedirects", "1.0", \ARGV) {
@@ -119,11 +154,36 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         addTestCase("a location of another scheme", \otherSchemeTest());
         addTestCase("a location with user information", \userInfoTest());
         addTestCase("a URL with user information", \userInfoUrlTest());
+        addTestCase("a location with user information for the program", \maskedLocationTest());
+        foreach string via in ("fetch", "follow", "axios", "follow-redirects", "node-fetch") {
+            addTestCase(via + ": a login in the path or the query of a location", \loginInTargetTest(), (via,));
+            addTestCase(via + ": a location with a login whose request fails", \failedLocationTest(), (via,));
+        }
+        addTestCase("answers with an error status", \errorStatusTest());
+        addTestCase("answers that are not valid", \brokenAnswerTest());
         addTestCase("the fragment of a URL", \fragmentTest());
         addTestCase("the method and the body", \bodyTest());
         addTestCase("a body at another origin", \otherOriginBodyTest());
         addTestCase("the modes manual and error", \modeTest());
         addTestCase("requests of http and https", \httpModuleTest());
+        foreach string via in ("follow", "axios", "follow-redirects", "node-fetch") {
+            addTestCase(via + ": a redirect to another origin", \libraryOriginTest(), (via,));
+            addTestCase(via + ": a request that writes", \libraryWriteTest(), (via,));
+            addTestCase(via + ": other forms of a location", \libraryLocationTest(), (via,));
+        }
+        foreach string via in ("typed-rest-client/HttpClient", "@cypress/request", "nodemailer/lib/fetch",
+            "gaxios") {
+            addTestCase(via + ": a redirect", \clientTest(), (via,));
+            addTestCase(via + ": other forms of a location", \libraryLocationTest(), (via,));
+        }
+        addTestCase("another scheme and a library", \librarySchemeTest());
+        addTestCase("the addresses that a service hands out", \handedOutTest());
+        addTestCase("an address after its redirect", \laterRequestTest());
+        addTestCase("a refused request that is repeated", \repeatedWriteTest());
+        addTestCase("the same request of another call", \nextCallTest());
+        addTestCase("the same request of a call at the same time", \parallelCallTest());
+        addTestCase("the same request of an event source", \eventSourceTest());
+        addTestCase("the record of a call ends with it", \callRecordTest());
         set_return_value(main());
     }
 
@@ -165,11 +225,19 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
             sub (V8::JavaScriptProgram pgm) {
                 pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
             });
-        TenantActionRunner::setCatalogue(script, (get_script_dir(),), catalogue_pool);
+        list<string> dirs = (get_script_dir(),);
+        if (*string node_modules = ENV.QORE_V8_TEST_NODE_MODULES) {
+            dirs += realpath(node_modules);
+        }
+        TenantActionRunner::setCatalogue(script, dirs, catalogue_pool);
         TypeScriptActionInterface::initApp("redirect-test", True);
         TenantActionRunner::setEgressPolicy(bool sub (string tenant, *string connection, hash<UrlInfo> url,
                 list<string> ips) {
-            return url.protocol != TenantRedirectsTest::refused_scheme;
+            string server = sprintf("%s:%d", url.host, url.port ?? (url.protocol == "https" ? 443 : 80));
+            AutoLock al(TenantRedirectsTest::asked_lck);
+            TenantRedirectsTest::asked += server;
+            return url.protocol != TenantRedirectsTest::refused_scheme
+                && server !== TenantRedirectsTest::refused_server;
         });
         TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
             return {"tenant": "a", "connection": conn.name,
@@ -206,7 +274,8 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
     }
 
     #! makes the request as a tenant's code
-    private hash<auto> run(string url, hash<auto> init = {}, string via = "fetch", *string mode) {
+    private hash<auto> run(string url, hash<auto> init = {}, string via = "fetch", *string mode,
+            *list<hash<auto>> before) {
         Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
         p.parse(Source, "run");
         SandboxManager sm();
@@ -217,7 +286,7 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         p.setSandboxManager(sm);
         TypeScriptAppRestConnection conn({"name": "a-one", "url": "tsrest-redirect-test://conn.example.com",
             "opts": {"request": make_json({"via": via, "url": url, "init": {"headers": Credentials} + init,
-                "fail": mode == "fail"})}});
+                "fail": mode == "fail", "before": before})}});
         return p.callFunction("run", conn);
     }
 
@@ -256,12 +325,16 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         foreach string other in (other_port, other_host) {
             foreach int status in (301, 302, 303, 307, 308) {
                 hash<auto> r = run(hop(origin, status, other + "/end"),
-                    {"headers": Credentials + {"X-Request": "kept", "Accept": "text/plain"}});
+                    {"headers": Credentials + Harmless + {"X-Request": "unknown"}});
                 assertEq("end", r.text);
                 assertEq(other + "/end", r.url);
                 list<hash<auto>> got = check(((origin, True), (other, False)), sprintf("%s %d", other, status));
-                # the other headers are sent
-                assertEq(("kept", "text/plain"), (got[1].hdr."x-request", got[1].hdr.accept));
+                # the headers that tell nothing of the program are sent, and one that nothing is known of is not
+                assertEq(Harmless, map {$1: got[1].hdr{$1.lwr()}}, keys Harmless);
+                assertEq(("unknown", NOTHING), (got[0].hdr."x-request", got[1].hdr."x-request"));
+                # it is sent at the same origin
+                run(hop(origin, status, "/end"), {"headers": {"X-Request": "unknown"}});
+                assertEq(("unknown", "unknown"), (map $1.hdr."x-request", RedirectHandler::take()));
             }
         }
     }
@@ -372,8 +445,10 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         }
         assertEq("end", run(hop(http + ":80", 307, https + "/end"), post).text);
         assertEq(((http, "POST", "the body", True), (https, "POST", "the body", True)), got(), "with the port");
-        assertEq("end", run(hop(http, 302, https + "/end"), {}, "http").text);
+        assertEq("end", run(hop(http, 302, https + "/end"), {}, "follow").text);
         assertEq(((http, "GET", NOTHING, True), (https, "GET", NOTHING, True)), got(), "http.request()");
+        assertEq("end", run(hop(http, 307, https + "/end"), post, "follow").text);
+        assertEq(((http, "POST", "the body", True), (https, "POST", "the body", True)), got(), "http.request(), POST");
         # the credentials end where the host changes, also after this step
         assertEq("end", run(hop(http, 302, hop(https, 302, https_other + "/end"))).text);
         assertEq(((http, "GET", NOTHING, True), (https, "GET", NOTHING, True), (https_other, "GET", NOTHING, False)),
@@ -397,6 +472,13 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         r = run(hop(http, 307, https + "/end"), post);
         assertRegex("egress policy refused", r.error ?? "no error");
         assertEq(((http, "POST", "the body", True),), got(), "refused by the policy");
+        # also if the program follows the redirect itself, with a request of its own
+        r = run(hop(http, 302, https + "/end"), {}, "follow");
+        assertRegex("egress policy refused", r.error ?? "no error", "http.request()");
+        assertEq(((http, "GET", NOTHING, True),), got(), "refused by the policy, http.request()");
+        r = run(hop(http, 307, https + "/end"), post, "follow");
+        assertRegex("egress policy refused", r.error ?? "no error", "http.request(), POST");
+        assertEq(((http, "POST", "the body", True),), got(), "refused by the policy, http.request(), POST");
     }
 
     keepsCredentialsTest() {
@@ -499,14 +581,6 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
             assertRegex("not an http or https URL", r.error ?? "no error", location);
             check(((origin, True),), location);
         }
-        # the user information is masked by Qore's client: no request is made with the masked text
-        foreach string location in ("http://user:pwd@" + other_host.split("//")[1] + "/end", "end@home",
-                "/end?u=http://user:pwd@127.0.0.2/x") {
-            hash<auto> r = run(hop(origin, 302, location));
-            assertRegex("a URL with user information", r.error ?? "no error", location);
-            assertNRegex("pwd", r.error ?? "", location);
-            check(((origin, True),), location);
-        }
         # no host
         foreach string location in ("http:///x", "////" + other_host.split("//")[1] + "/x") {
             hash<auto> r = run(hop(origin, 302, location));
@@ -536,9 +610,12 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         foreach string user in ("user:pwd", "user", ":pwd", "user%40", ":x%40y") {
             string location = hop(origin, 302, "http://" + user + "@" + other + "/end");
             hash<auto> r = run(location);
-            assertEq("TS-TENANT-EGRESS-DENIED: the server redirected the request to a URL with user information, or with "
-                "a URL with user information in it", r.error, user);
+            assertEq("TS-TENANT-EGRESS-DENIED: the server redirected the request to a URL with "
+                "user information", r.error, user);
             check(((origin, True),), user);
+            # also if a library follows the redirect
+            assertEq(r.error, run(location, {}, "follow").error, user);
+            check(((origin, True),), user + ", a library");
             try {
                 run(location, {}, "fetch", "fail");
                 fail("no exception");
@@ -552,10 +629,195 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         # only percent-encoded, without an "@"
         {
             string location = hop(origin, 302, "http://user%40" + other + "/end");
-            assertEq("TS-TENANT-EGRESS-DENIED: the server redirected the request to a URL with user information, or with "
-                "a URL with user information in it", run(location).error);
+            assertEq("TS-TENANT-EGRESS-DENIED: the server redirected the request to a URL with "
+                "user information", run(location).error);
             check(((origin, True),), "%40 only");
         }
+    }
+
+    #! the program gets the redirect as an answer: without the user information, which it has no use for
+    maskedLocationTest() {
+        string other = other_host.split("//")[1];
+        hash<string, string> forms = {
+            "http://user:pwd@" + other + "/end?u=http://a:b@c/": "http://<masked>@" + other + "/end?u=http://a:b@c/",
+            "//user:pwd@" + other + "/end": "//<masked>@" + other + "/end",
+            "HTTP:\\\\user:pwd@" + other + "/end": "HTTP:\\\\<masked>@" + other + "/end",
+            "/\\user:pwd@" + other + "/end": "/\\<masked>@" + other + "/end",
+            "/\t/user:p\twd@" + other + "/end": "//<masked>@" + other + "/end",
+            "ht\ttp://user:pwd@" + other + "/end": "http://<masked>@" + other + "/end",
+            "http:///user:pwd@" + other + "/end": "http:///<masked>@" + other + "/end",
+            "https:/user:pwd@" + other + "/end": "https:/<masked>@" + other + "/end",
+            "https:user:pwd@" + other + "/end": "https:<masked>@" + other + "/end",
+            "http://user:p@pwd@" + other + "/end": "http://<masked>@" + other + "/end",
+            "http://user%40pwd%40" + other + "/end": "http://<masked>@" + other + "/end",
+            "ftp://user:pwd@" + other + "/end": "ftp://<masked>@" + other + "/end",
+        };
+        # no user information: a path or a query
+        map forms{$1} = $1, ("end@home", "/users/a@example.com/end", "/end?u=http://user:pwd@127.0.0.2/x",
+            "http:user:pwd@home", "http:/user@home/end", other_host + "/a@b?c=d:e@f#g:h@i", "?a=b:c@d", "#a:b@c");
+        foreach hash<auto> i in (forms.pairIterator()) {
+            foreach string via in ("http", "fetch") {
+                foreach int status in (302, 307, 404) {
+                    hash<auto> r = run(hop(origin, status, i.key), {"redirect": "manual"}, via);
+                    assertEq((status, i.value), (r.status, r.location), sprintf("%s %d %y", via, status, i.key));
+                }
+            }
+        }
+        RedirectHandler::take();
+        # no library reaches a server with one of them
+        foreach string location in (keys forms + ("http://user:pwd@127.0.0.1:99999/end", "http://user:pwd@[::1/end",
+            "http://user:pwd@/end", "http://user:pwd@127.0.0.1:x/end")) {
+            if (forms{location} != location) {
+                try {
+                    hash<auto> r = run(hop(origin, 302, location), {}, "follow", "fail");
+                    # a value that is a path for the library
+                    assertEq((), (select (map $1.origin, RedirectHandler::take()), $1 != origin), location);
+                } catch (hash<ExceptionInfo> ex) {
+                    assertNRegex("pwd", sprintf("%s %y", ex.desc, ex.arg), location);
+                    assertEq((origin,), (map $1.origin, RedirectHandler::take()), location);
+                }
+            }
+        }
+    }
+
+    #! the server that the location names gets exactly this path and query, and the host's policy is asked for it
+    loginInTargetTest(string via) {
+        string first = origin.split("//")[1];
+        list<string> targets = ("/end?u=http://user:pwd@127.0.0.9/x", "/end?u=http://user:pwd@127.0.0.9/x&m=a:b@c",
+            "/http://user:pwd@127.0.0.9/end", "/end@home", "/a@b/end?c=d@e");
+        list<string> servers = (origin, other_host);
+        if (secure && !run(secure + "/end").error) {
+            servers += secure;
+        }
+        foreach string server in (servers) {
+            foreach string target in (targets) {
+                foreach int status in (302, 307) {
+                    string label = sprintf("%d %s%s", status, server, target);
+                    RedirectHandler::take();
+                    {
+                        AutoLock al(asked_lck);
+                        asked = ();
+                    }
+                    hash<auto> r = runLibrary(via, hop(origin, status, server + target));
+                    assertEq("end", r.text, label + ": " + r.error);
+                    list<hash<auto>> got = RedirectHandler::take();
+                    assertEq((origin, server), (map $1.origin, got), label);
+                    assertEq(target, got[1].target, label);
+                    assertEq((first, server.split("//")[1]), asked, label);
+                }
+            }
+        }
+        # a value without a host
+        foreach string target in (targets) {
+            string location = target =~ /^\/end@/ ? target.substr(1) : target;
+            hash<auto> r = runLibrary(via, hop(origin, 302, location));
+            assertEq("end", r.text, location + ": " + r.error);
+            list<hash<auto>> got = RedirectHandler::take();
+            assertEq((origin, origin), (map $1.origin, got), location);
+            assertEq(target =~ /^\/end@/ ? "/hop/302/end@home" : target, got[1].target, location);
+        }
+    }
+
+    #! the error of the action has nothing of a login in the location, and no server gets the request
+    failedLocationTest(string via) {
+        # a port that nothing listens at
+        Socket held();
+        held.bindINET("127.0.0.1", "0", True);
+        string closed = sprintf("127.0.0.1:%d", held.getSocketInfo().port);
+        string other = other_host.split("//")[1];
+        on_exit refused_server = NOTHING;
+        foreach string target in ("/end?u=http://user:pwd@127.0.0.9/x", "/http://user:pwd@127.0.0.9/end",
+                "/end?u=//user:pwd@127.0.0.9/x", "/end?u=http%3A%2F%2Fuser:pwd@127.0.0.9/x") {
+            foreach hash<auto> i in ({other: "policy", closed: "connect"}.pairIterator()) {
+                refused_server = i.value == "policy" ? other : NOTHING;
+                string label = i.value + " " + target;
+                try {
+                    runLibrary(via, hop(origin, 302, "http://" + i.key + target), {}, "fail");
+                    fail(label + ": no exception");
+                } catch (hash<ExceptionInfo> ex) {
+                    if (ex.err == "TEST-SKIPPED-EXCEPTION") {
+                        rethrow;
+                    }
+                    assertEq(i.value == "policy" ? "TS-TENANT-EGRESS-DENIED" : "TS-TENANT-ACTION-ERROR", ex.err, label);
+                    assertNRegex("user|pwd", sprintf("%s %y", ex.desc, ex.arg), label);
+                }
+                assertEq((origin,), (map $1.origin, RedirectHandler::take()), label);
+            }
+        }
+        # a login before the host: refused, or requested without the login by a library that leaves it out: no request
+        # gets it as a header
+        bool leaves_out = via == "follow-redirects" || via == "node-fetch";
+        try {
+            hash<auto> r = runLibrary(via, hop(origin, 302, "http://user:pwd@" + other + "/end"), {}, "fail");
+            assertEq((True, "end"), (leaves_out, r.text));
+        } catch (hash<ExceptionInfo> ex) {
+            assertFalse(leaves_out, ex.desc);
+            assertEq("TS-TENANT-EGRESS-DENIED", ex.err);
+            assertNRegex("user:|pwd", sprintf("%s %y", ex.desc, ex.arg));
+        }
+        check(leaves_out ? ((origin, True), (other_host, False)) : ((origin, True),), "a login before the host");
+        held.close();
+    }
+
+    #! an answer with an error status is an answer
+    errorStatusTest() {
+        foreach string via in ("fetch", "http", "axios", "follow-redirects", "node-fetch") {
+            foreach int status in (400, 401, 404, 407, 500, 503) {
+                hash<auto> r = run(sprintf("%s/status/%d", origin, status), {}, via);
+                if (!r.missing) {
+                    assertEq((status, "the reason", NOTHING), (r.status, r.text, r.error),
+                        sprintf("%s %d", via, status));
+                    # once, with the headers of the program
+                    check(((origin, True),), sprintf("%s %d", via, status));
+                }
+            }
+        }
+    }
+
+    #! an error that Qore's client raises
+    brokenAnswerTest() {
+        Socket listener();
+        listener.bindINET("127.0.0.1", "0", True);
+        listener.listen();
+        string url = sprintf("http://127.0.0.1:%d", listener.getSocketInfo().port);
+        Counter done(1);
+        background sub () {
+            on_exit done.dec();
+            while (True) {
+                try {
+                    Socket s = listener.accept(1m);
+                    string path = s.readHTTPHeader(1m).path;
+                    if (path == "/stop") {
+                        s.close();
+                        break;
+                    }
+                    if (path == "/text") {
+                        s.send("nothing that is valid\r\n\r\n");
+                    } else if (path == "/short") {
+                        s.send("HTTP/1.1 500 no\r\nContent-Length: 10\r\n\r\nabc");
+                    }
+                    s.close();
+                } catch (hash<ExceptionInfo> ex) {
+                    if (ex.err == "SOCKET-ACCEPT-ERROR" || ex.err == "SOCKET-TIMEOUT") {
+                        break;
+                    }
+                }
+            }
+        }();
+        foreach string path in ("/close", "/text", "/short") {
+            foreach string via in ("fetch", "http") {
+                hash<auto> r = run(url + path, {}, via);
+                assertEq((NOTHING, True), (r.status, r.error.equalPartial(path == "/text"
+                    ? "SOCKET-HTTP-ERROR: invalid HTTP response status line"
+                    : "SOCKET-CLOSED: ")), via + " " + path);
+            }
+        }
+        Socket s();
+        s.connect(url.split("//")[1]);
+        s.sendHTTPMessage("GET", "/stop", "1.1", {});
+        done.waitForZero();
+        s.close();
+        listener.close();
     }
 
     #! it is an error, which does not contain the URL
@@ -664,19 +926,71 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
                 check(((origin, True),), label);
             }
         }
+        # the body of a request that only reads stays here too, and the user is not told that something can be written
+        foreach int status in (301, 302, 307, 308) {
+            string label = sprintf("a read with a body, %d", status);
+            hash<auto> read = init + {"method": "OPTIONS"};
+            hash<auto> r = run(hop(origin, status, other_host + "/end"), read);
+            assertRegex("redirected the OPTIONS request to another origin", r.error ?? "no error", label);
+            check(((origin, True),), label);
+            try {
+                run(hop(origin, status, other_host + "/end"), read, "fetch", "fail");
+                fail("no exception");
+            } catch (hash<ExceptionInfo> ex) {
+                assertRegex("so the request was not sent there", ex.desc, label);
+                assertNRegex("may already have carried it out", ex.desc, label);
+            }
+            check(((origin, True),), label);
+        }
         # also when the redirect before it is at the same origin
         hash<auto> r = run(hop(origin, 307, hop(origin, 307, other_host + "/end")), init);
         assertRegex("to another origin", r.error ?? "no error");
         check(((origin, True), (origin, True)), "the second redirect");
-        # the redirects that repeat no body are followed
-        foreach list<auto> l in (((301, "POST"), (302, "POST"), (303, "POST"), (303, "PUT"))) {
-            string label = sprintf("%d %s", l[0], l[1]);
-            assertEq("end", run(hop(origin, l[0], other_host + "/end"), init + {"method": l[1]}).text, label);
-            list<hash<auto>> got = check(((origin, True), (other_host, False)), label);
-            assertEq(("GET", NOTHING), (got[1].method, got[1].body), label);
+        # nor as a GET request without the body, whose answer would tell that the data is written, and also a request
+        # that has no body
+        foreach list<auto> l in (((301, "POST"), (302, "POST"), (303, "POST"), (303, "PUT"), (307, "DELETE"),
+                (302, "DELETE"), (307, "PUT"), (308, "POST"))) {
+            foreach hash<auto> i in ((init, init - "body")) {
+                string label = sprintf("%d %s %y", l[0], l[1], i.body);
+                r = run(hop(origin, l[0], other_host + "/end"), i + {"method": l[1]});
+                assertRegex("redirected the " + l[1] + " request to another origin, " + other_host + " \\(status "
+                    + l[0] + "\\)", r.error ?? "no error", label);
+                check(((origin, True),), label);
+            }
         }
-        assertEq("end", run(hop(origin, 307, other_host + "/end"), {"method": "DELETE"}).text);
-        assertEq(("DELETE", "DELETE"), (map $1.method, RedirectHandler::take()));
+        # the error has the server, and nothing else of the location, which can hold a login
+        foreach string via in ("fetch", "follow") {
+            foreach string location in (other_host + "/made-up-path?key=made-up",
+                "//user:made-up@" + other_host.substr(7) + "/end") {
+                r = run(hop(origin, 307, location), init, via);
+                assertEq(True, exists r.error, via + " " + location);
+                assertNRegex("made-up", r.error, via + " " + location);
+                check(((origin, True),), via + " " + location);
+            }
+            try {
+                run(hop(origin, 302, other_host + "/made-up-path?key=made-up"), init, via, "fail");
+                fail("no exception");
+            } catch (hash<ExceptionInfo> ex) {
+                assertEq("TS-TENANT-EGRESS-DENIED", ex.err, via);
+                string text = "The service redirected the request to another server (" + other_host + "), so the "
+                    "request was not sent there. The first server may already have carried it out: check before you "
+                    "send it again. Check the address in the connection; change it only if you know that this server "
+                    "belongs to the service.";
+                assertTrue(ex.desc.equalPartial(text), via + ": " + ex.desc);
+                assertNRegex("made-up", ex.desc, via);
+            }
+            check(((origin, True),), via);
+        }
+        # the redirect before it, at the same origin, made it a GET request
+        r = run(hop(origin, 302, hop(origin, 302, other_host + "/end")), init);
+        assertRegex("redirected the POST request to another origin", r.error ?? "no error");
+        assertEq(("POST", "GET"), (map $1.method, RedirectHandler::take()));
+        # methods that write nothing
+        foreach string method in ("HEAD", "OPTIONS") {
+            assertEq(NOTHING, run(hop(origin, 307, other_host + "/end"), {"method": method}).error, method);
+            list<hash<auto>> got = check(((origin, True), (other_host, False)), method);
+            assertEq((method, method), (map $1.method, got), method);
+        }
     }
 
     modeTest() {
@@ -690,10 +1004,401 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         assertEq("end", run(origin + "/end", {"redirect": "error"}).text);
     }
 
+    #! the program gets the redirect as an answer, as in Node.js
     httpModuleTest() {
-        assertEq("end", run(hop(origin, 302, other_host + "/end"), {}, "http").text);
-        check(((origin, True), (other_host, False)), "http");
-        run(hop(origin, 302, "/end"), {}, "http");
-        check(((origin, True), (origin, True)), "http, the same origin");
+        foreach string location in (other_host + "/end", "/end") {
+            foreach int status in (301, 302, 303, 307, 308) {
+                hash<auto> r = run(hop(origin, status, location), {}, "http");
+                assertEq((status, "moved", location), (r.status, r.text, r.location));
+                check(((origin, True),), sprintf("%d %s", status, location));
+            }
+        }
+        assertEq((200, "end"), run(origin + "/end", {}, "http"){"status", "text"}.values());
+    }
+
+    #! makes the request with a library, or skips the test case if the library is not available
+    private hash<auto> runLibrary(string via, string url, hash<auto> init = {}, *string mode) {
+        hash<auto> r = run(url, init, via, mode);
+        if (r.missing) {
+            testSkip(sprintf("%s is not in the module directories (QORE_V8_TEST_NODE_MODULES): %s", via, r.missing));
+        }
+        return r;
+    }
+
+    #! the library follows the redirect with its own requests
+    libraryOriginTest(string via) {
+        foreach int status in (301, 302, 303, 307, 308) {
+            foreach string other in (other_port, other_host) {
+                string label = sprintf("%d %s", status, other);
+                hash<auto> r = runLibrary(via, hop(origin, status, other + "/end"));
+                assertEq("end", r.text, label + ": " + r.error);
+                check(((origin, True), (other, False)), label);
+            }
+            # a library can change the headers of a request at the same origin, but not the bridge
+            assertEq("end", runLibrary(via, hop(origin, status, "/end")).text);
+            check(((origin, True), (origin, True)), sprintf("%d, the same origin", status));
+        }
+        # two hops, and the way back
+        assertEq("end", runLibrary(via, hop(origin, 302, hop(other_host, 307, origin + "/end"))).text);
+        check(((origin, True), (other_host, False), (origin, False)), "back to the first origin");
+        assertEq("end", runLibrary(via, hop(origin, 302, hop(origin, 302, hop(other_port, 302, "/end")))).text);
+        check(((origin, True), (origin, True), (other_port, False), (other_port, False)), "two hops, then another");
+        # a location that the library writes in another way
+        assertEq("end", runLibrary(via, hop(origin, 302, other_host + "/end/%7Ea b?q=%41#f")).text);
+        check(((origin, True), (other_host, False)), "percent-encoded");
+    }
+
+    #! wherever the library goes with a location that URL and url.parse() read in different ways, the rule is the same
+    libraryLocationTest(string via) {
+        string host = other_host.split("//")[1];
+        int others = 0;
+        foreach string location in ("/\\" + host + "/end", "\\\\" + host + "/end", "/\t/" + host + "/end",
+                "http:/\\" + host + "/end", "///" + host + "/end", " " + other_host + "/end ", other_host + "/a\\b",
+                other_host + "/a/../b", other_host + "/a/%2e%2e/b", other_host + "/a\\..\\b", other_host + "/a\tb",
+                other_host + "/a%09b", other_host + "/a%5cb", other_host + "/a%2fb", other_host + "/a//b",
+                other_host + "/a\xc2\xa0", other_host + "/%zz%41", other_host + "/a;b'{c}|d`e^f", other_host + "\\a",
+                other_host + "x/a", other_host + "?q=a\\b", other_host + "#f", "http://user:pwd@" + host + "/end") {
+            runLibrary(via, hop(origin, 302, location));
+            list<hash<auto>> got = RedirectHandler::take();
+            assertEq((origin, Names), (got[0].origin, credentials(got[0])), location);
+            foreach hash<auto> request in (got) {
+                if (request.origin != origin) {
+                    ++others;
+                    assertEq((), (select Names + ProxyName, exists request.hdr{$1}), location + ": " + request.target);
+                }
+            }
+            runLibrary(via, hop(origin, 307, location), {"method": "POST", "body": "x=1"});
+            assertEq((), (select (map $1.origin, RedirectHandler::take()), $1 != origin), location + ", POST");
+        }
+        # most of them lead to the other server
+        assertGt(10, others);
+    }
+
+    #! nothing is sent to the other origin, and the action fails with an error that says what to do
+    libraryWriteTest(string via) {
+        foreach string method in ("POST", "PUT", "PATCH", "DELETE") {
+            foreach int status in (301, 302, 303, 307, 308) {
+                foreach *string body in (("client_secret=secret", NOTHING)) {
+                    string label = sprintf("%s %d %y", method, status, body);
+                    hash<auto> init = {"method": method, "body": body};
+                    hash<auto> r = runLibrary(via, hop(origin, status, other_host + "/end"), init);
+                    assertRegex("redirected the " + method + " request to another origin", r.error ?? "no error",
+                        label);
+                    check(((origin, True),), label);
+                }
+            }
+        }
+        # a body with a method that writes nothing
+        if (via == "follow") {
+            hash<auto> r = runLibrary(via, hop(origin, 302, other_host + "/end"),
+                {"method": "GET", "body": "secret=x"});
+            assertRegex("redirected the GET request to another origin", r.error ?? "no error");
+            check(((origin, True),), "GET with a body");
+            try {
+                runLibrary(via, hop(origin, 302, other_host + "/end"), {"method": "GET", "body": "secret=x"}, "fail");
+                fail("no exception");
+            } catch (hash<ExceptionInfo> ex) {
+                # it cannot have changed anything
+                assertRegex("was not sent there\\. Check the address", ex.desc);
+            }
+            check(((origin, True),), "GET with a body, the error of the action");
+            # a library that reads the header in another way
+            assertEq("end", runLibrary(via, hop(origin, 302, other_host + "/end/\xc3\xa9"), {"utf8": True}).text);
+            check(((origin, True), (other_host, False)), "UTF-8");
+        }
+        # a redirect at the same origin before it
+        hash<auto> init = {"method": "POST", "body": "x=1"};
+        foreach int status in (302, 307) {
+            hash<auto> r = runLibrary(via, hop(origin, status, hop(origin, 302, other_port + "/end")), init);
+            assertRegex("redirected the POST request to another origin", r.error ?? "no error");
+            check(((origin, True), (origin, True)), sprintf("%d, then another origin", status));
+        }
+        # the request is repeated at the same origin
+        assertEq("end", runLibrary(via, hop(origin, 307, "/end"), init).text);
+        list<hash<auto>> got = check(((origin, True), (origin, True)), "the same origin");
+        assertEq((("POST", "x=1"), ("POST", "x=1")), (map ($1.method, $1.body), got));
+        try {
+            runLibrary(via, hop(origin, 302, other_host + "/end"), init, "fail");
+            fail("no exception");
+        } catch (hash<ExceptionInfo> ex) {
+            assertEq("TS-TENANT-EGRESS-DENIED", ex.err);
+            assertRegex("^The service redirected the request to another server \\(" + other_host + "\\), so", ex.desc);
+        }
+        check(((origin, True),), "the error of the action");
+    }
+
+    #! a request whose redirect is refused; the first server answers it
+    private hash<auto> getRefused(string via, *string body = "x", int status = 307) {
+        return {"via": via, "url": hop(origin, 307, hop(origin, status, other_host + "/end")), "init": {
+            "method": "POST", "headers": Credentials, "body": body}};
+    }
+
+    #! checks that the first server got the requests with the bodies: each is redirected twice there
+    private checkRefused(list<*string> bodies, string label) {
+        list<hash<auto>> got = select RedirectHandler::take(), $1.path !~ /hold$/;
+        assertEq((), (select got, $1.origin != origin), label);
+        assertEq(bodies, (map $1.body, got, $1.target == got[0].target), label);
+    }
+
+    #! the first server can have carried out a request whose redirect is refused: it gets it once, also if it is
+    #! repeated
+    repeatedWriteTest() {
+        string refused = "redirected the POST request to another origin";
+        foreach string via in ("fetch", "follow") {
+            foreach int status in (302, 303, 307) {
+                string label = sprintf("%s %d", via, status);
+                hash<auto> post = getRefused(via, "x", status);
+                hash<auto> r = run(post.url, post.init, via, NOTHING, (post, post));
+                assertRegex(refused, r.error ?? "no error", label);
+                checkRefused(("x",), label);
+                # an action can send several records and go on after an error
+                r = run(post.url, post.init, via, NOTHING, (post, getRefused(via, "y", status)));
+                assertRegex(refused, r.error ?? "no error", label);
+                checkRefused(("x", "y"), label + ": another body");
+            }
+            hash<auto> post = getRefused(via);
+            hash<auto> empty = post + {"init": post.init - "body"};
+            run(empty.url, empty.init, via, NOTHING, (empty, post));
+            checkRefused((NOTHING, "x"), via + ": no body");
+            # another request is sent
+            string url = hop(origin, 307, other_host + "/end");
+            post.url = url;
+            run(url + "?a", post.init, via, NOTHING, (post,));
+            check(((origin, True), (origin, True)), via + ": another URL");
+            run(url, post.init + {"method": "PUT"}, via, NOTHING, (post,));
+            check(((origin, True), (origin, True)), via + ": another method");
+            assertEq("moved", run(url, {}, "http", NOTHING, (post,)).text);
+            check(((origin, True), (origin, True)), via + ": a request that reads");
+        }
+        # the bridge gets a stream with all its data
+        hash<auto> data = getRefused("fetch") + {"url": hop(origin, 302, other_host + "/end"), "stream": True};
+        hash<auto> other = data + {"init": data.init + {"body": "y"}};
+        run(origin + "/end", {}, "fetch", NOTHING, (data, data, other));
+        assertEq(("x", "y", NOTHING), (map $1.body, RedirectHandler::take()), "streams");
+    }
+
+    #! what a call was refused is forgotten when it ends, however it ends
+    nextCallTest() {
+        foreach string via in ("fetch", "follow") {
+            hash<auto> post = getRefused(via);
+            assertRegex("another origin", run(post.url, post.init, via).error ?? "no error");
+            assertRegex("another origin", run(post.url, post.init, via).error ?? "no error");
+            checkRefused(("x", "x"), via);
+
+            for (int i = 0; i < 2; ++i) {
+                try {
+                    run(post.url, post.init, via, "fail");
+                    fail("no exception");
+                } catch (hash<ExceptionInfo> ex) {
+                    assertEq("TS-TENANT-EGRESS-DENIED", ex.err);
+                }
+            }
+            checkRefused(("x", "x"), via + ": an error");
+
+            # the call is cancelled after the refusal, while it waits for the answer to another request
+            Queue done();
+            calls.inc();
+            int tid = background sub () {
+                on_exit calls.dec();
+                try {
+                    run(origin + "/hold", {}, via, NOTHING, (post,));
+                    done.push("no exception");
+                } catch (hash<ExceptionInfo> ex) {
+                    done.push(ex.err);
+                }
+            }();
+            assertTrue(RedirectHandler::holding.get(1m));
+            cancel_thread(tid);
+            RedirectHandler::released.push(True);
+            assertEq("THREAD-CANCELLED", done.get(1m));
+            assertRegex("another origin", run(post.url, post.init, via).error ?? "no error");
+            checkRefused(("x", "x"), via + ": a cancelled call");
+        }
+    }
+
+    #! a call does not know what another one was refused that runs at the same time
+    parallelCallTest() {
+        foreach string via in ("fetch", "follow") {
+            hash<auto> post = getRefused(via);
+            Queue done();
+            calls.inc();
+            background sub () {
+                on_exit calls.dec();
+                try {
+                    done.push(run(post.url, post.init, via, NOTHING, (post, {"via": via, "url": origin + "/hold"})));
+                } catch (hash<ExceptionInfo> ex) {
+                    done.push({"error": ex.err + ": " + ex.desc});
+                }
+            }();
+            # the first call was refused the request, and goes on when the second one has ended
+            assertTrue(RedirectHandler::holding.get(1m));
+            bool released;
+            on_exit if (!released) {
+                RedirectHandler::released.push(True);
+            }
+            assertRegex("another origin", run(post.url, post.init, via).error ?? "no error");
+            checkRefused(("x", "x"), via);
+            RedirectHandler::released.push(True);
+            released = True;
+            hash<auto> r = done.get(1m);
+            assertRegex("another origin", r.error ?? "no error");
+            checkRefused((), via + ": the repeated request of the first call");
+        }
+    }
+
+    #! an event source runs until it is stopped: its next poll reaches the service again, which can be repaired by then
+    eventSourceTest() {
+        hash<auto> post = getRefused("fetch");
+        hash<TsTenantContext> ctx = <TsTenantContext>{"tenant": "a", "connection": "a-one", "conn_opts": {
+            "url": "https://conn.example.com", "request": make_json(post + {"before": (post,)})}};
+        string source = TenantActionRunner::startEvents(ctx, "redirect-test", "event");
+        on_exit TenantActionRunner::stopEvents(ctx, source);
+        list<auto> events = ();
+        hash<auto> rv;
+        do {
+            rv = TenantActionRunner::pollEvents(ctx, source, 1, 1m);
+            events += rv.events;
+        } while (!events && rv.running);
+        assertRegex("another origin", events[0].error ?? sprintf("%y", rv));
+        checkRefused(("x", "x"), "event source");
+
+        # a single poll is one call
+        string id = TenantActionRunner::startPoll(ctx, "redirect-test", "event", NOTHING, {"id": 0},
+            <TsTenantPollOptions>{});
+        hash<TsTenantPollResult> result = TenantActionRunner::waitPoll(ctx, id);
+        assertRegex("another origin", result.events[0].error ?? sprintf("%y", result));
+        checkRefused(("x",), "single poll");
+    }
+
+    #! the host keeps nothing of a call that has ended: each call has a program, and so an entry, of its own
+    callRecordTest() {
+        # only this case's calls are counted: a call of an earlier case that failed can still run in its thread, and an
+        # event source and a single poll have ended when stopEvents() and waitPoll() return
+        assertEq(0, calls.waitForZero(1m), "the calls of the other cases have ended");
+        StaticMember records = Class::forName("TypeScriptActionInterface::TenantActionRunner")
+            .getStaticMember("program_calls");
+        assertEq({}, records.getValue(), "before");
+        hash<auto> post = getRefused("fetch");
+        # the entry is there while the call runs
+        Queue done();
+        calls.inc();
+        background sub () {
+            on_exit calls.dec();
+            try {
+                done.push(run(origin + "/hold", {}, "fetch", NOTHING, (post,)));
+            } catch (hash<ExceptionInfo> ex) {
+                done.push({"error": ex.err + ": " + ex.desc});
+            }
+        }();
+        assertTrue(RedirectHandler::holding.get(1m));
+        hash<auto> running = records.getValue();
+        RedirectHandler::released.push(True);
+        assertEq(NOTHING, done.get(1m).error);
+        assertEq(1, running.size(), "while the call runs");
+        assertEq(1, running.firstValue().refused_writes.size(), "its refused request");
+        assertEq({}, records.getValue(), "after the call");
+
+        map run(post.url, post.init, "fetch"), xrange(1, 3);
+        assertEq({}, records.getValue(), "after refused requests");
+        try {
+            run(post.url, post.init, "fetch", "fail");
+            fail("no exception");
+        } catch (hash<ExceptionInfo> ex) {
+            assertEq("TS-TENANT-EGRESS-DENIED", ex.err);
+        }
+        assertEq({}, records.getValue(), "after an error");
+
+        hash<TsTenantContext> ctx = <TsTenantContext>{"tenant": "a", "connection": "a-one", "conn_opts": {
+            "url": "https://conn.example.com", "request": make_json(post + {"before": (post,)})}};
+        string source = TenantActionRunner::startEvents(ctx, "redirect-test", "event");
+        {
+            on_exit TenantActionRunner::stopEvents(ctx, source);
+            hash<auto> rv;
+            do {
+                rv = TenantActionRunner::pollEvents(ctx, source, 1, 1m);
+            } while (!rv.events && rv.running);
+        }
+        assertEq({}, records.getValue(), "after an event source");
+        string id = TenantActionRunner::startPoll(ctx, "redirect-test", "event", NOTHING, {"id": 0},
+            <TsTenantPollOptions>{});
+        TenantActionRunner::waitPoll(ctx, id);
+        assertEq({}, records.getValue(), "after a single poll");
+        RedirectHandler::take();
+    }
+
+    #! the clients of other shipped apps: a redirect that the client does not follow is an answer
+    clientTest(string via) {
+        foreach int status in (301, 302, 303, 307, 308) {
+            hash<auto> r = runLibrary(via, hop(origin, status, other_host + "/end"));
+            assertEq("end", r.text, sprintf("%d: %y", status, r));
+            check(((origin, True), (other_host, False)), sprintf("%d", status));
+            r = runLibrary(via, hop(origin, status, origin + "/end"));
+            assertEq("end", r.text, sprintf("%d: %y", status, r));
+            check(((origin, True), (origin, True)), sprintf("%d, the same origin", status));
+            r = runLibrary(via, hop(origin, status, other_port + "/end"), {"method": "POST", "body": "x=1"});
+            assertTrue(r.status == status || r.error =~ /redirected the POST request to another origin/,
+                sprintf("%d: %y", status, r));
+            check(((origin, True),), sprintf("%d, POST", status));
+        }
+        assertEq("end", runLibrary(via, hop(origin, 302, hop(other_host, 307, origin + "/end"))).text);
+        check(((origin, True), (other_host, False), (origin, False)), "back to the first origin");
+    }
+
+    librarySchemeTest() {
+        if (!secure || run(secure + "/end").error) {
+            testSkip("no certificate that the client accepts");
+        }
+        RedirectHandler::take();
+        assertEq("end", run(hop(secure, 302, origin + "/end"), {}, "follow").text);
+        check(((secure, True), (origin, False)), "https to http");
+        assertEq("end", run(hop(origin, 302, secure + "/end"), {}, "follow").text);
+        check(((origin, True), (secure, False)), "http to https with another port");
+    }
+
+    #! an address in an answer that is no redirect is the program's own: a download and an upload
+    handedOutTest() {
+        # the status 201 with a location
+        foreach string via in ("follow", "fetch") {
+            foreach string method in ("GET", "PUT") {
+                *string body = method == "PUT" ? "the data" : NOTHING;
+                assertEq("end", run(other_host + "/end", {"method": method, "body": body}, via, NOTHING,
+                    ({"url": hop(origin, 201, other_host + "/end"), "init": {"headers": Credentials}},)).text);
+                list<hash<auto>> got = check(((origin, True), (other_host, True)), via + " " + method);
+                assertEq((method, body), (got[1].method, got[1].body));
+            }
+        }
+    }
+
+    #! the rule is for the address that a redirect led to
+    laterRequestTest() {
+        hash<auto> post = {"via": "follow", "init": {"method": "POST", "headers": Credentials, "body": "x=1"}};
+        # a program that takes a redirect with fetch() and requests its address itself
+        hash<auto> manual = {"via": "fetch", "init": {"redirect": "manual", "headers": Credentials}};
+        assertEq("end", run(other_host + "/end", {}, "fetch", NOTHING,
+            (manual + {"url": hop(origin, 302, other_host + "/end")},)).text);
+        check(((origin, True), (other_host, False)), "manual");
+        hash<auto> r = run(other_host + "/end", {"method": "DELETE"}, "fetch", NOTHING,
+            (manual + {"url": hop(origin, 302, other_host + "/end")},));
+        assertRegex("redirected the DELETE request to another origin", r.error ?? "no error");
+        check(((origin, True),), "manual, then DELETE");
+        # the address is the same with another query, or percent-encoded in another way, and also when it is requested
+        # again
+        foreach string end in ("/end/~x", "/end/~x?b=2") {
+            assertEq("end", run(other_host + end, {}, "follow", NOTHING, (manual + {"url": hop(origin, 302, other_host
+                + "/end/%7Ex?a=1")}, {"url": other_host + "/end/~x", "init": {"headers": Credentials}})).text);
+            check(((origin, True), (other_host, False), (other_host, False)), end);
+        }
+        # one of two origins that redirect to it is another one
+        assertEq("end", run(origin + "/end", {}, "follow", NOTHING, (manual + {"url": hop(other_port, 302, origin
+            + "/end")}, manual + {"url": hop(origin, 302, "/end")})).text);
+        check(((other_port, True), (origin, True), (origin, False)), "two origins");
+        # another address of the other server is the program's own
+        assertEq("end", run(other_host + "/end/2", {}, "follow", NOTHING,
+            (manual + {"url": hop(origin, 302, other_host + "/end")},)).text);
+        check(((origin, True), (other_host, True)), "another address");
+        # a job's state, first by the redirect of the request that starts it: its result can be at another origin
+        string state = hop(origin, 302, other_host + "/end");
+        assertEq("end", run(state, {}, "follow", NOTHING, (post + {"url": hop(origin, 303, state)},)).text);
+        check(((origin, True), (origin, True), (origin, True), (other_host, False)), "a later request");
     }
 }
