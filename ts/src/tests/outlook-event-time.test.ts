@@ -9,12 +9,14 @@ import { CreateTeamsMeeting, UpdateTeamsMeeting } from '../apps/teams/actions';
 
 const mockSend = jest.fn();
 
+const mockClient = jest.fn(() => ({
+  api: (path: string) => ({ post: mockSend, patch: mockSend, path }),
+}));
+
+// everything but the client is the library's own, as the app makes its handlers with it
 jest.mock('@microsoft/microsoft-graph-client', () => ({
-  Client: {
-    initWithMiddleware: () => ({
-      api: (path: string) => ({ post: mockSend, patch: mockSend, path }),
-    }),
-  },
+  ...jest.requireActual('@microsoft/microsoft-graph-client'),
+  Client: { initWithMiddleware: (options: unknown) => (mockClient as jest.Mock)(options) },
 }));
 
 // Jest gives a test a copy of process.env; Node.js reads the time zone of the process from the real one
@@ -272,4 +274,42 @@ describe('The time zone and the times of an event', () => {
       expect(getOutlookEventTime('start', '2026-03-04T12:00:00Z', name).timeZone).toBe(name);
     }
   });
+});
+
+it.each([
+  [503, 1],
+  [504, 1],
+  [429, 2],
+])("creates an event with the library's client: status %d, %d requests", async (status, requests) => {
+  const { Client } = jest.requireActual('@microsoft/microsoft-graph-client');
+  (mockClient as jest.Mock).mockImplementationOnce((options) => Client.initWithMiddleware(options));
+  const headers = { 'Content-Type': 'application/json', 'Retry-After': '0' };
+  const send = jest
+    .spyOn(globalThis, 'fetch')
+    .mockImplementationOnce(async () => new Response('{}', { status, headers }))
+    .mockImplementation(async () => new Response('{"id": "1"}', { status: 201, headers }));
+  try {
+    const result = await (CreateOutlookEvent as any)
+      .api_function(
+        {
+          calendarId: '1',
+          title: 'made-up',
+          start: '2026-03-04T15:00:00Z',
+          timezone: 'UTC',
+        },
+        undefined,
+        context
+      )
+      .then(
+        () => 'created',
+        () => 'an error'
+      );
+    // only 429 says that the event was not created
+    expect([send.mock.calls.length, result]).toEqual([
+      requests,
+      requests === 1 ? 'an error' : 'created',
+    ]);
+  } finally {
+    send.mockRestore();
+  }
 });

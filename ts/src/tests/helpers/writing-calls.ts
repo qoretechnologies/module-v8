@@ -148,6 +148,16 @@ const ANSWERS: Record<string, Array<[RegExp, unknown]>> = {
     [/integrations\/v1\/me/, { portalId: 7 }],
     [/schemas/, { results: [{ name: 'contacts', objectTypeId: '0-1' }] }],
     [/search/, { results: [{ id: '1' }, { id: '2' }] }],
+    [
+      // a result for each record, without which the app ends with an error
+      /batch\/(create|upsert)/,
+      {
+        results: [
+          { id: '1', properties: { name: 'n' } },
+          { id: '2', properties: { name: 'm' } },
+        ],
+      },
+    ],
     [/./, { results: [{ id: '1', properties: {} }] }],
   ],
   jira: [
@@ -188,6 +198,8 @@ const ANSWERS: Record<string, Array<[RegExp, unknown]>> = {
         id: '1',
         results: ['1', '2', '3', '4'].map((id) => ({
           id,
+          // one data source has the title of the table
+          title: id === '1' ? [{ plain_text: 't' }] : [],
           properties: { name: { type: 'title', title: [] } },
         })),
         data_sources: [{ id: 'd' }],
@@ -293,6 +305,13 @@ export const VALUES: Record<string, Record<string, any>> = {
     quantity: 1,
     variantId: 'v',
     notifyCustomer: false,
+  },
+  'outlook/create-event': {
+    calendarId: 'c',
+    title: 't',
+    start: '2026-03-04T15:00:00Z',
+    end: '2026-03-04T16:00:00Z',
+    timezone: 'Europe/Berlin',
   },
   'notion/create_database_item': { data_source_id: 'd', properties: { name: 'n' } },
   'notion/update_database_item': {
@@ -418,7 +437,6 @@ export const LEFT_OUT = [
   'google-docs/create_document_from_text',
   'hubspot/(delete records)',
   'hubspot/(update records)',
-  'hubspot/(upsert records)',
   'jira/(delete records)',
   'jira/(update records)',
   'netsuite/(delete records)',

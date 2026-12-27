@@ -62,7 +62,7 @@ it('updating records', async () => {
   const where = { exp: 'row-ids', args: [{ value: [2] }] };
   await updateGoogleSheetsRecords(context, { Stock: 0, Active: false } as any, where as any, { table: 'T' } as any);
   expect(written).toEqual([
-    ['S!B2', 0],
-    ['S!C2', false],
+    ["'S'!B2", 0],
+    ["'S'!C2", false],
   ]);
 });

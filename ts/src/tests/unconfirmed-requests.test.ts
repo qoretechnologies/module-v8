@@ -511,23 +511,24 @@ it.each(REFUSED_AFTER)(
   '%s %s, redirected and then refused: the last request decides what that says of the write',
   async (app, action, opts, location, redirects) => {
     const answer = app === 'contentful' ? contentful : answerOf(app);
-    // the app of Contentful looks up the languages of a space once
-    await run(app, action, opts, { answer });
+    // the app of Contentful asks for the default language of the environment before each entry
+    const lookups = app === 'contentful' ? 1 : 0;
     for (const [status, stillWrites] of redirects) {
       for (const then of [400, 401, 403, 404, 429, 500, 503]) {
         const { reads, writes, error } = await run(app, action, opts, {
           headers: { ...NOW, location },
           answer,
           write: (count) => (count === 1 ? status : then),
-          read: () => then,
+          read: (count) => (count <= lookups ? 200 : then),
         });
         const confirmed = stillWrites && then < 500;
         expect([status, then, writes.length, reads.length]).toEqual([
           status,
           then,
           stillWrites ? 2 : 1,
-          stillWrites ? 0 : 1,
+          lookups + (stillWrites ? 0 : 1),
         ]);
+        expect(reads.slice(0, lookups).every((read) => /\/locales/.test(read))).toBe(true);
         expect([status, then, !!error, !!error?.message.includes(TEXT)]).toEqual([
           status,
           then,
@@ -538,6 +539,40 @@ it.each(REFUSED_AFTER)(
     }
   }
 );
+
+describe('Contentful create_entry', () => {
+  const opts = { ...entry, content_type_id: 'c', fields: { a: 'x' } };
+  const create = (scenario: IScenario) =>
+    run('contentful', 'create_entry', opts, { answer: contentful, ...scenario });
+
+  it('asks for the default language in each call and sends the entry once', async () => {
+    for (const _call of [1, 2]) {
+      const { reads, writes, error } = await create({});
+      expect(error).toBeUndefined();
+      expect(reads).toEqual([expect.stringMatching(/^GET .*\/environments\/master\/locales/)]);
+      expect(writes).toEqual([expect.stringMatching(/^POST .*"en-US":"x"/)]);
+    }
+  });
+
+  it.each<[TOutcome]>([['close'], ['break'], [503]])(
+    'does not send the entry again if its answer is lost: %s',
+    async (outcome) => {
+      const { reads, writes, error } = await create({ write: () => outcome });
+      expect([reads.length, writes.length]).toEqual([1, 1]);
+      expect(error?.message).toContain(TEXT);
+    }
+  );
+
+  it.each<[TOutcome]>([[401], [404], ['close']])(
+    'sends nothing if the default language cannot be read: %s',
+    async (outcome) => {
+      const { writes, error } = await create({ read: () => outcome });
+      expect(writes).toEqual([]);
+      expect(error?.message).toContain('Failed to fetch locales');
+      expect(error?.message).not.toContain(TEXT);
+    }
+  );
+});
 
 it('Contentful: a redirect with 303 and the answer 200 is a success', async () => {
   const { reads, writes, error } = await run('contentful', 'archive_entry', entry, {
