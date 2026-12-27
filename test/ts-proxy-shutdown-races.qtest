@@ -3,6 +3,8 @@
 # Copyright 2026 Qore Technologies, s.r.o.
 # SPDX-License-Identifier: MIT
 # test-platform: macos - ts-proxy child processes, shutdown, restart, event listener and master stop races
+#
+# test-parallel: exclusive - it checks that starts and stops of a server end within 2 to 4 seconds
 
 %modern
 %prepend-module-path "${SCRIPT_DIR}/../qlib"

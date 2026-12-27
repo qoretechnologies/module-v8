@@ -183,9 +183,10 @@ export QORE_MODULE_DIR=${MODULE_SRC_DIR}/qlib:${MODULE_SRC_DIR}/build:${QORE_MOD
 cd ${MODULE_SRC_DIR}
 # the tests must load the modules that this job built, not the copies that the image already has
 ${MODULE_SRC_DIR}/test/docker_test/check-loaded-modules.sh ${MODULE_SRC_DIR}/build gosu qore:qore
-# two files at a time; a file that must run alone says so (see run-tests.py)
+# several files at a time, as many as the CPUs and the memory of the job allow (see run-tests.py)
 tests_status=0
-python3 -I -B ${MODULE_SRC_DIR}/test/docker_test/run-tests.py --jobs 2 gosu qore:qore || tests_status=$?
+python3 -I -B ${MODULE_SRC_DIR}/test/docker_test/run-tests.py \
+    --write-durations "$qualification_dir/test-durations-${CI_JOB_NAME:-local}.tsv" gosu qore:qore || tests_status=$?
 
 # ... and they still do once the tests have run
 ${MODULE_SRC_DIR}/test/docker_test/check-loaded-modules.sh ${MODULE_SRC_DIR}/build gosu qore:qore

@@ -14,6 +14,8 @@
 # allowed for tenants for a reason given here, or refused for a sandboxed tenant before it does anything, and a
 # refused entry point also declares PROCESS_CONTROL (qoretechnologies/qore#7185).
 # test-platform: macos - starts ts-proxy child processes for the instances of the proxy classes
+#
+# test-memory: 3400 - its processes needed 3334 MiB together in a debug build
 %modern
 %no-child-restrictions
 %requires qore >= 3.0
