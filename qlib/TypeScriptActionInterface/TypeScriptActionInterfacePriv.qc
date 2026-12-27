@@ -527,18 +527,37 @@ function setenv(vr, value) {
                 int err = errno();
                 if ((err == EACCES || err == EPERM || err == EROFS) && is_writable(path)) {
                     f.open2(path, O_WRONLY | O_TRUNC);
-                    f.write(file_data);
+                    TypeScriptActionInterfacePriv::writeAndClose(f, file_data, path);
                     return;
                 }
                 throw "FILE-OPEN2-ERROR", sprintf("cannot create %y: %s", new_path, strerror(err)), err;
             }
             on_error unlink(new_path);
-            f.write(file_data);
             # the data must be on the disk before the name leads to it
-            f.sync();
+            TypeScriptActionInterfacePriv::writeAndClose(f, file_data, new_path);
         }
         on_error unlink(new_path);
         rename(new_path, path);
+    }
+
+    #! Writes data to an open file, waits until it is on the disk, and closes the file
+    /** A file system can report a full disk only when the data is synchronized or the file is closed; File::sync() and
+        File::close() return this error and raise no exception, unlike File::write()
+
+        @throw FILE-WRITE-ERROR the data could not be written
+        @throw FILE-SYNC-ERROR the data may not be on the disk
+        @throw FILE-CLOSE-ERROR the file could not be closed without an error
+    */
+    private static writeAndClose(File f, string file_data, string path) {
+        f.write(file_data);
+        if (f.sync()) {
+            int err = errno();
+            throw "FILE-SYNC-ERROR", sprintf("cannot write %y to the disk: %s", path, strerror(err)), err;
+        }
+        if (f.close()) {
+            int err = errno();
+            throw "FILE-CLOSE-ERROR", sprintf("cannot close %y: %s", path, strerror(err)), err;
+        }
     }
 
     #! Register a dynamic JavaScript file

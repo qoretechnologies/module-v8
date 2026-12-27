@@ -89,6 +89,7 @@ p.run();
         addTestCase("a reader of the replaced map has it whole", \readerTest());
         addTestCase("a write that fails leaves the previous map", \failedWriteTest());
         addTestCase("a write that fails leaves no map if there was none", \failedFirstWriteTest());
+        addTestCase("an error that is reported only when the data is synchronized", \syncTest());
         addTestCase("a directory that cannot be written does not stop the module", \readOnlyTest());
         addTestCase("an identical map is not written again", \identicalTest());
         addTestCase("three processes write the map at the same time", \concurrentTest());
@@ -132,6 +133,13 @@ p.run();
         @return the number of apps that the child loaded: none if it registered them from the map
     */
     private int runChild(*string arg, *bool limited, *bool read_only) {
+        string out = runChildOutput(arg, limited);
+        assertEq(limited || read_only, out =~ /Failed to write app-dir map/, out);
+        return hstat(tmp.path + "/loaded").size;
+    }
+
+    #! Runs a child, checks that it has every app, and returns its output
+    private string runChildOutput(*string arg, *bool limited) {
         list<string> args = ("-b", tmp.path + "/child.q") + (arg ? (arg,) : ());
         string qore = ENV.QORE_EXECUTABLE ?? Process::getExecutablePath();
         writeFile(tmp.path + "/loaded", "");
@@ -142,9 +150,8 @@ p.run();
             : Process::run(qore, args, {"env": getEnv()});
         string out = rv.stdout + rv.stderr;
         assertEq(0, rv.exit_code, out);
-        assertEq(limited || read_only, out =~ /Failed to write app-dir map/, out);
         assertRegex("pending=" + AppCount + "\\b", rv.stdout, out);
-        return hstat(tmp.path + "/loaded").size;
+        return out;
     }
 
     #! Checks that the map is complete and that nothing else was left in its directory
@@ -200,6 +207,21 @@ p.run();
         # the next process loads every app and writes the map
         assertEq(AppCount, runChild("index"));
         checkMap("the next process");
+    }
+
+    /** Some file systems report a full disk only then, and File::sync() returns this error and raises no exception.  A
+        regular file cannot be made to do so here: the map leads to a device that takes all data and cannot be
+        synchronized.  It is written itself only if no file can be created in its directory
+    */
+    private syncTest() {
+        if (!geteuid()) {
+            testSkip("run by root, for whom the permissions of a directory do not count");
+        }
+        symlink("/dev/null", map_file);
+        chmod(cat, 0555);
+        on_exit chmod(cat, 0755);
+        assertRegex("Failed to write app-dir map .*: FILE-SYNC-ERROR: cannot write .* to the disk: ",
+            runChildOutput());
     }
 
     /** The catalogue of an installation belongs to another user, for example: its directory cannot be written.  A map
