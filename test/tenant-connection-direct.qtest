@@ -178,6 +178,11 @@ async function runWithTimeout(promise, delay) {
             addTestCase(mode + ": start again", \startModeTest(), mode);
             addTestCase(mode + ": sandboxed code changes the connection of a provider", \changedProviderTest());
             addTestCase(mode + ": sandboxed code without an isolation domain", \noDomainTest());
+            # observersReady() starts a source again that was stopped only in the process server
+            foreach string state in (mode == "server" ? ("running", "stopped", "not started") : ("not started",)) {
+                addTestCase(sprintf("%s: the host starts its events after a refused change (%s)", mode, state),
+                    \hostEventsTest(), state);
+            }
             addTestCase(mode + ": stop again", \stopModeTest(), mode);
         }
         addTestCase("the host's own code under a sandbox", \hostInterfaceTest());
@@ -448,7 +453,7 @@ async function runWithTimeout(promise, delay) {
                 Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
                 p.parse("%requires TypeScriptActionInterface\n"
                     "auto sub use(object c) { object p = c.getDataProvider().getChildProviderEx('types');"
-                    " p.setConnection(c); return p.doRequest().runtime; }", "tenant-7");
+                    " p = p.copyForConnection(c); return p.doRequest().runtime; }", "tenant-7");
                 SandboxManager sm();
                 call_object_method(sm, "setIsolationDomain", "7");
                 p.setSandboxManager(sm);
@@ -1221,6 +1226,48 @@ async function runWithTimeout(promise, delay) {
         }
     }
 
+    #! The host starts the events of its source after a tenant's code was refused a change of the source's connection
+    hostEventsTest(string state) {
+        if (!V8::SandboxCapture::hasIsolationDomains()) {
+            testSkip("the Qore library has no isolation domains");
+        }
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse("sub set(object p, object c) { p.setConnection(c); }", "restricted");
+        SandboxManager sm();
+        call_object_method(sm, "setIsolationDomain", "7");
+        p.setSandboxManager(sm);
+
+        TypeScriptActionEventDataProvider source = host().getDataProvider().getChildProviderEx("events");
+        AbstractConnection before = source.getConnection();
+        QueueObserver obs();
+        source.registerObserver(obs);
+        on_exit source.stopEvents();
+        if (state != "not started") {
+            source.observersReady();
+            assertEq("full", obs.q.get(HangGuard).runtime);
+            if (state == "stopped") {
+                source.stopEvents();
+            }
+        }
+        *string err;
+        try {
+            p.callFunction("set", source, tenant());
+        } catch (hash<ExceptionInfo> ex) {
+            err = ex.err;
+        }
+        # the events first: the host's source works as before
+        if (state == "running") {
+            source.stopEvents();
+        }
+        assertFalse(source.isActive());
+        obs.q.clear();
+        source.observersReady();
+        assertEq("full", obs.q.get(HangGuard).runtime);
+        assertTrue(source.isActive());
+        assertTrue(source.getConnection() == before);
+        assertEq("SANDBOX-OBJECT-ACCESS-ERROR", err);
+    }
+
     #! Code whose sandbox has no isolation domain is no tenant's, whatever it writes in a connection
     noDomainTest() {
         code pgm = Program sub (*string domain) {
@@ -1230,6 +1277,8 @@ async function runWithTimeout(promise, delay) {
                 " TypeScriptActionInterface::TypeScriptAppRestConnection c(config);"
                 " c.internal_info = {'sandboxed': True, 'group_namespace': 7}; return c; }\n"
                 "sub set(object p, object c) { p.setConnection(c); }\n"
+                "object sub copyOwn(object p) { return p.copy(); }\n"
+                "object sub copyFor(object p, object c) { return p.copyForConnection(c); }\n"
                 "sub write(object c, hash<auto> info) { c.internal_info = info; }\n"
                 "sub update(object p, object c) { p.updateConnectionObjects(c, c.get(False)); }\n"
                 "auto sub use(object c) {"
@@ -1292,15 +1341,31 @@ async function runWithTimeout(promise, delay) {
             source.observersReady();
             on_exit source.stopEvents();
             assertEq("full", obs.q.get(HangGuard).runtime);
-            foreach TypeScriptAppRestConnection given in ((c, tenant(), loaded)) {
-                assertThrows("TS-TENANT-ERROR", "its own tenant's", \p.callFunction(), ("set", source, given));
-                assertThrows("TS-TENANT-ERROR", "cannot update the connection", \p.callFunction(),
-                    ("update", source, given));
-                obs.q.clear();
-                assertEq("full", obs.q.get(HangGuard).runtime);
-                assertTrue(source.isActive());
-                assertTrue(source.getConnection() == before);
+            list<Program> callers = (p,);
+            if (V8::SandboxCapture::hasIsolationDomains()) {
+                callers += pgm("7");
             }
+            foreach Program caller in (callers) {
+                foreach TypeScriptAppRestConnection given in ((c, tenant(), loaded)) {
+                    assertThrows("SANDBOX-OBJECT-ACCESS-ERROR", "change the connection of", \caller.callFunction(),
+                        ("set", source, given));
+                    assertThrows("TS-TENANT-ERROR", "cannot update the connection", \caller.callFunction(),
+                        ("update", source, given));
+                    obs.q.clear();
+                    assertEq("full", obs.q.get(HangGuard).runtime);
+                    assertTrue(source.isActive());
+                    assertTrue(source.getConnection() == before);
+                }
+            }
+            # the host stops the events and starts them again with another connection
+            source.stopEvents();
+            assertFalse(source.isActive());
+            TypeScriptAppRestConnection next = host();
+            source.updateConnectionObjects(next, next.get(False));
+            obs.q.clear();
+            assertEq("full", obs.q.get(HangGuard).runtime);
+            assertTrue(source.isActive());
+            assertTrue(source.getConnection() == next);
         }
 
         # nor can it make the host's connection a tenant's: a call for a connection with the mark of one is refused
@@ -1361,7 +1426,17 @@ async function runWithTimeout(promise, delay) {
             TypeScriptAppRestConnection own = tenant_pgm.callFunction("create", config);
             assertEq("restricted", tenant_pgm.callFunction("use", own));
             TypeScriptActionDataProviderBase prov = tenant().getDataProvider().getChildProviderEx("types");
-            tenant_pgm.callFunction("set", prov, own);
+            # the tenant's code owns neither a provider that it got nor a copy that it makes of it
+            foreach TypeScriptActionDataProviderBase p0 in ((prov, tenant_pgm.callFunction("copyOwn", prov))) {
+                *RestConnection former = p0.getConnection();
+                foreach TypeScriptAppRestConnection given in ((own, tenant())) {
+                    assertThrows("SANDBOX-OBJECT-ACCESS-ERROR", "change the connection of",
+                        \tenant_pgm.callFunction(), ("set", p0, given));
+                    assertTrue(p0.getConnection() == former);
+                }
+            }
+            # it gets one with its own connection
+            prov = tenant_pgm.callFunction("copyFor", tenant_pgm.callFunction("copyOwn", prov), own);
             tenants = {};
             assertEq("restricted", prov.doRequest().runtime);
             assertEq(("7",), keys tenants);
@@ -1370,10 +1445,13 @@ async function runWithTimeout(promise, delay) {
             tenant_pgm.callFunction("write", h, {"sandboxed": True, "group_namespace": 7});
             assertThrows("TS-TENANT-ERROR", "\"sandboxed\" with False, but its internal_info has",
                 \tenant_pgm.callFunction(), ("use", h));
-            assertThrows("TS-TENANT-ERROR", "its own tenant's", \tenant_pgm.callFunction(), ("set", prov, h));
+            assertThrows("SANDBOX-OBJECT-ACCESS-ERROR", "change the connection of", \tenant_pgm.callFunction(),
+                ("set", prov, h));
             # nor the one of code without a domain
             assertThrows("TS-TENANT-ERROR", \tenant_pgm.callFunction(), ("use", c));
-            assertThrows("TS-TENANT-ERROR", "its own tenant's", \tenant_pgm.callFunction(), ("set", prov, c));
+            assertThrows("SANDBOX-OBJECT-ACCESS-ERROR", "change the connection of", \tenant_pgm.callFunction(),
+                ("set", prov, c));
+            assertTrue(prov.getConnection() == own);
         }
     }
 
@@ -1408,6 +1486,9 @@ async function runWithTimeout(promise, delay) {
         };
         Program host_code = pgm(True);
         Program restricted = pgm(False);
+        # the level that a host sets for code that it trusts
+        Program trusted_code = pgm(True);
+        trusted_code.getSandboxManager().setEnforcementLevel(QSEL_CODE_SAFETY);
         hash<auto> config = {"name": "own", "url": "tsrest-tenant-direct-plain://x.example.com",
             "opts": {"token": "x"}};
         foreach bool server in ((False, True)) {
@@ -1465,7 +1546,10 @@ async function runWithTimeout(promise, delay) {
             {
                 TypeScriptActionEventDataProvider p = host().getDataProvider().getChildProviderEx("events");
                 TypeScriptAppRestConnection c = host();
-                host_code.callFunction("set", p, c);
+                # (code that a sandbox isolates does not own the provider)
+                assertThrows("SANDBOX-OBJECT-ACCESS-ERROR", "change the connection of", \host_code.callFunction(),
+                    ("set", p, c));
+                trusted_code.callFunction("set", p, c);
                 assertTrue(p.getConnection() == c);
                 c = host();
                 # the provider has the connection; the event function is not started by code that a sandbox governs
@@ -1573,8 +1657,7 @@ async function runWithTimeout(promise, delay) {
 
         hash<auto> fetch_opts = {"search_fetch": replace(token_url, "/token", "/search")};
         int start = handler.searches.getCurrent();
-        foreach string how in ("sandboxed", "group", "other-group", "hash", "empty", "client", "client-hash",
-                "copy") {
+        foreach string how in ("sandboxed", "group", "other-group", "hash", "empty", "client", "client-hash") {
             hash<string, AbstractDataProvider> prov = map {$1:
                 tenant().getDataProvider().getChildProviderPath($1)}, ("types", "events", "tables/items");
             map p.callFunction("t", how, $1), prov.iterator();
@@ -1605,17 +1688,15 @@ async function runWithTimeout(promise, delay) {
         }
         assertEq(0, handler.searches.getCurrent() - start);
 
-        # another connection than the provider's: only one that was created as the calling code's own
-        # tenant's
-        foreach string how in ("own", "plain", "host", "same-tenant", "other-tenant", "update") {
+        # another connection than the provider's: the sandboxed code does not own the provider
+        foreach string how in ("own", "plain", "host", "same-tenant", "other-tenant", "copy", "update") {
             *TypeScriptAppRestConnection other;
             switch (how) {
                 case "host": other = host(); break;
                 case "same-tenant": other = tenant(); break;
                 case "other-tenant": other = tenant("tenant", 8); break;
             }
-            # without isolation domains, no code is known to be a tenant's
-            bool ok = (how == "own" || how == "same-tenant") && domains;
+            string expected = how == "update" ? "TS-TENANT-ERROR" : "SANDBOX-OBJECT-ACCESS-ERROR";
             hash<string, AbstractDataProvider> prov = map {$1:
                 tenant().getDataProvider().getChildProviderPath($1)}, ("types", "events", "tables/items");
             foreach hash<auto> i in (prov.pairIterator()) {
@@ -1626,18 +1707,12 @@ async function runWithTimeout(promise, delay) {
                     ex = ex0;
                 }
                 # only an event data provider can be updated; the method of the others does nothing
-                assertEq((how == "update" && i.key != "events") || ok ? NOTHING : "TS-TENANT-ERROR", ex.err,
-                    how + " " + i.key);
+                assertEq(how == "update" && i.key != "events" ? NOTHING : expected, ex.err, how + " " + i.key);
             }
-            if (how == "own" && ok) {
-                assertThrows("TS-TENANT-ERROR", "gives it no tenant context", \prov."types".doRequest());
-                assertThrows("TS-TENANT-ERROR", "gives it no tenant context", \records(), prov."tables/items");
-            } else {
-                tenants = {};
-                assertEq("restricted", prov."types".doRequest().runtime, how);
-                assertEq(("restricted", "restricted"), records(prov."tables/items"), how);
-                assertEq(("7",), keys tenants, how);
-            }
+            tenants = {};
+            assertEq("restricted", prov."types".doRequest().runtime, how);
+            assertEq(("restricted", "restricted"), records(prov."tables/items"), how);
+            assertEq(("7",), keys tenants, how);
             checkNoEvents(prov."events", NOTHING, how);
             # the host updates the connection: the event function is not started
             TypeScriptAppRestConnection c = tenant();

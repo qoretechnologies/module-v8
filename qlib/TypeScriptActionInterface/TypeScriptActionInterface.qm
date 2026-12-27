@@ -577,7 +577,9 @@ TypeScriptAppRestConnection own({"name": "crm", "url": "tsrest-freshdesk://x", "
     provider.
 
     Restricted code, and code whose sandbox has an isolation domain, can give a data provider only a connection that was
-    created as its own tenant's
+    created as its own tenant's, and changes the connection only of a data provider that it created itself; with a
+    provider that it got from the module or from the host, also with a copy that it made of one, it uses
+    @ref TypeScriptActionInterface::TypeScriptActionDataProviderBase::copyForConnection() "copyForConnection()"
     (@ref TypeScriptActionInterface::TypeScriptActionDataProviderBase::setConnection() "setConnection()").
 
     @section typescriptactioninterface_data_terms Data Processing and Billing Declarations
@@ -1087,6 +1089,11 @@ rest_modifiers: {
       \c createRecordsBulk() and \c upsertRecordsBulk() take several records, in a list or in columns, as before
     - a map of the app directories (\c ts-app-dirs.yaml) with a value that is empty or not a string is not used at all,
       also for the programs of tenants: every app is loaded, and the map is written anew
+    - sandboxed code, and code that acts for it, can no longer call
+      @ref TypeScriptActionInterface::TypeScriptActionDataProviderBase::setConnection() "setConnection()" of a data
+      provider that it got from the module or from the host, or of a copy that it made of one; it gets a provider with a
+      connection of its own from
+      @ref TypeScriptActionInterface::TypeScriptActionDataProviderBase::copyForConnection() "copyForConnection()"
     - @b Behaviour @b change: a search in an app's table that requires a result (\c requires_result) and finds no record
       raises \c NO-DATA, as the option says; before, it ended normally, so code that uses the option must expect the
       error.  A search that finds exactly as many records as \c max_records allows ends normally; before, it could raise

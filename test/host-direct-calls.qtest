@@ -877,7 +877,7 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
                     sprintf("%s: %s: %s: %s: %y", conn.key, use, h.err, h.desc, h.v));
             }
         }
-        # a workspace gives a provider of the main system neither the main system's connection nor one without an owner
+        # a workspace does not change the connection of a provider of the main system
         foreach string func in ("giveOther", "giveHost") {
             object changed = provider("function");
             try {
@@ -885,7 +885,7 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
                     : "rest" + url.substr(5));
                 fail(func + ": no error");
             } catch (hash<ExceptionInfo> ex) {
-                assertEq("TS-TENANT-ERROR", ex.err, func + ": " + ex.desc);
+                assertEq("SANDBOX-OBJECT-ACCESS-ERROR", ex.err, func + ": " + ex.desc);
             }
             assertEq("host", changed.getConnection().name);
         }

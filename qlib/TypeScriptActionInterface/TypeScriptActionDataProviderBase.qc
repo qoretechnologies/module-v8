@@ -284,17 +284,22 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         set first, so a refused change leaves the provider unchanged
 
         The types and options that the provider retrieved with another connection are removed.  A provider has one
-        connection at a time: threads that use different connections need a provider each, as
-        @ref copyForConnection() returns
+        connection at a time: do not change it while calls are running.  Threads that use different connections need a
+        provider each, as @ref copyForConnection() returns.  A request that the module makes itself for a running call
+        has the login and the address of one connection
 
-        @throw SANDBOX-OBJECT-ACCESS-ERROR the provider has no logger, the connection has one, and the calling code is
-        sandboxed or acts for sandboxed code whose sandbox did not create the provider (such as a copy that the module
-        made for it, which copyForConnection() gives a connection), with a %Qore library whose setLogger() refuses
-        such code (qoretechnologies/qore#6842)
+        Only the code that owns the provider changes its connection.  Sandboxed code does not own a provider that it got
+        from the module or from the host, nor a copy that it makes of one: it uses @ref copyForConnection() to get a
+        provider with a connection of its own
+
+        @throw SANDBOX-OBJECT-ACCESS-ERROR the calling code is sandboxed or acts for sandboxed code whose sandbox did
+        not create the provider (see @ref Qore::SandboxManager::checkObjectOwnedByCaller()
+        "SandboxManager::checkObjectOwnedByCaller()")
         @throw TS-TENANT-ERROR the calling code is a tenant's (TenantActionRunner::isTenantCode()), and the connection
         was not created as its tenant's
     */
     setConnection(RestConnection conn) {
+        SandboxManager::checkObjectOwnedByCaller(self, "change the connection of");
         TenantActionRunner::checkGivenConnection(conn);
         if (!logger && (*LoggerInterface clogger = conn.getLogger())) {
             setLogger(clogger);

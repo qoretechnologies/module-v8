@@ -311,7 +311,7 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionDataProviderBase::getLogger": "a sandboxed caller's copy has the logger of its connection "
                 "only, given by the rules of the base classes (sandboxed-copy-logger.qtest)",
             "TypeScriptActionDataProviderBase::getConnection": "the caller's own connection",
-            "TypeScriptActionDataProviderBase::setConnection": "refuses restricted code a connection that is not its own "
+            "TypeScriptActionDataProviderBase::setConnection": "only for the owner, with a connection that is its own "
                 "tenant's",
             "TypeScriptActionDataProviderBase::getName": "the provider's name",
             "TypeScriptActionDataProviderBase::getAsyncValue": "calls of sandboxed code are made by the tenant runner",

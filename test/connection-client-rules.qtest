@@ -16,6 +16,7 @@
 %requires HttpServer
 %requires ConnectionProvider
 %requires DataProvider
+%requires Logger
 %requires v8
 %try-module json
 %define MISSING_EXTERNAL_MODULE
@@ -57,6 +58,8 @@ class AddressHandler inherits AbstractHttpRequestHandler {
 
     private {
         list<string> requests = ();
+        #! the login of the last request
+        *string login;
         Mutex m();
     }
 
@@ -65,6 +68,7 @@ class AddressHandler inherits AbstractHttpRequestHandler {
         {
             AutoLock al(m);
             push requests, sprintf("%s/%s", hdr.host, path);
+            login = hdr.authorization;
         }
         hash<auto> json = {"Content-Type": "application/json"};
         if (path == "token") {
@@ -84,6 +88,11 @@ class AddressHandler inherits AbstractHttpRequestHandler {
         AutoLock al(m);
         on_exit requests = ();
         return requests;
+    }
+
+    *string getLogin() {
+        AutoLock al(m);
+        return login;
     }
 }
 
@@ -111,7 +120,8 @@ class ConnectionClientRulesTest inherits QUnit::Test {
 
         #! code of the host that a sandbox governs
         const HostCode = "auto sub request(object prov, auto req) { return prov.doRequest(req); }\n"
-            "bool sub restricted() { return SandboxManager::isRestricted(); }";
+            "bool sub restricted() { return SandboxManager::isRestricted(); }\n"
+            "sub change(object prov, object conn) { prov.setConnection(conn); }";
 
         #! code that makes connections; restricted in the programs of maker()
         const MakerCode = "%requires TypeScriptActionInterface\n"
@@ -125,6 +135,30 @@ class ConnectionClientRulesTest inherits QUnit::Test {
         #! code of a tenant that gives a data provider a connection
         const ProviderCode = MakerCode + HostCode
             + "\nobject sub copyFor(object prov, object conn) { return prov.copyForConnection(conn); }\n"
+            "sub give(object prov, object conn) { prov.setConnection(conn); }\n"
+            "object sub copyOwn(object prov) { return prov.copy(); }\n"
+            "class OwnProvider inherits TypeScriptActionInterface::TypeScriptActionDataProviderBase {\n"
+            "    constructor(object conn) : TypeScriptActionDataProviderBase(conn, 'own') {}\n"
+            "    private hash<DataProvider::DataProviderInfo> getStaticInfoImpl() {\n"
+            "        return <DataProvider::DataProviderInfo>{'name': 'own', 'type': 'Own'};\n    }\n}\n"
+            "object sub newProvider(object conn) { return new OwnProvider(conn); }\n"
+            "# a class of the same kind as the provider that it is given\n"
+            "class SameKind inherits TypeScriptActionInterface::TypeScriptActionApiWithSchemaDataProvider {\n"
+            "    static member(TypeScriptActionApiWithSchemaDataProvider prov, object conn) { prov.conn = conn; }\n"
+            "    static client(TypeScriptActionApiWithSchemaDataProvider prov, object conn) {\n"
+            "        prov.rest = conn.get(False);\n    }\n"
+            "    static method(TypeScriptActionApiWithSchemaDataProvider prov, object conn) {\n"
+            "        prov.setNewConnection(conn);\n    }\n"
+            "    static object held(TypeScriptActionApiWithSchemaDataProvider prov) { return prov.rest; }\n}\n"
+            "auto sub sameKind(string way, object prov, object conn) {\n"
+            "    switch (way) {\n"
+            "        case 'member': SameKind::member(prov, conn); break;\n"
+            "        case 'client': SameKind::client(prov, conn); break;\n"
+            "        case 'method': SameKind::method(prov, conn); break;\n"
+            "        case 'held': return SameKind::held(prov);\n    }\n}\n"
+            "sub giveByClosure(object prov, object conn, code how) { how(sub () { give(prov, conn); }); }\n"
+            "object sub child(object conn, string name) { return conn.getDataProvider().getChildProviderEx(name); }\n"
+            "sub run(code c) { c(); }\n"
             "# a connection of another class, which does not tell its owner\n"
             "object sub copyOther(object prov, string url) {\n"
             "    return prov.copyForConnection(new RestClient::RestConnection({'name': 'host', 'url': url}));\n}\n"
@@ -206,6 +240,7 @@ class ConnectionClientRulesTest inherits QUnit::Test {
         map addTestCase("the first user of an app: " + $1, \runPart(), $1), FirstStates;
         addTestCase("a host without a sandbox for its tenants", \noSandboxTest());
         addTestCase("the host sets the sandbox", \setSandboxTest());
+        addTestCase("only the owner of a provider changes its connection", \ownerTest());
         addTestCase("the requests of the host's own connection", \hostTest());
         addTestCase("the requests of a tenant's connection", \tenantTest());
         addTestCase("a provider that is created under the tenant's rules", \createdTest());
@@ -575,6 +610,128 @@ class ConnectionClientRulesTest inherits QUnit::Test {
             governed.next();
             return ctx.connection == "own-free" ? run() : SandboxManager::callGoverned(run, rules);
         });
+    }
+
+    #! Makes a request with a provider and checks its address and its login
+    private checkRequest(AbstractDataProvider prov, string server, AbstractConnection conn, string label) {
+        assertEq("sent", value(prov.doRequest({})), label);
+        assertEq((server + "/items",), handler.take(), label);
+        assertEq("Bearer " + conn.getRealOptions().token, handler.getLogin(), label);
+    }
+
+    #! A provider that a tenant's code got, and a copy of it, is not the tenant's; one that this code created is
+    ownerTest() {
+        Program tenant = tenantProgram();
+        const string Refused = "SANDBOX-OBJECT-ACCESS-ERROR.*change the connection of";
+        TypeScriptAppRestConnection own = tenant.callFunction("make", config(App, allowed));
+        TypeScriptAppRestConnection main = connection("host", App, denied);
+        # a change that is refused must not give the provider the logger of the connection
+        TypeScriptAppRestConnection logged = connection("own", App, allowed);
+        logged.setLogger(new Logger("given"));
+        TypeScriptAppRestConnection own_logged = tenant.callFunction("make", config(App, allowed));
+        own_logged.setLogger(new Logger("given"));
+
+        # a provider of the host, for each connection that the tenant can have, and through code of the host
+        TypeScriptActionDataProviderBase lent = main.getDataProvider().getChildProviderEx("plain");
+        checkRequest(lent, denied, main, "before");
+        # without a logger, which a change of the connection would give it
+        lent.setLogger();
+        assertEq(NOTHING, lent.getLogger());
+        foreach hash<auto> i in ({"its own": own, "its own with a logger": own_logged, "with a logger": logged,
+                "the host's": main,
+                "without an owner": new RestClient::RestConnection({"name": "own", "url": "rest://" + allowed})}
+                .pairIterator()) {
+            refused(sub () { tenant.callFunction("give", lent, i.value); }, i.key, (), Refused);
+            refused(sub () { tenant.callFunction("run", sub () { lent.setConnection(i.value); }); },
+                "code of the host: " + i.key, (), Refused);
+            assertTrue(lent.getConnection() == main, i.key);
+            assertEq(NOTHING, lent.getLogger(), i.key);
+            checkRequest(lent, denied, main, i.key);
+        }
+
+        # the provider that the module makes for the tenant
+        TypeScriptActionDataProviderBase made = tenant.callFunction("child", own, "plain");
+        assertEq(NOTHING, made.getLogger());
+        refused(sub () { tenant.callFunction("give", made, own_logged); }, "the module's copy", (), Refused);
+        assertEq(NOTHING, made.getLogger());
+        assertTrue(made.getConnection() == own);
+        checkRequest(made, allowed, own, "the module's copy");
+
+        # a class of the tenant that inherits the provider's class reaches the non-public parts of the tenant's own
+        # objects only (this is Qore's check)
+        foreach string way in ("member", "client", "method") {
+            foreach hash<auto> i in ({"lent": {"prov": lent, "conn": main, "server": denied},
+                    "the module's copy": {"prov": made, "conn": own, "server": allowed}}.pairIterator()) {
+                string label = sprintf("%s: %s of a class of the same kind", i.key, way);
+                refused(sub () { tenant.callFunction("sameKind", way, i.value.prov, own_logged); }, label, (),
+                    "SANDBOX-OBJECT-ACCESS-ERROR.*class 'SameKind'");
+                assertTrue(i.value.prov.getConnection() == i.value.conn, label);
+                checkRequest(i.value.prov, i.value.server, i.value.conn, label);
+            }
+        }
+
+        # the same class without a sandbox does change the provider, so the refusals above are about the parts it names
+        {
+            Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+            p.parse(ProviderCode, "host");
+            TypeScriptAppRestConnection to = connection("host", App, allowed);
+            foreach string way in ("member", "client", "method") {
+                TypeScriptActionDataProviderBase prov = connection("host", App, denied).getDataProvider()
+                    .getChildProviderEx("plain");
+                p.callFunction("sameKind", way, prov, to);
+                if (way == "client") {
+                    # the address of a request is the connection's, so the client itself is looked at
+                    assertRegex(allowed, p.callFunction("sameKind", "held", prov, to).getUrl(), way);
+                } else {
+                    assertTrue(prov.getConnection() == to, way);
+                }
+            }
+        }
+
+        # a copy that the tenant makes of such a provider has the owner of the original, that is, none
+        TypeScriptAppRestConnection own2 = tenant.callFunction("make", config(App, allowed));
+        TypeScriptActionDataProviderBase copied = tenant.callFunction("copyOwn", lent);
+        TypeScriptAppRestConnection foreign = connection("host", App, allowed);
+        refused(sub () { tenant.callFunction("give", copied, foreign); }, "a copy, the host's connection", (), Refused);
+        refused(sub () { tenant.callFunction("give", copied, own2); }, "a copy, its own connection", (), Refused);
+        assertTrue(copied.getConnection() == main);
+        # the way for both
+        TypeScriptActionDataProviderBase changed = tenant.callFunction("copyFor", copied, own2);
+        assertTrue(changed.getConnection() == own2);
+        checkRequest(changed, allowed, own2, "copyForConnection() of the tenant's copy");
+        assertTrue(copied.getConnection() == main);
+        checkRequest(lent, denied, main, "the original of the tenant's copy");
+        TypeScriptActionDataProviderBase given = tenant.callFunction("copyFor", lent, own2);
+        checkRequest(given, allowed, own2, "copyForConnection()");
+        assertTrue(lent.getConnection() == main);
+        checkRequest(lent, denied, main, "the original of copyForConnection()");
+
+        # a provider that the tenant's code created, and a copy of it, takes a connection of this tenant only
+        TypeScriptActionDataProviderBase created = tenant.callFunction("newProvider", own);
+        code how = sub (code c) { c(); };
+        foreach TypeScriptActionDataProviderBase prov in (created, tenant.callFunction("copyOwn", created)) {
+            refused(sub () { tenant.callFunction("give", prov, foreign); }, "the tenant's own provider", (),
+                "TS-TENANT-ERROR.*its own tenant's");
+            assertTrue(prov.getConnection() == own);
+            tenant.callFunction("give", prov, own2);
+            assertTrue(prov.getConnection() == own2);
+            # also when code of the host calls the tenant's code for it
+            tenant.callFunction("giveByClosure", prov, own, how);
+            assertTrue(prov.getConnection() == own);
+        }
+
+        # code of the host that a sandbox governs without isolating it
+        TypeScriptAppRestConnection other = connection("host", App, allowed);
+        program((), "").callFunction("change", lent, other);
+        assertTrue(lent.getConnection() == other);
+        checkRequest(lent, allowed, other, "the host's own change");
+        # the tenant's copies have nothing of the host's provider that changes later
+        lent.setLogger(new Logger("later"));
+        foreach TypeScriptActionDataProviderBase prov in (given, changed) {
+            assertTrue(prov.getConnection() == own2);
+            assertEq(NOTHING, prov.getLogger());
+            checkRequest(prov, allowed, own2, "a tenant's copy after the host's change");
+        }
     }
 
     hostTest() {
