@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, IQoreAllowedValue, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { encodePathId } from '../../../global/helpers/path-id';
 import { QUICKBOOKS_APP_NAME, QuickbooksError } from '../constants';
 import { createQuickbooksClient, getQuickbooksErrorMessage } from '../helpers/constants';
 
@@ -45,6 +46,8 @@ const voidTransaction = QoreAppCreator.createLocalizedAction<typeof options>({
       );
     }
 
+    // the client reads the transaction by this address and voids the one that it gets
+    const pathId = encodePathId(transaction_id, 'transaction_id', QuickbooksError);
     const client = createQuickbooksClient({
       token,
       realm_id,
@@ -56,12 +59,12 @@ const voidTransaction = QoreAppCreator.createLocalizedAction<typeof options>({
 
       switch (transaction_type) {
         case 'Invoice': {
-          const result = await client.voidInvoice(transaction_id);
+          const result = await client.voidInvoice(pathId);
           response = result.Invoice as unknown as Record<string, unknown>;
           break;
         }
         case 'Payment': {
-          const payment = await client.getPayment(transaction_id);
+          const payment = await client.getPayment(pathId);
           const result = await client.voidPayment({
             Id: transaction_id,
             SyncToken: payment.Payment.SyncToken,
@@ -73,7 +76,7 @@ const voidTransaction = QoreAppCreator.createLocalizedAction<typeof options>({
           const entityName = transaction_type as 'SalesReceipt' | 'BillPayment';
           const result = await (client as unknown as Record<string, Function>).void(
             entityName,
-            transaction_id
+            pathId
           );
           response = result[entityName] as Record<string, unknown>;
           break;

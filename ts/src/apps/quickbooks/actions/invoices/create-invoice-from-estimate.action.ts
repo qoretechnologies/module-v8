@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../../global/helpers';
+import { encodePathId } from '../../../../global/helpers/path-id';
 import { QUICKBOOKS_APP_NAME, QuickbooksError } from '../../constants';
 import { createQuickbooksClient, getQuickbooksErrorMessage } from '../../helpers/constants';
 import { getQuickbooksEstimateIdAllowedValues } from '../../helpers/get-estimate-id-allowed-values';
@@ -25,6 +26,8 @@ const createInvoiceFromEstimate = QoreAppCreator.createLocalizedAction<typeof op
       ErrorClass: QuickbooksError,
     });
 
+    // the invoice gets the lines of the estimate that is read by this address
+    const pathId = encodePathId(estimate_id, 'estimate_id', QuickbooksError);
     const client = createQuickbooksClient({
       token,
       realm_id,
@@ -32,7 +35,7 @@ const createInvoiceFromEstimate = QoreAppCreator.createLocalizedAction<typeof op
     });
 
     try {
-      const estimateResponse = await client.getEstimate(estimate_id);
+      const estimateResponse = await client.getEstimate(pathId);
       const estimate = estimateResponse.Estimate;
 
       const response = await client.createInvoice({

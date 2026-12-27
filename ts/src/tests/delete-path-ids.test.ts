@@ -126,6 +126,8 @@ const conn = {
   instance_url: 'https://service.example.com',
   username: 'AC1',
   password: 'p',
+  realm_id: 'R',
+  instance_type: 'quickbooks',
   subdomain: 's',
   company_domain: 's',
   companyDomain: 's',
@@ -637,6 +639,8 @@ const MESSAGE_ROWS: TRow[] = [
   ),
 ];
 
+const QUICKBOOKS_VOID = ['Invoice', 'Payment', 'SalesReceipt', 'BillPayment'];
+
 // actions that change something through a client library that does not encode an ID; the ID of the last request
 const CLIENT_ROWS: TRow[] = [
   row(
@@ -734,6 +738,21 @@ const CLIENT_ROWS: TRow[] = [
     'delete_field_from_content_type',
     (id) => ({ content_type_id: id, field_id: 'f' }),
     (id) => `GET /spaces/sp/environments/master/content_types/${id}`
+  ),
+  row(
+    'quickbooks',
+    'create_invoice_from_estimate',
+    (id) => ({ estimate_id: id }),
+    (id) => `GET /v3/company/R/estimate/${id}?`
+  ),
+  ...QUICKBOOKS_VOID.map((type) =>
+    row(
+      'quickbooks',
+      'void_transaction',
+      (id) => ({ transaction_type: type, transaction_id: id }),
+      // the client voids the transaction that it reads by this address
+      (id) => `GET /v3/company/R/${type.toLowerCase()}/${id}?`
+    )
   ),
   row(
     'twilio',
