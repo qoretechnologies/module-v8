@@ -243,6 +243,18 @@ class MemberBase inherits OwnBase { constructor() { if (given_conn) { conn = giv
 class MemberAction inherits OwnAction {
     constructor(object fctx) : OwnAction(fctx) { if (given_conn) { conn = given_conn; } }
 }
+# an event provider of the workspace's own class
+class OwnEvents inherits TypeScriptActionInterface::TypeScriptActionEventDataProvider {
+    constructor(object fctx) : TypeScriptActionInterface::TypeScriptActionEventDataProvider('own', 'own',
+            <DataProvider::DataProviderMessageInfo>{'desc': 'own', 'type': AbstractDataProviderTypeMap.'any'}, NOTHING,
+            NOTHING, fctx, <TypeScriptActionInterface::AsyncCallInfo>{'key': 'app-host-direct-events-event_function',
+            'app': 'host-direct', 'type': 'event_function', 'label': 'own'}) {}
+}
+object sub ownEvents(object fctx, object conn) {
+    OwnEvents rv(fctx);
+    rv.setConnection(conn);
+    return rv;
+}
 sub giveHost(DataProvider::AbstractDataProvider prov, object conn) {
     prov.setConnection(conn);
 }
@@ -949,10 +961,21 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
             # the queue still has events of the first run, which has ended
         }
 
-        # a workspace gives a provider of its connection another connection of its own
+        # a workspace does not change the connection of an event provider that the host's code made, also not to its own
         object given = own.getDataProvider().getChildProviderEx("events");
-        workspace.callFunction("giveHost", given, own.copy());
-        assertEq("own", given.getConnection().name);
+        conn = given.getConnection();
+        h = workspace.callFunction("makeProvider", {"name": "own-two", "url": "tsrest-" + App + "://"
+            + url.substr(8), "opts": {"token": "made-up", "ssl_verify_cert": False}});
+        assertNothing(h.err, h.desc);
+        object own_two = h.v.getConnection();
+        assertThrows("SANDBOX-OBJECT-ACCESS-ERROR", \workspace.callFunction(), ("giveHost", given, own_two));
+        assertTrue(given.getConnection() == conn);
+        assertFalse(given.isActive());
+        # one that it created gets the connection, and no events are started
+        given = workspace.callFunction("ownEvents", provider("function"), own);
+        assertTrue(given.getConnection() == own);
+        workspace.callFunction("giveHost", given, own_two);
+        assertTrue(given.getConnection() == own_two);
         assertFalse(given.isActive());
     }
 
