@@ -76,9 +76,11 @@
       files): the code that runs while a program loads must be trusted by the host.  When the program is sealed
       (@ref V8::JavaScriptProgram::seal() "seal()"), the builtins that reach files, processes or the network are
       withdrawn from its code; what a caller gives comes only after that
-    - a function that the code kept from such a builtin is refused then with the code \c QORE_TENANT_DENIED_BUILTIN: a
-      function of \c fs/promises that returns a promise returns one that is rejected, every other function throws the
-      error.  A promise that such a function returned before is rejected in the same way if it settles after the seal
+    - what the code kept from such a builtin is refused then with the code \c QORE_TENANT_DENIED_BUILTIN.  A function of
+      \c fs/promises that returns a promise returns one that is rejected, if the code took the function out of the
+      module before (<tt>const { readFile } = require('fs/promises')</tt>); every other function throws the error, and
+      so does each use of a kept module object, such as <tt>fs.promises.readFile()</tt>.  A promise that such a
+      function returned before is rejected in the same way if it settles after the seal
     - Node.js opens no file for it after that, and starts no process for it at any time; what began before can go on to
       its end (a watcher, the reading of a file), and what is open can be closed.  <tt>fs.openAsBlob()</tt>,
       <tt>crypto.setEngine()</tt>, <tt>tls.getCACertificates()</tt> and the options of \c tls that name an engine are
