@@ -48,6 +48,7 @@ const TeamsNewMeetingTrigger = QoreAppCreator.createLocalizedTrigger<
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'teams_new_meeting',
+      listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
       uniqueField: 'id',
       getItems,
       update,

@@ -32,6 +32,9 @@ interface LeadFormSubmission {
   ad_group_id: string;
 }
 
+/** The newest items, which each poll looks at. */
+const ITEMS_PER_POLL = 100;
+
 const fetchLeadFormSubmissions = async (
   customer: ReturnType<typeof getGoogleAdsCustomerFromContext>['customer'],
   campaignId?: string
@@ -57,7 +60,7 @@ const fetchLeadFormSubmissions = async (
       query += ` WHERE campaign.id = ${campaignId}`;
     }
 
-    query += ' ORDER BY lead_form_submission_data.submission_date_time DESC LIMIT 100';
+    query += ` ORDER BY lead_form_submission_data.submission_date_time DESC LIMIT ${ITEMS_PER_POLL}`;
 
     const results = await customer.query(query);
 
@@ -96,6 +99,7 @@ const NewLeadFormSubmissionTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger<LeadFormSubmission>({
       trigger_name: 'google_ads_new_lead_form_submission',
+      listLimit: ITEMS_PER_POLL,
       uniqueField: 'submission_id',
       getItems,
       update,

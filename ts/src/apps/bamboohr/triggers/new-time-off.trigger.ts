@@ -77,6 +77,8 @@ const NewTimeOffTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'bamboohr_new_time_off',
+      // all entries of the period are read
+      listLimit: Infinity,
       uniqueField: 'id',
       getItems,
       update,

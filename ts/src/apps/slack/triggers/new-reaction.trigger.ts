@@ -4,7 +4,7 @@ import {
   TQoreOptions,
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
-import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
+import { DEFAULT_TRIGGER_LIST_LIMIT } from '../../../global/constants';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { slackClient } from '../client';
 import { SLACK_APP_NAME, SlackError } from '../constants';
@@ -102,30 +102,26 @@ const fetchRecentReactions = async (
   channel?: string
 ): Promise<TReactionItem[]> => {
   try {
-    const response = await slackClient.post<{
-      ok: boolean;
-      items?: Array<{
-        type: string;
-        channel?: string;
-        message?: {
-          ts?: string;
-          user?: string;
-          reactions?: Array<{ name: string; users?: string[] }>;
-        };
-      }>;
-    }>(
-      'reactions.list',
-      { limit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT, full: true },
-      { token: userToken }
-    );
-
-    if (!response.items) {
-      return [];
-    }
+    // Slack does not say in which order it lists the messages
+    const messages = await slackClient.fetchPaginatedPost<{
+      type: string;
+      channel?: string;
+      message?: {
+        ts?: string;
+        user?: string;
+        reactions?: Array<{ name: string; users?: string[] }>;
+      };
+    }>({
+      token: userToken,
+      path: 'reactions.list',
+      itemsPath: 'items',
+      params: { full: true },
+      maxResults: DEFAULT_TRIGGER_LIST_LIMIT,
+    });
 
     const reactionEvents: TReactionItem[] = [];
 
-    for (const item of response.items) {
+    for (const item of messages) {
       if (item.type !== 'message') continue;
 
       // Filter by channel if specified
@@ -156,7 +152,7 @@ const fetchRecentReactions = async (
       }
     }
 
-    return reactionEvents;
+    return reactionEvents.slice(0, DEFAULT_TRIGGER_LIST_LIMIT);
   } catch (error) {
     throw new SlackError(`Failed to fetch reactions: ${error.message || error}`);
   }
@@ -182,6 +178,10 @@ const NewReaction = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: `slack_${action}`,
+      // the reactions of up to 1,000 messages are read; before, of 50
+      listLimit: DEFAULT_TRIGGER_LIST_LIMIT,
+      listVersion: 2,
+      previousListLimit: 0,
       uniqueField: 'unique_id',
       getItems,
       update,

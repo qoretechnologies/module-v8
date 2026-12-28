@@ -49,6 +49,8 @@ const TwilioNewMessageTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'twilio_new_message',
+      // all messages since the last poll are read
+      listLimit: Infinity,
       uniqueField: 'sid',
       getItems,
       updateLastPollTime,

@@ -5,7 +5,7 @@ import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { listItemsForTrigger } from '../../../global/helpers/list-for-trigger';
 import { GOOGLE_TASKS_APP_NAME, GoogleTasksError } from '../constants';
-import { createGoogleTasksClient } from '../helpers/constants';
+import { createGoogleTasksClient, GOOGLE_TASKS_MAX_PAGE_SIZE } from '../helpers/constants';
 import { getGoogleTasksListAllowedValues } from '../helpers/get-list-allowed-values';
 
 const action = 'new_task';
@@ -106,9 +106,6 @@ const NewTask = QoreAppCreator.createLocalizedTrigger({
     },
   },
 });
-
-/** The largest page that Google Tasks lists. */
-const GOOGLE_TASKS_MAX_PAGE_SIZE = 100;
 
 /**
  * Lists the tasks of a list, up to the limit.

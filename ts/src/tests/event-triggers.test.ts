@@ -676,6 +676,82 @@ describe('a trigger that does not list all items', () => {
     });
   });
 
+  describe('with the last edited items first', () => {
+    /** Items with the given numbers, each edited at the time with its number, or at the one given. */
+    const edited = (...numbers: (number | [number, number])[]): ITestItem[] =>
+      numbers.map((n) => {
+        const [id, time] = Array.isArray(n) ? n : [n, n];
+        return { id: `i${id}`, created: 0, edited: time };
+      });
+    const first = edited(...down(60, 11));
+
+    const pollEdits = async (
+      lists: ITestItem[][],
+      options: { listLimit?: number } = { listLimit: LIMIT },
+      checkpoint = makeCheckpoint()
+    ): Promise<string[]> => {
+      const delivered: string[] = [];
+      let polls = 0;
+
+      await runWithTriggerCheckpoint(checkpoint, () =>
+        pollUpdatedItemsForTrigger<ITestItem>({
+          trigger_name: 'test',
+          uniqueField: 'id',
+          updatedDateField: 'edited',
+          getItems: async () => lists[Math.min(polls++, lists.length - 1)],
+          update: (item) => {
+            delivered.push(`${item.id}@${item.edited}`);
+          },
+          should_stop: () => polls > lists.length + 1,
+          ...options,
+        })
+      );
+
+      return delivered;
+    };
+
+    it('delivers edits', async () => {
+      const after = edited([20, 62], [5, 61], ...down(60, 21), ...down(19, 12));
+      await expect(pollEdits([first, after])).resolves.toEqual(['i5@61', 'i20@62']);
+    });
+
+    it('does not deliver the items that move up when others are deleted', async () => {
+      const after = edited(60, 59, ...down(56, 9));
+      const last = edited(60, 59, ...down(56, 12), 10, 9, 8);
+      await expect(pollEdits([first, after, last])).resolves.toEqual([]);
+    });
+
+    it('delivers the next edit of an item that has moved up', async () => {
+      const after = edited(60, 59, ...down(56, 9));
+      const last = edited([9, 70], 60, 59, ...down(56, 10));
+      await expect(pollEdits([first, after, last])).resolves.toEqual(['i9@70']);
+    });
+
+    it('does not deliver the items that move up when the list is no longer full, also after a restart', async () => {
+      const checkpoint = makeCheckpoint();
+      await expect(pollEdits([first], undefined, checkpoint)).resolves.toEqual([]);
+      const after = edited(...down(60, 58), ...down(40, 10));
+      await expect(pollEdits([after], undefined, checkpoint)).resolves.toEqual([]);
+    });
+
+    it('delivers everything in a list that has nothing known', async () => {
+      const after = down(120, 71);
+      await expect(pollEdits([first, edited(...after)])).resolves.toEqual(
+        after.reverse().map((n) => `i${n}@${n}`)
+      );
+    });
+
+    it('delivers an old edit if all items are listed', async () => {
+      const lists = [edited(...down(48, 2)), edited(...down(48, 1))];
+      await expect(pollEdits(lists)).resolves.toEqual(['i1@1']);
+    });
+
+    it('delivers items that move up without a limit', async () => {
+      const after = edited(60, 59, ...down(56, 9));
+      await expect(pollEdits([first, after], {})).resolves.toEqual(['i9@9', 'i10@10']);
+    });
+  });
+
   describe('after its list has changed', () => {
     const options = { listVersion: 2 };
     const stored = (...numbers: number[]) =>

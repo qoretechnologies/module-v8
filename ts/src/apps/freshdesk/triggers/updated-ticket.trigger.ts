@@ -25,6 +25,7 @@ const freshDeskUpdateTicketTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollUpdatedItemsForTrigger({
       trigger_name: 'updated_ticket_trigger',
+      listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
       uniqueField: 'id',
       updatedDateField: 'updated_at',
       getItems: getTickets,

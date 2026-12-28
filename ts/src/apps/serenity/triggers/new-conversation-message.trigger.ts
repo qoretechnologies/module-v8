@@ -97,6 +97,7 @@ const SerenityNewConversationMessageTrigger = QoreAppCreator.createLocalizedTrig
 
       await pollCreatedItemsForTrigger({
         trigger_name: 'serenity_new_conversation_message',
+        listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
         uniqueField: 'createdAt',
         getItems,
         update,
@@ -151,9 +152,8 @@ const getSerenityConversationMessages = async (
       );
     }
 
-    const startIndex = Math.max(0, messages.length - DEFAULT_TRIGGER_POLL_ITEM_LIMIT);
-
-    return messages.slice(startIndex);
+    // the newest message first
+    return messages.slice(-DEFAULT_TRIGGER_POLL_ITEM_LIMIT).reverse();
   } catch (error) {
     throw new Error('Failed to get Serenity conversation messages: ' + error);
   }

@@ -27,6 +27,7 @@ const magentoOrderCreatedTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: triggerName,
+      listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
       uniqueField: 'entity_id',
       getItems: () => getLastCreatedRecords(auth, url),
       update,

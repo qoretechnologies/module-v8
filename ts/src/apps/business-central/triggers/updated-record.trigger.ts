@@ -54,6 +54,7 @@ const BusinessCentralUpdatedRecordTrigger = QoreAppCreator.createLocalizedTrigge
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'business_central_updated_record',
+      listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
       uniqueField: 'id',
       getItems,
       update,

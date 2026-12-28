@@ -23,6 +23,7 @@ const GoogleSheetsNewSpreadsheetTrigger = QoreAppCreator.createLocalizedTrigger(
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'google_sheets_new_spreadsheet',
+      listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
       uniqueField: 'id',
       getItems,
       update,

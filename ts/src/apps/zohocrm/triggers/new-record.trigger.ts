@@ -62,6 +62,9 @@ const hasFilters = (options: {
   return Boolean(phone || email || word || (field_filter && field_filter.length > 0));
 };
 
+/** The newest items, which each poll looks at. */
+const ITEMS_PER_POLL = 20;
+
 const NewRecord = QoreAppCreator.createLocalizedTrigger({
   app: ZOHO_CRM_APP_NAME,
   action,
@@ -99,6 +102,7 @@ const NewRecord = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: `zohocrm_${action}`,
+      listLimit: ITEMS_PER_POLL,
       uniqueField: 'id',
       getItems,
       update,
@@ -169,7 +173,7 @@ type TRecordsResponse = Array<{ id: number; [key: string]: any }>;
 
 const fetchLatestRecords = async (options: TFetchRowsOptions): Promise<TRecordsResponse> => {
   const { token, module, url, phone, email, word, field_filter, fields } = options;
-  const limit = 20;
+  const limit = ITEMS_PER_POLL;
 
   let records: Array<{ id: number; [key: string]: any }> = [];
 

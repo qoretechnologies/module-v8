@@ -62,6 +62,8 @@ const TrelloNewListTrigger = QoreAppCreator.createLocalizedTrigger<typeof option
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'trello_new_list',
+      // all lists are read
+      listLimit: Infinity,
       uniqueField: 'id',
       getItems,
       update,

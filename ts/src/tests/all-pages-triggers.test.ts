@@ -20,15 +20,23 @@ import cloudwatch from '../apps/amazon-cloudwatch';
 import ec2 from '../apps/amazon-ec2';
 import lambda from '../apps/amazon-lambda';
 import sns from '../apps/amazon-sns';
+import baserow from '../apps/baserow';
 import canva from '../apps/canva';
 import figma from '../apps/figma';
 import firebase from '../apps/firebase';
 import front from '../apps/front';
+import googleContacts from '../apps/google-contacts';
 import googleForms from '../apps/google-forms';
 import googleMeet from '../apps/google-meet';
+import googleSheets from '../apps/google-sheets';
+import googleTasks from '../apps/google-tasks';
 import outlook from '../apps/outlook';
+import seatable from '../apps/seatable';
 import sentry from '../apps/sentry';
+import serenity from '../apps/serenity';
 import shopify from '../apps/shopify';
+import slack from '../apps/slack';
+import { slackClient } from '../apps/slack/client';
 import teams from '../apps/teams';
 import todoist from '../apps/todoist';
 import trello from '../apps/trello';
@@ -52,6 +60,18 @@ jest.mock('../apps/google-meet/helpers/constants', () => ({
 jest.mock('../apps/google-forms/helpers/constants', () => ({
   ...jest.requireActual('../apps/google-forms/helpers/constants'),
   createGoogleFormsClient: () => mockClients.forms,
+}));
+jest.mock('../apps/google-contacts/helpers/constants', () => ({
+  ...jest.requireActual('../apps/google-contacts/helpers/constants'),
+  createGooglePeopleClient: () => mockClients.contacts,
+}));
+jest.mock('../apps/google-sheets/helpers/constants', () => ({
+  ...jest.requireActual('../apps/google-sheets/helpers/constants'),
+  createGoogleSheetsClient: () => mockClients.sheets,
+}));
+jest.mock('../apps/google-tasks/helpers/constants', () => ({
+  ...jest.requireActual('../apps/google-tasks/helpers/constants'),
+  createGoogleTasksClient: () => mockClients.tasks,
 }));
 jest.mock('../apps/youtube/helpers/constants', () => ({
   ...jest.requireActual('../apps/youtube/helpers/constants'),
@@ -140,7 +160,188 @@ const twilioList = (listing: IListing, name: string) => async (params: TItem) =>
   return listing.page(params.limit ?? Infinity).items;
 };
 
+/** The rows of SeaTable, which are listed as they were created if the service does not sort. */
+const seatableRows = (sorts: boolean) =>
+  host(({ limit = '1000', order_by, direction }, listing, path) => {
+    if (path.includes('app-access-token')) {
+      return { access_token: 'fixture', dtable_uuid: 'fixture' };
+    }
+    // the listing has the row that was changed last at its end
+    const { items } = listing.page(Infinity);
+    const byCreation = (left: TItem, right: TItem) => (left._ctime < right._ctime ? -1 : 1);
+    if (!sorts || order_by === '_ctime') {
+      items.sort(byCreation);
+    }
+    return {
+      rows: (sorts && direction === 'desc' ? items.reverse() : items).slice(0, Number(limit)),
+    };
+  });
+
+/** The messages of Outlook, which are listed in no known order if the app does not ask for one. */
+const outlookMessages = web((url, listing) => {
+  if (url.pathname.endsWith('/attachments')) {
+    return { value: [{ name: 'a.txt' }] };
+  }
+  const filter = url.searchParams.get('$filter');
+  const order = url.searchParams.get('$orderby');
+  if (filter && order && !filter.startsWith(order.split(' ')[0])) {
+    throw new Error('InefficientFilter');
+  }
+  const size = Number(url.searchParams.get('$top') ?? 10);
+  return {
+    value: listing.page(size, undefined, order === 'receivedDateTime desc' ? 'newest' : undefined)
+      .items,
+  };
+});
+const message = (n: number) => ({ id: `m-${n}`, receivedDateTime: day(n), hasAttachments: true });
+
+/** The orders of Shopify; the listing has the order that was changed last at its end. */
+const shopifyOrders = web((_url, listing, body) => {
+  const { query } = JSON.parse(String(body)) as { query: string };
+  const args = String(/orders\(([^)]*)\)/.exec(query)?.[1]);
+  const { items } = listing.page(Infinity);
+  if (args.includes('sortKey: CREATED_AT')) {
+    items.sort((left, right) => (left.createdAt < right.createdAt ? -1 : 1));
+  }
+  const nodes = items.reverse().slice(0, Number(/first: (\d+)/.exec(args)?.[1]));
+  return { data: { orders: { edges: nodes.map((node) => ({ node })) } } };
+});
+const order = (n: number) => ({ id: `gid://shopify/Order/${n}`, createdAt: day(n) });
+
+const changing: [string, IListedTrigger][] = [
+  [
+    'Google Contacts "New contact"',
+    {
+      app: googleContacts as never,
+      trigger: 'new_contact',
+      item: (n) => ({ resourceName: `people/c${n}` }),
+      key: 'resourceName',
+      id: (n) => `people/c${n}`,
+      serve: client('contacts', (listing) => ({
+        people: {
+          connections: {
+            list: async ({ pageSize, pageToken, sortOrder }: TItem) => {
+              expect(sortOrder).toBe('LAST_MODIFIED_DESCENDING');
+              const { items, next } = listing.page(pageSize, pageToken, 'newest');
+              return { data: { connections: items, nextPageToken: next } };
+            },
+          },
+        },
+      })),
+    },
+  ],
+  [
+    'SeaTable "New row"',
+    {
+      app: seatable as never,
+      trigger: 'new_document',
+      options: { table: 't' },
+      item: (n) => ({ _id: `r-${n}`, _ctime: day(n), _mtime: day(n) }),
+      key: '_id',
+      id: (n) => `r-${n}`,
+      before: 0,
+      serve: seatableRows(true),
+    },
+  ],
+  [
+    'Shopify "New order"',
+    {
+      app: shopify as never,
+      trigger: 'shopify-new-order-trigger',
+      item: order,
+      key: 'id',
+      id: String,
+      before: 0,
+      serve: shopifyOrders,
+    },
+  ],
+];
+
 const services: [string, IListedTrigger][] = [
+  ...changing,
+  [
+    'SeaTable "New row" without an order',
+    {
+      ...changing.find(([name]) => name.startsWith('SeaTable'))![1],
+      serve: seatableRows(false),
+    },
+  ],
+  [
+    'Baserow "New row"',
+    {
+      app: baserow as never,
+      trigger: 'new_document',
+      options: { table: 't' },
+      item: (n) => ({ id: n }),
+      key: 'id',
+      id: (n) => n,
+      before: 0,
+      serve: (listing) => {
+        let rows: TItem[] = [];
+        host(({ size, page }, _listing, path) => {
+          if (path.includes('/count/')) {
+            rows = listing.page(Infinity).items;
+            return { count: rows.length };
+          }
+          return { results: rows.slice((page - 1) * size, page * size) };
+        })(listing);
+      },
+    },
+  ],
+  [
+    'Google Tasks "New completed task"',
+    {
+      app: googleTasks as never,
+      trigger: 'new_completed_task',
+      options: { taskList: 'l' },
+      item: (n) => ({ id: `t-${n}`, completed: day(n) }),
+      key: 'id',
+      id: (n) => `t-${n}`,
+      serve: client('tasks', (listing) => ({
+        tasks: { list: googleList(listing, 'items', 'maxResults') },
+      })),
+    },
+  ],
+  [
+    'Slack "New reaction"',
+    {
+      app: slack as never,
+      trigger: 'new_reaction',
+      item: (n) => ({
+        type: 'message',
+        channel: 'C1',
+        message: { ts: String(n), user: 'U1', reactions: [{ name: 'eyes', users: ['U2'] }] },
+      }),
+      key: 'unique_id',
+      id: (n) => `C1-${n}-eyes-U2`,
+      before: 0,
+      serve: (listing) => {
+        jest
+          .spyOn(slackClient, 'fetchPaginatedPost')
+          .mockImplementation(
+            async ({ maxResults = 500 }) => listing.page(maxResults).items as never
+          );
+        jest
+          .spyOn(slackClient, 'post')
+          .mockImplementation(
+            async (_path, { limit }) => ({ ok: true, items: listing.page(limit).items }) as never
+          );
+      },
+    },
+  ],
+  ...[true, false].map((hasAttachments): [string, IListedTrigger] => [
+    `Outlook "New email" ${hasAttachments ? 'with' : 'without'} attachments`,
+    {
+      app: outlook as never,
+      trigger: 'new-email',
+      options: { hasAttachments },
+      item: (n) => ({ ...message(n), hasAttachments }),
+      key: 'id',
+      id: (n) => `m-${n}`,
+      before: 0,
+      serve: outlookMessages,
+    },
+  ]),
   [
     'Amazon CloudFront "New distribution"',
     {
@@ -637,6 +838,105 @@ describe.each(services)('%s', (_name, service) => {
       const { reported } = await runListedTrigger(service, [up(count + 1)], await stored(count));
       expect(reported).toEqual(before ? [service.id(count + 1)] : []);
     });
+  });
+});
+
+describe('an old item that is changed', () => {
+  it.each(changing)('is not reported as a new one by %s', async (_name, service) => {
+    const rest = up(140).slice(1);
+    const { reported } = await runListedTrigger(service, [
+      up(140),
+      [...rest, 1],
+      [...rest, 1, 141],
+    ]);
+    expect(reported).toEqual([service.id(141)]);
+  });
+
+  it('is reported by Shopify "New order" when it gets the chosen status', async () => {
+    const [, service] = changing.find(([name]) => name.startsWith('Shopify'))!;
+    const paid = up(140).filter((n) => n !== 3);
+    const { reported } = await runListedTrigger(
+      { ...service, options: { orderStatus: 'PAID' } },
+      // 120 is no longer listed, so that an old order moves up
+      [paid, [...paid, 3], [...paid.filter((n) => n !== 120), 3]]
+    );
+    expect(reported).toEqual(['3']);
+  });
+});
+
+describe('Outlook "New email with attachment"', () => {
+  it('asks for the newest messages', async () => {
+    const service: IListedTrigger = {
+      app: outlook as never,
+      trigger: 'new-email-with-attachment',
+      item: message,
+      key: 'id',
+      id: (n) => `m-${n}`,
+      serve: outlookMessages,
+    };
+    const reported: unknown[] = [];
+    const run = await runListedTrigger(service, [up(60), up(61), up(63)]);
+    reported.push(...run.reported);
+    expect(reported).toHaveLength(3);
+    requests
+      .filter(({ name }) => name.endsWith('/messages'))
+      .forEach(({ params }) => expect(params.$orderby).toBe('receivedDateTime desc'));
+  });
+});
+
+describe('a list with the newest item at its end', () => {
+  const sheet: IListedTrigger = {
+    app: googleSheets as never,
+    trigger: 'new_spreadsheet_row',
+    options: { spreadsheet_id: 's', sheet_id: '7' },
+    item: (n) => ({ n }),
+    key: 'Name',
+    id: (n) => `row ${n}`,
+    serve: client('sheets', (listing) => {
+      let rows: unknown[][] = [];
+      return {
+        spreadsheets: {
+          get: async () => {
+            rows = [['Name'], ...listing.page(Infinity).items.map(({ n }) => [`row ${n}`])];
+            return { data: { sheets: [{ properties: { sheetId: 7, title: 'Sheet' } }] } };
+          },
+          values: {
+            get: async ({ range }: TItem) => {
+              const [, first, last] = /![A-Z]*(\d*):[A-Z]*(\d*)$/.exec(range) ?? [];
+              return {
+                data: { values: rows.slice(Number(first || 1) - 1, Number(last || rows.length)) },
+              };
+            },
+          },
+        },
+      };
+    }),
+  };
+  const conversation: IListedTrigger = {
+    app: serenity as never,
+    trigger: 'new-conversation-message',
+    options: { conversationId: 'c', sender: 'all' },
+    item: (n) => ({ sender: 'user', createdAt: day(n) }),
+    key: 'createdAt',
+    id: day,
+    serve: host((_params, listing) => ({
+      messagesJson: JSON.stringify(listing.page(Infinity).items),
+    })),
+  };
+  const last: [string, IListedTrigger][] = [
+    ['Google Sheets "New row"', sheet],
+    ['Serenity "New conversation message"', conversation],
+  ];
+
+  it.each(last)('%s reports new items in their order', async (_name, service) => {
+    const { reported } = await runListedTrigger(service, [up(60), up(61), up(64)]);
+    expect(reported).toEqual([61, 62, 63, 64].map(service.id));
+  });
+
+  it.each(last)('%s reports nothing when an item is deleted', async (_name, service) => {
+    const rest = up(60).filter((n) => n !== 55);
+    const { reported } = await runListedTrigger(service, [up(60), rest, rest]);
+    expect(reported).toEqual([]);
   });
 });
 

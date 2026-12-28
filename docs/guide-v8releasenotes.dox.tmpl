@@ -46,6 +46,20 @@
     - Todoist "New completed task" reports completed tasks; before, it never reported one, since it looked for them in
       another part of the answer
     - Shopify "Shopify new order" works when a status is chosen; before, it did not ask for any orders then
+    - the other polling triggers that look at the newest items only, such as the ones of Copper, HubSpot, QuickBooks
+      and Zendesk, do not report an old item anymore when newer ones are deleted
+    - SeaTable "New row" looks at up to 1,000 rows, Google Contacts "New contact" at the 1,000 contacts that were
+      changed last, Google Tasks "New completed task" at all tasks that were completed in the last 24 hours, Slack
+      "New reaction" at up to 1,000 messages with a reaction, and Baserow "New row" at the last 100 rows; before, they
+      looked at one page.  Shopify "Shopify new order" without a status asks for the orders that were created last,
+      and SeaTable for the rows that were created last; before, a change of an old one could be reported as a new
+      one.  Outlook asks for the newest messages also with a choice about attachments
+    - Google Sheets "New row" and Serenity "New conversation message" report several new items in the order in which
+      they were added; before, the last one came first
+    - <b>At the update:</b> the items that exist at the first poll after the update are not reported by Baserow "New
+      row", SeaTable "New row", Slack "New reaction", Shopify "Shopify new order" without a status, and Outlook "New
+      email with attachment" and "New email" with a choice about attachments.  The same applies to Google Contacts
+      "New contact" and Google Tasks "New completed task" if there were more than 50 items before
     - Figma "New file version" and "New file comment" report new versions and comments; before, they did not ask for
       the file of the trigger, and every request failed
     - Amazon EC2 "Describe regions" also lists the regions that are not enabled for the account if "All regions" is

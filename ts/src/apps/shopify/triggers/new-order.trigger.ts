@@ -335,6 +335,9 @@ const shopifyNewOrderTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: triggerName,
+      listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
+      // without a status, the trigger listed the orders by their last change before
+      ...(orderStatus === EShopifyOrderStatus.ANY && { listVersion: 2, previousListLimit: 0 }),
       uniqueField: 'id',
       getItems: () =>
         getRecentOrders(context as TShopifyContextWithConn, orderStatus as EShopifyOrderStatus),
@@ -368,6 +371,8 @@ const getRecentOrders = async (
   orderStatus = EShopifyOrderStatus.ANY
 ) => {
   let queryFilter = '';
+  // an old order can get a status later, and is changed then
+  const sortKey = orderStatus === EShopifyOrderStatus.ANY ? 'CREATED_AT' : 'UPDATED_AT';
 
   switch (orderStatus) {
     case EShopifyOrderStatus.OPEN:
@@ -402,7 +407,7 @@ const getRecentOrders = async (
     query {
   orders(
     first: ${DEFAULT_TRIGGER_POLL_ITEM_LIMIT}, 
-    sortKey: UPDATED_AT, 
+    sortKey: ${sortKey}, 
     reverse: true${
       queryFilter
         ? `, 

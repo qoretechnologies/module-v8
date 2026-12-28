@@ -103,6 +103,8 @@ export const runListedTrigger = async (
           token: 'fixture',
           key: 'fixture',
           shop: 'fixture',
+          url: 'https://host.invalid',
+          authed_user: { access_token: 'fixture' },
           organization: 'fixture',
           username: 'fixture',
           password: 'fixture',

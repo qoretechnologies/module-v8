@@ -188,6 +188,8 @@ const NewMessage = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: `${TELEGRAM_APP_NAME}.${action}`,
+      // Telegram lists the updates that wait in a queue, the newest one last
+      listLimit: Infinity,
       uniqueField: 'message_id',
       getItems,
       update,

@@ -61,6 +61,8 @@ const AirtableNewRecordTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'airtable_new_record',
+      // all records created since the last poll are read
+      listLimit: Infinity,
       uniqueField: 'id',
       getItems,
       updateLastPollTime,

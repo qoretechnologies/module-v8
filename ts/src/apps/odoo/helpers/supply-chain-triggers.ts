@@ -159,6 +159,7 @@ export const createOdooRecordTrigger = <TOptions extends TQoreOptions>(definitio
       if (kind === 'new') {
         await pollCreatedItemsForTrigger({
           trigger_name,
+          listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
           uniqueField: 'id',
           orderKey: (item) => item.id,
           getItems: () => getItems(context),
@@ -168,6 +169,8 @@ export const createOdooRecordTrigger = <TOptions extends TQoreOptions>(definitio
       } else {
         await pollUpdatedItemsForTrigger({
           trigger_name,
+          // all changes since the last poll are read
+          listLimit: Infinity,
           uniqueField: 'id',
           updatedDateField: 'write_date',
           retainWindowMs: ODOO_TRIGGER_OVERLAP_MS,

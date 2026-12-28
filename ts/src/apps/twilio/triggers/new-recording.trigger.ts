@@ -48,6 +48,8 @@ const TwilioNewRecordingTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'twilio_new_recording',
+      // all recordings since the last poll are read
+      listLimit: Infinity,
       uniqueField: 'sid',
       getItems,
       updateLastPollTime,

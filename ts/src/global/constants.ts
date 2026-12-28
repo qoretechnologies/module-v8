@@ -6,4 +6,7 @@ export const DEFAULT_TRIGGER_POLLING_INTERVAL = 10 * 60 * 1000;
 export const DEFAULT_TRIGGER_POLL_ITEM_LIMIT = 50;
 // The most items that a polling trigger lists if the service cannot list the newest ones first
 export const DEFAULT_TRIGGER_LIST_LIMIT = 1000;
+// The `listLimit` of a trigger that leaves out some items of the page that it reads, by something that does not change
+// later: with any number of items, the page can have been full
+export const DEFAULT_TRIGGER_FILTERED_LIST_LIMIT = 1;
 export const DEFAULT_TRIGGER_SAVED_ITEMS_LIMIT_MAX = 1000;

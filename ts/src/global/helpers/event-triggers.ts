@@ -68,6 +68,8 @@ interface IUpdatedItemsCheckpoint {
   edits?: TEdit[];
   /** newest evicted `(id, time)` when the edits hit `maxRetainedItems`, so overlap sweeps skip evicted rows */
   evicted?: TEdit;
+  /** present when the last list was full, as for created items */
+  full?: true;
 }
 
 /** The parts of a position that only a single poll stores. */
@@ -491,8 +493,9 @@ const pollCreatedItemsOnce = async <ItemType extends Record<string, any>>(
  * taken, so that the change does not replay every current item as new.
  * @param opts.listLimit - The most items that `getItems` returns, for a trigger that does not list all items. When
  * the list or the one before it is full, an unknown item at its end, after everything that was delivered, was behind
- * the end until an item was deleted, and is not delivered. Without the limit such an item is delivered as new. Not
- * used in single polls.
+ * the end until an item was deleted, and is not delivered. Without the limit such an item is delivered as new. Each
+ * trigger states it: `Infinity` if it lists all items, or if a new item can be the last one of the list. Not used in
+ * single polls.
  * @param opts.listVersion - The version of the list, for a trigger that has ever changed which items `getItems`
  * returns. A checkpoint stored under another version does not know the items that were not listed then: unless all
  * items fitted into the list before, the ones that are listed now are taken as delivered. Not used in single polls.
@@ -680,6 +683,9 @@ export const DEFAULT_TRIGGER_RETAIN_WINDOW_LIMIT_MAX = 10_000;
  * @param opts.getItems - A function that retrieves the items to be polled; receives `undefined` on
  * the baseline (first) poll and the latest `(sinceMs, lastId)` watermark cursor on subsequent polls.
  * @param opts.keyVersion - The version of the unique key; see {@link pollCreatedItemsForTrigger}.
+ * @param opts.listLimit - The most items that `getItems` returns, if these are the last edited ones; see
+ * {@link pollCreatedItemsForTrigger}. An unknown item of a full list counts as moved up if it was edited before
+ * everything in the list that was delivered.
  * @param opts.retainWindowMs - Optional lookback window (ms) relative to the latest seen edit timestamp:
  * when pruning `lastSeenEdits` past `DEFAULT_TRIGGER_SAVED_ITEMS_LIMIT_MAX`, entries whose timestamp is
  * within `[floor(maxTime - retainWindowMs), maxTime]` are retained up to `maxRetainedItems` so an overlap
@@ -697,6 +703,7 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
   updatedDateField: keyof ItemType;
   getItems: (cursor?: IUpdatedItemsCursor) => Promise<ItemType[]>;
   keyVersion?: number;
+  listLimit?: number;
   retainWindowMs?: number;
   maxRetainedItems?: number;
   update: (data: ItemType) => void | Promise<void>;
@@ -710,6 +717,7 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
     uniqueField,
     updatedDateField,
     keyVersion,
+    listLimit = Infinity,
     retainWindowMs,
     maxRetainedItems,
   } = opts;
@@ -725,6 +733,7 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
 
   let lastSeenEdits = new Map<string | number, number>();
   let lastEvicted: [string | number, number] | undefined;
+  let full = false;
 
   const keyOf = (item: ItemType) => keptKeyOf(uniqueKeyOf(item, uniqueField));
   const getEditTime = (item: ItemType): number => new Date(get(item, updatedDateField)).getTime();
@@ -855,7 +864,21 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
       ...keyVersionOf(keyVersion),
       seen,
       ...(evicted ? { evicted } : {}),
+      ...(full && { full }),
     };
+  };
+
+  /** As {@link movedUpItems}, by the edit times: the unknown items that were edited before all delivered edits. */
+  const movedUpEdits = (items: ItemType[]): ItemType[] => {
+    const oldest = items.reduce((time, item) => {
+      const previous = lastSeenEdits.get(keyOf(item));
+      const edited = getEditTime(item);
+      return previous !== undefined && edited <= previous ? Math.min(time, edited) : time;
+    }, Infinity);
+
+    return Number.isFinite(oldest)
+      ? items.filter((item) => !lastSeenEdits.has(keyOf(item)) && getEditTime(item) < oldest)
+      : [];
   };
 
   // oldest edit first (with uniqueField tie-breaker), so a failure part-way through leaves only newer edits undelivered
@@ -952,6 +975,7 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
       if (isEdit(restored.evicted)) {
         lastEvicted = restored.evicted;
       }
+      full = !!restored.full;
       lastSeenEdits = pruneEdits(lastSeenEdits);
     } else {
       if (restored) {
@@ -964,6 +988,7 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
         lastSeenEdits.set(keyOf(item), getEditTime(item));
       }
 
+      full = initialItems.length >= listLimit;
       lastSeenEdits = pruneEdits(lastSeenEdits);
       await saveTriggerCheckpoint(trigger_name, checkpointOf(lastSeenEdits));
     }
@@ -973,6 +998,15 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
     try {
       const cursor = getWatermarkCursor();
       const latestItems = await getItems(cursor);
+
+      const wasFull = full;
+      full = latestItems.length >= listLimit;
+
+      if (full || wasFull) {
+        for (const item of movedUpEdits(latestItems)) {
+          lastSeenEdits.set(keyOf(item), getEditTime(item));
+        }
+      }
 
       let dirty = false;
       try {

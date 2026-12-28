@@ -1,4 +1,5 @@
 import { EQoreAppActionCode, QoreAppCreator } from '@qoretechnologies/ts-toolkit';
+import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { ODOO_APP_NAME } from '../constants';
 import { fetchLatestOdooLeadsForTriggers } from '../helpers/fetch-latest-leads';
@@ -73,6 +74,7 @@ const OdooNewLeadTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'odoo_new_lead',
+      listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
       uniqueField: 'id',
       getItems,
       update,

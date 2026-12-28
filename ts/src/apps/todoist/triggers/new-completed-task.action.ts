@@ -72,6 +72,8 @@ const NewCompletedTask = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: `todoist_${action}`,
+      // all tasks completed since the last poll are read
+      listLimit: Infinity,
       uniqueField: 'id',
       updateLastPollTime,
       getItems,

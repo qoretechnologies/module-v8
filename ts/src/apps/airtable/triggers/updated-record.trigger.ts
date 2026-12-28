@@ -57,6 +57,8 @@ const AirtableUpdatedRecordTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'airtable_updated_record',
+      // all records modified since the last poll are read
+      listLimit: Infinity,
       uniqueField: 'id',
       getItems,
       updateLastPollTime,

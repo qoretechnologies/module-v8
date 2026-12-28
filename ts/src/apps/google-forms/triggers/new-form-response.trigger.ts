@@ -65,6 +65,8 @@ const GoogleFormsNewResponseTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'google_forms_new_form_response',
+      // all responses since the last poll are read
+      listLimit: Infinity,
       uniqueField: 'response_id',
       getItems,
       updateLastPollTime,

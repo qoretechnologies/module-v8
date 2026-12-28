@@ -15,6 +15,9 @@ const options = {
   },
 } satisfies TQoreOptions;
 
+/** The newest items, which each poll looks at. */
+const ITEMS_PER_POLL = 100;
+
 const AmazonCloudFrontNewInvalidationTrigger = QoreAppCreator.createLocalizedTrigger({
   app: AMAZON_CLOUDFRONT_APP_NAME,
   action: 'new_invalidation',
@@ -38,6 +41,7 @@ const AmazonCloudFrontNewInvalidationTrigger = QoreAppCreator.createLocalizedTri
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'amazon_cloudfront_new_invalidation',
+      listLimit: ITEMS_PER_POLL,
       uniqueField: 'invalidation_id',
       getItems,
       update,
@@ -93,7 +97,7 @@ const fetchLatestInvalidations = async (options: {
 
     const command = new ListInvalidationsCommand({
       DistributionId: distribution_id,
-      MaxItems: 100,
+      MaxItems: ITEMS_PER_POLL,
     });
 
     const response = await cloudFrontClient.send(command);

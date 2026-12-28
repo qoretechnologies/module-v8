@@ -43,6 +43,7 @@ const QuickbooksPaymentTrigger = QoreAppCreator.createLocalizedTrigger({
     if (action === 'created') {
       await pollCreatedItemsForTrigger({
         trigger_name: 'quickbooks_payment',
+        listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
         uniqueField: 'Id',
         getItems,
         update,
@@ -51,6 +52,7 @@ const QuickbooksPaymentTrigger = QoreAppCreator.createLocalizedTrigger({
     } else if (action === 'updated') {
       await pollUpdatedItemsForTrigger({
         trigger_name: 'quickbooks_payment',
+        listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
         uniqueField: 'Id',
         getItems,
         update,

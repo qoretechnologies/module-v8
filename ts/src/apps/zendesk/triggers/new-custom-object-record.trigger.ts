@@ -29,6 +29,9 @@ type TCustomObjectRecord = {
   [key: string]: any;
 };
 
+/** The newest items, which each poll looks at. */
+const ITEMS_PER_POLL = 20;
+
 const NewCustomObjectRecord = QoreAppCreator.createLocalizedTrigger({
   app: ZENDESK_APP_NAME,
   action,
@@ -52,6 +55,7 @@ const NewCustomObjectRecord = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: `zendesk_${action}`,
+      listLimit: ITEMS_PER_POLL,
       uniqueField: 'id',
       getItems,
       update,
@@ -119,7 +123,7 @@ const fetchLatestCustomObjectRecords = async (
   options: TFetchCustomObjectRecordsOptions
 ): Promise<TCustomObjectRecord[]> => {
   const { token, url, customObjectKey } = options;
-  const limit = 20;
+  const limit = ITEMS_PER_POLL;
 
   try {
     const response = await zendeskApiClient<TZendeskCustomObjectSearchResponse>({
