@@ -1,9 +1,12 @@
 // Copyright 2026 Qore Technologies, s.r.o.
 import { createHash } from 'crypto';
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
-import { getQoreContextRequiredValues } from '../../../global/helpers';
-import { GOOGLE_ADS_API_VERSION, GOOGLE_ADS_APP_NAME, GoogleAdsError } from '../constants';
-import { CUSTOMER_ID_OPTION, getGoogleAdsErrorMessage } from '../helpers/constants';
+import { GOOGLE_ADS_APP_NAME, GoogleAdsError } from '../constants';
+import {
+  CUSTOMER_ID_OPTION,
+  getGoogleAdsCustomerFromContext,
+  getGoogleAdsErrorMessage,
+} from '../helpers/constants';
 import { getGoogleAdsCustomerListAllowedValues } from '../helpers/get-customer-list-allowed-values';
 
 const action = 'add_contacts_to_customer_list';
@@ -59,18 +62,10 @@ const addContactsToCustomerList = QoreAppCreator.createLocalizedAction<typeof op
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { token, developer_token, customer_id, login_customer_id } =
-      getQoreContextRequiredValues<{
-        token: string;
-        developer_token: string;
-        customer_id: string;
-        login_customer_id?: string;
-      }>({
-        context: { ...context, opts: obj },
-        connectionFields: ['token', 'developer_token'],
-        optionFields: ['customer_id', 'user_list_id', 'contacts'],
-        ErrorClass: GoogleAdsError,
-      });
+    const { customer } = getGoogleAdsCustomerFromContext({ ...context, opts: obj } as any, [
+      'user_list_id',
+      'contacts',
+    ]);
 
     const { user_list_id, contacts } = obj || {};
 
@@ -82,49 +77,10 @@ const addContactsToCustomerList = QoreAppCreator.createLocalizedAction<typeof op
       throw new GoogleAdsError('At least one contact is required');
     }
 
-    const customerId = String(customer_id).replace(/-/g, '');
+    const customerId = customer.customer_id;
 
     try {
-      const headers: Record<string, string> = {
-        Authorization: `Bearer ${token}`,
-        'developer-token': developer_token,
-        'Content-Type': 'application/json',
-      };
-
-      if (login_customer_id) {
-        headers['login-customer-id'] = String(login_customer_id).replace(/-/g, '');
-      }
-
-      // Step 1: Create an offline user data job
-      const createJobResponse = await fetch(
-        `https://googleads.googleapis.com/${GOOGLE_ADS_API_VERSION}/customers/${customerId}/offlineUserDataJobs:create`,
-        {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({
-            job: {
-              type: 'CUSTOMER_MATCH_USER_LIST',
-              customerMatchUserListMetadata: {
-                userList: `customers/${customerId}/userLists/${user_list_id}`,
-              },
-            },
-          }),
-        }
-      );
-
-      if (!createJobResponse.ok) {
-        const errorBody = await createJobResponse.text();
-        throw new GoogleAdsError(`Failed to create offline user data job: ${errorBody}`);
-      }
-
-      const createJobData = await createJobResponse.json();
-      const jobResourceName = createJobData.resourceName;
-
-      if (!jobResourceName) {
-        throw new GoogleAdsError('Failed to get job resource name from response');
-      }
-
-      // Step 2: Build user identifiers and add operations
+      // Step 1: Build the user identifiers, so that nothing is sent if no contact has one
       const validContacts = contacts.filter(
         (contact: { email?: string; phone_number?: string }) =>
           contact.email || contact.phone_number
@@ -139,54 +95,47 @@ const addContactsToCustomerList = QoreAppCreator.createLocalizedAction<typeof op
 
         if (contact.email) {
           userIdentifiers.push({
-            hashedEmail: sha256Hash(normalizeEmail(contact.email)),
+            hashed_email: sha256Hash(normalizeEmail(contact.email)),
           });
         }
 
         if (contact.phone_number) {
           const normalizedPhone = contact.phone_number.trim().replace(/[\s()-]/g, '');
           userIdentifiers.push({
-            hashedPhoneNumber: sha256Hash(normalizedPhone),
+            hashed_phone_number: sha256Hash(normalizedPhone),
           });
         }
 
         return {
           create: {
-            userIdentifiers,
+            user_identifiers: userIdentifiers,
           },
         };
       });
 
-      const addOpsResponse = await fetch(
-        `https://googleads.googleapis.com/${GOOGLE_ADS_API_VERSION}/${jobResourceName}:addOperations`,
+      // Step 2: Create an offline user data job
+      const { resource_name: jobResourceName } = await customer.post<{ resource_name?: string }>(
+        `customers/${customerId}/offlineUserDataJobs:create`,
         {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({
-            operations,
-            enablePartialFailure: true,
-          }),
+          job: {
+            type: 'CUSTOMER_MATCH_USER_LIST',
+            customer_match_user_list_metadata: {
+              user_list: `customers/${customerId}/userLists/${user_list_id}`,
+            },
+          },
         }
       );
 
-      if (!addOpsResponse.ok) {
-        const errorBody = await addOpsResponse.text();
-        throw new GoogleAdsError(`Failed to add operations to offline user data job: ${errorBody}`);
+      if (!jobResourceName) {
+        throw new GoogleAdsError('Failed to get job resource name from response');
       }
 
-      // Step 3: Run the job
-      const runResponse = await fetch(
-        `https://googleads.googleapis.com/${GOOGLE_ADS_API_VERSION}/${jobResourceName}:run`,
-        {
-          method: 'POST',
-          headers,
-        }
-      );
-
-      if (!runResponse.ok) {
-        const errorBody = await runResponse.text();
-        throw new GoogleAdsError(`Failed to run offline user data job: ${errorBody}`);
-      }
+      // Step 3: Add the operations and run the job
+      await customer.post(`${jobResourceName}:addOperations`, {
+        operations,
+        enable_partial_failure: true,
+      });
+      await customer.post(`${jobResourceName}:run`);
 
       return {
         job_resource_name: jobResourceName,

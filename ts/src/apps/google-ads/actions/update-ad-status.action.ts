@@ -1,6 +1,6 @@
 // Copyright 2026 Qore Technologies, s.r.o.
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
-import { enums, MutateOperation, resources } from 'google-ads-api';
+import { GoogleAdsMessage, GoogleAdsMutateOperation } from '../client';
 import { GOOGLE_ADS_APP_NAME, GoogleAdsError } from '../constants';
 import {
   CUSTOMER_ID_OPTION,
@@ -38,19 +38,13 @@ const options = {
   },
 } satisfies TQoreOptions;
 
-const statusMap: Record<string, number> = {
-  ENABLED: enums.AdGroupAdStatus.ENABLED,
-  PAUSED: enums.AdGroupAdStatus.PAUSED,
-  REMOVED: enums.AdGroupAdStatus.REMOVED,
-};
-
 const updateAdStatus = QoreAppCreator.createLocalizedAction<typeof options>({
   app: GOOGLE_ADS_APP_NAME,
   action,
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { customer, customer_id } = getGoogleAdsCustomerFromContext({ ...context, opts: obj } as any, [
+    const { customer } = getGoogleAdsCustomerFromContext({ ...context, opts: obj } as any, [
       'ad_group_id',
       'ad_id',
       'status',
@@ -70,18 +64,18 @@ const updateAdStatus = QoreAppCreator.createLocalizedAction<typeof options>({
       throw new GoogleAdsError('Status is required');
     }
 
-    const customerId = String(customer_id).replace(/-/g, '');
+    const customerId = customer.customer_id;
 
     try {
-      const resource: Record<string, unknown> = {
+      const resource: GoogleAdsMessage = {
         resource_name: `customers/${customerId}/adGroupAds/${ad_group_id}~${ad_id}`,
-        status: statusMap[status],
+        status,
       };
 
-      const mutation: MutateOperation<resources.IAdGroupAd> = {
+      const mutation: GoogleAdsMutateOperation = {
         entity: 'ad_group_ad',
         operation: 'update',
-        resource: resource as resources.IAdGroupAd,
+        resource,
       };
 
       const response = await customer.mutateResources([mutation]);

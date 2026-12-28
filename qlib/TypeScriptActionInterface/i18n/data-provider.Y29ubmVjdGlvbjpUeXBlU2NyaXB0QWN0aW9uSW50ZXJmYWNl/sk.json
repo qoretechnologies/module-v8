@@ -776,20 +776,20 @@
           "message": "Pripojiť sa k Google Ads"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWFkcw.message.c2V0dXA.content": {
-          "source": "To connect to Google Ads, you need a **Google OAuth2 connection** and a following additional options:\n\n## Developer Token\nA developer token is required to access the Google Ads API. To obtain one:\n1. Sign in to your **Google Ads Manager Account**\n2. Navigate to **Tools & Settings** > **API Center**\n3. Apply for a developer token if you don't have one\n4. Copy the 22-character alphanumeric token\n\n## Manager Account ID (Optional)\nIf you're using a Manager Account (MCC) to access client accounts, enter the Manager Account ID (10 digits, without hyphens).\n\n**Note:** The Google Ads Customer Account is selected per action. After connecting, you will be able to choose from your accessible customer accounts when configuring each action.",
-          "message": "Na pripojenie k Google Ads potrebujete **pripojenie OAuth2 pre Google** a nasledujúce ďalšie možnosti:\n\n## Vývojársky token\nVývojársky token je vyžadovaný pre prístup k rozhraniu Google Ads. Ak ho nemáte:\n1. Prihláste sa do svojho účtu **Google Ads Manager Account**\n2. Prejdite na **Nástroje a nastavenia** > **Centrum API**\n3. Ak ešte nemáte vývojársky token, požiadajte o neho\n4. Skopírujte 22 znakov dlhý alfanumerický token\n\n## ID manažérskeho účtu (voliteľné)\nAk používate manažérske účty (MCC) na prístup k účtom klientov, zadajte ID manažérskeho účtu (10 číslic, bez pomlčiek).\n\n**Poznámka:** Zákaznícky účet Google Ads sa vyberá pre každú akciu. Po pripojení budete môcť vybrať z dostupných zákazníckych účtov pri konfigurácii každej akcie."
+          "source": "To connect to Google Ads, you need a **Google OAuth2 connection**.\n\n## Developer Token\nA developer token is no longer needed: Google ended developer tokens in September 2026 and ignores them. Leave the option empty.\n\n## Manager Account ID (Optional)\nIf you're using a Manager Account (MCC) to access client accounts, enter the Manager Account ID (10 digits, without hyphens).\n\n**Note:** The Google Ads Customer Account is selected per action. After connecting, you will be able to choose from your accessible customer accounts when configuring each action.",
+          "message": "Na pripojenie k Google Ads potrebujete **pripojenie OAuth2 pre Google**.\n\n## Vývojársky token\nVývojársky token už nie je potrebný: Google vývojárske tokeny v septembri 2026 zrušil a ignoruje ich. Nechajte túto možnosť prázdnu.\n\n## ID manažérskeho účtu (voliteľné)\nAk používate manažérske účty (MCC) na prístup k účtom klientov, zadajte ID manažérskeho účtu (10 číslic, bez pomlčiek).\n\n**Poznámka:** Zákaznícky účet Google Ads sa vyberá pre každú akciu. Po pripojení budete môcť vybrať z dostupných zákazníckych účtov pri konfigurácii každej akcie."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWFkcw.option.ZGV2ZWxvcGVyX3Rva2Vu.display_name": {
           "source": "Developer token",
           "message": "Vývojársky token"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWFkcw.option.ZGV2ZWxvcGVyX3Rva2Vu.short_desc": {
-          "source": "Your Google Ads API developer token",
-          "message": "Váš vývojársky token rozhrania Google Ads API"
+          "source": "No longer needed: Google ignores developer tokens",
+          "message": "Už nie je potrebný: Google vývojárske tokeny ignoruje"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWFkcw.option.ZGV2ZWxvcGVyX3Rva2Vu.desc": {
-          "source": "A 22-character alphanumeric developer token obtained from your Google Ads Manager Account API Center.",
-          "message": "22 znakový alfanumerický vývojársky token získaný z Centra API vášho účtu Google Ads Manager Account."
+          "source": "Not needed for a new connection: Google ended developer tokens in September 2026 and ignores them. A connection that has a token works as before.",
+          "message": "Pre nové pripojenie nie je potrebný: Google vývojárske tokeny v septembri 2026 zrušil a ignoruje ich. Pripojenie, ktoré token má, funguje ako doteraz."
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWFkcw.option.bG9naW5fY3VzdG9tZXJfaWQ.display_name": {
           "source": "Manager account ID",

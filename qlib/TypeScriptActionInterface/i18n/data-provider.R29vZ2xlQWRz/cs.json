@@ -627,6 +627,26 @@
           "source": "Target Impression Share",
           "message": "Cílový podíl zobrazení"
         },
+        "app.R29vZ2xlQWRz.action.Y3JlYXRlX2NhbXBhaWdu.option.Y29udGFpbnNfZXVfcG9saXRpY2FsX2FkdmVydGlzaW5n.display_name": {
+          "source": "EU political advertising",
+          "message": "Politická reklama v EU"
+        },
+        "app.R29vZ2xlQWRz.action.Y3JlYXRlX2NhbXBhaWdu.option.Y29udGFpbnNfZXVfcG9saXRpY2FsX2FkdmVydGlzaW5n.short_desc": {
+          "source": "Whether the campaign contains political advertising in the EU",
+          "message": "Zda kampaň obsahuje politickou reklamu v EU"
+        },
+        "app.R29vZ2xlQWRz.action.Y3JlYXRlX2NhbXBhaWdu.option.Y29udGFpbnNfZXVfcG9saXRpY2FsX2FkdmVydGlzaW5n.desc": {
+          "source": "Your statement whether this campaign contains political advertising in the European Union. Google requires it for new campaigns, and there is no default value.",
+          "message": "Vaše prohlášení, zda tato kampaň obsahuje politickou reklamu v Evropské unii. Google ho u nových kampaní vyžaduje a výchozí hodnota neexistuje."
+        },
+        "app.R29vZ2xlQWRz.action.Y3JlYXRlX2NhbXBhaWdu.option.Y29udGFpbnNfZXVfcG9saXRpY2FsX2FkdmVydGlzaW5n.allowed-value.c3RyaW5nOkRPRVNfTk9UX0NPTlRBSU5fRVVfUE9MSVRJQ0FMX0FEVkVSVElTSU5H.display_name": {
+          "source": "Does not contain EU political advertising",
+          "message": "Neobsahuje politickou reklamu v EU"
+        },
+        "app.R29vZ2xlQWRz.action.Y3JlYXRlX2NhbXBhaWdu.option.Y29udGFpbnNfZXVfcG9saXRpY2FsX2FkdmVydGlzaW5n.allowed-value.c3RyaW5nOkNPTlRBSU5TX0VVX1BPTElUSUNBTF9BRFZFUlRJU0lORw.display_name": {
+          "source": "Contains EU political advertising",
+          "message": "Obsahuje politickou reklamu v EU"
+        },
         "app.R29vZ2xlQWRz.action.Y3JlYXRlX2NhbXBhaWdu.option.dGFyZ2V0X2dvb2dsZV9zZWFyY2g.display_name": {
           "source": "Target Google search",
           "message": "Cílit na vyhledávání Google"
@@ -3064,8 +3084,8 @@
           "message": "Počet dní, než bude člen automaticky odebrán"
         },
         "app.R29vZ2xlQWRz.action.Y3JlYXRlX2N1c3RvbWVyX2xpc3Q.option.bWVtYmVyc2hpcF9saWZlX3NwYW4.desc": {
-          "source": "The number of days a user remains on the list. Set to 10000 for no expiration.",
-          "message": "Počet dní, po které uživatel zůstává na seznamu. Nastavte na 10000 pro neomezenou platnost."
+          "source": "The number of days a user remains on the list, 540 at most.",
+          "message": "Počet dní, po které uživatel zůstává na seznamu, nejvýše 540."
         },
         "app.R29vZ2xlQWRz.action.YWRkX2NvbnRhY3RzX3RvX2N1c3RvbWVyX2xpc3Q.display_name": {
           "source": "Add contacts to customer list",

@@ -1,6 +1,6 @@
 // Copyright 2026 Qore Technologies, s.r.o.
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
-import { enums, MutateOperation, resources } from 'google-ads-api';
+import { GoogleAdsMessage, GoogleAdsMutateOperation } from '../client';
 import { GOOGLE_ADS_APP_NAME, GoogleAdsError } from '../constants';
 import {
   CUSTOMER_ID_OPTION,
@@ -9,6 +9,9 @@ import {
 } from '../helpers/constants';
 
 const action = 'create_customer_list';
+
+/** The number of days that a list keeps its members by default: the most that the API accepts */
+const DEFAULT_LIFE_SPAN = 540;
 
 const options = {
   ...CUSTOMER_ID_OPTION,
@@ -23,7 +26,7 @@ const options = {
   membership_life_span: {
     type: 'integer',
     required: false,
-    default_value: 10000,
+    default_value: DEFAULT_LIFE_SPAN,
   },
 } satisfies TQoreOptions;
 
@@ -33,22 +36,25 @@ const createCustomerList = QoreAppCreator.createLocalizedAction<typeof options>(
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { customer } = getGoogleAdsCustomerFromContext({ ...context, opts: obj } as any, ['name']);
+    const { customer } = getGoogleAdsCustomerFromContext({ ...context, opts: obj } as any, [
+      'name',
+    ]);
 
-    const { name, description, membership_life_span = 10000 } = obj || {};
+    const { name, description } = obj || {};
+    const membership_life_span = obj?.membership_life_span ?? DEFAULT_LIFE_SPAN;
 
     if (!name) {
       throw new GoogleAdsError('Name is required to create a customer list');
     }
 
     try {
-      const userListResource: resources.IUserList = {
+      const userListResource: GoogleAdsMessage = {
         name,
-        membership_life_span: membership_life_span,
-        membership_status: enums.UserListMembershipStatus.OPEN,
+        membership_life_span,
+        membership_status: 'OPEN',
         crm_based_user_list: {
-          upload_key_type: enums.CustomerMatchUploadKeyType.CONTACT_INFO,
-          data_source_type: enums.UserListCrmDataSourceType.FIRST_PARTY,
+          upload_key_type: 'CONTACT_INFO',
+          data_source_type: 'FIRST_PARTY',
         },
       };
 
@@ -56,7 +62,7 @@ const createCustomerList = QoreAppCreator.createLocalizedAction<typeof options>(
         userListResource.description = description;
       }
 
-      const operation: MutateOperation<resources.IUserList> = {
+      const operation: GoogleAdsMutateOperation = {
         entity: 'user_list',
         operation: 'create',
         resource: userListResource,

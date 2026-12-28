@@ -381,7 +381,7 @@ public class TenantActionRunner {
         */
         const MaxUrlLength = 65536;
 
-        #! the maximum size of a response body that the bridge gives to a program
+        #! the maximum size of a response body that the bridge gives to a program, as it is received and unpacked
         const MaxResponseBytes = 64 * 1024 * 1024;
     }
 
@@ -3974,6 +3974,8 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
                 "redirect_passthru": True,
                 "timeout": req.timeout_ms ?? 60000,
                 "connect_timeout": 30000,
+                # the client stops at the limit while it receives and unpacks the body
+                "max_response_body_size": MaxResponseBytes,
             }, call);
             hash<auto> info;
             hash<auto> resp;
@@ -4013,6 +4015,10 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
                             "ssl_verify_cert is not used for requests of a workspace.";
                     }
                     throw ex.err, desc;
+                }
+                if (ex.err == "HTTP-CLIENT-RESPONSE-BODY-TOO-LARGE") {
+                    throw ErrorLimit, "the response exceeds the size limit", {"limit": "response", "max":
+                        MaxResponseBytes};
                 }
                 if (ex.err == "HTTP-CLIENT-RECEIVE-ERROR" && ex.arg.status_code) {
                     resp = ex.arg;
@@ -4081,10 +4087,6 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             }
             *data out = resp.body;
             binary b = out.typeCode() == NT_STRING ? binary(out) : (out ?? binary());
-            if (b.size() > MaxResponseBytes) {
-                throw ErrorLimit, "the response exceeds the size limit", {"limit": "response", "max":
-                    MaxResponseBytes};
-            }
             bytes_in += b.size();
             resp = TenantActionRunner::describeUnpackedBody(resp, b.size());
             return make_json({

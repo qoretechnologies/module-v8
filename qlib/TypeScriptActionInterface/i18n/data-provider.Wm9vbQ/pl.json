@@ -600,8 +600,8 @@
           "message": "Typ zdarzenia spotkania do monitorowania"
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.option.bWVldGluZ19ldmVudF90eXBl.desc": {
-          "source": "Specifies which type of meeting event should trigger this action. Choose \"any\" to trigger on all meeting creations, \"live\" for when meetings start, or \"previous_meetings\" for when meetings end.",
-          "message": "Określa, który typ zdarzenia spotkania powinien uruchamiać tę akcję. Wybierz „any”, aby uruchamiać przy każdym utworzeniu spotkania, „live” dla rozpoczęcia spotkań lub „previous_meetings” dla zakończenia spotkań."
+          "source": "Specifies which type of meeting event triggers this action: \"upcoming\" (the default) when a meeting is created, \"live\" when a meeting starts, or \"previous_meetings\" when a meeting ends. Only scheduled meetings are found, not meetings started with \"New meeting\" in Zoom. Zoom lists at most 6 months of upcoming meetings, so a meeting that is planned further ahead is not reported when it is created, but once Zoom lists it. \"live\" finds the meetings that are running at the time of each check, so a short meeting can be missed.",
+          "message": "Określa, który typ zdarzenia spotkania uruchamia tę akcję: „upcoming” (domyślnie), gdy spotkanie zostaje utworzone, „live”, gdy spotkanie się rozpoczyna, lub „previous_meetings”, gdy spotkanie się kończy. Znajdowane są tylko zaplanowane spotkania, a nie spotkania rozpoczęte w Zoom przyciskiem „Nowe spotkanie”. Zoom podaje nadchodzące spotkania z okresu najwyżej 6 miesięcy, więc spotkanie zaplanowane na później nie jest zgłaszane w chwili utworzenia, lecz dopiero gdy Zoom poda je na liście. „live” znajduje spotkania, które trwają w chwili każdego sprawdzenia, więc krótkie spotkanie może zostać pominięte."
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.option.bWVldGluZ19ldmVudF90eXBl.allowed-value.c3RyaW5nOnVwY29taW5n.display_name": {
           "source": "Triggers when a meeting is created",
@@ -624,8 +624,8 @@
           "message": "Uruchamia się, gdy zostanie utworzony nowy webinar Zoom."
         },
         "app.Wm9vbQ.action.bmV3X3dlYmluYXI.desc": {
-          "source": "Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, registration URL, and webinar type.",
-          "message": "Monitoruje webinary Zoom i uruchamia się, gdy tworzone są nowe webinary. Zwraca szczegóły webinaru, w tym temat, czas trwania, adres URL dołączenia, adres URL rejestracji i typ webinaru."
+          "source": "Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, and webinar type.",
+          "message": "Monitoruje webinary Zoom i uruchamia się, gdy tworzone są nowe webinary. Zwraca szczegóły webinaru, w tym temat, czas trwania, adres URL dołączenia i typ webinaru."
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmdfc3VtbWFyeQ.display_name": {
           "source": "New meeting summary",

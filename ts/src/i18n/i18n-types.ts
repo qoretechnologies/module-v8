@@ -44119,6 +44119,20 @@ type RootTranslation = {
 							 */
 							longDesc: string
 						}
+						contains_eu_political_advertising: {
+							/**
+							 * E​U​ ​p​o​l​i​t​i​c​a​l​ ​a​d​v​e​r​t​i​s​i​n​g
+							 */
+							displayName: string
+							/**
+							 * W​h​e​t​h​e​r​ ​t​h​e​ ​c​a​m​p​a​i​g​n​ ​c​o​n​t​a​i​n​s​ ​p​o​l​i​t​i​c​a​l​ ​a​d​v​e​r​t​i​s​i​n​g​ ​i​n​ ​t​h​e​ ​E​U
+							 */
+							shortDesc: string
+							/**
+							 * Y​o​u​r​ ​s​t​a​t​e​m​e​n​t​ ​w​h​e​t​h​e​r​ ​t​h​i​s​ ​c​a​m​p​a​i​g​n​ ​c​o​n​t​a​i​n​s​ ​p​o​l​i​t​i​c​a​l​ ​a​d​v​e​r​t​i​s​i​n​g​ ​i​n​ ​t​h​e​ ​E​u​r​o​p​e​a​n​ ​U​n​i​o​n​.​ ​G​o​o​g​l​e​ ​r​e​q​u​i​r​e​s​ ​i​t​ ​f​o​r​ ​n​e​w​ ​c​a​m​p​a​i​g​n​s​,​ ​a​n​d​ ​t​h​e​r​e​ ​i​s​ ​n​o​ ​d​e​f​a​u​l​t​ ​v​a​l​u​e​.
+							 */
+							longDesc: string
+						}
 						target_google_search: {
 							/**
 							 * T​a​r​g​e​t​ ​G​o​o​g​l​e​ ​s​e​a​r​c​h
@@ -46739,7 +46753,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​n​u​m​b​e​r​ ​o​f​ ​d​a​y​s​ ​a​ ​u​s​e​r​ ​r​e​m​a​i​n​s​ ​o​n​ ​t​h​e​ ​l​i​s​t​.​ ​S​e​t​ ​t​o​ ​1​0​0​0​0​ ​f​o​r​ ​n​o​ ​e​x​p​i​r​a​t​i​o​n​.
+							 * T​h​e​ ​n​u​m​b​e​r​ ​o​f​ ​d​a​y​s​ ​a​ ​u​s​e​r​ ​r​e​m​a​i​n​s​ ​o​n​ ​t​h​e​ ​l​i​s​t​,​ ​5​4​0​ ​a​t​ ​m​o​s​t​.
 							 */
 							longDesc: string
 						}
@@ -98071,7 +98085,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​p​e​c​i​f​i​e​s​ ​w​h​i​c​h​ ​t​y​p​e​ ​o​f​ ​m​e​e​t​i​n​g​ ​e​v​e​n​t​ ​s​h​o​u​l​d​ ​t​r​i​g​g​e​r​ ​t​h​i​s​ ​a​c​t​i​o​n​.​ ​C​h​o​o​s​e​ ​"​a​n​y​"​ ​t​o​ ​t​r​i​g​g​e​r​ ​o​n​ ​a​l​l​ ​m​e​e​t​i​n​g​ ​c​r​e​a​t​i​o​n​s​,​ ​"​l​i​v​e​"​ ​f​o​r​ ​w​h​e​n​ ​m​e​e​t​i​n​g​s​ ​s​t​a​r​t​,​ ​o​r​ ​"​p​r​e​v​i​o​u​s​_​m​e​e​t​i​n​g​s​"​ ​f​o​r​ ​w​h​e​n​ ​m​e​e​t​i​n​g​s​ ​e​n​d​.
+							 * S​p​e​c​i​f​i​e​s​ ​w​h​i​c​h​ ​t​y​p​e​ ​o​f​ ​m​e​e​t​i​n​g​ ​e​v​e​n​t​ ​t​r​i​g​g​e​r​s​ ​t​h​i​s​ ​a​c​t​i​o​n​:​ ​"​u​p​c​o​m​i​n​g​"​ ​(​t​h​e​ ​d​e​f​a​u​l​t​)​ ​w​h​e​n​ ​a​ ​m​e​e​t​i​n​g​ ​i​s​ ​c​r​e​a​t​e​d​,​ ​"​l​i​v​e​"​ ​w​h​e​n​ ​a​ ​m​e​e​t​i​n​g​ ​s​t​a​r​t​s​,​ ​o​r​ ​"​p​r​e​v​i​o​u​s​_​m​e​e​t​i​n​g​s​"​ ​w​h​e​n​ ​a​ ​m​e​e​t​i​n​g​ ​e​n​d​s​.​ ​O​n​l​y​ ​s​c​h​e​d​u​l​e​d​ ​m​e​e​t​i​n​g​s​ ​a​r​e​ ​f​o​u​n​d​,​ ​n​o​t​ ​m​e​e​t​i​n​g​s​ ​s​t​a​r​t​e​d​ ​w​i​t​h​ ​"​N​e​w​ ​m​e​e​t​i​n​g​"​ ​i​n​ ​Z​o​o​m​.​ ​Z​o​o​m​ ​l​i​s​t​s​ ​a​t​ ​m​o​s​t​ ​6​ ​m​o​n​t​h​s​ ​o​f​ ​u​p​c​o​m​i​n​g​ ​m​e​e​t​i​n​g​s​,​ ​s​o​ ​a​ ​m​e​e​t​i​n​g​ ​t​h​a​t​ ​i​s​ ​p​l​a​n​n​e​d​ ​f​u​r​t​h​e​r​ ​a​h​e​a​d​ ​i​s​ ​n​o​t​ ​r​e​p​o​r​t​e​d​ ​w​h​e​n​ ​i​t​ ​i​s​ ​c​r​e​a​t​e​d​,​ ​b​u​t​ ​o​n​c​e​ ​Z​o​o​m​ ​l​i​s​t​s​ ​i​t​.​ ​"​l​i​v​e​"​ ​f​i​n​d​s​ ​t​h​e​ ​m​e​e​t​i​n​g​s​ ​t​h​a​t​ ​a​r​e​ ​r​u​n​n​i​n​g​ ​a​t​ ​t​h​e​ ​t​i​m​e​ ​o​f​ ​e​a​c​h​ ​c​h​e​c​k​,​ ​s​o​ ​a​ ​s​h​o​r​t​ ​m​e​e​t​i​n​g​ ​c​a​n​ ​b​e​ ​m​i​s​s​e​d​.
 							 */
 							longDesc: string
 						}
@@ -98087,7 +98101,7 @@ type RootTranslation = {
 					 */
 					shortDesc: string
 					/**
-					 * M​o​n​i​t​o​r​s​ ​Z​o​o​m​ ​w​e​b​i​n​a​r​s​ ​a​n​d​ ​t​r​i​g​g​e​r​s​ ​w​h​e​n​ ​n​e​w​ ​w​e​b​i​n​a​r​s​ ​a​r​e​ ​c​r​e​a​t​e​d​.​ ​R​e​t​u​r​n​s​ ​w​e​b​i​n​a​r​ ​d​e​t​a​i​l​s​ ​i​n​c​l​u​d​i​n​g​ ​t​o​p​i​c​,​ ​d​u​r​a​t​i​o​n​,​ ​j​o​i​n​ ​U​R​L​,​ ​r​e​g​i​s​t​r​a​t​i​o​n​ ​U​R​L​,​ ​a​n​d​ ​w​e​b​i​n​a​r​ ​t​y​p​e​.
+					 * M​o​n​i​t​o​r​s​ ​Z​o​o​m​ ​w​e​b​i​n​a​r​s​ ​a​n​d​ ​t​r​i​g​g​e​r​s​ ​w​h​e​n​ ​n​e​w​ ​w​e​b​i​n​a​r​s​ ​a​r​e​ ​c​r​e​a​t​e​d​.​ ​R​e​t​u​r​n​s​ ​w​e​b​i​n​a​r​ ​d​e​t​a​i​l​s​ ​i​n​c​l​u​d​i​n​g​ ​t​o​p​i​c​,​ ​d​u​r​a​t​i​o​n​,​ ​j​o​i​n​ ​U​R​L​,​ ​a​n​d​ ​w​e​b​i​n​a​r​ ​t​y​p​e​.
 					 */
 					longDesc: string
 				}
@@ -163578,14 +163592,10 @@ export type TranslationFunctions = {
 				 */
 				title: () => LocalizedString
 				/**
-				 * To connect to Google Ads, you need a **Google OAuth2 connection** and a following additional options:
+				 * To connect to Google Ads, you need a **Google OAuth2 connection**.
 		
 			## Developer Token
-			A developer token is required to access the Google Ads API. To obtain one:
-			1. Sign in to your **Google Ads Manager Account**
-			2. Navigate to **Tools & Settings** > **API Center**
-			3. Apply for a developer token if you don't have one
-			4. Copy the 22-character alphanumeric token
+			A developer token is no longer needed: Google ended developer tokens in September 2026 and ignores them. Leave the option empty.
 		
 			## Manager Account ID (Optional)
 			If you're using a Manager Account (MCC) to access client accounts, enter the Manager Account ID (10 digits, without hyphens).
@@ -163836,6 +163846,20 @@ export type TranslationFunctions = {
 							shortDesc: () => LocalizedString
 							/**
 							 * The bidding strategy to use for this campaign.
+							 */
+							longDesc: () => LocalizedString
+						}
+						contains_eu_political_advertising: {
+							/**
+							 * EU political advertising
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * Whether the campaign contains political advertising in the EU
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * Your statement whether this campaign contains political advertising in the European Union. Google requires it for new campaigns, and there is no default value.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -166459,7 +166483,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The number of days a user remains on the list. Set to 10000 for no expiration.
+							 * The number of days a user remains on the list, 540 at most.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -217791,7 +217815,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Specifies which type of meeting event should trigger this action. Choose "any" to trigger on all meeting creations, "live" for when meetings start, or "previous_meetings" for when meetings end.
+							 * Specifies which type of meeting event triggers this action: "upcoming" (the default) when a meeting is created, "live" when a meeting starts, or "previous_meetings" when a meeting ends. Only scheduled meetings are found, not meetings started with "New meeting" in Zoom. Zoom lists at most 6 months of upcoming meetings, so a meeting that is planned further ahead is not reported when it is created, but once Zoom lists it. "live" finds the meetings that are running at the time of each check, so a short meeting can be missed.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -217807,7 +217831,7 @@ export type TranslationFunctions = {
 					 */
 					shortDesc: () => LocalizedString
 					/**
-					 * Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, registration URL, and webinar type.
+					 * Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, and webinar type.
 					 */
 					longDesc: () => LocalizedString
 				}

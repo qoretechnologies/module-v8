@@ -600,8 +600,8 @@
           "message": "監視するミーティングイベントのタイプ"
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.option.bWVldGluZ19ldmVudF90eXBl.desc": {
-          "source": "Specifies which type of meeting event should trigger this action. Choose \"any\" to trigger on all meeting creations, \"live\" for when meetings start, or \"previous_meetings\" for when meetings end.",
-          "message": "このアクションをトリガーするミーティングイベントのタイプを指定します。すべてのミーティング作成時にトリガーするには「any」、ミーティング開始時は「live」、ミーティング終了時は「previous_meetings」を選択します。"
+          "source": "Specifies which type of meeting event triggers this action: \"upcoming\" (the default) when a meeting is created, \"live\" when a meeting starts, or \"previous_meetings\" when a meeting ends. Only scheduled meetings are found, not meetings started with \"New meeting\" in Zoom. Zoom lists at most 6 months of upcoming meetings, so a meeting that is planned further ahead is not reported when it is created, but once Zoom lists it. \"live\" finds the meetings that are running at the time of each check, so a short meeting can be missed.",
+          "message": "このアクションをトリガーするミーティングイベントのタイプを指定します。「upcoming」（デフォルト）はミーティングの作成時、「live」はミーティングの開始時、「previous_meetings」はミーティングの終了時にトリガーします。対象はスケジュールされたミーティングのみで、Zoomの「新規ミーティング」で開始したミーティングは検出されません。Zoomが一覧に表示する今後のミーティングは最大6か月分のため、それより先に予定されたミーティングは作成時には通知されず、Zoomの一覧に表示された時点で通知されます。「live」は各確認の時点で進行中のミーティングを検出するため、短いミーティングは検出されないことがあります。"
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.option.bWVldGluZ19ldmVudF90eXBl.allowed-value.c3RyaW5nOnVwY29taW5n.display_name": {
           "source": "Triggers when a meeting is created",
@@ -624,8 +624,8 @@
           "message": "新しいZoomウェビナーが作成されたときにトリガーします。"
         },
         "app.Wm9vbQ.action.bmV3X3dlYmluYXI.desc": {
-          "source": "Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, registration URL, and webinar type.",
-          "message": "Zoomウェビナーを監視し、新しいウェビナーが作成されたときにトリガーします。トピック、所要時間、参加URL、登録URL、ウェビナータイプなどのウェビナー詳細を返します。"
+          "source": "Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, and webinar type.",
+          "message": "Zoomウェビナーを監視し、新しいウェビナーが作成されたときにトリガーします。トピック、所要時間、参加URL、ウェビナータイプなどのウェビナー詳細を返します。"
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmdfc3VtbWFyeQ.display_name": {
           "source": "New meeting summary",
