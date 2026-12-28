@@ -554,10 +554,10 @@ public class TenantActionRunner {
         static bool log_rejection_text = False;
 
         #! the promise rejections that nothing handled, by app and action; under rejection_lock
-        /** app -> action (empty for those that can come from the loading of the app) -> the number of rejections (\c n) since the last line of
-            the log, how many of them were handled later (\c later), for how many this is known (\c known), and the
-            time of the last line (\c written, a monotonic clock).  The names are those of the catalogue; an entry is
-            removed when it has no rejections and its last line is older than RejectionLogTime
+        /** app -> action (empty for those that can come from the loading of the app) -> the number of rejections (\c n)
+            since the last line of the log, how many of them were handled later (\c later), for how many this is known
+            (\c known), and the time of the last line (\c written, a monotonic clock).  The names are those of the
+            catalogue; an entry is removed when it has no rejections and its last line is older than RejectionLogTime
         */
         static hash<string, hash<string, hash<auto>>> rejections = {};
         #! the number of rejections that were read from each program: its ID -> action (empty as above) -> number; under
@@ -871,7 +871,12 @@ public class TenantActionRunner {
             hash<string, list<string>> texts = {};
             # the end of a program can come between a poll of its events and this line: it is not read again
             if (app && (loading || exists rejections_read{id})) {
+                int total = js.getUnhandledRejectionCount();
                 list<hash<V8::JavaScriptRejectionInfo>> l = js.takeUnhandledRejections();
+                # the program of an event source runs meanwhile: the numbers and the records belong together
+                if (js.getUnhandledRejectionCount() != total) {
+                    l += js.takeUnhandledRejections();
+                }
                 # those of the first turn of the event loop can come from the loading of the app: they are not
                 # given to the action
                 hash<string, int> count = {"": js.getUnhandledRejectionCount(True)};
@@ -920,7 +925,8 @@ public class TenantActionRunner {
         foreach hash<auto> line in (lines) {
             string fmt = "app %y: %d promise rejection(s) that nothing handled %s, %d of them handled later";
             list<auto> args = (line.app, line.sum.n, line.action
-                ? sprintf("in the programs of action %y", line.action) : "while the app was loaded or a call started", line.sum.later);
+                ? sprintf("in the programs of action %y", line.action)
+                : "while the app was loaded or a call started", line.sum.later);
             if (line.sum.known < line.sum.n) {
                 fmt += " (not known for %d)";
                 args += line.sum.n - line.sum.known;
@@ -3900,7 +3906,8 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
     private:internal static releaseProgram(string tenant, string app, hash<auto> pgm) {
         on_exit defer_thread_cancel(\TenantActionRunner::doReleaseProgram(), tenant, app, pgm.id);
         on_exit defer_thread_cancel(\TenantActionRunner::endRejections(), pgm.id);
-        TenantActionRunner::noteRejections(app, pgm.action, pgm);
+        # also when the thread is cancelled: nothing else reads the rejections of the program
+        defer_thread_cancel(\TenantActionRunner::noteRejections(), app, pgm.action, pgm);
     }
 
     #! Releases a program of a tenant, and its entry in the program map, if any; called with the cancellation of the

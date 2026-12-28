@@ -160,10 +160,12 @@ const _qoreR = (() => {
     };
 
     // ---- the network of Node.js: closed before any other code runs ----
-    // sets a property for good; a program that cannot be prepared does not start
+    // sets a property for good, which is listed as the one that it replaces: code can copy a module by the names of its
+    // functions; a program that cannot be prepared does not start
     const fix = (object, name, value) => {
-        if (!defineProperty(object, name, {__proto__: null, value, writable: false, enumerable: false,
-            configurable: false})) {
+        const old = getOwnPropertyDescriptor(object, name);
+        if (!defineProperty(object, name, {__proto__: null, value, writable: false,
+            enumerable: old !== undefined && old.enumerable, configurable: false})) {
             throw new Error('cannot prepare a restricted program');
         }
     };
@@ -293,7 +295,7 @@ const _qoreR = (() => {
         need(FileHandle.prototype, ['readStart', 'close', 'releaseFD']);
         need(Dir.prototype, ['read', 'readSync', 'entries', Symbol.asyncIterator]);
         need(directory, ['read']);
-        need(fs, ['openAsBlob', 'opendir', 'opendirSync']);
+        need(fs, ['opendir', 'opendirSync']);
         need(fs.promises, ['opendir']);
         need(StatWatcher.prototype, ['start']);
         need(FSEvent.prototype, ['start']);
@@ -325,28 +327,41 @@ const _qoreR = (() => {
         const denyProcesses = freeze(() => { throw denied('child_process'); });
         fix(Process.prototype, 'spawn', denyProcesses);
         fix(spawnSync, 'spawn', denyProcesses);
-        // the function that puts another program in the place of the process (from Node.js 22.15 on)
-        if (typeof realProcess.execve === 'function') {
-            fix(realProcess, 'execve', denyProcesses);
-        }
+        // Refuses a function from the start.  One that is missing although this Node.js should have it could have another
+        // name: the program does not start
+        const refuse = (object, name, value, expected) => {
+            if (typeof object[name] === 'function') {
+                fix(object, name, value);
+            } else if (expected) {
+                throw new Error('cannot prepare a restricted program: ' + name);
+            }
+        };
+        // true if this Node.js has a function that came with these releases of Node.js 22 and 23
+        const since = (() => {
+            const version = realProcess.version.slice(1).split('.');
+            const major = +version[0], minor = +version[1];
+            return (first22, first23) => major > 23 || (major === 23 && minor >= first23)
+                || (major === 22 && minor >= first22);
+        })();
+        // the function that puts another program in the place of the process
+        refuse(realProcess, 'execve', denyProcesses, since(15, 11));
         // a handle does not lead to its type, which takes the number of any descriptor
         fix(FileHandle.prototype, 'constructor', denyFiles);
         fix(directory, 'constructor', denyFiles);
         // the functions that open a file in another way: refused from the start.  A blob reads its file later; the
         // others have a native library open a file or load code by a name
-        const refuse = (object, name, what) => {
-            if (typeof object[name] === 'function') {
-                fix(object, name, freeze(() => { throw denied(what); }));
-            }
-        };
-        refuse(fs, 'openAsBlob', 'fs.openAsBlob()');
-        refuse(require('crypto'), 'setEngine', 'crypto.setEngine()');
+        const denial = (what) => freeze(() => { throw denied(what); });
+        refuse(fs, 'openAsBlob', denial('fs.openAsBlob()'), true);
         {
+            const crypto = require('crypto');
             const tls = require('tls');
-            refuse(tls, 'getCACertificates', 'tls.getCACertificates()');
+            refuse(crypto, 'setEngine', denial('crypto.setEngine()'), true);
+            refuse(tls, 'getCACertificates', denial('tls.getCACertificates()'), since(15, 10));
             const context = getPrototypeOf(tls.createSecureContext({ca: []}).context);
-            refuse(context, 'setEngineKey', 'the option privateKeyEngine');
-            refuse(context, 'setClientCertEngine', 'the option clientCertEngine');
+            // Node.js has this constant if it was built with engines; Node.js 26 has none
+            const engines = crypto.constants.ENGINE_METHOD_ALL !== undefined;
+            refuse(context, 'setEngineKey', denial('the option privateKeyEngine'), engines);
+            refuse(context, 'setClientCertEngine', denial('the option clientCertEngine'), engines);
         }
         // a directory is opened by functions of a native object that no module gives
         let filesClosed = false;

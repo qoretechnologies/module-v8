@@ -288,7 +288,7 @@ static int JavaScriptProgram::getDataSize(auto data) [flags=RET_VALUE_ONLY] {
 
     @return the rejections, the oldest first; they are not kept any longer
 
-    @throw JAVASCRIPT-PROGRAM-ERROR the program is not restricted
+    @throw JAVASCRIPT-PROGRAM-ERROR the program is not restricted, or the process is a child process created with fork()
 
     @note the text of a rejection can have data of the program or its caller: do not write it to a common log
 

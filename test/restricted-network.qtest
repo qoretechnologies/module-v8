@@ -222,7 +222,7 @@ globalThis.tested = {
     #! the code of the bootstrap that closes the network, to run it in an ordinary program, which has every module
     private string getClose() {
         string boot = File::readTextFile(get_script_dir() + "/../src/restricted-bootstrap.js");
-        string rv = "(() => { const { apply, defineProperty, ownKeys } = Reflect; const { freeze } = Object; const denied = "
+        string rv = "(() => { const { apply, defineProperty, getOwnPropertyDescriptor, ownKeys } = Reflect; const { freeze } = Object; const denied = "
             "(what) => { const err = new Error(`${what} is not available`); err.code = 'QORE_TENANT_DENIED_BUILTIN'; "
             "return err; };\n";
         foreach string n in (("fix", "closeNetwork")) {

@@ -599,7 +599,7 @@ for (int i = 0; i < 2; ++i) {
     #! the code of a function of the bootstrap that a restricted program starts with, to run it in an ordinary program
     private string getBootstrap(string name) {
         string boot = File::readTextFile(get_script_dir() + "/../src/restricted-bootstrap.js");
-        string rv = "(() => { const { apply, defineProperty, ownKeys } = Reflect; const { freeze } = Object; const denied = "
+        string rv = "(() => { const { apply, defineProperty, getOwnPropertyDescriptor, ownKeys } = Reflect; const { freeze } = Object; const denied = "
             "(what) => { const err = new Error(`${what} is not available`); err.code = 'QORE_TENANT_DENIED_BUILTIN'; "
             "err.builtin = what; return err; };\n";
         foreach string n in (("fix", name)) {

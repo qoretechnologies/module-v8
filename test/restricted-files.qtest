@@ -279,6 +279,8 @@ globalThis.tested = {
         addTestCase("a program does not start when Node.js refuses the native types", \permissionTest());
         addTestCase("a program does not start when a global cannot be removed", \removeTest());
         addTestCase("a program does not start when a function that reaches files is missing", \missingTest());
+        addTestCase("a function that this Node.js should have is not missing", \versionTest());
+        addTestCase("the functions of a module are listed as in Node.js", \namesTest());
         addTestCase("a sealed program works with errors, random numbers and keys", \workTest());
         addTestCase("Node.js writes no warning after the seal", \outputTest());
         addTestCase("other programs keep their files", \otherTest());
@@ -490,6 +492,92 @@ globalThis.tested = {
                 new V8::JavaScriptProgram("delete process.binding('" + name + ";\n" + getClose(""), "missing.js");
             }, NOTHING, name);
         }
+    }
+
+    #! a function that is refused from the start and is missing: only where Node.js does not have it
+    versionTest() {
+        const string Context = "Object.getPrototypeOf(require('tls').createSecureContext({ca: []}).context)";
+        hash<auto> functions = {
+            "openAsBlob": "require('fs')",
+            "setEngine": "require('crypto')",
+            "getCACertificates": "require('tls')",
+            "execve": "process",
+            "setEngineKey": Context,
+            "setClientCertEngine": Context,
+        };
+        hash<auto> versions = {
+            "v22.15.0": {"getCACertificates": True, "execve": True},
+            "v22.14.0": {},
+            "v23.11.0": {"getCACertificates": True, "execve": True},
+            "v23.10.0": {"getCACertificates": True},
+            "v23.9.0": {},
+            "v24.0.0": {"getCACertificates": True, "execve": True},
+            "v26.15.1": {"getCACertificates": True, "execve": True},
+        };
+        string close = getClose("");
+        # the constant cannot be changed: its place in the code is
+        const string Constant = "crypto.constants.ENGINE_METHOD_ALL";
+        code start = string sub (string source, *bool engines) {
+            try {
+                new V8::JavaScriptProgram(source + (exists engines
+                    ? replace(close, Constant, engines ? "65535" : "undefined") : close), "version.js");
+                return "started";
+            } catch (hash<ExceptionInfo> ex) {
+                return (ex.desc =~ x/(cannot prepare a restricted program: \w+)/)[0] ?? ex.desc;
+            }
+        };
+        # with every function, the text of the version changes nothing
+        assertEq("started", start(""));
+        foreach hash<auto> i in (versions.pairIterator()) {
+            string version = sprintf("Object.defineProperty(process, 'version', {value: '%s'});\n", i.key);
+            assertEq("started", start(version), i.key);
+            foreach hash<auto> f in (functions.pairIterator()) {
+                string deletion = sprintf("if (!delete %s.%s) { throw new Error('kept'); }\n", f.value, f.key);
+                # the engines depend on how Node.js was built, not on its version
+                foreach bool engines in (True, False) {
+                    bool expected;
+                    switch (f.key) {
+                        case "openAsBlob":
+                        case "setEngine": expected = True; break;
+                        case "setEngineKey":
+                        case "setClientCertEngine": expected = engines; break;
+                        default: expected = i.value{f.key} ?? False;
+                    }
+                    assertEq(expected ? "cannot prepare a restricted program: " + f.key : "started",
+                        start(version + deletion, engines), sprintf("%s, %s, engines: %y", i.key, f.key, engines));
+                }
+            }
+        }
+        assertGt(0, close.find(Constant));
+    }
+
+    #! code that copies a module by the names of its functions finds each one that is replaced
+    namesTest() {
+        const string Source = "const lists = {keys: (m) => Object.keys(m), loop: (m) => { const l = []; for (const n in m) { "
+            "l.push(n); } return l; }, spread: (m) => { const c = {...m}; return Object.keys(c).filter((n) => c[n] !== undefined); }};
+const modules = {fs: require('fs'), 'fs/promises': require('fs/promises'), tls: require('tls'), crypto: require('crypto')};
+const names = {};
+for (const way in lists) { for (const m in modules) { names[way + ' ' + m] = lists[way](modules[m]).sort().join(); } }
+const copy = {...modules.fs};
+globalThis.tested = {names: () => JSON.stringify(names), copied: () => { try { copy.opendirSync('/nonexistent'); return 'ok'; } catch (e) { return e.code; } }};
+";
+        V8::JavaScriptProgram plain(Source, "names.js");
+        V8::JavaScriptProgram p(Source, dir + "/main.js", {"restricted": True, "roots": (dir,)});
+        hash<auto> expected = parse_json(call(plain, "names"));
+        hash<auto> names = parse_json(call(p, "names"));
+        assertEq(12, expected.size());
+        foreach hash<auto> i in (expected.pairIterator()) {
+            assertEq(i.value, names{i.key}, i.key);
+        }
+        foreach string way in ("keys", "loop", "spread") {
+            foreach string name in ("openAsBlob", "opendir", "opendirSync") {
+                assertTrue(inlist(name, names{way + " fs"}.split(",")), way + ": " + name);
+            }
+        }
+        # the copy has the functions that the seal closes
+        assertEq("ENOENT", call(p, "copied"));
+        p.seal();
+        assertEq(Denied, call(p, "copied"));
     }
 
     #! what Node.js itself could use files for: source maps, the text of an assertion, warnings, random numbers, keys

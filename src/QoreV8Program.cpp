@@ -1638,6 +1638,12 @@ static int qore_v8_check_restricted(ExceptionSink* xsink, bool restricted) {
 }
 
 QoreListNode* QoreV8Program::takeUnhandledRejections(ExceptionSink* xsink) {
+    // another thread of the parent could have held the lock of the records when the child was created
+    if (qore_v8_forked_child()) {
+        xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "the promise rejections of a JavaScript program cannot be "
+            "read in a child process created with fork()");
+        return nullptr;
+    }
     if (qore_v8_check_restricted(xsink, restricted)) {
         return nullptr;
     }

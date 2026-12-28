@@ -95,6 +95,11 @@ exports.actionsCatalogue = {
         for (const name of ['reject', 'other']) {
             api.registerAction({...info('rejection-test', name), action_code: 2, api_function: reject});
         }
+        // the policy for the requests cancels the thread of the call
+        api.registerAction({...info('rejection-test', 'cancelled'), action_code: 2, api_function: async (obj) => {
+            await reject(obj);
+            await fetch('http://127.0.0.1:1/');
+        }});
         api.registerAction({...info('rejection-test', 'later'), action_code: 2, api_function: async () => {
             await turn();
             await turn();
@@ -177,6 +182,7 @@ string sub setting() {
         addTestCase("an error of the logger does not reach the call", \loggerErrorTest());
         addTestCase("nothing is kept of programs that have ended", \stateTest());
         addTestCase("programs that end with rejections leave no memory", \memoryTest());
+        addTestCase("the rejections of a call whose thread is cancelled are logged", \cancelledCallTest());
         addTestCase("the rest is written when the runner is closed", \closeTest());
         addTestCase("the rest is written also when the thread is cancelled", \cancelledCloseTest());
         set_return_value(main());
@@ -445,6 +451,37 @@ string sub setting() {
         appender.take();
         TenantActionRunner::close();
         assertEq((line("reject", 2),), appender.take());
+    }
+
+    #! a cancelled thread still reads what the program of its call recorded, as nothing else reads it
+    cancelledCallTest() {
+        TenantActionRunner::setTestRejectionLogTime(0);
+        Queue tid();
+        TenantActionRunner::setEgressPolicy(bool sub (string tenant, *string connection, hash<UrlInfo> url,
+                list<string> ips) {
+            Counter done(1);
+            # a thread cannot cancel itself
+            background sub () {
+                on_exit done.dec();
+                cancel_thread(tid.get());
+            }();
+            defer_thread_cancel(sub () { done.waitForZero(); });
+            return False;
+        });
+        Queue result();
+        background sub () {
+            tid.push(gettid());
+            string error = "none";
+            try {
+                exec("cancelled", 2);
+            } catch (hash<ExceptionInfo> ex) {
+                error = ex.err;
+            }
+            bool cancelled = thread_cancelled();
+            defer_thread_cancel(sub () { result.push({"error": error, "cancelled": cancelled}); });
+        }();
+        assertEq({"error": "THREAD-CANCELLED", "cancelled": True}, result.get(60s));
+        assertEq((line("cancelled", 2),), appender.take());
     }
 
     #! the end of a process closes the runner in the main thread, which can have a cancellation that is not raised yet

@@ -80,8 +80,8 @@
       its end (a watcher, the reading of a file), and what is open can be closed.  <tt>fs.openAsBlob()</tt>,
       <tt>crypto.setEngine()</tt>, <tt>tls.getCACertificates()</tt> and the options of \c tls that name an engine are
       refused from the start
-    - with the permission model of Node.js (the option \c --permission in \c NODE_OPTIONS), a restricted program does not
-      start
+    - a restricted program does not start with the permission model of Node.js (the option \c --permission in
+      \c NODE_OPTIONS), or if the user of the host's process may not read the root directory <tt>/</tt>
     - \c fetch(), \c http and \c https reach the network only through the host bridge (the option \c bridge): the host
       makes each request for it under the caller's sandbox
     - \c fetch() takes text, bytes, a form (\c FormData), a \c Blob or a stream as the body of a request; a form is encoded
