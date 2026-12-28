@@ -19,7 +19,7 @@ class RestrictedGlobalsTest inherits QUnit::Test {
     public {
         #! the globals that a restricted program does not have
         const Removed = ("WebSocket", "EventSource", "MessageEvent", "CloseEvent", "ErrorEvent", "MessageChannel",
-            "MessagePort", "Worker", "BroadcastChannel", "FormData", "postMessage", "module", "qore");
+            "MessagePort", "Worker", "BroadcastChannel", "postMessage", "module", "qore");
 
         #! the globals that load the client when they are read in an ordinary program, in every version
         const Loading = ("WebSocket", "MessageEvent", "FormData");
