@@ -52,6 +52,8 @@ interface ICreatedItemsCheckpoint {
   listVersion?: number;
   /** present when the last list was full: items that nobody knows can follow it */
   full?: true;
+  /** when the last complete poll began, for a trigger that takes it with `updateLastPollTime` */
+  lastPollTime?: string;
 }
 
 /** The unique value of an item and its edit time. */
@@ -83,6 +85,7 @@ interface ISinglePollTimes {
 
 /** The position that a single poll of {@link pollCreatedItemsForTrigger} stores. */
 interface ICreatedItemsPosition extends ICreatedItemsCheckpoint, ISinglePollTimes {
+  lastPollTime: string;
   /** the start of the trigger: what was created before it is old, whenever it is listed */
   since: string;
 }
@@ -501,6 +504,10 @@ const pollCreatedItemsOnce = async <ItemType extends Record<string, any>>(
  * items fitted into the list before, the ones that are listed now are taken as delivered. Not used in single polls.
  * @param opts.previousListLimit - The most items that `getItems` returned before `listVersion` changed; one page
  * (`DEFAULT_TRIGGER_POLL_ITEM_LIMIT`) by default.
+ * @param opts.updateLastPollTime - Receives the time from which the next `getItems` has to list, for a trigger that
+ * asks only for the items after a time. It is the time when the last complete poll began, so that an item that was
+ * created while that poll ran is listed. It is stored with the position, so that a trigger that starts again asks for
+ * the items that were created while it was stopped.
  * @param opts.update - A function that is called with each new item; awaited if it returns a promise.
  * @param opts.should_stop - A function that returns a boolean indicating whether to stop polling.
  *
@@ -532,13 +539,21 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
   let delivered = new Set<string | number>();
   let listed = new Set<string | number>();
   let full = false;
+  let lastPollTime: string | undefined;
 
   const keyOf = (item: ItemType) => keptKeyOf(uniqueKeyOf(item, uniqueField));
+  const askFrom = (time: number) => {
+    if (updateLastPollTime && Number.isFinite(time)) {
+      lastPollTime = new Date(time).toISOString();
+      updateLastPollTime(new Date(time));
+    }
+  };
   const checkpointOf = (): ICreatedItemsCheckpoint => ({
     version: 1,
     ...keyVersionOf(keyVersion),
     ...(listVersion === undefined ? {} : { listVersion }),
     ...(full && { full }),
+    ...(lastPollTime && { lastPollTime }),
     delivered: Array.from(pruneDelivered(delivered, listed)),
   });
 
@@ -552,6 +567,8 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
       // still delivered rather than silently treated as already handled
       delivered = new Set(restored.delivered.map(keptKeyOf));
       full = !!restored.full;
+      // a position without the time was stored by an earlier version of the module
+      askFrom(toEpochMs(restored.lastPollTime));
 
       if (restored.listVersion !== listVersion) {
         const items = await getItems();
@@ -573,19 +590,24 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
       // no usable durable position: establish a baseline so that a first start does not replay the whole
       // feed, and store it, so that a restart before the first delivery resumes from it (and so that a
       // checkpoint stored under an old key is replaced)
+      const startedMs = Date.now();
       const initialItems = await getItems();
       delivered = new Set(initialItems.map(keyOf));
       listed = delivered;
       full = initialItems.length >= listLimit;
+      askFrom(startedMs);
       await saveTriggerCheckpoint(trigger_name, checkpointOf());
     }
   });
 
   while (established && !should_stop()) {
     try {
+      // taken before the request, so that the next poll lists what is created while this one runs
+      const startedMs = Date.now();
       const latestItems = await getItems();
 
       const wasFull = full;
+      let complete = true;
 
       listed = new Set(latestItems.map(keyOf));
       full = latestItems.length >= listLimit;
@@ -598,6 +620,7 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
 
       for (const item of orderOldestFirst(latestItems, orderKey)) {
         if (should_stop()) {
+          complete = false;
           break;
         }
 
@@ -616,8 +639,10 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
 
       delivered = pruneDelivered(delivered, listed);
 
-      if (updateLastPollTime) {
-        updateLastPollTime(new Date());
+      // the rest of an incomplete poll is listed again only from the same time on
+      if (updateLastPollTime && complete) {
+        askFrom(startedMs);
+        await saveTriggerCheckpoint(trigger_name, checkpointOf());
       }
       reporter.recovered();
     } catch (error) {

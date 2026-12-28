@@ -1057,6 +1057,49 @@ describe('triggers that ask for the time after the last poll', () => {
       requests.forEach(({ params }) => names.forEach((name) => expect(params[name]).toBeTruthy()));
     }
   );
+
+  it.each(timed)('%s asks from the time of the last poll when it starts', async (...args) => {
+    const [, service, [name]] = args;
+    const lastPollTime = new Date(Date.now() - 86_400_000).toISOString();
+    const position = { version: 1, delivered: [service.id(1)], lastPollTime };
+    const run = await runListedTrigger(service, [[1, 2]], position);
+
+    expect(run.reported).toEqual([service.id(2)]);
+    expect(JSON.stringify(requests.find(({ params }) => params[name])?.params)).toContain(
+      lastPollTime
+    );
+    expect(run.position.lastPollTime > lastPollTime).toBe(true);
+  });
+
+  it('Todoist "New completed task" asks for the longest period that Todoist lists', async () => {
+    const [, service] = timed.find(([name]) => name.startsWith('Todoist'))!;
+    const position = { version: 1, delivered: [], lastPollTime: '2020-01-01T00:00:00.000Z' };
+    const { reported } = await runListedTrigger(service, [[1]], position);
+    const { since, until } = requests[0].params;
+
+    expect(reported).toEqual(['t-1']);
+    expect((Date.parse(until) - Date.parse(since)) / 86_400_000).toBeCloseTo(89, 3);
+  });
+
+  it('Zoom "New meeting summary" asks from an hour before the last poll when it starts', async () => {
+    const lastPollTime = '2026-12-01T12:00:00.000Z';
+    const position = { version: 1, keyVersion: 2, delivered: [], lastPollTime };
+    const { reported } = await runListedTrigger(
+      {
+        app: zoom as never,
+        trigger: 'new_meeting_summary',
+        item: (n) => ({ meeting_uuid: `u-${n}`, summary_created_time: day(n) }),
+        key: 'meeting_uuid',
+        id: (n) => `u-${n}`,
+        serve: host((_params, listing) => ({ summaries: listing.page(Infinity).items })),
+      },
+      [[1]],
+      position
+    );
+
+    expect(reported).toEqual(['u-1']);
+    expect(requests[0].params.from).toBe('2026-12-01T11:00:00Z');
+  });
 });
 
 describe('Twilio "New transcription"', () => {

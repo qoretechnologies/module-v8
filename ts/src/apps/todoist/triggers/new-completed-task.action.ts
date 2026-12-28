@@ -3,7 +3,11 @@ import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { listItemsForTrigger } from '../../../global/helpers/list-for-trigger';
 import { TODOIST_APP_NAME, TodoistError } from '../constants';
-import { TODOIST_MAX_PAGE_SIZE, todoistApiClient } from '../helpers/constants';
+import {
+  TODOIST_MAX_COMPLETED_PERIOD_MS,
+  TODOIST_MAX_PAGE_SIZE,
+  todoistApiClient,
+} from '../helpers/constants';
 import { getTodoistProjectAllowedValues } from '../helpers/get-project-allowed-values';
 import { getTodoistSectionAllowedValues } from '../helpers/get-section-allowed-values';
 
@@ -56,8 +60,10 @@ const NewCompletedTask = QoreAppCreator.createLocalizedTrigger({
 
     let lastPollTime = new Date().toISOString();
 
-    const updateLastPollTime = () => {
-      lastPollTime = new Date().toISOString();
+    const updateLastPollTime = (lastPoll: Date) => {
+      // a trigger that was stopped for longer than Todoist lists asks for the longest period
+      const earliest = Date.now() - TODOIST_MAX_COMPLETED_PERIOD_MS;
+      lastPollTime = new Date(Math.max(lastPoll.getTime(), earliest)).toISOString();
     };
 
     const getItems = () => {

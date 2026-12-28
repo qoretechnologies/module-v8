@@ -250,11 +250,13 @@ describe('New Meeting Summary trigger', () => {
     expect(checkpoint.saved[0]).toEqual({
       version: 1,
       keyVersion: ZOOM_TRIGGER_KEY_VERSION,
+      lastPollTime: expect.any(String),
       delivered: ['instance-a'],
     });
     expect(checkpoint.saved.at(-1)).toEqual({
       version: 1,
       keyVersion: ZOOM_TRIGGER_KEY_VERSION,
+      lastPollTime: expect.any(String),
       delivered: ['instance-a', 'instance-b'],
     });
   });
@@ -389,6 +391,7 @@ describe('New Meeting trigger', () => {
       version: 1,
       keyVersion: ZOOM_TRIGGER_KEY_VERSION,
       listVersion: 2,
+      lastPollTime: expect.any(String),
       delivered: ['instance-a'],
     });
   });

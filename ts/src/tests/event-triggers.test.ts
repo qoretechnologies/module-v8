@@ -586,6 +586,174 @@ describe('the stored edits of updated items', () => {
   });
 });
 
+describe('a trigger that asks for the items after a time', () => {
+  /** A service that lists what was created at or after the time that the trigger asks for. */
+  const makeService = () => {
+    const items: ITestItem[] = [];
+    const asked: number[] = [];
+    let from = Date.now();
+
+    return {
+      asked,
+      create: (id: string) => {
+        items.push({ id, created: Date.now() });
+      },
+      restart: () => {
+        from = Date.now();
+      },
+      updateLastPollTime: (time: Date) => {
+        from = time.getTime();
+      },
+      getItems: async () => {
+        asked.push(from);
+        return items.filter(({ created }) => created >= from).reverse();
+      },
+    };
+  };
+  type TService = ReturnType<typeof makeService>;
+
+  /** Runs the trigger as it starts: it asks for what is created from now on. */
+  const start = async (
+    service: TService,
+    checkpoint: TTestCheckpoint,
+    polls: number,
+    update: (item: ITestItem) => void | Promise<void> = () => undefined
+  ): Promise<string[]> => {
+    const delivered: string[] = [];
+    const last = service.asked.length + polls;
+    service.restart();
+
+    await runWithTriggerCheckpoint(checkpoint, () =>
+      pollCreatedItemsForTrigger<ITestItem>({
+        trigger_name: 'test',
+        uniqueField: 'id',
+        listLimit: Infinity,
+        getItems: service.getItems,
+        updateLastPollTime: service.updateLastPollTime,
+        update: async (item) => {
+          await update(item);
+          delivered.push(item.id);
+        },
+        should_stop: () => service.asked.length >= last,
+      })
+    );
+
+    return delivered;
+  };
+  const pause = (ms = 15) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  it('delivers an item that is created while others are delivered', async () => {
+    const service = makeService();
+    let first = true;
+    const checkpoint = makeCheckpoint();
+    // the baseline knows nothing
+    await start(service, checkpoint, 1);
+    service.create('a');
+
+    const delivered = await start(service, checkpoint, 4, async () => {
+      if (first) {
+        first = false;
+        service.create('b');
+        // the time after the delivery is a later one
+        await pause();
+      }
+    });
+
+    expect(delivered).toEqual(['a', 'b']);
+  });
+
+  it('delivers the items that are created while it is stopped', async () => {
+    const service = makeService();
+    const checkpoint = makeCheckpoint();
+
+    await start(service, checkpoint, 1);
+    await pause();
+    service.create('a');
+    await pause();
+    service.create('b');
+    await pause();
+
+    await expect(start(service, checkpoint, 3)).resolves.toEqual(['a', 'b']);
+    // and only once
+    await expect(start(service, checkpoint, 3)).resolves.toEqual([]);
+  });
+
+  it('asks from the time when the last complete poll began', async () => {
+    const service = makeService();
+    const checkpoint = makeCheckpoint();
+    await start(service, checkpoint, 4);
+
+    const { lastPollTime } = checkpoint.state!;
+    await pause();
+    await start(service, checkpoint, 1);
+
+    expect(service.asked).toHaveLength(5);
+    expect(new Date(service.asked[4]).toISOString()).toBe(lastPollTime);
+    // each poll moves the time on
+    expect(service.asked[3]).toBeGreaterThan(service.asked[2]);
+  });
+
+  it('asks from the same time again after a poll that failed or was stopped', async () => {
+    const service = makeService();
+    const checkpoint = makeCheckpoint();
+    await start(service, checkpoint, 1);
+    const { lastPollTime } = checkpoint.state!;
+    await pause();
+    ['a', 'b', 'c'].forEach(service.create);
+
+    let calls = 0;
+    const failing = start(service, checkpoint, 2, () => {
+      if (++calls === 2) {
+        throw new Error('failed');
+      }
+    });
+    await expect(failing).resolves.toEqual(['a']);
+    expect(checkpoint.state).toMatchObject({ delivered: ['a'], lastPollTime });
+
+    await expect(start(service, checkpoint, 2)).resolves.toEqual(['b', 'c']);
+    const asked = service.asked.slice(1).map((time) => new Date(time).toISOString());
+    expect(asked.slice(0, 3)).toEqual([lastPollTime, lastPollTime, lastPollTime]);
+    // the poll that delivered the rest moves the time on
+    expect(asked[3] > lastPollTime).toBe(true);
+  });
+
+  it('starts from now on with a position that has no time or an unknown one', async () => {
+    for (const lastPollTime of [undefined, 'x', null]) {
+      const service = makeService();
+      const checkpoint = makeCheckpoint({ version: 1, delivered: ['old'], lastPollTime });
+      service.create('before');
+      await pause(5);
+      const now = Date.now();
+
+      await expect(start(service, checkpoint, 2)).resolves.toEqual([]);
+      expect(service.asked[0]).toBeGreaterThanOrEqual(now);
+      expect(checkpoint.state?.delivered).toEqual(['old']);
+      expect(new Date(checkpoint.state?.lastPollTime).getTime()).toBeGreaterThanOrEqual(now);
+    }
+  });
+
+  it('stores no time and no quiet poll for a trigger that does not ask for a time', async () => {
+    const checkpoint = makeCheckpoint();
+    let polls = 0;
+
+    await runWithTriggerCheckpoint(checkpoint, () =>
+      pollCreatedItemsForTrigger<ITestItem>({
+        trigger_name: 'test',
+        uniqueField: 'id',
+        listLimit: Infinity,
+        getItems: async () => {
+          ++polls;
+          return [{ id: 'a', created: 1 }];
+        },
+        update: () => undefined,
+        should_stop: () => polls > 4,
+      })
+    );
+
+    expect(checkpoint.saved).toEqual([{ version: 1, delivered: ['a'] }]);
+  });
+});
+
 describe('a trigger that does not list all items', () => {
   const LIMIT = 50;
 

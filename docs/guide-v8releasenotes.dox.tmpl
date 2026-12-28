@@ -60,6 +60,12 @@
       row", SeaTable "New row", Slack "New reaction", Shopify "Shopify new order" without a status, and Outlook "New
       email with attachment" and "New email" with a choice about attachments.  The same applies to Google Contacts
       "New contact" and Google Tasks "New completed task" if there were more than 50 items before
+    - the triggers that ask a service for the items after a time also report the ones that are created while the
+      trigger reports others, or while it is stopped; before, it missed them: Airtable "New record" and "Updated
+      record", Google Forms "New form response", Todoist "New completed task", Twilio "New message" and "New
+      recording", and Zoom "New meeting" and "New meeting summary".  After a longer stop, the trigger reports
+      everything since then at once; Todoist lists the last three months at the most.  The items that are created
+      during the update itself are still missed
     - Figma "New file version" and "New file comment" report new versions and comments; before, they did not ask for
       the file of the trigger, and every request failed
     - Amazon EC2 "Describe regions" also lists the regions that are not enabled for the account if "All regions" is
