@@ -167,6 +167,9 @@ chown -R qore:qore "$hubspot_cache" "$app_schema_cache"
 
 # run the tests
 export QORE_MODULE_DIR=${MODULE_SRC_DIR}/qlib:${MODULE_SRC_DIR}/build:${QORE_MODULE_DIR}
+# the packages of the catalogue's build, for the tests that use one as an app does (ex: axios); set only here, as the
+# checks above do not depend on it
+export QORE_V8_TEST_NODE_MODULES=${MODULE_SRC_DIR}/ts/node_modules
 cd ${MODULE_SRC_DIR}
 # the tests must load the modules that this job built, not the copies that the image already has
 ${MODULE_SRC_DIR}/test/docker_test/check-loaded-modules.sh ${MODULE_SRC_DIR}/build gosu qore:qore
