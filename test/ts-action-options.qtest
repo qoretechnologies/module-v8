@@ -105,7 +105,11 @@ class TsActionOptionsTest inherits QUnit::Test {
         }
     }
 
+    #! Returns a value that the option takes: the first allowed one, if only certain values are allowed
     private static auto madeUp(hash<ConnectionOptionInfo> info) {
+        if (info.allowed_values && !info.allowed_values_creatable) {
+            return info.allowed_values[0].value;
+        }
         return info.type.contains("int") ? 1 : "made-up";
     }
 }
