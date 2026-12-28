@@ -39,8 +39,13 @@ manage event listeners without blocking core worker threads.
    call time limit in `QORE_TYPESCRIPT_CALL_TIMEOUT_SECS`, so the child applies it
    to the calls it runs.
 2) Parent sends commands with `sendCommandArgs()`:
-   - `CALL`, `SETUP-EVENT`, `GET-DYNAMIC-OPTIONS`, etc.
-3) Child executes and replies with `CC_OK` or `CC_ERR`. A `CALL` is run with its
+   - `APP-CALL`, `SETUP-EVENT`, `GET-DYNAMIC-OPTIONS`, etc.
+   - an `APP-CALL` has the directory of a dynamic app as an argument of its own,
+     which the parent takes from its registration of the app
+     (`getDynamicAppPath()`). A child that does not have the app loads it from
+     there; the arguments of the function are only given to the function. The
+     other commands have no directory.
+3) Child executes and replies with `CC_OK` or `CC_ERR`. An `APP-CALL` is run with its
    time limit (the action's `io_timeout_secs`, or the module's call time limit),
    and the child reports a call that exceeds it. The parent waits for the limit
    plus `DefaultRequestTimeout` (90s). Other commands wait
@@ -64,9 +69,10 @@ The child answers the commands in their order. Two rules keep the commands and t
   number, or with none, is not accepted: the command fails with `CMD-ERROR`, and the child is ended.
 
 The parent and the child must therefore load the same version of the `TypeScriptProxy` module. A child of an older
-version sends no numbers: the first command fails with an error that says so. A new child of an older parent repeats a
-number that it did not get, which that parent ignores, so a process that runs during an upgrade can go on starting
-children.
+version sends no numbers: the first command fails with an error that says so. A child of version 1.1 does not know
+`APP-CALL`: it logs `CMD-ERROR` and ends without an answer, so the call fails with `CHILD-PROCESS-ENDED`; a call that
+can be repeated is first tried on new children. A child of version 1.2 or newer refuses the `CALL` of an older parent
+with `PROTOCOL-ERROR`, as it has no directory of the app: a process that runs during an upgrade must be started again.
 
 What is lost with the child: a record search ends with `SEARCH-ERROR` when its next records are read. For an event
 source, the listener sees the end of the child and restarts it with its events, as when a child ends by itself. When

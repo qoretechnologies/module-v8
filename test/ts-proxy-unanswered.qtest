@@ -315,7 +315,7 @@ class TsProxyUnansweredTest inherits QUnit::Test {
                 err = ex;
             }
             assertEq((i.key, "Broken pipe: write EPIPE", i.value), (err.err, err.desc, err.arg));
-            assertEq(("CALL",), getLog(), i.key);
+            assertEq(("APP-CALL",), getLog(), i.key);
             # the child stays
             setenv("TS_PROXY_UNANSWERED_MODE", "right");
             assertEq(pid, proxy.getInfo()."proxy-pid", i.key);
@@ -335,7 +335,7 @@ class TsProxyUnansweredTest inherits QUnit::Test {
             err = ex;
         }
         assertTrue(exists err);
-        assertEq(("CALL",), getLog(), err.err + ": " + err.desc);
+        assertEq(("APP-CALL",), getLog(), err.err + ": " + err.desc);
         setenv("TS_PROXY_UNANSWERED_MODE", "right");
         assertNeq(pid, call(proxy, "b").answer[0]);
     }
@@ -352,16 +352,16 @@ class TsProxyUnansweredTest inherits QUnit::Test {
             assertEq("CHILD-PROCESS-ENDED", err.err, type);
             assertRegex("may have been carried out", err.desc, type);
             assertEq("SOCKET-CLOSED", err.arg.err, type);
-            assertEq(("CALL",), getLog(), type);
+            assertEq(("APP-CALL",), getLog(), type);
             # the next call gets a new child
             assertNeq(pid, callType(proxy, type).answer[0], type);
-            assertEq(("CALL", "CALL"), getLog(), type);
+            assertEq(("APP-CALL", "APP-CALL"), getLog(), type);
         }
         foreach string type in (keys JavaScriptProgramProxy::RepeatableCalls) {
             JavaScriptProgramProxy proxy = standIn("end-once");
             int pid = proxy.getInfo()."proxy-pid";
             assertNeq(pid, callType(proxy, type).answer[0], type);
-            assertEq(("CALL", "CALL"), getLog(), type);
+            assertEq(("APP-CALL", "APP-CALL"), getLog(), type);
         }
         # not without a limit
         JavaScriptProgramProxy proxy = standIn("end");
@@ -378,7 +378,7 @@ class TsProxyUnansweredTest inherits QUnit::Test {
             string arg = strmul("x", size);
             if (size > 10 || PlatformOS == "Linux") {
                 assertNeq(pid, callType(proxy, "api_function", arg).answer[0], size.toString());
-                assertEq(("UNREAD", "CALL"), getLog(), size.toString());
+                assertEq(("UNREAD", "APP-CALL"), getLog(), size.toString());
             } else {
                 # the system does not tell that the command was not read
                 assertEq("CHILD-PROCESS-ENDED", getError(proxy, "api_function", arg).err);
@@ -443,7 +443,7 @@ class TsProxyUnansweredTest inherits QUnit::Test {
         assertEq("1", openFifo(ready, O_RDONLY).read(1));
         setenv("TS_PROXY_UNANSWERED_MODE", "right");
         assertNeq(pid, callType(proxy, "api_function").answer[0]);
-        assertEq(("CALL", "CALL"), getLog());
+        assertEq(("APP-CALL", "APP-CALL"), getLog());
     }
 
     #! a call of a function of the given type with a stand-in for the child process

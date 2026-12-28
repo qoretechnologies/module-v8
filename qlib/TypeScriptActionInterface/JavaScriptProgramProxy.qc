@@ -2332,7 +2332,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     */
     auto getAsyncValue(hash<AsyncCallInfo> api, ...) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use a TypeScript action program proxy");
-        list<auto> args += (api.app, api.action, api.key);
+        # the child gets the directory of a dynamic app from the registration here; see PC_APP_CALL
+        list<auto> args += (api.app, TsaiProcessState::Internal.getDynamicAppPath(api.app), api.action, api.key);
         if (argv) {
             args += argv;
         }
@@ -2340,7 +2341,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         # longer, by the time it allows any other command, to detect a child that does not answer at all.  Event
         # functions, which have no limit, are never sent this way; they are started with PC_SETUP_EVENT
         date limit = api.to ?? TsaiProcessState::Internal.getCallTimeout();
-        auto rv = sendCommandArgs(limit, PC_CALL, args, limit + DefaultRequestTimeout, NOTHING, NOTHING, NOTHING,
+        auto rv = sendCommandArgs(limit, PC_APP_CALL, args, limit + DefaultRequestTimeout, NOTHING, NOTHING, NOTHING,
             NOTHING, NOTHING, !RepeatableCalls{api.type});
         debug("getAsyncValue(%y): %y", TypeScriptProxy::valueNames(argv), TypeScriptProxy::valueNames(rv));
         return rv;
@@ -3806,7 +3807,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                     app = args[0];
                     push all, {"conn_opts": args[2]};
                     break;
-                case PC_CALL:
+                case PC_APP_CALL:
                 case PC_SETUP_EVENT:
                     app = args[0];
                     break;

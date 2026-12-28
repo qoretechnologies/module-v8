@@ -6,7 +6,7 @@
 %enable-all-warnings
 %modern
 
-%requires TypeScriptProxy >= 1.1
+%requires TypeScriptProxy >= 1.2
 %requires TypeScriptActionInterface
 %requires RestClient
 %requires Logger
@@ -293,9 +293,14 @@ class TsProxy inherits TypeScriptProxy {
             debug("Got msg from server: %y", TypeScriptProxy::valueNames(h));
             try {
                 switch (h.cmd) {
-                    case PC_CALL:
-                        doAsyncCall(h.args[0], h.args[1], h.args[2], h.args[3]);
+                    case PC_APP_CALL:
+                        doAsyncCall(h.args[0], h.args[1], h.args[2], h.args[3], h.args[4]);
                         break;
+
+                    case PC_CALL:
+                        throw "PROTOCOL-ERROR", sprintf("the command %y has no directory of the app; the parent must "
+                            "load version 1.2 or newer of the TypeScriptProxy module and send %y", PC_CALL,
+                            PC_APP_CALL);
 
                     case PC_SETUP_EVENT:
                         setupEvent(h.args[0], h.args[1], h.args[2], h.args[3], h.args[4]);
@@ -590,8 +595,15 @@ class TsProxy inherits TypeScriptProxy {
         info("Released event %y", key);
     }
 
-    private doAsyncCall(string app, *string action, string key, auto args) {
-        TypeScriptActionInterface::initApp(app, NOTHING, args[2].dynamic_path);
+    #! Makes a call of a function of an app
+    /** @param app the name of the app
+        @param app_dir the directory of a dynamic app from its registration in the parent; no other source is used
+        @param action the name of the action
+        @param key the key of the function
+        @param args the arguments of the function
+    */
+    private doAsyncCall(string app, *string app_dir, *string action, string key, auto args) {
+        TypeScriptActionInterface::initApp(app, NOTHING, app_dir);
         if (action) {
             TypeScriptActionInterface::initAppAction(app, action);
         }

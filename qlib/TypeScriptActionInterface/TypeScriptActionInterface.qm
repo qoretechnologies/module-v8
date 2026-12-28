@@ -31,7 +31,7 @@
 # 3.12: DataProvider::getModuleHostHooks(); 3.31: a published REST schema keeps no types that it builds for code in a
 # sandbox; 3.40.1: code in a sandbox without reflection can use data types (qore#9939)
 %requires(reexport) DataProvider >= 3.40.1
-%requires(reexport) TypeScriptProxy >= 1.1
+%requires(reexport) TypeScriptProxy >= 1.2
 # 3.10: AbstractConnection::callerMayUpdateStoredOptions(), which not every ConnectionProvider 3.9 has
 %requires ConnectionProvider >= 3.10
 %requires ProviderIndexUtil
@@ -747,6 +747,10 @@ rest_modifiers: {
     - a block search in an app's table takes search options that all have the same value type, such as a limit alone;
       before, it was refused with \c RUNTIME-TYPE-ERROR
     - the module requires ConnectionProvider 3.10, RestClient 2.32 and Logger 1.5
+    - the process server gets the directory of an app that was registered at run time from the registration of the app
+      with each call of a function of the app; the commands for events, searches, types and options have no directory;
+      the module requires TypeScriptProxy 1.2, \c ts-proxy and the module must have the same version, and a process that
+      runs during an upgrade must be started again
     - the module requires module-process 2.3.0 or newer, which ends the streams of a child process safely when several
       threads wait for it, and version 2.3.0 or newer of the v8 module
     - the YouTube action \c update_video_details keeps the values that are not given, for the host and for tenants;
