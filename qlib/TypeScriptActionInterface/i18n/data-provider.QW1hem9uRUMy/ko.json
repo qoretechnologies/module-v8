@@ -552,8 +552,8 @@
           "message": "새 EC2 인스턴스가 생성되거나 지정된 상태에 도달할 때 트리거됩니다."
         },
         "app.QW1hem9uRUMy.action.bmV3X2luc3RhbmNl.desc": {
-          "source": "This trigger monitors for newly created EC2 instances or instances that have transitioned to specific states like pending or running. It provides comprehensive instance information including networking details, tags, and configuration.",
-          "message": "이 트리거는 새롭게 생성된 EC2 인스턴스 또는 pending이나 running과 같은 특정 상태로 전환된 인스턴스를 모니터링합니다. 네트워킹 세부 정보, 태그 및 구성을 포함하여 포괄적인 인스턴스 정보를 제공합니다."
+          "source": "This trigger monitors for newly created EC2 instances or instances that have transitioned to specific states like pending or running. It provides comprehensive instance information including networking details, tags, and configuration. If there are more than 50 in total, this trigger can miss some of them.",
+          "message": "이 트리거는 새롭게 생성된 EC2 인스턴스 또는 pending이나 running과 같은 특정 상태로 전환된 인스턴스를 모니터링합니다. 네트워킹 세부 정보, 태그 및 구성을 포함하여 포괄적인 인스턴스 정보를 제공합니다. 전체가 50개를 넘으면 이 트리거가 일부를 놓칠 수 있습니다."
         },
         "app.QW1hem9uRUMy.action.bmV3X2luc3RhbmNl.option.cmVnaW9u.display_name": {
           "source": "Region",
@@ -612,8 +612,8 @@
           "message": "EC2 인스턴스에서 새 예약된 유지 관리 이벤트가 감지될 때 트리거됩니다."
         },
         "app.QW1hem9uRUMy.action.bmV3X3NjaGVkdWxlZF9ldmVudA.desc": {
-          "source": "This trigger monitors for new scheduled events on EC2 instances such as system reboots, maintenance windows, or instance retirements. It helps you stay informed about upcoming AWS-initiated actions on your infrastructure.",
-          "message": "이 트리거는 시스템 재부팅, 유지 관리 기간 또는 인스턴스 은퇴와 같은 EC2 인스턴스의 새로운 예약된 이벤트를 모니터링합니다. 인프라에서 진행되는 향후 AWS 시작 작업을 계속 파악하는 데 도움이 됩니다."
+          "source": "This trigger monitors for new scheduled events on EC2 instances such as system reboots, maintenance windows, or instance retirements. It helps you stay informed about upcoming AWS-initiated actions on your infrastructure. If AWS lists them on more than one page, this trigger can miss some of them.",
+          "message": "이 트리거는 시스템 재부팅, 유지 관리 기간 또는 인스턴스 은퇴와 같은 EC2 인스턴스의 새로운 예약된 이벤트를 모니터링합니다. 인프라에서 진행되는 향후 AWS 시작 작업을 계속 파악하는 데 도움이 됩니다. AWS가 목록을 두 페이지 이상으로 나누면 이 트리거가 일부를 놓칠 수 있습니다."
         },
         "app.QW1hem9uRUMy.action.bmV3X3NjaGVkdWxlZF9ldmVudA.option.cmVnaW9u.display_name": {
           "source": "Region",

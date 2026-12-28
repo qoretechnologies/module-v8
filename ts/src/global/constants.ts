@@ -4,4 +4,6 @@ export const DEFAULT_LOGO =
 // Every 10 minutes
 export const DEFAULT_TRIGGER_POLLING_INTERVAL = 10 * 60 * 1000;
 export const DEFAULT_TRIGGER_POLL_ITEM_LIMIT = 50;
+// The most items that a polling trigger lists if the service cannot list the newest ones first
+export const DEFAULT_TRIGGER_LIST_LIMIT = 1000;
 export const DEFAULT_TRIGGER_SAVED_ITEMS_LIMIT_MAX = 1000;

@@ -576,8 +576,8 @@
           "message": "Uruchamia się po utworzeniu nowej dystrybucji CloudFront"
         },
         "app.QW1hem9uQ2xvdWRGcm9udA.action.bmV3X2Rpc3RyaWJ1dGlvbg.desc": {
-          "source": "This trigger monitors for newly created CloudFront distributions in your AWS account. It will fire whenever a new distribution is detected, providing details about the distribution configuration and status.",
-          "message": "Ten wyzwalacz monitoruje nowo utworzone dystrybucje CloudFront na Twoim koncie AWS. Uruchomi się za każdym razem, gdy zostanie wykryta nowa dystrybucja, dostarczając szczegółów na temat konfiguracji i stanu dystrybucji."
+          "source": "This trigger monitors for newly created CloudFront distributions in your AWS account. It will fire whenever a new distribution is detected, providing details about the distribution configuration and status. If AWS lists them on more than one page, this trigger can miss some of them.",
+          "message": "Ten wyzwalacz monitoruje nowo utworzone dystrybucje CloudFront na Twoim koncie AWS. Uruchomi się za każdym razem, gdy zostanie wykryta nowa dystrybucja, dostarczając szczegółów na temat konfiguracji i stanu dystrybucji. Jeśli AWS wyświetla je na więcej niż jednej stronie, ten wyzwalacz może niektóre pominąć."
         },
         "app.QW1hem9uQ2xvdWRGcm9udA.action.bmV3X2ludmFsaWRhdGlvbg.display_name": {
           "source": "New invalidation",

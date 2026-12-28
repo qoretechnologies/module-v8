@@ -72,7 +72,7 @@ const ZoomAppEn = {
       displayName: 'New meeting',
       shortDesc: 'Triggers when a Zoom meeting is created, started, or ended.',
       longDesc:
-        'Monitors Zoom meetings and triggers when meetings are created, started (live), or ended (previous meetings) based on the selected event type. Returns meeting details including topic, duration, join URL, and meeting type.',
+        'Monitors Zoom meetings and triggers when meetings are created, started (live), or ended (previous meetings) based on the selected event type. Returns meeting details including topic, duration, join URL, and meeting type. Except in a workspace: if there are more than 50 in total, this trigger can miss some of them.',
       options: {
         meeting_event_type: {
           displayName: 'Meeting event type',
@@ -86,7 +86,7 @@ const ZoomAppEn = {
       displayName: 'New webinar',
       shortDesc: 'Triggers when a new Zoom webinar is created.',
       longDesc:
-        'Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, and webinar type.',
+        'Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, and webinar type. Except in a workspace: if there are more than 50 in total, this trigger can miss some of them.',
     },
     new_meeting_summary: {
       displayName: 'New meeting summary',

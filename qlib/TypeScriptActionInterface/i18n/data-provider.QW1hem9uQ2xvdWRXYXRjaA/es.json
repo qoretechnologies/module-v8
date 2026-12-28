@@ -616,8 +616,8 @@
           "message": "Se activa cuando se crea una nueva alarma de CloudWatch"
         },
         "app.QW1hem9uQ2xvdWRXYXRjaA.action.bmV3X2FsYXJt.desc": {
-          "source": "Monitors your AWS account for newly created CloudWatch alarms, allowing you to automatically respond to new monitoring configurations. Useful for audit trails, notification setups, and automated alarm configuration workflows.",
-          "message": "Monitorea su cuenta de AWS en busca de alarmas de CloudWatch recién creadas, lo que le permite responder automáticamente a nuevas configuraciones de supervisión. Útil para pistas de auditoría, configuraciones de notificaciones y flujos de trabajo de configuración de alarmas automatizados."
+          "source": "Monitors your AWS account for newly created CloudWatch alarms, allowing you to automatically respond to new monitoring configurations. Useful for audit trails, notification setups, and automated alarm configuration workflows. If there are more than 50 in total, this trigger can miss some of them.",
+          "message": "Monitorea su cuenta de AWS en busca de alarmas de CloudWatch recién creadas, lo que le permite responder automáticamente a nuevas configuraciones de supervisión. Útil para pistas de auditoría, configuraciones de notificaciones y flujos de trabajo de configuración de alarmas automatizados. Si hay más de 50 en total, este disparador puede pasar por alto algunos."
         },
         "app.QW1hem9uQ2xvdWRXYXRjaA.action.bmV3X2FsYXJt.option.cmVnaW9u.display_name": {
           "source": "AWS region",
@@ -652,8 +652,8 @@
           "message": "Se activa cuando una alarma cambia de estado"
         },
         "app.QW1hem9uQ2xvdWRXYXRjaA.action.YWxhcm1fc3RhdGVfY2hhbmdl.desc": {
-          "source": "Monitors CloudWatch alarms for state changes between OK, ALARM, and INSUFFICIENT_DATA states. Essential for automated incident response, escalation workflows, and real-time monitoring notifications.",
-          "message": "Supervisa las alarmas de CloudWatch para detectar cambios de estado entre OK, ALARM y INSUFFICIENT_DATA. Esencial para la respuesta automatizada ante incidentes, los flujos de trabajo de escalamiento y las notificaciones de supervisión en tiempo real."
+          "source": "Monitors CloudWatch alarms for state changes between OK, ALARM, and INSUFFICIENT_DATA states. Essential for automated incident response, escalation workflows, and real-time monitoring notifications. If there are more than 50 in total, this trigger can miss some of them.",
+          "message": "Supervisa las alarmas de CloudWatch para detectar cambios de estado entre OK, ALARM y INSUFFICIENT_DATA. Esencial para la respuesta automatizada ante incidentes, los flujos de trabajo de escalamiento y las notificaciones de supervisión en tiempo real. Si hay más de 50 en total, este disparador puede pasar por alto algunos."
         },
         "app.QW1hem9uQ2xvdWRXYXRjaA.action.YWxhcm1fc3RhdGVfY2hhbmdl.option.cmVnaW9u.display_name": {
           "source": "AWS region",

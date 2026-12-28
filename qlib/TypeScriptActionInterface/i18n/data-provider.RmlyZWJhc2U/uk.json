@@ -920,8 +920,8 @@
           "message": "Спрацьовує, коли нового користувача створено у Firebase Authentication"
         },
         "app.RmlyZWJhc2U.action.bmV3X3VzZXI.desc": {
-          "source": "Monitors Firebase Authentication for new user registrations and triggers when new accounts are created. Captures user details including email, display name, verification status, and authentication provider information. Useful for user onboarding workflows, welcome emails, and account setup automation.",
-          "message": "Відстежує реєстрацію нових користувачів у Firebase Authentication і спрацьовує під час створення нових облікових записів. Збирає відомості про користувачів, зокрема електронну пошту, відображуване ім'я, статус верифікації та інформацію про провайдера автентифікації. Корисно для процесів онбордингу користувачів, вітальних листів та автоматизації налаштування облікових записів."
+          "source": "Monitors Firebase Authentication for new user registrations and triggers when new accounts are created. Captures user details including email, display name, verification status, and authentication provider information. Useful for user onboarding workflows, welcome emails, and account setup automation. If there are more than 50 in total, this trigger can miss some of them.",
+          "message": "Відстежує реєстрацію нових користувачів у Firebase Authentication і спрацьовує під час створення нових облікових записів. Збирає відомості про користувачів, зокрема електронну пошту, відображуване ім'я, статус верифікації та інформацію про провайдера автентифікації. Корисно для процесів онбордингу користувачів, вітальних листів та автоматизації налаштування облікових записів. Якщо їх загалом понад 50, цей тригер може пропустити деякі з них."
         },
         "app.RmlyZWJhc2U.action.bmV3X3VzZXI.option.cHJvamVjdF9pZA.display_name": {
           "source": "Project ID",

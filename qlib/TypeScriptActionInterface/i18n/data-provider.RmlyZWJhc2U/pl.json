@@ -920,8 +920,8 @@
           "message": "Uruchamia się po utworzeniu nowego użytkownika w usłudze Firebase Authentication"
         },
         "app.RmlyZWJhc2U.action.bmV3X3VzZXI.desc": {
-          "source": "Monitors Firebase Authentication for new user registrations and triggers when new accounts are created. Captures user details including email, display name, verification status, and authentication provider information. Useful for user onboarding workflows, welcome emails, and account setup automation.",
-          "message": "Monitoruje usługę Firebase Authentication pod kątem rejestracji nowych użytkowników i uruchamia wyzwalacz po utworzeniu nowych kont. Przechwytuje szczegóły użytkownika, w tym adres e-mail, nazwę wyświetlaną, stan weryfikacji i informacje o dostawcy uwierzytelniania. Przydatne w przepływach wdrażania użytkowników (onboarding), wiadomościach powitalnych i automatyzacji konfiguracji konta."
+          "source": "Monitors Firebase Authentication for new user registrations and triggers when new accounts are created. Captures user details including email, display name, verification status, and authentication provider information. Useful for user onboarding workflows, welcome emails, and account setup automation. If there are more than 50 in total, this trigger can miss some of them.",
+          "message": "Monitoruje usługę Firebase Authentication pod kątem rejestracji nowych użytkowników i uruchamia wyzwalacz po utworzeniu nowych kont. Przechwytuje szczegóły użytkownika, w tym adres e-mail, nazwę wyświetlaną, stan weryfikacji i informacje o dostawcy uwierzytelniania. Przydatne w przepływach wdrażania użytkowników (onboarding), wiadomościach powitalnych i automatyzacji konfiguracji konta. Jeśli łącznie jest ich więcej niż 50, ten wyzwalacz może niektóre pominąć."
         },
         "app.RmlyZWJhc2U.action.bmV3X3VzZXI.option.cHJvamVjdF9pZA.display_name": {
           "source": "Project ID",

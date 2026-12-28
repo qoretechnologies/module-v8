@@ -39,7 +39,7 @@ The AWS region for your CloudWatch operations (e.g., \`us-east-1\`, \`eu-west-1\
       displayName: 'New alarm',
       shortDesc: 'Triggers when a new CloudWatch alarm is created',
       longDesc:
-        'Monitors your AWS account for newly created CloudWatch alarms, allowing you to automatically respond to new monitoring configurations. Useful for audit trails, notification setups, and automated alarm configuration workflows.',
+        'Monitors your AWS account for newly created CloudWatch alarms, allowing you to automatically respond to new monitoring configurations. Useful for audit trails, notification setups, and automated alarm configuration workflows. If there are more than 50 in total, this trigger can miss some of them.',
       options: {
         region: {
           displayName: 'AWS region',
@@ -59,7 +59,7 @@ The AWS region for your CloudWatch operations (e.g., \`us-east-1\`, \`eu-west-1\
       displayName: 'Alarm state change',
       shortDesc: 'Triggers when an alarm changes state',
       longDesc:
-        'Monitors CloudWatch alarms for state changes between OK, ALARM, and INSUFFICIENT_DATA states. Essential for automated incident response, escalation workflows, and real-time monitoring notifications.',
+        'Monitors CloudWatch alarms for state changes between OK, ALARM, and INSUFFICIENT_DATA states. Essential for automated incident response, escalation workflows, and real-time monitoring notifications. If there are more than 50 in total, this trigger can miss some of them.',
       options: {
         region: {
           displayName: 'AWS region',

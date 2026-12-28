@@ -9,6 +9,17 @@
       @ref V8::JavaScriptProgram::terminate() "JavaScriptProgram::terminate()") or destroyed; worker threads that the
       program started end when it is destroyed and no value of it, such as a promise, is left
     - a JavaScript program's memory clean-up is finished before its environment is freed
+    - Shopify "Shopify blog created" and "Shopify new blog article", BambooHR "New time off" and "New time off request",
+      and Google Tasks "New task" report new items also if there are 50 or more; before, they looked at the first 50
+      items that the service listed, so that a new item behind them was not reported, and an old one was reported as new
+      when one of the first 50 was removed
+      - Shopify's two triggers ask for the newest items first, BambooHR's compare all entries, and Google Tasks' reads
+        up to 1,000 tasks of the list
+      - <b>At the update:</b> if there are 50 or more items, the ones that exist at the first poll after the update are
+        not reported, also those that were created while the trigger was not running
+    - the descriptions of the other triggers that look at the first page of a list say from how many items on they can
+      miss one: Amazon CloudFront, CloudWatch, EC2, Lambda, SNS and SQS, Firebase, Firestore, Outlook "New contact",
+      Slack "Channel created", YouTube "New playlist video", and Zoom "New meeting" and "New webinar"
     - Google Ads: the app sends its requests itself over HTTPS with the access token of the connection and does not use
       the library \c google-ads-api anymore, which cannot run in a workspace; all actions now run there as they do for
       the system

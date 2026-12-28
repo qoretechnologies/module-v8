@@ -250,7 +250,7 @@ const FirebaseAppEn = {
       displayName: 'New user',
       shortDesc: 'Triggers when a new user is created in Firebase Authentication',
       longDesc:
-        'Monitors Firebase Authentication for new user registrations and triggers when new accounts are created. Captures user details including email, display name, verification status, and authentication provider information. Useful for user onboarding workflows, welcome emails, and account setup automation.',
+        'Monitors Firebase Authentication for new user registrations and triggers when new accounts are created. Captures user details including email, display name, verification status, and authentication provider information. Useful for user onboarding workflows, welcome emails, and account setup automation. If there are more than 50 in total, this trigger can miss some of them.',
       options: {
         project_id: {
           displayName: 'Project ID',

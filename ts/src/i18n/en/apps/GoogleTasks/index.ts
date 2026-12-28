@@ -10,7 +10,7 @@ const GoogleTasksAppEn = {
       displayName: 'New task',
       shortDesc: 'Triggers when a new task is created in Google Tasks',
       longDesc:
-        'Monitors your Google Tasks lists and triggers when a new task is added to the specified task list.',
+        'Monitors your Google Tasks lists and triggers when a new task is added to the specified task list. If there are more than 1,000 in total, this trigger can miss some of them.',
       options: {
         taskList: {
           displayName: 'Task list',

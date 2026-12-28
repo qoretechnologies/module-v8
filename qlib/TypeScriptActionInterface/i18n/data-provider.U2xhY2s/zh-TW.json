@@ -1548,8 +1548,8 @@
           "message": "當建立新頻道時觸發"
         },
         "app.U2xhY2s.action.Y2hhbm5lbF9jcmVhdGVk.desc": {
-          "source": "This trigger fires whenever a new public or private channel is created in the workspace.",
-          "message": "每當工作區中建立新的公開或私人頻道時，即可觸發此觸發器。"
+          "source": "This trigger fires whenever a new public or private channel is created in the workspace. If there are more than 100 in total, this trigger can miss some of them.",
+          "message": "每當工作區中建立新的公開或私人頻道時，即可觸發此觸發器。如果總數超過 100 個，此觸發程序可能會遺漏其中一些。"
         },
         "app.U2xhY2s.action.bmV3X21lc3NhZ2U.display_name": {
           "source": "New message",

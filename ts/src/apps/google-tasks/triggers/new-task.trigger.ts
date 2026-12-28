@@ -1,8 +1,9 @@
 import { tasks_v1 } from '@googleapis/tasks';
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
-import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
+import { DEFAULT_TRIGGER_LIST_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import { listItemsForTrigger } from '../../../global/helpers/list-for-trigger';
 import { GOOGLE_TASKS_APP_NAME, GoogleTasksError } from '../constants';
 import { createGoogleTasksClient } from '../helpers/constants';
 import { getGoogleTasksListAllowedValues } from '../helpers/get-list-allowed-values';
@@ -38,7 +39,7 @@ const NewTask = QoreAppCreator.createLocalizedTrigger({
     const includeAssigned = context?.opts?.includeAssigned || false;
 
     const getItems = () => {
-      return fetchLatestTasks({
+      return fetchTasks({
         token,
         taskList,
         includeAssigned,
@@ -51,6 +52,9 @@ const NewTask = QoreAppCreator.createLocalizedTrigger({
       getItems,
       update,
       should_stop,
+      listLimit: DEFAULT_TRIGGER_LIST_LIMIT,
+      // all pages are read; before, only the first one was
+      listVersion: 2,
     });
   },
   get_example_event_data: async (context) => {
@@ -63,10 +67,11 @@ const NewTask = QoreAppCreator.createLocalizedTrigger({
 
     const includeAssigned = context?.opts?.includeAssigned || false;
 
-    const tasks = await fetchLatestTasks({
+    const tasks = await fetchTasks({
       token,
       taskList,
       includeAssigned,
+      limit: 1,
     });
 
     return tasks?.length ? tasks[0] : null;
@@ -102,27 +107,39 @@ const NewTask = QoreAppCreator.createLocalizedTrigger({
   },
 });
 
-const fetchLatestTasks = async (options: {
+/** The largest page that Google Tasks lists. */
+const GOOGLE_TASKS_MAX_PAGE_SIZE = 100;
+
+/**
+ * Lists the tasks of a list, up to the limit.
+ *
+ * Google Tasks cannot list the newest tasks first and does not say when a task was created, so a new task can be on
+ * any page.
+ */
+const fetchTasks = async (options: {
   token: string;
   taskList: string;
   includeAssigned: boolean;
+  limit?: number;
 }): Promise<tasks_v1.Schema$Task[]> => {
-  const maxResults = DEFAULT_TRIGGER_POLL_ITEM_LIMIT;
-  const { token, taskList, includeAssigned } = options;
+  const { token, taskList, includeAssigned, limit = DEFAULT_TRIGGER_LIST_LIMIT } = options;
 
   try {
     const client = createGoogleTasksClient(token);
 
-    const tasksResponse = await client.tasks.list({
-      tasklist: taskList,
-      maxResults,
-      showCompleted: true,
-      showAssigned: includeAssigned,
-    });
+    return await listItemsForTrigger(async (pageToken) => {
+      const { data } = await client.tasks.list({
+        tasklist: taskList,
+        maxResults: Math.min(limit, GOOGLE_TASKS_MAX_PAGE_SIZE),
+        showCompleted: true,
+        showAssigned: includeAssigned,
+        ...(pageToken && { pageToken }),
+      });
 
-    return tasksResponse.data.items || [];
+      return { items: data.items, next: data.nextPageToken };
+    }, limit);
   } catch (error) {
-    throw new GoogleTasksError(`Failed to fetch latest tasks: ${error.message || error}`);
+    throw new GoogleTasksError(`Failed to fetch tasks: ${error.message || error}`);
   }
 };
 

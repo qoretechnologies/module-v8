@@ -1828,8 +1828,8 @@
           "message": "Spustí se při vytvoření nového kontaktu v Outlooku."
         },
         "app.T3V0bG9vaw.action.bmV3LWNvbnRhY3Q.desc": {
-          "source": "This trigger is activated whenever a new contact is added to your Microsoft Outlook contacts.",
-          "message": "Tento trigger se aktivuje při každém přidání nového kontaktu do vašich kontaktů v Microsoft Outlooku."
+          "source": "This trigger is activated whenever a new contact is added to your Microsoft Outlook contacts. If there are more than 50 in total, this trigger can miss some of them.",
+          "message": "Tento trigger se aktivuje při každém přidání nového kontaktu do vašich kontaktů v Microsoft Outlooku. Pokud jich je celkem více než 50, může tento spouštěč některé přehlédnout."
         },
         "app.T3V0bG9vaw.action.bmV3LWV2ZW50.display_name": {
           "source": "New event",

@@ -920,8 +920,8 @@
           "message": "Firebase Authentication에서 새 사용자가 생성될 때 트리거됨"
         },
         "app.RmlyZWJhc2U.action.bmV3X3VzZXI.desc": {
-          "source": "Monitors Firebase Authentication for new user registrations and triggers when new accounts are created. Captures user details including email, display name, verification status, and authentication provider information. Useful for user onboarding workflows, welcome emails, and account setup automation.",
-          "message": "신규 사용자 등록에 대해 Firebase Authentication을 모니터링하고 새 계정이 생성될 때 트리거됩니다. 이메일, 표시 이름, 인증 상태 및 인증 제공업체 정보를 포함한 사용자 세부정보를 캡처합니다. 사용자 온보딩 워크플로, 환영 이메일 및 계정 설정 자동화에 유용합니다."
+          "source": "Monitors Firebase Authentication for new user registrations and triggers when new accounts are created. Captures user details including email, display name, verification status, and authentication provider information. Useful for user onboarding workflows, welcome emails, and account setup automation. If there are more than 50 in total, this trigger can miss some of them.",
+          "message": "신규 사용자 등록에 대해 Firebase Authentication을 모니터링하고 새 계정이 생성될 때 트리거됩니다. 이메일, 표시 이름, 인증 상태 및 인증 제공업체 정보를 포함한 사용자 세부정보를 캡처합니다. 사용자 온보딩 워크플로, 환영 이메일 및 계정 설정 자동화에 유용합니다. 전체가 50개를 넘으면 이 트리거가 일부를 놓칠 수 있습니다."
         },
         "app.RmlyZWJhc2U.action.bmV3X3VzZXI.option.cHJvamVjdF9pZA.display_name": {
           "source": "Project ID",

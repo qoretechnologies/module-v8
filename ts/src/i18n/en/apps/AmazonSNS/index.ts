@@ -30,7 +30,7 @@ const AmazonSNSAppEn = {
       displayName: 'New topic',
       shortDesc: 'Triggers when a new SNS topic is created',
       longDesc:
-        'Monitors your Amazon SNS service for newly created topics and triggers when a new topic is detected in your specified region.',
+        'Monitors your Amazon SNS service for newly created topics and triggers when a new topic is detected in your specified region. If there are more than 100 in total, this trigger can miss some of them.',
       options: {
         region: {
           displayName: 'Region',

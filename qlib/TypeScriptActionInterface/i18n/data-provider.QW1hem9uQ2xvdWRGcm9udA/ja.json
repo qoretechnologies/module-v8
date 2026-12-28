@@ -576,8 +576,8 @@
           "message": "新しい CloudFront ディストリビューションが作成されたときにトリガーされます"
         },
         "app.QW1hem9uQ2xvdWRGcm9udA.action.bmV3X2Rpc3RyaWJ1dGlvbg.desc": {
-          "source": "This trigger monitors for newly created CloudFront distributions in your AWS account. It will fire whenever a new distribution is detected, providing details about the distribution configuration and status.",
-          "message": "このトリガーは、AWS アカウントで新しく作成された CloudFront ディストリビューションを監視します。新しいディストリビューションが検出されるたびに実行され、ディストリビューションの設定とステータスに関する詳細を提供します。"
+          "source": "This trigger monitors for newly created CloudFront distributions in your AWS account. It will fire whenever a new distribution is detected, providing details about the distribution configuration and status. If AWS lists them on more than one page, this trigger can miss some of them.",
+          "message": "このトリガーは、AWS アカウントで新しく作成された CloudFront ディストリビューションを監視します。新しいディストリビューションが検出されるたびに実行され、ディストリビューションの設定とステータスに関する詳細を提供します。AWSが複数のページに分けて一覧を返す場合、このトリガーは一部を見逃すことがあります。"
         },
         "app.QW1hem9uQ2xvdWRGcm9udA.action.bmV3X2ludmFsaWRhdGlvbg.display_name": {
           "source": "New invalidation",

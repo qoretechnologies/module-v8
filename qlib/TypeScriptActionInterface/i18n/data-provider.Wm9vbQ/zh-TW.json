@@ -588,8 +588,8 @@
           "message": "在建立、開始或結束 Zoom 會議時觸發。"
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.desc": {
-          "source": "Monitors Zoom meetings and triggers when meetings are created, started (live), or ended (previous meetings) based on the selected event type. Returns meeting details including topic, duration, join URL, and meeting type.",
-          "message": "監控 Zoom 會議，並根據所選的事件類型在建立、開始（進行中）或結束（過往會議）會議時觸發。傳回會議詳細資訊，包括主題、持續時間、加入 URL 和會議類型。"
+          "source": "Monitors Zoom meetings and triggers when meetings are created, started (live), or ended (previous meetings) based on the selected event type. Returns meeting details including topic, duration, join URL, and meeting type. Except in a workspace: if there are more than 50 in total, this trigger can miss some of them.",
+          "message": "監控 Zoom 會議，並根據所選的事件類型在建立、開始（進行中）或結束（過往會議）會議時觸發。傳回會議詳細資訊，包括主題、持續時間、加入 URL 和會議類型。在工作區以外，如果總數超過 50 個，此觸發程序可能會遺漏其中一些。"
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.option.bWVldGluZ19ldmVudF90eXBl.display_name": {
           "source": "Meeting event type",
@@ -624,8 +624,8 @@
           "message": "在建立新的 Zoom 網路研討會時觸發。"
         },
         "app.Wm9vbQ.action.bmV3X3dlYmluYXI.desc": {
-          "source": "Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, and webinar type.",
-          "message": "監控 Zoom 網路研討會，並在建立新網路研討會時觸發。傳回網路研討會詳細資訊，包括主題、持續時間、加入 URL 和網路研討會類型。"
+          "source": "Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, and webinar type. Except in a workspace: if there are more than 50 in total, this trigger can miss some of them.",
+          "message": "監控 Zoom 網路研討會，並在建立新網路研討會時觸發。傳回網路研討會詳細資訊，包括主題、持續時間、加入 URL 和網路研討會類型。在工作區以外，如果總數超過 50 個，此觸發程序可能會遺漏其中一些。"
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmdfc3VtbWFyeQ.display_name": {
           "source": "New meeting summary",

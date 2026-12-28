@@ -8,7 +8,6 @@
  */
 
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
-import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { bambooHRClient } from '../client';
@@ -51,7 +50,7 @@ const fetchTimeOffRequests = async (
     params,
   });
 
-  return (response || []).slice(0, DEFAULT_TRIGGER_POLL_ITEM_LIMIT);
+  return response || [];
 };
 
 // Transform request to consistent event format
@@ -95,6 +94,8 @@ const NewTimeOffRequestTrigger = QoreAppCreator.createLocalizedTrigger({
       getItems,
       update,
       should_stop,
+      // all entries are compared; before, only the first ones were
+      listVersion: 2,
     });
   },
   get_example_event_data: async (context) => {

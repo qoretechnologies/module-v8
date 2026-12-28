@@ -908,8 +908,8 @@
           "message": "新しい Lambda 関数が作成されたときに起動します。"
         },
         "app.QW1hem9uTGFtYmRh.action.bmV3X2Z1bmN0aW9u.desc": {
-          "source": "Monitors your AWS account for newly created Lambda functions in a specified region. This trigger fires when a new function is detected, providing comprehensive function details.",
-          "message": "指定されたリージョンで新規作成された Lambda 関数がないか AWS アカウントを監視します。このトリガーは新しい関数が検出されたときに起動し、包括的な関数の詳細を提供します。"
+          "source": "Monitors your AWS account for newly created Lambda functions in a specified region. This trigger fires when a new function is detected, providing comprehensive function details. If there are more than 50 in total, this trigger can miss some of them.",
+          "message": "指定されたリージョンで新規作成された Lambda 関数がないか AWS アカウントを監視します。このトリガーは新しい関数が検出されたときに起動し、包括的な関数の詳細を提供します。全部で50件を超える場合、このトリガーは一部を見逃すことがあります。"
         },
         "app.QW1hem9uTGFtYmRh.action.bmV3X2Z1bmN0aW9u.option.cmVnaW9u.display_name": {
           "source": "Region",
@@ -932,8 +932,8 @@
           "message": "新しい Lambda レイヤーバージョンが公開されたときに起動します。"
         },
         "app.QW1hem9uTGFtYmRh.action.bmV3X2xheWVyX3ZlcnNpb24.desc": {
-          "source": "Monitors your AWS account for newly published Lambda layer versions in a specified region. This trigger fires when a new layer version is detected, providing layer version details.",
-          "message": "指定されたリージョンで新規公開された Lambda レイヤーバージョンがないか AWS アカウントを監視します。このトリガーは新しいレイヤーバージョンが検出されたときに起動し、レイヤーバージョンの詳細を提供します。"
+          "source": "Monitors your AWS account for newly published Lambda layer versions in a specified region. This trigger fires when a new layer version is detected, providing layer version details. If there are more than 50 in total, this trigger can miss some of them.",
+          "message": "指定されたリージョンで新規公開された Lambda レイヤーバージョンがないか AWS アカウントを監視します。このトリガーは新しいレイヤーバージョンが検出されたときに起動し、レイヤーバージョンの詳細を提供します。全部で50件を超える場合、このトリガーは一部を見逃すことがあります。"
         },
         "app.QW1hem9uTGFtYmRh.action.bmV3X2xheWVyX3ZlcnNpb24.option.cmVnaW9u.display_name": {
           "source": "Region",

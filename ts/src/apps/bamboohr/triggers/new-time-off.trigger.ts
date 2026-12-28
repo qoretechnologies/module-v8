@@ -8,7 +8,6 @@
  */
 
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
-import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { bambooHRClient } from '../client';
@@ -18,7 +17,10 @@ import { IBambooHRWhosOutEntry } from '../types';
 const options = {} satisfies TQoreOptions;
 
 // Fetch who's out entries
-const fetchWhosOut = async (token: string, company_domain: string): Promise<IBambooHRWhosOutEntry[]> => {
+const fetchWhosOut = async (
+  token: string,
+  company_domain: string
+): Promise<IBambooHRWhosOutEntry[]> => {
   // Get entries from today to 30 days in the future
   const today = new Date();
   const endDate = new Date(today);
@@ -35,7 +37,7 @@ const fetchWhosOut = async (token: string, company_domain: string): Promise<IBam
     params,
   });
 
-  return (response || []).slice(0, DEFAULT_TRIGGER_POLL_ITEM_LIMIT);
+  return response || [];
 };
 
 // Transform entry to consistent event format with unique ID
@@ -79,6 +81,8 @@ const NewTimeOffTrigger = QoreAppCreator.createLocalizedTrigger({
       getItems,
       update,
       should_stop,
+      // all entries are compared; before, only the first ones were
+      listVersion: 2,
     });
   },
   get_example_event_data: async (context) => {

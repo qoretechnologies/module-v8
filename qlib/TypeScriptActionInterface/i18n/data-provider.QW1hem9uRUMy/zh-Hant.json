@@ -552,8 +552,8 @@
           "message": "當建立新 EC2 執行個體或達到指定狀態時觸發"
         },
         "app.QW1hem9uRUMy.action.bmV3X2luc3RhbmNl.desc": {
-          "source": "This trigger monitors for newly created EC2 instances or instances that have transitioned to specific states like pending or running. It provides comprehensive instance information including networking details, tags, and configuration.",
-          "message": "此觸發器會監控新建的 EC2 執行個體，或已轉換至特定狀態（例如 pending 或 running）的執行個體。它提供完整的執行個體資訊，包括網路詳細資訊、標籤和設定。"
+          "source": "This trigger monitors for newly created EC2 instances or instances that have transitioned to specific states like pending or running. It provides comprehensive instance information including networking details, tags, and configuration. If there are more than 50 in total, this trigger can miss some of them.",
+          "message": "此觸發器會監控新建的 EC2 執行個體，或已轉換至特定狀態（例如 pending 或 running）的執行個體。它提供完整的執行個體資訊，包括網路詳細資訊、標籤和設定。如果總數超過 50 個，此觸發程序可能會遺漏其中一些。"
         },
         "app.QW1hem9uRUMy.action.bmV3X2luc3RhbmNl.option.cmVnaW9u.display_name": {
           "source": "Region",
@@ -612,8 +612,8 @@
           "message": "當在 EC2 執行個體上偵測到新的預定維護事件時觸發"
         },
         "app.QW1hem9uRUMy.action.bmV3X3NjaGVkdWxlZF9ldmVudA.desc": {
-          "source": "This trigger monitors for new scheduled events on EC2 instances such as system reboots, maintenance windows, or instance retirements. It helps you stay informed about upcoming AWS-initiated actions on your infrastructure.",
-          "message": "此觸發器會監控 EC2 執行個體上的新預定事件，例如系統重新開機、維護時段或執行個體退役。它有助於您及時了解 AWS 即將在您的基礎架構上發起的動作。"
+          "source": "This trigger monitors for new scheduled events on EC2 instances such as system reboots, maintenance windows, or instance retirements. It helps you stay informed about upcoming AWS-initiated actions on your infrastructure. If AWS lists them on more than one page, this trigger can miss some of them.",
+          "message": "此觸發器會監控 EC2 執行個體上的新預定事件，例如系統重新開機、維護時段或執行個體退役。它有助於您及時了解 AWS 即將在您的基礎架構上發起的動作。如果 AWS 將它們分成多頁列出，此觸發程序可能會遺漏其中一些。"
         },
         "app.QW1hem9uRUMy.action.bmV3X3NjaGVkdWxlZF9ldmVudA.option.cmVnaW9u.display_name": {
           "source": "Region",

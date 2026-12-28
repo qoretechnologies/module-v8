@@ -1640,8 +1640,8 @@
           "message": "Спрацьовує, коли нове відео додається до списку відтворення"
         },
         "app.WW91VHViZQ.action.bmV3X3BsYXlsaXN0X3ZpZGVv.desc": {
-          "source": "Monitors a specific YouTube playlist for new videos being added and triggers when a new video is detected.",
-          "message": "Відстежує певний список відтворення YouTube на наявність доданих нових відео та спрацьовує, коли виявлено нове відео."
+          "source": "Monitors a specific YouTube playlist for new videos being added and triggers when a new video is detected. If there are more than 50 in total, this trigger can miss some of them.",
+          "message": "Відстежує певний список відтворення YouTube на наявність доданих нових відео та спрацьовує, коли виявлено нове відео. Якщо їх загалом понад 50, цей тригер може пропустити деякі з них."
         },
         "app.WW91VHViZQ.action.bmV3X3BsYXlsaXN0X3ZpZGVv.option.cGxheWxpc3Q.display_name": {
           "source": "Playlist ID",

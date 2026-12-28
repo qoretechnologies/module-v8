@@ -588,8 +588,8 @@
           "message": "Uruchamia się, gdy spotkanie Zoom zostanie utworzone, rozpoczęte lub zakończone."
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.desc": {
-          "source": "Monitors Zoom meetings and triggers when meetings are created, started (live), or ended (previous meetings) based on the selected event type. Returns meeting details including topic, duration, join URL, and meeting type.",
-          "message": "Monitoruje spotkania Zoom i uruchamia się, gdy spotkania są tworzone, rozpoczynane (na żywo) lub kończone (poprzednie spotkania) na podstawie wybranego typu zdarzenia. Zwraca szczegóły spotkania, w tym temat, czas trwania, adres URL dołączenia i typ spotkania."
+          "source": "Monitors Zoom meetings and triggers when meetings are created, started (live), or ended (previous meetings) based on the selected event type. Returns meeting details including topic, duration, join URL, and meeting type. Except in a workspace: if there are more than 50 in total, this trigger can miss some of them.",
+          "message": "Monitoruje spotkania Zoom i uruchamia się, gdy spotkania są tworzone, rozpoczynane (na żywo) lub kończone (poprzednie spotkania) na podstawie wybranego typu zdarzenia. Zwraca szczegóły spotkania, w tym temat, czas trwania, adres URL dołączenia i typ spotkania. Poza obszarem roboczym: jeśli łącznie jest ich więcej niż 50, ten wyzwalacz może niektóre pominąć."
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.option.bWVldGluZ19ldmVudF90eXBl.display_name": {
           "source": "Meeting event type",
@@ -624,8 +624,8 @@
           "message": "Uruchamia się, gdy zostanie utworzony nowy webinar Zoom."
         },
         "app.Wm9vbQ.action.bmV3X3dlYmluYXI.desc": {
-          "source": "Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, and webinar type.",
-          "message": "Monitoruje webinary Zoom i uruchamia się, gdy tworzone są nowe webinary. Zwraca szczegóły webinaru, w tym temat, czas trwania, adres URL dołączenia i typ webinaru."
+          "source": "Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, and webinar type. Except in a workspace: if there are more than 50 in total, this trigger can miss some of them.",
+          "message": "Monitoruje webinary Zoom i uruchamia się, gdy tworzone są nowe webinary. Zwraca szczegóły webinaru, w tym temat, czas trwania, adres URL dołączenia i typ webinaru. Poza obszarem roboczym: jeśli łącznie jest ich więcej niż 50, ten wyzwalacz może niektóre pominąć."
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmdfc3VtbWFyeQ.display_name": {
           "source": "New meeting summary",

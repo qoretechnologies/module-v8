@@ -1640,8 +1640,8 @@
           "message": "Se déclenche lorsqu'une nouvelle vidéo est ajoutée à une playlist"
         },
         "app.WW91VHViZQ.action.bmV3X3BsYXlsaXN0X3ZpZGVv.desc": {
-          "source": "Monitors a specific YouTube playlist for new videos being added and triggers when a new video is detected.",
-          "message": "Surveille une playlist YouTube spécifique pour l'ajout de nouvelles vidéos et se déclenche lorsqu'une nouvelle vidéo est détectée."
+          "source": "Monitors a specific YouTube playlist for new videos being added and triggers when a new video is detected. If there are more than 50 in total, this trigger can miss some of them.",
+          "message": "Surveille une playlist YouTube spécifique pour l'ajout de nouvelles vidéos et se déclenche lorsqu'une nouvelle vidéo est détectée. S'il y en a plus de 50 au total, ce déclencheur peut en manquer certains."
         },
         "app.WW91VHViZQ.action.bmV3X3BsYXlsaXN0X3ZpZGVv.option.cGxheWxpc3Q.display_name": {
           "source": "Playlist ID",

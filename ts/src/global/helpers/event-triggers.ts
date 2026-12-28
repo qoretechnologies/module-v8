@@ -2,6 +2,7 @@ import { createPollReporter } from './poll-report';
 import { get } from 'lodash';
 import { Debugger } from '../../utils/Debugger';
 import {
+  DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
   DEFAULT_TRIGGER_POLLING_INTERVAL,
   DEFAULT_TRIGGER_SAVED_ITEMS_LIMIT_MAX,
 } from '../constants';
@@ -46,6 +47,10 @@ interface ICreatedItemsCheckpoint {
   keyVersion?: number;
   /** the unique values of the items already delivered */
   delivered: (string | number)[];
+  /** the trigger's `listVersion` when the checkpoint was stored, if it states one */
+  listVersion?: number;
+  /** present when the last list was full: items that nobody knows can follow it */
+  full?: true;
 }
 
 /** The checkpoint envelope stored by {@link pollUpdatedItemsForTrigger}. */
@@ -216,14 +221,39 @@ const uniqueKeyOf = <ItemType extends Record<string, any>>(
   uniqueField: keyof ItemType
 ): string | number => (item[uniqueField] ?? null) as string | number;
 
-/** Drops the least recently added entries once the delivered set outgrows its bound. */
-const pruneDelivered = (delivered: Set<string | number>): Set<string | number> => {
-  if (delivered.size <= DEFAULT_TRIGGER_SAVED_ITEMS_LIMIT_MAX) {
+/**
+ * Drops the least recently added entries once the delivered set outgrows its bound.
+ *
+ * The entries of items that are still listed are never dropped: such an item would be delivered again.
+ */
+const pruneDelivered = (
+  delivered: Set<string | number>,
+  listed: Set<string | number>
+): Set<string | number> => {
+  let excess = delivered.size - DEFAULT_TRIGGER_SAVED_ITEMS_LIMIT_MAX;
+
+  if (excess <= 0) {
     return delivered;
   }
 
-  // JavaScript sets keep insertion order, so the trailing entries are the most recently added
-  return new Set(Array.from(delivered).slice(-DEFAULT_TRIGGER_SAVED_ITEMS_LIMIT_MAX));
+  // JavaScript sets keep insertion order, so the leading entries are the least recently added
+  return new Set(Array.from(delivered).filter((key) => listed.has(key) || excess-- <= 0));
+};
+
+/**
+ * Returns the items at the end of a list that are not new, but did not fit into the last list.
+ *
+ * When a listed item is deleted, the first item that did not fit moves up to the end of the list. It cannot be told
+ * from a new item by its key, only by its place: a new item is listed before items that were delivered, if the newest
+ * items are listed first. If nothing in the list was delivered, everything in it counts as new.
+ */
+const movedUpItems = <ItemType>(
+  items: ItemType[],
+  isDelivered: (item: ItemType) => boolean
+): ItemType[] => {
+  const last = items.map(isDelivered).lastIndexOf(true);
+
+  return last < 0 ? [] : items.slice(last + 1);
 };
 
 /**
@@ -263,6 +293,9 @@ interface IPollCreatedItemsOptions<ItemType extends Record<string, any>> {
   orderKey?: (item: ItemType) => number | string;
   createdDateField?: keyof ItemType;
   keyVersion?: number;
+  listLimit?: number;
+  listVersion?: number;
+  previousListLimit?: number;
   updateLastPollTime?: (lastPoll: Date) => void;
   update: (data: ItemType) => void | Promise<void>;
   should_stop: () => boolean;
@@ -391,6 +424,15 @@ const pollCreatedItemsOnce = async <ItemType extends Record<string, any>>(
  * @param opts.keyVersion - The version of the unique key, for a trigger that has ever changed the field
  * it takes the key from; a checkpoint stored under another version is discarded and a fresh baseline
  * taken, so that the change does not replay every current item as new.
+ * @param opts.listLimit - The most items that `getItems` returns, for a trigger that does not list all items. When
+ * the list or the one before it is full, an unknown item at its end, after everything that was delivered, was behind
+ * the end until an item was deleted, and is not delivered. Without the limit such an item is delivered as new. Not
+ * used in single polls.
+ * @param opts.listVersion - The version of the list, for a trigger that has ever changed which items `getItems`
+ * returns. A checkpoint stored under another version does not know the items that were not listed then: unless all
+ * items fitted into the list before, the ones that are listed now are taken as delivered. Not used in single polls.
+ * @param opts.previousListLimit - The most items that `getItems` returned before `listVersion` changed; one page
+ * (`DEFAULT_TRIGGER_POLL_ITEM_LIMIT`) by default.
  * @param opts.update - A function that is called with each new item; awaited if it returns a promise.
  * @param opts.should_stop - A function that returns a boolean indicating whether to stop polling.
  *
@@ -413,15 +455,23 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
     uniqueField,
     orderKey,
     keyVersion,
+    listLimit = Infinity,
+    listVersion,
+    previousListLimit = DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
     updateLastPollTime,
   } = opts;
 
   let delivered = new Set<string | number>();
+  let listed = new Set<string | number>();
+  let full = false;
 
+  const keyOf = (item: ItemType) => uniqueKeyOf(item, uniqueField);
   const checkpointOf = (): ICreatedItemsCheckpoint => ({
     version: 1,
     ...keyVersionOf(keyVersion),
-    delivered: Array.from(pruneDelivered(delivered)),
+    ...(listVersion === undefined ? {} : { listVersion }),
+    ...(full && { full }),
+    delivered: Array.from(pruneDelivered(delivered, listed)),
   });
 
   const reporter = createPollReporter();
@@ -433,6 +483,20 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
       // resume where the previous run stopped, so items that arrived while the trigger was down are
       // still delivered rather than silently treated as already handled
       delivered = new Set(restored.delivered);
+      full = !!restored.full;
+
+      if (restored.listVersion !== listVersion) {
+        const items = await getItems();
+        full = items.length >= listLimit;
+
+        // if all items fitted into the list before, an item that is not known is new
+        if (full || items.length > previousListLimit) {
+          listed = new Set(items.map(keyOf));
+          listed.forEach((key) => delivered.add(key));
+        }
+
+        await saveTriggerCheckpoint(trigger_name, checkpointOf());
+      }
     } else {
       if (restored) {
         Debugger.log(describeDiscardedCheckpoint(trigger_name, recognized, restored, keyVersion));
@@ -442,7 +506,9 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
       // feed, and store it, so that a restart before the first delivery resumes from it (and so that a
       // checkpoint stored under an old key is replaced)
       const initialItems = await getItems();
-      delivered = new Set(initialItems.map((item) => uniqueKeyOf(item, uniqueField)));
+      delivered = new Set(initialItems.map(keyOf));
+      listed = delivered;
+      full = initialItems.length >= listLimit;
       await saveTriggerCheckpoint(trigger_name, checkpointOf());
     }
   });
@@ -451,12 +517,23 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
     try {
       const latestItems = await getItems();
 
+      const wasFull = full;
+
+      listed = new Set(latestItems.map(keyOf));
+      full = latestItems.length >= listLimit;
+
+      if (full || wasFull) {
+        for (const item of movedUpItems(latestItems, (item) => delivered.has(keyOf(item)))) {
+          delivered.add(keyOf(item));
+        }
+      }
+
       for (const item of orderOldestFirst(latestItems, orderKey)) {
         if (should_stop()) {
           break;
         }
 
-        const id = uniqueKeyOf(item, uniqueField);
+        const id = keyOf(item);
 
         if (delivered.has(id)) {
           continue;
@@ -469,7 +546,7 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
         await saveTriggerCheckpoint(trigger_name, checkpointOf());
       }
 
-      delivered = pruneDelivered(delivered);
+      delivered = pruneDelivered(delivered, listed);
 
       if (updateLastPollTime) {
         updateLastPollTime(new Date());

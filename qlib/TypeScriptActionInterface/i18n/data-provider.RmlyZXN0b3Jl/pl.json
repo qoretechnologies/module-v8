@@ -1236,8 +1236,8 @@
           "message": "Określ sposób sortowania dokumentów"
         },
         "app.RmlyZXN0b3Jl.action.bmV3X2RvY3VtZW50.option.b3JkZXJfYnk.desc": {
-          "source": "Define the ordering criteria for documents. The trigger will activate for documents that appear at the top of the ordered list. If not specified, documents are ordered by creation time in descending order (newest first).",
-          "message": "Zdefiniuj kryteria sortowania dokumentów. Wyzwalacz aktywuje się dla dokumentów, które pojawią się na początku posortowanej listy. Jeśli nie określono, dokumenty są sortowane według czasu utworzenia w kolejności malejącej (od najnowszych)."
+          "source": "Define the ordering criteria for documents. The trigger will activate for documents that appear at the top of the ordered list. If not specified, documents are ordered by ID in descending order; if there are more than 50 in total, this trigger can then miss some of them.",
+          "message": "Zdefiniuj kryteria sortowania dokumentów. Wyzwalacz aktywuje się dla dokumentów, które pojawią się na początku posortowanej listy. Jeśli nie określono, dokumenty są sortowane według ID w kolejności malejącej; jeśli łącznie jest ich więcej niż 50, ten wyzwalacz może wtedy niektóre pominąć."
         },
         "app.RmlyZXN0b3Jl.action.bmV3X2RvY3VtZW50.option.b3JkZXJfYnk.field.ZGlyZWN0aW9u.display_name": {
           "source": "Direction",

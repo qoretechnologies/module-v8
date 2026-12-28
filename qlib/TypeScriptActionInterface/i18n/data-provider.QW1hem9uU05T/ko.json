@@ -824,8 +824,8 @@
           "message": "새 SNS 주제가 생성될 때 실행됩니다"
         },
         "app.QW1hem9uU05T.action.bmV3X3RvcGlj.desc": {
-          "source": "Monitors your Amazon SNS service for newly created topics and triggers when a new topic is detected in your specified region.",
-          "message": "Amazon SNS 서비스에서 새롭게 생성된 주제를 모니터링하며, 지정된 리전에서 새 주제가 감지되면 실행됩니다."
+          "source": "Monitors your Amazon SNS service for newly created topics and triggers when a new topic is detected in your specified region. If there are more than 100 in total, this trigger can miss some of them.",
+          "message": "Amazon SNS 서비스에서 새롭게 생성된 주제를 모니터링하며, 지정된 리전에서 새 주제가 감지되면 실행됩니다. 전체가 100개를 넘으면 이 트리거가 일부를 놓칠 수 있습니다."
         },
         "app.QW1hem9uU05T.action.bmV3X3RvcGlj.option.cmVnaW9u.display_name": {
           "source": "Region",

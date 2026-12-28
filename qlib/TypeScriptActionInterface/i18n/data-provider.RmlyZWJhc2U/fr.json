@@ -920,8 +920,8 @@
           "message": "Se déclenche lorsqu'un nouvel utilisateur est créé dans Firebase Authentication"
         },
         "app.RmlyZWJhc2U.action.bmV3X3VzZXI.desc": {
-          "source": "Monitors Firebase Authentication for new user registrations and triggers when new accounts are created. Captures user details including email, display name, verification status, and authentication provider information. Useful for user onboarding workflows, welcome emails, and account setup automation.",
-          "message": "Surveille Firebase Authentication pour détecter les nouvelles inscriptions d'utilisateurs et se déclenche lors de la création de nouveaux comptes. Capture les détails de l'utilisateur, notamment l'adresse e-mail, le nom d'affichage, le statut de vérification et les informations sur le fournisseur d'authentification. Utile pour les flux de travail d'intégration des utilisateurs, les e-mails de bienvenue et l'automatisation de la configuration des comptes."
+          "source": "Monitors Firebase Authentication for new user registrations and triggers when new accounts are created. Captures user details including email, display name, verification status, and authentication provider information. Useful for user onboarding workflows, welcome emails, and account setup automation. If there are more than 50 in total, this trigger can miss some of them.",
+          "message": "Surveille Firebase Authentication pour détecter les nouvelles inscriptions d'utilisateurs et se déclenche lors de la création de nouveaux comptes. Capture les détails de l'utilisateur, notamment l'adresse e-mail, le nom d'affichage, le statut de vérification et les informations sur le fournisseur d'authentification. Utile pour les flux de travail d'intégration des utilisateurs, les e-mails de bienvenue et l'automatisation de la configuration des comptes. S'il y en a plus de 50 au total, ce déclencheur peut en manquer certains."
         },
         "app.RmlyZWJhc2U.action.bmV3X3VzZXI.option.cHJvamVjdF9pZA.display_name": {
           "source": "Project ID",

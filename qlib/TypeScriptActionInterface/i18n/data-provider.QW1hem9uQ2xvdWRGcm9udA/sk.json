@@ -576,8 +576,8 @@
           "message": "Spustí sa pri vytvorení novej distribúcie CloudFront"
         },
         "app.QW1hem9uQ2xvdWRGcm9udA.action.bmV3X2Rpc3RyaWJ1dGlvbg.desc": {
-          "source": "This trigger monitors for newly created CloudFront distributions in your AWS account. It will fire whenever a new distribution is detected, providing details about the distribution configuration and status.",
-          "message": "Tento spúšťač sleduje novovytvorené distribúcie CloudFront vo vašom účte AWS. Spustí sa vždy, keď sa zistí nová distribúcia, a poskytne podrobnosti o konfigurácii a stave distribúcie."
+          "source": "This trigger monitors for newly created CloudFront distributions in your AWS account. It will fire whenever a new distribution is detected, providing details about the distribution configuration and status. If AWS lists them on more than one page, this trigger can miss some of them.",
+          "message": "Tento spúšťač sleduje novovytvorené distribúcie CloudFront vo vašom účte AWS. Spustí sa vždy, keď sa zistí nová distribúcia, a poskytne podrobnosti o konfigurácii a stave distribúcie. Ak ich AWS vypíše na viac ako jednej strane, tento spúšťač môže niektoré prehliadnuť."
         },
         "app.QW1hem9uQ2xvdWRGcm9udA.action.bmV3X2ludmFsaWRhdGlvbg.display_name": {
           "source": "New invalidation",

@@ -39,7 +39,7 @@ The AWS region for your CloudFront operations (e.g., \`us-east-1\`)
       displayName: 'New distribution',
       shortDesc: 'Triggers when a new CloudFront distribution is created',
       longDesc:
-        'This trigger monitors for newly created CloudFront distributions in your AWS account. It will fire whenever a new distribution is detected, providing details about the distribution configuration and status.',
+        'This trigger monitors for newly created CloudFront distributions in your AWS account. It will fire whenever a new distribution is detected, providing details about the distribution configuration and status. If AWS lists them on more than one page, this trigger can miss some of them.',
     },
     new_invalidation: {
       displayName: 'New invalidation',

@@ -351,6 +351,196 @@ describe('pollCreatedItemsForTrigger', () => {
   });
 });
 
+describe('a trigger that does not list all items', () => {
+  const LIMIT = 50;
+
+  /** Items with the given numbers, in this order. */
+  const items = (...numbers: number[]): ITestItem[] =>
+    numbers.map((n) => ({ id: `i${n}`, created: n }));
+
+  /** The numbers from `first` down to `last`. */
+  const down = (first: number, last: number): number[] =>
+    Array.from({ length: first - last + 1 }, (_, i) => first - i);
+
+  /** Polls once per given list, goes on with the last one, and returns the IDs that were delivered. */
+  const poll = async (
+    lists: ITestItem[][],
+    options: { listLimit?: number; listVersion?: number; previousListLimit?: number },
+    checkpoint = makeCheckpoint()
+  ): Promise<string[]> => {
+    const delivered: string[] = [];
+    let polls = 0;
+
+    await runWithTriggerCheckpoint(checkpoint, () =>
+      pollCreatedItemsForTrigger<ITestItem>({
+        trigger_name: 'test',
+        uniqueField: 'id',
+        getItems: async () => lists[Math.min(polls++, lists.length - 1)],
+        update: (item) => {
+          delivered.push(item.id);
+        },
+        // asked before each delivery, too: the last list is polled in full at least once
+        should_stop: () => polls > lists.length + 1,
+        ...options,
+      })
+    );
+
+    return delivered;
+  };
+
+  describe('with the newest items first', () => {
+    const options = { listLimit: LIMIT };
+    const first = items(...down(60, 11));
+
+    it('delivers new items', async () => {
+      await expect(poll([first, items(...down(62, 13))], options)).resolves.toEqual(['i61', 'i62']);
+    });
+
+    it('does not deliver the items that move up when others are deleted', async () => {
+      // 58 and 57 are deleted, then 11, the oldest of the first list
+      const after = items(60, 59, ...down(56, 9));
+      const last = items(60, 59, ...down(56, 12), 10, 9, 8);
+      await expect(poll([first, after, last], options)).resolves.toEqual([]);
+    });
+
+    it('tells new items from the ones that move up in the same poll', async () => {
+      const after = items(62, 61, 60, ...down(56, 10));
+      expect(after).toHaveLength(LIMIT);
+      await expect(poll([first, after], options)).resolves.toEqual(['i61', 'i62']);
+    });
+
+    it('delivers an item that appears between others', async () => {
+      const gap = items(...down(60, 41), ...down(39, 10));
+      await expect(poll([gap, first], options)).resolves.toEqual(['i40']);
+    });
+
+    it('delivers everything in a list that has nothing known', async () => {
+      const after = items(...down(120, 71));
+      await expect(poll([first, after], options)).resolves.toEqual(
+        after.map(({ id }) => id).reverse()
+      );
+    });
+
+    it('delivers an item at the end of a list that is not full, since all items are listed', async () => {
+      const lists = [items(...down(48, 1)), items(...down(48, 1), 0)];
+      await expect(poll(lists, options)).resolves.toEqual(['i0']);
+    });
+
+    it('does not deliver the items that move up when the list is no longer full', async () => {
+      const checkpoint = makeCheckpoint();
+      const after = items(...down(60, 31), 12, 11, 10, 9);
+      await expect(poll([first, after, after], options, checkpoint)).resolves.toEqual([]);
+      // the position tells it, too
+      await expect(poll([first], options, checkpoint)).resolves.toEqual([]);
+      expect(checkpoint.state).toMatchObject({ full: true });
+      await expect(poll([after], options, checkpoint)).resolves.toEqual([]);
+    });
+
+    it('delivers items that move up without a limit', async () => {
+      await expect(poll([first, items(...down(59, 10))], {})).resolves.toEqual(['i10']);
+    });
+  });
+
+  describe('after its list has changed', () => {
+    const options = { listVersion: 2 };
+    const stored = (...numbers: number[]) =>
+      makeCheckpoint({ version: 1, delivered: items(...numbers).map(({ id }) => id) });
+    const up = (count: number): number[] => down(count, 1).reverse();
+
+    it('takes the items that were not listed before as delivered, once', async () => {
+      const checkpoint = stored(...up(50));
+      const lists = [items(...up(60)), items(...up(61))];
+
+      await expect(poll(lists, options, checkpoint)).resolves.toEqual(['i61']);
+      expect(checkpoint.saved[0].listVersion).toBe(2);
+      expect(checkpoint.saved[0].delivered).toHaveLength(60);
+
+      // the position is known now: what was created while the trigger was down is new
+      await expect(poll([items(...up(62))], options, checkpoint)).resolves.toEqual(['i62']);
+    });
+
+    it('goes on from its position if all items were listed before', async () => {
+      const checkpoint = stored(...up(49));
+      await expect(poll([items(...up(50))], options, checkpoint)).resolves.toEqual(['i50']);
+      expect(checkpoint.state).toMatchObject({ version: 1, listVersion: 2 });
+    });
+
+    it('takes a full list as delivered, since there can be more items', async () => {
+      const lists = [items(...down(80, 31)), items(...down(81, 32))];
+      const own = { ...options, listLimit: LIMIT };
+      await expect(poll(lists, own, stored(...up(50)))).resolves.toEqual(['i81']);
+    });
+
+    it('knows another limit of the list before', async () => {
+      const own = { ...options, previousListLimit: 100 };
+      await expect(poll([items(...up(60))], own, stored(...up(59)))).resolves.toEqual(['i60']);
+      await expect(poll([items(...up(101))], own, stored(...up(59)))).resolves.toEqual([]);
+    });
+
+    it('is not asked for the list a second time without a change', async () => {
+      const checkpoint = makeCheckpoint({ version: 1, listVersion: 2, delivered: ['i1'] });
+      const getItems = jest.fn().mockResolvedValue(items(1, 2));
+      await runWithTriggerCheckpoint(checkpoint, () =>
+        pollCreatedItemsForTrigger<ITestItem>({
+          trigger_name: 'test',
+          uniqueField: 'id',
+          getItems,
+          update: () => undefined,
+          should_stop: () => getItems.mock.calls.length > 0,
+          ...options,
+        })
+      );
+      expect(getItems).toHaveBeenCalledTimes(1);
+    });
+
+    it('takes no position if the first look fails, and looks again', async () => {
+      const checkpoint = stored(...up(50));
+      const delivered: string[] = [];
+      let looks = 0;
+      await runWithTriggerCheckpoint(checkpoint, () =>
+        pollCreatedItemsForTrigger<ITestItem>({
+          trigger_name: 'test',
+          uniqueField: 'id',
+          getItems: async () => {
+            if (++looks === 1) {
+              throw new Error('upstream unavailable');
+            }
+            return items(...up(looks < 4 ? 60 : 61));
+          },
+          update: (item) => {
+            delivered.push(item.id);
+          },
+          should_stop: () => looks > 4,
+          ...options,
+        })
+      );
+      expect(delivered).toEqual(['i61']);
+    });
+  });
+
+  it('keeps the keys of all listed items, however many they are', async () => {
+    const checkpoint = makeCheckpoint();
+    const many = items(...down(1500, 1));
+    const lists = [many, items(...down(1501, 1)), items(...down(1501, 1))];
+    await expect(poll(lists, {}, checkpoint)).resolves.toEqual(['i1501']);
+    expect(checkpoint.state?.delivered).toHaveLength(1501);
+    await expect(poll([items(...down(1502, 1))], {}, checkpoint)).resolves.toEqual(['i1502']);
+  });
+
+  it('drops the oldest keys of items that are not listed any more', async () => {
+    const checkpoint = makeCheckpoint({
+      version: 1,
+      delivered: items(...down(1000, 1).reverse()).map(({ id }) => id),
+    });
+    await poll([items(1003, 1002, 1001, 2, 1)], {}, checkpoint);
+    const { delivered } = checkpoint.state as { delivered: string[] };
+    expect(delivered).toHaveLength(1000);
+    // still listed: 1 and 2; not listed: 3 to 1000, of which the first three are dropped
+    expect(delivered.slice(0, 3)).toEqual(['i1', 'i2', 'i6']);
+    expect(delivered.slice(-3)).toEqual(['i1001', 'i1002', 'i1003']);
+  });
+});
+
 describe('pollUpdatedItemsForTrigger', () => {
   it('delivers edits oldest-first and resumes from a checkpoint', async () => {
     const delivered: string[] = [];
@@ -831,7 +1021,11 @@ describe('a first look that fails', () => {
     newItem?: ITestItem;
   }) => {
     const source = { looks: 0, failed: 0 };
-    const newItem = opts.newItem ?? { id: 'n1', created: 40, updated: new Date(4000).toISOString() };
+    const newItem = opts.newItem ?? {
+      id: 'n1',
+      created: 40,
+      updated: new Date(4000).toISOString(),
+    };
     const getItems = async (): Promise<ITestItem[]> => {
       const look = source.looks++;
       if (look < opts.failures) {
@@ -1000,7 +1194,11 @@ describe('a first look that fails', () => {
       expect(source.failed).toBe(1);
       expect(delivered).toEqual(['n1']);
       // the baseline replaced the stale checkpoint, under the trigger's key version
-      expect(checkpoint.saved[0]).toEqual({ version: 1, keyVersion: 2, delivered: ['o3', 'o2', 'o1'] });
+      expect(checkpoint.saved[0]).toEqual({
+        version: 1,
+        keyVersion: 2,
+        delivered: ['o3', 'o2', 'o1'],
+      });
     }
   );
 
@@ -1031,7 +1229,11 @@ describe('a first look that fails', () => {
       expect(source.failed).toBe(1);
       expect(delivered).toEqual(['n1']);
       expect(checkpoint.saved[0]).toEqual(
-        expect.objectContaining({ version: 1, keyVersion: 2, edits: expect.arrayContaining([['o1', 1000]]) })
+        expect.objectContaining({
+          version: 1,
+          keyVersion: 2,
+          edits: expect.arrayContaining([['o1', 1000]]),
+        })
       );
     }
   );

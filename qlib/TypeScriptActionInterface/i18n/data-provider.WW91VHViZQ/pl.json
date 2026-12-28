@@ -1640,8 +1640,8 @@
           "message": "Uruchamia się po dodaniu nowego filmu do listy odtwarzania"
         },
         "app.WW91VHViZQ.action.bmV3X3BsYXlsaXN0X3ZpZGVv.desc": {
-          "source": "Monitors a specific YouTube playlist for new videos being added and triggers when a new video is detected.",
-          "message": "Monitoruje określoną listę odtwarzania YouTube pod kątem dodawanych nowych filmów i uruchamia się po wykryciu nowego filmu."
+          "source": "Monitors a specific YouTube playlist for new videos being added and triggers when a new video is detected. If there are more than 50 in total, this trigger can miss some of them.",
+          "message": "Monitoruje określoną listę odtwarzania YouTube pod kątem dodawanych nowych filmów i uruchamia się po wykryciu nowego filmu. Jeśli łącznie jest ich więcej niż 50, ten wyzwalacz może niektóre pominąć."
         },
         "app.WW91VHViZQ.action.bmV3X3BsYXlsaXN0X3ZpZGVv.option.cGxheWxpc3Q.display_name": {
           "source": "Playlist ID",

@@ -920,8 +920,8 @@
           "message": "Firebase Authenticationで新しいユーザーが作成されたときにトリガー"
         },
         "app.RmlyZWJhc2U.action.bmV3X3VzZXI.desc": {
-          "source": "Monitors Firebase Authentication for new user registrations and triggers when new accounts are created. Captures user details including email, display name, verification status, and authentication provider information. Useful for user onboarding workflows, welcome emails, and account setup automation.",
-          "message": "新規ユーザー登録についてFirebase Authenticationを監視し、新しいアカウントが作成されたときにトリガーします。メールアドレス、表示名、確認ステータス、認証プロバイダー情報などのユーザー詳細をキャプチャします。ユーザーのオンボーディングワークフロー、ウェルカムメール、アカウント設定の自動化に役立ちます。"
+          "source": "Monitors Firebase Authentication for new user registrations and triggers when new accounts are created. Captures user details including email, display name, verification status, and authentication provider information. Useful for user onboarding workflows, welcome emails, and account setup automation. If there are more than 50 in total, this trigger can miss some of them.",
+          "message": "新規ユーザー登録についてFirebase Authenticationを監視し、新しいアカウントが作成されたときにトリガーします。メールアドレス、表示名、確認ステータス、認証プロバイダー情報などのユーザー詳細をキャプチャします。ユーザーのオンボーディングワークフロー、ウェルカムメール、アカウント設定の自動化に役立ちます。全部で50件を超える場合、このトリガーは一部を見逃すことがあります。"
         },
         "app.RmlyZWJhc2U.action.bmV3X3VzZXI.option.cHJvamVjdF9pZA.display_name": {
           "source": "Project ID",
