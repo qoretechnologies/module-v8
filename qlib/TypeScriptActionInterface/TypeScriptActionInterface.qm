@@ -395,12 +395,14 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       registry's hooks (<tt>DataProvider::getModuleHostHooks()</tt>)
     - an app or an action that tenants cannot use is refused with \c TS-TENANT-APP-UNSUPPORTED, whatever the reason; the
       text says only that it is not available for tenants, and the reason is in the host's log and in the result of
-      @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()", and
+      @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()".
       @ref TypeScriptActionInterface::TenantActionRunner::getActionInfo() "getActionInfo()" reports it unavailable once
-      @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()" or the load of the app has found
-      it.  A refusal while an action or an event function runs is for that call only: other calls are not refused for
-      it, and the app is still reported as available.  With a host that does not call \c probeApps(), each call of
-      such an app is refused by itself
+      \c probeApps() has found it.  An app that needs a builtin of Node.js that tenants do not get while it loads is
+      also reported so once a call has tried to load it; an app that cannot be loaded for another reason, such as
+      Google Ads, is reported as available until \c probeApps() has run, as the reason can pass.
+      A refusal while an action or an event function runs is for that call only: other calls are not refused for it, and
+      the app is still reported as available.  With a host that does not call \c probeApps(), each call of such an app
+      is refused by itself
     - @anchor typescriptactioninterface_tenants_unavailable tenants can't use these yet:
       - the actions and the polling triggers of the Amazon apps (CloudFront, CloudWatch, EC2, Lambda, SES, SNS and SQS):
         their library reads files (\c TS-TENANT-APP-UNSUPPORTED)
@@ -756,6 +758,10 @@ rest_modifiers: {
     - the requests of the Azure DevOps app have the user agent \c qore-azure-devops/1
     - an app that tenants can't use is always refused with \c TS-TENANT-APP-UNSUPPORTED; before, one whose code could not
       be loaded, such as Google Ads, was refused with \c TS-TENANT-ACTION-ERROR
+    - the argument of \c TS-TENANT-APP-UNSUPPORTED no longer has \c package, and has \c builtin only for a refusal while
+      a function runs in a call that no sandbox governs; and
+      @ref TypeScriptActionInterface::TenantActionRunner::getActionInfo() "getActionInfo()" gives
+      \c tenant_unsupported_builtin and \c tenant_unsupported_package only to code that no sandbox governs
 
     @section TypeScriptActionInterface_v1_5 TypeScriptActionInterface v1.5
     - a block search in an app's table takes search options that all have the same value type, such as a limit alone;
