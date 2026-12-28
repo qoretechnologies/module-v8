@@ -113,7 +113,9 @@ const ChannelCreated = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: `slack_${action}`,
-      uniqueField: 'channel.id',
+      uniqueField: 'channel.id' as keyof TChannelCreatedEvent,
+      // positions of version 1 (stored without a version) have no channel IDs
+      keyVersion: 2,
       getItems,
       update,
       should_stop,

@@ -215,11 +215,13 @@ const orderOldestFirst = <ItemType extends Record<string, any>>(
 /**
  * Returns the value that identifies an item. A missing key is `null`, which comes back from the host's storage as it
  * was stored; `undefined` does not, and the item would be new in every poll.
+ *
+ * @param uniqueField - the field, or the path of a field in a nested object, such as `channel.id`.
  */
 const uniqueKeyOf = <ItemType extends Record<string, any>>(
   item: ItemType,
   uniqueField: keyof ItemType
-): string | number => (item[uniqueField] ?? null) as string | number;
+): string | number => (get(item, uniqueField) ?? null) as string | number;
 
 /**
  * Drops the least recently added entries once the delivered set outgrows its bound.

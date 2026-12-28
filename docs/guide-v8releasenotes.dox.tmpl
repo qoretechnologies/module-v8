@@ -17,6 +17,9 @@
         up to 1,000 tasks of the list
       - <b>At the update:</b> if there are 50 or more items, the ones that exist at the first poll after the update are
         not reported, also those that were created while the trigger was not running
+    - Slack "Channel created" reports each new channel; before, it reported at most one after it had been started for the
+      first time, since it took all channels for the same one.  <b>At the update:</b> the channels that exist at the
+      first poll are not reported
     - the descriptions of the other triggers that look at the first page of a list say from how many items on they can
       miss one: Amazon CloudFront, CloudWatch, EC2, Lambda, SNS and SQS, Firebase, Firestore, Outlook "New contact",
       Slack "Channel created", YouTube "New playlist video", and Zoom "New meeting" and "New webinar"
