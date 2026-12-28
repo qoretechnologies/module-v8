@@ -421,6 +421,9 @@ string sub setting() {
         if (!is_file("/proc/self/status")) {
             testSkip("this platform does not tell the memory of the process");
         }
+        if (ReadOnlyFile::readTextFile("/proc/self/maps") =~ /vgpreload/) {
+            testSkip("under valgrind the memory of the process has valgrind's own in it, which grows");
+        }
         TenantActionRunner::setTenantLimits(<TsTenantLimits>{"max_unfetched_polls": 100});
         on_exit TenantActionRunner::setTenantLimits(<TsTenantLimits>{});
         TenantActionRunner::setTestRejectionLogTime(0);
