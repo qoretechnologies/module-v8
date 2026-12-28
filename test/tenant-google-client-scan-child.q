@@ -22,7 +22,7 @@ map TypeScriptActionInterface::initApp($1, True), ARGV;
 hash<string, hash<auto>> r = TenantActionRunner::probeApps(ARGV);
 hash<auto> rv = {};
 foreach string app in (ARGV) {
-    rv{app} = r{app}.error ? {"error": True} : !r{app}.available ? r{app}{"builtin", "package"}
+    rv{app} = r{app}.error ? {"error": r{app}.error} : !r{app}.available ? r{app}{"builtin", "package"}
         : (r{app}.unavailable_actions ?? {}).firstValue() ?? reported(r{app}.builtin_sources) ?? "available";
 }
 printf("%s\n", make_json(rv));
