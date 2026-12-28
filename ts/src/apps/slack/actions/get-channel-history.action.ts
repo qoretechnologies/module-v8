@@ -1,8 +1,4 @@
-import {
-  EQoreAppActionCode,
-  QoreAppCreator,
-  TQoreOptions,
-} from '@qoretechnologies/ts-toolkit';
+import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { slackClient } from '../client';
 import { SLACK_APP_NAME, SlackError } from '../constants';
@@ -63,6 +59,7 @@ const GetChannelHistory = QoreAppCreator.createLocalizedAction<typeof options>({
     const includeAllMetadata = obj?.includeAllMetadata ?? false;
     const limit = obj?.limit ?? 200;
 
+    if (limit <= 0) throw new SlackError('Limit must be positive');
     try {
       const params: Record<string, any> = {
         channel,
@@ -73,7 +70,7 @@ const GetChannelHistory = QoreAppCreator.createLocalizedAction<typeof options>({
       if (oldest !== undefined) params.oldest = oldest;
       if (latest !== undefined) params.latest = latest;
 
-      const messages = await slackClient.fetchPaginatedPost<TSlackMessage>({
+      const { items: messages, has_more } = await slackClient.fetchWithStatus<TSlackMessage>({
         token,
         path: 'conversations.history',
         itemsPath: 'messages',
@@ -81,7 +78,7 @@ const GetChannelHistory = QoreAppCreator.createLocalizedAction<typeof options>({
         maxResults: limit,
       });
 
-      return { messages };
+      return { messages, has_more };
     } catch (error) {
       throw new SlackError(`Failed to get channel history: ${error.message || error}`);
     }

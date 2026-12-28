@@ -47,7 +47,8 @@ export const getSlackChannelsAllowedValues: TQoreGetAllowedValuesFunction<
           types: 'public_channel,private_channel',
           exclude_archived: true,
         },
-        maxResults: 2000,
+        limit: 999,
+        allPages: true,
       });
 
       return channels.map((channel) => ({

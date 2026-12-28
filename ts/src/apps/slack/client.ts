@@ -37,6 +37,8 @@ export interface SlackCursorOptions extends Omit<PaginatedRequestOptions, 'path'
   path: string;
   /** Response field containing items (e.g., 'channels', 'users', 'messages') */
   itemsPath: string;
+  /** Require a complete scan within the request deadline, including empty intermediate pages. */
+  allPages?: boolean;
 }
 
 export class SlackApiClient extends QoreApiClient {
@@ -246,10 +248,22 @@ export class SlackApiClient extends QoreApiClient {
    * });
    */
   async fetchPaginatedPost<ItemType = unknown>(options: SlackCursorOptions): Promise<ItemType[]> {
+    const result = await this.fetchWithStatus<ItemType>(options);
+    if (options.allPages && result.has_more) {
+      throw new SlackError(`Incomplete Slack results for ${options.path}: no usable continuation`);
+    }
+    return result.items;
+  }
+
+  /** Return the requested prefix and whether Slack has additional results. */
+  async fetchWithStatus<ItemType = unknown>(
+    options: SlackCursorOptions
+  ): Promise<{ items: ItemType[]; has_more: boolean }> {
     const items: ItemType[] = [];
+    const search = options.path === 'search.messages';
     const timeout = options.timeout ?? this.defaultTimeout;
     const fetchDelay = options.fetchDelay ?? this.defaultFetchDelay;
-    const maxResults = options.maxResults ?? 500;
+    const maxResults = options.allPages ? Number.MAX_SAFE_INTEGER : (options.maxResults ?? 500);
     if (
       !Number.isSafeInteger(timeout) ||
       timeout <= 0 ||
@@ -263,8 +277,9 @@ export class SlackApiClient extends QoreApiClient {
     }
     const deadline = Date.now() + timeout;
 
-    let cursor: string | undefined;
-    const seenCursors = new Set<string>();
+    let cursor = search ? '*' : '';
+    const seenCursors = new Set<string>(cursor ? [cursor] : []);
+    let total = 0;
 
     while (items.length < maxResults) {
       const remaining = deadline - Date.now();
@@ -273,7 +288,7 @@ export class SlackApiClient extends QoreApiClient {
       }
 
       const params: Record<string, unknown> = {
-        limit: options.limit ?? this.getDefaultPageSize(),
+        ...(search ? {} : { limit: options.limit ?? this.getDefaultPageSize() }),
         ...options.params,
       };
       if (cursor) {
@@ -297,19 +312,31 @@ export class SlackApiClient extends QoreApiClient {
           `Invalid Slack ${options.path} response: expected ${options.itemsPath} array`
         );
       }
-      items.push(...pageItems.slice(0, maxResults - items.length));
+      const room = maxResults - items.length;
+      items.push(...pageItems.slice(0, room));
 
-      const nextCursor: unknown = get(response, 'response_metadata.next_cursor');
-      if (
-        nextCursor === undefined ||
-        nextCursor === null ||
-        nextCursor === '' ||
-        items.length >= maxResults
-      ) {
-        break;
-      }
-      if (typeof nextCursor !== 'string' || seenCursors.has(nextCursor)) {
+      const nextCursor: unknown =
+        (search ? get(response, 'messages.pagination.next_cursor') : undefined) ??
+        get(response, 'response_metadata.next_cursor');
+      const hasCursor = nextCursor !== undefined && nextCursor !== null && nextCursor !== '';
+      if (hasCursor && (typeof nextCursor !== 'string' || seenCursors.has(nextCursor))) {
         throw new SlackError(`Invalid or repeated Slack pagination cursor for ${options.path}`);
+      }
+      const paging = get(response, search ? 'messages.paging' : 'paging') as
+        | { total?: number; page?: number; pages?: number }
+        | undefined;
+      const reported = (search ? get(response, 'messages.total') : undefined) ?? paging?.total;
+      if (typeof reported === 'number') total = Math.max(total, reported);
+      if (!hasCursor || items.length >= maxResults) {
+        return {
+          items,
+          has_more:
+            hasCursor ||
+            pageItems.length > room ||
+            get(response, 'has_more') === true ||
+            (!options.allPages &&
+              (total > items.length || (paging?.pages ?? 0) > (paging?.page ?? 1))),
+        };
       }
       seenCursors.add(nextCursor);
       cursor = nextCursor;
@@ -321,7 +348,7 @@ export class SlackApiClient extends QoreApiClient {
         await this.delay(fetchDelay);
       }
     }
-    return items;
+    return { items, has_more: true };
   }
 
   /**

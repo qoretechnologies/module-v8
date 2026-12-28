@@ -201,6 +201,7 @@ export const SlackUpdateProfileResponseType = {
 export const SlackListUsersResponseType = {
   type: 'hash',
   fields: {
+    has_more: { type: 'bool', short_desc: 'Whether additional results were omitted' },
     members: {
       type: {
         type: 'list',

@@ -10,9 +10,10 @@ afterEach(() => {
 });
 
 it('replaces the old channel.id checkpoint and emits each new channel once', async () => {
-  const since = new Date().toISOString();
+  const time = Math.floor(Date.now() / 1000) - 5;
+  const since = new Date(time * 1000).toISOString();
   let position: Record<string, any> = { version: 1, delivered: [null], since, lastPollTime: since };
-  const channels = [{ id: 'old', name: 'old', created: 1 }];
+  const channels = [{ id: 'old', name: 'old', created: time - 1 }];
   jest.spyOn(slackClient, 'get').mockImplementation(async (path) => {
     if (path !== 'conversations.list') throw new Error('unexpected GET');
     return { channels } as any;
@@ -37,8 +38,15 @@ it('replaces the old channel.id checkpoint and emits each new channel once', asy
     );
   await poll();
   expect(update).not.toHaveBeenCalled();
-  expect(position.delivered).toEqual(['old']);
-  channels.push({ id: 'a', name: 'a', created: 2 }, { id: 'b', name: 'b', created: 3 });
+  expect(position.delivered).toEqual([]);
+  channels.push(
+    { id: 'invited', name: 'private', created: time - 200 },
+    { id: 'restored', name: 'unarchived', created: time - 100 }
+  );
+  channels.push(
+    { id: 'a', name: 'a', created: time + 1 },
+    { id: 'b', name: 'b', created: time + 2 }
+  );
   await poll();
   await poll();
   expect(update.mock.calls.map(([event]) => event.channel.id).sort()).toEqual(['a', 'b']);

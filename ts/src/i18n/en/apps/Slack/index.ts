@@ -160,7 +160,8 @@ const SlackAppEn = {
         limit: {
           displayName: 'Limit',
           shortDesc: 'Maximum messages to return',
-          longDesc: 'The maximum number of messages to retrieve. Default is 200.',
+          longDesc:
+            'Return up to this many messages (default 200). A true has_more flag means more messages are available.',
         },
       },
     },
@@ -179,8 +180,9 @@ const SlackAppEn = {
         },
         count: {
           displayName: 'Count',
-          shortDesc: 'Results per page',
-          longDesc: 'Number of results to return per page. Default is 100.',
+          shortDesc: 'Maximum results across all pages',
+          longDesc:
+            'Return up to this many matches across all pages (default 100). A true has_more flag means more matches are available.',
         },
       },
     },
@@ -313,7 +315,8 @@ const SlackAppEn = {
         limit: {
           displayName: 'Limit',
           shortDesc: 'Maximum channels to return',
-          longDesc: 'The maximum number of channels to retrieve. Default is 200.',
+          longDesc:
+            'Return up to this many channels (default 200). A true has_more flag means more channels are available.',
         },
       },
     },
@@ -397,7 +400,8 @@ const SlackAppEn = {
         limit: {
           displayName: 'Limit',
           shortDesc: 'Maximum users to return',
-          longDesc: 'The maximum number of users to retrieve. Default is 200.',
+          longDesc:
+            'Return up to this many users (default 200). A true has_more flag means more users are available.',
         },
       },
     },

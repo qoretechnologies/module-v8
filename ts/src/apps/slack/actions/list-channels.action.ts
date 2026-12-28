@@ -1,8 +1,4 @@
-import {
-  EQoreAppActionCode,
-  QoreAppCreator,
-  TQoreOptions,
-} from '@qoretechnologies/ts-toolkit';
+import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { slackClient } from '../client';
 import { SLACK_APP_NAME, SlackError } from '../constants';
@@ -44,10 +40,11 @@ const ListChannels = QoreAppCreator.createLocalizedAction<typeof options>({
 
     const types = obj?.types || 'public_channel,private_channel';
     const excludeArchived = obj?.excludeArchived ?? true;
-    const limit = obj?.limit || 200;
+    const limit = obj?.limit ?? 200;
 
+    if (limit <= 0) throw new SlackError('Limit must be positive');
     try {
-      const channels = await slackClient.fetchPaginatedPost<TSlackChannel>({
+      const { items: channels, has_more } = await slackClient.fetchWithStatus<TSlackChannel>({
         token,
         path: 'conversations.list',
         itemsPath: 'channels',
@@ -58,7 +55,7 @@ const ListChannels = QoreAppCreator.createLocalizedAction<typeof options>({
         maxResults: limit,
       });
 
-      return { channels };
+      return { channels, has_more };
     } catch (error) {
       throw new SlackError(`Failed to list channels: ${error.message || error}`);
     }

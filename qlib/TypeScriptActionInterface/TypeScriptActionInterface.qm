@@ -147,6 +147,12 @@ public sub ASSERT(*softbool b) {}
     that exceed the timeout; it never returns a failed scan as an empty or partial successful result. Pages with no
     items still advance when Slack supplies a continuation cursor. The configured result limit still applies.
 
+    Slack list and history actions and message search return \c has_more when results were omitted. The search
+    count limits matches across all pages. Channel and user choices read all pages before filtering. The new
+    message and app mention triggers start with the latest page and resume after the stored message timestamp.
+    Channel creation uses the channel ID and creation time. Channel creation and new reaction triggers replace
+    their old checkpoints on the first successful poll.
+
     Slack read requests retry HTTP 429 responses up to three times, using Slack's \c Retry-After delay. Each scan
     shares a sixty-second budget by default across requests, page delays and retries. If the requested retry delay
     does not fit in the remaining budget, the rate-limit error is returned without making an early retry.
@@ -899,6 +905,10 @@ rest_modifiers: {
 */
 
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
+
+    @section TypeScriptActionInterface_v1_5_2 TypeScriptActionInterface v1.5.2
+    - Slack list, history and search results indicate when more entries are available. Search count applies across
+      pages. Channel creation and reaction triggers take a new baseline, and message triggers resume by timestamp.
 
     @section TypeScriptActionInterface_v1_5_1 TypeScriptActionInterface v1.5.1
     - the module requires version 2.4 or newer of the v8 module

@@ -4,7 +4,6 @@ import {
   TQoreOptions,
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
-import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { slackClient } from '../client';
@@ -75,14 +74,14 @@ const fetchRecentChannels = async (token: string): Promise<TChannelCreatedEvent[
         types: 'public_channel,private_channel',
         exclude_archived: true,
       },
-      maxResults: DEFAULT_TRIGGER_POLL_ITEM_LIMIT * 2,
+      allPages: true,
     });
 
     // Sort by created timestamp descending (newest first)
     channels.sort((a, b) => (b.created || 0) - (a.created || 0));
 
     // Map to event format
-    return channels.slice(0, DEFAULT_TRIGGER_POLL_ITEM_LIMIT).map((channel) => ({
+    return channels.map((channel) => ({
       type: 'channel_created',
       channel: {
         id: channel.id,
@@ -119,6 +118,8 @@ const ChannelCreated = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger<{ id: string; event: TChannelCreatedEvent }>({
       trigger_name: `slack_${action}`,
+      createdSeconds: ({ event }) => event.channel.created,
+      retainListed: true,
       uniqueField: 'id',
       keyVersion: 2,
       getItems,

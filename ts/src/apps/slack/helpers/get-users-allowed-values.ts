@@ -30,7 +30,8 @@ export const getSlackUsersAllowedValues: TQoreGetAllowedValuesFunction<
         token,
         path: 'users.list',
         itemsPath: 'members',
-        maxResults: 2000,
+        limit: 999,
+        allPages: true,
       });
 
       return users
