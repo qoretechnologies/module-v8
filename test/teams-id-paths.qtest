@@ -8,7 +8,12 @@
 # connection's clients and the catalogue's two Teams send actions reach the stand-in server with the path unchanged.
 # The Graph client cases need @microsoft/microsoft-graph-client in QORE_V8_TEST_NODE_MODULES; the catalogue cases need
 # a built catalogue: QORE_TEST_TEAMS_CATALOGUE names its dist directory, else the directory of
-# QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT is used
+# QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT is used.
+# Only the stand-in servers on 127.0.0.1 are reached, and the tenant's egress policy refuses every other address.  The
+# workspace's four requests for Graph's own address (graph.microsoft.com) run only when QORE_TEST_TEAMS_GRAPH_NAME=1 is
+# set: their name is looked up before the policy refuses them, which is a DNS query where a resolver is configured, so
+# set it only where the name resolves on the machine itself (for example from a private hosts file in an isolated
+# network namespace); the policy is then given their paths, which the test checks
 
 %modern
 %no-child-restrictions
@@ -18,6 +23,7 @@
 %requires TypeScriptActionInterface
 %requires RestClient
 %requires RestClientIo
+%requires FsUtil
 %exec-class TeamsIdPathsTest
 
 const CH = "/v1.0/teams/11-22/channels/19:abc@thread.tacv2/messages";
@@ -160,6 +166,8 @@ class TeamsIdPathsTest inherits QUnit::Test {
         #! the same with TLS: the connection's clients use https
         EchoServer tls;
         string script = get_script_dir() + "/teams-id-paths.js";
+        #! the directory of the script's copy that names a built catalogue
+        *TmpDir script_dir;
     }
 
     constructor() : QUnit::Test("TeamsIdPaths", "1.0", \ARGV) {
@@ -193,7 +201,8 @@ class TeamsIdPathsTest inherits QUnit::Test {
         # a built catalogue: the tenants' programs load its Teams actions with the script, from a copy of the script
         # that names it
         if (*string dist = getCatalogue()) {
-            tenant_script = tmp_location() + sprintf("/teams-id-paths-%d.js", getpid());
+            script_dir = new TmpDir("teams-id-paths-");
+            tenant_script = script_dir.path + "/teams-id-paths.js";
             File f();
             f.open2(tenant_script, O_CREAT | O_WRONLY | O_TRUNC, 0600);
             f.write("globalThis.teamsCatalogueDist = " + make_json(dist) + ";\n" + ReadOnlyFile::readTextFile(script));
@@ -225,6 +234,7 @@ class TeamsIdPathsTest inherits QUnit::Test {
     globalTearDown() {
         server.stop();
         tls.stop();
+        delete script_dir;
     }
 
     #! the request that each row must make at the server
@@ -297,7 +307,9 @@ class TeamsIdPathsTest inherits QUnit::Test {
             AutoLock al(lck);
             asked = ();
         }
-        hash<auto> r = run("graph");
+        # the requests for Graph's own address only when the caller asks for them (see the header)
+        bool real = ENV.QORE_TEST_TEAMS_GRAPH_NAME == "1";
+        hash<auto> r = run(real ? "graph" : "graph-stand-in");
         list<hash<auto>> a;
         {
             AutoLock al(lck);
@@ -307,17 +319,23 @@ class TeamsIdPathsTest inherits QUnit::Test {
             map printf("graph: %s: %s\n", $1.key, $1.value), r.pairIterator();
             map printf("graph: asked: %y\n", $1), a;
         }
-        # the requests for Graph itself never leave the host: the egress policy refuses them and is given their paths
-        # unchanged, or, where the name cannot be resolved, they end before the policy is asked
-        list<string> errors = map $1.value, r.pairIterator(), $1.key =~ /^graph /;
-        assertEq(4, (select errors, $1 =~ /^error /).size());
         list<hash<auto>> other = select a, $1.host != "127.0.0.1";
-        if (other) {
-            assertEq(("graph.microsoft.com",), (map {$1.host: True}, other).keys());
-            assertEq(sort((CH + "?$skiptoken=2", CH40 + "?$skiptoken=2", CHAT, CH)), sort(map $1.path, other));
-            assertEq(4, (select errors, $1 =~ /TS-TENANT-EGRESS-DENIED/).size());
+        list<string> errors = map $1.value, r.pairIterator(), $1.key =~ /^graph /;
+        if (!real) {
+            # only the stand-in's rows: no request for another address and no row for Graph's own
+            assertEq((), other);
+            assertEq((), errors);
         } else {
-            assertEq(4, (select errors, $1 =~ /QOREADDRINFO-GETINFO-ERROR/).size());
+            # the requests for Graph itself are refused by the egress policy, which is given their paths unchanged, or,
+            # where the name cannot be resolved, they end before the policy is asked
+            assertEq(4, (select errors, $1 =~ /^error /).size());
+            if (other) {
+                assertEq(("graph.microsoft.com",), (map {$1.host: True}, other).keys());
+                assertEq(sort((CH + "?$skiptoken=2", CH40 + "?$skiptoken=2", CHAT, CH)), sort(map $1.path, other));
+                assertEq(4, (select errors, $1 =~ /TS-TENANT-EGRESS-DENIED/).size());
+            } else {
+                assertEq(4, (select errors, $1 =~ /QOREADDRINFO-GETINFO-ERROR/).size());
+            }
         }
         checkGraph("workspace", r);
     }
@@ -419,7 +437,7 @@ class TeamsIdPathsTest inherits QUnit::Test {
                 sub (string p) { new RestClient({"url": server.origin, "data": "json"}).post(p, body); },
             ),
         };
-        # the connection's own clients, when a connection of the test's app can be made
+        # the connection's own clients: all four clients are expected, so a connection that is not made fails
         try {
             TypeScriptAppRestConnection conn({"name": "teams-id", "url": "tsrest-teams-id-test://" + tls.hostport,
                 "opts": {"ssl_verify_cert": False}});
@@ -468,17 +486,17 @@ class TeamsIdPathsTest inherits QUnit::Test {
             results{c.key} = {
                 "GET CH": rows."GET CH" == {"got": (get + {"target": CH},)},
                 "POST CHAT": rows."POST CHAT" == {"got": (post + {"target": CHAT},)},
-                "GET CH %40": rows."GET CH %40" == {"got": (get + {"target": CH40},)},
+                # a plain RestClient encodes a "%" again (no pre-encoded paths): not a matter of the IDs
+                "GET CH %40": rows."GET CH %40" == {"got": (get + {"target": io ? CH40 : replace(CH40, "%40",
+                    "%2540")},)},
                 "GET complete CH": complete("GET complete CH", get, CH),
                 "POST complete CHAT": complete("POST complete CHAT", post, CHAT),
                 "GET complete CH %40": complete("GET complete CH %40", get, replace(CH40, "%40", "%2540")),
             };
         }
         hash<auto> exp = map {$1: {"GET CH": True, "POST CHAT": True, "GET CH %40": True, "GET complete CH": True,
-            "POST complete CHAT": True, "GET complete CH %40": True}}, keys clients;
-        # a plain RestClient encodes a "%" again (no pre-encoded paths): not a matter of the IDs
-        exp.RestClient."GET CH %40" = False;
-        exp."connection get()"."GET CH %40" = False;
+            "POST complete CHAT": True, "GET complete CH %40": True}},
+            ("TypeScriptAppRestClientIo", "RestClient", "connection get()", "connection getAsync()");
         assertEq(exp, results);
     }
 

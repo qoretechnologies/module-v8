@@ -33,7 +33,6 @@
     } catch (e) {
         graphClient = {"Client": {"initWithMiddleware": () => { throw new Error("no client: " + e.message); }}};
     }
-    // as the catalogue's Teams actions make their client (send-chat-message.ts, send-channel-message.ts)
     // the catalogue's own actions, when the test names a built catalogue: loaded with the program in a tenant's
     // program (globalThis.teamsCatalogueDist is set before this script), or when an unrestricted program runs them
     let teamsActions = null;
@@ -71,6 +70,7 @@
             graphClient = require("module").createRequire(nm + "/")("@microsoft/microsoft-graph-client");
         }
     };
+    // as the catalogue's Teams actions make their client (send-chat-message.ts, send-channel-message.ts)
     const graph = () => graphClient.Client.initWithMiddleware({
         "authProvider": {"getAccessToken": () => Promise.resolve("token")}});
     const chatId = "19:abc@thread.v2";
@@ -132,7 +132,7 @@
             + "?$skiptoken=2").get()),
         "stand-in graph GET channel %40, nextLink": viaStandIn(o, () => graph().api("https://graph.microsoft.com"
             + CH40 + "?$skiptoken=2").get()),
-        // the calls of send-chat-message.ts:101 and send-channel-message.ts:111
+        // the calls of send-chat-message.ts and send-channel-message.ts
         "stand-in graph POST chat, path": viaStandIn(o, () => graph().api(`/chats/${chatId}/messages`).post(messageBody)),
         "stand-in graph POST channel message, path": viaStandIn(o, () => graph()
             .api(`/teams/${teamId}/channels/${channelId}/messages`).post(messageBody)),
