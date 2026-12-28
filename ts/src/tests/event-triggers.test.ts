@@ -351,6 +351,241 @@ describe('pollCreatedItemsForTrigger', () => {
   });
 });
 
+describe('items with long keys', () => {
+  // the IDs of an app often differ only at their end
+  const longId = (n: number) => `${'AAMkAGI2TG93AAA='.repeat(9)}${String(n).padStart(8, '0')}`;
+  const page = (from: number, to: number) =>
+    Array.from({ length: from - to + 1 }, (_, i) => ({ id: longId(from - i), created: from - i }));
+  const poll = async (pages: ITestItem[][], checkpoint: TTestCheckpoint) => {
+    const delivered: string[] = [];
+    let polls = 0;
+
+    await runWithTriggerCheckpoint(checkpoint, () =>
+      pollCreatedItemsForTrigger<ITestItem>({
+        trigger_name: 'test',
+        uniqueField: 'id',
+        getItems: async () => pages[Math.min(polls++, pages.length - 1)],
+        update: (item) => {
+          delivered.push(item.id);
+        },
+        should_stop: () => polls > pages.length,
+      })
+    );
+
+    return delivered;
+  };
+
+  it('delivers each one once, with its whole key', async () => {
+    const checkpoint = makeCheckpoint();
+    await expect(poll([page(50, 1), page(52, 3)], checkpoint)).resolves.toEqual(
+      [51, 52].map(longId)
+    );
+    // and after a restart
+    await expect(poll([page(53, 4)], checkpoint)).resolves.toEqual([longId(53)]);
+  });
+
+  it('keeps the position small', async () => {
+    const checkpoint = makeCheckpoint();
+    const pages = Array.from({ length: 24 }, (_, i) => page((i + 1) * 50, i * 50 + 1));
+    await expect(poll(pages, checkpoint)).resolves.toHaveLength(1150);
+    expect(checkpoint.state!.delivered).toHaveLength(1000);
+    expect(JSON.stringify(checkpoint.state).length).toBeLessThan(40_000);
+  });
+
+  it('reads a position that was stored with whole keys', async () => {
+    const checkpoint = makeCheckpoint({ version: 1, delivered: page(50, 1).map(({ id }) => id) });
+    await expect(poll([page(51, 2)], checkpoint)).resolves.toEqual([longId(51)]);
+    expect(JSON.stringify(checkpoint.state)).not.toContain('AAMkAGI2TG93AAA=AAMk');
+  });
+
+  it('keeps the keys of 40 characters and fewer, and numbers', async () => {
+    const checkpoint = makeCheckpoint();
+    const items = ['a', 'b'.repeat(40), 'c'.repeat(41), '00000000-0000-4000-8000-000000000000', 7];
+    await poll([items.map((id) => ({ id, created: 1 }) as ITestItem)], checkpoint);
+    expect(checkpoint.state!.delivered).toEqual([
+      items[0],
+      items[1],
+      expect.stringMatching(/^#[A-Za-z0-9+/]{24}$/),
+      items[3],
+      7,
+    ]);
+  });
+
+  it('works in single polls, also with a position that was stored with whole keys', async () => {
+    const host = new PollHost();
+    const once = async (items: ITestItem[]) => {
+      const { events, error } = await host.poll((update, should_stop) =>
+        pollCreatedItemsForTrigger<ITestItem>({
+          trigger_name: 'test',
+          uniqueField: 'id',
+          getItems: async () => items,
+          update,
+          should_stop,
+        })
+      );
+      expect(error).toBeUndefined();
+      return events.map(({ id }) => id);
+    };
+
+    await expect(once(page(3, 1))).resolves.toEqual([]);
+    host.position.delivered = page(3, 1).map(({ id }) => id);
+    await expect(once(page(4, 2))).resolves.toEqual([longId(4)]);
+  });
+});
+
+describe('the stored edits of updated items', () => {
+  type TEdited = { id: string | number | undefined; updated: string };
+  const edited = (id: TEdited['id'], time: number): TEdited => ({
+    id,
+    updated: Number.isFinite(time) ? new Date(time).toISOString() : 'no time',
+  });
+  const BASE = Date.parse('2026-12-28T12:00:00.000Z');
+
+  const poll = async (
+    pages: TEdited[][],
+    checkpoint: TTestCheckpoint,
+    options: { retainWindowMs?: number; cursors?: any[] } = {}
+  ) => {
+    const { cursors = [], retainWindowMs } = options;
+    const delivered: TEdited['id'][] = [];
+    let polls = 0;
+
+    await runWithTriggerCheckpoint(checkpoint, () =>
+      pollUpdatedItemsForTrigger<TEdited>({
+        trigger_name: 'test',
+        uniqueField: 'id',
+        updatedDateField: 'updated',
+        retainWindowMs,
+        getItems: async (cursor) => {
+          cursors.push(cursor);
+          return pages[Math.min(polls++, pages.length - 1)];
+        },
+        update: ({ id }) => {
+          delivered.push(id);
+        },
+        should_stop: () => polls > pages.length,
+      })
+    );
+
+    return delivered;
+  };
+
+  it('are short texts that keep the type of each key', async () => {
+    const checkpoint = makeCheckpoint();
+    const items = [
+      edited(7, BASE),
+      edited('7', BASE + 1),
+      edited('#7 a\u0020b', BASE + 2),
+      edited(-1.5, BASE + 3),
+      edited('', BASE + 4),
+      edited(undefined, BASE + 5),
+      edited('before 1970', -1000),
+    ];
+    await expect(poll([items], checkpoint)).resolves.toEqual([]);
+    expect(checkpoint.state).toEqual({
+      version: 1,
+      seen: [
+        `${BASE}#7`,
+        `${BASE + 1} 7`,
+        `${BASE + 2} #7 a b`,
+        `${BASE + 3}#-1.5`,
+        `${BASE + 4} `,
+        `${BASE + 5}`,
+        '-1000 before 1970',
+      ],
+    });
+    // and each one is found again after a restart, also when the state went through the host
+    checkpoint.state = throughHost(checkpoint.state);
+    await expect(poll([items], checkpoint)).resolves.toEqual([]);
+    const later = items.map(({ id }, i) => edited(id, BASE + 100 + i));
+    await expect(poll([later], checkpoint)).resolves.toEqual(items.map(({ id }) => id));
+  });
+
+  it('are read from a position that was stored with pairs, also with whole long keys', async () => {
+    const long = 'AAMkAGI2TG93AAA='.repeat(9);
+    const checkpoint = makeCheckpoint({
+      version: 1,
+      edits: [
+        ['a', BASE],
+        [3, BASE],
+        [long, BASE],
+      ],
+    });
+    const items = [edited('a', BASE), edited(3, BASE), edited(long, BASE)];
+    await expect(poll([items], checkpoint)).resolves.toEqual([]);
+    await expect(
+      poll([[...items.slice(0, 2), edited(long, BASE + 1)]], checkpoint)
+    ).resolves.toEqual([long]);
+    expect(checkpoint.state).toEqual({
+      version: 1,
+      seen: [
+        `${BASE} a`,
+        `${BASE}#3`,
+        expect.stringMatching(new RegExp(`^${BASE + 1} #[A-Za-z0-9+/]{24}$`)),
+      ],
+    });
+  });
+
+  it('do not lose the other ones when a stored pair has no time', async () => {
+    const checkpoint = makeCheckpoint({
+      version: 1,
+      edits: [
+        ['a', BASE],
+        ['b', null],
+      ],
+    });
+    await expect(poll([[edited('a', BASE + 1)]], checkpoint)).resolves.toEqual(['a']);
+    expect(checkpoint.state!.seen).toEqual([`${BASE + 1} a`, 'NaN b']);
+    await expect(poll([[edited('a', BASE + 1)]], checkpoint)).resolves.toEqual([]);
+  });
+
+  it.each([[['no time']], [[null]], [['12:a']], 'text'])(
+    'that cannot be read (%j) are replaced by a fresh baseline',
+    async (seen) => {
+      const checkpoint = makeCheckpoint({ version: 1, seen });
+      await expect(poll([[edited('a', BASE)]], checkpoint)).resolves.toEqual([]);
+      expect(checkpoint.state).toEqual({ version: 1, seen: [`${BASE} a`] });
+    }
+  );
+
+  it.each([
+    ['a number', (n: number) => n],
+    ['36 characters', (n: number) => String(n).padStart(36, '0')],
+    ['40 characters', (n: number) => String(n).padStart(40, '0')],
+    ['152 characters', (n: number) => String(n).padStart(152, '0')],
+    ['characters of several bytes', (n: number) => 'ключ'.repeat(9) + n],
+  ])('fit into 64 KB for 1,000 items whose key is %s', async (_name, keyOf) => {
+    const checkpoint = makeCheckpoint();
+    const items = Array.from({ length: 1200 }, (_, i) => edited(keyOf(i), BASE + i));
+    await poll([items], checkpoint);
+    expect(checkpoint.state!.seen).toHaveLength(1000);
+    expect(checkpoint.state!.evicted).toBeUndefined();
+    expect(Buffer.byteLength(JSON.stringify(checkpoint.state))).toBeLessThan(64 * 1024);
+  });
+
+  it('are the newest ones that fit if more are kept, and the newest other one counts as evicted', async () => {
+    const checkpoint = makeCheckpoint();
+    const items = Array.from({ length: 5000 }, (_, i) => edited(i, BASE + i));
+    await poll([items], checkpoint, { retainWindowMs: 3600_000 });
+    const { seen, evicted } = checkpoint.state as { seen: string[]; evicted: [number, number] };
+    expect(seen.length).toBeGreaterThan(2000);
+    expect(seen.length).toBeLessThan(5000);
+    expect(seen[seen.length - 1]).toBe(`${BASE + 4999}#4999`);
+    expect(evicted).toEqual([5000 - seen.length - 1, BASE + 5000 - seen.length - 1]);
+    expect(JSON.stringify(checkpoint.state).length).toBeLessThan(64 * 1024);
+
+    // after a restart the cursor names it, so that a trigger that asks for a time does not list it again
+    const cursors: any[] = [];
+    await poll([[]], checkpoint, { retainWindowMs: 3600_000, cursors });
+    expect(cursors[0]).toMatchObject({
+      sinceMs: BASE + 4999,
+      lastId: 4999,
+      evictedCursor: { sinceMs: evicted[1], lastId: evicted[0] },
+    });
+    expect(cursors[0].seenEditsInWindow).toHaveLength(seen.length);
+  });
+});
+
 describe('a trigger that does not list all items', () => {
   const LIMIT = 50;
 
@@ -867,7 +1102,7 @@ describe('checkpoint key versions', () => {
 
     // under the stored key 'a' would count as edited since 1000; under the new key it is the baseline
     expect(delivered).toEqual([]);
-    expect(checkpoint.saved).toEqual([{ version: 1, keyVersion: 2, edits: [['a', 2000]] }]);
+    expect(checkpoint.saved).toEqual([{ version: 1, keyVersion: 2, seen: ['2000 a'] }]);
   });
 
   it('retains edits within retainWindowMs when pruning past the item count cap', async () => {
@@ -923,7 +1158,7 @@ describe('checkpoint key versions', () => {
       get: () => undefined,
       set: (state: any) => {
         saveCount += 1;
-        maxSavedSize = Math.max(maxSavedSize, Array.isArray(state?.edits) ? state.edits.length : 0);
+        maxSavedSize = Math.max(maxSavedSize, state.seen.length);
         // Stop early instead of accumulating 20,000 full snapshots in memory if per-item saves regress
         if (saveCount > 50) {
           stopEarly = true;
@@ -963,6 +1198,7 @@ describe('checkpoint key versions', () => {
     // 1 baseline save + 40 burst poll saves (not 20,001 per-item saves)
     expect(saveCount).toBeLessThanOrEqual(42);
     expect(maxSavedSize).toBeLessThanOrEqual(10_000);
+    expect(maxSavedSize).toBeGreaterThan(2000);
     expect(delivered).toHaveLength(20_000);
     expect(new Set(delivered).size).toBe(20_000);
   });
@@ -997,7 +1233,7 @@ describe('checkpoint key versions', () => {
     // 'a' was delivered before 'b' threw, so finally must persist 'a' (and not 'b')
     expect(delivered).toEqual(['a']);
     expect(checkpoint.saved).toHaveLength(1);
-    expect(checkpoint.state).toEqual({ version: 1, edits: [['a', 1000]] });
+    expect(checkpoint.state).toEqual({ version: 1, seen: ['1000 a'] });
   });
 });
 
@@ -1232,7 +1468,7 @@ describe('a first look that fails', () => {
         expect.objectContaining({
           version: 1,
           keyVersion: 2,
-          edits: expect.arrayContaining([['o1', 1000]]),
+          seen: expect.arrayContaining(['1000 o1']),
         })
       );
     }

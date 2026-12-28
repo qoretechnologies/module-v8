@@ -17,6 +17,11 @@
         up to 1,000 tasks of the list
       - <b>At the update:</b> if there are 50 or more items, the ones that exist at the first poll after the update are
         not reported, also those that were created while the trigger was not running
+    - the saved positions of polling triggers are stored in a shorter form, so that 1,000 items always fit into the 64 KB
+      that are stored; before, a trigger for updated items could exceed them from about 380 to 480 items on, and one for
+      new items if its IDs have more than 60 characters, such as the ones of Outlook.  The position was not stored then,
+      and after a restart the trigger went on from an older one and reported items again.  A position that was stored
+      before is still read
     - Slack "Channel created" reports each new channel; before, it reported at most one after it had been started for the
       first time, since it took all channels for the same one.  <b>At the update:</b> the channels that exist at the
       first poll are not reported

@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import { createPollReporter } from './poll-report';
 import { get } from 'lodash';
 import { Debugger } from '../../utils/Debugger';
@@ -45,7 +46,7 @@ interface ICreatedItemsCheckpoint {
   version: 1;
   /** the trigger's `keyVersion` when the checkpoint was stored, if it states one */
   keyVersion?: number;
-  /** the unique values of the items already delivered */
+  /** the unique values of the items already delivered; long ones as a hash, see {@link keptKeyOf} */
   delivered: (string | number)[];
   /** the trigger's `listVersion` when the checkpoint was stored, if it states one */
   listVersion?: number;
@@ -53,15 +54,20 @@ interface ICreatedItemsCheckpoint {
   full?: true;
 }
 
+/** The unique value of an item and its edit time. */
+type TEdit = [string | number, number];
+
 /** The checkpoint envelope stored by {@link pollUpdatedItemsForTrigger}. */
 interface IUpdatedItemsCheckpoint {
   version: 1;
   /** the trigger's `keyVersion` when the checkpoint was stored, if it states one */
   keyVersion?: number;
-  /** the last delivered edit time, by unique value */
-  edits: [string | number, number][];
-  /** newest evicted `(id, time)` when `edits` hit `maxRetainedItems`, so overlap sweeps skip evicted rows */
-  evicted?: [string | number, number];
+  /** the last delivered edit time of each unique value, as short texts; see {@link editToText} */
+  seen?: string[];
+  /** the same as pairs, as it was stored before and as single polls store it */
+  edits?: TEdit[];
+  /** newest evicted `(id, time)` when the edits hit `maxRetainedItems`, so overlap sweeps skip evicted rows */
+  evicted?: TEdit;
 }
 
 /** The parts of a position that only a single poll stores. */
@@ -80,7 +86,9 @@ interface ICreatedItemsPosition extends ICreatedItemsCheckpoint, ISinglePollTime
 }
 
 /** The position that a single poll of {@link pollUpdatedItemsForTrigger} stores. */
-interface IUpdatedItemsPosition extends IUpdatedItemsCheckpoint, ISinglePollTimes {}
+interface IUpdatedItemsPosition extends IUpdatedItemsCheckpoint, ISinglePollTimes {
+  edits: TEdit[];
+}
 
 const isCreatedItemsPosition = (value: any): value is ICreatedItemsPosition =>
   value.version === 1 &&
@@ -89,7 +97,7 @@ const isCreatedItemsPosition = (value: any): value is ICreatedItemsPosition =>
   Number.isFinite(toEpochMs(value.since));
 
 /** Whether a stored value is an item's key with its edit time. */
-const isEdit = (value: any): value is [string | number, number] =>
+const isEdit = (value: any): value is TEdit =>
   Array.isArray(value) && value.length === 2 && Number.isFinite(value[1]);
 
 const isUpdatedItemsPosition = (value: any): value is IUpdatedItemsPosition =>
@@ -223,6 +231,61 @@ const uniqueKeyOf = <ItemType extends Record<string, any>>(
   uniqueField: keyof ItemType
 ): string | number => (get(item, uniqueField) ?? null) as string | number;
 
+/** The longest key that is kept as it is, so that the numbers and UUIDs of a position stay readable. */
+const MAX_KEPT_KEY_LENGTH = 40;
+
+/**
+ * Returns a key in the form in which it is kept and stored: a longer one, or one whose characters take several bytes,
+ * as a short hash.
+ *
+ * The host stores a position of up to 64 KB, which 1,000 keys of 65 characters exceed, and the IDs of some apps have
+ * 150. A kept key stays as it is, so a position that was stored with whole keys is read the same way.
+ */
+const keptKeyOf = (key: string | number): string | number =>
+  typeof key === 'string' && (key.length > MAX_KEPT_KEY_LENGTH || /[^ -~]/.test(key))
+    ? `#${createHash('sha256').update(key).digest('base64').slice(0, 24)}`
+    : key;
+
+/**
+ * Writes an edit as a short text: the time, the type of the key (`#` for a number, a space for a text, and nothing
+ * without a key), and the key.
+ *
+ * The host needs about 140 bytes for a pair with a number, so that not even 500 of them fit into a position. As texts,
+ * 1,000 edits with the longest kept keys do.
+ */
+const editToText = ([key, time]: TEdit): string =>
+  key === null ? `${time}` : `${time}${typeof key === 'number' ? '#' : ' '}${key}`;
+
+/** Reads what {@link editToText} has written; nothing for another text. */
+const editFromText = (text: unknown): TEdit | undefined => {
+  const [, time, type, key] = /^(NaN|-?\d+)(?:([# ])(.*))?$/.exec(String(text)) ?? [];
+
+  if (time === undefined) {
+    return undefined;
+  }
+
+  return [(type === '#' ? Number(key) : (key ?? null)) as string | number, Number(time)];
+};
+
+/** Reads the edits of a stored checkpoint, also of one with pairs; nothing if it has none, or one is not readable. */
+const editsOf = ({ seen, edits }: IUpdatedItemsCheckpoint): TEdit[] | undefined => {
+  if (!Array.isArray(seen)) {
+    return Array.isArray(edits)
+      ? edits.map(([key, time]): TEdit => [keptKeyOf(key), Number.isFinite(time) ? time : NaN])
+      : undefined;
+  }
+
+  const read = seen.map(editFromText);
+  return read.includes(undefined) ? undefined : (read as TEdit[]);
+};
+
+/**
+ * The most characters that the edits of a position take: the host stores 64 KB, and each text takes it a few bytes more.
+ * Only a trigger that keeps more than 1,000 edits can exceed it.
+ */
+const MAX_STORED_EDITS_SIZE = 60_000;
+const STORED_TEXT_OVERHEAD = 4;
+
 /**
  * Drops the least recently added entries once the delivered set outgrows its bound.
  *
@@ -326,7 +389,7 @@ const pollCreatedItemsOnce = async <ItemType extends Record<string, any>>(
     updateLastPollTime(new Date(lastPollMs));
   }
 
-  const keyOf = (item: ItemType) => uniqueKeyOf(item, uniqueField);
+  const keyOf = (item: ItemType) => keptKeyOf(uniqueKeyOf(item, uniqueField));
   const createdMs = (item: ItemType): number =>
     createdDateField ? toEpochMs(get(item, createdDateField)) : NaN;
 
@@ -334,7 +397,7 @@ const pollCreatedItemsOnce = async <ItemType extends Record<string, any>>(
   const items = (await getItems()).filter(
     (item) => !(createdMs(item) < sinceMs - SINGLE_POLL_SINCE_TOLERANCE_MS)
   );
-  const delivered = new Set<string | number>(resumed?.delivered);
+  const delivered = new Set<string | number>(resumed?.delivered.map(keptKeyOf));
 
   if (!resumed) {
     for (const item of items) {
@@ -467,7 +530,7 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
   let listed = new Set<string | number>();
   let full = false;
 
-  const keyOf = (item: ItemType) => uniqueKeyOf(item, uniqueField);
+  const keyOf = (item: ItemType) => keptKeyOf(uniqueKeyOf(item, uniqueField));
   const checkpointOf = (): ICreatedItemsCheckpoint => ({
     version: 1,
     ...keyVersionOf(keyVersion),
@@ -484,7 +547,7 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
     if (recognized && checkpointKeyMatches(restored, keyVersion)) {
       // resume where the previous run stopped, so items that arrived while the trigger was down are
       // still delivered rather than silently treated as already handled
-      delivered = new Set(restored.delivered);
+      delivered = new Set(restored.delivered.map(keptKeyOf));
       full = !!restored.full;
 
       if (restored.listVersion !== listVersion) {
@@ -567,7 +630,10 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
 export interface IUpdatedItemsCursor {
   /** Timestamp (ms since epoch) of the latest seen/delivered item */
   sinceMs: number;
-  /** Maximum unique ID seen/delivered at `sinceMs`, for deterministic `(updated, id)` keyset paging */
+  /**
+   * Maximum unique ID seen/delivered at `sinceMs`, for deterministic `(updated, id)` keyset paging. An ID with more than
+   * 40 characters is not usable for that: it is kept as a hash.
+   */
   lastId?: string | number;
   /**
    * `(id, editTimeMs)` pairs already retained in `lastSeenEdits` within `[floor(sinceMs - retainWindowMs), sinceMs]`,
@@ -660,7 +726,7 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
   let lastSeenEdits = new Map<string | number, number>();
   let lastEvicted: [string | number, number] | undefined;
 
-  const keyOf = (item: ItemType) => uniqueKeyOf(item, uniqueField);
+  const keyOf = (item: ItemType) => keptKeyOf(uniqueKeyOf(item, uniqueField));
   const getEditTime = (item: ItemType): number => new Date(get(item, updatedDateField)).getTime();
 
   const compareEntries = (a: [string | number, number], b: [string | number, number]): number => {
@@ -760,12 +826,37 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
     return new Map(sortedEntries.slice(-DEFAULT_TRIGGER_SAVED_ITEMS_LIMIT_MAX));
   };
 
-  const checkpointOf = (pruned: Map<string | number, number>): IUpdatedItemsCheckpoint => ({
-    version: 1,
-    ...keyVersionOf(keyVersion),
-    edits: Array.from(pruned.entries()),
-    ...(lastEvicted ? { evicted: lastEvicted } : {}),
-  });
+  /** The checkpoint with the newest edits that fit into a position; the newest of the others counts as evicted. */
+  const checkpointOf = (kept: Map<string | number, number>): IUpdatedItemsCheckpoint => {
+    const texts = Array.from(kept.entries(), editToText);
+    const sizeOf = (text: string) => text.length + STORED_TEXT_OVERHEAD;
+    let size = texts.reduce((sum, text) => sum + sizeOf(text), 0);
+    let seen = texts;
+    let evicted = lastEvicted;
+
+    if (size > MAX_STORED_EDITS_SIZE) {
+      const sorted = Array.from(kept.entries()).sort(compareEntries);
+      let dropped = 0;
+
+      while (size > MAX_STORED_EDITS_SIZE) {
+        size -= sizeOf(editToText(sorted[dropped++]));
+      }
+
+      const newest = sorted[dropped - 1];
+      seen = sorted.slice(dropped).map(editToText);
+      evicted =
+        Number.isFinite(newest[1]) && (!evicted || compareEntries(newest, evicted) > 0)
+          ? newest
+          : evicted;
+    }
+
+    return {
+      version: 1,
+      ...keyVersionOf(keyVersion),
+      seen,
+      ...(evicted ? { evicted } : {}),
+    };
+  };
 
   // oldest edit first (with uniqueField tie-breaker), so a failure part-way through leaves only newer edits undelivered
   const orderByEdit = (items: ItemType[]): ItemType[] =>
@@ -790,7 +881,7 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
 
     // an item without a readable edit time is stored with 0, since `NaN` does not survive the host's storage
     if (resumed) {
-      lastSeenEdits = new Map(resumed.edits.map(([id, time]) => [id, time || NaN]));
+      lastSeenEdits = new Map(resumed.edits.map(([id, time]) => [keptKeyOf(id), time || NaN]));
       lastEvicted = resumed.evicted ?? undefined;
     }
 
@@ -832,10 +923,11 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
       }
     }
 
-    const checkpoint = checkpointOf(pruned);
     const position: IUpdatedItemsPosition = {
-      ...checkpoint,
-      edits: checkpoint.edits.map(([id, time]) => [id, Number.isFinite(time) ? time : 0]),
+      version: 1,
+      ...keyVersionOf(keyVersion),
+      edits: Array.from(pruned.entries(), ([id, time]) => [id, Number.isFinite(time) ? time : 0]),
+      ...(lastEvicted ? { evicted: lastEvicted } : {}),
       lastPollTime: new Date(
         more ? (stored ? toEpochMs(stored.lastPollTime) : (givenSinceMs ?? startedMs)) : startedMs
       ).toISOString(),
@@ -853,17 +945,17 @@ export const pollUpdatedItemsForTrigger = async <ItemType extends Record<string,
   const reporter = createPollReporter();
   const established = await establishPosition(reporter, should_stop, async () => {
     const restored = loadTriggerCheckpoint<IUpdatedItemsCheckpoint>(trigger_name);
-    const recognized = restored?.version === 1 && Array.isArray(restored.edits);
+    const edits = restored?.version === 1 ? editsOf(restored) : undefined;
 
-    if (recognized && checkpointKeyMatches(restored, keyVersion)) {
-      lastSeenEdits = new Map(restored.edits);
+    if (restored && edits && checkpointKeyMatches(restored, keyVersion)) {
+      lastSeenEdits = new Map(edits);
       if (isEdit(restored.evicted)) {
         lastEvicted = restored.evicted;
       }
       lastSeenEdits = pruneEdits(lastSeenEdits);
     } else {
       if (restored) {
-        Debugger.log(describeDiscardedCheckpoint(trigger_name, recognized, restored, keyVersion));
+        Debugger.log(describeDiscardedCheckpoint(trigger_name, !!edits, restored, keyVersion));
       }
 
       const initialItems = await getItems();
