@@ -1,0 +1,138 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# Twilio's library loads the code of an API when the API is first used, which a workspace's program refuses: the app
+# loads the APIs that it uses with its own code.  The actions and value lists make their requests in both kinds of
+# program.
+# Run with QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT set to the built catalogue (ts/dist/index.js).
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%include ShippedAppTest.qc
+
+%exec-class TwilioLazyFilesTest
+
+#! Answers with empty lists; the path of a request starts with what the program could load when it made the request
+class TwilioService inherits ShippedAppService {
+    *hash<auto> getAnswer(string method, string path, auto data) {
+        return {
+            "calls": (),
+            "messages": (),
+            "recordings": (),
+            "transcriptions": (),
+            "incoming_phone_numbers": (),
+            "executions": (),
+            "flows": (),
+            "services": (),
+            "meta": {"key": path =~ /Executions/ ? "executions" : path =~ /Flows/ ? "flows" : "services"},
+        };
+    }
+}
+
+public class TwilioLazyFilesTest inherits ShippedAppTest {
+    private {
+        const Account = "/2010-04-01/Accounts/AC00/";
+
+        #! one action of each of Twilio's APIs that the actions use: the options and the path of the request
+        const Actions = {
+            "list_calls": {"opts": {}, "path": Account + "Calls.json"},
+            "list_messages": {"opts": {}, "path": Account + "Messages.json"},
+            "list_recordings": {"opts": {}, "path": Account + "Recordings.json"},
+            "list_transcriptions": {"opts": {"recordingSid": "RE1"},
+                "path": Account + "Recordings/RE1/Transcriptions.json"},
+            "list_executions": {"opts": {"flowSid": "FW1"}, "path": "/v2/Flows/FW1/Executions"},
+        };
+
+        #! the value lists: the action, the option and the path of the request
+        const Lists = {
+            "phone numbers": {"action": "create_message", "option": "from",
+                "path": Account + "IncomingPhoneNumbers.json"},
+            "messaging services": {"action": "create_message", "option": "messagingServiceSid", "path": "/v1/Services"},
+            "flows": {"action": "list_executions", "option": "flowSid", "path": "/v2/Flows"},
+        };
+
+        #! what a workspace's program can load when it makes a request: nothing that is not loaded already
+        const Sealed = "/used=loaded/unused=refused/outside=refused/builtin=refused";
+        #! the same in the program of the host, which has Node.js's own loader
+        const Unrestricted = "/used=loaded/unused=loaded/outside=loaded/builtin=loaded";
+    }
+
+    constructor() : ShippedAppTest("TwilioLazyFiles", "twilio", new TwilioService()) {
+        foreach string caller in (callers) {
+            foreach hash<auto> i in (Actions.pairIterator()) {
+                addTestCase(sprintf("%s: the action %s", caller, i.key), \actionTest(), (caller, i.key, i.value));
+            }
+            foreach hash<auto> i in (Lists.pairIterator()) {
+                addTestCase(sprintf("%s: the list of %s", caller, i.key), \listTest(), (caller, i.value));
+            }
+        }
+        set_return_value(main());
+    }
+
+    #! Sends the library's requests to the test's server, with what can be loaded at that time in the path
+    private string getSetupCode(int port) {
+        writeFile(tmp.path + "/outside.js", "exports.value = 1;\n");
+        string twilio = dirname(dist) + "/node_modules/twilio/lib";
+        return sprintf("
+const client = require('%s/base/RequestClient').prototype;
+const send = client.request;
+const load = require;
+const files = {used: '%s/rest/Api', unused: '%s/rest/Verify', outside: '%s/outside.js', builtin: 'fs'};
+client.request = function (opts) {
+    let state = '';
+    for (const name of Object.keys(files)) {
+        try {
+            load(files[name]);
+            state += '/' + name + '=loaded';
+        } catch (e) {
+            state += '/' + name + '=refused';
+        }
+    }
+    return send.call(this, {...opts, uri: opts.uri.replace(/^https:\\/\\/[^/]*/, 'http://127.0.0.1:%d' + state)});
+};
+", twilio, twilio, twilio, tmp.path, port);
+    }
+
+    #! Returns the provider of an action; static, as a closure of a call holds nothing of the test
+    private static AbstractDataProvider getAction(string app, string caller, string action) {
+        TypeScriptAppRestConnection conn({
+            "name": caller,
+            "url": sprintf("tsrest-%s://", app.lwr()),
+            "opts": {"username": "AC00", "password": "made-up", "ssl_verify_cert": False},
+        } + (caller == "host" ? {"sandboxed": False} : {}));
+        return conn.getDataProvider().getChildProviderEx(action);
+    }
+
+    private static code getActionCall(string app, string caller, string action, hash<auto> opts) {
+        return auto sub () {
+            return getAction(app, caller, action).doRequest(opts);
+        };
+    }
+
+    private static code getListCall(string app, string caller, string action, string option) {
+        return auto sub () {
+            return getAction(app, caller, action).getReferenceData(option, {});
+        };
+    }
+
+    #! Checks that a call made one request, and what its program could load then
+    private checkRequest(hash<auto> h, string caller, string path) {
+        assertNothing(h.error, sprintf("%y", h.error));
+        assertEq(((caller == "workspace" ? Sealed : Unrestricted) + path,),
+            (map (split("?", $1.path))[0], h.requests), "the request");
+    }
+
+    actionTest(string caller, string action, hash<auto> info) {
+        checkCatalogue();
+        hash<auto> h = run(caller, getActionCall(app, caller, action, info.opts));
+        checkRequest(h, caller, info.path);
+        assertEq((), h.result);
+    }
+
+    listTest(string caller, hash<auto> info) {
+        checkCatalogue();
+        checkRequest(run(caller, getListCall(app, caller, info.action, info.option)), caller, info.path);
+    }
+}
