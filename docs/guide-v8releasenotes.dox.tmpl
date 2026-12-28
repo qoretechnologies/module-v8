@@ -28,6 +28,10 @@
     - the descriptions of the other triggers that look at the first page of a list say from how many items on they can
       miss one: Amazon CloudFront, CloudWatch, EC2, Lambda, SNS and SQS, Firebase, Firestore, Outlook "New contact",
       Slack "Channel created", YouTube "New playlist video", and Zoom "New meeting" and "New webinar"
+    - Figma "New file version" and "New file comment" report new versions and comments; before, they did not ask for
+      the file of the trigger, and every request failed
+    - Amazon EC2 "Describe regions" also lists the regions that are not enabled for the account if "All regions" is
+      set; before, the option had no effect
     - Google Ads: the app sends its requests itself over HTTPS with the access token of the connection and does not use
       the library \c google-ads-api anymore, which cannot run in a workspace; all actions now run there as they do for
       the system

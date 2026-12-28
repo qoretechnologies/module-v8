@@ -41,6 +41,7 @@ const newFileComment = QoreAppCreator.createLocalizedTrigger<typeof options>({
     const { token, key } = getQoreContextRequiredValues({
       context,
       connectionFields: ['token'],
+      optionFields: ['key'],
       ErrorClass: FigmaError,
     });
 

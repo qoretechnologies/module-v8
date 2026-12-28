@@ -18,8 +18,8 @@ const describeRegions = QoreAppCreator.createLocalizedAction<typeof options>({
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { access_key_id, secret_access_key, all_regions } = getQoreContextRequiredValues({
-      context: { ...context, opts: obj },
+    const { access_key_id, secret_access_key } = getQoreContextRequiredValues({
+      context,
       connectionFields: ['access_key_id', 'secret_access_key'],
       ErrorClass: AmazonEC2Error,
     });
@@ -31,7 +31,7 @@ const describeRegions = QoreAppCreator.createLocalizedAction<typeof options>({
       });
 
       const command = new DescribeRegionsCommand({
-        AllRegions: all_regions || false,
+        AllRegions: obj?.all_regions || false,
       });
 
       const response = await ec2Client.send(command);
