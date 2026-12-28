@@ -2505,6 +2505,14 @@ int QoreV8Program::checkException(ExceptionSink* xsink, const v8::TryCatch& tryC
     return 0;
 }
 
+// the range of the numbers that can be converted to an int: -2^63 and 2^63 are exact doubles; the second is the first
+// one above the range, as the greatest int, 2^63 - 1, is no double
+static constexpr double QORE_V8_INT64_MIN = -9223372036854775808.0;
+static constexpr double QORE_V8_INT64_LIMIT = 9223372036854775808.0;
+
+// the greatest int whose neighbours are different doubles, 2^53 - 1: Number.MAX_SAFE_INTEGER in JavaScript
+static constexpr int64 QORE_V8_MAX_SAFE_INTEGER = 9007199254740991ll;
+
 QoreValue QoreV8Program::getQoreValue(ExceptionSink* xsink, v8::Local<v8::Value> val) {
     v8::Local<v8::Context> context = ctx.Get(isolate);
     ConversionHelper ch(*this);
@@ -2568,8 +2576,11 @@ QoreValue QoreV8Program::getQoreValue(ExceptionSink* xsink, v8::Local<v8::Value>
         // returns a double
         double v = n.ToLocalChecked()->Value();
         //printd(5, "QoreV8Program::getQoreValue() Number: %g\n", v);
+        // a whole number in the range of an int is given as an int; the fraction of an infinite value is also 0, and
+        // the conversion of a value outside the range is undefined: such a value is given as a float
+        // (qoretechnologies/qore#9965)
         double intpart;
-        if (modf(v, &intpart) == 0.0) {
+        if (modf(v, &intpart) == 0.0 && v >= QORE_V8_INT64_MIN && v < QORE_V8_INT64_LIMIT) {
             return QoreValue((int64)v);
         }
         return QoreValue(v);
@@ -3222,6 +3233,12 @@ v8::Local<v8::Value> QoreV8Program::getV8Value(const QoreValue val_arg, Exceptio
             }
             if (v >=0 && v < UINT_MAX) {
                 return handle_scope.Escape(v8::Integer::NewFromUnsigned(isolate, (int32_t)v));
+            }
+            // a number is exact up to 2^53 - 1 (Number.MAX_SAFE_INTEGER); JSON.stringify() and arithmetic with a number
+            // refuse a BigInt, which is used only for the values that a number does not always hold exactly
+            // (qoretechnologies/qore#9965)
+            if (v >= -QORE_V8_MAX_SAFE_INTEGER && v <= QORE_V8_MAX_SAFE_INTEGER) {
+                return handle_scope.Escape(v8::Number::New(isolate, (double)v));
             }
             return handle_scope.Escape(v8::BigInt::New(isolate, v));
         }

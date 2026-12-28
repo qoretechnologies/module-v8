@@ -61,9 +61,11 @@ exports.actionsCatalogue = {
         api.registerAction(action("post-url", async (obj) => { const r = await fetch(obj.url, {"method": "POST", "body": obj.body}); return {"status": r.status, "body": await r.text()}; }));
         // the URLs one after the other with obj.client: "fetch", "axios", "http.get", "http.request", "https.get" or
         // "https.request", each request after the end of the one before it, and the first one after a timer if obj.timer
-        // is set; returns the status or the error of each request
+        // is set; returns the status or the error of each request.  With obj.insecure, each request asks Node.js not to
+        // check the server's certificate, as an app's own code can; the host checks it anyway
         api.registerAction(action("requests", async (obj) => {
             const [name, method] = obj.client.split('.');
+            const tls = obj.insecure ? {"rejectUnauthorized": false} : {};
             const send = (url) => new Promise((resolve, reject) => {
                 const done = (res) => {
                     res.on('error', reject);
@@ -71,7 +73,7 @@ exports.actionsCatalogue = {
                     res.resume();
                 };
                 const lib = require(name);
-                const req = method == 'get' ? lib.get(url, done) : lib.request(url, {"method": "POST"}, done);
+                const req = method == 'get' ? lib.get(url, tls, done) : lib.request(url, {"method": "POST", ...tls}, done);
                 req.on('error', reject);
                 if (method == 'request') {
                     req.end('12345');
@@ -84,9 +86,9 @@ exports.actionsCatalogue = {
             for (const url of obj.urls) {
                 try {
                     if (name == 'fetch') {
-                        rv.push(String((await fetch(url)).status));
+                        rv.push(String((await fetch(url, obj.insecure ? {"dispatcher": {"rejectUnauthorized": false}} : {})).status));
                     } else if (name == 'axios') {
-                        rv.push(String((await axios.get(url, {"responseType": "text"})).status));
+                        rv.push(String((await axios.get(url, {"responseType": "text", ...(obj.insecure ? {"httpsAgent": new (require('https').Agent)(tls)} : {})})).status));
                     } else {
                         rv.push(String(await send(url)));
                     }

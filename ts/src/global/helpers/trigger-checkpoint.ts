@@ -170,9 +170,9 @@ export const saveTriggerCheckpoint = async (
 /**
  * Returns a stored state with its numbers as the trigger wrote them.
  *
- * The host stores a whole number as an integer and hands one that does not fit into 32 bits back as a `BigInt`,
- * which equals no number in a `Set` or a `Map`: every item with a long numeric key would look new. A number that
- * JavaScript cannot represent exactly stays a `BigInt`; one that a trigger wrote is always exact, however large.
+ * The host stores a whole number as an integer and hands one beyond `Number.MAX_SAFE_INTEGER` back as a `BigInt`,
+ * which equals no number in a `Set` or a `Map`: every item with such a key would look new. A number that JavaScript
+ * cannot represent exactly stays a `BigInt`; one that a trigger wrote is always exact, however large.
  */
 const restoreNumbers = (value: unknown): unknown => {
   if (typeof value === 'bigint') {

@@ -1200,9 +1200,16 @@ describe('a stored position with large numbers', () => {
   const KEY = 85_746_065_432;
   const TIME = Date.parse('2026-12-05T10:00:00Z');
 
-  it('comes back from the host with integers of another type', () => {
-    expect(throughHost({ delivered: [KEY, 42, 'x'] })).toEqual({
-      delivered: [BigInt(KEY), 42, 'x'],
+  it('comes back from the host with integers of another type only beyond the safe integers', () => {
+    expect(throughHost({ delivered: [KEY, -KEY, 42, 'x'] })).toEqual({
+      delivered: [KEY, -KEY, 42, 'x'],
+    });
+    expect(throughHost({ delivered: [Number.MAX_SAFE_INTEGER, 2 ** 53, -(2 ** 53)] })).toEqual({
+      delivered: [Number.MAX_SAFE_INTEGER, BigInt(2 ** 53), -BigInt(2 ** 53)],
+    });
+    // no int holds 2^63: the host stores it as a float
+    expect(throughHost({ delivered: [2 ** 63, -(2 ** 63), 2 ** 62] })).toEqual({
+      delivered: [2 ** 63, -BigInt(2 ** 63), BigInt(2 ** 62)],
     });
   });
 
