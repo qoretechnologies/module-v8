@@ -1525,7 +1525,12 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 });
                 resp = client.doRequest(ref_rest.method, path, ref_rest.body, \info, NOTHING, ref_rest.headers);
             } else {
-                string key = TypeScriptActionDataProviderBase::getKey("rest-" + type, action_opts + {
+                # the request is a part of the key, as the options of two actions can have the same name and different
+                # requests; the app is one, as the lists are dropped for each app
+                string key = TypeScriptActionDataProviderBase::getKey("rest-" + type, {
+                    "app": app,
+                    "request": (ref_rest.method, ref_rest.path, ref_rest.body, ref_rest.headers),
+                    "opts": action_opts,
                     "conn": conn ? conn.getRealOptions() + {"url": conn.real_url, "name": conn.name} : NOTHING,
                 });
 

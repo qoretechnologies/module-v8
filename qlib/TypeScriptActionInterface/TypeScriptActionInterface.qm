@@ -803,6 +803,8 @@ rest_modifiers: {
       default account as before
     - the provider of an app can be used with a REST connection that is not one of the app, also for requests with
       values; they go to the address of that connection
+    - the value lists that are read with a REST request are kept for each app and each request, also if options of
+      several apps or actions have the same name
     - @b behaviour @b change: the requests that the module makes itself for a tenant's connection when trusted code
       uses it (actions described by a schema, generic API calls, REST value lists and Google actions) are governed by
       the host's sandbox for the tenant, as the calls of an app's functions are; they are refused if the host has not
