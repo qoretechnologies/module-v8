@@ -51,6 +51,112 @@ globalThis.tested = {
 };
 ";
 
+        #! changes every function of the modules, their classes and Object.prototype, and notes each object that they get
+        const Recorder = "
+const modules = {};
+for (const name of ['events', 'stream', 'stream/web', 'buffer', 'util', 'zlib', 'crypto', 'timers', 'url', 'async_hooks',
+    'diagnostics_channel', 'string_decoder', 'perf_hooks']) { modules[name] = require(name); }
+const store = Object.create(null), done = new Set();
+let active = false, busy = false;
+const note = (where, value) => {
+    if (!active || busy || value === null || (typeof value !== 'object' && typeof value !== 'function')) { return; }
+    busy = true;
+    try {
+        const name = String(Object.getPrototypeOf(value)?.constructor?.name);
+        store[name] ??= where;
+    } catch (e) {
+        store['error ' + where] = where;
+    }
+    busy = false;
+};
+const wrap = (real, where) => {
+    const rv = function (...args) {
+        note(where, this);
+        for (let i = 0; i < args.length; ++i) { note(where, args[i]); }
+        return new.target ? Reflect.construct(real, args, new.target === rv ? real : new.target)
+            : Reflect.apply(real, this, args);
+    };
+    if (real.prototype) { rv.prototype = real.prototype; }
+    // the static methods
+    return Object.setPrototypeOf(rv, real);
+};
+let changed = 0;
+const change = (name, object) => {
+    if (!object || done.has(object)) { return; }
+    done.add(object);
+    for (const key of Reflect.ownKeys(object)) {
+        const d = Object.getOwnPropertyDescriptor(object, key), where = name + '.' + String(key);
+        if (key === 'constructor' || !d.configurable) { continue; }
+        if (typeof d.value === 'function' && !/^class/.test(Function.prototype.toString.call(d.value))) {
+            d.value = wrap(d.value, where);
+        } else if (d.get) {
+            d.get = wrap(d.get, where);
+            d.set &&= wrap(d.set, where);
+        } else {
+            continue;
+        }
+        Object.defineProperty(object, key, d);
+        ++changed;
+    }
+};
+const names = ['oncomplete', 'handle', '_handle', 'owner', 'fd', 'callback', 'resource', 'signal'];
+// warnings, rejections, timers, compression, keys and streams
+const work = async () => {
+    active = true;
+    Promise.reject(new Error('never handled'));
+    const later = Promise.reject(new Error('handled later'));
+    setTimeout(() => later.catch(() => {}), 5);
+    const e = new modules.events();
+    for (let i = 0; i < 20; ++i) { e.on('x', () => {}); }
+    modules.util.deprecate(() => {}, 'old', 'QORE2')();
+    modules.zlib.gzip('x', () => {});
+    modules.crypto.randomBytes(8, () => {});
+    const { PassThrough, Readable } = modules.stream;
+    await modules.stream.promises.pipeline(Readable.from(['a']), new PassThrough().resume());
+    await new Promise((r) => setTimeout(r, 50));
+};
+globalThis.tested = {
+    change: () => {
+        for (const [name, m] of Object.entries(modules)) {
+            for (const key of Object.keys(m)) {
+                if (typeof m[key] === 'function') { change(name + '.' + key, m[key].prototype); }
+            }
+        }
+        for (const [name, m] of Object.entries(modules)) { change(name, m); }
+        for (const name of ['AbortSignal', 'Event', 'EventTarget', 'TextDecoder', 'URL', 'Blob', 'DOMException']) {
+            change(name, globalThis[name].prototype);
+        }
+        for (const key of names) {
+            Object.defineProperty(Object.prototype, key, {
+                configurable: true,
+                get() { note(key, this); return undefined; },
+                set(value) {
+                    note(key, this);
+                    note(key, value);
+                    Object.defineProperty(this, key, {value, writable: true, configurable: true, enumerable: true});
+                },
+            });
+        }
+        Error.prepareStackTrace = (e, sites) => {
+            for (const s of sites) { note('site', s.getThis()); note('site', s.getFunction()); }
+            return String(e);
+        };
+        return changed;
+    },
+    warn: () => work().then(() => 'done', (e) => 'error: ' + e.stack),
+    // an exception in a timer
+    fail: () => new Promise((r) => { setTimeout(() => { throw new Error('from a timer'); }, 1); setTimeout(r, 1000); }),
+    get: () => { active = false; return JSON.stringify(store); },
+};
+";
+
+        #! the classes of the objects that the recorder may see: those that a program can make itself
+        const Harmless = ("Object", "Array", "Function", "AsyncFunction", "Promise", "Map", "Set", "Date", "RegExp",
+            "Error", "DeprecationWarning", "MaxListenersExceededWarning", "UnhandledPromiseRejectionWarning",
+            "PromiseRejectionHandledWarning", "NodeError", "EventEmitter", "Buffer", "FastBuffer", "Uint8Array",
+            "Uint32Array", "ArrayBuffer", "Readable", "PassThrough", "Transform", "Gzip", "Zlib", "Channel", "Timeout",
+            "AbortSignal", "AbortController", "Event", "AsyncResource");
+
         #! the output for errors of the process: a shell command with %s for the command and the file for the output
         const Outputs = {
             "file": "%s 2>%s",
@@ -89,6 +195,7 @@ exports.actionsCatalogue = {
 
     constructor() : QUnit::Test("restricted-output", "1.0", \ARGV) {
         addTestCase("the output of Node.js is silent and uses no code of the program", \outputTest());
+        addTestCase("no function that a program changed gets a native object of Node.js", \recordTest());
         addTestCase("an error of the program is an exception, not a message", \errorTest());
         addTestCase("a call is terminated while nobody reads the output", \terminateTest());
         addTestCase("the time limit of a tenant's call works while nobody reads the output", \timeLimitTest());
@@ -147,6 +254,61 @@ exports.actionsCatalogue = {
             assertEq("seen:", r.seen, output);
             assertEq("", r.err ?? "", output);
         }
+    }
+
+    #! runs the recorder in a process, with the output for errors and the options of Node.js given
+    private hash<auto> record(string output, string options = "") {
+        string script = dir + "/record.qr";
+        string result = dir + "/result";
+        string err = dir + "/err";
+        map unlink($1), (result, err);
+        File f();
+        f.open2(dir + "/recorder.js", O_CREAT | O_WRONLY | O_TRUNC);
+        f.write(Recorder);
+        f.close();
+        f.open2(script, O_CREAT | O_WRONLY | O_TRUNC);
+        f.write(sprintf("#!/usr/bin/env qore\n%%requires v8\n%%requires json\n"
+            "V8::JavaScriptProgram p(File::readTextFile(%y), %y, {\"restricted\": True, \"roots\": (%y,)});\n"
+            "V8::JavaScriptObject o = p.getGlobal().getProperty(\"tested\");\np.seal();\n"
+            "auto sub run(string name) { return o.getProperty(name).callAsFunctionArgs(NOTHING, ()); }\n"
+            "hash<auto!> rv = {\"changed\": run(\"change\")};\n"
+            "V8::JavaScriptPromise v = run(\"warn\");\nv.wait();\nrv.warn = v.getResult();\n"
+            "try {\n    v = run(\"fail\");\n    v.wait();\n} catch (hash<ExceptionInfo> ex) {\n    rv.fail = ex.desc;\n}\n"
+            "rv.rejections = p.getUnhandledRejectionCount();\nrv.seen = run(\"get\");\n"
+            "File f();\nf.open2(%y, O_CREAT | O_WRONLY);\nf.write(make_json(rv));\n",
+            dir + "/recorder.js", dir + "/main.js", dir, result));
+        f.close();
+        string qore = ENV.QORE_TEST_INTERPRETER
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        string command = sprintf("env -u NODE_NO_WARNINGS -u NODE_OPTIONS %s %s -b %s", options, qore, script);
+        int rc;
+        backquote(sprintf(Outputs{output}, command, err), \rc);
+        string text = is_file(err) ? File::readTextFile(err) : "";
+        assertEq(0, rc, output + ": " + text);
+        assertEq("", text, output);
+        hash<auto> rv = parse_json(File::readTextFile(result));
+        rv.seen = parse_json(rv.seen);
+        return rv;
+    }
+
+    recordTest() {
+        string file = dir + "/warnings";
+        foreach string output in (keys Outputs + "redirect") {
+            string desc = output;
+            hash<auto> r = output == "redirect"
+                ? record("file", "NODE_OPTIONS=--redirect-warnings=" + file)
+                : record(output);
+            assertGt(300, r.changed, desc);
+            assertEq("done", r.warn, desc);
+            assertRegex("from a timer", r.fail, desc);
+            assertEq(2, r.rejections, desc);
+            # the recorder works
+            assertTrue(exists r.seen.EventEmitter && exists r.seen.Zlib, desc);
+            hash<auto> others = map {$1.key: $1.value}, r.seen.pairIterator(), !inlist($1.key, Harmless);
+            assertEq({}, others, desc);
+        }
+        # Node.js cannot write its warnings to a file either
+        assertFalse(is_file(file));
     }
 
     #! an error in a callback of the event loop reaches the host as an exception; no message is needed for it

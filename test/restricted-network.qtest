@@ -115,7 +115,12 @@ globalThis.tested = {
         const d = Object.getOwnPropertyDescriptor(net.Socket.prototype, 'connect');
         return [d.value === saved, d.writable, d.configurable, Object.isFrozen(d.value), Reflect.defineProperty(net.Socket.prototype, 'connect', {value: saved}), Reflect.deleteProperty(net.Socket.prototype, 'connect'), Reflect.set(net.Socket.prototype, 'connect', saved)].join();
     },
+    // every method of a UDP handle that sends or receives, and every query, also one that a later Node.js adds
+    datagrams: () => { const p = Object.getPrototypeOf(udpHandle()); return ['open', 'bind', 'bind6', 'connect', 'connect6', 'send', 'send6', 'recvStart'].filter((n) => { const d = Object.getOwnPropertyDescriptor(p, n); return typeof p[n] !== 'function' || !Object.isFrozen(p[n]) || d.writable || d.configurable || p[n]() !== -os.constants.errno.EACCES; }).join(); },
+    queries: () => { const p = Object.getPrototypeOf(new dns.Resolver()._handle); return Object.getOwnPropertyNames(p).filter((n) => /^query/.test(n) && (Object.getOwnPropertyDescriptor(p, n).configurable || p[n]() !== -os.constants.errno.EACCES)).join() + '|' + typeof p.queryLater; },
     // the methods of the native handles, through a handle that Node.js makes itself
+    // an object of the type leads to its constructor, which takes the number of a descriptor
+    terminal: () => { const { TTY } = process.binding('tty_wrap'), type = TTY.prototype.constructor; if (type === TTY) { return 'TTY'; } try { return typeof type(1); } catch (e) { return e.code; } },
     handle: () => {
         const h = new tls.TLSSocket()._handle; const p = Object.getPrototypeOf(h._parent); const r = [];
         for (const n of ['bind', 'bind6', 'listen', 'connect', 'connect6']) {
@@ -179,6 +184,8 @@ globalThis.tested = {
         addTestCase("a program that uses the network while it loads gets a refusal", \loadTest());
         addTestCase("a restricted program cannot take a descriptor of the host", \descriptorTest());
         addTestCase("a program does not start when a method that opens sockets is missing", \missingTest());
+        addTestCase("a program does not start when a method cannot be replaced", \fixedBeforeTest());
+        addTestCase("the network is closed before anything else is prepared", \orderTest());
         addTestCase("a restricted program starts in a process whose output goes to a pipe", \pipeTest());
         addTestCase("an ordinary program keeps the network", \ordinaryTest());
         setenv("NODE_NO_WARNINGS", "1");
@@ -266,7 +273,13 @@ globalThis.tested = {
         V8::JavaScriptProgram p = ordinary(getClose());
         assertEq("false,false,false,true,false,false,false", call(p, "changed"));
         assertEq("true,true,true,true,true", call(p, "handle"));
+        assertEq("", call(p, "datagrams"));
+        assertEq(Denied, call(p, "terminal"));
+        # a query that the list does not name
+        p = ordinary("process.binding('cares_wrap').ChannelWrap.prototype.queryLater = () => 0;\n" + getClose());
+        assertEq("|function", call(p, "queries"));
         # the same before: the function that Node.js has is another one
+        assertEq("TTY", call(ordinary(), "terminal"));
         assertEq("true,true,true,false", (call(ordinary(), "changed") =~ x/^(true,true,true,false)/)[0]);
     }
 
@@ -312,6 +325,28 @@ globalThis.tested = {
             assertThrows("JAVASCRIPT-EXCEPTION", "cannot prepare a restricted program", sub () {
                 ordinary(remove_method + close);
             }, NOTHING, name);
+        }
+    }
+
+    fixedBeforeTest() {
+        foreach string code_text in (("net.Socket.prototype", "process.binding('udp_wrap').UDP.prototype")) {
+            string freeze = "Object.freeze(" + code_text + ");\n";
+            assertEq("ok", call(ordinary(freeze), "way", ("ready", args)), code_text);
+            assertThrows("JAVASCRIPT-EXCEPTION", "cannot prepare a restricted program", sub () {
+                ordinary(freeze + getClose());
+            }, NOTHING, code_text);
+        }
+    }
+
+    #! what the bootstrap prepares for a program's code comes after the calls that close the network
+    orderTest() {
+        string boot = File::readTextFile(get_script_dir() + "/../src/restricted-bootstrap.js");
+        int closed = max(boot.find("\n    closeNetwork();\n"), boot.find("\n    takeClientPlace();\n"));
+        assertGt(0, min(boot.find("\n    closeNetwork();\n"), boot.find("\n    takeClientPlace();\n")));
+        foreach string later in (("const allowed = table(", "const requireBuiltin = ", "const shims = ", "globalThis.fetch = ",
+            "require('http", "require('stream", "require('dns", "require('tls", "require('dgram")) {
+            int pos = boot.find(later);
+            assertTrue(pos < 0 || pos > closed, later);
         }
     }
 

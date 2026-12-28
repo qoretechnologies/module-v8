@@ -1,0 +1,432 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+
+# restricted programs: the seal ends the use of files and processes
+
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires v8
+%requires QUnit
+%requires FsUtil
+%requires json
+
+%exec-class RestrictedFilesTest
+
+public class RestrictedFilesTest inherits QUnit::Test {
+    public {
+        const Denied = "QORE_TENANT_DENIED_BUILTIN";
+
+        #! each way to use a file, and its result before the program is sealed
+        const Ways = {
+            "writeStream": "open",
+            "readStream": "open",
+            "createReadStream": "open",
+            "openSync": "ok",
+            "openAsync": "ok",
+            "openPromise": "ok",
+            "readFileSync": "content",
+            "readFile": "content",
+            "readFilePromise": "content",
+            "writeFileSync": "ok",
+            "appendFileSync": "ok",
+            "descriptorRead": "content",
+            "descriptorWrite": "ok",
+            "handleRead": "content",
+            "handleType": "ok",
+            "directoryRead": "ok",
+            "directorySync": "ok",
+            "directoryIterator": "ok",
+            "readdir": "ok",
+            "stat": "ok",
+            "exists": "ok",
+            "copy": "ok",
+            "remove": "ok",
+            "watch": "ok",
+            "watchFile": "ok",
+            "readDescriptor": "content",
+            "nativeHandle": "ok",
+            "blob": Denied,
+        };
+
+        #! the ways with another error after the seal
+        const Errors = {
+            # the type of a handle is not given at any time
+            "handleType": "TypeError",
+            # Node.js drops the error of a descriptor that the caller gave, and fails at the missing text
+            "readDescriptor": "ERR_INVALID_ARG_TYPE",
+        };
+
+        #! the program keeps what it gets while it loads, also the classes and the module that streams give
+        const Source = "
+const { dir } = %ARGS%;
+const file = dir + '/a', other = dir + '/b';
+let number = 0;
+const kept = {};
+const symbol = (o, name) => Object.getOwnPropertySymbols(o).find((s) => s.description === name);
+const grab = new Promise((resolve) => {
+    new (require('fs').WriteStream)(other, {construct(done) { kept.WriteStream = this.constructor; kept.fs = this[symbol(this, 'kFs')]; done(); resolve(); }});
+}).then(() => new Promise((resolve) => {
+    new (require('fs').ReadStream)(file, {construct(done) { kept.ReadStream = this.constructor; done(); resolve(); }});
+}));
+const opened = (s) => new Promise((resolve, reject) => { s.on('open', () => { s.destroy(); resolve('open'); }); s.on('error', reject); });
+const done = (f) => new Promise((resolve, reject) => { f((e, v) => { if (e) { reject(e); } else { resolve(v); } }); });
+const ways = {
+    writeStream: () => opened(new kept.WriteStream(dir + '/new' + ++number)),
+    readStream: () => opened(new kept.ReadStream(file)),
+    createReadStream: () => opened(kept.createReadStream(file)),
+    openSync: () => { kept.closeSync(kept.openSync(file)); },
+    openAsync: async () => { kept.closeSync(await done((f) => kept.open(file, f))); },
+    openPromise: async () => { await (await kept.promises.open(file)).close(); },
+    readFileSync: () => kept.readFileSync(file, 'utf8'),
+    readFile: () => done((f) => kept.readFile(file, 'utf8', f)),
+    readFilePromise: () => kept.promises.readFile(file, 'utf8'),
+    writeFileSync: () => { kept.writeFileSync(dir + '/new' + ++number, 'x'); },
+    appendFileSync: () => { kept.appendFileSync(dir + '/new' + ++number, 'x'); },
+    descriptorRead: () => { const b = Buffer.alloc(7); kept.readSync(kept.fd, b, 0, 7, 0); return b.toString(); },
+    descriptorWrite: () => { kept.writeSync(kept.writeFd, 'x'); },
+    readDescriptor: () => done((f) => kept.readFile(kept.fd2, 'utf8', f)),
+    handleRead: async () => { const b = Buffer.alloc(7); await kept.handle.read(b, 0, 7, 0); return b.toString(); },
+    handleType: () => { const handle = new (kept.handle[symbol(kept.handle, 'kHandle')].constructor)(kept.fd2); handle.releaseFD(); },
+    directoryRead: async () => { await kept.directory.read(); },
+    directorySync: () => { const d = kept.opendirSync(dir); d.readSync(); d.closeSync(); },
+    directoryIterator: async () => { for await (const e of await kept.promises.opendir(dir)) { } },
+    readdir: () => { kept.readdirSync(dir); },
+    stat: () => { kept.statSync(file); },
+    exists: () => { if (!kept.existsSync(file)) { throw new Error('missing'); } },
+    copy: () => { kept.copyFileSync(file, dir + '/new' + ++number); },
+    remove: () => { const f = dir + '/new' + ++number; kept.writeFileSync(f, 'x'); kept.unlinkSync(f); },
+    watch: () => { kept.watch(dir).close(); },
+    watchFile: () => { kept.watchFile(file, () => {}); kept.unwatchFile(file); },
+    nativeHandle: () => { kept.handles.pop()[symbol(kept.handle, 'kHandle')].releaseFD(); },
+    blob: async () => (await kept.openAsBlob(file)).text(),
+};
+const code = (e) => e.code || (e instanceof TypeError ? 'TypeError' : String(e));
+globalThis.tested = {
+    prepare: async () => {
+        await grab;
+        const fs = kept.fs;
+        for (const n of ['createReadStream', 'open', 'openSync', 'close', 'closeSync', 'readFileSync', 'readFile', 'promises', 'writeFileSync', 'appendFileSync', 'readSync', 'writeSync', 'opendirSync', 'readdirSync', 'statSync', 'existsSync', 'copyFileSync', 'unlinkSync', 'watch', 'watchFile', 'unwatchFile', 'openAsBlob']) { kept[n] = fs[n]; }
+        kept.fd = fs.openSync(file, 'r');
+        kept.fd2 = fs.openSync(file, 'r');
+        kept.writeFd = fs.openSync(dir + '/w', 'w');
+        kept.handle = await fs.promises.open(file, 'r');
+        kept.handles = [await fs.promises.open(file, 'r'), await fs.promises.open(file, 'r')];
+        kept.directory = fs.opendirSync(dir);
+        return Object.keys(kept).length > 20 ? 'ok' : 'nothing kept';
+    },
+    way: async (name) => { try { return (await ways[name]()) || 'ok'; } catch (e) { return code(e); } },
+    // each descriptor of the process but its output
+    writeAll: () => { let n = 0; for (let fd = 3; fd < 512; ++fd) { try { kept.writeSync(fd, 'taken'); ++n; } catch (e) { } } return String(n); },
+    closeAll: () => { let n = 0; for (let fd = 3; fd < 512; ++fd) { try { kept.closeSync(fd); ++n; } catch (e) { } } return String(n); },
+};
+";
+
+        #! an ordinary program: what a hook of async_hooks gives, with the functions of the bootstrap
+        const ProcessSource = "
+const cp = require('child_process'), fs = require('fs'), net = require('net'), zlib = require('zlib');
+const native = {};
+const hook = require('async_hooks').createHook({init(id, type, trigger, resource) { native[type] ??= resource; }}).enable();
+const child = new cp.ChildProcess();
+// a type that a later version of Node.js could have
+process.binding('fs').LaterType = class { run() {} };
+const { LaterType, StatWatcher } = process.binding('fs');
+fs.watch('/', () => {}).close();
+const server = net.createServer().listen(0, '127.0.0.1', () => server.close());
+const code = (f) => { try { const r = f(); return r && r.error ? r.error.code : r < 0 ? 'refused' : 'ok'; } catch (e) { return e.code || e.name; } };
+const type = (name) => native[name].constructor;
+const makeHandle = async () => { const f = await fs.promises.open('/dev/null'); native.handle = f[Object.getOwnPropertySymbols(f).find((s) => s.description === 'kHandle')]; };
+let close = () => {};
+%CLOSE%
+globalThis.tested = {
+    types: async () => { await makeHandle(); zlib.gzip('x', () => {}); setTimeout(() => {}, 0); hook.disable(); return ['PROCESSWRAP', 'FSEVENTWRAP', 'TCPSERVERWRAP', 'ZLIB', 'Timeout', 'handle'].filter((n) => !native[n]).join(); },
+    close: () => { close(); return 'ok'; },
+    spawn: () => code(() => cp.spawn(process.execPath, ['--version'], {stdio: 'ignore'}).on('error', () => {})),
+    spawnSync: () => code(() => cp.spawnSync('/nonexistent')),
+    exec: () => code(() => cp.exec('exit 0', () => {})),
+    execSync: () => code(() => cp.execSync('exit 0')),
+    fork: () => code(() => cp.fork('/nonexistent.js', {silent: true}).on('error', () => {})),
+    nativeProcess: () => code(() => new (type('PROCESSWRAP'))().spawn({file: '/nonexistent', args: ['x'], envPairs: [], stdio: []}) && undefined),
+    nativeWatch: () => code(() => new (type('FSEVENTWRAP'))().start('/', true, false, 'utf8')),
+    laterType: () => code(() => new LaterType().run()),
+    nativeStat: () => code(() => { const w = new StatWatcher(false); w.start('/', 1000); w.close?.(); }),
+    nativeFile: () => code(() => new (type('handle'))(1000000).releaseFD()),
+};
+";
+
+        #! the results without the functions of the bootstrap, then with those of the start, then after the seal
+        const ProcessWays = {
+            "spawn": ("ok", Denied, Denied),
+            "spawnSync": ("ENOENT", Denied, Denied),
+            "exec": ("ok", Denied, Denied),
+            "execSync": ("ok", Denied, Denied),
+            "fork": ("ok", Denied, Denied),
+            "nativeProcess": ("ok", Denied, Denied),
+            "nativeWatch": ("ok", "ok", Denied),
+            "laterType": ("ok", "ok", Denied),
+            "nativeStat": ("ok", "ok", Denied),
+            "nativeFile": ("ok", "TypeError", "TypeError"),
+        };
+    }
+
+    private {
+        string dir;
+        string args;
+    }
+
+    constructor() : QUnit::Test("restricted-files", "1.0", \ARGV) {
+        addTestCase("the seal ends the use of files", \filesTest());
+        addTestCase("a connection of the host stays the host's", \descriptorTest());
+        addTestCase("a file name with a null character is no file", \nameTest());
+        addTestCase("a restricted program starts no process", \processTest());
+        addTestCase("a program does not start when Node.js refuses the native types", \permissionTest());
+        addTestCase("a program does not start when a global cannot be removed", \removeTest());
+        addTestCase("a program does not start when a function that reaches files is missing", \missingTest());
+        addTestCase("a sealed program works with errors, random numbers and keys", \workTest());
+        addTestCase("Node.js writes no warning after the seal", \outputTest());
+        addTestCase("other programs keep their files", \otherTest());
+        setenv("NODE_NO_WARNINGS", "1");
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        dir = make_tmp_dir("v8-files-");
+        args = make_json({"dir": dir});
+        File f();
+        f.open2(dir + "/a", O_CREAT | O_WRONLY | O_TRUNC);
+        f.write("content");
+    }
+
+    globalTearDown() {
+        if (dir) {
+            remove_tree(dir);
+        }
+    }
+
+    private auto call(V8::JavaScriptProgram p, string name, *softlist<auto> l) {
+        auto v = p.getGlobal().getProperty("tested").getProperty(name).callAsFunctionArgs(NOTHING, l ?? ());
+        if (v instanceof V8::JavaScriptPromise) {
+            v.wait();
+            return v.getResult();
+        }
+        return v;
+    }
+
+    private V8::JavaScriptProgram getProgram() {
+        V8::JavaScriptProgram p(replace(Source, "%ARGS%", args), dir + "/main.js",
+            {"restricted": True, "roots": (dir,)});
+        assertEq("ok", call(p, "prepare"));
+        return p;
+    }
+
+    filesTest() {
+        V8::JavaScriptProgram p = getProgram();
+        foreach hash<auto> i in (Ways.pairIterator()) {
+            assertEq(i.key == "handleType" ? "TypeError" : i.value, call(p, "way", i.key), i.key + " before the seal");
+        }
+        p.seal();
+        list<string> before = sort((new Dir(dir)).listFiles());
+        foreach string way in (keys Ways) {
+            assertEq(Errors{way} ?? Denied, call(p, "way", way), way + " after the seal");
+        }
+        assertEq(before, sort((new Dir(dir)).listFiles()));
+    }
+
+    descriptorTest() {
+        Socket server();
+        server.bindINET("127.0.0.1", "0", True);
+        server.listen();
+        Socket host();
+        host.connectINET("127.0.0.1", server.getSocketInfo().port, 20s);
+        Socket peer = server.accept(20s);
+        V8::JavaScriptProgram p = getProgram();
+        p.seal();
+        assertEq("0", call(p, "writeAll"));
+        assertEq("0", call(p, "closeAll"));
+        host.send("own");
+        assertEq("own", peer.recv(3, 20s));
+        peer.send("answer");
+        assertEq("answer", host.recv(6, 20s));
+    }
+
+    #! the functions of the system end a name at its first null character (here: %), so each of these could be the file
+    nameTest() {
+        File f();
+        f.open2(dir + "/known.js", O_CREAT | O_WRONLY | O_TRUNC);
+        f.write("module.exports = 'loaded';\n");
+        f.close();
+        V8::JavaScriptProgram p("globalThis.load = (name) => { try { return require(name.replace('%', String.fromCharCode(0))); } catch (e) { return 'refused'; } };",
+            dir + "/main.js", {"restricted": True, "roots": (dir,)});
+        code load = auto sub (string name) {
+            return p.getGlobal().getProperty("load").callAsFunctionArgs(NOTHING, (name,));
+        };
+        foreach bool sealed in (False, True) {
+            if (sealed) {
+                p.seal();
+            }
+            foreach string start in ("./", dir + "/") {
+                foreach string end in ("known.js%", "known.js%.json", "known%", "known.js%/../other.js") {
+                    assertEq("refused", load(start + end), start + end + (sealed ? " sealed" : ""));
+                }
+                assertEq("loaded", load(start + "known.js"));
+            }
+        }
+    }
+
+    #! the code of the bootstrap, to run it in an ordinary program, which has every module
+    private string getClose(string last) {
+        string boot = File::readTextFile(get_script_dir() + "/../src/restricted-bootstrap.js");
+        string rv = "{ const { apply, defineProperty, getOwnPropertyDescriptor, getPrototypeOf, ownKeys } = Reflect; "
+            "const { freeze } = Object; const realProcess = process; const denied = (what) => { const err = "
+            "new Error(`${what} is not available`); err.code = 'QORE_TENANT_DENIED_BUILTIN'; return err; };\n";
+        foreach hash<auto> i in ({"fix": "\n    };\n", "closeFiles": "\n    })();\n"}.pairIterator()) {
+            int start = boot.find("    const " + i.key + " = (");
+            assertGt(0, start, i.key + " is in the bootstrap");
+            string code_text = boot.substr(start);
+            rv += code_text.substr(0, code_text.find(i.value) + i.value.size());
+        }
+        return rv + last + " }\n";
+    }
+
+    #! a program with the functions of the bootstrap (1: as at the start, 2: as after the seal)
+    processTest() {
+        for (int i = 0; i < 3; ++i) {
+            V8::JavaScriptProgram p(replace(ProcessSource, "%CLOSE%", i ? getClose("close = closeFiles;") : ""),
+                "processes.js");
+            assertEq("", call(p, "types"));
+            if (i == 2) {
+                assertEq("ok", call(p, "close"));
+            }
+            foreach hash<auto> way in (ProcessWays.pairIterator()) {
+                assertEq(way.value[i], call(p, way.key), sprintf("%s: %d", way.key, i));
+            }
+        }
+        # a restricted program gets child_process while it loads, as packages load it, and no process
+        V8::JavaScriptProgram p("const cp = require('child_process'); const code = (f) => { try { f(); return 'ok'; } "
+            "catch (e) { return e.code; } }; const early = [() => cp.spawnSync('/nonexistent'), () => cp.spawn('/nonexistent'), "
+            "() => cp.execSync('exit 0'), () => cp.execFile('/nonexistent', () => {})].map(code).join(); "
+            "const hooks = require('async_hooks'); globalThis.tested = {early: () => early, hooks: () => [typeof "
+            "hooks.createHook, typeof hooks.executionAsyncResource, typeof hooks.AsyncLocalStorage, hooks === "
+            "require('node:async_hooks')].join()};", dir + "/main.js", {"restricted": True, "roots": (dir,)});
+        assertEq((foldl $1 + "," + $2, (map Denied, xrange(0, 4))), call(p, "early"));
+        assertEq("undefined,undefined,function,true", call(p, "hooks"));
+    }
+
+    #! an option of Node.js in the host's environment that refuses the native types: no program instead of an open one
+    permissionTest() {
+        string script = dir + "/permission.qr";
+        File f();
+        f.open2(script, O_CREAT | O_WRONLY | O_TRUNC);
+        f.write(sprintf("#!/usr/bin/env qore\n%%requires v8\ntry { V8::JavaScriptProgram p(\"1\", %y, "
+            "{\"restricted\": True, \"roots\": (%y,)}); print(\"started\"); } catch (hash<ExceptionInfo> ex) { "
+            "print(\"refused: \" + ex.err); }\n", dir + "/main.js", dir));
+        f.close();
+        string qore = ENV.QORE_TEST_INTERPRETER
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        foreach hash<auto> i in ({"--permission --allow-fs-read=*": "^refused: JAVASCRIPT", "": "^started$"}.pairIterator()) {
+            int rc;
+            string out = backquote(sprintf("env NODE_OPTIONS='%s' %s -b %s 2>/dev/null", i.key, qore, script), \rc);
+            assertEq(0, rc, out);
+            assertRegex(i.value, out);
+        }
+    }
+
+    #! a global that cannot be removed ends the start: the code of the bootstrap with a fixed global
+    removeTest() {
+        string boot = File::readTextFile(get_script_dir() + "/../src/restricted-bootstrap.js");
+        int start = boot.find("    const remove = (");
+        assertGt(0, start);
+        string code_text = boot.substr(start);
+        code_text = "{ const { deleteProperty } = Reflect;\n" + code_text.substr(0, code_text.find("\n    };\n") + 8);
+        assertThrows("JAVASCRIPT-EXCEPTION", "cannot prepare a restricted program: MessageEvent", sub () {
+            new V8::JavaScriptProgram("Object.defineProperty(globalThis, 'MessageEvent', {value: 1, configurable: false});"
+                + code_text + "remove(globalThis, 'MessageEvent'); }", "remove.js");
+        });
+        new V8::JavaScriptProgram(code_text + "remove(globalThis, 'MessageEvent'); remove(globalThis, 'missing'); }",
+            "remove.js");
+        # each removal of the bootstrap uses it
+        assertEq(0, (boot =~ x/(\bdelete (?:globalThis|WebAssembly)\b)/g ?? ()).size());
+    }
+
+    missingTest() {
+        foreach string name in (("fs').open", "fs').writeString", "fs').FileHandle.prototype.readStart",
+            "process_wrap').Process.prototype.spawn", "spawn_sync').spawn", "fs_event_wrap').FSEvent.prototype.start")) {
+            assertThrows("JAVASCRIPT-EXCEPTION", "cannot prepare a restricted program", sub () {
+                new V8::JavaScriptProgram("delete process.binding('" + name + ";\n" + getClose(""), "missing.js");
+            }, NOTHING, name);
+        }
+    }
+
+    #! what Node.js itself could use files for: source maps, the text of an assertion, warnings, random numbers, keys
+    workTest() {
+        File f();
+        f.open2(dir + "/loaded.js", O_CREAT | O_WRONLY | O_TRUNC);
+        f.write("exports.name = 'loaded';");
+        f.close();
+        mkdir(dir + "/package", 0700);
+        f.open2(dir + "/package/package.json", O_CREAT | O_WRONLY | O_TRUNC);
+        f.write("{\"main\": \"entry.js\"}");
+        f.close();
+        f.open2(dir + "/package/entry.js", O_CREAT | O_WRONLY | O_TRUNC);
+        f.write("exports.name = '-package';");
+        f.close();
+        V8::JavaScriptProgram p("const assert = require('assert'), crypto = require('crypto');
+const code = (f) => { try { return f(); } catch (e) { return e.code || String(e); } };
+globalThis.tested = {
+    stack: () => { try { null.x; } catch (e) { return e.stack; } },
+    mapped: () => { try { new Function('throw new Error(\"mapped\"); //# sourceMappingURL=missing.js.map')(); } catch (e) { return e.stack; } },
+    assertion: () => { try { assert.ok(1 === 2); } catch (e) { return e.code + ' ' + e.stack; } },
+    random: () => String(globalThis.crypto.getRandomValues(new Uint8Array(8)).length + crypto.randomBytes(8).length + crypto.randomUUID().length),
+    hash: () => crypto.createHash('sha256').update('x').digest('hex').slice(0, 8),
+    keys: () => { const { privateKey, publicKey } = crypto.generateKeyPairSync('ec', {namedCurve: 'P-256'});
+        return String(crypto.verify('sha256', Buffer.from('x'), publicKey, crypto.sign('sha256', Buffer.from('x'), privateKey))); },
+    loaded: () => code(() => require('./loaded').name + require('./package').name),
+};
+require('./loaded'); require('./package');", dir + "/main.js", {"restricted": True, "roots": (dir,)});
+        p.seal();
+        assertRegex("^TypeError: .*\n.* at .*main\\.js:4", call(p, "stack"));
+        assertRegex("^Error: mapped\n", call(p, "mapped"));
+        assertRegex("^ERR_ASSERTION AssertionError.*main\\.js:6", replace(call(p, "assertion"), "\n", " "));
+        assertEq("52", call(p, "random"));
+        assertEq("2d711642", call(p, "hash"));
+        assertEq("true", call(p, "keys"));
+        assertEq("loaded-package", call(p, "loaded"));
+    }
+
+    #! the output of Node.js itself is silent, also with the option of a file for its warnings
+    outputTest() {
+        string script = dir + "/output.qr";
+        File f();
+        f.open2(script, O_CREAT | O_WRONLY | O_TRUNC);
+        f.write(sprintf("#!/usr/bin/env qore\n%%requires v8\n"
+            "V8::JavaScriptProgram p(\"const EventEmitter = require('events'); globalThis.f = async () => { const e = new "
+            "EventEmitter(); for (let i = 0; i < 20; ++i) { e.on('x', () => {}); } "
+            "await new Promise((r) => setTimeout(r, 20)); return 'returned'; };\", %y, "
+            "{\"restricted\": True, \"roots\": (%y,)});\n"
+            "p.seal();\n"
+            "V8::JavaScriptPromise v = p.getGlobal().getProperty(\"f\").callAsFunctionArgs(NOTHING, ());\n"
+            "v.wait();\nprintf(\"%%s\\n\", v.getResult());\n", dir + "/main.js", dir));
+        f.close();
+        string qore = ENV.QORE_TEST_INTERPRETER
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        foreach string redirect in (("", "NODE_REDIRECT_WARNINGS=" + dir + "/warnings")) {
+            int rc;
+            backquote(sprintf("env -u NODE_NO_WARNINGS %s %s -b %s > %s/out 2>&1", redirect, qore, script, dir), \rc);
+            string out = File::readTextFile(dir + "/out");
+            assertEq(0, rc, out);
+            assertEq("returned\n", out, redirect);
+            assertFalse(is_file(dir + "/warnings"));
+        }
+    }
+
+    otherTest() {
+        V8::JavaScriptProgram sealed_program = getProgram();
+        sealed_program.seal();
+        V8::JavaScriptProgram p = getProgram();
+        assertEq("content", call(p, "way", "readFileSync"));
+        assertEq(Denied, call(sealed_program, "way", "readFileSync"));
+        V8::JavaScriptProgram o("globalThis.tested = {read: (f) => require('fs').readFileSync(f, 'utf8')};", "o.js");
+        assertEq("content", call(o, "read", dir + "/a"));
+    }
+}

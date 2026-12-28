@@ -32,7 +32,7 @@ _qoreBoot.lockImports();
 
 const _qoreR = (() => {
     // taken before any code of the program runs; the loader uses only these
-    const { apply, construct, defineProperty, getOwnPropertyDescriptor, getPrototypeOf, ownKeys,
+    const { apply, construct, defineProperty, deleteProperty, getOwnPropertyDescriptor, getPrototypeOf, ownKeys,
         setPrototypeOf } = Reflect;
     const { create, freeze } = Object;
     const { isArray } = Array;
@@ -103,14 +103,46 @@ const _qoreR = (() => {
     const { isBuiltin } = require('module');
     const vm = require('vm');
     const { compileFunction } = vm;
-    const fs = require('fs');
-    const { readFileSync, realpathSync: { native: realpathSync }, Stats } = fs;
+    const { Stats } = require('fs');
     const path = require('path');
-    const { basename, dirname } = path;
+    const { basename, dirname, resolve } = path;
+
+    // The loader looks for files also once the program is sealed, to give what is loaded already: it calls the native
+    // functions itself, with a path only, so no code of the program runs meanwhile
+    const { mode, readFile, realpath } = (() => {
+        const files = process.binding('fs');
+        const { readFileUtf8, realpath, stat } = files;
+        const { includes } = String.prototype;
+        const call = (f, file, args) => {
+            if (typeof file !== 'string' || apply(includes, file, ['\0'])) {
+                throw new TypeError('invalid file name');
+            }
+            return apply(f, files, args);
+        };
+        return {
+            __proto__: null,
+            // the type and the permissions of a file; undefined if there is none
+            mode: (file) => {
+                const stats = call(stat, file, [file, false, undefined, false]);
+                return stats && stats[1];
+            },
+            // the text of a file (flags: O_RDONLY)
+            readFile: (file) => call(readFileUtf8, file, [file, 0]),
+            realpath: (file) => call(realpath, file, [file, 'utf8']),
+        };
+    })();
+
+    // the functions of fs that the search for a file uses
+    const loaderFs = freeze({
+        __proto__: null,
+        readFileSync: readFile,
+        realpathSync: freeze({__proto__: null, native: realpath}),
+        statSync: (file) => ({__proto__: null, mode: mode(file)}),
+    });
 
     const boot = _qoreBoot;
     // the directories whose files the program may load (the module's distribution and its node_modules)
-    const roots = boot.roots.map((r) => realpathSync(r));
+    const roots = boot.roots.map((r) => realpath(resolve(r)));
     // the source of the main module
     const mainSource = boot.source;
     const mainFilename = boot.filename;
@@ -171,13 +203,12 @@ const _qoreR = (() => {
         }
         replace(dns, 'getaddrinfo', refuse);
         replace(dns, 'getnameinfo', refuse);
-        // open() takes a descriptor that is open already: only the output of the process, for Node.js itself
-        for (const type of [TCP, Pipe]) {
-            const { open } = type.prototype;
-            replace(type.prototype, 'open', {open(fd) {
-                return fd === 1 || fd === 2 ? apply(open, this, [fd]) : UV_EACCES;
-            }}.open);
-        }
+        // open() takes the number of a descriptor that is open already, and the constructor of TTY as well; Node.js itself
+        // needs neither, as the streams of the process are silent
+        replace(TCP.prototype, 'open', refuse);
+        replace(Pipe.prototype, 'open', refuse);
+        const { TTY } = process.binding('tty_wrap');
+        replace(TTY.prototype, 'constructor', () => { throw denied('tty'); });
         // the usual refusal for what connects a socket or starts a server, before a name is looked up
         const { Server, Socket } = require('net');
         const deny = () => { throw denied('the network'); };
@@ -193,7 +224,97 @@ const _qoreR = (() => {
         fix(globalThis, Symbol.for('undici.globalDispatcher.2'), client);
     };
     closeNetwork();
+
+    // ---- the methods with which Node.js sends an object to another thread: a restricted program has no threads ----
+    {
+        const names = ['messaging_transfer_symbol', 'messaging_transfer_list_symbol', 'messaging_deserialize_symbol'];
+        const classes = ['AbortSignal', 'ReadableStream', 'WritableStream', 'TransformStream'];
+        for (let i = 0; i < classes.length; ++i) {
+            const { prototype } = globalThis[classes[i]];
+            const keys = ownKeys(prototype);
+            let count = 0;
+            for (let j = 0; j < keys.length; ++j) {
+                if (typeof keys[j] === 'symbol' && names.includes(keys[j].description)
+                    && deleteProperty(prototype, keys[j])) {
+                    ++count;
+                }
+            }
+            if (count !== names.length) {
+                throw new Error('cannot prepare a restricted program: ' + classes[i]);
+            }
+        }
+    }
     takeClientPlace();
+
+    // ---- processes: closed from the start; files: closed when the program is sealed ----
+    // As for the network: every process is started by one of two functions, every file is reached by a function of one
+    // native object or a method of one of its types, and a directory is read by the methods of one class, whatever module
+    // or class uses them.  They are taken here, before any other code runs; the seal replaces those of files for good
+    const closeFiles = (() => {
+        const files = process.binding('fs');
+        const { FileHandle, FSReqCallback, StatWatcher } = files;
+        // the types of the object, also those that a later version of Node.js adds; a request does nothing by itself
+        const types = ownKeys(files).filter((name) => /^[A-Z]/.test(String(name)) && typeof files[name] === 'function'
+            && files[name] !== FSReqCallback).map((name) => files[name].prototype);
+        const { FSEvent } = process.binding('fs_event_wrap');
+        const { Process } = process.binding('process_wrap');
+        const spawnSync = process.binding('spawn_sync');
+        const fs = require('fs');
+        const { Dir } = fs;
+        const { nextTick } = realProcess;
+        const request = FSReqCallback.prototype;
+        const need = (object, names) => {
+            for (const name of names) {
+                if (typeof object[name] !== 'function') {
+                    throw new Error('cannot prepare a restricted program: ' + String(name));
+                }
+            }
+        };
+        need(files, ['open', 'openFileHandle', 'read', 'readBuffers', 'readFileUtf8', 'readdir', 'writeBuffer',
+            'writeBuffers', 'writeString', 'writeFileUtf8', 'stat', 'fstat', 'realpath']);
+        need(FileHandle.prototype, ['readStart', 'close', 'releaseFD']);
+        need(Dir.prototype, ['read', 'readSync', 'entries', Symbol.asyncIterator]);
+        need(fs, ['openAsBlob']);
+        need(StatWatcher.prototype, ['start']);
+        need(FSEvent.prototype, ['start']);
+        need(Process.prototype, ['spawn']);
+        need(spawnSync, ['spawn']);
+        // the names of an object's functions; a type is not called: what it makes is closed by its methods
+        const functions = (object) => ownKeys(object).filter((name) => name !== 'constructor'
+            && typeof getOwnPropertyDescriptor(object, name).value === 'function' && !/^[A-Z]/.test(String(name)));
+        const closed = [files, Dir.prototype, ...types].map((object) => [object, functions(object)]);
+        // Node.js expects the error of a call where it asks for the result: in a callback, or as an exception (its functions
+        // with a promise are async functions)
+        const denyFiles = freeze((...args) => {
+            const error = denied('fs');
+            for (let i = 0; i < args.length; ++i) {
+                const arg = args[i];
+                if (arg !== null && typeof arg === 'object' && getPrototypeOf(arg) === request) {
+                    apply(nextTick, realProcess, [() => arg.oncomplete(error)]);
+                    return undefined;
+                }
+            }
+            throw error;
+        });
+        // packages load child_process, but no code of a program needs a process, also while it loads
+        const denyProcesses = freeze(() => { throw denied('child_process'); });
+        fix(Process.prototype, 'spawn', denyProcesses);
+        fix(spawnSync, 'spawn', denyProcesses);
+        // a handle does not lead to its type, which takes the number of any descriptor
+        fix(FileHandle.prototype, 'constructor', denyFiles);
+        // the one function that opens a file in another way, for a blob that reads it later: refused from the start
+        fix(fs, 'openAsBlob', freeze(() => { throw denied('fs.openAsBlob()'); }));
+        return () => {
+            for (let i = 0; i < closed.length; ++i) {
+                const object = closed[i][0];
+                const names = closed[i][1];
+                for (let j = 0; j < names.length; ++j) {
+                    fix(object, names[j], denyFiles);
+                }
+            }
+            fix(FSEvent.prototype, 'start', denyFiles);
+        };
+    })();
 
     // the builtins that every restricted program gets: they reach no file, process or network
     const allowed = table(['assert', 'assert/strict', 'buffer', 'events', 'stream', 'stream/promises',
@@ -336,7 +457,7 @@ const _qoreR = (() => {
         const module = {};
         /*%EMBED qlib/TypeScriptActionInterface/js/resolve-modules.cjs%*/
         return module.exports;
-    })()(fs, path, roots, denied);
+    })()(loaderFs, path, roots, denied);
 
     const builtinName = (id) => startsWith(id, 'node:') ? sliceString(id, 5) : id;
 
@@ -391,7 +512,7 @@ const _qoreR = (() => {
         mod.paths = [];
         cache[file] = mod;
         try {
-            const src = readFileSync(file, 'utf8');
+            const src = readFile(file);
             if (sliceString(file, -5) === '.json') {
                 mod.exports = parseJson(src);
             } else {
@@ -442,23 +563,29 @@ const _qoreR = (() => {
     // no global loads Node's own HTTP client: the events of a web socket and of a message port are classes of that
     // library, and Node loads it for each message that a port receives
     const removeGlobals = ['require', 'module', 'exports', 'WebSocket', 'EventSource', 'MessageEvent', 'CloseEvent',
-        'ErrorEvent', 'MessageChannel', 'MessagePort', 'Worker', 'BroadcastChannel', 'qore'];
+        'ErrorEvent', 'MessageChannel', 'MessagePort', 'Worker', 'BroadcastChannel', 'Storage', 'localStorage',
+        'sessionStorage', 'qore'];
     // the console writes to the process's stdout and stderr: a restricted program's output is dropped
     const noop = () => {};
     globalThis.console = Object.freeze(Object.fromEntries(['log', 'info', 'warn', 'error', 'debug', 'trace', 'dir',
         'table', 'time', 'timeEnd', 'timeLog', 'group', 'groupEnd', 'groupCollapsed', 'count', 'countReset',
         'assert'].map((k) => [k, noop])));
+    const remove = (object, name) => {
+        if (!deleteProperty(object, name)) {
+            throw new Error('cannot prepare a restricted program: ' + name);
+        }
+    };
     for (const g of removeGlobals) {
-        try { delete globalThis[g]; } catch (e) {}
+        remove(globalThis, g);
     }
     // the network globals are replaced by the bridge's shims below
     for (const g of ['fetch', 'Request', 'Response', 'Headers', 'FormData']) {
-        try { delete globalThis[g]; } catch (e) {}
+        remove(globalThis, g);
     }
 
     // the streaming functions of WebAssembly take only a Response of Node's own HTTP client
-    delete WebAssembly.compileStreaming;
-    delete WebAssembly.instantiateStreaming;
+    remove(WebAssembly, 'compileStreaming');
+    remove(WebAssembly, 'instantiateStreaming');
     // structuredClone() transfers array buffers: a stream or an abort signal is transferred with a message port
     {
         const clone = globalThis.structuredClone;
@@ -1082,6 +1209,11 @@ const _qoreR = (() => {
     };
     // process: the minimal process that is also the global
     shims['process'] = minimalProcess;
+    // async_hooks: without the functions that give the native objects of Node.js
+    {
+        const { createHook, executionAsyncResource, ...others } = require('async_hooks');
+        shims['async_hooks'] = Object.freeze(others);
+    }
     // tty: no terminal; os: neutral values, no information about the host
     shims['tty'] = Object.freeze({isatty: () => false, ReadStream: class {}, WriteStream: class {}});
     shims['os'] = Object.freeze({EOL: '\n', platform: () => realProcess.platform, type: () => 'Linux',
@@ -1124,6 +1256,7 @@ const _qoreR = (() => {
         seal() {
             if (!sealed) {
                 sealed = true;
+                closeFiles();
                 endLoading();
             }
         },
