@@ -38,6 +38,10 @@ public class RestrictedFilesTest inherits QUnit::Test {
             "directoryRead": "ok",
             "directorySync": "ok",
             "directoryIterator": "ok",
+            "missingDirectorySync": "ENOENT",
+            "missingDirectory": "ENOENT",
+            "missingDirectoryMore": "ENOENT",
+            "missingDirectoryPromise": "ENOENT",
             "readdir": "ok",
             "stat": "ok",
             "exists": "ok",
@@ -47,6 +51,9 @@ public class RestrictedFilesTest inherits QUnit::Test {
             "watchFile": "ok",
             "readDescriptor": "content",
             "nativeHandle": "ok",
+            "closeHandle": "ok -1",
+            "closeDirectory": "ok",
+            "closeDirectorySync": "ok",
             "blob": Denied,
         };
 
@@ -56,6 +63,10 @@ public class RestrictedFilesTest inherits QUnit::Test {
             "handleType": "TypeError",
             # Node.js drops the error of a descriptor that the caller gave, and fails at the missing text
             "readDescriptor": "ERR_INVALID_ARG_TYPE",
+            # what is open can be closed by its own object
+            "closeHandle": "ok -1",
+            "closeDirectory": "ok",
+            "closeDirectorySync": "ok",
         };
 
         #! the program keeps what it gets while it loads, also the classes and the module that streams give
@@ -100,6 +111,14 @@ const ways = {
     watch: () => { kept.watch(dir).close(); },
     watchFile: () => { kept.watchFile(file, () => {}); kept.unwatchFile(file); },
     nativeHandle: () => { kept.handles.pop()[symbol(kept.handle, 'kHandle')].releaseFD(); },
+    // whether a directory exists
+    missingDirectorySync: () => { kept.opendirSync(dir + '/missing'); },
+    missingDirectory: () => done((f) => kept.opendir(dir + '/missing', f)),
+    missingDirectoryMore: () => done((f) => kept.opendir(dir + '/missing', f, 1)),
+    missingDirectoryPromise: async () => { await kept.promises.opendir(dir + '/missing'); },
+    closeHandle: async () => { const h = kept.closing.pop(); await h.close(); return 'ok ' + h.fd; },
+    closeDirectory: async () => { await kept.directories.pop().close(); },
+    closeDirectorySync: () => { kept.directories.pop().closeSync(); },
     blob: async () => (await kept.openAsBlob(file)).text(),
 };
 const code = (e) => e.code || (e instanceof TypeError ? 'TypeError' : String(e));
@@ -107,16 +126,33 @@ globalThis.tested = {
     prepare: async () => {
         await grab;
         const fs = kept.fs;
-        for (const n of ['createReadStream', 'open', 'openSync', 'close', 'closeSync', 'readFileSync', 'readFile', 'promises', 'writeFileSync', 'appendFileSync', 'readSync', 'writeSync', 'opendirSync', 'readdirSync', 'statSync', 'existsSync', 'copyFileSync', 'unlinkSync', 'watch', 'watchFile', 'unwatchFile', 'openAsBlob']) { kept[n] = fs[n]; }
+        for (const n of ['createReadStream', 'open', 'openSync', 'close', 'closeSync', 'readFileSync', 'readFile', 'promises', 'writeFileSync', 'appendFileSync', 'readSync', 'writeSync', 'opendir', 'opendirSync', 'readdirSync', 'statSync', 'existsSync', 'copyFileSync', 'unlinkSync', 'watch', 'watchFile', 'unwatchFile', 'openAsBlob']) { kept[n] = fs[n]; }
         kept.fd = fs.openSync(file, 'r');
         kept.fd2 = fs.openSync(file, 'r');
         kept.writeFd = fs.openSync(dir + '/w', 'w');
         kept.handle = await fs.promises.open(file, 'r');
         kept.handles = [await fs.promises.open(file, 'r'), await fs.promises.open(file, 'r')];
+        kept.closing = [await fs.promises.open(file, 'r'), await fs.promises.open(file, 'r')];
         kept.directory = fs.opendirSync(dir);
+        kept.directories = [1, 2, 3, 4].map(() => fs.opendirSync(dir));
         return Object.keys(kept).length > 20 ? 'ok' : 'nothing kept';
     },
     way: async (name) => { try { return (await ways[name]()) || 'ok'; } catch (e) { return code(e); } },
+    // reads a file with a promise: the host seals the program at once
+    begin: () => { kept.begun = kept.promises.readFile(file, 'utf8').then(() => 'read', (e) => e.code + (e.errors ? ' and more' : '')); return 'begun'; },
+    // the result, after a collection that takes the objects of the reading as well: a handle that is still open is an error there
+    collected: async () => {
+        const result = await kept.begun;
+        await new Promise((resolve) => {
+            let taken = false;
+            kept.registry = new FinalizationRegistry(() => { taken = true; });
+            kept.registry.register({}, 1);
+            const fill = () => { if (taken) { resolve(); } else { for (let i = 0; i < 20; ++i) { new ArrayBuffer(4000000); } setImmediate(fill); } };
+            fill();
+        });
+        await new Promise((resolve) => { setImmediate(() => setImmediate(resolve)); });
+        return result;
+    },
     // each descriptor of the process but its output
     writeAll: () => { let n = 0; for (let fd = 3; fd < 512; ++fd) { try { kept.writeSync(fd, 'taken'); ++n; } catch (e) { } } return String(n); },
     closeAll: () => { let n = 0; for (let fd = 3; fd < 512; ++fd) { try { kept.closeSync(fd); ++n; } catch (e) { } } return String(n); },
@@ -152,6 +188,7 @@ globalThis.tested = {
     laterType: () => code(() => new LaterType().run()),
     nativeStat: () => code(() => { const w = new StatWatcher(false); w.start('/', 1000); w.close?.(); }),
     nativeFile: () => code(() => new (type('handle'))(1000000).releaseFD()),
+    execve: () => code(() => { process.execve(1); }),
 };
 ";
 
@@ -167,7 +204,63 @@ globalThis.tested = {
             "laterType": ("ok", "ok", Denied),
             "nativeStat": ("ok", "ok", Denied),
             "nativeFile": ("ok", "TypeError", "TypeError"),
+            # a wrong argument: the function of Node.js does nothing with it
+            "execve": ("ERR_INVALID_ARG_TYPE", Denied, Denied),
         };
+
+        #! the program names libraries that do not exist: no case loads one
+        const LibrarySource = "
+const crypto = require('crypto'), tls = require('tls');
+const code = (f) => { try { f(); return 'ok'; } catch (e) { return e.code || String(e); } };
+const context = tls.createSecureContext({ca: []});
+globalThis.tested = {
+    setEngine: () => code(() => crypto.setEngine('/nonexistent')),
+    setEngineFlags: () => code(() => crypto.setEngine('/nonexistent', crypto.constants.ENGINE_METHOD_RSA)),
+    setFips: () => code(() => crypto.setFips(true)),
+    fips: () => code(() => { crypto.fips = true; }),
+    certificateEngine: () => code(() => tls.createSecureContext({ca: [], clientCertEngine: '/nonexistent'})),
+    keyEngine: () => code(() => tls.createSecureContext({ca: [], privateKeyIdentifier: 'x', privateKeyEngine: '/nonexistent'})),
+    certificates: () => code(() => tls.getCACertificates('system')),
+    execve: () => typeof process.execve,
+};
+";
+
+        #! the objects that Node.js 22 gives to a method of an AsyncLocalStorage; later versions give none
+        const StorageSource = "
+const cp = require('child_process');
+// a stream gives the module itself
+let fs;
+const grab = new Promise((resolve) => {
+    new (require('fs').ReadStream)(%DIR% + '/a', {construct(done) {
+        fs = this[Object.getOwnPropertySymbols(this).find((s) => s.description === 'kFs')];
+        done();
+        resolve();
+    }});
+});
+const { AsyncLocalStorage } = require('async_hooks');
+const native = {}, kept = [];
+const storage = new AsyncLocalStorage();
+storage._propagate = (resource, parent, type) => { native[type] ??= resource; };
+storage.enterWith(1);
+const code = (f) => { try { const r = f(); return r < 0 ? 'refused' : 'ok'; } catch (e) { return e.code || String(e); } };
+const uses = {
+    DIRHANDLE: () => native.DIRHANDLE.read('utf8', 32),
+    FILEHANDLE: () => native.FILEHANDLE.releaseFD(),
+    FSEVENTWRAP: () => native.FSEVENTWRAP.start(%DIR%, true, false, 'utf8'),
+    PROCESSWRAP: () => native.PROCESSWRAP.spawn({file: '/nonexistent', args: ['x'], envPairs: [], stdio: []}),
+    STATWATCHER: () => native.STATWATCHER.start(%DIR%, 1000),
+};
+globalThis.tested = {
+    prepare: async () => {
+        await grab;
+        kept.push(fs.opendirSync(%DIR%), await fs.promises.open(%DIR% + '/a'), new cp.ChildProcess(), fs.watch(%DIR%, () => {}).unref());
+        fs.watchFile(%DIR%, () => {}).unref();
+        return Object.keys(uses).filter((type) => native[type]).join();
+    },
+    old: () => typeof AsyncLocalStorage.prototype._propagate === 'function',
+    use: (type) => code(uses[type]),
+};
+";
     }
 
     private {
@@ -180,6 +273,9 @@ globalThis.tested = {
         addTestCase("a connection of the host stays the host's", \descriptorTest());
         addTestCase("a file name with a null character is no file", \nameTest());
         addTestCase("a restricted program starts no process", \processTest());
+        addTestCase("a reading that the seal ends leaves no open file", \begunTest());
+        addTestCase("a program names no library that Node.js loads", \libraryTest());
+        addTestCase("the native objects that Node.js 22 gives are closed", \storageTest());
         addTestCase("a program does not start when Node.js refuses the native types", \permissionTest());
         addTestCase("a program does not start when a global cannot be removed", \removeTest());
         addTestCase("a program does not start when a function that reaches files is missing", \missingTest());
@@ -231,6 +327,44 @@ globalThis.tested = {
             assertEq(Errors{way} ?? Denied, call(p, "way", way), way + " after the seal");
         }
         assertEq(before, sort((new Dir(dir)).listFiles()));
+    }
+
+    #! the reading has opened its file, or is about to, when the program is sealed
+    begunTest() {
+        V8::JavaScriptProgram p = getProgram();
+        assertEq("begun", call(p, "begin"));
+        p.seal();
+        assertEq(Denied, call(p, "collected"));
+        # the program goes on
+        assertEq(Denied, call(p, "way", "readFileSync"));
+        assertEq("ok -1", call(p, "way", "closeHandle"));
+    }
+
+    libraryTest() {
+        V8::JavaScriptProgram p(LibrarySource, dir + "/main.js", {"restricted": True, "roots": (dir,)});
+        foreach bool sealed in (False, True) {
+            if (sealed) {
+                p.seal();
+            }
+            foreach string name in ("setEngine", "setEngineFlags", "certificateEngine", "keyEngine", "certificates") {
+                assertEq(Denied, call(p, name), name + (sealed ? " sealed" : ""));
+            }
+            # Node.js itself refuses these where it does not own the process
+            assertEq("ERR_WORKER_UNSUPPORTED_OPERATION", call(p, "setFips"));
+            assertEq("ERR_WORKER_UNSUPPORTED_OPERATION", call(p, "fips"));
+            assertEq("undefined", call(p, "execve"));
+        }
+    }
+
+    storageTest() {
+        V8::JavaScriptProgram p(replace(StorageSource, "%DIR%", make_json(dir)), dir + "/main.js",
+            {"restricted": True, "roots": (dir,)});
+        string types = call(p, "prepare");
+        assertEq(call(p, "old") ? "DIRHANDLE,FILEHANDLE,FSEVENTWRAP,PROCESSWRAP,STATWATCHER" : "", types);
+        p.seal();
+        if (types) {
+            map assertEq(Denied, call(p, "use", $1), $1), types.split(",");
+        }
     }
 
     descriptorTest() {

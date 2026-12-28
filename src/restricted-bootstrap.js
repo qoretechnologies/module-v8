@@ -186,7 +186,7 @@ const _qoreR = (() => {
         const dns = process.binding('cares_wrap');
         for (const [type, names] of [
             [TCP, ['bind', 'bind6', 'listen', 'connect', 'connect6']],
-            [Pipe, ['bind', 'listen', 'connect']],
+            [Pipe, ['bind', 'listen', 'connect', 'fchmod']],
             [UDP, ['open', 'bind', 'bind6', 'connect', 'connect6', 'send', 'send6', 'recvStart']],
             [dns.ChannelWrap, ['queryAny', 'queryA', 'queryAaaa', 'queryCaa', 'queryCname', 'queryMx', 'queryNs', 'queryTlsa',
                 'queryTxt', 'querySrv', 'queryPtr', 'queryNaptr', 'querySoa', 'getHostByAddr']],
@@ -263,6 +263,24 @@ const _qoreR = (() => {
         const { Dir } = fs;
         const { nextTick } = realProcess;
         const request = FSReqCallback.prototype;
+        // the native type of an open directory, which no module gives: Node.js 22 can give its objects to a program
+        // (see the shim of async_hooks)
+        let directory;
+        {
+            const hook = require('async_hooks').createHook({init: (id, type, trigger, resource) => {
+                if (type === 'DIRHANDLE') {
+                    directory = getPrototypeOf(resource);
+                }
+            }}).enable();
+            try {
+                fs.opendirSync('/').closeSync();
+            } finally {
+                hook.disable();
+            }
+            if (!directory) {
+                throw new Error('cannot prepare a restricted program: DirHandle');
+            }
+        }
         const need = (object, names) => {
             for (const name of names) {
                 if (typeof object[name] !== 'function') {
@@ -274,7 +292,9 @@ const _qoreR = (() => {
             'writeBuffers', 'writeString', 'writeFileUtf8', 'stat', 'fstat', 'realpath']);
         need(FileHandle.prototype, ['readStart', 'close', 'releaseFD']);
         need(Dir.prototype, ['read', 'readSync', 'entries', Symbol.asyncIterator]);
-        need(fs, ['openAsBlob']);
+        need(directory, ['read']);
+        need(fs, ['openAsBlob', 'opendir', 'opendirSync']);
+        need(fs.promises, ['opendir']);
         need(StatWatcher.prototype, ['start']);
         need(FSEvent.prototype, ['start']);
         need(Process.prototype, ['spawn']);
@@ -282,7 +302,12 @@ const _qoreR = (() => {
         // the names of an object's functions; a type is not called: what it makes is closed by its methods
         const functions = (object) => ownKeys(object).filter((name) => name !== 'constructor'
             && typeof getOwnPropertyDescriptor(object, name).value === 'function' && !/^[A-Z]/.test(String(name)));
-        const closed = [files, Dir.prototype, ...types].map((object) => [object, functions(object)]);
+        // what is open can still be closed by its own object, also by Node.js at the end of a use that began before the
+        // seal; a descriptor's number closes nothing
+        const own = [FileHandle.prototype, Dir.prototype, directory];
+        const closing = ['close', 'closeSync', Symbol.dispose, Symbol.asyncDispose];
+        const closed = [files, Dir.prototype, directory, ...types].map((object) => [object,
+            functions(object).filter((name) => !own.includes(object) || !closing.includes(name))]);
         // Node.js expects the error of a call where it asks for the result: in a callback, or as an exception (its functions
         // with a promise are async functions)
         const denyFiles = freeze((...args) => {
@@ -300,11 +325,56 @@ const _qoreR = (() => {
         const denyProcesses = freeze(() => { throw denied('child_process'); });
         fix(Process.prototype, 'spawn', denyProcesses);
         fix(spawnSync, 'spawn', denyProcesses);
+        // the function that puts another program in the place of the process (from Node.js 22.15 on)
+        if (typeof realProcess.execve === 'function') {
+            fix(realProcess, 'execve', denyProcesses);
+        }
         // a handle does not lead to its type, which takes the number of any descriptor
         fix(FileHandle.prototype, 'constructor', denyFiles);
-        // the one function that opens a file in another way, for a blob that reads it later: refused from the start
-        fix(fs, 'openAsBlob', freeze(() => { throw denied('fs.openAsBlob()'); }));
+        fix(directory, 'constructor', denyFiles);
+        // the functions that open a file in another way: refused from the start.  A blob reads its file later; the
+        // others have a native library open a file or load code by a name
+        const refuse = (object, name, what) => {
+            if (typeof object[name] === 'function') {
+                fix(object, name, freeze(() => { throw denied(what); }));
+            }
+        };
+        refuse(fs, 'openAsBlob', 'fs.openAsBlob()');
+        refuse(require('crypto'), 'setEngine', 'crypto.setEngine()');
+        {
+            const tls = require('tls');
+            refuse(tls, 'getCACertificates', 'tls.getCACertificates()');
+            const context = getPrototypeOf(tls.createSecureContext({ca: []}).context);
+            refuse(context, 'setEngineKey', 'the option privateKeyEngine');
+            refuse(context, 'setClientCertEngine', 'the option clientCertEngine');
+        }
+        // a directory is opened by functions of a native object that no module gives
+        let filesClosed = false;
+        const { opendir, opendirSync } = fs;
+        const openDirectory = fs.promises.opendir;
+        fix(fs, 'opendirSync', freeze((...args) => {
+            if (filesClosed) {
+                throw denied('fs');
+            }
+            return apply(opendirSync, fs, args);
+        }));
+        fix(fs, 'opendir', freeze((...args) => {
+            // as Node.js finds it
+            const callback = typeof args[1] === 'function' ? args[1] : args[2];
+            if (!filesClosed || typeof callback !== 'function') {
+                return apply(opendir, fs, args);
+            }
+            apply(nextTick, realProcess, [callback, denied('fs')]);
+            return undefined;
+        }));
+        fix(fs.promises, 'opendir', freeze(async (...args) => {
+            if (filesClosed) {
+                throw denied('fs');
+            }
+            return apply(openDirectory, fs.promises, args);
+        }));
         return () => {
+            filesClosed = true;
             for (let i = 0; i < closed.length; ++i) {
                 const object = closed[i][0];
                 const names = closed[i][1];
@@ -1209,7 +1279,9 @@ const _qoreR = (() => {
     };
     // process: the minimal process that is also the global
     shims['process'] = minimalProcess;
-    // async_hooks: without the functions that give the native objects of Node.js
+    // async_hooks: without the functions that give the native objects of Node.js.  In Node.js 22 a program can still
+    // get them, as an AsyncLocalStorage is made of hooks there and gets each new object in a method of its own: what
+    // they could do is closed by the methods of their types
     {
         const { createHook, executionAsyncResource, ...others } = require('async_hooks');
         shims['async_hooks'] = Object.freeze(others);

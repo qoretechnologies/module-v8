@@ -76,8 +76,10 @@
       files): the code that runs while a program loads must be trusted by the host.  When the program is sealed
       (@ref V8::JavaScriptProgram::seal() "seal()"), the builtins that reach files, processes or the network are
       withdrawn from its code; what a caller gives comes only after that
-    - Node.js reads no file for it after that, and starts no process for it at any time; <tt>fs.openAsBlob()</tt> is refused
-      from the start
+    - Node.js opens no file for it after that, and starts no process for it at any time; what began before can go on to
+      its end (a watcher, the reading of a file), and what is open can be closed.  <tt>fs.openAsBlob()</tt>,
+      <tt>crypto.setEngine()</tt>, <tt>tls.getCACertificates()</tt> and the options of \c tls that name an engine are
+      refused from the start
     - with the permission model of Node.js (the option \c --permission in \c NODE_OPTIONS), a restricted program does not
       start
     - \c fetch(), \c http and \c https reach the network only through the host bridge (the option \c bridge): the host
