@@ -1680,6 +1680,8 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         hash<auto> id = call("start", t, ("poll-refused", "steps", {"steps": (("need-vm",),)}, NOTHING, {}));
         hash<auto> rv = call("wait", t, (id.result,));
         assertEq("TS-TENANT-APP-UNSUPPORTED", rv.err, sprintf("%y", rv));
+        assertRegex("it needs a function that tenants do not get; requests may have been sent already", rv.desc);
+        assertEq({"app": "poll-refused", "action": "steps"}, rv.arg);
         assertEq(True, supports("poll-refused", "steps"));
         id = call("start", t, ("poll-refused", "steps", {"steps": (("set", {}),)}, NOTHING, {}));
         rv = call("wait", t, (id.result,));

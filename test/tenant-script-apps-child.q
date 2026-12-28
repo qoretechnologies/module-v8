@@ -19,6 +19,9 @@ hash<auto> sub run(string app, string action, auto req) {
         return {\"err\": ex.err, \"desc\": ex.desc, \"arg\": ex.arg};
     }
 }
+hash<auto> sub info(string app, string action) {
+    return TypeScriptActionInterface::TenantActionRunner::getActionInfo(<TypeScriptActionInterface::TsTenantContext>{\"tenant\": \"s\"}, app, action);
+}
 hash<auto> sub pollRefusal(string app, string action) {
     try {
         return {\"id\": TypeScriptActionInterface::TenantActionRunner::startPoll(<TypeScriptActionInterface::TsTenantContext>{\"tenant\": \"s\"}, app, action, NOTHING, NOTHING, <TypeScriptActionInterface::TsTenantPollOptions>{})};
@@ -65,6 +68,26 @@ rv.trigger_supported_before = TenantActionRunner::supportsPoll("tenant-graph", "
     f.open2(ENV.QORE_TEST_BUILD_ERROR_CATALOGUE, O_WRONLY | O_TRUNC);
     f.write("throw new Error('planned load failure');");
 }
+# with no probe before, an app that does not load for tenants is refused, for every call, with nothing of the error
+# (qoretechnologies/qore#10359)
+rv.load_error_calls = map p.callFunction("run", "tenant-build-error", "run", NOTHING), (1, 2);
+rv.load_error_event = p.callFunction("eventRefusal", "tenant-build-error");
+rv.load_error_info = TenantActionRunner::getActionInfo(<TsTenantContext>{"tenant": "s"}, "tenant-build-error", "run").tenant_available;
+# an app that needs a file outside of its directories while it loads: refused, but not recorded as if it needed a
+# builtin
+{
+    File f();
+    f.open2(ENV.QORE_TEST_BUILD_ERROR_CATALOGUE, O_WRONLY | O_TRUNC);
+    f.write(sprintf("require(%s);", make_json(ENV.QORE_TEST_OUTSIDE_FILE)));
+    f.close();
+    rv.outside_call = p.callFunction("run", "tenant-build-error", "run", NOTHING);
+    rv.outside_info = TenantActionRunner::getActionInfo(<TsTenantContext>{"tenant": "s"}, "tenant-build-error",
+        "run"){"tenant_available", "tenant_unsupported_builtin"};
+    f.open2(ENV.QORE_TEST_BUILD_ERROR_CATALOGUE, O_WRONLY | O_TRUNC);
+    f.write("throw new Error('planned load failure');");
+}
+# an action that is refused while it runs, twice
+rv.run_refusals = map p.callFunction("run", "tenant-test", "need-fs", NOTHING), (1, 2);
 rv.probe = TenantActionRunner::probeApps(("tenant-test", "tenant-vm-app", "tenant-scan-error", "tenant-build-error", "tenant-graph"));
 # a name that is probed before a catalogue registers an app with it
 rv.late_probe = TenantActionRunner::probeApps("tenant-late")."tenant-late";
@@ -90,6 +113,8 @@ rv.trigger_supported = TenantActionRunner::supportsPoll("tenant-graph", "trigger
 rv.trigger_poll = p.callFunction("pollRefusal", "tenant-graph", "trigger");
 rv.trigger_events = p.callFunction("eventRefusal", "tenant-graph", "trigger");
 rv.graph_lazy_info = TypeScriptActionInterface::TenantActionRunner::getActionInfo(<TsTenantContext>{"tenant": "s"}, "tenant-graph", "lazy"){"tenant_available", "tenant_unsupported_builtin", "tenant_unsupported_package"};
+# the tenant gets the decision, not the reason
+rv.tenant_infos = map p.callFunction("info", $1[0], $1[1]), (("tenant-graph", "lazy"), ("tenant-vm-app", "run"));
 rv.graph_plain_info = {"tenant_available": TypeScriptActionInterface::TenantActionRunner::getActionInfo(<TsTenantContext>{"tenant": "s"}, "tenant-graph", "plain").tenant_available};
 rv.vm_info = TypeScriptActionInterface::TenantActionRunner::getActionInfo(<TsTenantContext>{"tenant": "s"}, "tenant-vm-app", "run"){"tenant_available", "tenant_unsupported_builtin"};
 printf("%s\n", make_json(rv));
