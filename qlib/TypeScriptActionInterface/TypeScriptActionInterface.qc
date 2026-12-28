@@ -3399,8 +3399,11 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         }
 
         hash<string, bool> url_template_options;
+        *hash<auto> operator_oauth2;
         if (*hash<auto> rest = remove app0.rest) {
             string sname = "tsrest-" + app.name.lwr();
+            # the operator's client secret is kept only by the module: the options get its word in its place
+            operator_oauth2 = TypeScriptOperatorOAuth2::take(app.name, \rest);
 
             *string url = remove rest.url;
             if (url =~ /^https?:\/\//) {
@@ -3612,6 +3615,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 "ping_response_errors": ping_response_errors,
                 "aws": aws_service.val(),
                 "url_template_options": url_template_options,
+                "operator_oauth2": operator_oauth2,
             };
             app0.scheme = sname;
         }
@@ -3895,6 +3899,8 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         # first here and set last: a connection that another thread creates meanwhile is refused without this entry, and
         # with it finds all the others (see getRestConfig())
         remove armap{appname};
+        # before the entry of armap, which comes last: a connection that finds it has the operator's credentials
+        TypeScriptOperatorOAuth2::register(appname, conn.operator_oauth2);
         remove aumap{appname};
         if (exists conn.url) {
             aumap{appname} = conn.url;
@@ -8215,6 +8221,8 @@ hashdecl AppConnectionInfo {
     *list<hash<auto>> ping_response_errors;
     bool aws = False;
     *hash<string, bool> url_template_options;
+    #! the declaration of the app with the operator's client secret (see TypeScriptOperatorOAuth2::take())
+    *hash<auto> operator_oauth2;
 }
 
 #! What a start prepared of an app (see TypeScriptActionInterface::publishApp())
