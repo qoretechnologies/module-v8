@@ -37,6 +37,12 @@ hash<auto> sub info(string app) {
 }
 ";
 
+        #! a package whose package.json names a file that needs something tenants do not get; its index file does not
+        const Named = {
+            "package.json": "{\"exports\": \"./named.js\"}",
+            "named.js": "exports.f = () => require('fs');",
+        };
+
         #! more levels than the JavaScript stack has
         const Levels = 100000;
     }
@@ -67,11 +73,15 @@ hash<auto> sub info(string app) {
             "f-bad-source": {"files": {"package.json": "{}", "index.js": "exports.x = ;"}, "error": "SyntaxError"},
             "h-refused": {"files": {"package.json": "{}", "index.js": "exports.f = () => require('fs');"},
                 "builtin": "fs"},
+            # the control of "g-unreadable": the file that this package.json names is used, not the index file
+            "i-readable": {"files": Named, "builtin": "fs"},
             "z-good": {"files": {"package.json": "{}"}},
         };
-        # the superuser can read every file
+        # a package.json that cannot be read has no fields either, so the index file is used
         if (geteuid()) {
-            apps."g-unreadable" = {"files": {"package.json": "{}"}, "mode": 0, "error": "EACCES"};
+            apps."g-unreadable" = {"files": Named, "mode": 0};
+        } else {
+            printf("NOT TESTED as root, which can read every file: the app \"g-unreadable\"\n");
         }
         foreach hash<auto> i in (apps.pairIterator()) {
             string pkg = sprintf("%s/%s/node_modules/dep", tmp.path, i.key);
