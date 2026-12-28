@@ -584,7 +584,8 @@ void QoreV8Program::requestHeapCheck(int64 cap) {
 int64 qore_v8_value_size(const QoreValue v) {
     switch (v.getType()) {
         case NT_STRING:
-            return QORE_V8_STRING_SIZE + static_cast<int64>(v.get<const QoreStringNode>()->size());
+            // the size is the same however the value holds the string
+            return QORE_V8_STRING_SIZE + static_cast<int64>(QoreStringDataHelper(v).size());
         case NT_BINARY:
             return QORE_V8_SCALAR_SIZE + static_cast<int64>(v.get<const BinaryNode>()->size());
         case NT_DATE:
