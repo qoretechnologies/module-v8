@@ -986,17 +986,25 @@ if (!inventory) {
             = new list<hash<DataProviderDiscoveryExpectedIdentityInfo>>();
         AutoLock al(discovery_inventory_lock);
         if (discovery_inventory_failure_map) {
+            # the sources are the files of the server's settings, and their errors can show their paths: only the host
+            # gets them; the catalogue calls this provider for any caller (see
+            # DataProviderActionCatalog::getDiscoveryInventoryFailures()), and the host's log has them
+            bool host = SandboxManager::isProcessWideRegistrationAllowed();
             list<hash<auto>> failures = new list<hash<auto>>();
             foreach string source in (sort(keys
                     discovery_inventory_failure_map)) {
                 hash<ExceptionInfo> ex
                     = discovery_inventory_failure_map{source};
-                failures += {
-                    "source": source,
-                    "error": ex.err,
-                    "description": ex.desc,
-                    "argument": ex.arg,
-                };
+                failures += host
+                    ? {
+                        "source": source,
+                        "error": ex.err,
+                        "description": ex.desc,
+                        "argument": ex.arg,
+                    }
+                    : {
+                        "error": ex.err,
+                    };
             }
             throw "TYPESCRIPT-PROVIDER-INVENTORY-SOURCE-ERROR", sprintf(
                 "%d TypeScript provider source%s failed before publishing a complete inventory",
@@ -3208,10 +3216,47 @@ TypeScriptActionInterface::registerDiscoveryInventory((
     }
 
     #! Raises the retained resource error only at an action boundary
+    /** A caller other than the host gets the error without its text (see getPublicSchemaError())
+    */
     private:internal static checkAppSchemaError(string app) {
         if (*hash<ExceptionInfo> ex = app_schema_error_map{app}) {
+            if (!SandboxManager::isProcessWideRegistrationAllowed()) {
+                ex = TypeScriptActionInterface::getPublicSchemaError(app, ex);
+            }
             throw ex.err, ex.desc;
         }
+    }
+
+    #! Returns the error that the schemas of an app could not be read, for a caller other than the host
+    /** The text of such an error can name the files and directories of the server's settings, and quote a part of
+        their values: a caller other than the host gets the error's code, the app and that its schemas could not be
+        read; the full text is in the host's log
+
+        @param app the app
+        @param ex the error with its full text
+
+        @return the error without its text
+    */
+    private:internal static hash<ExceptionInfo> getPublicSchemaError(string app, hash<ExceptionInfo> ex) {
+        return <ExceptionInfo>{
+            "err": ex.err,
+            "desc": sprintf("the schemas of app %y could not be read; the reason is in the server's log", app),
+        };
+    }
+
+    #! Raises the error that the schemas of an app could not be loaded, with its full text in the host's log only
+    /** The error reaches the caller of the start, which can be restricted code, and the catalogue, which gives it to
+        any caller (see getPublicSchemaError())
+
+        @param app the app
+        @param ex the error with its full text
+
+        @throw the error's code, with the app and that its schemas could not be read
+    */
+    private:internal static throwSchemaLoadError(string app, hash<ExceptionInfo> ex) {
+        TSAI::error("the schemas of app %y could not be loaded: %s", app, TSAI::getExceptionText(ex));
+        hash<ExceptionInfo> public_error = TypeScriptActionInterface::getPublicSchemaError(app, ex);
+        throw public_error.err, public_error.desc;
     }
 
     #! Returns the last schema availability error without initializing an app
@@ -3225,7 +3270,8 @@ TypeScriptActionInterface::registerDiscoveryInventory((
 
         @throw SANDBOX-REGISTRATION-ERROR the caller is sandboxed or acts for sandboxed code: the error, with its call
         stack and source locations, was raised by the host's load of the app (qoretechnologies/qore#7185); a sandboxed
-        caller gets the error's code and description when it uses the app's actions
+        caller gets the error's code, with the app and that its schemas could not be read, when it uses the app's
+        actions; the full text is in the host's log, and the catalogue's initialization failures have the short text
     */
     static *hash<ExceptionInfo> getAppSchemaError(string app) [dom=PROCESS_CONTROL] {
         # the host's error (qoretechnologies/qore#7185)
@@ -3282,6 +3328,8 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             include_response_headers = app.openapi_options.include_response_headers;
             remove app.openapi_options.include_response_headers;
         }
+        # the full text of an error goes to the host's log only (see throwSchemaLoadError())
+        try {
         # Handle openapi property (with auto-detection for Swagger 2.0 vs OpenAPI 3.0 content)
         if ((*string openapi_loc = remove app.openapi).val()) {
             on_error rethrow $1.err, sprintf("%s (while loading app %y)", $1.desc, app.name);
@@ -3319,6 +3367,13 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                     remove i.value.openapi_options ?? schema_options,
                     remove i.value.openapi_paths, remove i.value.openapi_type_overrides);
             }
+        }
+        } catch (hash<ExceptionInfo> ex) {
+            # the end of the thread or a limit of the caller stays what it is
+            if (TypeScriptActionInterface::isStopOrLimitError(ex)) {
+                rethrow;
+            }
+            TypeScriptActionInterface::throwSchemaLoadError(app.name, ex);
         }
         app -= ("openapi_options", "openapi_paths", "openapi_type_overrides");
         if (!app_connection_registered{app.name}) {
@@ -3759,7 +3814,12 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         app_registered{app} = True;
         if (start.schema_error) {
             app_schema_error_map{app} = start.schema_error;
-            map DataProviderActionCatalog::reportInitializationFailure("action", app, $1, start.schema_error,
+            # the catalogue gives its failures to any caller: the full text goes to the host's log only
+            TSAI::warn("the schemas of app %y could not be read: %s: %s", app, start.schema_error.err,
+                start.schema_error.desc);
+            hash<ExceptionInfo> public_error = TypeScriptActionInterface::getPublicSchemaError(app,
+                start.schema_error);
+            map DataProviderActionCatalog::reportInitializationFailure("action", app, $1, public_error,
                 TypeScriptActionInterface::getModulePath()), keys actionmap{app};
             return;
         }
