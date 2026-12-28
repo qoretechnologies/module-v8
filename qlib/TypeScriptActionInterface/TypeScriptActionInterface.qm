@@ -45,7 +45,8 @@
 %requires FsUtil
 %requires Util
 # 1.5: LoggerWrapper::getLoggerForCaller()
-%requires Logger >= 1.5
+# from 1.9 the argument of a masked error always has the same type (qoretechnologies/qore#10064)
+%requires Logger >= 1.9
 %requires AsyncSocketIo
 %requires GoogleDataProvider
 
@@ -790,6 +791,7 @@ rest_modifiers: {
       @ref DataProvider::DataProviderActionCatalog::getInitializationFailures()
       "DataProviderActionCatalog::getInitializationFailures()"; before, no app of the catalogue was available
       (<a href="https://github.com/qoretechnologies/qore/issues/10091">qore issue 10091</a>)
+    - the module requires Logger 1.9 or newer
     - fixed the request that an action with a path of a schema and a function of its own gives the function: the values
       were the names of the options, and the names were the values
     - an error of an app's library is given with its class, message and status: the argument of the exception has only

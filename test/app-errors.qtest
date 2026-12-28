@@ -166,6 +166,10 @@ public class AppErrorsTest inherits QUnit::Test {
             addTestCase(c + ": errors of a function that throws at once", \thrownTest(), c);
             addTestCase(c + ": a refused option", \optionTest(), c);
             addTestCase(c + ": the search for the login", \loginTest(), c);
+            # the workspace's row is in the test of qoretechnologies/qore#10379
+            if (c != "workspace") {
+                addTestCase(c + ": an error of the module", \moduleTest(), c);
+            }
         }
         addTestCase("a program that is stopped", \waitTest());
         set_return_value(main());
@@ -283,6 +287,15 @@ public class AppErrorsTest inherits QUnit::Test {
                 assertEq({"option": "shop"}, ex.arg);
                 break;
         }
+    }
+
+    #! An error that the module raises in a call arrives with its text and its argument, a hash with a declared type
+    moduleTest(string c) {
+        *hash<ExceptionInfo> ex = fail(c, "text-result")[0];
+        assertEq("RUNTIME-TYPE-ERROR", ex.err, ex.desc);
+        assertEq(NT_HASH, ex.arg.typeCode());
+        assertFalse(ex.arg.hasKey("message"));
+        assertRegex("string", ex.desc);
     }
 
     #! A login that is in the message itself is found: the search in the other cases works

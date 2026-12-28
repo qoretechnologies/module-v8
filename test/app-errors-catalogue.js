@@ -101,6 +101,10 @@ exports.actionsCatalogue = {
             "get_table_list": async () => ["list"],
             "get_record_type": async () => ({"type": "hash", "fields": {"name": field("name", "string")}}),
             "create_records": (ctx, records, opts) => {
+                // no error of the app: the module refuses a result that is not a hash
+                if (opts.table === "text-result") {
+                    return Promise.resolve("a text");
+                }
                 const e = forms[opts.table.replace(/^now:/, "")](ctx.conn_opts.token);
                 // before a promise is there
                 if (opts.table.startsWith("now:")) {
