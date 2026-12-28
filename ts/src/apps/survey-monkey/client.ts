@@ -37,14 +37,18 @@ export class SurveyMonkeyApiClient extends QoreApiClient {
     const total = response?.total;
     const maxResults = options.maxResults || 500;
 
-    // Check if we have total and haven't fetched everything yet
-    if (total !== undefined) {
-      return items.length < total && items.length < maxResults;
+    const currentPageItems = response?.data?.length || 0;
+    if (!currentPageItems) {
+      return false;
     }
 
-    // Fallback: check if we got a full page (likely more data exists)
-    const perPage = currentParams.per_page || 100;
-    const currentPageItems = response?.data?.length || 0;
+    const perPage = response?.per_page || currentParams.per_page || 100;
+    if (total !== undefined) {
+      // The service total includes pages before the requested starting page.
+      const offset = ((response?.page || currentParams.page || 1) - 1) * perPage;
+      return offset + currentPageItems < total && items.length < maxResults;
+    }
+
     return currentPageItems >= perPage && items.length < maxResults;
   }
 
