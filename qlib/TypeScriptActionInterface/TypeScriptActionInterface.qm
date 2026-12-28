@@ -402,6 +402,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       it.  A refusal while an action or an event function runs is for that call only: other calls are not refused for
       it, and the app is still reported as available.  With a host that does not call \c probeApps(), each call of
       such an app is refused by itself
+    - @anchor typescriptactioninterface_tenants_unavailable tenants can't use these yet:
+      - Google Ads: its library has a module format that a tenant's program cannot load (\c TS-TENANT-APP-UNSUPPORTED)
+      .
+      If the host calls \c probeApps(), Contentful's actions are refused for tenants too, although they work without
+      the probe
     - the apps of the master catalogue and of the scripts of \c QORE_TYPESCRIPT_ACTION_SCRIPTS run for tenants with no
       call of the host: the module records the catalogue that registered each app.  The host must trust such a script:
       its code runs with full access while it loads
@@ -742,6 +747,16 @@ rest_modifiers: {
 */
 
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
+
+    @section TypeScriptActionInterface_v1_5_1 TypeScriptActionInterface v1.5.1
+    - Twilio's actions, value lists and polling triggers run for tenants; before, each request failed with
+      \c TS-TENANT-APP-UNSUPPORTED
+    - Azure DevOps' actions and value lists run for tenants; before, they failed with \c TS-TENANT-APP-UNSUPPORTED
+    - the requests of the Azure DevOps app have the user agent \c qore-azure-devops/1
+    - the actions and the polling triggers of the Amazon apps (CloudFront, CloudWatch, EC2, Lambda, SES, SNS and SQS) run
+      for tenants; before, they failed with \c TS-TENANT-APP-UNSUPPORTED
+    - an app that tenants can't use is always refused with \c TS-TENANT-APP-UNSUPPORTED; before, one whose code could not
+      be loaded, such as Google Ads, was refused with \c TS-TENANT-ACTION-ERROR
 
     @section TypeScriptActionInterface_v1_5 TypeScriptActionInterface v1.5
     - a block search in an app's table takes search options that all have the same value type, such as a limit alone;
@@ -1108,8 +1123,8 @@ rest_modifiers: {
       provider set its client
     - an observer of an event that is added while the setup of the event fails gets its events from a new child process
       or is told that they have ended
-    - the Amazon apps can't be used in a workspace yet: their calls are refused with
-      \c TS-TENANT-APP-UNSUPPORTED
+    - tenants can't use the Amazon apps, Google Ads, Twilio and the actions of Azure DevOps yet
+      (see @ref typescriptactioninterface_tenants_unavailable "Running Actions for Tenants")
     - an action whose request or answer is converted by a function of the app is refused before anything is sent if the
       calling code may not run the app's functions; before, the service had acted when the call failed with
       \c INVALID-FUNCTION-ACCESS (see @ref typescriptactioninterface_tenants)

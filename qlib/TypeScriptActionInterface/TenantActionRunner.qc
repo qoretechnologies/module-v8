@@ -2842,6 +2842,9 @@ public class TenantActionRunner {
         knows it up front; the app's sources are also scanned for the builtins that a restricted program refuses
         once it is sealed, which a call of the app can need
 
+        @note What is reported for an action is a possibility, not the result of a call: no action is called, and an
+        action whose sources name a refused builtin that it never uses is also marked unavailable
+
         @param apps the apps to probe; if not given, every app of the catalogues
 
         The app's sources and the packages that they depend on are scanned too (see scanBuiltins()): a builtin that
