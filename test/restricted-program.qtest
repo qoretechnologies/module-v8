@@ -21,6 +21,37 @@
 */
 class RestrictedProgramTest inherits QUnit::Test {
     public {
+        #! calls realpath() with a getter in the place of Promise.prototype.constructor, and tells how the call ends and
+        #! how many promises the getter got, without the ones that the program made or was given
+        const ConstructorSource = "
+{
+    const { realpath } = require('fs/promises');
+    const { then } = Promise.prototype;
+    const own = Object.getOwnPropertyDescriptor(Promise.prototype, 'constructor');
+    const seen = new Set();
+    let result;
+    exports.t.startRealpath = (file) => {
+        seen.clear();
+        Object.defineProperty(Promise.prototype, 'constructor', {
+            configurable: true,
+            get() { seen.add(this); return Promise; },
+        });
+        result = realpath(file);
+        return 'started';
+    };
+    exports.t.endRealpath = () => {
+        const answer = new Promise((resolve) => {
+            const end = (text) => {
+                Object.defineProperty(Promise.prototype, 'constructor', own);
+                resolve(text + '/' + [...seen].filter((p) => p !== result && p !== answer).length);
+            };
+            then.call(result, (v) => end('read: ' + typeof v), (e) => end('rejected: ' + e.code));
+        });
+        return answer;
+    };
+}
+";
+
         #! the main module of the program: it keeps references to fs in every form while it loads
         const MainSource = "
 var exports = {};
@@ -143,6 +174,8 @@ exports.t = {
     constructor() : QUnit::Test("restricted-program", "1.0", \ARGV) {
         addTestCase("before the seal, the load phase may use fs", \loadPhaseTest());
         addTestCase("after the seal, kept references to fs are refused", \sealedTest());
+        addTestCase("a replaced constructor of Promise gets no promise of a builtin", \constructorTest());
+        addTestCase("nor of a call that ends after the seal", \constructorSealedTest());
         addTestCase("no host access whether sealed or not", \hostAccessTest());
         addTestCase("dynamic import() is refused", \importTest());
         addTestCase("a copy of a restricted program is restricted", \copyTest());
@@ -188,7 +221,7 @@ exports.t = {
             opts.bridge = bridge;
         }
         # the main source runs as a global script, with the prefix that the module's own main script has
-        string src = sprintf("const __filename = %s;\n", make_json(dir + "/main.js")) + MainSource;
+        string src = sprintf("const __filename = %s;\n", make_json(dir + "/main.js")) + MainSource + ConstructorSource;
         return new V8::JavaScriptProgram(src, dir + "/main.js", opts);
     }
 
@@ -232,6 +265,40 @@ exports.t = {
         p.seal();
         assertEq("thrown: QORE_TENANT_DENIED_BUILTIN", await(p, call(p, "keptStats")));
         assertEq(strmul("rejected: QORE_TENANT_DENIED_BUILTIN,", 3, 1), await(p, call(p, "pendingReads")));
+    }
+
+    constructorTest() {
+        # Node.js can show promises of its own to the getter: as many as in a program without restrictions, no other one
+        V8::JavaScriptProgram control = constructorControl();
+        V8::JavaScriptProgram p = restricted();
+        # refused for its argument, before Node.js makes a promise of its own
+        string refused = realpathResult(control, 1);
+        assertRegex("^rejected: ERR_INVALID_ARG_TYPE/", refused);
+        assertEq(refused, realpathResult(p, 1));
+        string read = realpathResult(control, dir + "/main.js");
+        assertRegex("^read: string/", read);
+        assertEq(read, realpathResult(p, dir + "/main.js"));
+    }
+
+    constructorSealedTest() {
+        # the operation of Node.js begins while the program loads and ends after the seal
+        string read = realpathResult(constructorControl(), dir + "/main.js");
+        assertRegex("^read: string/", read);
+        assertEq(replace(read, "read: string", "rejected: QORE_TENANT_DENIED_BUILTIN"),
+            realpathResult(restricted(), dir + "/main.js", True));
+    }
+
+    private V8::JavaScriptProgram constructorControl() {
+        return new V8::JavaScriptProgram("var exports = {t: {}};\n" + ConstructorSource, "control.js");
+    }
+
+    private string realpathResult(V8::JavaScriptProgram p, auto file, bool seal = False) {
+        V8::JavaScriptObject t = p.getGlobal().getProperty("exports").getProperty("t");
+        assertEq("started", t.getProperty("startRealpath").callAsFunctionArgs(NOTHING, (file,)));
+        if (seal) {
+            p.seal();
+        }
+        return await(p, call(p, "endRealpath"));
     }
 
     sealedTest() {

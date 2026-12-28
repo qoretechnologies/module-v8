@@ -499,6 +499,9 @@ const _qoreR = (() => {
         if (!isPromise(value)) {
             return wrap(value, name);
         }
+        // then() asks the promise for its constructor: with its own, a getter that the program put in the place of
+        // Promise.prototype.constructor does not get the builtin's promise, whose value is not wrapped
+        defineProperty(value, 'constructor', {__proto__: null, value: Promise});
         return new Promise((fulfill, refuse) => {
             apply(then, value, [(v) => {
                 if (sealed) {
