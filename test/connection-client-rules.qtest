@@ -199,15 +199,19 @@ class ConnectionClientRulesTest inherits QUnit::Test {
             "        case 'a Google action': return prov.doRequest({'id': 'a'});\n"
             "    }\n"
             "    return prov.doRequest({});\n}\n"
-            "# the clients that the code gets from its connection, the provider of the app and that of an action\n"
+            "# the clients that the code gets from its connection and from two providers, and these providers\n"
             "list<auto> sub clients(hash<auto> config, string action) {\n"
             "    object conn = make(config);\n"
             "    object root = conn.getDataProvider();\n"
+            "    object prov = root.getChildProviderEx(action);\n"
             "    *object client = conn.get(False);\n"
             "    *object async_client = conn.getAsync(False);\n"
             "    return (client ? client.className() : NOTHING, async_client ? async_client.className() : NOTHING,\n"
-            "        root.getRestClientForGenericCall(),\n"
-            "        root.getChildProviderEx(action).getRestClientForGenericCall());\n}\n";
+            "        root.getRestClientForGenericCall(), prov.getRestClientForGenericCall(), root, prov);\n}\n"
+            "# a request with a client that the code gets from its connection\n"
+            "auto sub ownRequest(hash<auto> config, string method) {\n"
+            "    object client = call_object_method(make(config), method, False);\n"
+            "    return client.restDoRequest('POST', '/items', {});\n}\n";
 
         #! if the host has set its hooks when a tenant uses an app first
         const FirstStates = ("hookless", "hooks");
@@ -1135,12 +1139,24 @@ class ConnectionClientRulesTest inherits QUnit::Test {
 
     #! The clients that a tenant's own code gets for a connection that it made
     /** The provider of an app is a copy of the module's, which the sandbox of the tenant did not create: the code gets
-        the clients from its connection, and none from the provider; "__call__" makes generic calls (qore#9939)
+        the clients from its connection, and none from the provider; "__call__" makes generic calls (qore#9939).  The
+        clients follow the rules of the tenant
     */
     ownClientsTest() {
-        assertEq(("TypeScriptAppRestClient", "TypeScriptAppRestClientIo", NOTHING, NOTHING),
-            tenantProgram(UserCode).callFunction("clients", config(App, allowed), "plain"));
+        Program tenant = tenantProgram(UserCode);
+        list<auto> rv = tenant.callFunction("clients", config(App, allowed), "plain");
+        assertEq(("TypeScriptAppRestClient", "TypeScriptAppRestClientIo", NOTHING, NOTHING), rv[0..3]);
+        # the same providers have a client: the main system's code gets it
+        foreach object prov in (rv[4..5]) {
+            assertEq("TypeScriptAppRestClient", prov.getRestClientForGenericCall().className(), prov.className());
+        }
         assertEq((), handler.take(), "no request");
+
+        foreach string method in ("get", "getAsync") {
+            assertEq("sent", value(tenant.callFunction("ownRequest", config(App, allowed), method)), method);
+            assertEq((allowed + "/items",), handler.take(), method);
+            refused(sub () { tenant.callFunction("ownRequest", config(App, denied), method); }, method);
+        }
     }
 
     #! Retrieving a child creates no client: neither the resolver nor the host's sandbox is needed before a call
