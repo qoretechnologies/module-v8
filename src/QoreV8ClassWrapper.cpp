@@ -47,8 +47,7 @@ int QoreV8ClassWrapper::addConstant(QoreV8Program* pgm, v8::Local<v8::FunctionTe
     v8::Local<v8::Value> v8val = pgm->getV8Value(*val, &const_xsink);
     if (const_xsink) {
         // where the thread has stack left, the constant can be converted: the template must not be kept without it
-        const QoreValue err = const_xsink.getExceptionErr();
-        if (err.getType() == NT_STRING && *err.get<const QoreStringNode>() == "STACK-LIMIT-EXCEEDED") {
+        if (QoreStringDataHelper(const_xsink.getExceptionErr()) == "STACK-LIMIT-EXCEEDED") {
             xsink->assimilate(const_xsink);
             return -1;
         }
