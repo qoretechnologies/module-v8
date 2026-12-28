@@ -365,6 +365,9 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
                 }
                 assertRegex("^(TS-TENANT-|PROGRAM-INTERRUPTED|THREAD-CANCELLED)", rv.err, sprintf("%s: %y", msg, rv));
                 assertNeq("TS-TENANT-LIMIT", rv.err, sprintf("%s: %y", msg, rv));
+                # a stop says nothing about the app: only a build that failed by itself refuses the app
+                # (qoretechnologies/qore#10359)
+                assertEq(how == "none", rv.err == "TS-TENANT-APP-UNSUPPORTED", sprintf("%s: %y", msg, rv));
                 checkFree(tenant, msg);
                 checkLimit(tenant, i.key, msg);
             }
@@ -384,6 +387,8 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
                 assertTrue(rv.ok, sprintf("%s: %y", msg, rv));
                 assertTrue(inlist("STACK-LIMIT-EXCEEDED", rv.errs), sprintf("%s: %y", msg, rv));
                 assertFalse(inlist("TS-TENANT-LIMIT", rv.errs), sprintf("%s: %y", msg, rv));
+                # nor does too little stack say anything about the app (qoretechnologies/qore#10359)
+                assertFalse(inlist("TS-TENANT-APP-UNSUPPORTED", rv.errs), sprintf("%s: %y", msg, rv));
                 checkFree(tenant, msg);
             }
         }
