@@ -1,0 +1,500 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%requires qore >= 3.0
+%requires QUnit
+%requires FsUtil
+%requires Logger
+%requires DataProvider
+%requires v8
+%requires TypeScriptActionInterface
+%requires Util
+%requires reflection
+%exec-class TenantRejectionsTest
+
+#! Keeps the lines of the log about rejections
+class RejectionAppender inherits LoggerAppenderWithLayout {
+    private {
+        Mutex m();
+        Condition cond();
+        list<string> lines = ();
+    }
+
+    constructor() : LoggerAppenderWithLayout("rejections", new LoggerLayoutPattern("%p %m")) {
+        open();
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG && params =~ /promise rejection/) {
+            m.lock();
+            on_exit m.unlock();
+            lines += trim(params);
+            cond.broadcast();
+        }
+    }
+
+    #! Returns the lines since the last call
+    list<string> take() {
+        m.lock();
+        on_exit m.unlock();
+        return remove lines ?? ();
+    }
+
+    #! Returns the lines since the last call when there are as many as given
+    list<string> take(int count) {
+        m.lock();
+        on_exit m.unlock();
+        while (lines.size() < count) {
+            cond.wait(m);
+        }
+        return remove lines ?? ();
+    }
+
+}
+
+class TenantRejectionsTest inherits QUnit::Test {
+    public {
+        const App = "rejection-test";
+
+        const Catalogue = "
+const app = (api, name) => api.registerApp({name, display_name: name, short_desc: name, desc: name, logo: 'PHN2Zy8+',
+    logo_file_name: 'l.svg', logo_mime_type: 'image/svg+xml'});
+const info = (app, action) => ({app, action, display_name: action, short_desc: action, desc: action});
+const turn = () => new Promise((r) => setTimeout(r, 2));
+// what is rejected before the first turn of the event loop is not given to the action
+const reject = async (obj) => {
+    await turn();
+    await turn();
+    for (let i = 0; i < obj.n; ++i) { Promise.reject(new Error(obj.text + i)); }
+    await turn();
+    return {done: true};
+};
+// rejects three times, with 30 MB of data in the reasons
+const large = async () => {
+    await turn();
+    await turn();
+    for (let i = 0; i < 3; ++i) {
+        const err = new Error('large');
+        err.data = new Array(1310720).fill(i + 0.5);
+        Promise.reject(err);
+    }
+    await turn();
+};
+const LOADING = 0;
+exports.actionsCatalogue = {
+    registerAppActions: (api) => {
+        app(api, 'rejection-test');
+        api.registerAction({...info('rejection-test', 'at-once'), action_code: 2, api_function: async (obj) => {
+            for (let i = 0; i < obj.n; ++i) { Promise.reject(new Error(obj.text + i)); }
+            await turn();
+            return {done: true};
+        }});
+        for (const name of ['reject', 'other']) {
+            api.registerAction({...info('rejection-test', name), action_code: 2, api_function: reject});
+        }
+        api.registerAction({...info('rejection-test', 'later'), action_code: 2, api_function: async () => {
+            await turn();
+            await turn();
+            const p = Promise.reject(new Error('later'));
+            await turn();
+            p.catch(() => {});
+            await turn();
+            return {done: true};
+        }});
+        api.registerAction({...info('rejection-test', 'fails'), action_code: 2, api_function: async (obj) => {
+            await reject(obj);
+            throw new Error('the call failed');
+        }});
+        api.registerAction({...info('rejection-test', 'events'), action_code: 1,
+            event_info: {desc: 'e', type: {type: 'hash', fields: {n: {type: 'int', display_name: 'n', short_desc: 'n',
+                desc: 'n'}}}},
+            event_function: async (ctx, emit, isStopped) => {
+                await reject({n: 2, text: 'event'});
+                emit({n: 1});
+                while (!isStopped()) { await new Promise((r) => setTimeout(r, 10)); }
+            }});
+        api.registerAction({...info('rejection-test', 'large'), action_code: 2, api_function: async () => {
+            await large();
+            return {done: true};
+        }});
+        api.registerAction({...info('rejection-test', 'poll'), action_code: 1, single_poll: true,
+            event_info: {desc: 'e', type: {type: 'hash', fields: {n: {type: 'int', display_name: 'n', short_desc: 'n',
+                desc: 'n'}}}},
+            event_function: async (ctx, emit, isStopped, state) => {
+                await large();
+                state.set({});
+            }});
+        for (let i = 0; i < LOADING; ++i) { Promise.reject(new Error('loading')); }
+    },
+};
+";
+
+        #! a tenant's code in its sandbox
+        const TenantSource = "
+%requires TypeScriptActionInterface
+sub run(string tenant, string app) {
+    hash<TypeScriptActionInterface::TsTenantContext> ctx = <TypeScriptActionInterface::TsTenantContext>{\"tenant\": tenant};
+    TypeScriptActionInterface::TenantActionRunner::exec(ctx, app, \"reject\", {\"n\": 2, \"text\": \"boxed\"});
+    string id = TypeScriptActionInterface::TenantActionRunner::startEvents(ctx, app, \"events\");
+    on_exit TypeScriptActionInterface::TenantActionRunner::stopEvents(ctx, id);
+    TypeScriptActionInterface::TenantActionRunner::pollEvents(ctx, id, 1, 60s);
+}
+string sub setting() {
+    try {
+        TypeScriptActionInterface::TenantActionRunner::setRejectionTextLogging(True);
+        return \"set\";
+    } catch (hash<ExceptionInfo> ex) {
+        return ex.err;
+    }
+}
+";
+
+        #! a time that ends in no test
+        const Long = 3600000000;
+    }
+
+    private {
+        RejectionAppender appender();
+        TmpDir dir("v8-tenant-rejections-");
+        *JavaScriptProgramPool pool;
+    }
+
+    constructor() : QUnit::Test("tenant-rejections", "1.0", \ARGV) {
+        addTestCase("a line has the app, the action and the number, but no text", \lineTest());
+        addTestCase("the text is logged as the caller's data if the host asks for it", \textLogTest());
+        addTestCase("one line in a period for each app and action", \periodTest());
+        addTestCase("a sum that is due is written by the next call of any action", \dueTest());
+        addTestCase("a rejection that is handled later is counted as such", \laterTest());
+        addTestCase("the error of a call is not changed", \errorTest());
+        addTestCase("an unknown app or action has no entry", \unknownTest());
+        addTestCase("the rejections of an event source are read with each poll", \eventTest());
+        addTestCase("calls in several threads are counted together", \threadTest());
+        addTestCase("the calls of sandboxed code are logged as well", \sandboxTest());
+        addTestCase("rejections of the loading have a line without an action", \loadTest());
+        addTestCase("an error of the logger does not reach the call", \loggerErrorTest());
+        addTestCase("nothing is kept of programs that have ended", \stateTest());
+        addTestCase("programs that end with rejections leave no memory", \memoryTest());
+        addTestCase("the rest is written when the runner is closed", \closeTest());
+        addTestCase("the rest is written also when the thread is cancelled", \cancelledCloseTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        Logger logger("rejections", LoggerLevel::getLevelInfo());
+        logger.addAppender(appender);
+        DataProvider::setGlobalLogger(logger);
+        setCatalogue(0);
+    }
+
+    globalTearDown() {
+        DataProvider::setGlobalLogger();
+    }
+
+    setUp() {
+        # no sum and no time of an earlier case
+        TenantActionRunner::setTestRejectionLogTime(0);
+        exec("later");
+        exec("other", 0);
+        TenantActionRunner::setTestRejectionLogTime(Long);
+        appender.take();
+    }
+
+    #! sets a catalogue whose loading rejects the given number of promises
+    private setCatalogue(int loading) {
+        string script = dir.path + sprintf("/catalogue-%d.js", loading);
+        string source = replace(Catalogue, "LOADING = 0", "LOADING = " + loading);
+        File f();
+        f.open2(script, O_CREAT | O_WRONLY | O_TRUNC);
+        f.write(source);
+        f.close();
+        # the app is registered once; the programs of the calls run the script that is set
+        if (!pool) {
+            pool = new JavaScriptProgramPool("var exports = {};\n" + source, script, sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        }
+        TenantActionRunner::setCatalogue(script, (dir.path,), pool);
+    }
+
+    private auto exec(string action, int n = 0, string text = "private", string tenant = "a") {
+        return TenantActionRunner::exec(<TsTenantContext>{"tenant": tenant}, App, action, {"n": n, "text": text});
+    }
+
+    private string line(string action, int n, int later = 0, int unknown = 0) {
+        return sprintf("WARN app \"%s\": %d promise rejection(s) that nothing handled in the programs of action \"%s\", "
+            "%d of them handled later%s", App, n, action, later,
+            unknown ? sprintf(" (not known for %d)", unknown) : "");
+    }
+
+    private string startLine(int n) {
+        return sprintf("WARN app \"%s\": %d promise rejection(s) that nothing handled while the app was loaded or a "
+            "call started, 0 of them handled later", App, n);
+    }
+
+    lineTest() {
+        assertEq({"done": True}, exec("reject", 3));
+        assertEq((line("reject", 3),), appender.take());
+        assertEq({"done": True}, exec("other", 25));
+        assertEq((line("other", 25, 0, 15),), appender.take());
+        exec("reject", 0);
+        assertEq((), appender.take());
+    }
+
+    textLogTest() {
+        TenantActionRunner::setRejectionTextLogging(True);
+        on_exit TenantActionRunner::setRejectionTextLogging(False);
+        exec("reject", 2, "a \"quoted\" text\nWARN second line ");
+        list<string> l = appender.take();
+        assertEq(1, l.size());
+        assertEq(line("reject", 2) + ": {caller_data: [\"Error: a \\\"quoted\\\" text WARN second line 0\", "
+            "\"Error: a \\\"quoted\\\" text WARN second line 1\"]}", l[0]);
+        # the text of a call is in no line of another one: this one is only counted
+        exec("reject", 1, "first caller", "b");
+        assertEq((), appender.take());
+        TenantActionRunner::setTestRejectionLogTime(0);
+        exec("reject", 1, "second caller", "c");
+        assertEq((line("reject", 1), line("reject", 1) + ": {caller_data: [\"Error: second caller0\"]}"),
+            appender.take());
+    }
+
+    periodTest() {
+        map exec("reject", $1), (1, 2, 3);
+        assertEq((line("reject", 1),), appender.take());
+        # another action has its own line
+        exec("other", 1);
+        assertEq((line("other", 1),), appender.take());
+    }
+
+    dueTest() {
+        map exec("reject", $1), (1, 2, 3);
+        assertEq((line("reject", 1),), appender.take());
+        TenantActionRunner::setTestRejectionLogTime(0);
+        exec("other", 0);
+        assertEq((line("reject", 5),), appender.take());
+        exec("other", 0);
+        assertEq((), appender.take());
+    }
+
+    laterTest() {
+        exec("later");
+        assertEq((line("later", 1, 1),), appender.take());
+    }
+
+    errorTest() {
+        assertThrows("TS-TENANT-ACTION-ERROR", "the call failed", \exec(), ("fails", 1));
+        assertEq((line("fails", 1),), appender.take());
+    }
+
+    unknownTest() {
+        assertThrows("TS-TENANT-ERROR", \exec(), ("unknown", 1));
+        assertThrows("TS-TENANT-ERROR", \TenantActionRunner::exec(), (<TsTenantContext>{"tenant": "a"}, "unknown",
+            "reject", {"n": 1, "text": "x"}));
+        TenantActionRunner::setTestRejectionLogTime(0);
+        exec("other", 0);
+        assertEq((), appender.take());
+    }
+
+    eventTest() {
+        hash<TsTenantContext> ctx = <TsTenantContext>{"tenant": "a"};
+        string id = TenantActionRunner::startEvents(ctx, App, "events");
+        {
+            on_exit TenantActionRunner::stopEvents(ctx, id);
+            assertEq(({"n": 1},), TenantActionRunner::pollEvents(ctx, id, 1, 60s).events);
+            assertEq((line("events", 2),), appender.take());
+        }
+        # the end of the source gives none of them again
+        TenantActionRunner::setTestRejectionLogTime(0);
+        exec("other", 0);
+        assertEq((), appender.take());
+    }
+
+    threadTest() {
+        exec("reject", 1);
+        appender.take();
+        Counter done();
+        Queue errors();
+        code run = sub (string tenant) {
+            on_exit done.dec();
+            try {
+                map exec("reject", 2, "x", tenant), xrange(5);
+            } catch (hash<ExceptionInfo> ex) {
+                errors.push(ex);
+            }
+        };
+        foreach string tenant in ("a", "b", "c", "d") {
+            done.inc();
+            background run(tenant);
+        }
+        done.waitForZero();
+        assertEq(0, errors.size());
+        assertEq((), appender.take());
+        TenantActionRunner::setTestRejectionLogTime(0);
+        exec("other", 0);
+        assertEq((line("reject", 40),), appender.take());
+    }
+
+    sandboxTest() {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(TenantSource, "tenant");
+        SandboxManager sm();
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            call_object_method(sm, "setIsolationDomain", "boxed");
+        }
+        p.setSandboxManager(sm);
+        p.callFunction("run", "boxed", App);
+        assertEq((line("reject", 2), line("events", 2)), appender.take());
+        # only the host decides on the text
+        assertNeq("set", p.callFunction("setting"));
+    }
+
+    loadTest() {
+        setCatalogue(2);
+        on_exit setCatalogue(0);
+        exec("reject", 1);
+        assertEq((startLine(2), line("reject", 1)), appender.take());
+        # a call that rejects at once: nothing tells its rejections from those of the loading
+        TenantActionRunner::setTestRejectionLogTime(0);
+        exec("at-once", 3);
+        assertEq((startLine(5),), appender.take());
+        # the text is that of the same line
+        TenantActionRunner::setRejectionTextLogging(True);
+        on_exit TenantActionRunner::setRejectionTextLogging(False);
+        exec("reject", 1, "action");
+        assertEq((startLine(2) + ": {caller_data: [\"Error: loading\", \"Error: loading\"]}",
+            line("reject", 1) + ": {caller_data: [\"Error: action0\"]}"), appender.take());
+    }
+
+    loggerErrorTest() {
+        FailingLogger logger();
+        *LoggerInterface old = DataProvider::getGlobalLogger();
+        DataProvider::setGlobalLogger(logger);
+        on_exit DataProvider::setGlobalLogger(old);
+        # the line of the end of this call
+        assertEq({"done": True}, exec("reject", 1));
+        assertEq(1, logger.failed);
+        # the lines that the start of the next one writes
+        assertEq({"done": True}, exec("reject", 1));
+        TenantActionRunner::setTestRejectionLogTime(0);
+        assertEq({"done": True}, exec("other", 0));
+        assertEq(2, logger.failed);
+    }
+
+    #! also after calls that failed, an event source and the check of the apps
+    stateTest() {
+        assertThrows("TS-TENANT-ACTION-ERROR", \exec(), ("fails", 1));
+        hash<TsTenantContext> ctx = <TsTenantContext>{"tenant": "a"};
+        TenantActionRunner::stopEvents(ctx, TenantActionRunner::startEvents(ctx, App, "events"));
+        assertTrue(TenantActionRunner::probeApps(App){App}.available);
+        TenantActionRunner::setTestRejectionLogTime(0);
+        # the first call writes the lines, the second one removes their entries
+        exec("other", 0);
+        exec("other", 0);
+        Class cls = Class::forName("TenantActionRunner");
+        assertEq({}, cls.getStaticMember("rejections_read").getValue());
+        assertEq({}, cls.getStaticMember("rejections").getValue());
+    }
+
+    private int residentMemory() {
+        return (ReadOnlyFile::readTextFile("/proc/self/status") =~ x/VmRSS:\s+([0-9]+)/)[0].toInt() / 1024;
+    }
+
+    #! Starts polls whose results are not fetched, and returns their IDs when the programs of all have ended
+    private list<string> startPolls(int count) {
+        hash<TsTenantContext> ctx = <TsTenantContext>{"tenant": "a"};
+        list<string> ids = map TenantActionRunner::startPoll(ctx, App, "poll", NOTHING, NOTHING,
+            <TsTenantPollOptions>{}), xrange(count);
+        # each program writes its line when it ends
+        assertEq(count, appender.take(count).size());
+        return ids;
+    }
+
+    memoryTest() {
+        if (!is_file("/proc/self/status")) {
+            testSkip("this platform does not tell the memory of the process");
+        }
+        TenantActionRunner::setTenantLimits(<TsTenantLimits>{"max_unfetched_polls": 100});
+        on_exit TenantActionRunner::setTenantLimits(<TsTenantLimits>{});
+        TenantActionRunner::setTestRejectionLogTime(0);
+        hash<TsTenantContext> ctx = <TsTenantContext>{"tenant": "a"};
+        # what the process needs for one call after the other
+        map exec("large"), xrange(10);
+        list<string> first = appender.take();
+        assertEq(10, first.size(), sprintf("%y", first));
+        foreach int i in (xrange(10)) {
+            TenantActionRunner::waitPoll(ctx, startPolls(1)[0]);
+        }
+        int before = residentMemory();
+        map exec("large"), xrange(30);
+        assertEq(30, appender.take().size());
+        int more = residentMemory() - before;
+        assertLt(150, more, sprintf("30 calls leave %d MB", more));
+        list<string> ids = ();
+        foreach int i in (xrange(30)) {
+            ids += startPolls(1);
+        }
+        more = residentMemory() - before;
+        assertLt(150, more, sprintf("30 results that were not fetched take %d MB more", more));
+        map TenantActionRunner::waitPoll(ctx, $1), ids;
+    }
+
+    closeTest() {
+        map exec("reject", $1), (1, 2);
+        appender.take();
+        TenantActionRunner::close();
+        assertEq((line("reject", 2),), appender.take());
+    }
+
+    #! the end of a process closes the runner in the main thread, which can have a cancellation that is not raised yet
+    cancelledCloseTest() {
+        # calls are possible again
+        Class::forName("TenantActionRunner").getStaticMember("closed").setValue(False);
+        map exec("reject", $1), (1, 2);
+        appender.take();
+        Queue result();
+        background sub () {
+            Mutex m();
+            Queue wait();
+            int tid = gettid();
+            background sub () { cancel_thread(tid); }();
+            try {
+                wait.get();
+            } catch () {
+            }
+            string error = "none";
+            try {
+                TenantActionRunner::close();
+            } catch (hash<ExceptionInfo> ex) {
+                error = ex.err;
+            }
+            string later = "none";
+            try {
+                AutoLock al(m);
+            } catch (hash<ExceptionInfo> ex) {
+                later = ex.err;
+            }
+            defer_thread_cancel(sub () { result.push({"close": error, "later": later}); });
+        }();
+        assertEq({"close": "none", "later": "THREAD-CANCELLED"}, result.get(60s));
+        assertEq((line("reject", 2),), appender.take());
+    }
+}
+
+#! A logger whose calls for the lines about rejections raise an error
+class FailingLogger inherits Logger {
+    public {
+        int failed = 0;
+    }
+
+    constructor() : Logger("failing", LoggerLevel::getLevelInfo()) {
+    }
+
+    logArgs(auto level, string message, auto args) {
+        if (message =~ /promise rejection/) {
+            ++failed;
+            throw "LOG-ERROR", "the log fails";
+        }
+    }
+}

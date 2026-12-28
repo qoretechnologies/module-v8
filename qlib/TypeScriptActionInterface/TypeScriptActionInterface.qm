@@ -383,7 +383,9 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       (@ref TypeScriptActionInterface::TenantActionRunner::setTenantLimits() "setTenantLimits()")
     - the host gives the runner its hooks and limits before anything loads the module, with
       <tt>DataProvider::setModuleHostHooks("TypeScriptActionInterface", ...)</tt> (keys \c tenant_context_resolver,
-      \c connection_update_handler, \c egress_policy, \c egress_meter, \c trusted_call_sandbox and
+      \c connection_update_handler, \c egress_policy, \c egress_meter, \c trusted_call_sandbox,
+      \c log_rejection_text (a boolean; see
+      @ref TypeScriptActionInterface::TenantActionRunner::setRejectionTextLogging() "setRejectionTextLogging()") and
       \c tenant_limits, a plain hash of
       @ref TypeScriptActionInterface::TsTenantLimits "TsTenantLimits"): the module's initialization applies them, so
       that a module loaded lazily, in whichever trusted thread first asks for an app, has them too (sandboxed code

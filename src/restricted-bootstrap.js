@@ -80,9 +80,25 @@ const _qoreR = (() => {
         });
         const names = ['stdout', 'stderr'];
         for (let i = 0; i < names.length; ++i) {
-            defineProperty(realProcess, names[i], {__proto__: null, value: output, writable: false, enumerable: true,
-                configurable: false});
+            if (!defineProperty(realProcess, names[i], {__proto__: null, value: output, writable: false,
+                enumerable: true, configurable: false})) {
+                throw new Error('cannot prepare a restricted program: ' + names[i]);
+            }
         }
+    }
+    // called at the seal
+    let endLoading;
+    // the host reads what is recorded here: a rejection that nothing handles, and one that is handled later
+    {
+        const { rejection } = _qoreBoot;
+        realProcess.on('unhandledRejection', (reason, promise) => { rejection(promise, reason); });
+        realProcess.on('rejectionHandled', (promise) => { rejection(promise); });
+        // Node.js reports what was rejected at the end of the loading in the next turn of its event loop, together with
+        // what the first call rejects; the immediate runs after that turn
+        const { nextTick } = realProcess, immediate = setImmediate;
+        endLoading = () => {
+            apply(nextTick, realProcess, [() => { immediate(() => { rejection(); }); }]);
+        };
     }
     const { isBuiltin } = require('module');
     const vm = require('vm');
@@ -1106,7 +1122,10 @@ const _qoreR = (() => {
         },
         // ends the load phase: the load-phase builtins are revoked and no file is loaded any more
         seal() {
-            sealed = true;
+            if (!sealed) {
+                sealed = true;
+                endLoading();
+            }
         },
         isSealed() {
             return sealed;

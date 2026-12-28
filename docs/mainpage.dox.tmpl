@@ -68,8 +68,10 @@
     - it gets no access to %Qore's namespaces (no \c qore global) or to the host's environment (an empty
       \c process.env), \c console is silent, and \c import() is refused
     - what Node.js itself writes to \c process.stdout and \c process.stderr is silent as well: its warnings, and the
-      message for a promise rejection that nobody handles, which the host does not get in another way.  An error that a
-      callback throws reaches the host as an exception
+      message for a promise rejection that nobody handles.  The module writes nothing about such a rejection either; it
+      counts them all and keeps the first 10 until the host reads them (see
+      @ref V8::JavaScriptProgram::takeUnhandledRejections() "JavaScriptProgram::takeUnhandledRejections()").  An error
+      that a callback throws reaches the host as an exception
     - while the program loads, its code is given the builtins of Node.js that it uses then (its schema cache reads
       files): the code that runs while a program loads must be trusted by the host.  When the program is sealed
       (@ref V8::JavaScriptProgram::seal() "seal()"), the builtins that reach files, processes or the network are

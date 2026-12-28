@@ -308,6 +308,9 @@ public class TenantActionRunner {
             "trusted_call_sandbox",
         );
 
+        #! how long the promise rejections of an app and action are added up before the next line of the log
+        const RejectionLogTime = 60000000;
+
         #! the maximum size in bytes of the values of a call that is not one of the tenant's concurrent calls: the
         #! context of a method that starts no call, and the arguments of the function that returns the records of a
         #! search
@@ -433,6 +436,7 @@ public class TenantActionRunner {
         static bool internal_set = TsaiProcessState::setInternal({
             "runnerReleaseConcurrency": \TenantActionRunner::releaseConcurrencyInternal(),
             "runnerReleaseEventProgram": \TenantActionRunner::releaseEventProgramInternal(),
+            "runnerNoteRejections": \TenantActionRunner::noteRejections(),
             "runnerMapError": \TenantActionRunner::mapErrorInternal(),
             "runnerPositionCopy": \TenantActionRunner::positionCopy(),
             "runnerSetProgramCall": \TenantActionRunner::setProgramCall(),
@@ -540,6 +544,27 @@ public class TenantActionRunner {
         #! values are copied (see setTestPlaceHook())
         static *code test_place_hook;
 
+        #! Replaces RejectionLogTime in debug mode (see setTestRejectionLogTime())
+        static *int test_rejection_log_time;
+
+        #! creates the log lines about promise rejections as trusted code; created when the module is initialized
+        static code rejections_call;
+
+        #! if the log lines about promise rejections have their text; see setRejectionTextLogging()
+        static bool log_rejection_text = False;
+
+        #! the promise rejections that nothing handled, by app and action; under rejection_lock
+        /** app -> action (empty for those that can come from the loading of the app) -> the number of rejections (\c n) since the last line of
+            the log, how many of them were handled later (\c later), for how many this is known (\c known), and the
+            time of the last line (\c written, a monotonic clock).  The names are those of the catalogue; an entry is
+            removed when it has no rejections and its last line is older than RejectionLogTime
+        */
+        static hash<string, hash<string, hash<auto>>> rejections = {};
+        #! the number of rejections that were read from each program: its ID -> action (empty as above) -> number; under
+        #! rejection_lock
+        static hash<string, hash<string, int>> rejections_read = {};
+        static Mutex rejection_lock();
+
         #! whether applyHostHooks() ran: the host's hooks are applied once, by the module's initialization
         static bool host_hooks_applied;
 
@@ -583,6 +608,7 @@ public class TenantActionRunner {
         host_search_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::startHostSearch());
         host_block_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::readHostBlock());
         host_release_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::endHostSearch());
+        rejections_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::logRejections());
         # every event source stops before the library waits for the threads of the process when it ends: an event
         # function runs until it is stopped, and its thread would keep the process from ending
         register_exit_hook(\TenantActionRunner::exitHook());
@@ -629,7 +655,7 @@ public class TenantActionRunner {
         @param hooks the host's hooks
         @param host_limits set to the \c tenant_limits given, converted to its hashdecl and validated
 
-        @return the code hooks given
+        @return the code hooks given, and \c log_rejection_text
     */
     private:internal static *hash<auto> checkHostHooks(*hash<auto> hooks,
             reference<*hash<TsTenantLimits>> host_limits) {
@@ -652,9 +678,17 @@ public class TenantActionRunner {
                 host_limits = lim;
                 continue;
             }
+            if (i.key == "log_rejection_text") {
+                if (i.value.typeCode() != NT_BOOLEAN) {
+                    throw ErrorContext, sprintf("host hook %y given for module %y must be a boolean; got %y",
+                        i.key, HostHooksModule, i.value.type());
+                }
+                code_hooks{i.key} = i.value;
+                continue;
+            }
             if (!inlist(i.key, CodeHostHooks)) {
                 throw ErrorContext, sprintf("unknown host hook %y given for module %y; known: %y", i.key,
-                    HostHooksModule, CodeHostHooks + ("tenant_limits",));
+                    HostHooksModule, CodeHostHooks + ("tenant_limits", "log_rejection_text"));
             }
             if (!i.value.callp()) {
                 throw ErrorContext, sprintf("host hook %y given for module %y must be callable code; got %y",
@@ -668,10 +702,11 @@ public class TenantActionRunner {
     #! Sets the host's hooks given in the DataProvider registry (DataProvider::setModuleHostHooks())
     /** The keys are those of the setters: \c tenant_context_resolver (setTenantContextResolver()),
         \c connection_update_handler (setConnectionUpdateHandler()), \c egress_policy (setEgressPolicy()),
-        \c egress_meter (setEgressMeter()), \c tenant_limits (setTenantLimits()) and
-        \c trusted_call_sandbox (setTrustedCallSandbox()); each one given is set as its setter sets it: the code hooks
-        once, while \c tenant_limits, as setTenantLimits() does, can be replaced later by trusted code.  checkHostHooks()
-        validated them before.  The limits are set last, after every code hook.
+        \c egress_meter (setEgressMeter()), \c tenant_limits (setTenantLimits()),
+        \c log_rejection_text (setRejectionTextLogging()) and \c trusted_call_sandbox (setTrustedCallSandbox()); each
+        one given is set as its setter sets it: the code hooks once, while \c tenant_limits and \c log_rejection_text
+        can be replaced later by trusted code.  checkHostHooks() validated them before.  The limits are set last, after
+        every code hook.
     */
     private:internal static setHostHooks(*hash<auto> code_hooks, *hash<TsTenantLimits> host_limits) {
         foreach hash<auto> i in (code_hooks.pairIterator()) {
@@ -681,6 +716,7 @@ public class TenantActionRunner {
                 case "egress_policy": TenantActionRunner::setEgressPolicy(i.value); break;
                 case "egress_meter": TenantActionRunner::setEgressMeter(i.value); break;
                 case "trusted_call_sandbox": TenantActionRunner::setTrustedCallSandbox(i.value); break;
+                case "log_rejection_text": TenantActionRunner::setRejectionTextLogging(i.value); break;
             }
         }
         if (host_limits) {
@@ -789,6 +825,131 @@ public class TenantActionRunner {
             throw ErrorContext, "the sandbox for the tenant calls of trusted code is set already";
         }
         trusted_call_sandbox = run;
+    }
+
+    #! Sets if the lines of the log about promise rejections that nothing handled have their text (default: no)
+    /** An app can leave a promise that is rejected without anybody asking for its result.  The module logs the number
+        of such rejections as a warning: at most one line in a minute for an app and an action, with the sum since the
+        last one.  A sum that no line has given yet is written when the next call, poll or event source starts or ends,
+        or when the module is unloaded.  A rejection of the promise that the call itself returned has no line: the
+        caller gets it as the error of the call.
+
+        With this option, a line also has the texts from the program that caused it, in a hash with the key
+        \c caller_data, as they are data that a caller, an app or a service chose.  They are given to the logger of the
+        module only: without a logger, the line on standard error has no text.  A text of more than 1048576 characters
+        is not read; <tt>(no text)</tt> is logged in its place.
+
+        @param on if the text is logged
+
+        @throw TS-TENANT-ERROR the calling code is sandboxed
+    */
+    static setRejectionTextLogging(bool on) [dom=PROCESS_CONTROL] {
+        TenantActionRunner::checkTrusted("setRejectionTextLogging");
+        AutoLock al(rejection_lock);
+        log_rejection_text = on;
+    }
+
+    #! Reads the promise rejections of a program that nothing handled, and logs those that are due
+    /** Runs as trusted code (see init()); an error of the logger is not raised, as it would replace the result of a
+        call
+
+        @param app the app; if not given, only the lines that are due are written
+        @param action the action whose call, poll or event source the program serves; if not given, the app is loaded
+        @param js the program
+        @param id the ID of the program
+        @param loading the program was just built; endRejections() must follow when it is released
+        @param all write all sums, also if they are not due
+    */
+    private:internal static logRejections(*string app, *string action, *V8::JavaScriptProgram js, *string id,
+            bool loading = False, bool all = False) {
+        # nothing is read or kept for an app without a program; the lines are written without the lock
+        list<hash<auto>> lines = ();
+        bool with_text;
+        {
+            AutoLock al(rejection_lock);
+            with_text = log_rejection_text;
+            hash<string, list<string>> texts = {};
+            # the end of a program can come between a poll of its events and this line: it is not read again
+            if (app && (loading || exists rejections_read{id})) {
+                list<hash<V8::JavaScriptRejectionInfo>> l = js.takeUnhandledRejections();
+                # those of the first turn of the event loop can come from the loading of the app: they are not
+                # given to the action
+                hash<string, int> count = {"": js.getUnhandledRejectionCount(True)};
+                if (action) {
+                    count{action} = js.getUnhandledRejectionCount() - count{""};
+                }
+                foreach hash<auto> i in (count.pairIterator()) {
+                    int n = i.value - rejections_read{id}{i.key};
+                    if (n <= 0) {
+                        continue;
+                    }
+                    list<hash<V8::JavaScriptRejectionInfo>> records = select l, $1.at_start == !i.key;
+                    hash<auto> sum = rejections{app}{i.key} ?? {"n": 0, "later": 0, "known": 0};
+                    sum.n += n;
+                    sum.known += records.size();
+                    sum.later += (select records, $1.handled_later).size();
+                    rejections{app}{i.key} = sum;
+                    texts{i.key} = map $1.text, records;
+                }
+                rejections_read{id} = count;
+            }
+            int time = RejectionLogTime;
+            @debug {
+                time = test_rejection_log_time ?? time;
+            }
+            int now = clock_get_monotonic_us();
+            foreach string a in (keys rejections) {
+                foreach string k in (keys rejections{a}) {
+                    hash<auto> sum = rejections{a}{k};
+                    if (!all && sum.written && now - sum.written < time) {
+                        continue;
+                    }
+                    if (!sum.n) {
+                        remove rejections{a}{k};
+                        continue;
+                    }
+                    lines += {"app": a, "action": k, "sum": sum,
+                        "texts": a === app ? texts{k} : NOTHING};
+                    rejections{a}{k} = {"n": 0, "later": 0, "known": 0, "written": now};
+                }
+                if (!rejections{a}) {
+                    remove rejections{a};
+                }
+            }
+        }
+        foreach hash<auto> line in (lines) {
+            string fmt = "app %y: %d promise rejection(s) that nothing handled %s, %d of them handled later";
+            list<auto> args = (line.app, line.sum.n, line.action
+                ? sprintf("in the programs of action %y", line.action) : "while the app was loaded or a call started", line.sum.later);
+            if (line.sum.known < line.sum.n) {
+                fmt += " (not known for %d)";
+                args += line.sum.n - line.sum.known;
+            }
+            if (with_text && line.texts && TypeScriptActionInterfacePriv::getLogger()) {
+                fmt += ": %y";
+                args += {"caller_data": line.texts};
+            }
+            try {
+                TSAI::logIntern(LoggerLevel::LevelWarn, fmt, args, stderr);
+            } catch () {
+                # the call has its own result; a stop of the thread is raised again by its next operation
+            }
+        }
+    }
+
+    #! Calls logRejections() as trusted code, whatever sandbox the thread has; raises no exception
+    private:internal static noteRejections(string app, *string action, hash<auto> pgm) {
+        try {
+            call_function(rejections_call, app, action, pgm.pgm, pgm.id);
+        } catch () {
+            # as above: the end of a call is not changed by a line of the log
+        }
+    }
+
+    #! Forgets how many rejections of a program were read; called with the cancellation of the thread deferred
+    private:internal static endRejections(string id) {
+        AutoLock al(rejection_lock);
+        remove rejections_read{id};
     }
 
     #! Sets the host's egress meter
@@ -1478,6 +1639,7 @@ public class TenantActionRunner {
             return {
                 "ctx": tctx,
                 "key": api.key,
+                "action": api.action,
                 "args": call_function(get_args),
                 "drain": search,
             };
@@ -1828,6 +1990,7 @@ public class TenantActionRunner {
                     hash<auto> v = call_function(get_values);
                     return {
                         "ctx": v.ctx,
+                        "action": info.action,
                         "key": sprintf("app-%s-%s-api_function", info.app, info.action),
                         "args": (v.request, v.request_options, TenantActionRunner::getDataContext(v.ctx)),
                     };
@@ -1846,6 +2009,7 @@ public class TenantActionRunner {
                     hash<auto> v = call_function(get_values);
                     return {
                         "ctx": v.ctx,
+                        "action": info.action,
                         "record": TenantActionRunner::getRecordRequest(info.action_code, v.request),
                     };
                 });
@@ -2003,6 +2167,7 @@ public class TenantActionRunner {
         on_exit if (!started) {
             TenantActionRunner::releaseProgram(tenant, info.app, pgm);
         }
+        pgm.action = info.action;
         *code func = TenantActionRunner::getFunction(pgm, key);
         if (!func) {
             throw ErrorContext, sprintf("action %y of app %y has no event function (webhook events are not "
@@ -2049,7 +2214,10 @@ public class TenantActionRunner {
         # a source's ID is no authorization: a sandboxed caller polls only its own tenant's sources
         # (qoretechnologies/qore#7227)
         TenantActionRunner::checkCallerDomain(new V8::SandboxCapture(), c);
-        return TenantActionRunner::getSource(c, id).poll(max, wait);
+        TenantEventSource src = TenantActionRunner::getSource(c, id);
+        # the function can run for long: its rejections so far are read with each poll
+        on_exit src.noteRejections();
+        return src.poll(max, wait);
     }
 
     #! Returns the information of an action whose event function a tenant's call runs
@@ -2372,6 +2540,9 @@ public class TenantActionRunner {
         TenantActionRunner::checkTrusted("close");
         defer_thread_cancel(\TenantActionRunner::setClosed());
         TenantActionRunner::shutdown();
+        # the sums that no line has given yet; the calls that still run are not waited for
+        # also when the thread is cancelled: the cancellation is raised by the next operation of the caller
+        defer_thread_cancel(\TenantActionRunner::logRejections(), NOTHING, NOTHING, NOTHING, NOTHING, False, True);
     }
 
     #! Refuses every later start; called with the cancellation of the thread deferred
@@ -2574,6 +2745,7 @@ public class TenantActionRunner {
             hash<auto> pgm = TenantActionRunner::getProgram(p.tenant, p.app);
             # terminated and discarded, as after every call: a program serves one call (see run())
             on_exit TenantActionRunner::releaseProgram(p.tenant, p.app, pgm);
+            pgm.action = TsaiProcessState::acmap{key}.action;
             on_exit {
                 V8::JavaScriptProgram js = pgm.pgm;
                 js.terminate();
@@ -2708,6 +2880,7 @@ public class TenantActionRunner {
             try {
                 hash<auto> pgm = call_function(build, app);
                 TsaiProcessState::Internal.poolUnmapProgram(pgm.id);
+                TenantActionRunner::endRejections(pgm.id);
             } catch (hash<ExceptionInfo> ex) {
                 hash<ExceptionInfo> mapped = TenantActionRunner::mapBuildError(app, ex);
                 r.available = False;
@@ -3152,6 +3325,7 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         # a promise) runs when a program's event loop runs next, and nothing tells its requests from those of a later
         # call, which could have another sandbox; so it never meets a later call, and its requests are refused
         on_exit TenantActionRunner::releaseProgram(ctx.tenant, app, pgm);
+        pgm.action = remove work.action;
 
         # the time limit in milliseconds: the caller's, else the action's, capped by the maximum
         int to_ms;
@@ -3545,6 +3719,17 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         test_place_hook = hook;
     }
 
+    #! Sets the time between two lines of the log about promise rejections for tests; debug mode only
+    /** @param us the time in microseconds; if not given, RejectionLogTime
+
+        @throw TS-TENANT-ERROR the calling code is sandboxed
+    */
+    static setTestRejectionLogTime(*int us) [dom=PROCESS_CONTROL] {
+        TenantActionRunner::checkTrusted("setTestRejectionLogTime");
+        AutoLock al(rejection_lock);
+        test_rejection_log_time = us;
+    }
+
     #! Called when a call has its place among the concurrent calls of its tenant, before its values are copied
     private:internal static placeTaken() {
         @debug {
@@ -3713,7 +3898,9 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         the release is made in either case.
     */
     private:internal static releaseProgram(string tenant, string app, hash<auto> pgm) {
-        defer_thread_cancel(\TenantActionRunner::doReleaseProgram(), tenant, app, pgm.id);
+        on_exit defer_thread_cancel(\TenantActionRunner::doReleaseProgram(), tenant, app, pgm.id);
+        on_exit defer_thread_cancel(\TenantActionRunner::endRejections(), pgm.id);
+        TenantActionRunner::noteRejections(app, pgm.action, pgm);
     }
 
     #! Releases a program of a tenant, and its entry in the program map, if any; called with the cancellation of the
@@ -3819,12 +4006,17 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         pgm.seal();
         # the build ends at the seal: from now on a request of the program is made only for the call that it serves
         TenantActionRunner::endBuild(bridge_key);
-        return {
+        hash<auto> rv = {
             "pgm": pgm,
             "id": id,
             "call_map": calls,
             "bridge_key": bridge_key,
         };
+        # what was rejected until now comes from the loading of the app, not from the call; also writes the lines of
+        # earlier calls that are due
+        on_error defer_thread_cancel(\TenantActionRunner::endRejections(), id);
+        TenantActionRunner::logRejections(app, NOTHING, pgm, id, True);
+        return rv;
     }
 
     #! Returns the function of a call in a tenant's program
@@ -4502,6 +4694,12 @@ class TenantEventSource {
         running = False;
         cond.broadcast();
         m.unlock();
+    }
+
+    #! Reads the promise rejections that nothing handled so far; reads none of a program that was given back
+    noteRejections() {
+        # not under the lock, as a logger can wait
+        TsaiProcessState::Internal.runnerNoteRejections(app, pgm.action, pgm);
     }
 
     #! Called by the bridge before a request of the function: returns False if the source is stopped
