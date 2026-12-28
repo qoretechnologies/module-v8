@@ -26,6 +26,7 @@
 #include "QC_JavaScriptObject.h"
 #include "QC_JavaScriptPromise.h"
 #include "QC_SandboxCapture.h"
+#include "QoreV8CallReference.h"
 #include "QoreV8Program.h"
 #include "QoreV8Environment.h"
 #include "QoreV8Platform.h"
@@ -544,6 +545,9 @@ static QoreStringNode* v8_module_init_intern(bool repeat) {
         qore_class_set_private_data_visitor(QC_JAVASCRIPTOBJECT, qore_v8_object_check_values);
         qore_class_set_private_data_visitor(QC_JAVASCRIPTPROMISE, qore_v8_object_check_values);
         qore_class_set_private_data_value_free(QC_SANDBOXCAPTURE);
+#endif
+#ifdef QORE_HAVE_CALL_REFERENCE_VALUE_CHECK
+        qore_call_reference_set_values_visitor(typeid(QoreV8CallReference), qore_v8_call_reference_check_values);
 #endif
 #ifdef DEBUG
         V8NS->addBuiltinVariant("dbg_thread_data_needs_scan", f_dbg_thread_data_needs_scan, QCF_NO_FLAGS,

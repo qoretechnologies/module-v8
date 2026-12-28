@@ -1,0 +1,192 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+
+# A JavaScriptObject can only be used in the JavaScriptProgram that it belongs to: a V8 handle is only valid in its own
+# isolate
+# test-platform: macos - V8 isolates and handles
+
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires v8
+%requires QUnit
+
+%exec-class JsObjectOtherProgramTest
+
+class JsObjectOtherProgramTest inherits QUnit::Test {
+    private {
+        #! the program that the objects belong to
+        JavaScriptProgram owner;
+        JavaScriptProgram other;
+        JavaScriptObject obj;
+
+        const Error = "JAVASCRIPT-PROGRAM-ERROR";
+        const Desc = "other than the one that it belongs to.*toData";
+
+        const Source = "
+var data = {a: 1, list: [1, 2], add: function (x, y) { return x + y; }};
+var prom = Promise.resolve(5);
+function id(v) { return v; }
+function kind(v) { return typeof v; }
+function get(f) { return f(); }
+function getError(f) { try { f(); } catch (e) { return String(e); } return 'no error'; }
+function first(l) { return l[0]; }
+function make() { return {b: 7}; }
+function Box(v) { this.v = v; }
+";
+    }
+
+    constructor() : QUnit::Test("JsObjectOtherProgramTest", "1.0", \ARGV) {
+        addTestCase("same program", \sameProgramTest());
+        addTestCase("arguments", \argumentTest());
+        addTestCase("containers", \containerTest());
+        addTestCase("properties", \propertyTest());
+        addTestCase("callback return values", \callbackTest());
+        addTestCase("promises", \promiseTest());
+        addTestCase("program copy", \copyTest());
+        addTestCase("two threads", \threadTest());
+        addTestCase("converted data", \convertedTest());
+        addTestCase("destroyed program", \destroyedTest());
+        set_return_value(main());
+    }
+
+    setUp() {
+        owner = new JavaScriptProgram(Source, "owner.js");
+        other = new JavaScriptProgram(Source, "other.js");
+        obj = owner.getGlobal().data;
+    }
+
+    #! the other program can still be used after an error
+    private assertUsable() {
+        assertEq("number", other.getGlobal().kind(1));
+        assertEq(1, owner.getGlobal().id(obj).a);
+    }
+
+    sameProgramTest() {
+        JavaScriptObject g = owner.getGlobal();
+        assertEq(1, g.id(obj).a);
+        assertEq("object", g.kind(obj));
+        assertEq(1, g.first((obj,)).a);
+        assertEq(1, g.id({"x": obj}).x.a);
+        assertEq(1, g.get(auto sub () { return obj; }).a);
+        g.setProperty("saved", obj);
+        assertEq(1, g.getProperty("saved").a);
+    }
+
+    argumentTest() {
+        JavaScriptObject g = other.getGlobal();
+        assertThrows(Error, Desc, sub () { g.id(obj); });
+        assertThrows(Error, Desc, sub () { g.id(1, obj); });
+        # a global object
+        assertThrows(Error, Desc, sub () { g.id(owner.getGlobal()); });
+        # the "this" object
+        JavaScriptObject f = g.id;
+        assertThrows(Error, Desc, sub () { f.callAsFunction(obj, 1); });
+        assertThrows(Error, Desc, sub () { f.callAsFunction(NOTHING, obj); });
+        assertThrows(Error, Desc, sub () { f.callAsFunctionArgs(NOTHING, (obj,)); });
+        assertThrows(Error, Desc, sub () { f.callAsFunctionArgs(obj, (1,)); });
+        # a function as a call reference
+        code c = f.toData();
+        assertThrows(Error, Desc, c, obj);
+        assertUsable();
+    }
+
+    containerTest() {
+        JavaScriptObject g = other.getGlobal();
+        assertThrows(Error, Desc, sub () { g.id((obj,)); });
+        assertThrows(Error, Desc, sub () { g.id({"a": obj}); });
+        assertThrows(Error, Desc, sub () { g.id({"a": ({"b": (1, obj)},)}); });
+        assertUsable();
+    }
+
+    propertyTest() {
+        JavaScriptObject g = other.getGlobal();
+        assertThrows(Error, Desc, sub () { g.setProperty("saved", obj); });
+        assertThrows(Error, Desc, sub () { g.setProperty("saved", {"a": obj}); });
+        assertNothing(g.getProperty("saved"));
+        assertUsable();
+    }
+
+    callbackTest() {
+        JavaScriptObject g = other.getGlobal();
+        # the error is raised in the JavaScript code that called the function
+        string err = g.getError(auto sub () { return obj; });
+        assertRegex(Error, err);
+        assertRegex("other than the one that it belongs to", err);
+        assertThrows("JAVASCRIPT-EXCEPTION", sub () { g.get(auto sub () { return obj; }); });
+        assertUsable();
+    }
+
+    promiseTest() {
+        JavaScriptPromise p = owner.getGlobal().prom;
+        assertThrows(Error, Desc, sub () { other.getGlobal().id(p); });
+
+        # a value that a callback of a promise returns
+        JavaScriptPromise p2 = other.getGlobal().prom.then(auto sub (auto v) { return obj; });
+        *string err;
+        JavaScriptPromise p3 = p2.doCatch(sub (auto e) { err = e.toString(); });
+        p3.wait();
+        assertRegex("other than the one that it belongs to", err);
+        assertUsable();
+    }
+
+    copyTest() {
+        # a copy is another program
+        JavaScriptProgram copy = owner.copy();
+        assertThrows(Error, Desc, sub () { copy.getGlobal().id(obj); });
+        assertEq("object", copy.getGlobal().kind(copy.getGlobal().data));
+        assertUsable();
+    }
+
+    # two threads that give each other's program an object at the same time: neither waits for the other program
+    threadTest() {
+        JavaScriptObject other_obj = other.getGlobal().data;
+        Counter inside(2);
+        Queue<string> results();
+        code run = nothing sub (JavaScriptObject g, JavaScriptObject o) {
+            try {
+                results.push(g.getError(auto sub () {
+                    # each thread is in its own program when it converts the object of the other one
+                    inside.dec();
+                    if (inside.waitForZero(20s)) {
+                        throw "THREAD-LATE", "the other thread did not enter its program in time";
+                    }
+                    return o;
+                }));
+            } catch (hash<ExceptionInfo> ex) {
+                results.push(ex.err + ": " + ex.desc);
+            }
+        };
+        background run(owner.getGlobal(), other_obj);
+        background run(other.getGlobal(), obj);
+        for (int i = 0; i < 2; ++i) {
+            assertRegex("other than the one that it belongs to", results.get(60s));
+        }
+        assertUsable();
+    }
+
+    convertedTest() {
+        JavaScriptObject g = other.getGlobal();
+        hash<auto> h = obj.toData();
+        assertEq(1, g.id(h).a);
+        assertEq(2, g.id(h).list[1]);
+        # the function runs in its own program
+        assertEq("function", g.kind(h.add));
+        assertEq(3, g.id(h).add(1, 2));
+        # its result is given to the other program if it is plain data
+        assertEq("number", g.kind(h.add(1, 2)));
+        code make = owner.getGlobal().make.toData();
+        assertThrows(Error, Desc, sub () { g.id(make()); });
+        assertEq(7, g.id(make().toData()).b);
+        assertRegex("other than the one that it belongs to", g.getError(make));
+        assertUsable();
+    }
+
+    destroyedTest() {
+        delete owner;
+        assertThrows(Error, sub () { other.getGlobal().id(obj); });
+        assertThrows(Error, sub () { obj.toData(); });
+        assertEq("number", other.getGlobal().kind(1));
+    }
+}

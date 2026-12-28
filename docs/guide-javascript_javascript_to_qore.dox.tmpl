@@ -7,7 +7,7 @@
     |!Source JavaScript Type|!Target %Qore Type
     |\c bool|\c bool
     |\c int32, \c uint32, \c bigint|\c int or \c number if greater than 64-bits
-    |\c number|\c float
+    |\c number|\c int for a whole number in the range of an \c int, otherwise \c float (also \c NaN and the infinite values)
     |\c array|\c list
     |\c string|\c string
     |\c Date|absolute \c date in the local time zone, with millisecond precision (see below)

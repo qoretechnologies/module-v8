@@ -846,18 +846,6 @@ public:
 #endif
     }
 
-    //! Resets a persistent handle; in a child process created with fork(), the handle is only forgotten
-    /** see qore_v8_forked_child()
-    */
-    template <typename T>
-    DLLLOCAL static void resetHandle(v8::Global<T>& obj) {
-        if (qore_v8_forked_child()) {
-            forgetHandle(obj);
-        } else {
-            obj.Reset();
-        }
-    }
-
     //! Raises the exception for a call into V8 in a child process created with fork()
     DLLLOCAL static void raiseForkedChildError(ExceptionSink* xsink) {
         xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "JavaScript code cannot be run in a child process "

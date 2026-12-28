@@ -59,12 +59,14 @@ QoreListNode* QoreV8Object::getValuesForCheck() const {
         QoreObject* pgm_obj = nullptr;
         bool pgm_has_object = false;
         bool pgm_destroying = false;
-        pgm->getObjectForCheck(pgm_obj, pgm_has_object, pgm_destroying);
+        pushReferenced(**rv, [&]() -> QoreValue {
+            pgm->getObjectForCheck(pgm_obj, pgm_has_object, pgm_destroying);
+            return pgm_obj;
+        });
         if (pgm_destroying) {
             return nullptr;
         }
         if (pgm_obj) {
-            rv->push(pgm_obj, nullptr);
             return rv.release();
         }
         if (pgm_has_object) {
@@ -452,12 +454,24 @@ v8::Local<v8::Object> QoreV8Object::get() const {
     return obj.Get(pgm->getIsolate());
 }
 
-v8::Local<v8::Value> QoreV8Object::get(ExceptionSink* xsink, v8::Isolate* isolate) const {
-    QoreV8ProgramHelper ph(xsink, pgm);
-    if (!ph) {
+v8::Local<v8::Value> QoreV8Object::get(ExceptionSink* xsink, const QoreV8Program* target,
+        v8::Isolate* isolate) const {
+    // checked before the object's program is locked
+    if (pgm != target) {
+        xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "cannot use a JavaScript object in a JavaScriptProgram other "
+            "than the one that it belongs to; convert the object to Qore data with JavaScriptObject::toData() and use "
+            "the result instead");
         return v8::Null(isolate);
     }
-    return obj.Get(pgm->getIsolate());
+    {
+        QoreV8ProgramHelper ph(xsink, pgm);
+        if (!ph) {
+            return v8::Null(isolate);
+        }
+    }
+    // made in the caller's handle scope: the helper has a scope of its own, which ends with it; the caller holds the
+    // lock of the same program
+    return obj.Get(isolate);
 }
 
 v8::Local<v8::Value> QoreV8Object::getV8KeyValue(QoreV8ProgramHelper& v8h, const char* key) const {

@@ -10,12 +10,19 @@
     |\c date|\c string (ISO-8601 format)
     |\c float|\c number
     |\c hash|\c object
-    |\c int|\c int32, \c uint32, \b bigint
+    |\c int|\c number from -9007199254740991 to 9007199254740991 (\c Number.MAX_SAFE_INTEGER), otherwise \c bigint
     |\c list|\c array
     |\c string|\c string
     |@ref V8::JavaScriptObject|\c object
     |\c code|\c callable object
     |\c NOTHING, \c NULL|\c null
+
+    A @ref V8::JavaScriptObject can only be used in the @ref V8::JavaScriptProgram that it belongs to; using it in
+    another program (as an argument, as a property value, as the return value of a callback, or in a list or a hash)
+    raises a \c JAVASCRIPT-PROGRAM-ERROR exception.  To give the data of an object to another program, convert it with
+    @ref V8::JavaScriptObject::toData() "JavaScriptObject::toData()" first; a function is converted to a call reference
+    that runs in its own program; the result of such a function must be plain data to be used in another program: an
+    object that it returns is a @ref V8::JavaScriptObject of its own program.
 
     Other %Qore types cannot be converted to JavaScript; attempting to convert an unsupported type will result in a
     runtime exception.
