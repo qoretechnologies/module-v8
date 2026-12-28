@@ -33,6 +33,8 @@
       text; an empty file, which Slack does not accept, is refused before anything is sent
     - @b Behaviour @b change: the Firebase action "upload file" stores the bytes of the file; before, it sent a short JSON
       text in their place; with metadata, it uses an upload of the type \c multipart
+    - restricted programs have no global that loads Node's own HTTP client
+    - restricted programs refuse imports as before
     - a @ref v8restricted "restricted program" finds the files that the field \c exports of a package names, also for a
       name such as <tt>package/path</tt>; for a directory outside of the roots whose file is
       named only in its package.json, the error is now "Cannot find module" instead of the one that names the roots
