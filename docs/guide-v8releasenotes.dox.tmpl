@@ -39,6 +39,11 @@
       list or fields that no event has, so a field that was chosen from them had no value.  The columns of the chosen
       sheet are fields of a new row now, and "New reaction" of Slack declares its unique ID as well.  A Qog that uses
       one of the former fields needs the field chosen again
+    - Trello "Get a Member", "Remove a Member from an Organization" and "Update a Member of an Organization" take an
+      ID, as their lists of values offer it; before, they refused each ID and took only names.  The API description of
+      Trello is corrected when it is imported: <b>a description that was stored before is refused</b>, and the actions
+      of the app report \c APP-SCHEMAS-UNAVAILABLE until it is imported again with \c "qore-app-schemas update trello"
+      or \c "qore-app-schemas import trello FILE"
 
     @section v8_2_2 v8 Module Version 2.2
     - @b Behaviour @b change: an update or a delete of records through a table of a TypeScript app is refused with the

@@ -105,6 +105,13 @@ labels. Card creation adds `cardRole`; card updates add `cover` and describe
 provide the reviewed request/response constraints. Trello record helpers use
 the same REST endpoints and authentication as before.
 
+The document describes the member of `get-members-id` and of
+`put-organizations-id-members-idmember`, and the Workspace of
+`delete-organizations-id-members`, as `oneOf` an ID and any text. An ID is also
+a text, and `oneOf` refuses a value that fits both. The import describes these
+fields as a text, so they take IDs and names. A description that was stored
+before this correction has to be imported again.
+
 ## Qualification
 
 `app-contracts.json`, `app-sources.json` and `app-compatibility.json` change
