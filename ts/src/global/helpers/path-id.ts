@@ -12,8 +12,14 @@ const checkId = (id: unknown, label: string, ErrorClass: TPathIdErrorClass): str
     throw new ErrorClass(`${label} needs an ID; it is empty`);
   }
 
-  if (['.', '..'].includes(text.trim())) {
-    throw new ErrorClass(`${label} needs an ID; "${text}" is not one`);
+  // a server or a proxy can decode these characters, and leave out ";" with the text after it and blanks, before it
+  // resolves the parts "." and ".."
+  const parts = text.replace(/%(?:2F|5C|2E|3B|20|09|0A|0D)/gi, decodeURIComponent).split(/[/\\]/);
+
+  if (parts.some((part) => ['.', '..'].includes(part.split(';')[0].trim()))) {
+    throw new ErrorClass(
+      `${label} needs an ID; "${text}" ${parts.length > 1 ? 'has a part "." or ".."' : 'is not one'}`
+    );
   }
 
   return text;
@@ -22,9 +28,6 @@ const checkId = (id: unknown, label: string, ErrorClass: TPathIdErrorClass): str
 /** The encoding of encodePathId(); the label names the value in the error */
 const encodeId = (id: unknown, label: string, ErrorClass: TPathIdErrorClass): string => {
   const text = checkId(id, label, ErrorClass).trim();
-
-  // a URL treats "%2E" in "." and ".." as the character
-  checkId(text.replace(/%2e/gi, '.'), label, ErrorClass);
 
   try {
     return text
@@ -46,8 +49,9 @@ const encodeId = (id: unknown, label: string, ErrorClass: TPathIdErrorClass): st
  * Checks an ID that chooses what a request changes, and returns it as text.
  *
  * An ID without any text, "." and ".." are refused: in the path of a request they lead to the address above the one of
- * the item, such as the address of the whole collection.  For IDs that a client library encodes itself; for a path
- * that is built here, use encodePathId().
+ * the item, such as the address of the whole collection.  So is an ID with such a part between "/" or "\", also if these
+ * characters are encoded, and also if ";" or blanks follow the dots; a text that is encoded twice is not decoded twice for
+ * this check.  For IDs that a client library encodes itself; for a path that is built here, use encodePathId().
  *
  * @param id the ID that the caller gave
  * @param name the name of the option, for the error
@@ -65,7 +69,7 @@ export const checkPathId = (
  * Characters that would change the address ("/", "?", "#", "\" and others) are encoded.  An ID that was already usable
  * gives the same request as without this function: characters that are allowed in a name of a path, such as "@" and
  * ":", stay as they are, a part that is encoded already ("%2F") is not encoded again, and spaces around the ID are left
- * out.
+ * out.  What checkPathId() refuses is refused here too.
  *
  * @param id the ID that the caller gave
  * @param name the name of the option, for the error

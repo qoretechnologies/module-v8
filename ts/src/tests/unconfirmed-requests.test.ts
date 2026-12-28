@@ -903,7 +903,10 @@ describe('an action that writes several times', () => {
 
   describe('Teams update-channel', () => {
     const answer = (_method: string, url: string) =>
-      /members/.test(url) ? { value: [{ id: 'm' }] } : { id: 'c', membershipType: 'private' };
+      /members/.test(url)
+        ? // the member with the user ID of the filter
+          { value: [{ id: 'm', userId: /eq%20(?:'|%27)(\w+)(?:'|%27)$/.exec(url)?.[1] }] }
+        : { id: 'c', membershipType: 'private' };
     const opts = {
       teamId: 't',
       channelId: 'c',

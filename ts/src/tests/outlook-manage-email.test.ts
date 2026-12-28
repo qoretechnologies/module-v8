@@ -108,7 +108,7 @@ describe('Outlook manage-email', () => {
     '%s keeps an ID with special characters in one part of the path',
     async (action, verb, end) => {
       const context = { conn_opts: { token: 'fixture' }, opts: undefined };
-      const messageId = 'AAMk-_a/b+c=?x#y/../z';
+      const messageId = 'AAMk-_a/b+c=?x#y/..z';
       // an ID that is encoded already is sent as it is
       for (const id of [messageId, encodeURIComponent(messageId)]) {
         (fetch as jest.Mock).mockClear();

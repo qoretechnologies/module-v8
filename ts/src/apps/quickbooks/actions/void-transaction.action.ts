@@ -66,7 +66,7 @@ const voidTransaction = QoreAppCreator.createLocalizedAction<typeof options>({
         case 'Payment': {
           const payment = await client.getPayment(pathId);
           const result = await client.voidPayment({
-            Id: transaction_id,
+            Id: payment.Payment.Id,
             SyncToken: payment.Payment.SyncToken,
           });
           response = result.Payment as unknown as Record<string, unknown>;

@@ -13,18 +13,27 @@ import { checkPathId, encodePathId } from '../global/helpers/path-id';
 let server: Server;
 let liked = false;
 let published = false;
+// the members of a channel that Microsoft Teams answers with; if not given, the one with the user ID of the filter
+let members: unknown;
 let port: number;
 let requests: string[];
+let bodies: string[];
 
 const answer = (method: string, target: string): any => {
   if (/^\/v4\/spreadsheets/.test(target)) {
     return { sheets: [{ properties: { sheetId: 7, title: 'S' } }], values: [['a']], replies: [] };
   }
   if (method === 'GET' && /\/channels\/[^/]*\/members/.test(target)) {
-    return { value: [{ id: 'member=1' }] };
+    const user = /eq '(.*)'$/.exec(new URL(target, 'http://x').searchParams.get('$filter') ?? '');
+    return members !== undefined
+      ? { value: members }
+      : { value: [{ id: 'member=1', userId: user?.[1].replace(/''/g, "'") }] };
   }
   if (method === 'GET' && /\/channels\//.test(target)) {
     return { id: 'c', displayName: 'C', membershipType: 'private' };
+  }
+  if (/\/payment\/7\?/.test(target)) {
+    return { Payment: { Id: '7', SyncToken: '3' } };
   }
   if (method === 'POST' && target === '/v1/pages') {
     return { id: 'i', properties: {} };
@@ -84,8 +93,10 @@ const realRequest = http.request;
 beforeAll(async () => {
   server = http.createServer((req, res) => {
     requests.push(`${req.method} ${req.url}`);
-    req.resume();
+    const parts: Buffer[] = [];
+    req.on('data', (part) => parts.push(part));
     req.on('end', () => {
+      bodies.push(Buffer.concat(parts).toString());
       // no connection is used again: loading an app can block this process for longer than the server keeps an idle
       // connection, and the next request on it would fail
       res.setHeader('Connection', 'close');
@@ -100,6 +111,7 @@ afterAll(() => new Promise((resolve) => server.close(resolve)));
 
 beforeEach(() => {
   requests = [];
+  bodies = [];
   // every request goes to the server above, whichever client makes it
   jest.spyOn(global, 'fetch').mockImplementation((input: any, init?: any) => {
     const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url);
@@ -184,7 +196,11 @@ const IDS: [string, string][] = [
   ['a%23b', 'a%23b'],
   ['a?', 'a%3F'],
   ['a#', 'a%23'],
-  ['../b', '..%2Fb'],
+  ['group%2Fproject', 'group%2Fproject'],
+  ['a%252Fb', 'a%252Fb'],
+  ['a/..b', 'a%2F..b'],
+  ['a;..', 'a;..'],
+  ['..a;b', '..a;b'],
   ['50%', '50%25'],
   ['a\\b', 'a%5Cb'],
 ];
@@ -196,7 +212,27 @@ const LITERAL_IDS: [string, string][] = [
   ['a?', 'a%3F'],
   ['a#', 'a%23'],
 ];
-const REFUSED = ['', '   ', '\n', '.', '..', ' .. '];
+const REFUSED = [
+  '',
+  '   ',
+  '\n',
+  '.',
+  '..',
+  ' .. ',
+  // a server or a proxy that decodes these before it resolves "." and ".." gets another address
+  '../b',
+  '..%2F..%2Fadmin',
+  'a%2F..%2Fb',
+  'a%2f%2e%2E',
+  '..%5Cx',
+  'a\\..\\b',
+  'a/./b',
+  '..;',
+  '..;x',
+  'a/..%3Bx',
+  '..%20',
+  '..%09',
+];
 
 type TRow = [
   app: string,
@@ -1078,16 +1114,99 @@ describe('Google Chat: the name of a message', () => {
 });
 
 describe('Microsoft Teams: the member that is removed from a channel', () => {
-  it('is looked up by the user ID as text', async () => {
-    await run('teams', 'update-channel', {
-      teamId: 't',
-      channelId: 'c',
-      removeMembers: ["x' or 'a' eq 'a"],
-    });
-    const filter = new URL(requests[1].split(' ')[1], 'http://x').searchParams.get('$filter');
-    expect(filter).toBe(
-      "microsoft.graph.aadUserConversationMember/userId eq 'x'' or ''a'' eq ''a'"
+  const FIELD = 'microsoft.graph.aadUserConversationMember/userId eq ';
+  const remove = (...removeMembers: string[]) =>
+    run('teams', 'update-channel', { teamId: 't', channelId: 'c', removeMembers });
+  const deletes = () => requests.filter((request) => request.startsWith('DELETE'));
+
+  afterEach(() => {
+    members = undefined;
+  });
+
+  // the text that the server gets, and what it reads in it
+  it.each([
+    ["x' or 'a' eq 'a", "x''%20or%20''a''%20eq%20''a", "x'' or ''a'' eq ''a"],
+    [
+      'x%27 or %27a%27 eq %27a',
+      'x%2527%20or%20%2527a%2527%20eq%20%2527a',
+      'x%27 or %27a%27 eq %27a',
+    ],
+    ['x&$top=1', 'x%26%24top%3D1', 'x&$top=1'],
+    ['x#y+z', 'x%23y%2Bz', 'x#y+z'],
+    ['x%2527', 'x%252527', 'x%2527'],
+    [' 0f0a1b2c-1111-4222-8333-444455556666 ', '0f0a1b2c-1111-4222-8333-444455556666', undefined],
+  ])('%j is looked up as one text', async (id, sent, read) => {
+    members = [];
+    await remove(id);
+    const query = requests[1].slice(requests[1].indexOf('?') + 1);
+    expect(query.replaceAll('%27', "'")).toBe(`$filter=${FIELD.replaceAll(' ', '%20')}'${sent}'`);
+    expect([...new URLSearchParams(query)]).toEqual([['$filter', `${FIELD}'${read ?? sent}'`]]);
+    expect(deletes()).toEqual([]);
+  });
+
+  it('is the one with the given user ID', async () => {
+    members = [{ id: 'M1', userId: 'ABC-1' }];
+    expect(await remove('abc-1')).toMatchObject({ removedMembers: ['abc-1'] });
+    expect(deletes()).toEqual(['DELETE /v1.0/teams/t/channels/c/members/M1']);
+  });
+
+  it('is left out if the service finds none', async () => {
+    members = [];
+    expect(await remove('u')).toMatchObject({ success: true, removedMembers: [] });
+    expect(deletes()).toEqual([]);
+  });
+
+  it.each([
+    ['another member', [{ id: 'M1', userId: 'other' }]],
+    ['a member without a user ID', [{ id: 'M1' }]],
+    [
+      'the member twice',
+      [
+        { id: 'M1', userId: 'u' },
+        { id: 'M2', userId: 'u' },
+      ],
+    ],
+  ])('nobody is removed if the service answers with %s', async (_name, answered) => {
+    members = answered;
+    await expect(remove('u', 'v')).rejects.toThrow(
+      /search for the member u .* not removed \(members added: 0, members removed: 0\)/
     );
+    expect(requests).toHaveLength(2);
+  });
+
+  it('an answer without a user ID is not the member "undefined"', async () => {
+    members = [{ id: 'M1' }];
+    await expect(remove('undefined')).rejects.toThrow('1 members, 0 of them with this user ID');
+    expect(deletes()).toEqual([]);
+  });
+
+  it.each([null, {}, 'u'])('nobody is removed if the list of members is %j', async (answered) => {
+    members = answered;
+    await expect(remove('u', 'v')).rejects.toThrow(
+      /search for the member u without a list of members; .* \(members added: 0, members removed: 0\)/
+    );
+    expect(requests).toHaveLength(2);
+  });
+
+  it('is found among others', async () => {
+    members = [
+      { id: 'M1', userId: 'other' },
+      { id: 'M2', userId: 'u' },
+    ];
+    await remove('u');
+    expect(deletes()).toEqual(['DELETE /v1.0/teams/t/channels/c/members/M2']);
+  });
+});
+
+describe('QuickBooks: the payment that is voided', () => {
+  it('is the one that was read', async () => {
+    await run('quickbooks', 'void_transaction', {
+      transaction_type: 'Payment',
+      transaction_id: ' 7 ',
+    }).catch(() => undefined);
+    expect(requests).toHaveLength(2);
+    expect(requests[0]).toMatch(/^GET \/v3\/company\/R\/payment\/7\?/);
+    expect(JSON.parse(bodies[1])).toMatchObject({ Id: '7', SyncToken: '3' });
   });
 });
 
@@ -1139,7 +1258,7 @@ describe('Contentful: the environment', () => {
   it.each([
     [undefined, 'master'],
     ['dev', 'dev'],
-    ['../../b', '..%2F..%2Fb'],
+    ['a/b', 'a%2Fb'],
   ])('%j is %s', async (environment, name) => {
     await unpublish(environment);
     expect(requests).toEqual([`DELETE /spaces/sp/environments/${name}/entries/e/published`]);
@@ -1150,10 +1269,13 @@ describe('Contentful: the environment', () => {
     expect(requests.at(-1)).toBe('DELETE /spaces/sp/environments/master%23/assets/a');
   });
 
-  it.each(['', '  ', '.', '..'])('refuses %j before any request', async (environment) => {
-    await expect(unpublish(environment)).rejects.toThrow(/"environment_id"/);
-    expect(requests).toEqual([]);
-  });
+  it.each(['', '  ', '.', '..', '../../b'])(
+    'refuses %j before any request',
+    async (environment) => {
+      await expect(unpublish(environment)).rejects.toThrow(/"environment_id"/);
+      expect(requests).toEqual([]);
+    }
+  );
 });
 
 describe.each([
@@ -1177,8 +1299,8 @@ describe.each([
   it('the comment and the page are one name each', async () => {
     // only a comment that is liked can be unliked
     liked = action === 'unlike';
-    await act('../c', 'p?').catch(() => undefined);
-    expect(paths().slice(0, 2)).toEqual(['p%3F', '..%2Fc']);
+    await act('a/c', 'p?').catch(() => undefined);
+    expect(paths().slice(0, 2)).toEqual(['p%3F', 'a%2Fc']);
     // the client takes the ID for the change from the answer
     expect(paths()[2]).toMatch(/^1\/(likes|comments)$/);
   });
@@ -1194,9 +1316,9 @@ describe('Facebook: create a post', () => {
     run('facebook-pages', 'create_page_post', { page_id, message: 'm' });
 
   it('the page is one name in every request', async () => {
-    await post('../p?').catch(() => undefined);
+    await post('a/p?').catch(() => undefined);
     const paths = requests.map((r) => r.replace(/\/v[\d.]+\/|\?.*$/g, ''));
-    expect(paths.slice(0, 2)).toEqual(['GET ..%2Fp%3F', 'POST ..%2Fp%3F/feed']);
+    expect(paths.slice(0, 2)).toEqual(['GET a%2Fp%3F', 'POST a%2Fp%3F/feed']);
   });
 
   it.each(REFUSED)('refuses the page %j before any request', async (page) => {
@@ -1218,7 +1340,7 @@ describe('Notion: create a database item', () => {
   );
 
   it('sends nothing for a data source with two dots, which the client library refuses', async () => {
-    await expect(create('../b')).rejects.toThrow('path traversal');
+    await expect(create('a..b')).rejects.toThrow('path traversal');
     expect(requests).toEqual([]);
   });
 

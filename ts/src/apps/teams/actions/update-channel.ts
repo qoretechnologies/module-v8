@@ -93,6 +93,9 @@ const response_type = {
   },
 } satisfies TQoreResponseType;
 
+/** The answer to the search for a member is no list, or names another member or more than one; the action ends with it */
+class MemberAnswerError extends Error {}
+
 const UpdateTeamsChannel = QoreAppCreator.createLocalizedAction<
   typeof options & Partial<typeof additionalOptions>
 >({
@@ -172,23 +175,49 @@ const UpdateTeamsChannel = QoreAppCreator.createLocalizedAction<
 
         for (const userId of removeMembers) {
           try {
+            const id = String(userId).trim();
+            // the client puts the filter into the address as it is
             const memberships = await client
               .api(apiPath`${rawPath(channelPath)}/members`)
               .filter(
-                `microsoft.graph.aadUserConversationMember/userId eq '${String(userId).replace(/'/g, "''")}'`
+                `microsoft.graph.aadUserConversationMember/userId eq '${encodeURIComponent(id.replace(/'/g, "''"))}'`
               )
               .get();
+            const answered: { id: string; userId?: unknown }[] = memberships?.value;
 
-            if (memberships.value && memberships.value.length > 0) {
-              const membershipId = memberships.value[0].id;
+            if (!Array.isArray(answered)) {
+              throw new MemberAnswerError(
+                `the service answered the search for the member ${id} without a list of members; this member was not ` +
+                  `removed (${getDone()})`
+              );
+            }
+
+            // a user who is not a member is left out, as before
+            if (answered.length > 0) {
+              const named = answered.filter(
+                (member) =>
+                  typeof member?.userId === 'string' &&
+                  member.userId.toLowerCase() === id.toLowerCase()
+              );
+
+              if (named.length !== 1) {
+                throw new MemberAnswerError(
+                  `the service answered the search for the member ${id} with ${answered.length} members, ` +
+                    `${named.length} of them with this user ID; this member was not removed (${getDone()})`
+                );
+              }
+
               await client
                 .api(
-                  apiPath`${rawPath(channelPath)}/members/${encodePathId(membershipId, 'removeMembers')}`
+                  apiPath`${rawPath(channelPath)}/members/${encodePathId(named[0].id, 'removeMembers')}`
                 )
                 .delete();
               removedMembers.push(userId);
             }
           } catch (memberError) {
+            if (memberError instanceof MemberAnswerError) {
+              throw memberError;
+            }
             stopIfUnconfirmed(memberError, getDone());
             console.error(`Failed to remove member ${userId}: ${memberError.message}`);
           }
