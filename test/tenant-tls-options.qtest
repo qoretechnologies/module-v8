@@ -17,6 +17,8 @@
 %exec-class TenantTlsOptionsTest
 
 #! records each request with the client certificate; "/to/<the location in hexadecimal>" redirects
+/** "/size/<number>" answers with a compressed body that has the number of bytes when it is unpacked
+*/
 class TlsHandler inherits AbstractHttpRequestHandler {
     public {
         static list<string> received = ();
@@ -32,11 +34,26 @@ class TlsHandler inherits AbstractHttpRequestHandler {
         if (*list<*string> m = (hdr.path =~ x/\/?to\/([0-9a-f]+)$/)) {
             return makeResponse(302, "moved", {"Location": binary_to_string(parse_hex_string(m[0]))});
         }
+        if (*list<*string> m = (hdr.path =~ x/\/?size\/([0-9]+)$/)) {
+            return makeResponse(200, packed(m[0].toInt()), {"Content-Type": MimeTypeText, "Content-Encoding": "gzip"});
+        }
         if (hdr.path =~ /token$/) {
             return makeResponse(200, make_json({"access_token": get_random_string(), "refresh_token": "made-up",
                 "token_type": "Bearer", "expires_in": 3600}), {"Content-Type": MimeTypeJson});
         }
         return makeResponse(200, "end", {"Content-Type": MimeTypeText});
+    }
+
+    #! returns a compressed body that has the given size when it is unpacked
+    private static binary packed(int size) {
+        BinaryOutputStream bos();
+        TransformOutputStream tos(bos, get_compressor("gzip"));
+        binary part = binary(strmul(" ", 1024 * 1024));
+        for (int left = size; left > 0; left -= part.size()) {
+            tos.write(left < part.size() ? part.substr(0, left) : part);
+        }
+        tos.close();
+        return bos.getData();
     }
 
     static list<string> take() {
@@ -148,6 +165,7 @@ hash<auto> sub provider(TypeScriptActionInterface::TypeScriptAppRestConnection c
         addTestCase("without options the server is verified", \defaultTest());
         addTestCase("the reason of a refused certificate", \reasonTest());
         addTestCase("each option at the connection's own address", \ownTest());
+        addTestCase("the size limit of a response at the connection's own address", \sizeTest());
         addTestCase("the requests of a single poll", \singlePollTest());
         addTestCase("no option at another address", \otherTest());
         addTestCase("a redirect to another address", \redirectTest());
@@ -382,6 +400,28 @@ hash<auto> sub provider(TypeScriptActionInterface::TypeScriptAppRestConnection c
             assertEq("end", run(i.value, regex_subst(own, "^https", "HTTPS")).text, i.key);
             TlsHandler::take();
         }
+    }
+
+    #! The request has the options of the connection and the size limit of the response
+    sizeTest() {
+        string too_large = sprintf("%s/size/%d", own, TenantActionRunner::MaxResponseBytes + 1);
+        foreach hash<auto> i in (accepting().pairIterator()) {
+            foreach string via in ("fetch", "http") {
+                string label = i.key + " " + via;
+                assertEq(1000, run(i.value, own + "/size/1000", {"via": via}).text.size(), label);
+                hash<auto> rv = run(i.value, too_large, {"via": via});
+                assertRegex("TS-TENANT-LIMIT: the response exceeds the size limit$", rv.error ?? "no error", label);
+                assertNRegex(Refused, rv.error ?? "", label);
+                assertEq((own, own), TlsHandler::take(), label);
+            }
+            # also after a redirect
+            assertRegex("TS-TENANT-LIMIT: the response exceeds the size limit$",
+                run(i.value, redirect(own, too_large)).error ?? "no error", i.key);
+            assertEq((own, own), TlsHandler::take(), i.key);
+        }
+        # the server is verified before anything is received
+        assertRegex(Refused, run({}, too_large).error ?? "no error");
+        assertEq((), TlsHandler::take());
     }
 
     #! Runs a single poll that makes a request to each URL, and returns the answers
