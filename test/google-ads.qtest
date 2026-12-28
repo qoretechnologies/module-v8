@@ -1,0 +1,405 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# Each action of Google Ads sends its requests in a tenant's program as it does for the system
+# (qoretechnologies/module-v8#415).  All values are invented, and a local server answers instead of Google.  The
+# contents of the requests are checked in ts/src/tests/google-ads-https.test.ts.
+%modern
+%no-child-restrictions
+%requires qore >= 3.0
+%requires QUnit
+%requires json
+%requires v8
+%requires HttpServer
+%requires HttpServerUtil
+%requires Logger
+%requires TypeScriptActionInterface
+%requires ConnectionProvider
+%requires DataProvider
+%requires FsUtil
+%exec-class GoogleAdsTest
+
+#! Answers as the Google Ads API does, and keeps the requests
+class GoogleAdsHandler inherits AbstractHttpRequestHandler {
+    public {
+        const Account = "customers/1234567890";
+        const Job = Account + "/offlineUserDataJobs/99";
+        const Failure = {
+            "error": {
+                "code": 400,
+                "message": "Request contains an invalid argument.",
+                "status": "INVALID_ARGUMENT",
+                "details": (
+                    {
+                        "@type": "type.googleapis.com/google.ads.googleads.v26.errors.GoogleAdsFailure",
+                        "errors": (
+                            {
+                                "errorCode": {"fieldError": "REQUIRED"},
+                                "message": "The required field was not present.",
+                                "location": {"fieldPathElements": ({"fieldName": "customer_id"},)},
+                            },
+                        ),
+                    },
+                ),
+            },
+        };
+    }
+
+    private {
+        Mutex m();
+        list<hash<auto>> requests();
+        bool fail = False;
+    }
+
+    #! Returns the requests since the last call
+    list<hash<auto>> takeRequests() {
+        m.lock();
+        on_exit m.unlock();
+        list<hash<auto>> rv = requests;
+        requests = ();
+        return rv;
+    }
+
+    setFail(bool fail) {
+        m.lock();
+        on_exit m.unlock();
+        self.fail = fail;
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        m.lock();
+        on_exit m.unlock();
+        string path = hdr.path =~ x/^\/?(.*)$/[0];
+        requests += {
+            "method": hdr.method,
+            "path": path,
+            "token": hdr.authorization,
+            "developer": hdr."developer-token",
+            "manager": hdr."login-customer-id",
+            "body": body.val() ? parse_json(body.typeCode() == NT_BINARY ? body.toString() : body) : NOTHING,
+        };
+        return fail
+            ? makeResponse(400, make_json(Failure), {"Content-Type": "application/json"})
+            : makeResponse(200, make_json(getAnswer(path)), {"Content-Type": "application/json"});
+    }
+
+    private hash<auto> getAnswer(string path) {
+        if (path =~ /offlineUserDataJobs:create$/) {
+            return {"resourceName": Job};
+        }
+        if (path =~ /googleAds:mutate$/) {
+            return {"mutateOperationResponses": ({"campaignResult": {"resourceName": Account + "/campaigns/11"}},)};
+        }
+        return {"results": ({"campaign": {"id": "11", "name": "Shoes", "status": "ENABLED"}},)};
+    }
+}
+
+class GoogleAdsTest inherits QUnit::Test {
+    public {
+        const App = "google-ads-test";
+
+        const Source = "%modern
+%requires TypeScriptActionInterface
+auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn, string action, hash<auto> options) {
+    return conn.getDataProvider().getChildProviderEx(action).doRequest(options);
+}
+";
+
+        const Customer = {"customer_id": "123-456-7890"};
+        #! the requests for this account go to an address that refuses each connection
+        const UnreachableAccount = "5555555555";
+        const Search = ("v26/customers/1234567890/googleAds:search",);
+        const Mutate = ("v26/customers/1234567890/googleAds:mutate",);
+        const Contacts = (
+            "v26/customers/1234567890/offlineUserDataJobs:create",
+            "v26/customers/1234567890/offlineUserDataJobs/99:addOperations",
+            "v26/customers/1234567890/offlineUserDataJobs/99:run",
+        );
+        const Clicks = ("v26/customers/1234567890:uploadClickConversions",);
+        const When = "2026-12-01 12:00:00+01:00";
+        const Keywords = ({"text": "shoes", "match_type": "EXACT"},);
+        const People = {"user_list_id": "88", "contacts": ({"email": "made.up@example.com"},)};
+
+        #! each action with its options and the addresses of its requests
+        const Actions = {
+            "get_customer_info": ({}, Search),
+            "list_campaigns": ({}, Search),
+            "get_campaign": ({"campaign_id": "11"}, Search),
+            "create_campaign": ({"name": "C", "channel_type": "SEARCH", "daily_budget": 5.0,
+                "bidding_strategy": "MANUAL_CPC",
+                "contains_eu_political_advertising": "DOES_NOT_CONTAIN_EU_POLITICAL_ADVERTISING"}, Mutate),
+            "update_campaign": ({"campaign_id": "11", "name": "D"}, Mutate),
+            "remove_campaign": ({"campaign_id": "11"}, Mutate),
+            "list_ad_groups": ({}, Search),
+            "create_ad_group": ({"campaign_id": "11", "name": "G"}, Mutate),
+            "update_ad_group": ({"ad_group_id": "22", "name": "H"}, Mutate),
+            "remove_ad_group": ({"ad_group_id": "22"}, Mutate),
+            "list_ads": ({}, Search),
+            "create_responsive_search_ad": ({"ad_group_id": "22", "headlines": ("one", "two", "three"),
+                "descriptions": ("first", "second"), "final_urls": ("https://example.com",)}, Mutate),
+            "update_ad_status": ({"ad_group_id": "22", "ad_id": "33", "status": "PAUSED"}, Mutate),
+            "remove_ad": ({"ad_group_id": "22", "ad_id": "33"}, Mutate),
+            "list_keywords": ({}, Search),
+            "add_keywords": ({"ad_group_id": "22", "keywords": Keywords}, Mutate),
+            "update_keyword": ({"ad_group_id": "22", "criterion_id": "44", "status": "PAUSED"}, Mutate),
+            "remove_keyword": ({"ad_group_id": "22", "criterion_id": "44"}, Mutate),
+            "add_negative_keywords": ({"campaign_id": "11", "keywords": Keywords}, Mutate),
+            "list_budgets": ({}, Search),
+            "create_budget": ({"name": "B", "daily_amount": 5.0}, Mutate),
+            "update_budget": ({"budget_id": "55", "name": "BB"}, Mutate),
+            "list_bidding_strategies": ({}, Search),
+            "create_bidding_strategy": ({"name": "S", "type": "TARGET_CPA", "target_cpa": 2.0}, Mutate),
+            "update_bidding_strategy": ({"strategy_id": "66", "name": "SS"}, Mutate),
+            "run_campaign_report": ({"date_range": "LAST_7_DAYS"}, Search),
+            "run_ad_group_report": ({"date_range": "LAST_7_DAYS"}, Search),
+            "run_keyword_report": ({"date_range": "LAST_7_DAYS"}, Search),
+            "run_custom_report": ({"query": "SELECT campaign.id FROM campaign"}, Search),
+            "upload_click_conversion": ({"gclid": "abc", "conversion_action_id": "77",
+                "conversion_date_time": When}, Clicks),
+            "upload_call_conversion": ({"caller_id": "+420000000000", "conversion_action_id": "77",
+                "conversion_date_time": When, "call_start_date_time": When},
+                ("v26/customers/1234567890:uploadCallConversions",)),
+            "upload_enhanced_conversion": ({"conversion_action_id": "77", "conversion_date_time": When,
+                "email": "made.up@example.com"}, Clicks),
+            "upload_conversion_adjustment": ({"conversion_action_id": "77", "adjustment_type": "RETRACTION",
+                "order_id": "o1", "adjustment_date_time": When},
+                ("v26/customers/1234567890:uploadConversionAdjustments",)),
+            "list_conversion_actions": ({}, Search),
+            "list_customer_lists": ({}, Search),
+            "create_customer_list": ({"name": "L"}, Mutate),
+            "add_contacts_to_customer_list": (People, Contacts),
+            "remove_contacts_from_customer_list": (People, Contacts),
+        };
+    }
+
+    private {
+        # static: the host's code that the module keeps must not hold the test object
+        static JavaScriptProgramPool catalogue_pool;
+        HttpServer server;
+        Socket unreachable();
+        GoogleAdsHandler handler();
+        TmpDir dir;
+        TypeScriptAppRestConnection system;
+        TypeScriptAppRestConnection tenant;
+        #! connections as new ones are: without a developer token
+        TypeScriptAppRestConnection new_system;
+        TypeScriptAppRestConnection new_tenant;
+        #! the tenant's code; it is kept, because the first call of a program loads the app
+        Program tenant_program;
+        #! the requests that each action made for the system
+        hash<auto> system_requests = {};
+    }
+
+    constructor() : QUnit::Test("Google Ads", "1.0", \ARGV) {
+        if (GoogleAdsTest::getCatalogue()) {
+            addTestCase("the test has all actions", \actionsTest());
+            addTestCase("each action as the system", \systemTest());
+            addTestCase("each action in a tenant's program", \tenantTest());
+            addTestCase("each action without a developer token", \noDeveloperTokenTest());
+            addTestCase("an error of the API in a tenant's program", \errorTest());
+            addTestCase("a report for a custom range of dates", \customRangeTest());
+            addTestCase("no connection to the API", \noConnectionTest());
+        } else {
+            addTestCase("Google Ads", sub () {
+                testSkip("set QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT=ts/dist/index.js to run this test");
+            });
+        }
+        set_return_value(main());
+    }
+
+    #! Returns the directory of the compiled catalogue, if there is one
+    private static *string getCatalogue() {
+        *string script = ENV.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT;
+        return script.val() && is_file(script) ? normalize_dir(dirname(script)) : NOTHING;
+    }
+
+    globalSetUp() {
+        *string catalogue = GoogleAdsTest::getCatalogue();
+        if (!catalogue) {
+            return;
+        }
+        server = new HttpServer(<HttpServerOptionInfo>{"logger": new Logger("test", LoggerLevel::getLevelFatal())});
+        server.setHandler("google-ads", "/", NOTHING, handler);
+        server.setDefaultHandler("google-ads", handler);
+        int port = server.addListener(<HttpListenerOptionInfo>{"service": 0, "node": "127.0.0.1"}).port;
+
+        dir = new TmpDir();
+        string script = dir.path + "/google-ads.js";
+        # nothing listens at a port that is only bound: each connection is refused, and no other test can use the port
+        unreachable.bindINET("127.0.0.1", "0");
+        string text = sprintf("const CATALOGUE = %s;\nconst SERVER = \"http://127.0.0.1:%d/\";\n", make_json(catalogue),
+            port)
+            + sprintf("const UNREACHABLE = \"http://127.0.0.1:%d/\";\nconst UNREACHABLE_ACCOUNT = \"%s\";\n",
+                unreachable.getSocketInfo().port, UnreachableAccount)
+            + ReadOnlyFile::readTextFile(get_script_dir() + "/google-ads.js");
+        {
+            File f();
+            f.open2(script, O_CREAT | O_TRUNC | O_WRONLY);
+            f.write(text);
+        }
+        catalogue_pool = new JavaScriptProgramPool("var exports = {};\n" + text, script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        list<string> roots = (dir.path, catalogue);
+        # the packages of the catalogue; CI does not set the variable, as it has them beside the catalogue
+        foreach *string path in (normalize_dir(catalogue + "/../node_modules"), ENV.QORE_V8_TEST_NODE_MODULES) {
+            if (path && is_dir(path)) {
+                roots += path;
+            }
+        }
+        TenantActionRunner::setCatalogue(script, roots, catalogue_pool);
+        TypeScriptActionInterface::initApp(App, True);
+        # the connections "system" and "system-new" are no tenant's: their calls run in an ordinary program
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            if (conn.name =~ /^system/) {
+                return;
+            }
+            return {"tenant": "a", "connection": conn.name,
+                "conn_opts": conn.getRealOptions() + {"url": conn.real_url}};
+        });
+
+        system = GoogleAdsTest::connection("system");
+        tenant = GoogleAdsTest::connection("a-one");
+        new_system = GoogleAdsTest::connection("system-new", False);
+        new_tenant = GoogleAdsTest::connection("a-new", False);
+        tenant_program = new Program(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        tenant_program.parse(Source, "run");
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            call_object_method(sm, "setIsolationDomain", "a");
+        }
+        tenant_program.setSandboxManager(sm);
+    }
+
+    globalTearDown() {
+        if (server) {
+            server.stop();
+        }
+    }
+
+    private static TypeScriptAppRestConnection connection(string name, bool developer = True) {
+        return new TypeScriptAppRestConnection({
+            "name": name,
+            "url": "tsrest-google-ads-test://www.googleapis.com",
+            "opts": {
+                "oauth2_client_id": "made-up-client",
+                "oauth2_client_secret": "made-up-secret",
+                "oauth2_grant_type": "authorization_code",
+                "token": "made-up-token",
+                "token_type": "Bearer",
+                "login_customer_id": "987-654-3210",
+            } + (developer ? {"developer_token": "made-up-developer"} : {}),
+        });
+    }
+
+    #! Runs an action as a tenant's code
+    private auto runAsTenant(string action, hash<auto> options, *TypeScriptAppRestConnection conn) {
+        return tenant_program.callFunction("run", conn ?? tenant, action, options);
+    }
+
+    private auto runAsSystem(string action, hash<auto> options, *TypeScriptAppRestConnection conn) {
+        return (conn ?? system).getDataProvider().getChildProviderEx(action).doRequest(options);
+    }
+
+    #! Checks that an action fails with the text as the system and in a tenant's program
+    private checkErrors(string text, string action, hash<auto> options) {
+        assertThrows("JAVASCRIPT-ASYNC-ERROR", text, \runAsSystem(), (action, options), action + ": system");
+        assertThrows("TS-TENANT-ACTION-ERROR", text, \runAsTenant(), (action, options), action + ": tenant");
+    }
+
+    private checkRequests(string action, list<hash<auto>> requests) {
+        assertEq(Actions{action}[1], (map $1.path, requests), action + ": addresses");
+        map assertEq(("POST", "Bearer made-up-token", "made-up-developer", "9876543210"),
+            ($1.method, $1.token, $1.developer, $1.manager), action + ": method and headers"), requests;
+    }
+
+    actionsTest() {
+        assertEq(38, Actions.size());
+        # "__call__" is the module's own: a custom API call
+        list<string> names = select system.getDataProvider().getChildProviderNames(), $1 != "__call__";
+        assertEq(sort(keys Actions), sort(names));
+    }
+
+    systemTest() {
+        foreach hash<auto> i in (Actions.pairIterator()) {
+            assertTrue(exists runAsSystem(i.key, Customer + i.value[0]), i.key);
+            system_requests{i.key} = handler.takeRequests();
+            checkRequests(i.key, system_requests{i.key});
+        }
+    }
+
+    tenantTest() {
+        foreach hash<auto> i in (Actions.pairIterator()) {
+            assertTrue(exists runAsTenant(i.key, Customer + i.value[0]), i.key);
+            list<hash<auto>> requests = handler.takeRequests();
+            checkRequests(i.key, requests);
+            assertEq(system_requests{i.key}, requests, i.key + ": the requests are those of the system");
+        }
+    }
+
+    #! A new connection has no developer token: its requests are the same without the header
+    noDeveloperTokenTest() {
+        assertNothing(ConnectionSchemeCache::getSchemeEx("tsrest-google-ads-test").required_options);
+        foreach hash<auto> i in (Actions.pairIterator()) {
+            list<hash<auto>> requests = map $1 - "developer", system_requests{i.key};
+            assertTrue(exists runAsSystem(i.key, Customer + i.value[0], new_system), i.key);
+            list<hash<auto>> sent = handler.takeRequests();
+            assertEq((), (select sent, exists $1.developer), i.key + ": no developer token as the system");
+            assertEq(requests, (map $1 - "developer", sent), i.key + ": the system's requests");
+            assertTrue(exists runAsTenant(i.key, Customer + i.value[0], new_tenant), i.key);
+            sent = handler.takeRequests();
+            assertEq((), (select sent, exists $1.developer), i.key + ": no developer token in a tenant's program");
+            assertEq(requests, (map $1 - "developer", sent), i.key + ": the tenant's requests");
+        }
+    }
+
+    errorTest() {
+        handler.setFail(True);
+        on_exit handler.setFail(False);
+        foreach string action in ("list_campaigns", "update_campaign", "add_contacts_to_customer_list") {
+            assertThrows("TS-TENANT-ACTION-ERROR",
+                "The required field was not present\\. \\(REQUIRED at customer_id\\)", \runAsTenant(),
+                (action, Customer + Actions{action}[0]), action);
+            assertEq(1, handler.takeRequests().size(), action);
+        }
+    }
+
+    #! The dates are text in a form; a date of another step can be used too: the query has the day that it shows
+    customRangeTest() {
+        TimeZone west("America/Los_Angeles");
+        foreach string action in ("run_campaign_report", "run_ad_group_report", "run_keyword_report") {
+            foreach hash<auto> dates in (
+                {"start_date": "2026-01-01", "end_date": "2026-01-31"},
+                {"start_date": 2026-01-01, "end_date": 2026-01-31},
+                {"start_date": 2026-01-01T00:00:00Z, "end_date": 2026-01-31T23:30:00Z},
+                {"start_date": west.date("2026-01-01 00:00:00"), "end_date": west.date("2026-01-31 23:59:59")},
+            ) {
+                hash<auto> options = Customer + {"date_range": "CUSTOM"} + dates;
+                runAsSystem(action, options);
+                list<hash<auto>> requests = handler.takeRequests();
+                assertEq(1, requests.size(), action);
+                assertRegex("segments\\.date BETWEEN '2026-01-01' AND '2026-01-31'", requests[0].body.query,
+                    sprintf("%s: %y", action, dates));
+                runAsTenant(action, options);
+                assertEq(requests, handler.takeRequests(), action + ": the request is that of the system");
+            }
+            # without one of the dates, the report would be for all dates
+            foreach hash<auto> dates in ({}, {"start_date": 2026-01-01}, {"end_date": 2026-01-31}) {
+                hash<auto> options = Customer + {"date_range": "CUSTOM"} + dates;
+                checkErrors("The date range \"Custom\" requires a start date and an end date", action, options);
+            }
+            assertEq((), handler.takeRequests(), action + ": nothing is sent without both dates");
+        }
+    }
+
+    noConnectionTest() {
+        foreach string action in ("list_campaigns", "update_campaign", "add_contacts_to_customer_list") {
+            checkErrors("No answer from the Google Ads API: ", action,
+                {"customer_id": UnreachableAccount} + Actions{action}[0]);
+        }
+        assertEq((), handler.takeRequests(), "nothing is sent to the server");
+    }
+}

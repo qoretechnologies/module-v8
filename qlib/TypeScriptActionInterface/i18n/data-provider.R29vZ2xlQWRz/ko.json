@@ -627,6 +627,26 @@
           "source": "Target Impression Share",
           "message": "타겟 노출 점유율"
         },
+        "app.R29vZ2xlQWRz.action.Y3JlYXRlX2NhbXBhaWdu.option.Y29udGFpbnNfZXVfcG9saXRpY2FsX2FkdmVydGlzaW5n.display_name": {
+          "source": "EU political advertising",
+          "message": "EU 정치 광고"
+        },
+        "app.R29vZ2xlQWRz.action.Y3JlYXRlX2NhbXBhaWdu.option.Y29udGFpbnNfZXVfcG9saXRpY2FsX2FkdmVydGlzaW5n.short_desc": {
+          "source": "Whether the campaign contains political advertising in the EU",
+          "message": "캠페인에 EU 내 정치 광고가 포함되는지 여부"
+        },
+        "app.R29vZ2xlQWRz.action.Y3JlYXRlX2NhbXBhaWdu.option.Y29udGFpbnNfZXVfcG9saXRpY2FsX2FkdmVydGlzaW5n.desc": {
+          "source": "Your statement whether this campaign contains political advertising in the European Union. Google requires it for new campaigns, and there is no default value.",
+          "message": "이 캠페인에 유럽연합(EU) 내 정치 광고가 포함되는지에 대한 신고입니다. Google은 새 캠페인에 이 신고를 요구하며 기본값은 없습니다."
+        },
+        "app.R29vZ2xlQWRz.action.Y3JlYXRlX2NhbXBhaWdu.option.Y29udGFpbnNfZXVfcG9saXRpY2FsX2FkdmVydGlzaW5n.allowed-value.c3RyaW5nOkRPRVNfTk9UX0NPTlRBSU5fRVVfUE9MSVRJQ0FMX0FEVkVSVElTSU5H.display_name": {
+          "source": "Does not contain EU political advertising",
+          "message": "EU 정치 광고를 포함하지 않음"
+        },
+        "app.R29vZ2xlQWRz.action.Y3JlYXRlX2NhbXBhaWdu.option.Y29udGFpbnNfZXVfcG9saXRpY2FsX2FkdmVydGlzaW5n.allowed-value.c3RyaW5nOkNPTlRBSU5TX0VVX1BPTElUSUNBTF9BRFZFUlRJU0lORw.display_name": {
+          "source": "Contains EU political advertising",
+          "message": "EU 정치 광고를 포함함"
+        },
         "app.R29vZ2xlQWRz.action.Y3JlYXRlX2NhbXBhaWdu.option.dGFyZ2V0X2dvb2dsZV9zZWFyY2g.display_name": {
           "source": "Target Google search",
           "message": "Google 검색 타겟팅"
@@ -3064,8 +3084,8 @@
           "message": "회원이 자동으로 제거될 때까지의 일수"
         },
         "app.R29vZ2xlQWRz.action.Y3JlYXRlX2N1c3RvbWVyX2xpc3Q.option.bWVtYmVyc2hpcF9saWZlX3NwYW4.desc": {
-          "source": "The number of days a user remains on the list. Set to 10000 for no expiration.",
-          "message": "사용자가 목록에 유지되는 일수입니다. 만료되지 않도록 하려면 10000으로 설정하세요."
+          "source": "The number of days a user remains on the list, 540 at most.",
+          "message": "사용자가 목록에 유지되는 일수이며 최대 540일입니다."
         },
         "app.R29vZ2xlQWRz.action.YWRkX2NvbnRhY3RzX3RvX2N1c3RvbWVyX2xpc3Q.display_name": {
           "source": "Add contacts to customer list",

@@ -776,20 +776,20 @@
           "message": "Google Ads に接続する"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWFkcw.message.c2V0dXA.content": {
-          "source": "To connect to Google Ads, you need a **Google OAuth2 connection** and a following additional options:\n\n## Developer Token\nA developer token is required to access the Google Ads API. To obtain one:\n1. Sign in to your **Google Ads Manager Account**\n2. Navigate to **Tools & Settings** > **API Center**\n3. Apply for a developer token if you don't have one\n4. Copy the 22-character alphanumeric token\n\n## Manager Account ID (Optional)\nIf you're using a Manager Account (MCC) to access client accounts, enter the Manager Account ID (10 digits, without hyphens).\n\n**Note:** The Google Ads Customer Account is selected per action. After connecting, you will be able to choose from your accessible customer accounts when configuring each action.",
-          "message": "Google Ads に接続するには、**Google OAuth2 接続** と以下の追加オプションが必要です:\n\n## デベロッパー トークン\nGoogle Ads API にアクセスするには、デベロッパー トークンが必要です。取得方法:\n1. **Google Ads マネージャー アカウント** にサインインする\n2. **ツールと設定** > **API センター** に移動する\n3. まだトークンがない場合は、デベロッパー トークンを申請する\n4. 22 文字の英数字トークンをコピーする\n\n## マネージャー アカウント ID (オプション)\nクライアント アカウントにアクセスするためにマネージャー アカウント (MCC) を使用する場合、マネージャー アカウント ID (10 桁、ハイフンなし) を入力します。\n\n**注意:** Google Ads カスタマー アカウントは各アクションで選択されます。接続後、各アクションの設定時にアクセス可能なカスタマー アカウントから選択できます。"
+          "source": "To connect to Google Ads, you need a **Google OAuth2 connection**.\n\n## Developer Token\nA developer token is no longer needed: Google ended developer tokens in September 2026 and ignores them. Leave the option empty.\n\n## Manager Account ID (Optional)\nIf you're using a Manager Account (MCC) to access client accounts, enter the Manager Account ID (10 digits, without hyphens).\n\n**Note:** The Google Ads Customer Account is selected per action. After connecting, you will be able to choose from your accessible customer accounts when configuring each action.",
+          "message": "Google Ads に接続するには、**Google OAuth2 接続** が必要です。\n\n## デベロッパー トークン\nデベロッパー トークンは不要になりました。Google は 2026 年 9 月にデベロッパー トークンを廃止し、現在は無視しています。このオプションは空のままにしてください。\n\n## マネージャー アカウント ID (オプション)\nクライアント アカウントにアクセスするためにマネージャー アカウント (MCC) を使用する場合、マネージャー アカウント ID (10 桁、ハイフンなし) を入力します。\n\n**注意:** Google Ads カスタマー アカウントは各アクションで選択されます。接続後、各アクションの設定時にアクセス可能なカスタマー アカウントから選択できます。"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWFkcw.option.ZGV2ZWxvcGVyX3Rva2Vu.display_name": {
           "source": "Developer token",
           "message": "開発者トークン"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWFkcw.option.ZGV2ZWxvcGVyX3Rva2Vu.short_desc": {
-          "source": "Your Google Ads API developer token",
-          "message": "Google Ads API 開発者トークン"
+          "source": "No longer needed: Google ignores developer tokens",
+          "message": "不要になりました（Google は開発者トークンを無視します）"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWFkcw.option.ZGV2ZWxvcGVyX3Rva2Vu.desc": {
-          "source": "A 22-character alphanumeric developer token obtained from your Google Ads Manager Account API Center.",
-          "message": "Google Ads Manager Account API Center から取得した 22 文字の英数字開発者トークンです。"
+          "source": "Not needed for a new connection: Google ended developer tokens in September 2026 and ignores them. A connection that has a token works as before.",
+          "message": "新しい接続には不要です。Google は 2026 年 9 月に開発者トークンを廃止し、現在は無視しています。トークンが設定されている接続は、これまでどおり動作します。"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWFkcw.option.bG9naW5fY3VzdG9tZXJfaWQ.display_name": {
           "source": "Manager account ID",

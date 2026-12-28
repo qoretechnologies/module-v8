@@ -53,7 +53,7 @@
 %requires uuid
 
 module TypeScriptActionInterface {
-    version = "1.4";
+    version = "1.4.1";
     desc = "User module providing an API for Qore DataProvider app actions in TypeScript";
     author = "David Nichols <david@qore.org>";
     url = "http://qore.org";
@@ -302,6 +302,9 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     - a compressed response is unpacked before the program gets it: its \c Content-Encoding header does not name that
       coding any more, and its \c Content-Length header, if any, is the length of the unpacked body
     - a \c Response that the program makes from a stream has the data of the stream as its body
+    - a response with a body of more than 64 MiB is refused with \c TS-TENANT-LIMIT at the limit: while it is received,
+      and a compressed one while it is unpacked (see
+      @ref TypeScriptActionInterface::TenantActionRunner::MaxResponseBytes "TenantActionRunner::MaxResponseBytes")
     - every request of a call is made with the call's own context (its sandbox, the host's egress policy and meter,
       and its stop), on whichever thread the program's code makes it: code that an \c await, a timer or a promise
       resumes runs on other threads than the call's own; a request of a program that serves no call is refused
@@ -601,6 +604,16 @@ rest_modifiers: {
 */
 
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
+
+    @section TypeScriptActionInterface_v1_4_1 TypeScriptActionInterface v1.4.1
+    - a response of more than 64 MiB to a tenant's request is refused at the limit: while it is received, and a
+      compressed one while it is unpacked.  It was refused after the whole body had been received and unpacked; the
+      error is the same.  A redirect whose own body is larger than 64 MiB is refused as well (see
+      @ref typescriptactioninterface_tenants)
+    - Zoom: the description of the event type of the "new meeting" trigger names the choices that there are, and not
+      "any", and says that only scheduled meetings are found, and that a meeting that is planned further ahead than Zoom
+      lists (6 months) is not reported when it is created; the description of the "new webinar" trigger does not name a
+      registration URL any more, which the trigger does not return
 
     @section TypeScriptActionInterface_v1_4 TypeScriptActionInterface v1.4
     - an app is registered in one step at the end of its start: a start that is stopped or fails no longer leaves a part

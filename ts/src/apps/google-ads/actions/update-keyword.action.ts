@@ -1,6 +1,6 @@
 // Copyright 2026 Qore Technologies, s.r.o.
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
-import { enums, MutateOperation } from 'google-ads-api';
+import { GoogleAdsMessage, GoogleAdsMutateOperation } from '../client';
 import { GOOGLE_ADS_APP_NAME, GoogleAdsError } from '../constants';
 import {
   CUSTOMER_ID_OPTION,
@@ -51,7 +51,7 @@ const updateKeyword = QoreAppCreator.createLocalizedAction<typeof options>({
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { customer, customer_id } = getGoogleAdsCustomerFromContext({ ...context, opts: obj } as any);
+    const { customer } = getGoogleAdsCustomerFromContext({ ...context, opts: obj } as any);
 
     const { ad_group_id, criterion_id, status, cpc_bid } = obj || {};
 
@@ -67,27 +67,22 @@ const updateKeyword = QoreAppCreator.createLocalizedAction<typeof options>({
       throw new GoogleAdsError('At least one field to update (status or cpc_bid) is required');
     }
 
-    const customerId = String(customer_id).replace(/-/g, '');
+    const customerId = customer.customer_id;
 
     try {
-      const resource: Record<string, unknown> = {
+      const resource: GoogleAdsMessage = {
         resource_name: `customers/${customerId}/adGroupCriteria/${ad_group_id}~${criterion_id}`,
       };
 
       if (status) {
-        const statusMap: Record<string, number> = {
-          ENABLED: enums.AdGroupCriterionStatus.ENABLED,
-          PAUSED: enums.AdGroupCriterionStatus.PAUSED,
-          REMOVED: enums.AdGroupCriterionStatus.REMOVED,
-        };
-        resource.status = statusMap[status] ?? enums.AdGroupCriterionStatus.ENABLED;
+        resource.status = status;
       }
 
       if (cpc_bid !== undefined && cpc_bid !== null) {
         resource.cpc_bid_micros = toMicros(cpc_bid);
       }
 
-      const mutation: MutateOperation<any> = {
+      const mutation: GoogleAdsMutateOperation = {
         entity: 'ad_group_criterion',
         operation: 'update',
         resource,

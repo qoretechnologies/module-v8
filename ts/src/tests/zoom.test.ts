@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: MIT
 
 import { QorusRequest } from '@qoretechnologies/ts-toolkit';
+import { readdirSync, readFileSync } from 'fs';
+import { join } from 'path';
 import { ZOOM_TRIGGER_KEY_VERSION, ZoomError } from '../apps/zoom/constants';
 import {
   fetchZoomRecords,
@@ -17,6 +19,7 @@ import {
   NewZoomWebinarTrigger,
 } from '../apps/zoom/triggers';
 import { ITriggerCheckpoint, runWithTriggerCheckpoint } from '../global/helpers/trigger-checkpoint';
+import ZoomAppEn from '../i18n/en/apps/Zoom';
 import { PollHost } from './utils/poll-host';
 
 jest.mock('@qoretechnologies/ts-toolkit', () => ({
@@ -778,6 +781,27 @@ describe('single polls', () => {
       expect(host.position.delivered).toEqual([numberOf(2)]);
     });
 
+    it('reports one that Zoom lists only later, if it was created after the start', async () => {
+      const host = new PollHost();
+      const reported: [number, unknown[]][] = [];
+
+      zoomLists([]);
+      await poll(host, trigger, opts);
+
+      for (let day = 1; day <= 62; ++day) {
+        now = NOW + day * DAY_MS;
+        // the first was created before the start of the trigger, the second 12 hours after it
+        zoomLists(day >= 60 ? [item(1, -2), item(2, 12)] : []);
+        const { events } = await poll(host, trigger, opts);
+
+        if (events.length) {
+          reported.push([day, keys(events)]);
+        }
+      }
+
+      expect(reported).toEqual([[60, [numberOf(2)]]]);
+    });
+
     it('stops at a page that Zoom lists twice', async () => {
       get.mockResolvedValue({ data: { [object]: [item(1, 1)], next_page_token: 'same' } });
       const host = new PollHost();
@@ -944,4 +968,71 @@ describe('single polls', () => {
       });
     }
   );
+});
+
+describe('the texts of the triggers', () => {
+  const CATALOGS = join(
+    __dirname,
+    '../../../qlib/TypeScriptActionInterface/i18n/data-provider.Wm9vbQ'
+  );
+
+  /** The text of a message of the app in every language of the module's catalogs. */
+  const translationsOf = (english: string): Record<string, string> =>
+    Object.fromEntries(
+      readdirSync(CATALOGS).map((file) => {
+        const [{ messages }] = Object.values<any>(
+          JSON.parse(readFileSync(join(CATALOGS, file), 'utf8')).locales
+        );
+        const message = Object.values<any>(messages).find(({ source }) => source === english);
+
+        return [file.replace('.json', ''), message?.message];
+      })
+    );
+
+  const { new_meeting, new_webinar } = ZoomAppEn.triggers;
+  const eventTypeText = new_meeting.options.meeting_event_type.longDesc;
+
+  it('names each kind of meeting that can be chosen, and no other, in every language', () => {
+    const choices = (NewZoomMeetingTrigger.options as any).meeting_event_type.allowed_values.map(
+      ({ value }: { value: string }) => value
+    );
+    const texts = { en: eventTypeText, ...translationsOf(eventTypeText) };
+
+    expect(choices).toEqual(['upcoming', 'previous_meetings', 'live']);
+    expect(Object.keys(texts)).toHaveLength(14);
+
+    for (const [language, text] of Object.entries(texts)) {
+      // the values are the only words in quotation marks that are written in small Latin letters
+      const named = [
+        ...(text ?? '').matchAll(
+          /["\u201e\u00ab\u300c]\s?([a-z_]+)\s?["\u201c\u201d\u00bb\u300d]/g
+        ),
+      ];
+
+      expect([language, [...new Set(named.map(([, value]) => value))].sort()]).toEqual([
+        language,
+        [...choices].sort(),
+      ]);
+    }
+  });
+
+  it('say in every language how far ahead Zoom lists meetings', () => {
+    const texts = { en: eventTypeText, ...translationsOf(eventTypeText) };
+
+    for (const [language, text] of Object.entries(texts)) {
+      // "a maximum of 6 months of meeting data" in the description of Zoom's API
+      expect([language, text?.match(/\d+/g)]).toEqual([language, ['6']]);
+    }
+  });
+
+  it('do not promise a value that the list of webinars does not have', () => {
+    const texts = { en: new_webinar.longDesc, ...translationsOf(new_webinar.longDesc) };
+
+    expect(Object.keys(texts)).toHaveLength(14);
+
+    for (const [language, text] of Object.entries(texts)) {
+      // the URL to join is the only one
+      expect([language, text?.match(/URL/g)?.length]).toEqual([language, 1]);
+    }
+  });
 });

@@ -1,6 +1,6 @@
 // Copyright 2026 Qore Technologies, s.r.o.
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
-import { enums, MutateOperation } from 'google-ads-api';
+import { GoogleAdsMutateOperation } from '../client';
 import { GOOGLE_ADS_APP_NAME, GoogleAdsError } from '../constants';
 import {
   CUSTOMER_ID_OPTION,
@@ -51,18 +51,13 @@ const createBudget = QoreAppCreator.createLocalizedAction<typeof options>({
     }
 
     try {
-      const deliveryMethodValue =
-        delivery_method === 'ACCELERATED'
-          ? enums.BudgetDeliveryMethod.ACCELERATED
-          : enums.BudgetDeliveryMethod.STANDARD;
-
-      const mutation: MutateOperation<any> = {
+      const mutation: GoogleAdsMutateOperation = {
         entity: 'campaign_budget',
         operation: 'create',
         resource: {
           name,
           amount_micros: toMicros(daily_amount),
-          delivery_method: deliveryMethodValue,
+          delivery_method: delivery_method || 'STANDARD',
           explicitly_shared: true,
         },
       };

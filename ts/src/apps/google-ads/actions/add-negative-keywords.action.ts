@@ -1,6 +1,6 @@
 // Copyright 2026 Qore Technologies, s.r.o.
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
-import { enums, MutateOperation } from 'google-ads-api';
+import { GoogleAdsMutateOperation } from '../client';
 import { GOOGLE_ADS_APP_NAME, GoogleAdsError } from '../constants';
 import {
   CUSTOMER_ID_OPTION,
@@ -51,7 +51,7 @@ const addNegativeKeywords = QoreAppCreator.createLocalizedAction<typeof options>
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { customer, customer_id } = getGoogleAdsCustomerFromContext({ ...context, opts: obj } as any);
+    const { customer } = getGoogleAdsCustomerFromContext({ ...context, opts: obj } as any);
 
     const { campaign_id, keywords } = obj || {};
 
@@ -63,18 +63,11 @@ const addNegativeKeywords = QoreAppCreator.createLocalizedAction<typeof options>
       throw new GoogleAdsError('At least one keyword is required');
     }
 
-    const customerId = String(customer_id).replace(/-/g, '');
+    const customerId = customer.customer_id;
 
     try {
-      const mutations: MutateOperation<Record<string, unknown>>[] = keywords.map(
-        (kw: { text: string; match_type: string }) => {
-          const matchType =
-            kw.match_type === 'BROAD'
-              ? enums.KeywordMatchType.BROAD
-              : kw.match_type === 'PHRASE'
-                ? enums.KeywordMatchType.PHRASE
-                : enums.KeywordMatchType.EXACT;
-
+      const mutations = keywords.map(
+        (kw: { text: string; match_type: string }): GoogleAdsMutateOperation => {
           return {
             entity: 'campaign_criterion',
             operation: 'create',
@@ -82,11 +75,11 @@ const addNegativeKeywords = QoreAppCreator.createLocalizedAction<typeof options>
               campaign: `customers/${customerId}/campaigns/${campaign_id}`,
               keyword: {
                 text: kw.text,
-                match_type: matchType,
+                match_type: kw.match_type,
               },
               negative: true,
             },
-          } as MutateOperation<Record<string, unknown>>;
+          };
         }
       );
 

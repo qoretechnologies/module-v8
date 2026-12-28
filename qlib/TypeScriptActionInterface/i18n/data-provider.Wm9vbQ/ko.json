@@ -600,8 +600,8 @@
           "message": "모니터링할 회의 이벤트 유형"
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.option.bWVldGluZ19ldmVudF90eXBl.desc": {
-          "source": "Specifies which type of meeting event should trigger this action. Choose \"any\" to trigger on all meeting creations, \"live\" for when meetings start, or \"previous_meetings\" for when meetings end.",
-          "message": "이 작업을 트리거할 회의 이벤트 유형을 지정합니다. 모든 회의 생성에 대해 트리거하려면 \"any\", 회의가 시작될 때 트리거하려면 \"live\", 회의가 종료될 때 트리거하려면 \"previous_meetings\"를 선택하세요."
+          "source": "Specifies which type of meeting event triggers this action: \"upcoming\" (the default) when a meeting is created, \"live\" when a meeting starts, or \"previous_meetings\" when a meeting ends. Only scheduled meetings are found, not meetings started with \"New meeting\" in Zoom. Zoom lists at most 6 months of upcoming meetings, so a meeting that is planned further ahead is not reported when it is created, but once Zoom lists it. \"live\" finds the meetings that are running at the time of each check, so a short meeting can be missed.",
+          "message": "이 작업을 트리거하는 회의 이벤트 유형을 지정합니다. \"upcoming\"(기본값)은 회의가 생성될 때, \"live\"는 회의가 시작될 때, \"previous_meetings\"는 회의가 종료될 때 트리거합니다. 예약된 회의만 찾으며, Zoom에서 \"새 회의\"로 시작한 회의는 찾지 않습니다. Zoom은 예정된 회의를 최대 6개월분까지만 나열하므로, 그보다 이후로 예정된 회의는 생성될 때가 아니라 Zoom 목록에 나타날 때 보고됩니다. \"live\"는 각 확인 시점에 진행 중인 회의를 찾으므로 짧은 회의는 누락될 수 있습니다."
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.option.bWVldGluZ19ldmVudF90eXBl.allowed-value.c3RyaW5nOnVwY29taW5n.display_name": {
           "source": "Triggers when a meeting is created",
@@ -624,8 +624,8 @@
           "message": "새 Zoom 웨비나가 생성될 때 트리거됩니다."
         },
         "app.Wm9vbQ.action.bmV3X3dlYmluYXI.desc": {
-          "source": "Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, registration URL, and webinar type.",
-          "message": "Zoom 웨비나를 모니터링하고 새 웨비나가 생성될 때 트리거됩니다. 주제, 소요 시간, 참가 URL, 등록 URL, 웨비나 유형을 포함한 웨비나 세부 정보를 반환합니다."
+          "source": "Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, and webinar type.",
+          "message": "Zoom 웨비나를 모니터링하고 새 웨비나가 생성될 때 트리거됩니다. 주제, 소요 시간, 참가 URL, 웨비나 유형을 포함한 웨비나 세부 정보를 반환합니다."
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmdfc3VtbWFyeQ.display_name": {
           "source": "New meeting summary",
