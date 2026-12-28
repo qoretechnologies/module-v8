@@ -1407,6 +1407,158 @@ describe('checkpoint key versions', () => {
     expect(delivered).toEqual(['c']);
   });
 
+  describe('with the keys that the items had before', () => {
+    const items = ['d', 'c', 'b', 'a'].map((id) => ({ id, created: 0 }));
+
+    /** The first list and one more under key version 2, in which the item `a` had the key `old-a` before. */
+    const pollRenamed = async (
+      checkpoint: ReturnType<typeof makeCheckpoint>,
+      previousKeysOf: (items: ITestItem[]) => Promise<(string | undefined)[]>,
+      getItems: () => ITestItem[] = () => items,
+      listLimit = Infinity
+    ) => {
+      const delivered: string[] = [];
+      let polls = 0;
+
+      await runWithTriggerCheckpoint(checkpoint, () =>
+        pollCreatedItemsForTrigger<ITestItem>({
+          trigger_name: 'test',
+          uniqueField: 'id',
+          keyVersion: 2,
+          listLimit,
+          previousKeysOf,
+          getItems: async () => {
+            polls++;
+            return getItems();
+          },
+          update: (item) => {
+            delivered.push(item.id);
+          },
+          should_stop: () => polls > 2,
+        })
+      );
+
+      return delivered;
+    };
+    const oldKeysOf = jest.fn(async (listed: ITestItem[]) => listed.map(({ id }) => `old-${id}`));
+
+    beforeEach(() => oldKeysOf.mockClear());
+
+    it('knows the delivered items under their new keys, and delivers the other ones', async () => {
+      const checkpoint = makeCheckpoint({ version: 1, delivered: ['old-a', 'old-b', 'old-x'] });
+
+      expect(await pollRenamed(checkpoint, oldKeysOf)).toEqual(['c', 'd']);
+      // stored before anything is delivered, under the new keys only
+      expect(checkpoint.saved[0]).toEqual({ version: 1, keyVersion: 2, delivered: ['b', 'a'] });
+      expect(checkpoint.saved.at(-1)).toEqual({
+        version: 1,
+        keyVersion: 2,
+        delivered: ['b', 'a', 'c', 'd'],
+      });
+      expect(oldKeysOf).toHaveBeenCalledTimes(1);
+
+      // from then on the position has the new keys
+      expect(await pollRenamed(checkpoint, oldKeysOf)).toEqual([]);
+      expect(oldKeysOf).toHaveBeenCalledTimes(1);
+    });
+
+    it('delivers an item that had no key before', async () => {
+      const checkpoint = makeCheckpoint({ version: 1, delivered: ['old-a', 'old-b', 'old-c'] });
+      const keys = async () => [undefined, 'old-c', 'old-b', 'old-a'];
+
+      expect(await pollRenamed(checkpoint, keys)).toEqual(['d']);
+    });
+
+    it('finds long keys, stored whole or as a hash', async () => {
+      const long = (id: string) => `${id}-${'x'.repeat(150)}`;
+      const keys = async (listed: ITestItem[]) => listed.map(({ id }) => long(id));
+      const before = makeCheckpoint();
+      let polls = 0;
+
+      // a position of today's form with the old keys
+      await runWithTriggerCheckpoint(before, () =>
+        pollCreatedItemsForTrigger<ITestItem>({
+          trigger_name: 'test',
+          uniqueField: 'id',
+          getItems: async () => {
+            polls++;
+            return ['b', 'a'].map((id) => ({ id: long(id), created: 0 }));
+          },
+          update: () => undefined,
+          should_stop: () => polls > 1,
+        })
+      );
+
+      const hashed = (before.saved.at(-1) as { delivered: string[] }).delivered;
+      expect(hashed.every((key) => key.startsWith('#'))).toBe(true);
+
+      for (const delivered of [hashed, [long('a'), long('b')]]) {
+        expect(await pollRenamed(makeCheckpoint({ version: 1, delivered }), keys)).toEqual([
+          'c',
+          'd',
+        ]);
+      }
+    });
+
+    it('starts anew if the earlier keys cannot be read, or if none of them is known', async () => {
+      const failing = async () => {
+        throw new Error('no answer');
+      };
+      const others = async (listed: ITestItem[]) => listed.map(({ id }) => `other-${id}`);
+
+      for (const keys of [failing, others]) {
+        const checkpoint = makeCheckpoint({ version: 1, delivered: ['old-a', 'old-b'] });
+
+        // all listed items at once would be reported otherwise, although most of them are old
+        expect(await pollRenamed(checkpoint, keys)).toEqual([]);
+        expect(checkpoint.saved).toEqual([
+          { version: 1, keyVersion: 2, delivered: ['d', 'c', 'b', 'a'] },
+        ]);
+      }
+    });
+
+    it('delivers everything if nothing was there before', async () => {
+      const checkpoint = makeCheckpoint({ version: 1, delivered: [] });
+
+      expect(await pollRenamed(checkpoint, oldKeysOf)).toEqual(['a', 'b', 'c', 'd']);
+    });
+
+    it('does not deliver the items that move up in a full list', async () => {
+      const checkpoint = makeCheckpoint({ version: 1, full: true, delivered: ['old-b', 'old-c'] });
+
+      // 'a' did not fit into the list before, and 'd' is new
+      expect(await pollRenamed(checkpoint, oldKeysOf, undefined, 4)).toEqual(['d']);
+
+      // the same if the list is no longer full
+      const shorter = makeCheckpoint({ version: 1, full: true, delivered: ['old-b', 'old-c'] });
+
+      expect(await pollRenamed(shorter, oldKeysOf, undefined, 5)).toEqual(['d']);
+    });
+
+    it('is not asked on a first start or without a change of the key', async () => {
+      expect(await pollRenamed(makeCheckpoint(), oldKeysOf)).toEqual([]);
+      expect(
+        await pollRenamed(
+          makeCheckpoint({ version: 1, keyVersion: 2, delivered: ['a', 'b', 'c'] }),
+          oldKeysOf
+        )
+      ).toEqual(['d']);
+      expect(oldKeysOf).not.toHaveBeenCalled();
+    });
+
+    it('looks again if the first list fails, and keeps the position until then', async () => {
+      const checkpoint = makeCheckpoint({ version: 1, delivered: ['old-a', 'old-b', 'old-c'] });
+
+      expect(
+        await pollRenamed(checkpoint, oldKeysOf, () => {
+          throw new Error('no list');
+        })
+      ).toEqual([]);
+      expect(checkpoint.saved).toEqual([]);
+      expect(await pollRenamed(checkpoint, oldKeysOf)).toEqual(['d']);
+    });
+  });
+
   it('applies the same rule to updated-item polling', async () => {
     const delivered: string[] = [];
     let polls = 0;

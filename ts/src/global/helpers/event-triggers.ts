@@ -372,6 +372,49 @@ const describeDiscardedCheckpoint = (
     ? `Not resuming trigger ${trigger_name} from its stored checkpoint: it was stored under unique key version ${restored.keyVersion ?? 'none'} and the trigger now uses ${keyVersion ?? 'none'}; taking a fresh baseline`
     : `Not resuming trigger ${trigger_name} from its stored checkpoint: the stored state is not recognized; taking a fresh baseline`;
 
+/**
+ * Returns the items that a checkpoint knows under the keys that they had before.
+ *
+ * @param trigger_name - the name of the trigger, for the log.
+ * @param items - the listed items.
+ * @param delivered - the keys of the checkpoint.
+ * @param previousKeysOf - see {@link pollCreatedItemsForTrigger}.
+ *
+ * @returns the known items, or nothing if the earlier keys cannot be read or if none of them is known: it cannot be told
+ * then which of the items are new.
+ */
+const knownByPreviousKeys = async <ItemType>(
+  trigger_name: string,
+  items: ItemType[],
+  delivered: (string | number)[],
+  previousKeysOf: (items: ItemType[]) => Promise<(string | number | undefined)[]>
+): Promise<ItemType[] | undefined> => {
+  if (!delivered.length || !items.length) {
+    return [];
+  }
+
+  const stored = new Set(delivered.map(keptKeyOf));
+
+  try {
+    const keys = (await previousKeysOf(items)).map((key) =>
+      key === undefined ? undefined : keptKeyOf(key)
+    );
+    const known = items.filter((_item, i) => keys[i] !== undefined && stored.has(keys[i]));
+
+    if (known.length) {
+      return known;
+    }
+
+    Debugger.log(`Trigger ${trigger_name}: none of the listed items is known by its earlier key`);
+  } catch (error) {
+    Debugger.log(
+      `Trigger ${trigger_name}: the earlier keys of the listed items cannot be read: ${error instanceof Error ? error.message : error}`
+    );
+  }
+
+  return undefined;
+};
+
 /** The options of {@link pollCreatedItemsForTrigger}. */
 interface IPollCreatedItemsOptions<ItemType extends Record<string, any>> {
   trigger_name: string;
@@ -381,6 +424,7 @@ interface IPollCreatedItemsOptions<ItemType extends Record<string, any>> {
   orderKey?: (item: ItemType) => number | string;
   createdDateField?: keyof ItemType;
   keyVersion?: number;
+  previousKeysOf?: (items: ItemType[]) => Promise<(string | number | undefined)[]>;
   listLimit?: number;
   listVersion?: number;
   previousListLimit?: number;
@@ -515,6 +559,10 @@ const pollCreatedItemsOnce = async <ItemType extends Record<string, any>>(
  * @param opts.keyVersion - The version of the unique key, for a trigger that has ever changed the field
  * it takes the key from; a checkpoint stored under another version is discarded and a fresh baseline
  * taken, so that the change does not replay every current item as new.
+ * @param opts.previousKeysOf - Returns the keys that the given items had before `keyVersion` changed, in the same order,
+ * for a trigger that can find them out. The items that the stored checkpoint knows by them count as delivered, and the
+ * other ones are delivered. It is asked once, for the first list after the change. If it fails, or if the checkpoint
+ * knows none of the items, a fresh baseline is taken. Not used in single polls or together with `contentOf`.
  * @param opts.listLimit - The most items that `getItems` returns, for a trigger that does not list all items. When
  * the list or the one before it is full, an unknown item at its end, after everything that was delivered, was behind
  * the end until an item was deleted, and is not delivered. Without the limit such an item is delivered as new. Each
@@ -552,6 +600,7 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
     contentOf,
     orderKey,
     keyVersion,
+    previousKeysOf,
     listLimit = Infinity,
     listVersion,
     previousListLimit = DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
@@ -608,18 +657,29 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
         await saveTriggerCheckpoint(trigger_name, checkpointOf());
       }
     } else {
-      if (restored) {
-        Debugger.log(describeDiscardedCheckpoint(trigger_name, recognized, restored, keyVersion));
-      }
-
       // no usable durable position: establish a baseline so that a first start does not replay the whole
       // feed, and store it, so that a restart before the first delivery resumes from it (and so that a
       // checkpoint stored under an old key is replaced)
       const startedMs = Date.now();
       const initialItems = await getItems();
-      delivered = new Set(initialItems.map(keyOf));
-      listed = delivered;
-      full = initialItems.length >= listLimit;
+      const known =
+        recognized && previousKeysOf && !contentOf
+          ? await knownByPreviousKeys(
+              trigger_name,
+              initialItems,
+              restored.delivered,
+              previousKeysOf
+            )
+          : undefined;
+
+      if (restored && !known) {
+        Debugger.log(describeDiscardedCheckpoint(trigger_name, recognized, restored, keyVersion));
+      }
+
+      listed = new Set(initialItems.map(keyOf));
+      delivered = known ? new Set(known.map(keyOf)) : listed;
+      // what follows the known items did not fit into the last list if that one was full
+      full = initialItems.length >= listLimit || !!(known && restored?.full);
       askFrom(startedMs);
       await saveTriggerCheckpoint(trigger_name, checkpointOf());
     }
