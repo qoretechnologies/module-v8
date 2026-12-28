@@ -32,6 +32,12 @@ class FailedAppTest inherits QUnit::Test {
                 "THREAD-CANCELLED: condition wait: [^\\n]*\\n(?:  [a-z_]+ : [^\\n]*\\n)*",
         );
 
+        #! the polling methods of a connection: getPollImpl(), startPollConnect() and startPollRequest()
+        const PollSteps = ("pollclient", "pollping", "pollrequest");
+
+        #! the results of the polling methods for code that may use the app
+        const PollResults = ("client", "operation", "operation");
+
         #! the apps: "Broken" cannot be loaded; "Late" has a definition that is refused after its code was loaded
         const Apps = ("GoodOne", "GoodTwo", "Broken", "Late");
 
@@ -448,6 +454,28 @@ class LazyStart {
                     first + ": result " + $#);
             }
             assertEq("client", rv[5], first + ": the host");
+
+            # the polling methods; an app that does not declare such I/O and is the only one that has started can be used
+            foreach string user in ("restricted", "sandboxed") {
+                list<string> steps = (first, "connect:Late");
+                map steps += $1 + ":Late", (map user + ":" + $1, PollSteps) + (map "host:" + $1, PollSteps);
+                rv = run(steps, ());
+                foreach string poll in (PollSteps) {
+                    assertRegex("^APP-SANDBOX-ACCESS-DENIED: .*Late.* that the sandbox does not control", rv[$# + 2],
+                        first + ": " + user + " " + poll);
+                }
+                assertEq(PollResults, rv[2 + PollSteps.size()..], first + ": the host's polls");
+            }
+        }
+        # the rule applies to code that a sandbox governs: the polling methods answer code that only parse options
+        # restrict as get() does
+        assertEq(("client", "client") + PollResults, run(("init:Late", "connect:Late", "options:client:Late",
+            "options:async:Late", "options:pollclient:Late", "options:pollping:Late", "options:pollrequest:Late"), ())[2..],
+            "parse options only");
+        foreach string user in ("restricted", "sandboxed") {
+            list<string> steps = ("connect:GoodOne",);
+            map steps += user + ":" + $1 + ":GoodOne", PollSteps;
+            assertEq(PollResults, run(steps)[1..], user);
         }
     }
 

@@ -175,6 +175,28 @@ public auto sub async(AbstractConnection conn) {
         return text(ex);
     }
 }
+public auto sub pollclient(AbstractConnection conn) {
+    try {
+        conn.getPollImpl();
+        return 'client';
+    } catch (hash<ExceptionInfo> ex) {
+        return text(ex);
+    }
+}
+public auto sub pollping(AbstractConnection conn) {
+    try {
+        return conn.startPollConnect() ? 'operation' : 'none';
+    } catch (hash<ExceptionInfo> ex) {
+        return text(ex);
+    }
+}
+public auto sub pollrequest(AbstractConnection conn) {
+    try {
+        return conn.startPollRequest('GET', '/x') ? 'operation' : 'none';
+    } catch (hash<ExceptionInfo> ex) {
+        return text(ex);
+    }
+}
 public auto sub ping(AbstractConnection conn) {
     try {
         return conn.ping().info;
@@ -255,6 +277,11 @@ public auto sub catalogue(string app) {
         programs.sandboxed.setSandboxManager(sm);
         map programs.sandboxed.loadModule($1), ("ConnectionProvider", "DataProvider");
         programs.sandboxed.parse(Source, "sandboxed");
+        # code that only parse options restrict: no sandbox governs it
+        programs.options = new Program(PO_NEW_STYLE | PO_NO_FILESYSTEM | PO_NO_PROCESS_CONTROL | PO_NO_UNCONTROLLED_APIS
+            | PO_NO_CHILD_PO_RESTRICTIONS);
+        map programs.options.loadModule($1), ("ConnectionProvider", "DataProvider");
+        programs.options.parse(Source, "options");
 
         list<auto> rv = ();
         foreach string arg in (ARGV) {
@@ -375,13 +402,14 @@ public auto sub catalogue(string app) {
     }
 
     #! Runs a step
-    /** "host", "sandboxed" or "restricted" with a function of the source and an app, "flow" with "sandboxed" or
+    /** "host", "options", "sandboxed" or "restricted" with a function of the source and an app, "flow" with "sandboxed" or
         "restricted" and an app, or one of the others below
     */
     private auto step(list<string> args) {
         string app = args[1] ?? "";
         switch (args[0]) {
             case "host":
+            case "options":
             case "sandboxed":
             case "restricted": {
                 app = args[2];
@@ -391,6 +419,9 @@ public auto sub catalogue(string app) {
                     case "provider":
                     case "client":
                     case "async":
+                    case "pollclient":
+                    case "pollping":
+                    case "pollrequest":
                     case "ping": return p.callFunction(args[1], connection(app));
                     default: return p.callFunction(args[1], app);
                 }

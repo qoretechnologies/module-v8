@@ -2743,6 +2743,54 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         }
     }
 
+    #! Returns an unconnected client for a non-blocking poll operation
+    /** @return an unconnected client
+
+        @throw APP-SANDBOX-ACCESS-DENIED the caller is restricted and may not use the app, or the app could not be
+        started
+    */
+    object getPollImpl() {
+        if (SandboxManager::isRestricted()) {
+            checkSandboxAccess(True);
+        }
+        return RestConnection::getPollImpl();
+    }
+
+    #! Starts a non-blocking ping of the connection
+    /** @param logger an optional logger for the poll operation
+
+        @return the poll operation
+
+        @throw APP-SANDBOX-ACCESS-DENIED the caller is restricted and may not use the app, or the app could not be
+        started
+    */
+    Qore::AbstractPollOperation startPollConnect(*Logger::LoggerInterface logger) {
+        if (SandboxManager::isRestricted()) {
+            checkSandboxAccess(True);
+        }
+        return RestConnection::startPollConnect(logger);
+    }
+
+    #! Starts a non-blocking HTTP request on the connection
+    /** @param method the HTTP method
+        @param path the request path
+        @param body the request body
+        @param headers optional request headers
+        @param logger an optional logger for the poll operation
+
+        @return the poll operation
+
+        @throw APP-SANDBOX-ACCESS-DENIED the caller is restricted and may not use the app, or the app could not be
+        started
+    */
+    Qore::AbstractPollOperation startPollRequest(string method, string path, auto body, *hash<auto> headers,
+            *Logger::LoggerInterface logger) {
+        if (SandboxManager::isRestricted()) {
+            checkSandboxAccess(True);
+        }
+        return RestConnection::startPollRequest(method, path, body, headers, logger);
+    }
+
     #! returns a data provider object for this connection
     /** @param constructor_options any additional constructor options for the data provider
 

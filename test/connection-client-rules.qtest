@@ -105,6 +105,8 @@ class ConnectionClientRulesTest inherits QUnit::Test {
         const DeniedLoginApp = App + "-login-denied";
         #! an app whose I/O a sandbox does not control
         const OpenApp = App + "-open";
+        #! the same with the connection class for the AWS login
+        const OpenAwsApp = OpenApp + "-aws";
 
         const Generic = {"method": "POST", "path": "/items", "body": {}};
 
@@ -121,7 +123,10 @@ class ConnectionClientRulesTest inherits QUnit::Test {
         #! code of the host that a sandbox governs
         const HostCode = "auto sub request(object prov, auto req) { return prov.doRequest(req); }\n"
             "bool sub restricted() { return SandboxManager::isRestricted(); }\n"
-            "sub change(object prov, object conn) { prov.setConnection(conn); }";
+            "sub change(object prov, object conn) { prov.setConnection(conn); }\n"
+            "string sub poll(object conn, string method) {\n"
+            "    return method == 'startPollRequest' ? conn.startPollRequest('GET', '/items').className()\n"
+            "        : call_object_method(conn, method).className();\n}";
 
         #! code that makes connections; restricted in the programs of maker()
         const MakerCode = "%requires TypeScriptActionInterface\n"
@@ -261,6 +266,7 @@ class ConnectionClientRulesTest inherits QUnit::Test {
         map addTestCase("a new token for a value list that is read again: " + $1, \readAgainTest(), $1),
             ("the main system", "a tenant", "the main system with a tenant's provider");
         addTestCase("an app that cannot be used in a sandbox", \openTest());
+        addTestCase("the polling methods of a connection to such an app", \openPollTest());
         addTestCase("a sandbox that governs nothing, and a resolver that fails", \failedTest());
         set_return_value(main());
     }
@@ -322,6 +328,8 @@ class ConnectionClientRulesTest inherits QUnit::Test {
     }
     app('client-rules-open', {openapi: %s, external_io: true});
     action('client-rules-open', 'plain', {openapi_path: '/items/POST'});
+    app('client-rules-open-aws', {external_io: true}, {aws_service: 's3'});
+    action('client-rules-open-aws', 'plain', {api_function: async () => ({})});
     // apps that nobody has used
     for (const [name, child] of Object.entries(%s)) {
         if (child === 'read') {
@@ -347,7 +355,8 @@ class ConnectionClientRulesTest inherits QUnit::Test {
                 pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
             });
         TenantActionRunner::setCatalogue(script, (dir.path,), pool);
-        map TypeScriptActionInterface::initApp($1, True), (App, GoogleApp, LoginApp, DeniedLoginApp, OpenApp);
+        map TypeScriptActionInterface::initApp($1, True), (App, GoogleApp, LoginApp, DeniedLoginApp, OpenApp,
+            OpenAwsApp);
     }
 
     #! A case that fails leaves no requests for the next one
@@ -1210,6 +1219,25 @@ class ConnectionClientRulesTest inherits QUnit::Test {
             refused(sub () { call(connection("own", OpenApp, allowed).getDataProvider(), way); }, child, (),
                 "APP-SANDBOX-ACCESS-DENIED");
         }
+    }
+
+    #! The polling methods, also those that the connection class for the AWS login inherits
+    openPollTest() {
+        TypeScriptAwsAppRestConnection aws({"name": "aws", "url": "tsrest-" + OpenAwsApp + "://" + allowed, "opts": {
+            "region": "us-east-1", "access_key_id": "test-key", "secret_access_key": "test-secret"}});
+        Program tenant = program(());
+        # the host's own code under a sandbox that does not restrict it
+        Program host = program((), "");
+        foreach AbstractConnection conn in ((connection("host", OpenApp, allowed), aws)) {
+            foreach string method in ("getPollImpl", "startPollConnect", "startPollRequest") {
+                string label = conn.className() + " " + method;
+                refused(sub () { tenant.callFunction("poll", conn, method); }, label, (),
+                    "APP-SANDBOX-ACCESS-DENIED.*client-rules-open");
+                assertRegex(method == "getPollImpl" ? "RestClient$" : "Operation$",
+                    host.callFunction("poll", conn, method), label);
+            }
+        }
+        assertEq((), handler.take(), "no request");
     }
 
     failedTest() {
