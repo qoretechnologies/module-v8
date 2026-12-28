@@ -135,8 +135,10 @@ the load (`app_loads`), so the next start of the app can do it as well.
 
 Each mark that other threads wait for (`app_init_inprogress`, `app_removals`, `app_changes`) belongs to an object of the
 call that sets it (`app_mark_owners`, weak references). A mark whose object is gone counts no more: whoever uses the app
-next removes it first (`dropEndedMarks()`). The thread ID in a mark tells a thread its own marks only; it does not tell
-whether the thread still runs, as IDs are used again.
+next removes it first (`dropEndedMarks()`), and a thread that waits for a mark does so each time it wakes up
+(`dropEndedMarksLocked()`). The end of such a call wakes nobody by itself: the thread goes on with the next wake-up,
+which the next use of the app or the start of another one gives. The thread ID in a mark tells a thread its own marks
+only; it does not tell whether the thread still runs, as IDs are used again.
 
 Not a failure of the app:
 - a start that served restricted code: the restrictions of the caller can be the cause. A lookup of the connection

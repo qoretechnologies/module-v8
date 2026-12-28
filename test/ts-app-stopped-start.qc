@@ -108,6 +108,13 @@ class PlaceLogger inherits Logger {
     }
 }
 
+#! What a mark belongs to, as in the module
+class MarkOwner {
+    public {
+        bool valid = True;
+    }
+}
+
 #! Reports each thread that waits
 class WaitCondition inherits Condition {
     public {

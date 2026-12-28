@@ -20,13 +20,6 @@
 
 %include ts-app-stopped-start.qc
 
-#! What a mark belongs to, as in the module
-class MarkOwner {
-    public {
-        bool valid = True;
-    }
-}
-
 #! A start of an app can be repeated after a stop: the next start completes the app
 class AppStoppedStartTest inherits AppStoppedStartTestBase {
     public {
@@ -62,6 +55,11 @@ class AppStoppedStartTest inherits AppStoppedStartTestBase {
         foreach string mark in ("start", "removal", "change") {
             addTestCase("a mark that a running call owns: " + mark, \livingMarkTest(), mark);
         }
+        foreach string mark in ("start", "removal", "change") {
+            addTestCase("a start that waits for a call which ends: " + mark, \waitingTest(), ("start", mark));
+        }
+        addTestCase("a start that waits before the load for a call which ends", \waitingTest(), ("load", "change"));
+        addTestCase("a removal that waits for a call which ends", \waitingTest(), ("step", "change"));
         addTestCase("an app whose load fails is pending again", \pendingAgainTest());
         addTestCase("a start makes an app pending again first if the last one left it to this one", \nextStartTest());
         set_return_value(main());
@@ -258,6 +256,96 @@ class AppStoppedStartTest inherits AppStoppedStartTestBase {
         release();
         assertEq("started", result.get(60s));
         assertEq("", checkApp(app));
+    }
+
+    #! A caller that waits for a mark waits as long as the call that set it runs, and goes on when it wakes up after it
+    /** @param place where the caller waits: \c start: in a start of the app, \c load: in a start, before it makes the
+        app pending again after a load that did not end, \c step: in a removal of the app
+        @param mark the mark
+    */
+    waitingTest(string place, string mark) {
+        WaitCondition cond();
+        Class cls = Class::forName(Interface);
+        StaticMember member = cls.getStaticMember("app_init_cond");
+        auto saved = member.getValue();
+        member.setValue(cond);
+        on_exit member.setValue(saved);
+        string app = nextApp("Plain");
+        string name = {"start": "app_init_inprogress", "removal": "app_removals", "change": "app_changes"}{mark};
+        StaticMember marks = cls.getStaticMember(name);
+        StaticMember m = cls.getStaticMember("app_mark_owners");
+        StaticMember stores = cls.getStaticMember("action_stores");
+        Mutex lck = AppStoppedStartTest::getMember("app_init_lock");
+        int id = AppStoppedStartTest::getEndedId();
+        MarkOwner owner();
+        code set_mark = sub (object o) {
+            hash<auto> owners = m.getValue();
+            owners{mark}{app} := o;
+            m.setValue(owners);
+            marks.setValue(marks.getValue() + {app: id});
+        };
+        code wake = sub () {
+            AutoLock al(lck);
+            cond.broadcast();
+        };
+        code release = sub () {
+            AutoLock al(lck);
+            hash<auto> owners = m.getValue();
+            remove owners{mark}{app};
+            m.setValue(owners);
+            marks.setValue(marks.getValue() - app);
+            stores.setValue(stores.getValue() - app);
+            cond.broadcast();
+        };
+        on_error release();
+        if (place == "load") {
+            # the caller waits for the store of an action first, and meets the mark when it wakes up
+            StaticMember loads = cls.getStaticMember("app_loads");
+            AutoLock al(lck);
+            loads.setValue(loads.getValue() + {app: {
+                "info": AppStoppedStartTest::getMember("appmap"){app},
+                "removals": 0,
+            }});
+            stores.setValue(stores.getValue() + {app: {"0": id}});
+        } else {
+            AutoLock al(lck);
+            set_mark(owner);
+        }
+        Queue result();
+        int tid = background sub () {
+            string rv = "ok";
+            try {
+                if (place == "step") {
+                    call_static_method(Interface, "deregisterDynamicApp", app);
+                } else {
+                    AppStoppedStartTest::start(app);
+                }
+            } catch (hash<ExceptionInfo> ex) {
+                rv = ex.err + ": " + ex.desc;
+            }
+            result.push(rv);
+            # the caller waits no more
+            cond.waiting.push("ended");
+        }();
+        assertEq(tid, cond.waiting.get(60s), "the caller waits");
+        if (place == "load") {
+            AutoLock al(lck);
+            set_mark(owner);
+            stores.setValue(stores.getValue() - app);
+        }
+        wake();
+        assertEq(tid, cond.waiting.get(60s), "the call that set the mark runs");
+        assertEq(id, marks.getValue(){app});
+        delete owner;
+        wake();
+        auto next = cond.waiting.get(60s);
+        # a caller that still waits goes on
+        release();
+        assertEq("ok", result.get(60s));
+        assertEq("ended", next, "the call that set the mark has ended");
+        if (place != "step") {
+            assertEq("", checkApp(app));
+        }
     }
 
     #! Returns the ID of a thread that has ended, and that no other thread has

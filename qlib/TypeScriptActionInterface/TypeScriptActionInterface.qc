@@ -2532,6 +2532,8 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                     app_init_lock.unlock();
                 }
                 while (True) {
+                    # a call that sets a mark can end while this one waits
+                    TypeScriptActionInterface::dropEndedMarksLocked(app);
                     *int starter = app_init_inprogress{app};
                     if (starter && starter == tid) {
                         # re-entrant initApp() on this thread: the app is already being initialized
@@ -2666,6 +2668,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         on_exit if (marked) {
             TypeScriptActionInterface::endAppRemoval(app);
         }
+        TypeScriptActionInterface::dropEndedMarks(app);
         {
             app_init_lock.lock();
             on_exit app_init_lock.unlock();
@@ -3913,14 +3916,17 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         is interrupted, the next start does it again
     */
     private:internal static restorePendingApp(string app) {
+        TypeScriptActionInterface::dropEndedMarks(app);
         int tid = gettid();
         bool locked = True;
         app_init_lock.lock();
         on_exit if (locked) {
             app_init_lock.unlock();
         }
-        while (*int owner = app_changes{app} ?? (map $1, action_stores{app}.iterator(), $1 != tid)[0]) {
-            if (owner == tid) {
+        while (True) {
+            TypeScriptActionInterface::dropEndedMarksLocked(app);
+            *int owner = app_changes{app} ?? (map $1, action_stores{app}.iterator(), $1 != tid)[0];
+            if (!owner || owner == tid) {
                 break;
             }
             app_init_cond.wait(app_init_lock);
@@ -3985,7 +3991,12 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         TypeScriptActionInterface::dropEndedMarks(app);
         app_init_lock.lock();
         on_exit app_init_lock.unlock();
-        while (*int tid = app_changes{app} ?? (map $1, action_stores{app}.iterator(), $1 != gettid())[0]) {
+        while (True) {
+            TypeScriptActionInterface::dropEndedMarksLocked(app);
+            *int tid = app_changes{app} ?? (map $1, action_stores{app}.iterator(), $1 != gettid())[0];
+            if (!tid) {
+                break;
+            }
             if (tid == gettid()) {
                 return False;
             }
@@ -3998,7 +4009,10 @@ TypeScriptActionInterface::registerDiscoveryInventory((
 
     #! Removes the marks of an app that nothing belongs to any more
     /** The call that sets a mark removes it at its end.  The mark of a call that has ended does not count: a thread
-        that uses the app later does not wait for it, and does not take it for its own
+        that uses the app later does not wait for it, and does not take it for its own.
+
+        Also called before a section that calls dropEndedMarksLocked(): an error which that call raises for a caller can
+        be raised here, where the lock is not held
     */
     private:internal static dropEndedMarks(string app) {
         if (!(map 1, app_mark_owners.iterator(), $1.hasKey(app))) {
@@ -4006,20 +4020,29 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         }
         app_init_lock.lock();
         on_exit app_init_lock.unlock();
+        TypeScriptActionInterface::dropEndedMarksLocked(app);
+    }
+
+    #! Removes the marks of an app that nothing belongs to any more; called with @ref app_init_lock held
+    /** A thread that waits for a mark calls it each time before it looks at the marks: the call that set the mark can
+        have ended meanwhile.  The objects have no destructor, and nothing else is called here
+    */
+    private:internal static dropEndedMarksLocked(string app) {
         bool ended = False;
+        # only if a mark is removed, and also if a stop of this thread ends the loop then
+        on_exit if (ended) {
+            app_init_cond.broadcast();
+        }
         foreach string mark in (keys app_mark_owners) {
             if (app_mark_owners{mark}.hasKey(app) && !app_mark_owners{mark}{app}.valid) {
-                remove app_mark_owners{mark}{app};
+                ended = True;
                 switch (mark) {
                     case "start": remove app_init_inprogress{app}; break;
                     case "removal": remove app_removals{app}; break;
                     case "change": remove app_changes{app}; break;
                 }
-                ended = True;
+                remove app_mark_owners{mark}{app};
             }
-        }
-        if (ended) {
-            app_init_cond.broadcast();
         }
     }
 
@@ -4038,6 +4061,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         @throw ACTION-OVERTAKEN the app was removed, or another thread is removing it
     */
     private:internal static *string beginActionStore(string app, int removals) {
+        TypeScriptActionInterface::dropEndedMarks(app);
         app_init_lock.lock();
         on_exit app_init_lock.unlock();
         TypeScriptActionInterface::checkNotOvertaken(app, removals);
@@ -4543,6 +4567,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         @throw APP-ERROR the action waits already
     */
     private:internal static *int enterAction(string app, string action, hash<ActionInfo> info, *bool hand_over) {
+        TypeScriptActionInterface::dropEndedMarks(app);
         app_init_lock.lock();
         on_exit app_init_lock.unlock();
         if (*hash<ActionInfo> other = actionmap{app}{action}) {
@@ -4851,6 +4876,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
             reference<*hash<auto>> registered, *int removals) {
         TypeScriptActionAppDataProvider prov = TypeScriptActionInterface::getSharedAppDataProvider(app);
         if (exists removals) {
+            TypeScriptActionInterface::dropEndedMarks(app);
             # after the lookup: a newer version gets its provider after the removal was counted
             app_init_lock.lock();
             on_exit app_init_lock.unlock();
