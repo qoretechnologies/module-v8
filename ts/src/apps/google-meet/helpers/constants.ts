@@ -1,6 +1,9 @@
 import { meet } from '@googleapis/meet';
 import { OAuth2Client } from 'google-auth-library';
 
+/** The most recordings or transcripts on a page of a listing. */
+export const GOOGLE_MEET_MAX_PAGE_SIZE = 100;
+
 export const createGoogleMeetClient = (token: string) => {
   const auth = new OAuth2Client();
   auth.setCredentials({ access_token: token });

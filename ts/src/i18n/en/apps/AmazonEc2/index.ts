@@ -38,7 +38,7 @@ The AWS region for your EC2 operations (e.g., \`us-east-1\`, \`eu-west-1\`)
       displayName: 'New instance',
       shortDesc: 'Triggers when a new EC2 instance is created or reaches a specified state',
       longDesc:
-        'This trigger monitors for newly created EC2 instances or instances that have transitioned to specific states like pending or running. It provides comprehensive instance information including networking details, tags, and configuration. If there are more than 50 in total, this trigger can miss some of them.',
+        'This trigger monitors for newly created EC2 instances or instances that have transitioned to specific states like pending or running. It provides comprehensive instance information including networking details, tags, and configuration. If there are more than 1,000 in total, this trigger can miss some of them.',
       options: {
         region: {
           displayName: 'Region',
@@ -58,7 +58,7 @@ The AWS region for your EC2 operations (e.g., \`us-east-1\`, \`eu-west-1\`)
       displayName: 'New scheduled event',
       shortDesc: 'Triggers when a new scheduled maintenance event is detected on EC2 instances',
       longDesc:
-        'This trigger monitors for new scheduled events on EC2 instances such as system reboots, maintenance windows, or instance retirements. It helps you stay informed about upcoming AWS-initiated actions on your infrastructure. If AWS lists them on more than one page, this trigger can miss some of them.',
+        'This trigger monitors for new scheduled events on EC2 instances such as system reboots, maintenance windows, or instance retirements. It helps you stay informed about upcoming AWS-initiated actions on your infrastructure. If there are more than 1,000 in total, this trigger can miss some of them.',
       options: {
         region: {
           displayName: 'Region',

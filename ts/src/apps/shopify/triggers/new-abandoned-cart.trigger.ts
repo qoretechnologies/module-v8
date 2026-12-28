@@ -187,6 +187,10 @@ const shopifyAbandonedCheckoutTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: triggerName,
+      // the newest checkouts are listed first; before, they were listed by their IDs
+      listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
+      listVersion: 2,
+      previousListLimit: 0,
       uniqueField: 'id',
       getItems: () => getAbandonedCheckouts(context as TShopifyContextWithConn, abandonedHours),
       update,
@@ -221,7 +225,7 @@ const getAbandonedCheckouts = async (context: TShopifyContextWithConn, abandoned
 
   const query = `
     query {
-      abandonedCheckouts(first: ${DEFAULT_TRIGGER_POLL_ITEM_LIMIT}, query: "created_at:>='${isoDate}'") {
+      abandonedCheckouts(first: ${DEFAULT_TRIGGER_POLL_ITEM_LIMIT}, sortKey: CREATED_AT, reverse: true, query: "created_at:>='${isoDate}'") {
         edges {
           node {
             id

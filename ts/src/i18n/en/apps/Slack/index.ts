@@ -589,7 +589,7 @@ const SlackAppEn = {
       displayName: 'Channel created',
       shortDesc: 'Triggers when a new channel is created',
       longDesc:
-        'This trigger fires whenever a new public or private channel is created in the workspace. If there are more than 100 in total, this trigger can miss some of them.',
+        'This trigger fires whenever a new public or private channel is created in the workspace. If there are more than 1,000 in total, this trigger can miss some of them.',
       options: {},
     },
     app_mention: {

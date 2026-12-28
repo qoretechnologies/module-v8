@@ -1,10 +1,9 @@
 import { EQoreAppActionCode, QoreAppCreator } from '@qoretechnologies/ts-toolkit';
 import { RecordingListInstanceEachOptions } from 'twilio/lib/rest/api/v2010/account/recording';
-import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { TWILIO_APP_NAME, TwilioError } from '../constants';
-import { createTwilioClient } from '../helpers/constants';
+import { createTwilioClient, TWILIO_MAX_PAGE_SIZE } from '../helpers/constants';
 import { TwilioRecordingResponseType } from '../response-types/recording';
 import { getTwilioCallAllowedValues } from '../helpers/get-call-allowed-values';
 
@@ -69,6 +68,7 @@ const TwilioNewRecordingTrigger = QoreAppCreator.createLocalizedTrigger({
     const recordings = await fetchLatestRecordings(username, password, {
       callSid,
       conferenceSid,
+      limit: 1,
     });
 
     return recordings?.length ? recordings[0] : null;
@@ -86,6 +86,7 @@ const fetchLatestRecordings = async (
     callSid?: string;
     conferenceSid?: string;
     dateCreatedAfter?: string;
+    limit?: number;
   }
 ) => {
   try {
@@ -95,7 +96,8 @@ const fetchLatestRecordings = async (
       ...(options.callSid && { callSid: options.callSid }),
       ...(options.conferenceSid && { conferenceSid: options.conferenceSid }),
       ...(options.dateCreatedAfter && { dateCreatedAfter: new Date(options.dateCreatedAfter) }),
-      limit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
+      // without a limit all pages are read: the next poll asks from the time of this one on
+      ...(options.limit ? { limit: options.limit } : { pageSize: TWILIO_MAX_PAGE_SIZE }),
     };
 
     return await client.recordings.list(listOptions);

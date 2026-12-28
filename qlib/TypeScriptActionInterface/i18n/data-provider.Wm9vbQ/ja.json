@@ -588,8 +588,8 @@
           "message": "Zoomミーティングが作成、開始、または終了したときにトリガーします。"
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.desc": {
-          "source": "Monitors Zoom meetings and triggers when meetings are created, started (live), or ended (previous meetings) based on the selected event type. Returns meeting details including topic, duration, join URL, and meeting type. Except in a workspace: if there are more than 50 in total, this trigger can miss some of them.",
-          "message": "Zoomミーティングを監視し、選択されたイベントタイプに基づいてミーティングが作成、開始（ライブ）、または終了（過去のミーティング）したときにトリガーします。トピック、所要時間、参加URL、ミーティングタイプなどのミーティング詳細を返します。ワークスペース以外では、全部で50件を超える場合、このトリガーは一部を見逃すことがあります。"
+          "source": "Monitors Zoom meetings and triggers when meetings are created, started (live), or ended (previous meetings) based on the selected event type. Returns meeting details including topic, duration, join URL, and meeting type. Except in a workspace: if there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Zoomミーティングを監視し、選択されたイベントタイプに基づいてミーティングが作成、開始（ライブ）、または終了（過去のミーティング）したときにトリガーします。トピック、所要時間、参加URL、ミーティングタイプなどのミーティング詳細を返します。ワークスペース以外では、全部で1,000件を超える場合、このトリガーは一部を見逃すことがあります。"
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.option.bWVldGluZ19ldmVudF90eXBl.display_name": {
           "source": "Meeting event type",
@@ -624,8 +624,8 @@
           "message": "新しいZoomウェビナーが作成されたときにトリガーします。"
         },
         "app.Wm9vbQ.action.bmV3X3dlYmluYXI.desc": {
-          "source": "Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, and webinar type. Except in a workspace: if there are more than 50 in total, this trigger can miss some of them.",
-          "message": "Zoomウェビナーを監視し、新しいウェビナーが作成されたときにトリガーします。トピック、所要時間、参加URL、ウェビナータイプなどのウェビナー詳細を返します。ワークスペース以外では、全部で50件を超える場合、このトリガーは一部を見逃すことがあります。"
+          "source": "Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, and webinar type. Except in a workspace: if there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Zoomウェビナーを監視し、新しいウェビナーが作成されたときにトリガーします。トピック、所要時間、参加URL、ウェビナータイプなどのウェビナー詳細を返します。ワークスペース以外では、全部で1,000件を超える場合、このトリガーは一部を見逃すことがあります。"
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmdfc3VtbWFyeQ.display_name": {
           "source": "New meeting summary",

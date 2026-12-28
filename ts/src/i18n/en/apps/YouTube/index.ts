@@ -470,7 +470,7 @@ const YouTubeAppEn = {
       displayName: 'New playlist video',
       shortDesc: 'Triggers when a new video is added to a playlist',
       longDesc:
-        'Monitors a specific YouTube playlist for new videos being added and triggers when a new video is detected. If there are more than 50 in total, this trigger can miss some of them.',
+        'Monitors a specific YouTube playlist for new videos being added and triggers when a new video is detected. If there are more than 1,000 in total, this trigger can miss some of them.',
       options: {
         playlist: {
           displayName: 'Playlist ID',

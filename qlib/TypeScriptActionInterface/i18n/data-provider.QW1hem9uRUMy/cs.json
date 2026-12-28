@@ -552,8 +552,8 @@
           "message": "Spustí se, když je vytvořena nová instance EC2 nebo dosáhne zadaného stavu"
         },
         "app.QW1hem9uRUMy.action.bmV3X2luc3RhbmNl.desc": {
-          "source": "This trigger monitors for newly created EC2 instances or instances that have transitioned to specific states like pending or running. It provides comprehensive instance information including networking details, tags, and configuration. If there are more than 50 in total, this trigger can miss some of them.",
-          "message": "Tento spouštěč sleduje nově vytvořené instance EC2 nebo instance, které přešly do konkrétních stavů, jako je pending nebo running. Poskytuje ucelené informace o instanci včetně podrobností o síti, značek a konfigurace. Pokud jich je celkem více než 50, může tento spouštěč některé přehlédnout."
+          "source": "This trigger monitors for newly created EC2 instances or instances that have transitioned to specific states like pending or running. It provides comprehensive instance information including networking details, tags, and configuration. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Tento spouštěč sleduje nově vytvořené instance EC2 nebo instance, které přešly do konkrétních stavů, jako je pending nebo running. Poskytuje ucelené informace o instanci včetně podrobností o síti, značek a konfigurace. Pokud jich je celkem více než 1 000, může tento spouštěč některé přehlédnout."
         },
         "app.QW1hem9uRUMy.action.bmV3X2luc3RhbmNl.option.cmVnaW9u.display_name": {
           "source": "Region",
@@ -612,8 +612,8 @@
           "message": "Spustí se při zjištění nové plánované události údržby na instancích EC2"
         },
         "app.QW1hem9uRUMy.action.bmV3X3NjaGVkdWxlZF9ldmVudA.desc": {
-          "source": "This trigger monitors for new scheduled events on EC2 instances such as system reboots, maintenance windows, or instance retirements. It helps you stay informed about upcoming AWS-initiated actions on your infrastructure. If AWS lists them on more than one page, this trigger can miss some of them.",
-          "message": "Tento spouštěč sleduje nové plánované události na instancích EC2, jako jsou restarty systému, okna údržby nebo vyřazení instancí. Pomáhá vám zůstat informováni o nadcházejících akcích iniciovaných AWS na vaší infrastruktuře. Pokud je AWS vypíše na více než jedné stránce, může tento spouštěč některé přehlédnout."
+          "source": "This trigger monitors for new scheduled events on EC2 instances such as system reboots, maintenance windows, or instance retirements. It helps you stay informed about upcoming AWS-initiated actions on your infrastructure. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Tento spouštěč sleduje nové plánované události na instancích EC2, jako jsou restarty systému, okna údržby nebo vyřazení instancí. Pomáhá vám zůstat informováni o nadcházejících akcích iniciovaných AWS na vaší infrastruktuře. Pokud jich je celkem více než 1 000, může tento spouštěč některé přehlédnout."
         },
         "app.QW1hem9uRUMy.action.bmV3X3NjaGVkdWxlZF9ldmVudA.option.cmVnaW9u.display_name": {
           "source": "Region",

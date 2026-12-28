@@ -552,8 +552,8 @@
           "message": "Se activa cuando una instancia EC2 se crea o alcanza un estado indicado"
         },
         "app.QW1hem9uRUMy.action.bmV3X2luc3RhbmNl.desc": {
-          "source": "This trigger monitors for newly created EC2 instances or instances that have transitioned to specific states like pending or running. It provides comprehensive instance information including networking details, tags, and configuration. If there are more than 50 in total, this trigger can miss some of them.",
-          "message": "Este activador supervisa las instancias de EC2 recién creadas o las instancias que han cambiado a estados específicos como pendiente o en ejecución. Proporciona información exhaustiva sobre la instancia, incluidos detalles de red, etiquetas y configuración. Si hay más de 50 en total, este disparador puede pasar por alto algunos."
+          "source": "This trigger monitors for newly created EC2 instances or instances that have transitioned to specific states like pending or running. It provides comprehensive instance information including networking details, tags, and configuration. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Este activador supervisa las instancias de EC2 recién creadas o las instancias que han cambiado a estados específicos como pendiente o en ejecución. Proporciona información exhaustiva sobre la instancia, incluidos detalles de red, etiquetas y configuración. Si hay más de 1000 en total, este disparador puede pasar por alto algunos."
         },
         "app.QW1hem9uRUMy.action.bmV3X2luc3RhbmNl.option.cmVnaW9u.display_name": {
           "source": "Region",
@@ -612,8 +612,8 @@
           "message": "Se activa al detectar un evento de mantenimiento programado en EC2"
         },
         "app.QW1hem9uRUMy.action.bmV3X3NjaGVkdWxlZF9ldmVudA.desc": {
-          "source": "This trigger monitors for new scheduled events on EC2 instances such as system reboots, maintenance windows, or instance retirements. It helps you stay informed about upcoming AWS-initiated actions on your infrastructure. If AWS lists them on more than one page, this trigger can miss some of them.",
-          "message": "Este activador supervisa nuevos eventos programados en instancias de EC2, como reinicios del sistema, ventanas de mantenimiento o retiros de instancias. Le ayuda a mantenerse informado sobre las próximas acciones iniciadas por AWS en su infraestructura. Si AWS los muestra en más de una página, este disparador puede pasar por alto algunos."
+          "source": "This trigger monitors for new scheduled events on EC2 instances such as system reboots, maintenance windows, or instance retirements. It helps you stay informed about upcoming AWS-initiated actions on your infrastructure. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Este activador supervisa nuevos eventos programados en instancias de EC2, como reinicios del sistema, ventanas de mantenimiento o retiros de instancias. Le ayuda a mantenerse informado sobre las próximas acciones iniciadas por AWS en su infraestructura. Si hay más de 1000 en total, este disparador puede pasar por alto algunos."
         },
         "app.QW1hem9uRUMy.action.bmV3X3NjaGVkdWxlZF9ldmVudA.option.cmVnaW9u.display_name": {
           "source": "Region",

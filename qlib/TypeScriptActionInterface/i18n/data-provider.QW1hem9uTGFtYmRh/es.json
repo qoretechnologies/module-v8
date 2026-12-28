@@ -908,8 +908,8 @@
           "message": "Se activa cuando se crea una nueva función de Lambda."
         },
         "app.QW1hem9uTGFtYmRh.action.bmV3X2Z1bmN0aW9u.desc": {
-          "source": "Monitors your AWS account for newly created Lambda functions in a specified region. This trigger fires when a new function is detected, providing comprehensive function details. If there are more than 50 in total, this trigger can miss some of them.",
-          "message": "Supervisa su cuenta de AWS en busca de funciones de Lambda recién creadas en una región especificada. Este activador se dispara cuando se detecta una nueva función, proporcionando detalles exhaustivos de la función. Si hay más de 50 en total, este disparador puede pasar por alto algunos."
+          "source": "Monitors your AWS account for newly created Lambda functions in a specified region. This trigger fires when a new function is detected, providing comprehensive function details. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Supervisa su cuenta de AWS en busca de funciones de Lambda recién creadas en una región especificada. Este activador se dispara cuando se detecta una nueva función, proporcionando detalles exhaustivos de la función. Si hay más de 1000 en total, este disparador puede pasar por alto algunos."
         },
         "app.QW1hem9uTGFtYmRh.action.bmV3X2Z1bmN0aW9u.option.cmVnaW9u.display_name": {
           "source": "Region",
@@ -932,8 +932,8 @@
           "message": "Se activa cuando se publica una nueva versión de capa de Lambda."
         },
         "app.QW1hem9uTGFtYmRh.action.bmV3X2xheWVyX3ZlcnNpb24.desc": {
-          "source": "Monitors your AWS account for newly published Lambda layer versions in a specified region. This trigger fires when a new layer version is detected, providing layer version details. If there are more than 50 in total, this trigger can miss some of them.",
-          "message": "Supervisa su cuenta de AWS en busca de versiones de capa de Lambda recién publicadas en una región especificada. Este activador se dispara cuando se detecta una nueva versión de capa, proporcionando detalles de la versión de capa. Si hay más de 50 en total, este disparador puede pasar por alto algunos."
+          "source": "Monitors your AWS account for newly published Lambda layer versions in a specified region. This trigger fires when a new layer version is detected, providing layer version details. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Supervisa su cuenta de AWS en busca de versiones de capa de Lambda recién publicadas en una región especificada. Este activador se dispara cuando se detecta una nueva versión de capa, proporcionando detalles de la versión de capa. Si hay más de 1000 en total, este disparador puede pasar por alto algunos."
         },
         "app.QW1hem9uTGFtYmRh.action.bmV3X2xheWVyX3ZlcnNpb24.option.cmVnaW9u.display_name": {
           "source": "Region",

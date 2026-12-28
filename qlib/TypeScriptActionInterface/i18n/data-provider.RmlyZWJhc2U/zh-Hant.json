@@ -920,8 +920,8 @@
           "message": "在 Firebase Authentication 中建立新使用者時觸發"
         },
         "app.RmlyZWJhc2U.action.bmV3X3VzZXI.desc": {
-          "source": "Monitors Firebase Authentication for new user registrations and triggers when new accounts are created. Captures user details including email, display name, verification status, and authentication provider information. Useful for user onboarding workflows, welcome emails, and account setup automation. If there are more than 50 in total, this trigger can miss some of them.",
-          "message": "監控 Firebase Authentication 中的新使用者註冊，並在建立新帳號時觸發。擷取使用者詳細資料，包括電子郵件、顯示名稱、驗證狀態和驗證提供者資訊。適用於使用者新手上路工作流程、歡迎電子郵件和帳號設定自動化。如果總數超過 50 個，此觸發程序可能會遺漏其中一些。"
+          "source": "Monitors Firebase Authentication for new user registrations and triggers when new accounts are created. Captures user details including email, display name, verification status, and authentication provider information. Useful for user onboarding workflows, welcome emails, and account setup automation.",
+          "message": "監控 Firebase Authentication 中的新使用者註冊，並在建立新帳號時觸發。擷取使用者詳細資料，包括電子郵件、顯示名稱、驗證狀態和驗證提供者資訊。適用於使用者新手上路工作流程、歡迎電子郵件和帳號設定自動化。"
         },
         "app.RmlyZWJhc2U.action.bmV3X3VzZXI.option.cHJvamVjdF9pZA.display_name": {
           "source": "Project ID",

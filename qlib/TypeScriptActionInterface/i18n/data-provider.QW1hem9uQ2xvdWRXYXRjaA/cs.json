@@ -616,8 +616,8 @@
           "message": "Spustí se při vytvoření nového alarmu CloudWatch"
         },
         "app.QW1hem9uQ2xvdWRXYXRjaA.action.bmV3X2FsYXJt.desc": {
-          "source": "Monitors your AWS account for newly created CloudWatch alarms, allowing you to automatically respond to new monitoring configurations. Useful for audit trails, notification setups, and automated alarm configuration workflows. If there are more than 50 in total, this trigger can miss some of them.",
-          "message": "Monitoruje váš účet AWS na přítomnost nově vytvořených alarmů CloudWatch, což vám umožňuje automaticky reagovat na nové konfigurace monitorování. Užitečné pro auditní stopy, nastavení oznámení a automatizované postupy konfigurace alarmů. Pokud jich je celkem více než 50, může tento spouštěč některé přehlédnout."
+          "source": "Monitors your AWS account for newly created CloudWatch alarms, allowing you to automatically respond to new monitoring configurations. Useful for audit trails, notification setups, and automated alarm configuration workflows. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Monitoruje váš účet AWS na přítomnost nově vytvořených alarmů CloudWatch, což vám umožňuje automaticky reagovat na nové konfigurace monitorování. Užitečné pro auditní stopy, nastavení oznámení a automatizované postupy konfigurace alarmů. Pokud jich je celkem více než 1 000, může tento spouštěč některé přehlédnout."
         },
         "app.QW1hem9uQ2xvdWRXYXRjaA.action.bmV3X2FsYXJt.option.cmVnaW9u.display_name": {
           "source": "AWS region",
@@ -652,8 +652,8 @@
           "message": "Spustí se, když alarm změní stav"
         },
         "app.QW1hem9uQ2xvdWRXYXRjaA.action.YWxhcm1fc3RhdGVfY2hhbmdl.desc": {
-          "source": "Monitors CloudWatch alarms for state changes between OK, ALARM, and INSUFFICIENT_DATA states. Essential for automated incident response, escalation workflows, and real-time monitoring notifications. If there are more than 50 in total, this trigger can miss some of them.",
-          "message": "Sleduje alarmy CloudWatch na změny stavu mezi stavy OK, ALARM a INSUFFICIENT_DATA. Nezbytné pro automatizovanou reakci na incidenty, eskalační postupy a oznámení monitorování v reálném čase. Pokud jich je celkem více než 50, může tento spouštěč některé přehlédnout."
+          "source": "Monitors CloudWatch alarms for state changes between OK, ALARM, and INSUFFICIENT_DATA states. Essential for automated incident response, escalation workflows, and real-time monitoring notifications. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Sleduje alarmy CloudWatch na změny stavu mezi stavy OK, ALARM a INSUFFICIENT_DATA. Nezbytné pro automatizovanou reakci na incidenty, eskalační postupy a oznámení monitorování v reálném čase. Pokud jich je celkem více než 1 000, může tento spouštěč některé přehlédnout."
         },
         "app.QW1hem9uQ2xvdWRXYXRjaA.action.YWxhcm1fc3RhdGVfY2hhbmdl.option.cmVnaW9u.display_name": {
           "source": "AWS region",

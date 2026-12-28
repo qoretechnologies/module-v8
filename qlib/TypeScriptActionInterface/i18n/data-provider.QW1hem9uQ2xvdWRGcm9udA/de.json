@@ -576,8 +576,8 @@
           "message": "Wird ausgelöst, wenn eine neue CloudFront-Distribution erstellt wird"
         },
         "app.QW1hem9uQ2xvdWRGcm9udA.action.bmV3X2Rpc3RyaWJ1dGlvbg.desc": {
-          "source": "This trigger monitors for newly created CloudFront distributions in your AWS account. It will fire whenever a new distribution is detected, providing details about the distribution configuration and status. If AWS lists them on more than one page, this trigger can miss some of them.",
-          "message": "Dieser Auslöser überwacht neu erstellte CloudFront-Distributionen in Ihrem AWS-Konto. Er wird ausgelöst, sobald eine neue Distribution erkannt wird, und liefert Details zur Konfiguration und zum Status der Distribution. Wenn AWS sie auf mehr als einer Seite auflistet, kann dieser Trigger einige davon übersehen."
+          "source": "This trigger monitors for newly created CloudFront distributions in your AWS account. It will fire whenever a new distribution is detected, providing details about the distribution configuration and status. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Dieser Auslöser überwacht neu erstellte CloudFront-Distributionen in Ihrem AWS-Konto. Er wird ausgelöst, sobald eine neue Distribution erkannt wird, und liefert Details zur Konfiguration und zum Status der Distribution. Wenn es insgesamt mehr als 1.000 sind, kann dieser Trigger einige davon übersehen."
         },
         "app.QW1hem9uQ2xvdWRGcm9udA.action.bmV3X2ludmFsaWRhdGlvbg.display_name": {
           "source": "New invalidation",

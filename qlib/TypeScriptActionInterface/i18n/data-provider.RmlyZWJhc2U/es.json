@@ -920,8 +920,8 @@
           "message": "Se activa cuando se crea un nuevo usuario en Firebase Authentication"
         },
         "app.RmlyZWJhc2U.action.bmV3X3VzZXI.desc": {
-          "source": "Monitors Firebase Authentication for new user registrations and triggers when new accounts are created. Captures user details including email, display name, verification status, and authentication provider information. Useful for user onboarding workflows, welcome emails, and account setup automation. If there are more than 50 in total, this trigger can miss some of them.",
-          "message": "Supervisa Firebase Authentication en busca de nuevos registros de usuarios y se activa cuando se crean nuevas cuentas. Captura detalles del usuario, como correo electrónico, nombre para mostrar, estado de verificación e información del proveedor de autenticación. Útil para flujos de trabajo de incorporación de usuarios, correos electrónicos de bienvenida y automatización de la configuración de cuentas. Si hay más de 50 en total, este disparador puede pasar por alto algunos."
+          "source": "Monitors Firebase Authentication for new user registrations and triggers when new accounts are created. Captures user details including email, display name, verification status, and authentication provider information. Useful for user onboarding workflows, welcome emails, and account setup automation.",
+          "message": "Supervisa Firebase Authentication en busca de nuevos registros de usuarios y se activa cuando se crean nuevas cuentas. Captura detalles del usuario, como correo electrónico, nombre para mostrar, estado de verificación e información del proveedor de autenticación. Útil para flujos de trabajo de incorporación de usuarios, correos electrónicos de bienvenida y automatización de la configuración de cuentas."
         },
         "app.RmlyZWJhc2U.action.bmV3X3VzZXI.option.cHJvamVjdF9pZA.display_name": {
           "source": "Project ID",

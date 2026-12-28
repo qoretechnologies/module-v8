@@ -588,8 +588,8 @@
           "message": "Zoom 회의가 생성, 시작 또는 종료될 때 트리거됩니다."
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.desc": {
-          "source": "Monitors Zoom meetings and triggers when meetings are created, started (live), or ended (previous meetings) based on the selected event type. Returns meeting details including topic, duration, join URL, and meeting type. Except in a workspace: if there are more than 50 in total, this trigger can miss some of them.",
-          "message": "Zoom 회의를 모니터링하고 선택한 이벤트 유형에 따라 회의가 생성되거나 시작(실시간)되거나 종료(이전 회의)될 때 트리거됩니다. 주제, 진행 시간, 참가 URL 및 회의 유형을 포함한 회의 세부 정보를 반환합니다. 워크스페이스 밖에서는 전체가 50개를 넘으면 이 트리거가 일부를 놓칠 수 있습니다."
+          "source": "Monitors Zoom meetings and triggers when meetings are created, started (live), or ended (previous meetings) based on the selected event type. Returns meeting details including topic, duration, join URL, and meeting type. Except in a workspace: if there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Zoom 회의를 모니터링하고 선택한 이벤트 유형에 따라 회의가 생성되거나 시작(실시간)되거나 종료(이전 회의)될 때 트리거됩니다. 주제, 진행 시간, 참가 URL 및 회의 유형을 포함한 회의 세부 정보를 반환합니다. 워크스페이스 밖에서는 전체가 1,000개를 넘으면 이 트리거가 일부를 놓칠 수 있습니다."
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.option.bWVldGluZ19ldmVudF90eXBl.display_name": {
           "source": "Meeting event type",
@@ -624,8 +624,8 @@
           "message": "새 Zoom 웨비나가 생성될 때 트리거됩니다."
         },
         "app.Wm9vbQ.action.bmV3X3dlYmluYXI.desc": {
-          "source": "Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, and webinar type. Except in a workspace: if there are more than 50 in total, this trigger can miss some of them.",
-          "message": "Zoom 웨비나를 모니터링하고 새 웨비나가 생성될 때 트리거됩니다. 주제, 소요 시간, 참가 URL, 웨비나 유형을 포함한 웨비나 세부 정보를 반환합니다. 워크스페이스 밖에서는 전체가 50개를 넘으면 이 트리거가 일부를 놓칠 수 있습니다."
+          "source": "Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, and webinar type. Except in a workspace: if there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Zoom 웨비나를 모니터링하고 새 웨비나가 생성될 때 트리거됩니다. 주제, 소요 시간, 참가 URL, 웨비나 유형을 포함한 웨비나 세부 정보를 반환합니다. 워크스페이스 밖에서는 전체가 1,000개를 넘으면 이 트리거가 일부를 놓칠 수 있습니다."
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmdfc3VtbWFyeQ.display_name": {
           "source": "New meeting summary",

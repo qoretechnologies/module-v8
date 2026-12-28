@@ -552,8 +552,8 @@
           "message": "S'active lorsqu'une nouvelle instance EC2 est créée ou atteint un état spécifié"
         },
         "app.QW1hem9uRUMy.action.bmV3X2luc3RhbmNl.desc": {
-          "source": "This trigger monitors for newly created EC2 instances or instances that have transitioned to specific states like pending or running. It provides comprehensive instance information including networking details, tags, and configuration. If there are more than 50 in total, this trigger can miss some of them.",
-          "message": "Ce déclencheur surveille les nouvelles instances EC2 créées ou les instances ayant changé d'état vers des états spécifiques tels que pending ou running. Il fournit des informations complètes sur l'instance, notamment les détails réseau, les étiquettes et la configuration. S'il y en a plus de 50 au total, ce déclencheur peut en manquer certains."
+          "source": "This trigger monitors for newly created EC2 instances or instances that have transitioned to specific states like pending or running. It provides comprehensive instance information including networking details, tags, and configuration. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Ce déclencheur surveille les nouvelles instances EC2 créées ou les instances ayant changé d'état vers des états spécifiques tels que pending ou running. Il fournit des informations complètes sur l'instance, notamment les détails réseau, les étiquettes et la configuration. S'il y en a plus de 1 000 au total, ce déclencheur peut en manquer certains."
         },
         "app.QW1hem9uRUMy.action.bmV3X2luc3RhbmNl.option.cmVnaW9u.display_name": {
           "source": "Region",
@@ -612,8 +612,8 @@
           "message": "Se déclenche lors d'une maintenance planifiée sur des instances EC2"
         },
         "app.QW1hem9uRUMy.action.bmV3X3NjaGVkdWxlZF9ldmVudA.desc": {
-          "source": "This trigger monitors for new scheduled events on EC2 instances such as system reboots, maintenance windows, or instance retirements. It helps you stay informed about upcoming AWS-initiated actions on your infrastructure. If AWS lists them on more than one page, this trigger can miss some of them.",
-          "message": "Ce déclencheur surveille les nouveaux événements planifiés sur les instances EC2 tels que les redémarrages système, les fenêtres de maintenance ou les retraits d'instances. Il vous aide à rester informé des actions à venir initiées par AWS sur votre infrastructure. Si AWS les liste sur plus d'une page, ce déclencheur peut en manquer certains."
+          "source": "This trigger monitors for new scheduled events on EC2 instances such as system reboots, maintenance windows, or instance retirements. It helps you stay informed about upcoming AWS-initiated actions on your infrastructure. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Ce déclencheur surveille les nouveaux événements planifiés sur les instances EC2 tels que les redémarrages système, les fenêtres de maintenance ou les retraits d'instances. Il vous aide à rester informé des actions à venir initiées par AWS sur votre infrastructure. S'il y en a plus de 1 000 au total, ce déclencheur peut en manquer certains."
         },
         "app.QW1hem9uRUMy.action.bmV3X3NjaGVkdWxlZF9ldmVudA.option.cmVnaW9u.display_name": {
           "source": "Region",

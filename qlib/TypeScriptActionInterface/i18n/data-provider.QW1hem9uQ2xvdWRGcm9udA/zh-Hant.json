@@ -576,8 +576,8 @@
           "message": "當建立新的 CloudFront 發佈時觸發"
         },
         "app.QW1hem9uQ2xvdWRGcm9udA.action.bmV3X2Rpc3RyaWJ1dGlvbg.desc": {
-          "source": "This trigger monitors for newly created CloudFront distributions in your AWS account. It will fire whenever a new distribution is detected, providing details about the distribution configuration and status. If AWS lists them on more than one page, this trigger can miss some of them.",
-          "message": "此觸發條件會監控您 AWS 帳戶中新建立的 CloudFront 發佈。每當偵測到新發佈時，它就會觸發並提供發佈設定和狀態的詳細資料。如果 AWS 將它們分成多頁列出，此觸發程序可能會遺漏其中一些。"
+          "source": "This trigger monitors for newly created CloudFront distributions in your AWS account. It will fire whenever a new distribution is detected, providing details about the distribution configuration and status. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "此觸發條件會監控您 AWS 帳戶中新建立的 CloudFront 發佈。每當偵測到新發佈時，它就會觸發並提供發佈設定和狀態的詳細資料。如果總數超過 1,000 個，此觸發程序可能會遺漏其中一些。"
         },
         "app.QW1hem9uQ2xvdWRGcm9udA.action.bmV3X2ludmFsaWRhdGlvbg.display_name": {
           "source": "New invalidation",

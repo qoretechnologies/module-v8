@@ -5,10 +5,7 @@ import { QorusRequest } from '@qoretechnologies/ts-toolkit';
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { ZOOM_TRIGGER_KEY_VERSION, ZoomError } from '../apps/zoom/constants';
-import {
-  fetchZoomRecords,
-  ZOOM_ALLOWED_VALUES_FETCH_DELAY,
-} from '../apps/zoom/helpers/constants';
+import { fetchZoomRecords, ZOOM_ALLOWED_VALUES_FETCH_DELAY } from '../apps/zoom/helpers/constants';
 import { toZoomDate, toZoomDateTime } from '../apps/zoom/helpers/dates';
 import { getZoomMeetingTemplateIdAllowedValues } from '../apps/zoom/helpers/get-meeting-template-allowed-values';
 import { getZoomWebinarIdAllowedValues } from '../apps/zoom/helpers/get-webinar-id-allowed-values';
@@ -156,7 +153,7 @@ describe('New Meeting Summary trigger', () => {
     const [request] = requests();
     // not `/meetings/meeting_summaries`: that one needs an admin scope a user-managed app cannot hold
     expect(request.path).toBe('/users/me/meeting_summaries');
-    expect(request.params).toEqual({ page_size: '50' });
+    expect(request.params).toEqual({ page_size: '300' });
     expect(request.headers).toEqual({ Authorization: `Bearer ${TOKEN}` });
   });
 
@@ -212,7 +209,7 @@ describe('New Meeting Summary trigger', () => {
 
     for (const request of polling) {
       expect(request.path).toBe('/users/me/meeting_summaries');
-      expect(request.params.page_size).toBe('50');
+      expect(request.params.page_size).toBe('300');
       expect(request.params.time_filter_field).toBe('summary_created_time');
       // the documented date-time format: no milliseconds
       expect(request.params.from).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
@@ -326,7 +323,7 @@ describe('New Meeting trigger', () => {
     for (const request of polling) {
       expect(request.path).toBe('/users/me/meetings');
       expect(request.params.type).toBe('previous_meetings');
-      expect(request.params.page_size).toBe('50');
+      expect(request.params.page_size).toBe('300');
       expect(request.params.timezone).toBe('UTC');
       // the documented date format: a calendar day, no time
       expect(request.params.from).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -391,6 +388,7 @@ describe('New Meeting trigger', () => {
     expect(checkpoint.saved[0]).toEqual({
       version: 1,
       keyVersion: ZOOM_TRIGGER_KEY_VERSION,
+      listVersion: 2,
       delivered: ['instance-a'],
     });
   });
@@ -406,7 +404,7 @@ describe('New Meeting trigger', () => {
     const [request] = requests();
     expect(request.path).toBe('/users/me/meetings');
     // the example is not a poll: no window
-    expect(request.params).toEqual({ page_size: '50', type: 'previous_meetings' });
+    expect(request.params).toEqual({ page_size: '300', type: 'previous_meetings' });
   });
 
   it('shows an upcoming meeting as the example before the kind is chosen', async () => {
@@ -617,7 +615,7 @@ describe('New Webinar trigger', () => {
     ]);
     expect(requests()[0]).toEqual({
       path: '/users/me/webinars',
-      params: { page_size: '50', type: 'upcoming' },
+      params: { page_size: '300', type: 'upcoming' },
       headers: { Authorization: `Bearer ${TOKEN}` },
     });
   });
@@ -841,7 +839,9 @@ describe('single polls', () => {
       ['an object for the list', { [object]: {} }],
       ['an empty message', { message: '' }],
     ])('does not take %s for an empty list, on any page', async (_, data) => {
-      const failure = new ZoomError(`Zoom did not list the ${label}: the answer has no "${object}"`);
+      const failure = new ZoomError(
+        `Zoom did not list the ${label}: the answer has no "${object}"`
+      );
       const host = new PollHost();
       const old = [item(1, -1), item(2, -2)];
 
@@ -900,19 +900,31 @@ describe('single polls', () => {
       expect(host.position).toBe(before);
     });
 
-    it('reads one page of 50 when the trigger keeps polling', async () => {
-      const items = Array.from({ length: 120 }, (_, i) => item(i + 1, 1));
-      let polls = 0;
-      zoomLists(items);
+    it.each([
+      [120, ['300']],
+      [650, ['300', '300', '300']],
+      [1300, ['300', '300', '300', '300']],
+    ])(
+      'reads all pages, up to 1,000 of %i items, when the trigger keeps polling',
+      async (count, pages) => {
+        const wait = global.setTimeout;
+        jest
+          .spyOn(global, 'setTimeout')
+          .mockImplementation(((run: () => void) => wait(run, 0)) as typeof setTimeout);
+        zoomLists(Array.from({ length: count }, (_, i) => item(i + 1, 1)));
 
-      await (trigger as any).event_function(context(opts), jest.fn(), () => ++polls > 1);
+        await (trigger as any).event_function(
+          context(opts),
+          jest.fn(),
+          () => requests().length > 0
+        );
 
-      expect(requests().length).toBeGreaterThan(0);
-      for (const { params } of requests()) {
-        expect(params.page_size).toBe('50');
-        expect(params).not.toHaveProperty('next_page_token');
+        expect(requests().map(({ params }) => params.page_size)).toEqual(pages);
+        expect(requests().map(({ params }) => params.next_page_token)).toEqual(
+          pages.map((_, i) => (i ? `p${i * 300}` : undefined))
+        );
       }
-    });
+    );
   });
 
   it('finds a summary that was created during a pause of eight hours', async () => {

@@ -552,8 +552,8 @@
           "message": "EC2インスタンスが新規作成されたか指定状態になった時にトリガー"
         },
         "app.QW1hem9uRUMy.action.bmV3X2luc3RhbmNl.desc": {
-          "source": "This trigger monitors for newly created EC2 instances or instances that have transitioned to specific states like pending or running. It provides comprehensive instance information including networking details, tags, and configuration. If there are more than 50 in total, this trigger can miss some of them.",
-          "message": "このトリガーは、新規作成されたEC2インスタンスや、pendingやrunningなどの特定の状態に遷移したインスタンスを監視します。ネットワークの詳細、タグ、設定を含む包括的なインスタンス情報を提供します。全部で50件を超える場合、このトリガーは一部を見逃すことがあります。"
+          "source": "This trigger monitors for newly created EC2 instances or instances that have transitioned to specific states like pending or running. It provides comprehensive instance information including networking details, tags, and configuration. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "このトリガーは、新規作成されたEC2インスタンスや、pendingやrunningなどの特定の状態に遷移したインスタンスを監視します。ネットワークの詳細、タグ、設定を含む包括的なインスタンス情報を提供します。全部で1,000件を超える場合、このトリガーは一部を見逃すことがあります。"
         },
         "app.QW1hem9uRUMy.action.bmV3X2luc3RhbmNl.option.cmVnaW9u.display_name": {
           "source": "Region",
@@ -612,8 +612,8 @@
           "message": "EC2インスタンスで新しい定期メンテイベントが検出された時にトリガー"
         },
         "app.QW1hem9uRUMy.action.bmV3X3NjaGVkdWxlZF9ldmVudA.desc": {
-          "source": "This trigger monitors for new scheduled events on EC2 instances such as system reboots, maintenance windows, or instance retirements. It helps you stay informed about upcoming AWS-initiated actions on your infrastructure. If AWS lists them on more than one page, this trigger can miss some of them.",
-          "message": "このトリガーは、システムの再起動、メンテナンスウィンドウ、インスタンスの廃止など、EC2インスタンスでの新しいスケジュールされたイベントを監視します。インフラストラクチャに対するAWS主導の今後のアクションについての情報を把握するのに役立ちます。AWSが複数のページに分けて一覧を返す場合、このトリガーは一部を見逃すことがあります。"
+          "source": "This trigger monitors for new scheduled events on EC2 instances such as system reboots, maintenance windows, or instance retirements. It helps you stay informed about upcoming AWS-initiated actions on your infrastructure. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "このトリガーは、システムの再起動、メンテナンスウィンドウ、インスタンスの廃止など、EC2インスタンスでの新しいスケジュールされたイベントを監視します。インフラストラクチャに対するAWS主導の今後のアクションについての情報を把握するのに役立ちます。全部で1,000件を超える場合、このトリガーは一部を見逃すことがあります。"
         },
         "app.QW1hem9uRUMy.action.bmV3X3NjaGVkdWxlZF9ldmVudA.option.cmVnaW9u.display_name": {
           "source": "Region",

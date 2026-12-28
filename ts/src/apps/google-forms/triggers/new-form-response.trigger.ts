@@ -1,7 +1,7 @@
 import { EQoreAppActionCode, QoreAppCreator } from '@qoretechnologies/ts-toolkit';
-import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import { listItemsForTrigger } from '../../../global/helpers/list-for-trigger';
 import { GOOGLE_FORMS_APP_NAME, GoogleFormsError } from '../constants';
 import { createGoogleFormsClient } from '../helpers/constants';
 import { getGoogleFormIdAllowedValues } from '../helpers/get-form-id-allowed-values';
@@ -93,6 +93,7 @@ const GoogleFormsNewResponseTrigger = QoreAppCreator.createLocalizedTrigger({
       includeAnswers: include_answers,
       includeQuestions: include_questions,
       form: formResponse.data,
+      limit: 1,
     });
 
     return responses?.length > 0 ? responses[0] : null;
@@ -154,12 +155,17 @@ const fetchLatestResponses = async (options: {
   includeQuestions?: boolean;
   includeAnswers?: boolean;
   since?: string;
+  limit?: number;
 }) => {
-  const limit = DEFAULT_TRIGGER_POLL_ITEM_LIMIT;
-
-  console.log('Since:', options.since);
-
-  const { token, formId, form, includeQuestions = false, includeAnswers = true, since } = options;
+  const {
+    token,
+    formId,
+    form,
+    includeQuestions = false,
+    includeAnswers = true,
+    since,
+    limit = Infinity,
+  } = options;
 
   try {
     const formsClient = createGoogleFormsClient(token);
@@ -171,13 +177,17 @@ const fetchLatestResponses = async (options: {
       formQuestions = mapGoogleFormsQuestions(form);
     }
 
-    const responsesResult = await formsClient.forms.responses.list({
-      formId,
-      pageSize: limit,
-      ...(since && { filter: `timestamp >= ${since}` }),
-    });
+    // all pages: the next poll asks from the time of this one on
+    const responses = await listItemsForTrigger(async (next) => {
+      const { data } = await formsClient.forms.responses.list({
+        formId,
+        ...(limit < Infinity && { pageSize: limit }),
+        ...(since && { filter: `timestamp >= ${since}` }),
+        ...(next && { pageToken: next }),
+      });
 
-    const responses = responsesResult.data.responses || [];
+      return { items: data.responses, next: data.nextPageToken };
+    }, limit);
 
     if (responses.length === 0) {
       return [];

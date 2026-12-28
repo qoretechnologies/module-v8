@@ -1,9 +1,10 @@
 import { EQoreAppActionCode, QoreAppCreator } from '@qoretechnologies/ts-toolkit';
-import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
+import { DEFAULT_TRIGGER_LIST_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import { listItemsForTrigger } from '../../../global/helpers/list-for-trigger';
 import { GOOGLE_MEET_APP_NAME, GoogleMeetError } from '../constants';
-import { createGoogleMeetClient } from '../helpers/constants';
+import { createGoogleMeetClient, GOOGLE_MEET_MAX_PAGE_SIZE } from '../helpers/constants';
 import { getGoogleMeetConferenceIdAllowedValues } from '../helpers/get-conference-id-allowed-values';
 import { getGoogleMeetConferenceOption } from '../helpers/get-conference-id-by-meeting-code.helper';
 
@@ -35,6 +36,10 @@ const GoogleMeetRecordingCreatedTrigger = QoreAppCreator.createLocalizedTrigger(
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'google_meet_recording_created',
+      // all pages are read; before, only the first one was, and only its finished files counted
+      listLimit: DEFAULT_TRIGGER_LIST_LIMIT,
+      listVersion: 2,
+      previousListLimit: 0,
       uniqueField: 'name',
       getItems,
       update,
@@ -92,19 +97,21 @@ const GoogleMeetRecordingCreatedTrigger = QoreAppCreator.createLocalizedTrigger(
 export default GoogleMeetRecordingCreatedTrigger;
 
 const fetchLatestRecordings = async (token: string, conference_id?: string) => {
-  const limit = DEFAULT_TRIGGER_POLL_ITEM_LIMIT;
-
   try {
     const meetClient = createGoogleMeetClient(token);
 
-    const response = await meetClient.conferenceRecords.recordings.list({
-      pageSize: limit,
-      parent: conference_id,
+    // Google lists the oldest ones first, and has no other order
+    const recordings = await listItemsForTrigger(async (next) => {
+      const { data } = await meetClient.conferenceRecords.recordings.list({
+        pageSize: GOOGLE_MEET_MAX_PAGE_SIZE,
+        parent: conference_id,
+        pageToken: next,
+      });
+
+      return { items: data.recordings, next: data.nextPageToken };
     });
 
-    return (response.data.recordings || []).filter(
-      (recording) => recording.state === 'FILE_GENERATED'
-    );
+    return recordings.filter(({ state }) => state === 'FILE_GENERATED');
   } catch (error) {
     throw new GoogleMeetError(`Failed to fetch latest recordings: ${error.message || error}`);
   }

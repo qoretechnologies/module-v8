@@ -1,8 +1,12 @@
 import { EQoreAppActionCode, QoreAppCreator } from '@qoretechnologies/ts-toolkit';
 import { OUTLOOK_APP_NAME } from '../constants';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import { listItemsForTrigger } from '../../../global/helpers/list-for-trigger';
 import { Client, PageCollection } from '@microsoft/microsoft-graph-client';
-import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
+import {
+  DEFAULT_TRIGGER_LIST_LIMIT,
+  DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
+} from '../../../global/constants';
 import { Contact } from '@microsoft/microsoft-graph-types';
 
 const OutlookNewContactTrigger = QoreAppCreator.createLocalizedTrigger({
@@ -28,6 +32,9 @@ const OutlookNewContactTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'outlook_new_contact',
+      // all pages are read; before, only the first one was
+      listLimit: DEFAULT_TRIGGER_LIST_LIMIT,
+      listVersion: 2,
       uniqueField: 'id',
       getItems,
       update,
@@ -41,7 +48,7 @@ const OutlookNewContactTrigger = QoreAppCreator.createLocalizedTrigger({
       throw new Error('The token is required to get the new contact example data');
     }
 
-    const contacts = await getLastOutlookContacts(token);
+    const contacts = await getLastOutlookContacts(token, 1);
 
     return contacts?.length > 0 ? contacts[0] : null;
   },
@@ -94,7 +101,7 @@ const OutlookNewContactTrigger = QoreAppCreator.createLocalizedTrigger({
   },
 });
 
-const getLastOutlookContacts = async (token: string) => {
+const getLastOutlookContacts = async (token: string, limit = DEFAULT_TRIGGER_LIST_LIMIT) => {
   const client = Client.initWithMiddleware({
     authProvider: {
       getAccessToken: () => Promise.resolve(token!),
@@ -102,14 +109,19 @@ const getLastOutlookContacts = async (token: string) => {
   });
 
   try {
-    const response: PageCollection = await client
-      .api('/me/contacts')
-      .select('id,displayName,givenName,surname,emailAddresses,companyName,jobTitle')
-      .top(DEFAULT_TRIGGER_POLL_ITEM_LIMIT)
-      .orderby('displayName')
-      .get();
+    return await listItemsForTrigger(async (next) => {
+      const response: PageCollection = await (
+        next
+          ? client.api(next)
+          : client
+              .api('/me/contacts')
+              .select('id,displayName,givenName,surname,emailAddresses,companyName,jobTitle')
+              .top(DEFAULT_TRIGGER_POLL_ITEM_LIMIT)
+              .orderby('displayName')
+      ).get();
 
-    return response.value as Contact[];
+      return { items: response.value as Contact[], next: response['@odata.nextLink'] };
+    }, limit);
   } catch (error) {
     throw new Error(`Failed to fetch Outlook contacts: ${error.message}`);
   }

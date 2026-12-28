@@ -78,6 +78,9 @@ const NewUser = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: `active_directory_${action}`,
+      listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
+      // the users were not listed newest first before; the members of a group were
+      ...(!group_id && { listVersion: 2, previousListLimit: 0 }),
       uniqueField: 'id',
       getItems,
       update,
@@ -170,6 +173,7 @@ const fetchLatestItems = async (options: {
         .api('/users')
         .select('*')
         .top(maxResults)
+        .orderby('createdDateTime desc')
         .headers({ ConsistencyLevel: 'eventual' })
         .count(true);
 

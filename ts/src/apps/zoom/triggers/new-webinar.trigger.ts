@@ -1,6 +1,7 @@
 import { withRequestStatus } from '../../../global/helpers/poll-report';
 import { EQoreAppActionCode, QoreAppCreator } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { DEFAULT_TRIGGER_LIST_LIMIT } from '../../../global/constants';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { ZOOM_APP_NAME, ZoomError } from '../constants';
 import { listZoomItemsForTrigger } from '../helpers/list-for-trigger';
@@ -43,6 +44,9 @@ const ZoomNewWebinarTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'zoom_new_webinar',
+      // all pages are read; before, only the first one was
+      listLimit: DEFAULT_TRIGGER_LIST_LIMIT,
+      listVersion: 2,
       uniqueField: 'id',
       createdDateField: 'created_at',
       getItems,

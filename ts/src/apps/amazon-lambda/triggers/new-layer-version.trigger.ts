@@ -1,14 +1,15 @@
 import { ListLayersCommand, ListLayerVersionsCommand } from '@aws-sdk/client-lambda';
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
+import { DEFAULT_TRIGGER_LIST_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import { listItemsForTrigger } from '../../../global/helpers/list-for-trigger';
 import {
   getAmazonDefaultRegion,
   getAWSRegionAllowedValues,
 } from '../../../global/helpers/get-amazon-region-allowed-values';
-import { Debugger } from '../../../utils/Debugger';
 import { AMAZON_LAMBDA_APP_NAME, AmazonLambdaError } from '../constants';
-import { createLambdaClient, formatLambdaDate } from '../helpers/constants';
+import { createLambdaClient, formatLambdaDate, LAMBDA_MAX_PAGE_SIZE } from '../helpers/constants';
 
 const options = {
   region: {
@@ -45,7 +46,11 @@ const AWSLambdaNewLayerVersionTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'aws_lambda_new_layer_version',
+      // all pages are read; before, only the first one was
+      listLimit: DEFAULT_TRIGGER_LIST_LIMIT,
+      listVersion: 2,
       uniqueField: 'layer_version_arn',
+      orderKey: ({ created_date }) => new Date(created_date || 0).getTime(),
       getItems,
       update,
       should_stop,
@@ -111,50 +116,45 @@ const fetchLatestLayerVersions = async (options: {
       region,
     });
 
-    const layersCommand = new ListLayersCommand({
-      MaxItems: 50,
+    const layers = await listItemsForTrigger(async (next) => {
+      const { Layers, NextMarker } = await lambdaClient.send(
+        new ListLayersCommand({ MaxItems: LAMBDA_MAX_PAGE_SIZE, Marker: next })
+      );
+
+      return { items: Layers, next: NextMarker };
     });
-    const layersResponse = await lambdaClient.send(layersCommand);
 
     const layerVersions: any[] = [];
 
-    if (layersResponse.Layers) {
-      for (const layer of layersResponse.Layers) {
-        if (layer.LayerName) {
-          try {
-            const versionsCommand = new ListLayerVersionsCommand({
-              LayerName: layer.LayerName,
-              MaxItems: 50,
-            });
-            const versionsResponse = await lambdaClient.send(versionsCommand);
+    for (const { LayerName } of layers) {
+      if (!LayerName) {
+        continue;
+      }
 
-            if (versionsResponse.LayerVersions) {
-              for (const version of versionsResponse.LayerVersions) {
-                layerVersions.push({
-                  layer_name: layer.LayerName,
-                  layer_version_arn: version.LayerVersionArn || '',
-                  version: version.Version || 0,
-                  description: version.Description || '',
-                  created_date: formatLambdaDate(version.CreatedDate),
-                  compatible_runtimes: version.CompatibleRuntimes || [],
-                  license_info: version.LicenseInfo || '',
-                  compatible_architectures: version.CompatibleArchitectures || [],
-                });
-              }
-            }
-          } catch (versionError) {
-            Debugger.log(`Failed to get versions for layer ${layer.LayerName}:`, versionError);
-          }
-        }
+      // a layer that cannot be listed ends the poll: later its versions would count as new
+      const versions = await listItemsForTrigger(async (next) => {
+        const { LayerVersions, NextMarker } = await lambdaClient.send(
+          new ListLayerVersionsCommand({ LayerName, MaxItems: LAMBDA_MAX_PAGE_SIZE, Marker: next })
+        );
+
+        return { items: LayerVersions, next: NextMarker };
+      });
+
+      for (const version of versions) {
+        layerVersions.push({
+          layer_name: LayerName,
+          layer_version_arn: version.LayerVersionArn || '',
+          version: version.Version || 0,
+          description: version.Description || '',
+          created_date: formatLambdaDate(version.CreatedDate),
+          compatible_runtimes: version.CompatibleRuntimes || [],
+          license_info: version.LicenseInfo || '',
+          compatible_architectures: version.CompatibleArchitectures || [],
+        });
       }
     }
 
-    return layerVersions.sort((a, b) => {
-      const dateA = new Date(a.created_date || 0);
-      const dateB = new Date(b.created_date || 0);
-
-      return dateB.getTime() - dateA.getTime();
-    });
+    return layerVersions;
   } catch (error) {
     throw new AmazonLambdaError(`Failed to fetch latest layer versions: ${error.message || error}`);
   }

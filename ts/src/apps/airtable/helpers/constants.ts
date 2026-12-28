@@ -1,6 +1,9 @@
 import { TQoreType } from '@qoretechnologies/ts-toolkit';
 import Airtable from 'airtable';
 
+/** The most records on a page of a listing. */
+export const AIRTABLE_MAX_PAGE_SIZE = 100;
+
 export const createAirtableClient = (apiKey: string) => {
   return new Airtable({
     apiKey,

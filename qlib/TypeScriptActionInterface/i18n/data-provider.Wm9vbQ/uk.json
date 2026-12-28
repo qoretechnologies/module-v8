@@ -588,8 +588,8 @@
           "message": "Спрацьовує, коли зустріч Zoom створюється, розпочинається або завершується."
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.desc": {
-          "source": "Monitors Zoom meetings and triggers when meetings are created, started (live), or ended (previous meetings) based on the selected event type. Returns meeting details including topic, duration, join URL, and meeting type. Except in a workspace: if there are more than 50 in total, this trigger can miss some of them.",
-          "message": "Відстежує зустрічі Zoom і спрацьовує, коли зустрічі створюються, розпочинаються (live) або завершуються (previous meetings) на основі вибраного типу події. Повертає відомості про зустріч, включно з темою, тривалістю, URL-адресою приєднання та типом зустрічі. Поза робочим простором: якщо їх загалом понад 50, цей тригер може пропустити деякі з них."
+          "source": "Monitors Zoom meetings and triggers when meetings are created, started (live), or ended (previous meetings) based on the selected event type. Returns meeting details including topic, duration, join URL, and meeting type. Except in a workspace: if there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Відстежує зустрічі Zoom і спрацьовує, коли зустрічі створюються, розпочинаються (live) або завершуються (previous meetings) на основі вибраного типу події. Повертає відомості про зустріч, включно з темою, тривалістю, URL-адресою приєднання та типом зустрічі. Поза робочим простором: якщо їх загалом понад 1000, цей тригер може пропустити деякі з них."
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.option.bWVldGluZ19ldmVudF90eXBl.display_name": {
           "source": "Meeting event type",
@@ -624,8 +624,8 @@
           "message": "Спрацьовує, коли створюється новий вебінар Zoom."
         },
         "app.Wm9vbQ.action.bmV3X3dlYmluYXI.desc": {
-          "source": "Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, and webinar type. Except in a workspace: if there are more than 50 in total, this trigger can miss some of them.",
-          "message": "Відстежує вебінари Zoom і спрацьовує, коли створюються нові вебінари. Повертає відомості про вебінар, включно з темою, тривалістю, URL-адресою приєднання та типом вебінару. Поза робочим простором: якщо їх загалом понад 50, цей тригер може пропустити деякі з них."
+          "source": "Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, and webinar type. Except in a workspace: if there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Відстежує вебінари Zoom і спрацьовує, коли створюються нові вебінари. Повертає відомості про вебінар, включно з темою, тривалістю, URL-адресою приєднання та типом вебінару. Поза робочим простором: якщо їх загалом понад 1000, цей тригер може пропустити деякі з них."
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmdfc3VtbWFyeQ.display_name": {
           "source": "New meeting summary",

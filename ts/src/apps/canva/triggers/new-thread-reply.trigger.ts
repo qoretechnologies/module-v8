@@ -1,8 +1,10 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
+import { DEFAULT_TRIGGER_LIST_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import { listItemsForTrigger } from '../../../global/helpers/list-for-trigger';
 import { CANVA_APP_NAME, CanvaError } from '../constants';
-import { canvaApiClient } from '../helpers/constants';
+import { CANVA_MAX_PAGE_SIZE, canvaApiClient, TCanvaPage } from '../helpers/constants';
 import { getCanvaDesignAllowedValues } from '../helpers/get-design-allowed-values';
 
 const trigger = 'new_thread_reply';
@@ -42,6 +44,9 @@ const newThreadReply = QoreAppCreator.createLocalizedTrigger<typeof options>({
 
     await pollCreatedItemsForTrigger({
       trigger_name: `canva_${trigger}`,
+      // all pages are read; before, only the first one was
+      listLimit: DEFAULT_TRIGGER_LIST_LIMIT,
+      listVersion: 2,
       uniqueField: 'id',
       getItems,
       update,
@@ -110,13 +115,19 @@ const fetchLatestThreadReplies = async (options: {
   const { token, design, thread } = options;
 
   try {
-    const replies = await canvaApiClient<{ items: Record<string, any>[] }>({
-      path: `designs/${design}/comments/${thread}/replies`,
-      method: 'GET',
-      token,
-    });
+    return await listItemsForTrigger(async (next) => {
+      const replies = await canvaApiClient<TCanvaPage>({
+        path: `designs/${design}/comments/${thread}/replies`,
+        method: 'GET',
+        params: {
+          limit: CANVA_MAX_PAGE_SIZE.toString(),
+          ...(next && { continuation: next }),
+        },
+        token,
+      });
 
-    return replies.items || [];
+      return { items: replies.items, next: replies.continuation };
+    });
   } catch (error) {
     throw new CanvaError(`Failed to fetch latest replies: ${error.message || error}`);
   }

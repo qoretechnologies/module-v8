@@ -1,4 +1,5 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
+import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { FIGMA_APP_NAME, FigmaError } from '../constants';
@@ -54,6 +55,7 @@ const newFileVersion = QoreAppCreator.createLocalizedTrigger<typeof options>({
 
     await pollCreatedItemsForTrigger({
       trigger_name: `figma_${trigger}`,
+      listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
       uniqueField: 'id',
       getItems,
       update,
@@ -112,6 +114,8 @@ const fetchLatestItems = async (options: {
       method: 'GET',
       object: 'versions',
       token,
+      // the newest versions are listed first
+      params: { page_size: DEFAULT_TRIGGER_POLL_ITEM_LIMIT.toString() },
     });
 
     return versions || [];

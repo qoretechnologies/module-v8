@@ -824,8 +824,8 @@
           "message": "Спрацьовує під час створення нової теми SNS"
         },
         "app.QW1hem9uU05T.action.bmV3X3RvcGlj.desc": {
-          "source": "Monitors your Amazon SNS service for newly created topics and triggers when a new topic is detected in your specified region. If there are more than 100 in total, this trigger can miss some of them.",
-          "message": "Відстежує ваш сервіс Amazon SNS на наявність новостворених тем і спрацьовує при виявленні нової теми в указаному регіоні. Якщо їх загалом понад 100, цей тригер може пропустити деякі з них."
+          "source": "Monitors your Amazon SNS service for newly created topics and triggers when a new topic is detected in your specified region. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Відстежує ваш сервіс Amazon SNS на наявність новостворених тем і спрацьовує при виявленні нової теми в указаному регіоні. Якщо їх загалом понад 1000, цей тригер може пропустити деякі з них."
         },
         "app.QW1hem9uU05T.action.bmV3X3RvcGlj.option.cmVnaW9u.display_name": {
           "source": "Region",

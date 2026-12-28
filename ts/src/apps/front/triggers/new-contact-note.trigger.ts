@@ -1,4 +1,5 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
+import { DEFAULT_TRIGGER_LIST_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { frontClient } from '../client';
@@ -36,7 +37,12 @@ const NewContactNote = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: `front_${action}`,
+      // all pages are read; before, only 20 notes were
+      listLimit: DEFAULT_TRIGGER_LIST_LIMIT,
+      listVersion: 2,
+      previousListLimit: 20,
       uniqueField: 'created_at',
+      orderKey: ({ created_at }) => created_at || 0,
       getItems,
       update,
       should_stop,
@@ -69,20 +75,15 @@ type TFetchRowsOptions = {
 
 const fetchLatestRecords = async (options: TFetchRowsOptions): Promise<Record<string, any>[]> => {
   const { token, contactId } = options;
-  const limit = 20;
 
   try {
     const notes = await frontClient.fetchPaginated<Record<string, any>>({
       path: `contacts/${contactId}/notes`,
       token,
-      maxResults: limit,
+      maxResults: DEFAULT_TRIGGER_LIST_LIMIT,
     });
 
-    const sortedNotes = formatFrontResponse(notes).sort((a, b) => {
-      return (b.created_at || 0) - (a.created_at || 0);
-    });
-
-    return sortedNotes;
+    return formatFrontResponse(notes);
   } catch (error) {
     throw new FrontError(`Failed to fetch latest contact notes: ${error.message || error}`);
   }

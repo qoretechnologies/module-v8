@@ -1,9 +1,9 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
-import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import { listItemsForTrigger } from '../../../global/helpers/list-for-trigger';
 import { TODOIST_APP_NAME, TodoistError } from '../constants';
-import { todoistApiClient } from '../helpers/constants';
+import { TODOIST_MAX_PAGE_SIZE, todoistApiClient } from '../helpers/constants';
 import { getTodoistProjectAllowedValues } from '../helpers/get-project-allowed-values';
 import { getTodoistSectionAllowedValues } from '../helpers/get-section-allowed-values';
 
@@ -98,6 +98,7 @@ const NewCompletedTask = QoreAppCreator.createLocalizedTrigger({
       ...(project_id && { project_id }),
       ...(section_id && { section_id }),
       ...(query && { query }),
+      limit: 1,
     });
 
     return tasks?.length ? tasks[0] : null;
@@ -117,28 +118,34 @@ const fetchLatestTasks = async (options: {
   project_id?: string;
   section_id?: string;
   query?: string;
+  limit?: number;
 }): Promise<Record<string, any>[]> => {
-  const maxResults = DEFAULT_TRIGGER_POLL_ITEM_LIMIT;
-
   const { token, project_id, since, until = new Date().toISOString(), section_id, query } = options;
+  // all tasks of the time are listed
+  const { limit = Infinity } = options;
 
   try {
-    const tasksResponse = await todoistApiClient<{
-      results: Record<string, any>[];
-    }>({
-      token,
-      path: 'tasks/completed/by_completion_date',
-      params: {
-        ...(project_id && { project_id }),
-        ...(section_id && { section_id }),
-        ...(query && { filter_query: query }),
-        limit: maxResults.toString(),
-        since,
-        until,
-      },
-    });
+    return await listItemsForTrigger(async (cursor) => {
+      const { items, next_cursor } = await todoistApiClient<{
+        // not `results`, as in Todoist's other lists
+        items?: Record<string, any>[];
+        next_cursor?: string | null;
+      }>({
+        token,
+        path: 'tasks/completed/by_completion_date',
+        params: {
+          ...(project_id && { project_id }),
+          ...(section_id && { section_id }),
+          ...(query && { filter_query: query }),
+          limit: Math.min(limit, TODOIST_MAX_PAGE_SIZE).toString(),
+          since,
+          until,
+          ...(cursor && { cursor }),
+        },
+      });
 
-    return tasksResponse.results || [];
+      return { items, next: next_cursor };
+    }, limit);
   } catch (error) {
     throw new TodoistError(`Failed to fetch latest tasks: ${error.message || error}`);
   }

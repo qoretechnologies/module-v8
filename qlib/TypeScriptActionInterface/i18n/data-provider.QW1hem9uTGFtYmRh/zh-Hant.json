@@ -908,8 +908,8 @@
           "message": "建立新 Lambda 函式時觸發。"
         },
         "app.QW1hem9uTGFtYmRh.action.bmV3X2Z1bmN0aW9u.desc": {
-          "source": "Monitors your AWS account for newly created Lambda functions in a specified region. This trigger fires when a new function is detected, providing comprehensive function details. If there are more than 50 in total, this trigger can miss some of them.",
-          "message": "監控您的 AWS 帳戶，以找出指定區域中新建立的 Lambda 函式。偵測到新函式時會觸發此觸發條件，並提供完整的函式詳細資訊。如果總數超過 50 個，此觸發程序可能會遺漏其中一些。"
+          "source": "Monitors your AWS account for newly created Lambda functions in a specified region. This trigger fires when a new function is detected, providing comprehensive function details. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "監控您的 AWS 帳戶，以找出指定區域中新建立的 Lambda 函式。偵測到新函式時會觸發此觸發條件，並提供完整的函式詳細資訊。如果總數超過 1,000 個，此觸發程序可能會遺漏其中一些。"
         },
         "app.QW1hem9uTGFtYmRh.action.bmV3X2Z1bmN0aW9u.option.cmVnaW9u.display_name": {
           "source": "Region",
@@ -932,8 +932,8 @@
           "message": "發佈新 Lambda 圖層版本時觸發。"
         },
         "app.QW1hem9uTGFtYmRh.action.bmV3X2xheWVyX3ZlcnNpb24.desc": {
-          "source": "Monitors your AWS account for newly published Lambda layer versions in a specified region. This trigger fires when a new layer version is detected, providing layer version details. If there are more than 50 in total, this trigger can miss some of them.",
-          "message": "監控您的 AWS 帳戶，以找出指定區域中新發佈的 Lambda 圖層版本。偵測到新圖層版本時會觸發此觸發條件，並提供圖層版本詳細資訊。如果總數超過 50 個，此觸發程序可能會遺漏其中一些。"
+          "source": "Monitors your AWS account for newly published Lambda layer versions in a specified region. This trigger fires when a new layer version is detected, providing layer version details. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "監控您的 AWS 帳戶，以找出指定區域中新發佈的 Lambda 圖層版本。偵測到新圖層版本時會觸發此觸發條件，並提供圖層版本詳細資訊。如果總數超過 1,000 個，此觸發程序可能會遺漏其中一些。"
         },
         "app.QW1hem9uTGFtYmRh.action.bmV3X2xheWVyX3ZlcnNpb24.option.cmVnaW9u.display_name": {
           "source": "Region",

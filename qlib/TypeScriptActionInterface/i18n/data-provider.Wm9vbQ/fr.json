@@ -588,8 +588,8 @@
           "message": "Se déclenche lorsqu'une réunion Zoom est créée, démarrée ou terminée."
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.desc": {
-          "source": "Monitors Zoom meetings and triggers when meetings are created, started (live), or ended (previous meetings) based on the selected event type. Returns meeting details including topic, duration, join URL, and meeting type. Except in a workspace: if there are more than 50 in total, this trigger can miss some of them.",
-          "message": "Surveille les réunions Zoom et se déclenche lorsque des réunions sont créées, démarrées (en direct) ou terminées (réunions précédentes) en fonction du type d'événement sélectionné. Renvoie les détails de la réunion, notamment le sujet, la durée, l'URL de participation et le type de réunion. En dehors d'un espace de travail, s'il y en a plus de 50 au total, ce déclencheur peut en manquer certains."
+          "source": "Monitors Zoom meetings and triggers when meetings are created, started (live), or ended (previous meetings) based on the selected event type. Returns meeting details including topic, duration, join URL, and meeting type. Except in a workspace: if there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Surveille les réunions Zoom et se déclenche lorsque des réunions sont créées, démarrées (en direct) ou terminées (réunions précédentes) en fonction du type d'événement sélectionné. Renvoie les détails de la réunion, notamment le sujet, la durée, l'URL de participation et le type de réunion. En dehors d'un espace de travail, s'il y en a plus de 1 000 au total, ce déclencheur peut en manquer certains."
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.option.bWVldGluZ19ldmVudF90eXBl.display_name": {
           "source": "Meeting event type",
@@ -624,8 +624,8 @@
           "message": "Se déclenche lorsqu'un nouveau webinaire Zoom est créé."
         },
         "app.Wm9vbQ.action.bmV3X3dlYmluYXI.desc": {
-          "source": "Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, and webinar type. Except in a workspace: if there are more than 50 in total, this trigger can miss some of them.",
-          "message": "Surveille les webinaires Zoom et se déclenche lorsque de nouveaux webinaires sont créés. Renvoie les détails du webinaire, notamment le sujet, la durée, l'URL de participation et le type de webinaire. En dehors d'un espace de travail, s'il y en a plus de 50 au total, ce déclencheur peut en manquer certains."
+          "source": "Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, and webinar type. Except in a workspace: if there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Surveille les webinaires Zoom et se déclenche lorsque de nouveaux webinaires sont créés. Renvoie les détails du webinaire, notamment le sujet, la durée, l'URL de participation et le type de webinaire. En dehors d'un espace de travail, s'il y en a plus de 1 000 au total, ce déclencheur peut en manquer certains."
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmdfc3VtbWFyeQ.display_name": {
           "source": "New meeting summary",

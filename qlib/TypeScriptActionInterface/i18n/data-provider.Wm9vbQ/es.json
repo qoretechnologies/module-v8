@@ -588,8 +588,8 @@
           "message": "Se activa cuando se crea, inicia o finaliza una reunión de Zoom."
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.desc": {
-          "source": "Monitors Zoom meetings and triggers when meetings are created, started (live), or ended (previous meetings) based on the selected event type. Returns meeting details including topic, duration, join URL, and meeting type. Except in a workspace: if there are more than 50 in total, this trigger can miss some of them.",
-          "message": "Monitorea reuniones de Zoom y se activa cuando se crean, inician (en vivo) o finalizan (reuniones anteriores) reuniones según el tipo de evento seleccionado. Devuelve detalles de la reunión, incluidos el tema, la duración, la URL para unirse y el tipo de reunión. Fuera de un espacio de trabajo, si hay más de 50 en total, este disparador puede pasar por alto algunos."
+          "source": "Monitors Zoom meetings and triggers when meetings are created, started (live), or ended (previous meetings) based on the selected event type. Returns meeting details including topic, duration, join URL, and meeting type. Except in a workspace: if there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Monitorea reuniones de Zoom y se activa cuando se crean, inician (en vivo) o finalizan (reuniones anteriores) reuniones según el tipo de evento seleccionado. Devuelve detalles de la reunión, incluidos el tema, la duración, la URL para unirse y el tipo de reunión. Fuera de un espacio de trabajo, si hay más de 1000 en total, este disparador puede pasar por alto algunos."
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.option.bWVldGluZ19ldmVudF90eXBl.display_name": {
           "source": "Meeting event type",
@@ -624,8 +624,8 @@
           "message": "Se activa cuando se crea un nuevo seminario web de Zoom."
         },
         "app.Wm9vbQ.action.bmV3X3dlYmluYXI.desc": {
-          "source": "Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, and webinar type. Except in a workspace: if there are more than 50 in total, this trigger can miss some of them.",
-          "message": "Monitorea seminarios web de Zoom y se activa cuando se crean nuevos seminarios web. Devuelve detalles del seminario web, incluidos el tema, la duración, la URL para unirse y el tipo de seminario web. Fuera de un espacio de trabajo, si hay más de 50 en total, este disparador puede pasar por alto algunos."
+          "source": "Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, and webinar type. Except in a workspace: if there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Monitorea seminarios web de Zoom y se activa cuando se crean nuevos seminarios web. Devuelve detalles del seminario web, incluidos el tema, la duración, la URL para unirse y el tipo de seminario web. Fuera de un espacio de trabajo, si hay más de 1000 en total, este disparador puede pasar por alto algunos."
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmdfc3VtbWFyeQ.display_name": {
           "source": "New meeting summary",

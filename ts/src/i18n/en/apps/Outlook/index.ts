@@ -671,7 +671,7 @@ const OutlookAppEn = {
       displayName: 'New contact',
       shortDesc: 'Triggered when a new contact is created in Outlook.',
       longDesc:
-        'This trigger is activated whenever a new contact is added to your Microsoft Outlook contacts. If there are more than 50 in total, this trigger can miss some of them.',
+        'This trigger is activated whenever a new contact is added to your Microsoft Outlook contacts. If there are more than 1,000 in total, this trigger can miss some of them.',
     },
     'new-email': {
       displayName: 'New email trigger',

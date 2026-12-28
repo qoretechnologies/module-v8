@@ -17,17 +17,34 @@
         up to 1,000 tasks of the list
       - <b>At the update:</b> if there are 50 or more items, the ones that exist at the first poll after the update are
         not reported, also those that were created while the trigger was not running
-    - the saved positions of polling triggers are stored in a shorter form, so that 1,000 items always fit into the 64 KB
-      that are stored; before, a trigger for updated items could exceed them from about 380 to 480 items on, and one for
-      new items if its IDs have more than 60 characters, such as the ones of Outlook.  The position was not stored then,
-      and after a restart the trigger went on from an older one and reported items again.  A position that was stored
-      before is still read
-    - Slack "Channel created" reports each new channel; before, it reported at most one after it had been started for the
-      first time, since it took all channels for the same one.  <b>At the update:</b> the channels that exist at the
-      first poll are not reported
-    - the descriptions of the other triggers that look at the first page of a list say from how many items on they can
-      miss one: Amazon CloudFront, CloudWatch, EC2, Lambda, SNS and SQS, Firebase, Firestore, Outlook "New contact",
-      Slack "Channel created", YouTube "New playlist video", and Zoom "New meeting" and "New webinar"
+    - the saved positions of polling triggers are stored in a shorter form, so that 1,000 items always fit into the 64
+      KB that are stored; before, a trigger for updated items could exceed them from about 380 to 480 items on, and one
+      for new items if its IDs have more than 60 characters, such as the ones of Outlook.  The position was not stored
+      then, and after a restart the trigger went on from an older one and reported items again.  A position that was
+      stored before is still read
+    - Slack "Channel created" reports each new channel; before, it reported at most one after it had been started for
+      the first time, since it took all channels for the same one.  <b>At the update:</b> the channels that exist at
+      the first poll are not reported
+    - these triggers look at up to 1,000 items of the service's list, or at all items of the time that they ask for;
+      before, they looked at the first page only, so that a new item on a later page was not reported, and most of them
+      reported an old one as new when an item of the first page was removed:
+      - Amazon CloudFront "New distribution", CloudWatch "New alarm" and "Alarm state change", EC2 "New instance" and
+        "New scheduled event", Lambda "New function" and "New layer version", SNS "New topic" and SQS "New queue"
+      - Canva "New design" and "New thread reply", Front "New contact note", Outlook "New contact", Slack "Channel
+        created", Teams "New channel message", Trello "New label", YouTube "New playlist video", and Zoom "New
+        meeting", "New webinar" and "New meeting summary"
+      - Airtable "New record" and "Updated record", Google Forms "New form response", Google Meet "Recording created"
+        and "Transcript created", and Twilio "New message", "New recording" and "New transcription"
+    - Active Directory "New user", Firebase "New user", Sentry "New organization issue" and "New project issue",
+      Shopify "Shopify new abandoned cart" and Teams "New chat message" ask for the newest items first; before, they
+      looked at the first ones in the order of the service, so that a new item behind the first page was not reported
+    - <b>At the update:</b> the items that exist at the first poll after the update are not reported by a trigger of
+      these two groups if it may not have seen all of them before, also those that were created while the trigger was
+      not running.  A list with many items takes several requests in each poll
+    - the descriptions of these triggers for Amazon's services, Firestore, Google Tasks, Outlook, Slack, YouTube and
+      Zoom say from how many items on they can miss one
+    - Todoist "New completed task" reports completed tasks; before, it never reported one, since it looked for them in
+      another part of the answer
     - Figma "New file version" and "New file comment" report new versions and comments; before, they did not ask for
       the file of the trigger, and every request failed
     - Amazon EC2 "Describe regions" also lists the regions that are not enabled for the account if "All regions" is
