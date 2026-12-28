@@ -646,7 +646,7 @@ const services: [string, IListedTrigger][] = [
         before: 0,
         serve: (listing) => {
           jest.spyOn(axios, 'get').mockImplementation(async (address, config) => {
-            const params = config?.params ?? {};
+            const params: TItem = config?.params ?? {};
             requests.push({ name: new URL(address).pathname, params });
             const { items } = listing.page(
               Number(params.limit ?? 25),

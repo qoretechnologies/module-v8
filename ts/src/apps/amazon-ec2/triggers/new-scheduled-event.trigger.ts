@@ -1,4 +1,4 @@
-import { DescribeInstanceStatusCommand } from '@aws-sdk/client-ec2';
+import { DescribeInstanceStatusCommand, Filter } from '@aws-sdk/client-ec2';
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { DEFAULT_TRIGGER_LIST_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
@@ -197,7 +197,7 @@ const fetchLatestScheduledEvents = async (options: {
       region,
     });
 
-    const filters = [];
+    const filters: Filter[] = [];
 
     if (event_types.length > 0) {
       filters.push({

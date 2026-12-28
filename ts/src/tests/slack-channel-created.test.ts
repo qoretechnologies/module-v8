@@ -33,7 +33,7 @@ const run = async (lists: number[][], position?: unknown) => {
       async () => channels(...lists[Math.min(polls++, lists.length - 1)]) as never
     );
   const checkpoint: ITriggerCheckpoint = {
-    get: () => position,
+    get: () => position as Record<string, any> | undefined,
     set: (value) => {
       state = value;
     },
