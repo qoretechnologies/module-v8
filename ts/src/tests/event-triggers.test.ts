@@ -754,6 +754,91 @@ describe('a trigger that asks for the items after a time', () => {
   });
 });
 
+describe('a trigger that reports changes without knowing their time', () => {
+  type TRecord = { id: string; content: string };
+  const at = (content: string, id = 'a'): TRecord => ({ id, content });
+
+  /** Polls lists of changed items, and returns what was delivered as `id:content`. */
+  const pollContent = async (
+    lists: TRecord[][],
+    checkpoint = makeCheckpoint(),
+    update: (item: TRecord) => void = () => undefined
+  ): Promise<string[]> => {
+    const delivered: string[] = [];
+    let polls = 0;
+
+    await runWithTriggerCheckpoint(checkpoint, () =>
+      pollCreatedItemsForTrigger<TRecord>({
+        trigger_name: 'test',
+        uniqueField: 'id',
+        listLimit: Infinity,
+        contentOf: ({ content }) => content,
+        getItems: async () => lists[Math.min(polls++, lists.length - 1)],
+        update: (item) => {
+          update(item);
+          delivered.push(`${item.id}:${item.content}`);
+        },
+        should_stop: () => polls > lists.length,
+      })
+    );
+
+    return delivered;
+  };
+
+  it('delivers each change, also one back to an earlier content', async () => {
+    const lists = [[], [at('open')], [at('done')], [at('open')], []];
+    await expect(pollContent(lists)).resolves.toEqual(['a:open', 'a:done', 'a:open']);
+  });
+
+  it('delivers a change once that is listed twice, also after a restart', async () => {
+    const checkpoint = makeCheckpoint();
+    const lists = [[], [at('open')], [at('open')], [at('open'), at('open', 'b')]];
+    await expect(pollContent(lists, checkpoint)).resolves.toEqual(['a:open', 'b:open']);
+    await expect(pollContent([[at('open')], []], checkpoint)).resolves.toEqual([]);
+    await expect(pollContent([[at('done')], []], checkpoint)).resolves.toEqual(['a:done']);
+  });
+
+  it('keeps one content of each item, and tells items with similar IDs apart', async () => {
+    const checkpoint = makeCheckpoint();
+    const ids = ['a', 'ab', 'a b', 'x'.repeat(40), 'y'.repeat(150), 'ü'];
+    const list = (content: string) => ids.map((id) => at(content, id));
+
+    await expect(
+      pollContent([[], list('1'), list('2'), list('1'), []], checkpoint)
+    ).resolves.toHaveLength(3 * ids.length);
+    expect(checkpoint.state?.delivered).toHaveLength(ids.length);
+    await expect(pollContent([list('1'), []], checkpoint)).resolves.toEqual([]);
+  });
+
+  it('delivers a change again whose delivery failed', async () => {
+    let fails = true;
+    const lists = [[], [at('open')], [at('done')], [at('done')], []];
+    const failing = pollContent(lists, makeCheckpoint(), ({ content }) => {
+      if (content === 'done' && fails) {
+        fails = false;
+        throw new Error('failed');
+      }
+    });
+    await expect(failing).resolves.toEqual(['a:open', 'a:done']);
+  });
+
+  it('takes the items of the first list as known, and none of a position with IDs only', async () => {
+    await expect(pollContent([[at('open')], [at('open')], []])).resolves.toEqual([]);
+    const before = makeCheckpoint({ version: 1, delivered: ['a'] });
+    await expect(pollContent([[at('open')], []], before)).resolves.toEqual(['a:open']);
+  });
+
+  it('stores 1,000 items with the longest kept IDs in less than 64 KB', async () => {
+    const checkpoint = makeCheckpoint();
+    const items = Array.from({ length: 1000 }, (_, i) => at('open', `${i}`.padStart(40, 'x')));
+    await pollContent([items, []], checkpoint);
+    const { delivered } = checkpoint.state as { delivered: string[] };
+    expect(delivered).toHaveLength(1000);
+    // the host adds 4 bytes to each text
+    expect(delivered.reduce((size, key) => size + key.length + 4, 0)).toBeLessThan(64 * 1024);
+  });
+});
+
 describe('a trigger that does not list all items', () => {
   const LIMIT = 50;
 

@@ -60,6 +60,8 @@ const AirtableUpdatedRecordTrigger = QoreAppCreator.createLocalizedTrigger({
       // all records modified since the last poll are read
       listLimit: Infinity,
       uniqueField: 'id',
+      // Airtable lists the changed records, but not when they were changed
+      contentOf: ({ fields }) => contentOfFields(fields),
       getItems,
       updateLastPollTime,
       update,
@@ -117,6 +119,22 @@ const AirtableUpdatedRecordTrigger = QoreAppCreator.createLocalizedTrigger({
     };
   },
 });
+
+/** The values of a record, sorted by their names, without the addresses of attachments, which change with the time. */
+const contentOfFields = (fields: Record<string, unknown> = {}) =>
+  Object.keys(fields)
+    .sort()
+    .map((name) => {
+      const value = fields[name];
+      return [
+        name,
+        Array.isArray(value)
+          ? value.map((item) =>
+              item?.id && item.filename ? omit(item, ['url', 'thumbnails']) : item
+            )
+          : value,
+      ];
+    });
 
 const fetchLastUpdatedRecords = async (
   token: string,

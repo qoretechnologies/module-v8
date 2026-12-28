@@ -1064,11 +1064,36 @@ describe('triggers that ask for the time after the last poll', () => {
     const position = { version: 1, delivered: [service.id(1)], lastPollTime };
     const run = await runListedTrigger(service, [[1, 2]], position);
 
-    expect(run.reported).toEqual([service.id(2)]);
+    // a change of a record is a new one, also of a record that was reported
+    const known = service.trigger === 'updated_record' ? [service.id(1)] : [];
+    expect([...run.reported].sort()).toEqual([...known, service.id(2)]);
     expect(JSON.stringify(requests.find(({ params }) => params[name])?.params)).toContain(
       lastPollTime
     );
     expect(run.position.lastPollTime > lastPollTime).toBe(true);
+  });
+
+  it('Airtable "Updated record" reports each change of a record once', async () => {
+    const [, service] = timed.find(([name]) => name.includes('updated_record'))!;
+    // Airtable gives an attachment another address in each answer
+    let answers = 0;
+    const file = (id: string) => ({
+      id,
+      filename: 'a.txt',
+      url: `https://host.invalid/${++answers}`,
+      thumbnails: { small: { url: `https://host.invalid/${++answers}` } },
+    });
+    const contents: TItem[] = [
+      { Status: 'open', Files: [file('att1')] },
+      { Files: [file('att1')], Status: 'open' },
+      { Status: 'done', Files: [file('att1')] },
+      { Status: 'done', Files: [file('att2')] },
+      { Status: 'open', Files: [file('att1')] },
+    ];
+    const item = (n: number) => ({ id: 'rec1', fields: contents[n - 1] });
+    const lists = [[], [1], [2], [3], [4], [5], []];
+    const { reported } = await runListedTrigger({ ...service, item, key: 'fields' }, lists);
+    expect(reported).toEqual([contents[0], contents[2], contents[3], contents[4]]);
   });
 
   it('Todoist "New completed task" asks for the longest period that Todoist lists', async () => {

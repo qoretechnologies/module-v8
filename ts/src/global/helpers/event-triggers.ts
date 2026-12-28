@@ -284,6 +284,23 @@ const editsOf = ({ seen, edits }: IUpdatedItemsCheckpoint): TEdit[] | undefined 
   return read.includes(undefined) ? undefined : (read as TEdit[]);
 };
 
+/** The kept key of an item with a short hash of its content, for a trigger that states `contentOf`. */
+const contentKeyOf = (key: string | number, content: unknown): string =>
+  `${key} ${createHash('sha256').update(JSON.stringify(content)).digest('base64url').slice(0, 16)}`;
+
+/** Drops the key with the content that an item had when it was delivered before. */
+const dropEarlierContent = (delivered: Set<string | number>, contentKey: string): void => {
+  // the hash has no space, but an ID can have one
+  const idOf = (key: string) => key.slice(0, key.lastIndexOf(' '));
+  const id = idOf(contentKey);
+
+  for (const known of delivered) {
+    if (idOf(String(known)) === id) {
+      delivered.delete(known);
+    }
+  }
+};
+
 /**
  * The most characters that the edits of a position take: the host stores 64 KB, and each text takes it a few bytes more.
  * Only a trigger that keeps more than 1,000 edits can exceed it.
@@ -360,6 +377,7 @@ interface IPollCreatedItemsOptions<ItemType extends Record<string, any>> {
   trigger_name: string;
   uniqueField: keyof ItemType;
   getItems: () => Promise<ItemType[]>;
+  contentOf?: (item: ItemType) => unknown;
   orderKey?: (item: ItemType) => number | string;
   createdDateField?: keyof ItemType;
   keyVersion?: number;
@@ -487,6 +505,9 @@ const pollCreatedItemsOnce = async <ItemType extends Record<string, any>>(
  * @param opts.uniqueField - The unique field of the item to identify new items. All items without a value in it
  * count as the same item: once one was delivered, the others are not, also after a restart.
  * @param opts.getItems - A function that returns a promise resolving to an array of items.
+ * @param opts.contentOf - Returns the content of an item, for a trigger that reports changes and whose service lists the
+ * changed items, but not when they were changed. An item is delivered again if its content is not the one that was
+ * delivered last. Without it, an item is delivered once. Not used in single polls.
  * @param opts.orderKey - Optional accessor returning an item's position in the feed; when given, items
  * are sorted ascending by it instead of the page simply being reversed.
  * @param opts.createdDateField - Optional field of the item with its creation time, for single polls only; it
@@ -528,6 +549,7 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
     update,
     should_stop,
     uniqueField,
+    contentOf,
     orderKey,
     keyVersion,
     listLimit = Infinity,
@@ -541,7 +563,10 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
   let full = false;
   let lastPollTime: string | undefined;
 
-  const keyOf = (item: ItemType) => keptKeyOf(uniqueKeyOf(item, uniqueField));
+  const keyOf = (item: ItemType) => {
+    const key = keptKeyOf(uniqueKeyOf(item, uniqueField));
+    return contentOf ? contentKeyOf(key, contentOf(item)) : key;
+  };
   const askFrom = (time: number) => {
     if (updateLastPollTime && Number.isFinite(time)) {
       lastPollTime = new Date(time).toISOString();
@@ -565,7 +590,7 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
     if (recognized && checkpointKeyMatches(restored, keyVersion)) {
       // resume where the previous run stopped, so items that arrived while the trigger was down are
       // still delivered rather than silently treated as already handled
-      delivered = new Set(restored.delivered.map(keptKeyOf));
+      delivered = new Set(contentOf ? restored.delivered : restored.delivered.map(keptKeyOf));
       full = !!restored.full;
       // a position without the time was stored by an earlier version of the module
       askFrom(toEpochMs(restored.lastPollTime));
@@ -633,6 +658,9 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
         // awaited so that an asynchronous update still delivers in order, and so that a failure is
         // caught here rather than surfacing as an unhandled rejection
         await update(item);
+        if (contentOf) {
+          dropEarlierContent(delivered, String(id));
+        }
         delivered.add(id);
         await saveTriggerCheckpoint(trigger_name, checkpointOf());
       }
