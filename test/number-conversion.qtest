@@ -62,6 +62,9 @@ function argument(f, s) { f(Number(s)); }
                 "4294967296", "-4294967296", "5000000000", "9007199254740991", "-9007199254740991", "9007199254740992",
                 "9223372036854774784", "-9223372036854774784", "-9223372036854775808") {
             checkInt(s.toInt(), call("num", s));
+            hash<auto> h = call("wrap", s).toData();
+            checkInt(s.toInt(), h.list[0], "list");
+            checkInt(s.toInt(), h.hash.v, "hash");
         }
         # zero with a sign has no int of its own
         checkInt(0, call("num", "-0"));
@@ -80,6 +83,7 @@ function argument(f, s) { f(Number(s)); }
         # above it, neighbours would be the same number
         foreach int i in (9007199254740992, 9007199254740993, -9007199254740992, -9007199254740993, MaxInt, MinInt) {
             assertEq("bigint " + i, call("kind", i));
+            assertEq(sprintf("bigint %d,bigint %d", i, i), call("kinds", {"list": (i,), "hash": {"v": i}}));
             checkInt(i, call("same", i));
         }
         assertEq("number 5000000000", call("kind", 5000000000.0));
