@@ -58,12 +58,13 @@ const createTask = QoreAppCreator.createLocalizedAction<typeof options>({
     try {
       const response = await client.tasks.insert({
         tasklist: taskList,
+        // the place of the task; in the body, the service ignores the parent
+        ...(parent && { parent }),
         ...(previous && { previous }),
         requestBody: {
           title,
           ...(due && { due }),
           ...(notes && { notes }),
-          ...(parent && { parent }),
         },
       });
 
