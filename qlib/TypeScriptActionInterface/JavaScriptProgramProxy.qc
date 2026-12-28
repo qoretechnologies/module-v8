@@ -94,7 +94,7 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
         #! Event source info
         hash<EventSourceInfo> event;
 
-        #! the number of event sources registered so far; protected by @ref global_lock
+        #! the number of event sources registered so far; protected by \c global_lock
         int event_count = 0;
 
         #! Bulk search request ID
@@ -384,13 +384,13 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
         #! Semaphore descriptor info
         static hash<SocketPollInfo> sem_info();
 
-        #! Master listener shutdown state; protected by @ref global_lock
+        #! Master listener shutdown state; protected by \c global_lock
         static bool master_stopping = False;
         static Condition master_stop_cond();
         static int master_stop_waiters = 0;
         static *hash<ExceptionInfo> master_stop_err;
 
-        #! Global shutdown drain state; protected by @ref global_lock
+        #! Global shutdown drain state; protected by \c global_lock
         static bool shutting_down = False;
         static int shutdown_depth = 0;
         static int active_shutdown_deletes = 0;
@@ -622,7 +622,7 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
         return rv;
     }
 
-    #! Clears static master state under @ref global_lock once masterListenerThread exit is confirmed
+    #! Clears static master state under \c global_lock once masterListenerThread exit is confirmed
     static private:internal clearMasterStateLocked() {
         remove master_listener_stop;
         remove sem_read;

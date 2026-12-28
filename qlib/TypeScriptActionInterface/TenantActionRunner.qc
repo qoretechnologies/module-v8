@@ -1210,15 +1210,15 @@ public class TenantActionRunner {
 
         @param src the object that makes the call: a data provider or a connection of the module, or its REST client
         @param api the call
-        @param args the arguments of the call; for a tenant's call, plain data only (see
+        @param args_arg the arguments of the call; for a tenant's call, plain data only (see
         @ref tenant_plain_data "the plain-data rule"); a call that is not a tenant's is not changed
         @param tenant set to @ref True if the call was a tenant's and made here
 
         @return the return value of the call, if \a tenant is set
 
         @throw TS-TENANT-ERROR the calling code is sandboxed, the resolver gives a connection marked as a sandboxed
-        caller's no context, or, for a tenant's call, \a args or the context contains a value that is not plain data:
-        an object, a closure, a call reference or a reference (at any depth; args: \c path and \c type)
+        caller's no context, or, for a tenant's call, \a args_arg or the context contains a value that is not plain
+        data: an object, a closure, a call reference or a reference (at any depth; args: \c path and \c type)
     */
     static auto dispatchTrusted(*object src, hash<AsyncCallInfo> api, *softlist<auto> args_arg,
             reference<bool> tenant) [dom=PROCESS_CONTROL] {

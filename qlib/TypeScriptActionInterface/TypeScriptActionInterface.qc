@@ -7528,7 +7528,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
           with \c "<masked>"; if the regex has no capture group, everything from the start of the match to the
           end of the path is replaced with \c "<masked>"; if the regex does not match or raises a regex error,
           masking fails closed to \c "/<masked>"
-        - @ref False: explicitly disables automatic masking
+        - @ref False "False": explicitly disables automatic masking
     */
     static auto getSecretUrlPathForApp(string app) {
         return app_secret_url_path_map{app.lwr()};

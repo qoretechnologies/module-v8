@@ -605,9 +605,7 @@ TypeScriptAppRestConnection own({"name": "crm", "url": "tsrest-freshdesk://x", "
     @ref DataProvider::DataProviderProcessingInfo "DataProviderProcessingInfo" and
     @ref DataProvider::DataProviderBillingInfo "DataProviderBillingInfo" records, and an action inherits the fields
     of its app's declarations that it does not declare itself (see
-    @ref DataProvider::DataProviderActionCatalog::getActionProcessing()
-    "DataProviderActionCatalog::getActionProcessing()" and
-    @ref DataProvider::DataProviderActionCatalog::getActionBilling() "getActionBilling()"):
+    \c DataProviderActionCatalog::getActionProcessing() and \c getActionBilling()):
     @code{.js}
 processing: { locality: 'external', external_recipient: 'vendor.example.com' },
 billing: { model: 'metered', unit: 'page', source: 'https://vendor.example.com/terms',
@@ -618,8 +616,8 @@ billing: { model: 'metered', unit: 'page', source: 'https://vendor.example.com/t
     \c Z (\c "2026-11-02T00:00:00Z", \c "2026-11-02T01:00:00+01:00") or a date alone (\c "2026-11-02"), which is
     midnight UTC, as for a \c Date made from it.  A declaration that is not an object, that has a key that its record
     does not declare, a value of another type, or an effective date in another form fails the registration of the app
-    or action (see @ref DataProvider::DataProviderActionCatalog::getInitializationFailures()
-    "DataProviderActionCatalog::getInitializationFailures()").
+    or action (see
+    \c DataProviderActionCatalog::getInitializationFailures()).
 
     @section typescriptactioninterface_caller_paths Paths Given by Restricted Callers
 
@@ -647,9 +645,9 @@ billing: { model: 'metered', unit: 'page', source: 'https://vendor.example.com/t
       initialized, also for other callers, and a cached schema is not given for a location that the calling code
       could not read.  The two methods also refuse a location whose scheme has no handler when they are called by such
       code, as the location is used later
-    - the options at the end of such a location are read with @ref FileLocationHandler::get_location_options()
-      "get_location_options()", as they are when the location is used: an option whose value is not a literal is
-      refused with \c PARSE-ERROR
+    - the options at the end of such a location are read with
+      \c FileLocationHandler::get_location_options(), as they are when the location is used: an option whose value is
+      not a literal is refused with \c PARSE-ERROR
     - a \c conn or \c connection location with any option is refused with \c PERMISSION-DENIED if the calling code is
       restricted from the \c FILESYSTEM or \c NETWORK functional domain, as its handler gives the options to the
       handler of the connection's location; without options it is not refused here
@@ -682,7 +680,7 @@ billing: { model: 'metered', unit: 'page', source: 'https://vendor.example.com/t
     function's exception itself is not passed on, as the error of an HTTP client can hold a request with its
     credentials.  The function runs when the connection is created (an app without OAuth2), when it gets a token
     (\c TYPESCRIPT-POST-AUTH-ERROR is raised by
-    @ref TypeScriptActionInterface::TypeScriptAppRestConnection::processOAuth2TokenResponse() "processOAuth2TokenResponse()"
+    \c processOAuth2TokenResponse()
     and by the first login of a client), and when its token is refreshed: the connection then keeps the options of its
     first login, and the failure is logged, not raised, so that the new token (and a refresh token that the provider
     replaced) is kept.  For a connection that
@@ -895,12 +893,12 @@ rest_modifiers: {
       (<a href="https://github.com/qoretechnologies/qore/issues/9891">issue 9891</a>)
     - processes whose directory for temporary files has a path that is too long for a socket no longer use the same
       socket file; the helper processes of the server could not be started when two such processes ran
-    - the socket file of a process for its helper processes is \c ts-proxy-<pid>-<UUID>.sock (the UUID without dashes), so
-      that processes with the same host name and PID in containers that share the directory for temporary files no
-      longer remove each other's file; the file of a process that is killed stays in that directory, as no later process
-      uses its name; only processes of the same user can connect to the socket, whatever the umask is
+    - the socket file of a process for its helper processes is \c "ts-proxy-<pid>-<UUID>.sock" (the UUID without
+      dashes), so that processes with the same host name and PID in containers that share the directory for temporary
+      files no longer remove each other's file; the file of a process that is killed stays in that directory, as no
+      later process uses its name; only processes of the same user can connect to the socket, whatever the umask is
     - a helper process of the server writes the stacks of its threads on each \c SIGUSR1 to a new file in the directory
-      for temporary files (\c ts-proxy-<pid>-<UUID>.log), which only its user can read; these files are never removed.
+      for temporary files (\c "ts-proxy-<pid>-<UUID>.log"), which only its user can read; these files are never removed.
       If other users can write to the directory, it must have the sticky bit
     - @b Behaviour @b change: creating records in a table of an app raises \c CREATE-RECORD-ERROR if the app's result does
       not have one value for each given record; before, records could get the IDs of other records.  Some of the records
@@ -1050,7 +1048,7 @@ rest_modifiers: {
       app's data providers (<a href="https://github.com/qoretechnologies/qore/issues/9939">qore issue 9939</a>)
     - an app that cannot be started no longer makes the other apps unavailable to sandboxed code: only the app itself
       is refused, with an error that has its name; the reason is in the log and in
-      @ref DataProvider::DataProviderActionCatalog::getInitializationFailures(), and trusted code can start the app
+      \c DataProviderActionCatalog::getInitializationFailures(), and trusted code can start the app
       again with @ref TypeScriptActionInterface::TypeScriptActionInterface::initApp() "initApp()" when the cause is
       gone.  The module starts the app again itself 10 minutes after the last start; see
       @ref typescriptactioninterface_failed_apps.  A connection scheme that code in a sandbox looks up first is no longer
@@ -1323,7 +1321,8 @@ rest_modifiers: {
       longer print its arguments or its answer, and the error for a call that cannot be serialized names its
       arguments only: they put a connection's access token and refresh token into the host's log
       (qoretechnologies/qorus#1125).
-    - @ref TypeScriptActionEventDataProvider warns the host when polling fails, the reported failure changes or
+    - @ref TypeScriptActionInterface::TypeScriptActionEventDataProvider "TypeScriptActionEventDataProvider"
+      warns the host when polling fails, the reported failure changes or
       polling recovers, including the HTTP status when available (qoretechnologies/qore#9896).
 
     @section TypeScriptActionInterface_v1_1 TypeScriptActionInterface v1.1

@@ -1386,7 +1386,7 @@ public class TypeScriptAppRestClient inherits RestClient {
         The request has the token in it, and a direct one has the client secret as well, so it is sent only to an
         address that starts with \c "https://". With \c oauth2_alt_token_url configured, this applies to both
         addresses, as the alternate service sends the token on to \a introspection_url. A server on this host is
-        accepted without encryption, as for a token request of @ref RestClient::RestClient "RestClient".
+        accepted without encryption, as for a token request of \c RestClient.
 
         @return provider metadata; the caller must validate activity and provider-specific scopes
         @throw OAUTH2-INTROSPECTION-ERROR configuration, signing, transport, or response failure;

@@ -89,7 +89,7 @@ public class TypeScriptActionEventDataProviderBase inherits TypeScriptActionData
 
     #! Returns the description of an observable event, if any with option data, if any
     /** @param event_id the event ID of the event
-        @param opotions example option data that can be used to determine the final type
+        @param options example option data that can be used to determine the final type
 
         @return the event type for this provider according to any call data passed
 

@@ -1308,7 +1308,7 @@ class TsaiProcessState {
         caller can be cancelled and interrupted while it waits, which does not stop the start.  All callers that wait
         get the result of the same start; the next call after a failed start tries again.
 
-        @param always @ref False: only if the server starts on demand
+        @param always @ref False "False": only if the server starts on demand
 
         @throw THREAD-CREATION-FAILURE the thread cannot be started
         @throw TS-SERVER-START-ERROR the process ends, or a call of sandboxed code needs the server and the module
@@ -1368,8 +1368,8 @@ class TsaiProcessState {
     }
 
     #! Starts the module's own thread that starts the server; called with @ref start_lock held
-    /** @param always @ref False: only if the server starts on demand; the thread reads it without the lock, so it is
-        set before the thread exists, and an earlier start leaves nothing for this one
+    /** @param always @ref False "False": only if the server starts on demand; the thread reads it without the lock, so
+        it is set before the thread exists, and an earlier start leaves nothing for this one
     */
     private:internal static startServerThread(*bool always) {
         code start = server_start;
