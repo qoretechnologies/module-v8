@@ -109,13 +109,20 @@ const ChannelCreated = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: SlackError,
     });
 
-    const getItems = () => fetchRecentChannels(token);
+    const getItems = async () =>
+      (await fetchRecentChannels(token)).map((event) => {
+        if (!event.channel.id) {
+          throw new SlackError('Missing Slack channel ID');
+        }
+        return { id: event.channel.id, event };
+      });
 
-    await pollCreatedItemsForTrigger({
+    await pollCreatedItemsForTrigger<{ id: string; event: TChannelCreatedEvent }>({
       trigger_name: `slack_${action}`,
-      uniqueField: 'channel.id',
+      uniqueField: 'id',
+      keyVersion: 2,
       getItems,
-      update,
+      update: ({ event }) => update(event),
       should_stop,
     });
   },
