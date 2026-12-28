@@ -27,6 +27,12 @@ var exports = {};
 const fs = require('fs');
 const { readFileSync } = require('fs');
 const ReadStreamProto = fs.ReadStream.prototype;
+const { readFile } = require('fs/promises');
+const fsPromises = fs.promises;
+const promiseReadFile = fsPromises.readFile;
+const promisesKept = {...require('fs/promises')};
+const callbackReadFile = fs.readFile;
+const settle = (f) => { try { return Promise.resolve(f()).then((r) => 'read: ' + typeof r, (e) => 'rejected: ' + e.code); } catch (e) { return 'thrown: ' + e.code; } };
 const path = require('path');
 const lib = require('./lib');
 const tryIt = (f) => { try { const r = f(); return 'ok: ' + (typeof r === 'string' ? r : typeof r); } catch (e) { return 'err: ' + (e.code || e.name) + ': ' + e.message; } };
@@ -34,6 +40,34 @@ exports.t = {
     loadPhaseRead: () => tryIt(() => fs.readFileSync(__filename, 'utf8').length.toString()),
     keptModule: () => tryIt(() => fs.readFileSync('/etc/hostname', 'utf8')),
     keptFunction: () => tryIt(() => readFileSync('/etc/hostname', 'utf8')),
+    // while the program loads, a function of fs/promises gives a real promise
+    loadAsyncThen: () => settle(() => readFile(__filename, 'utf8').then((s) => s.length > 0 ? 'text' : 1)),
+    loadAsyncAwait: async () => {
+        const stats = await fsPromises.stat(__filename);
+        exports.stats = stats;
+        return [readFile(__filename) instanceof Promise, stats.isFile(), (await fsPromises.readdir('/')).length > 0]
+            .join('/');
+    },
+    loadAsyncPath: () => settle(() => fsPromises.realpath(__filename)),
+    loadAsyncError: () => settle(() => readFile(__filename + '.none')),
+    keptStats: () => settle(() => exports.stats.isFile()),
+    // reads that end after the seal: one that needs more than one access to the file, one that fails, and one that is
+    // done with its only access, which began before
+    startReads: () => {
+        exports.reads = ['', '.none'].map((s) => settle(() => readFile(__filename + s, 'utf8')));
+        exports.reads.push(settle(() => fsPromises.realpath(__filename)));
+        return 'started';
+    },
+    pendingReads: () => Promise.all(exports.reads).then((l) => l.join()),
+    keptAsync: () => settle(() => readFile('/etc/passwd', 'utf8')),
+    // each function of fs/promises: how it refuses
+    keptPromises: () => Promise.all(Object.keys(promisesKept).filter((k) => typeof promisesKept[k] === 'function').sort()
+        .map(async (k) => k + ' ' + await settle(() => promisesKept[k]('/etc/passwd', '/tmp')))).then((l) => l.join()),
+    keptCallback: () => settle(() => callbackReadFile('/etc/passwd', () => {})),
+    keptRefusal: () => readFile('/etc/passwd').catch((e) => e.message + '/' + (e instanceof Error)
+        + '/' + (e.constructor === Error)),
+    keptAsyncOfFs: () => settle(() => promiseReadFile('/etc/passwd', 'utf8')),
+    keptAsyncObject: () => settle(() => fsPromises.readFile('/etc/passwd', 'utf8')),
     keptPrototype: () => tryIt(() => ReadStreamProto.open),
     requireFs: () => tryIt(() => require('fs')),
     requireChildProcess: () => tryIt(() => require('child_process')),
@@ -188,6 +222,16 @@ exports.t = {
         assertTrue(p.isRestricted());
         assertRegex("^ok: [0-9]+$", call(p, "loadPhaseRead"));
         assertEq("ok: lib", call(p, "lib"));
+        # the promises of fs/promises can be used with then() and await (qoretechnologies/qore#10359)
+        assertEq("read: string", await(p, call(p, "loadAsyncThen")));
+        assertEq("true/true/true", await(p, call(p, "loadAsyncAwait")));
+        assertEq("read: string", await(p, call(p, "loadAsyncPath")));
+        assertEq("rejected: ENOENT", await(p, call(p, "loadAsyncError")));
+        # what such a promise gave is refused after the seal, as is a read that has not ended by then
+        assertEq("started", call(p, "startReads"));
+        p.seal();
+        assertEq("thrown: QORE_TENANT_DENIED_BUILTIN", await(p, call(p, "keptStats")));
+        assertEq(strmul("rejected: QORE_TENANT_DENIED_BUILTIN,", 3, 1), await(p, call(p, "pendingReads")));
     }
 
     sealedTest() {
@@ -197,6 +241,24 @@ exports.t = {
                 "requireChildProcess", "requireNet", "requireVm", "requireModule")) {
             assertRegex("^err: QORE_TENANT_DENIED_BUILTIN: ", call(p, name), name);
         }
+        # an async function refuses with a rejected promise, as every error of such a function: it reads nothing
+        # (qoretechnologies/qore#10359)
+        assertEq("rejected: QORE_TENANT_DENIED_BUILTIN", await(p, call(p, "keptAsync")));
+        assertEq("rejected: QORE_TENANT_DENIED_BUILTIN", await(p, call(p, "keptAsyncOfFs")));
+        assertEq("thrown: QORE_TENANT_DENIED_BUILTIN", await(p, call(p, "keptAsyncObject")));
+        assertEq("QORE_TENANT_DENIED_BUILTIN: fs/promises is not available in a restricted program/true/true",
+            await(p, call(p, "keptRefusal")));
+        # only those that return a promise: glob() and watch() return an iterator, and a function with a callback throws
+        assertEq("thrown: QORE_TENANT_DENIED_BUILTIN", await(p, call(p, "keptCallback")));
+        hash<string, list<string>> kinds = {};
+        foreach string s in (await(p, call(p, "keptPromises")).split(",")) {
+            list<string> l = s.split(" ");
+            assertEq("QORE_TENANT_DENIED_BUILTIN", l[2], s);
+            kinds{l[1]} = (kinds{l[1]} ?? ()) + l[0];
+        }
+        assertEq(("glob", "watch"), kinds."thrown:");
+        assertEq(True, inlist("readFile", kinds."rejected:") && inlist("open", kinds."rejected:")
+            && inlist("writeFile", kinds."rejected:"));
         # what the program loaded still works; the allowed builtins too
         assertEq("ok: lib", call(p, "lib"));
         assertEq("ok: function", call(p, "requireUtil"));

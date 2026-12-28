@@ -43,7 +43,10 @@ const _qoreR = (() => {
     const bind = uncurry(Function.prototype.bind);
     const weakGet = uncurry(WeakMap.prototype.get);
     const weakSet = uncurry(WeakMap.prototype.set);
-    const { Error, Proxy, TypeError } = globalThis;
+    const weakHas = uncurry(WeakSet.prototype.has);
+    const { Error, Promise, Proxy, TypeError } = globalThis;
+    const { reject } = Promise;
+    const { then } = Promise.prototype;
     const { parse: parseJson } = JSON;
     // an object with the names as its own properties, used as a set
     const table = (names) => names.reduce((o, n) => { o[n] = true; return o; }, create(null));
@@ -474,6 +477,38 @@ const _qoreR = (() => {
         }
         return true;
     };
+    // the functions of fs/promises that return a promise: such a function never throws, and code that handles a file that
+    // cannot be read, as the AWS SDK for its configuration files, handles the rejection.  Once the program is sealed, a
+    // call returns a promise rejected with the refusal (qoretechnologies/qore#10359); all other functions throw it, also
+    // those of fs with a callback, and glob() and watch(), which return an iterator
+    // The code of the error stays the one of a refusal, not ENOENT: nothing has looked whether the file exists
+    const { isGeneratorFunction, isPromise } = require('util').types;
+    const rejecting = new WeakSet();
+    {
+        const promises = require('fs/promises');
+        for (const k of ownKeys(promises)) {
+            const { value } = getOwnPropertyDescriptor(promises, k);
+            if (typeof value === 'function' && !isGeneratorFunction(value)) {
+                rejecting.add(value);
+            }
+        }
+    }
+    // the result of a call while the program loads.  A proxy of a promise is no promise: then() and await refuse it, so
+    // the program gets a promise of its own with the wrapped value.  What arrives after the seal is refused
+    const giveResult = (value, name) => {
+        if (!isPromise(value)) {
+            return wrap(value, name);
+        }
+        return new Promise((fulfill, refuse) => {
+            apply(then, value, [(v) => {
+                if (sealed) {
+                    refuse(denied(name));
+                } else {
+                    fulfill(wrap(v, name));
+                }
+            }, (e) => { refuse(sealed ? denied(name) : e); }]);
+        });
+    };
     const wrap = (value, name) => {
         if (value === null || (typeof value !== 'object' && typeof value !== 'function')) {
             return value;
@@ -526,7 +561,13 @@ const _qoreR = (() => {
             preventExtensions() { return false; },
             defineProperty() { return false; },
             deleteProperty() { return false; },
-            apply(t, thisArg, args) { check(); return wrap(apply(value, thisArg, args), name); },
+            apply(t, thisArg, args) {
+                if (sealed && weakHas(rejecting, value)) {
+                    return apply(reject, Promise, [denied(name)]);
+                }
+                check();
+                return giveResult(apply(value, thisArg, args), name);
+            },
             construct(t, args) { check(); return wrap(construct(value, args), name); },
         });
         weakSet(membraneCache, value, w);
