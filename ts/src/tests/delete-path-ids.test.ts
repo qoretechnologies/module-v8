@@ -15,6 +15,10 @@ let liked = false;
 let published = false;
 // the members of a channel that Microsoft Teams answers with; if not given, the one with the user ID of the filter
 let members: unknown;
+// the transaction that QuickBooks answers with
+let transaction: Record<string, unknown> | undefined;
+// its answer to the request that voids the transaction, if that is another one
+let voided: unknown;
 let port: number;
 let requests: string[];
 let bodies: string[];
@@ -32,8 +36,11 @@ const answer = (method: string, target: string): any => {
   if (method === 'GET' && /\/channels\//.test(target)) {
     return { id: 'c', displayName: 'C', membershipType: 'private' };
   }
-  if (/\/payment\/7\?/.test(target)) {
-    return { Payment: { Id: '7', SyncToken: '3' } };
+  if (method === 'POST' && voided !== undefined) {
+    return voided;
+  }
+  if (transaction !== undefined) {
+    return transaction;
   }
   if (method === 'POST' && target === '/v1/pages') {
     return { id: 'i', properties: {} };
@@ -1198,16 +1205,86 @@ describe('Microsoft Teams: the member that is removed from a channel', () => {
   });
 });
 
-describe('QuickBooks: the payment that is voided', () => {
-  it('is the one that was read', async () => {
-    await run('quickbooks', 'void_transaction', {
-      transaction_type: 'Payment',
-      transaction_id: ' 7 ',
-    }).catch(() => undefined);
-    expect(requests).toHaveLength(2);
-    expect(requests[0]).toMatch(/^GET \/v3\/company\/R\/payment\/7\?/);
-    expect(JSON.parse(bodies[1])).toMatchObject({ Id: '7', SyncToken: '3' });
+describe('QuickBooks: the transaction that is voided', () => {
+  const voidOne = (transaction_type: string) =>
+    run('quickbooks', 'void_transaction', { transaction_type, transaction_id: ' 7 ' });
+  // the random ID of a request is left out
+  const sent = () => requests.map((request) => request.replace(/&?requestid=[^&]*/, ''));
+
+  afterEach(() => {
+    transaction = undefined;
+    voided = undefined;
   });
+
+  // the answer has no certain mark of a voided transaction, so its record is the result, whatever it says
+  it.each(['Payment', 'SalesReceipt'])(
+    'a %s is read, and then updated with "include=void"',
+    async (type) => {
+      transaction = { [type]: { Id: '7', SyncToken: '0', TotalAmt: 5 } };
+      expect(await voidOne(type)).toEqual({ Id: '7', SyncToken: '0', TotalAmt: 5 });
+      const address = `/v3/company/R/${type.toLowerCase()}`;
+      expect(sent()).toEqual([
+        `GET ${address}/7?`,
+        `POST ${address}?operation=update&include=void`,
+      ]);
+      expect(bodies.map((body) => body && JSON.parse(body))).toEqual([
+        '',
+        { Id: '7', SyncToken: '0', sparse: true },
+      ]);
+    }
+  );
+
+  it.each(['Invoice', 'BillPayment'])(
+    'a %s is read and sent back with "operation=void"',
+    async (type) => {
+      transaction = { [type]: { Id: '7', SyncToken: '0', TotalAmt: 5 } };
+      expect(await voidOne(type)).toEqual({ Id: '7', SyncToken: '0', TotalAmt: 5 });
+      const address = `/v3/company/R/${type.toLowerCase()}`;
+      expect(sent()).toEqual([`GET ${address}/7?`, `POST ${address}?operation=void`]);
+      // the client library sends the whole answer, with the headers that it adds
+      expect(JSON.parse(bodies[1])).toEqual({
+        ...transaction,
+        specialHeaders: expect.any(Object),
+      });
+    }
+  );
+
+  it.each(['Invoice', 'Payment', 'SalesReceipt', 'BillPayment'])(
+    'a %s is voided with a request that has an ID',
+    async (type) => {
+      transaction = { [type]: { Id: '7', SyncToken: '0' } };
+      await voidOne(type);
+      expect(requests[1]).toMatch(
+        /^POST .*[?&]requestid=[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
+      );
+    }
+  );
+
+  it.each(
+    ['Invoice', 'Payment', 'SalesReceipt', 'BillPayment'].flatMap((type) => [
+      [type, {}],
+      [type, { [type]: null }],
+      [type, null],
+    ])
+  )('a %s is not reported as voided after the answer %j', async (type, answered) => {
+    transaction = { [type as string]: { Id: '7', SyncToken: '0' } };
+    voided = answered;
+    await expect(voidOne(type as string)).rejects.toThrow(
+      new RegExp(`^QuickBooks did not confirm that the ${type} was voided; check it in QuickBooks`)
+    );
+    expect(requests).toHaveLength(2);
+  });
+
+  it.each([{}, { Payment: null }, { Payment: { Id: '7' } }, { Payment: { SyncToken: '0' } }])(
+    'nothing is voided if the service answers the read with %j',
+    async (answered) => {
+      transaction = answered;
+      await expect(voidOne('Payment')).rejects.toThrow(
+        /^Failed to void Payment: .*without the ID and the version/
+      );
+      expect(sent()).toEqual(['GET /v3/company/R/payment/7?']);
+    }
+  );
 });
 
 describe('Active Directory: the user that is added to a group', () => {

@@ -121,6 +121,9 @@
       expects them; QuickBooks can refuse a line whose amount is not the quantity times the unit price
     - @b Behaviour @b change: QuickBooks "create invoice", "update invoice" and "create estimate" send the service date of
       a line as a day in the details of the line; before, only "create estimate" sent it, and on the line itself
+    - @b Behaviour @b change: QuickBooks "void transaction" sends the request that Intuit's own PHP and .NET libraries send
+      to void a payment or a sales receipt; before, a payment was sent an update without a change, so it could stay as it
+      was although the action succeeded; an answer without the transaction is an error now
     - the data that a restricted program returns to %Qore has a limit, which is checked while the data is converted
       (@ref V8::JavaScriptProgram::setConversionLimit() "JavaScriptProgram::setConversionLimit()", 256 MiB by default);
       for the calls and the event sources of tenants it is their memory limit (\c heap_limit), also for the records
