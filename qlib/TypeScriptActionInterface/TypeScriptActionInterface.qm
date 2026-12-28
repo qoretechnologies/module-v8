@@ -404,9 +404,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       - the actions and the polling triggers of the Amazon apps (CloudFront, CloudWatch, EC2, Lambda, SES, SNS and SQS):
         their library reads files (\c TS-TENANT-APP-UNSUPPORTED)
       - the actions of Azure DevOps: its library reads a file (\c TS-TENANT-APP-UNSUPPORTED)
-      - the actions and the polling triggers of Twilio: its library loads a part of its code when it is first used,
-        which a tenant's program refuses (\c TS-TENANT-APP-UNSUPPORTED)
-      - Google Ads: its library has a module format that a tenant's program cannot load (\c TS-TENANT-ACTION-ERROR)
+      - Google Ads: its library has a module format that a tenant's program cannot load (\c TS-TENANT-APP-UNSUPPORTED)
       .
       If the host calls \c probeApps(), Contentful's actions are refused for tenants too, although they work without
       the probe
@@ -750,6 +748,12 @@ rest_modifiers: {
 */
 
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
+
+    @section TypeScriptActionInterface_v1_5_1 TypeScriptActionInterface v1.5.1
+    - Twilio's actions, value lists and polling triggers run for tenants; before, each request failed with
+      \c TS-TENANT-APP-UNSUPPORTED
+    - an app that tenants can't use is always refused with \c TS-TENANT-APP-UNSUPPORTED; before, one whose code could not
+      be loaded, such as Google Ads, was refused with \c TS-TENANT-ACTION-ERROR
 
     @section TypeScriptActionInterface_v1_5 TypeScriptActionInterface v1.5
     - a block search in an app's table takes search options that all have the same value type, such as a limit alone;
