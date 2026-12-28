@@ -1,0 +1,180 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# Microsoft's library for Azure DevOps reads its own package.json for a user agent when a client is made without one.  A
+# workspace's program reads no file once a call starts, so the app gives a user agent of its own: each action and the
+# value list of projects make their requests, in the main system and in a workspace.
+# Run with QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT set to the built catalogue (ts/dist/index.js).
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%include ShippedAppTest.qc
+
+%exec-class AzureDevOpsTenantTest
+
+#! Has one project with one work item; the library asks for the addresses first
+class AzureDevOpsService inherits ShippedAppService {
+    public {
+        const Item = {"id": 7, "url": "https://dev.azure.com/acme/_apis/wit/workItems/7",
+            "fields": {"System.Title": "one"}};
+        const Project = {"id": "p1", "name": "demo", "state": "wellFormed"};
+
+        #! the areas of the service: the ID that the library knows
+        const Areas = {
+            "core": "79134c72-4a58-4b42-976c-04e7115f32bf",
+            "wit": "5264459e-e5e0-4bd8-b118-0985e68a4ec5",
+        };
+
+        #! the addresses of each area: the ID, the resource and the path
+        const Locations = {
+            "Location": (("e81700f7-3be2-46de-8624-2eb35882fcaa", "ResourceAreas", "_apis/{resource}/{areaId}"),),
+            "core": (("603fe2ac-9723-48b9-88ad-09305aa6c6e1", "projects", "_apis/{resource}/{*projectId}"),),
+            "wit": (
+                ("72c7ddf8-2cdc-4f60-90cd-ab71c14a399b", "workItems", "{project}/_apis/{area}/{resource}/{id}"),
+                ("62d3d110-0047-428c-ad3c-4fe872c91c74", "workItems", "{project}/_apis/{area}/{resource}/${type}"),
+                ("1a9c53f7-f243-4447-b110-35ef023636e4", "wiql", "{project}/{team}/_apis/{area}/{resource}"),
+            ),
+        };
+    }
+
+    *hash<auto> getAnswer(string method, string path, auto data) {
+        string p = (split("?", path))[0];
+        if (method == "OPTIONS") {
+            string area = basename(p);
+            return !Locations{area} ? NOTHING : getList((map getLocation(area, $1), Locations{area}));
+        }
+        switch (p) {
+            case =~ /ResourceAreas$/:
+                return getList((map getArea($1), Areas.iterator()));
+            case =~ /projects$/:
+                return getList((Project,));
+            case =~ /graph\/users$/:
+                return getList(({"descriptor": "d1", "displayName": "One"},));
+            case =~ /wiql$/:
+                return {"workItems": ({"id": 7},)};
+            case =~ /workItems$/:
+                return getList((Item,));
+            case =~ /workItems\/(7|\$Task)$/:
+                return Item;
+        }
+    }
+
+    private static hash<auto> getArea(string id) {
+        return {"id": id, "locationUrl": "https://dev.azure.com/acme/"};
+    }
+
+    private static hash<auto> getLocation(string area, list<auto> info) {
+        return {
+            "id": info[0],
+            "area": area,
+            "resourceName": info[1],
+            "routeTemplate": info[2],
+            "resourceVersion": 9,
+            "minVersion": "1.0",
+            "maxVersion": "9.0",
+            "releasedVersion": "9.0",
+        };
+    }
+
+    private static hash<auto> getList(list<auto> l) {
+        return {"count": l.size(), "value": l};
+    }
+}
+
+public class AzureDevOpsTenantTest inherits ShippedAppTest {
+    private {
+        #! the actions: the options, and the method and the path of the last request
+        const Actions = {
+            "list_projects": {"opts": {}, "request": "GET /acme/_apis/projects"},
+            "list_users": {"opts": {}, "request": "GET /acme/_apis/graph/users"},
+            "list_work_items": {"opts": {"project": "demo"}, "request": "GET /acme/_apis/wit/workItems"},
+            "get_work_item": {"opts": {"id": 7, "project": "demo"},
+                "request": "GET /acme/demo/_apis/wit/workItems/7"},
+            "create_work_item": {"opts": {"project": "demo", "itemType": "Task",
+                "properties": {"System.Title": "one"}}, "request": "POST /acme/demo/_apis/wit/workItems/$Task"},
+            "update_work_item": {"opts": {"project": "demo", "itemId": 7, "properties": {"System.Title": "one"}},
+                "request": "PATCH /acme/demo/_apis/wit/workItems/7"},
+            "delete_work_item": {"opts": {"id": 7, "project": "demo"},
+                "request": "DELETE /acme/demo/_apis/wit/workItems/7"},
+        };
+    }
+
+    constructor() : ShippedAppTest("AzureDevOpsTenant", "azure-devops", new AzureDevOpsService()) {
+        foreach string caller in (callers) {
+            foreach hash<auto> i in (Actions.pairIterator()) {
+                addTestCase(sprintf("%s: the action %s", caller, i.key), \actionTest(), (caller, i.key, i.value));
+            }
+            addTestCase(caller + ": the list of projects", \listTest(), caller);
+        }
+        set_return_value(main());
+    }
+
+    #! Sends the library's requests to the test's server
+    private string getSetupCode(int port) {
+        return sprintf("
+const client = require('%s/node_modules/typed-rest-client/HttpClient').HttpClient.prototype;
+const prepare = client._prepareRequest;
+client._prepareRequest = function (method, url, headers) {
+    const local = require('url').parse(url.href.replace(/^https:\\/\\/[^/]*/, 'http://127.0.0.1:%d'));
+    return prepare.call(this, method, local, headers);
+};
+", dirname(dist), port);
+    }
+
+    #! Returns the provider of an action; static, as a closure of a call holds nothing of the test
+    private static AbstractDataProvider getAction(string app, string caller, string action) {
+        TypeScriptAppRestConnection conn({
+            "name": caller,
+            "url": sprintf("tsrest-%s://", app.lwr()),
+            "opts": {"organization": "acme", "token": "made-up"},
+        } + (caller == "host" ? {"sandboxed": False} : {}));
+        return conn.getDataProvider().getChildProviderEx(action);
+    }
+
+    private static code getActionCall(string app, string caller, string action, hash<auto> opts) {
+        return auto sub () {
+            return getAction(app, caller, action).doRequest(opts);
+        };
+    }
+
+    private static code getListCall(string app, string caller) {
+        return auto sub () {
+            return getAction(app, caller, "list_work_items").getReferenceData("project", {});
+        };
+    }
+
+    #! Checks that a call ended without an error, and its last request
+    private checkRequest(hash<auto> h, string request) {
+        assertNothing(h.error, sprintf("%y", h.error));
+        assertGt(1, h.requests.size(), "the library asks for the addresses first");
+        assertEq(request, h.requests.last().method + " " + (split("?", h.requests.last().path))[0]);
+    }
+
+    actionTest(string caller, string action, hash<auto> info) {
+        checkCatalogue();
+        hash<auto> h = run(caller, getActionCall(app, caller, action, info.opts));
+        if (action == "list_users") {
+            # its address is fixed
+            assertEq(1, h.requests.size());
+            h.requests = h.requests + h.requests;
+        }
+        checkRequest(h, info.request);
+        switch (action) {
+            case "list_projects": assertEq("demo", h.result[0].name); break;
+            case "list_users": assertEq(1, h.result.users.size()); break;
+            case "list_work_items": assertEq((7, "one"), (h.result[0].id, h.result[0].Title)); break;
+            case "delete_work_item": assertEq({"id": 7, "project": "demo", "success": True}, h.result); break;
+            default: assertEq((7, "one"), (h.result.id, h.result.Title)); break;
+        }
+    }
+
+    listTest(string caller) {
+        checkCatalogue();
+        hash<auto> h = run(caller, getListCall(app, caller));
+        checkRequest(h, "GET /acme/_apis/projects");
+        assertEq(1, h.result.size());
+        assertEq("demo", h.result[0].display_name, sprintf("%y", h.result));
+    }
+}
