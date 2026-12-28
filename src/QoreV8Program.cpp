@@ -1472,6 +1472,35 @@ static void qore_v8_env_created(const v8::FunctionCallbackInfo<v8::Value>& info)
     static_cast<QoreV8Program*>(info.Data().As<v8::External>()->Value())->setEnvObject(info[0].As<v8::Object>());
 }
 
+//! Gives the bootstrap data of a program that is not restricted the bridges to the host's environment and stdio
+/** The environment bridge ("env") and envCreated(), and the stdio bridge ("stdio").  A restricted program gets none
+    of them: its process.env is an empty frozen object that restricted-bootstrap.js makes, it has no stdio of the
+    process, and no code of it may reach the functions that read and change the host's environment or read and write
+    the process's descriptors, whether or not the bootstrap data is still reachable
+*/
+static int qore_v8_set_host_bootstrap_data(v8::Isolate* isolate, v8::Local<v8::Context> context,
+        v8::Local<v8::Object> data, QoreV8Program* pgm) {
+    // the functions with which the bootstrap code makes process.env use Qore's environment lock, and the function
+    // with which it passes the new process.env object to the program
+    v8::Local<v8::Object> env_bridge;
+    v8::Local<v8::Function> env_created;
+    // the functions with which the bootstrap code reads process.stdin and writes process.stdout and process.stderr
+    // for a terminal, a pipe or a socket
+    v8::Local<v8::Object> stdio_bridge;
+    if (!qore_v8_create_env_bridge(isolate, context).ToLocal(&env_bridge)
+        || !v8::Function::New(context, qore_v8_env_created, v8::External::New(isolate, pgm)).ToLocal(&env_created)
+        || !qore_v8_create_stdio_bridge(isolate, context).ToLocal(&stdio_bridge)
+        || !data->CreateDataProperty(context, v8::String::NewFromUtf8Literal(isolate, "env"),
+            env_bridge).FromMaybe(false)
+        || !data->CreateDataProperty(context, v8::String::NewFromUtf8Literal(isolate, "envCreated"),
+            env_created).FromMaybe(false)
+        || !data->CreateDataProperty(context, v8::String::NewFromUtf8Literal(isolate, "stdio"),
+            stdio_bridge).FromMaybe(false)) {
+        return -1;
+    }
+    return 0;
+}
+
 int QoreV8Program::setBootstrapData(ExceptionSink* xsink, const v8::TryCatch& tryCatch) {
     v8::Local<v8::Context> context = setup->context();
 
@@ -1495,32 +1524,18 @@ int QoreV8Program::setBootstrapData(ExceptionSink* xsink, const v8::TryCatch& tr
     v8::Local<v8::Object> data = v8::Object::New(isolate);
     v8::Local<v8::Symbol> key = v8::Symbol::For(isolate,
         v8::String::NewFromUtf8Literal(isolate, QORE_V8_BOOTSTRAP_KEY));
-    // the functions with which the bootstrap code makes process.env use Qore's environment lock, and the function
-    // with which it passes the new process.env object to the program
-    v8::Local<v8::Object> env_bridge;
-    v8::Local<v8::Function> env_created;
     // the function with which the program's uncaughtException listener records an uncaught exception
     v8::Local<v8::Function> uncaught;
-    // the functions with which the bootstrap code reads process.stdin and writes process.stdout and process.stderr
-    // for a terminal, a pipe or a socket
-    v8::Local<v8::Object> stdio_bridge;
-    if (!qore_v8_create_env_bridge(isolate, context).ToLocal(&env_bridge)
-        || !qore_v8_create_stdio_bridge(isolate, context).ToLocal(&stdio_bridge)
-        || !v8::Function::New(context, qore_v8_env_created, v8::External::New(isolate, this)).ToLocal(&env_created)
-        || !v8::Function::New(context, qore_v8_uncaught_exception, v8::External::New(isolate, this)).ToLocal(&uncaught)
+    if (!v8::Function::New(context, qore_v8_uncaught_exception, v8::External::New(isolate, this)).ToLocal(&uncaught)
         || !data->CreateDataProperty(context, v8::String::NewFromUtf8Literal(isolate, "source"),
             source_str).FromMaybe(false)
         || !data->CreateDataProperty(context, v8::String::NewFromUtf8Literal(isolate, "filename"),
             label_str).FromMaybe(false)
-        || !data->CreateDataProperty(context, v8::String::NewFromUtf8Literal(isolate, "env"),
-            env_bridge).FromMaybe(false)
-        || !data->CreateDataProperty(context, v8::String::NewFromUtf8Literal(isolate, "envCreated"),
-            env_created).FromMaybe(false)
-        || !data->CreateDataProperty(context, v8::String::NewFromUtf8Literal(isolate, "stdio"),
-            stdio_bridge).FromMaybe(false)
         || !data->CreateDataProperty(context, v8::String::NewFromUtf8Literal(isolate, "uncaught"),
             uncaught).FromMaybe(false)
-        || (restricted && setRestrictedBootstrapData(xsink, context, data))
+        // a restricted program gets its own data, and never the bridges to the host's environment and stdio
+        || (restricted ? setRestrictedBootstrapData(xsink, context, data)
+            : qore_v8_set_host_bootstrap_data(isolate, context, data, this))
         || !context->Global()->DefineOwnProperty(context, key, data, v8::DontEnum).FromMaybe(false)) {
         if (!*xsink && !checkException(xsink, tryCatch)) {
             xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "cannot pass the source to the JavaScript program");

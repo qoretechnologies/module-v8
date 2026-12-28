@@ -58,7 +58,8 @@ code could do the same to Qore code reading the environment, or copying it for a
 The bootstrap script therefore replaces `process.env`, before any code of the program runs, with a
 proxy (`QORE_V8_PROCESS_ENV_BOOTSTRAP` in `QoreV8Program.cpp`) whose traps call the functions of the
 environment bridge (`qore_v8_create_env_bridge()` in `QoreV8Environment.cpp`, passed in the bootstrap
-data as `env`). `get`, `has`, `keys` and `descriptor` read Node's original `process.env` object with a
+data as `env`; a restricted program's bootstrap data has neither `env` nor `envCreated`, nor the stdio bridge
+`stdio`, as its `process.env` is an empty frozen object made by `restricted-bootstrap.js`). `get`, `has`, `keys` and `descriptor` read Node's original `process.env` object with a
 `QoreEnvironmentReadLock` held. `set`, `delete` and `define` change the environment as Node's object does
 (`RealEnvStore::Set()` and `Delete()` in `node_env_var.cc`), without calling it (`qore_v8_env_change()`):
 the variable is changed with `SystemEnvironment::set()` or `unset()`, which hold Qore's environment lock only
