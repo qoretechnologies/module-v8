@@ -158,7 +158,7 @@ public hashdecl TsTenantPollResult {
 /** A tenant's call runs the module's own trusted code (the app's implementation) with only the tenant's data:
     - the app runs in a restricted program of the tenant's own (see @ref v8restricted), which the module builds and
       seals in a trusted build, before the program runs anything for a tenant: no data of the tenant reaches the load
-      of the app, and the program reaches no file, process or raw socket once it is sealed
+      of the app
     - programs are kept per tenant and app, and never shared between tenants: no global, cache or module state of one
       tenant's calls is visible to another tenant's
     - only plain data crosses into the program (see @ref tenant_plain_data "the plain-data rule" below); the result
@@ -166,7 +166,7 @@ public hashdecl TsTenantPollResult {
     - a sandboxed caller acts only for its own tenant: the tenant of its call must be the isolation domain of its
       sandbox; a sandboxed caller is refused when its sandbox has no isolation domain, and always when the %Qore
       library that the module was built with has no isolation domains (V8::SandboxCapture::hasIsolationDomains())
-    - the program reaches the network only through the host bridge, which makes each request with the module's HTTP
+    - network requests of the program go through the host bridge, which makes each request with the module's HTTP
       client under the calling code's own sandbox (captured when the call enters), so that the sandbox's network
       policy applies to every address that a request connects to, after resolution and for each redirect; a hook of
       the host (setEgressPolicy()) can only refuse more, and a meter of the host (setEgressMeter()) gets the bytes of
@@ -705,7 +705,8 @@ public class TenantActionRunner {
     #! Sets the catalogue script that tenants' programs run, for a host that does not use
     #! QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT (and for tests)
     /** The script's \c actionsCatalogue either loads an app from its directory (\c loadAppFromPath(), as the
-        module's catalogue does), or registers all of its apps (\c registerAppActions())
+        module's catalogue does), or registers all of its apps (\c registerAppActions()).  The host must trust the
+        script: its code runs with full access while it loads
 
         @param script the catalogue script
         @param roots the directories whose files the programs may load; if not given, the parent of the script's
