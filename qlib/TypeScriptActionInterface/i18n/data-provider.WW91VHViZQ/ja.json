@@ -396,8 +396,8 @@
           "message": "新しいYouTubeプレイリストを作成"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.desc": {
-          "source": "Creates a new YouTube playlist with specified title, description, privacy settings, and optional tags",
-          "message": "指定したタイトル、説明、プライバシー設定、およびオプションのタグを使用して新しいYouTube再生リストを作成します"
+          "source": "Creates a new YouTube playlist with specified title, description, and privacy settings",
+          "message": "指定したタイトル、説明、およびプライバシー設定を使用して新しいYouTube再生リストを作成します"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGl0bGU.display_name": {
           "source": "Title",
@@ -448,16 +448,16 @@
           "message": "限定公開"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.display_name": {
-          "source": "Tags",
-          "message": "タグ"
+          "source": "Tags (no longer used)",
+          "message": "タグ（現在は使用されません）"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.short_desc": {
-          "source": "List of tags for the playlist",
-          "message": "プレイリストのタグ一覧"
+          "source": "YouTube no longer supports tags for playlists",
+          "message": "YouTubeは再生リストのタグをサポートしなくなりました"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.desc": {
-          "source": "Optional list of tags/keywords to help categorize and make the playlist discoverable",
-          "message": "プレイリストの分類や見つけやすさに役立つタグ/キーワードのオプションリスト"
+          "source": "YouTube no longer supports tags for playlists, so this value is not sent. The option is there only for actions that were saved with it.",
+          "message": "YouTubeは再生リストのタグをサポートしなくなったため、この値は送信されません。このオプションは、これを含めて保存されたアクションのためだけに残されています。"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.ZGVmYXVsdExhbmd1YWdl.display_name": {
           "source": "Default language",

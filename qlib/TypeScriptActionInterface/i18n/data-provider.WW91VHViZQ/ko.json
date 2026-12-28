@@ -396,8 +396,8 @@
           "message": "새 YouTube 재생목록 생성"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.desc": {
-          "source": "Creates a new YouTube playlist with specified title, description, privacy settings, and optional tags",
-          "message": "지정된 제목, 설명, 공개 상태 설정 및 선택적 태그를 사용하여 새 YouTube 재생목록을 생성합니다"
+          "source": "Creates a new YouTube playlist with specified title, description, and privacy settings",
+          "message": "지정된 제목, 설명 및 공개 상태 설정을 사용하여 새 YouTube 재생목록을 생성합니다"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGl0bGU.display_name": {
           "source": "Title",
@@ -448,16 +448,16 @@
           "message": "일부 공개"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.display_name": {
-          "source": "Tags",
-          "message": "태그"
+          "source": "Tags (no longer used)",
+          "message": "태그(더 이상 사용되지 않음)"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.short_desc": {
-          "source": "List of tags for the playlist",
-          "message": "재생목록 태그 목록"
+          "source": "YouTube no longer supports tags for playlists",
+          "message": "YouTube는 더 이상 재생목록의 태그를 지원하지 않습니다"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.desc": {
-          "source": "Optional list of tags/keywords to help categorize and make the playlist discoverable",
-          "message": "재생목록을 분류하고 검색 가능하도록 돕는 선택적 태그/키워드 목록"
+          "source": "YouTube no longer supports tags for playlists, so this value is not sent. The option is there only for actions that were saved with it.",
+          "message": "YouTube는 더 이상 재생목록의 태그를 지원하지 않으므로 이 값은 전송되지 않습니다. 이 옵션은 이 값과 함께 저장된 작업을 위해서만 남아 있습니다."
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.ZGVmYXVsdExhbmd1YWdl.display_name": {
           "source": "Default language",

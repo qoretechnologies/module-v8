@@ -396,8 +396,8 @@
           "message": "Créer une nouvelle playlist YouTube"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.desc": {
-          "source": "Creates a new YouTube playlist with specified title, description, privacy settings, and optional tags",
-          "message": "Crée une nouvelle playlist YouTube avec un titre, une description, des paramètres de confidentialité et des tags facultatifs spécifiés"
+          "source": "Creates a new YouTube playlist with specified title, description, and privacy settings",
+          "message": "Crée une nouvelle playlist YouTube avec un titre, une description et des paramètres de confidentialité spécifiés"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGl0bGU.display_name": {
           "source": "Title",
@@ -448,16 +448,16 @@
           "message": "Non répertoriée"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.display_name": {
-          "source": "Tags",
-          "message": "Étiquettes"
+          "source": "Tags (no longer used)",
+          "message": "Étiquettes (plus utilisées)"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.short_desc": {
-          "source": "List of tags for the playlist",
-          "message": "Liste des tags de la playlist"
+          "source": "YouTube no longer supports tags for playlists",
+          "message": "YouTube ne prend plus en charge les tags pour les playlists"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.desc": {
-          "source": "Optional list of tags/keywords to help categorize and make the playlist discoverable",
-          "message": "Liste facultative de tags/mots-clés pour aider à catégoriser la playlist et la rendre découvrable"
+          "source": "YouTube no longer supports tags for playlists, so this value is not sent. The option is there only for actions that were saved with it.",
+          "message": "YouTube ne prend plus en charge les tags pour les playlists, cette valeur n'est donc pas envoyée. L'option n'existe que pour les actions qui ont été enregistrées avec elle."
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.ZGVmYXVsdExhbmd1YWdl.display_name": {
           "source": "Default language",

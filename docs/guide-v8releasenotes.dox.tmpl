@@ -58,6 +58,8 @@
       conversation see; before, the reply was sent.  A draft needs the channel, which is the new option \c channelId,
       and the permission \c drafts:write of the connection.  <b>Behaviour change:</b> an action that was saved with
       "Save as draft" stops with an error, and nothing is sent, until a channel is chosen
+    - YouTube "Create playlist" no longer sends tags: YouTube has no tags for playlists any more.  Saved actions that
+      have a value for \c tags run as before
 
     @section v8_2_2 v8 Module Version 2.2
     - @b Behaviour @b change: an update or a delete of records through a table of a TypeScript app is refused with the

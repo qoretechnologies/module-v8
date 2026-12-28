@@ -72,7 +72,7 @@ const YouTubeAppEn = {
       displayName: 'Create playlist',
       shortDesc: 'Create a new YouTube playlist',
       longDesc:
-        'Creates a new YouTube playlist with specified title, description, privacy settings, and optional tags',
+        'Creates a new YouTube playlist with specified title, description, and privacy settings',
       options: {
         title: {
           displayName: 'Title',
@@ -91,10 +91,10 @@ const YouTubeAppEn = {
             'Privacy level for the playlist: public (visible to everyone), private (only visible to you), or unlisted (visible to anyone with the link)',
         },
         tags: {
-          displayName: 'Tags',
-          shortDesc: 'List of tags for the playlist',
+          displayName: 'Tags (no longer used)',
+          shortDesc: 'YouTube no longer supports tags for playlists',
           longDesc:
-            'Optional list of tags/keywords to help categorize and make the playlist discoverable',
+            'YouTube no longer supports tags for playlists, so this value is not sent. The option is there only for actions that were saved with it.',
         },
         defaultLanguage: {
           displayName: 'Default language',

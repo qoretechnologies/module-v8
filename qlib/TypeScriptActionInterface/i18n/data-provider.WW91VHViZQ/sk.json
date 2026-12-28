@@ -396,8 +396,8 @@
           "message": "Vytvoriť nový zoznam videí YouTube"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.desc": {
-          "source": "Creates a new YouTube playlist with specified title, description, privacy settings, and optional tags",
-          "message": "Vytvorí nový zoznam videí na YouTube so zadaným názvom, popisom, nastaveniami súkromia a voliteľnými značkami"
+          "source": "Creates a new YouTube playlist with specified title, description, and privacy settings",
+          "message": "Vytvorí nový zoznam videí na YouTube so zadaným názvom, popisom a nastaveniami súkromia"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGl0bGU.display_name": {
           "source": "Title",
@@ -448,16 +448,16 @@
           "message": "Neverejné"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.display_name": {
-          "source": "Tags",
-          "message": "Značky"
+          "source": "Tags (no longer used)",
+          "message": "Značky (už sa nepoužívajú)"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.short_desc": {
-          "source": "List of tags for the playlist",
-          "message": "Zoznam značiek pre zoznam videí"
+          "source": "YouTube no longer supports tags for playlists",
+          "message": "YouTube už nepodporuje značky pre zoznamy videí"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.desc": {
-          "source": "Optional list of tags/keywords to help categorize and make the playlist discoverable",
-          "message": "Voliteľný zoznam značiek/kľúčových slov, ktoré pomáhajú kategorizovať zoznam videí a uľahčujú jeho vyhľadanie"
+          "source": "YouTube no longer supports tags for playlists, so this value is not sent. The option is there only for actions that were saved with it.",
+          "message": "YouTube už nepodporuje značky pre zoznamy videí, preto sa táto hodnota neodosiela. Táto možnosť je tu len pre akcie, ktoré s ňou boli uložené."
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.ZGVmYXVsdExhbmd1YWdl.display_name": {
           "source": "Default language",

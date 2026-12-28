@@ -396,8 +396,8 @@
           "message": "Vytvořit nový seznam videí na YouTube"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.desc": {
-          "source": "Creates a new YouTube playlist with specified title, description, privacy settings, and optional tags",
-          "message": "Vytvoří nový seznam videí na YouTube se zadaným názvem, popisem, nastavením soukromí a volitelnými štítky"
+          "source": "Creates a new YouTube playlist with specified title, description, and privacy settings",
+          "message": "Vytvoří nový seznam videí na YouTube se zadaným názvem, popisem a nastavením soukromí"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGl0bGU.display_name": {
           "source": "Title",
@@ -448,16 +448,16 @@
           "message": "Neveřejné"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.display_name": {
-          "source": "Tags",
-          "message": "Štítky"
+          "source": "Tags (no longer used)",
+          "message": "Štítky (již se nepoužívají)"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.short_desc": {
-          "source": "List of tags for the playlist",
-          "message": "Seznam štítků pro seznam videí"
+          "source": "YouTube no longer supports tags for playlists",
+          "message": "YouTube již nepodporuje štítky pro seznamy videí"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.desc": {
-          "source": "Optional list of tags/keywords to help categorize and make the playlist discoverable",
-          "message": "Volitelný seznam štítků/klíčových slov pro kategorizaci a snazší vyhledání seznamu videí"
+          "source": "YouTube no longer supports tags for playlists, so this value is not sent. The option is there only for actions that were saved with it.",
+          "message": "YouTube již nepodporuje štítky pro seznamy videí, proto se tato hodnota neodesílá. Tato možnost je zde jen pro akce, které s ní byly uloženy."
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.ZGVmYXVsdExhbmd1YWdl.display_name": {
           "source": "Default language",

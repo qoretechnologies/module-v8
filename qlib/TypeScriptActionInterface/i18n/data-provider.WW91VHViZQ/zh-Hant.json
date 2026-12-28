@@ -396,8 +396,8 @@
           "message": "建立新的 YouTube 播放清單"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.desc": {
-          "source": "Creates a new YouTube playlist with specified title, description, privacy settings, and optional tags",
-          "message": "建立具有指定標題、說明、隱私設定及選填標籤的新 YouTube 播放清單"
+          "source": "Creates a new YouTube playlist with specified title, description, and privacy settings",
+          "message": "建立具有指定標題、說明及隱私設定的新 YouTube 播放清單"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGl0bGU.display_name": {
           "source": "Title",
@@ -448,16 +448,16 @@
           "message": "不公開"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.display_name": {
-          "source": "Tags",
-          "message": "標籤"
+          "source": "Tags (no longer used)",
+          "message": "標籤（已不再使用）"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.short_desc": {
-          "source": "List of tags for the playlist",
-          "message": "播放清單的標籤清單"
+          "source": "YouTube no longer supports tags for playlists",
+          "message": "YouTube 不再支援播放清單的標籤"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.desc": {
-          "source": "Optional list of tags/keywords to help categorize and make the playlist discoverable",
-          "message": "可選的標籤/關鍵字清單，有助於分類並讓播放清單更容易被搜尋發現"
+          "source": "YouTube no longer supports tags for playlists, so this value is not sent. The option is there only for actions that were saved with it.",
+          "message": "YouTube 不再支援播放清單的標籤，因此不會傳送此值。此選項僅保留給先前儲存時已包含它的動作。"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.ZGVmYXVsdExhbmd1YWdl.display_name": {
           "source": "Default language",

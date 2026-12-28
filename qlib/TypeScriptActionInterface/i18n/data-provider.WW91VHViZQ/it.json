@@ -396,8 +396,8 @@
           "message": "Crea una nuova playlist di YouTube"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.desc": {
-          "source": "Creates a new YouTube playlist with specified title, description, privacy settings, and optional tags",
-          "message": "Crea una nuova playlist di YouTube con titolo, descrizione, impostazioni di privacy specificati e tag opzionali"
+          "source": "Creates a new YouTube playlist with specified title, description, and privacy settings",
+          "message": "Crea una nuova playlist di YouTube con titolo, descrizione e impostazioni di privacy specificati"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGl0bGU.display_name": {
           "source": "Title",
@@ -448,16 +448,16 @@
           "message": "Non in elenco"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.display_name": {
-          "source": "Tags",
-          "message": "Tag"
+          "source": "Tags (no longer used)",
+          "message": "Tag (non più utilizzati)"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.short_desc": {
-          "source": "List of tags for the playlist",
-          "message": "Elenco di tag per la playlist"
+          "source": "YouTube no longer supports tags for playlists",
+          "message": "YouTube non supporta più i tag per le playlist"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.desc": {
-          "source": "Optional list of tags/keywords to help categorize and make the playlist discoverable",
-          "message": "Elenco facoltativo di tag/parole chiave per aiutare a categorizzare e rendere la playlist individuabile"
+          "source": "YouTube no longer supports tags for playlists, so this value is not sent. The option is there only for actions that were saved with it.",
+          "message": "YouTube non supporta più i tag per le playlist, quindi questo valore non viene inviato. L'opzione esiste solo per le azioni che sono state salvate con essa."
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.ZGVmYXVsdExhbmd1YWdl.display_name": {
           "source": "Default language",
