@@ -1,0 +1,185 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# The requests of DocuSign's steps for the documents of an envelope, which share one type in DocuSign's description.
+# Run with QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT set to the built catalogue (ts/dist/index.js).
+
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires QUnit
+%requires HttpServer
+%requires Mime
+%requires json
+%requires v8
+%requires ConnectionProvider
+%requires DataProvider
+%requires TypeScriptActionInterface
+%exec-class DocusignDocumentsTest
+
+#! Stands in for the service: keeps each request
+class DocusignService inherits AbstractHttpRequestHandler {
+    private {
+        Mutex m();
+        list<hash<auto>> requests = ();
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        AutoLock al(m);
+        requests += {
+            "request": hdr.method + " " + cx.raw_path,
+            "type": hdr."content-type",
+            "body": body ? parse_json(body.typeCode() == NT_BINARY ? body.toString("UTF-8") : body) : NOTHING,
+        };
+        return makeResponse(200, make_json({"envelopeId": "e-1", "envelopeDocuments": ({"documentId": "1"},)}),
+            {"Content-Type": MimeTypeJson});
+    }
+
+    #! returns the requests that arrived since the last call
+    list<hash<auto>> take() {
+        AutoLock al(m);
+        on_exit requests = ();
+        return requests;
+    }
+}
+
+class DocusignDocumentsTest inherits QUnit::Test {
+    private {
+        const App = "DocusignESignature";
+        const Path = "/restapi/v2.1/accounts/a-1/envelopes/e-1/documents";
+        const Envelope = {"accountId": "a-1", "envelopeId": "e-1"};
+
+        HttpServer server;
+        DocusignService service();
+        TypeScriptAppRestConnection conn;
+    }
+
+    constructor() : QUnit::Test("DocusignDocuments", "1.0", \ARGV) {
+        addTestCase("documents are deleted by their IDs", \deleteTest());
+        addTestCase("new documents need their content", \updateTest());
+        addTestCase("an envelope can have no documents", \createTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        if (!ENV.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT) {
+            return;
+        }
+        server = new HttpServer(<HttpServerOptionInfo>{});
+        server.setDefaultHandler("service", service);
+        string pem = backquote("openssl req -config /dev/null -x509 -newkey rsa:2048 -keyout /dev/stdout "
+            "-out /dev/stdout -days 1 -nodes -subj /CN=localhost 2>/dev/null");
+        int port = server.addListener(<HttpListenerOptionInfo>{
+            "node": "127.0.0.1",
+            "service": 0,
+            "key": new SSLPrivateKey((pem =~ x/(-----BEGIN PRIVATE KEY-----[\s\S]+?-----END PRIVATE KEY-----)/)[0]),
+            "cert": new SSLCertificate((pem =~ x/(-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----)/)[0]),
+            "enable_h3": False,
+        }).port;
+        TypeScriptActionInterface::initApp(App, True);
+        string base = "127.0.0.1:" + port;
+        conn = new TypeScriptAppRestConnection({
+            "name": "docusign",
+            "url": sprintf("tsrest-%s://%s/restapi/v2.1/accounts/a-1", App.lwr(), base),
+            "opts": {
+                "token": "made-up",
+                "ssl_verify_cert": False,
+                "environment": "account-d",
+                "accounts": ({"account_id": "a-1", "account_name": "Test"},),
+                "account_id": "a-1",
+                "base_uri": base,
+            },
+        });
+    }
+
+    globalTearDown() {
+        delete server;
+    }
+
+    private AbstractDataProvider getAction(string name) {
+        if (!conn) {
+            testSkip("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT is not set to a built catalogue");
+        }
+        return conn.getDataProvider().getChildProviderEx(name);
+    }
+
+    #! returns the fields of a document in the form of the action
+    private hash<string, AbstractDataField> getDocumentFields(string name) {
+        AbstractDataProviderType type = DataProviderActionCatalog::checkAppActionOptions(App, name)
+            .options.documents.type;
+        return type.getElementType().getFields();
+    }
+
+    #! asserts that a document without the field is refused before a request is sent
+    /** The error has another name with older versions of the DataProvider module
+    */
+    private assertMissing(string field, AbstractDataProvider action, hash<auto> document) {
+        *string desc;
+        try {
+            action.doRequest(Envelope + {"documents": (document,)});
+        } catch (hash<ExceptionInfo> ex) {
+            desc = ex.desc;
+        }
+        assertRegex(sprintf("required field \"%s\" is absent", field), desc ?? "no error", field);
+        assertEq((), service.take(), field);
+    }
+
+    private deleteTest() {
+        AbstractDataProvider action = getAction("Documents_DeleteDocuments");
+        hash<string, AbstractDataField> fields = getDocumentFields("Documents_DeleteDocuments");
+        assertEq(("documentId",), keys (map {$1.key: True}, fields.pairIterator(), $1.value.isMandatory()));
+
+        action.doRequest(Envelope + {"documents": ({"documentId": "1"}, {"documentId": "2"})});
+        list<hash<auto>> requests = service.take();
+        assertEq(1, requests.size());
+        assertEq("DELETE " + Path, requests[0].request);
+        assertRegex("^application/json", requests[0].type);
+        assertEq(("1", "2"), (map $1.documentId, requests[0].body.documents));
+        assertEq((), (select requests[0].body.documents, $1.hasKey("documentBase64")));
+
+        # a document needs its ID
+        assertMissing("documentId", action, {"name": "Contract"});
+    }
+
+    private updateTest() {
+        AbstractDataProvider action = getAction("Documents_PutDocuments");
+        assertTrue(getDocumentFields("Documents_PutDocuments").documentBase64.isMandatory());
+
+        hash<auto> document = {
+            "documentId": "1",
+            "name": "Contract",
+            "fileExtension": "pdf",
+            "documentBase64": make_base64_string("%PDF-1.7"),
+        };
+        action.doRequest(Envelope + {"documents": (document,)});
+        list<hash<auto>> requests = service.take();
+        assertEq(1, requests.size());
+        assertEq("PUT " + Path, requests[0].request);
+        assertEq(document, requests[0].body.documents[0]{keys document});
+
+        # without its content, nothing is sent
+        assertMissing("documentBase64", action, document - "documentBase64");
+    }
+
+    private createTest() {
+        AbstractDataProvider action = getAction("Envelopes_PostEnvelopes");
+        hash<auto> envelope = {
+            "status": "created",
+            "emailSubject": "Contract",
+            "recipients": {"signers": ({"recipientId": "1", "name": "Test", "email": "test@example.com"},)},
+        };
+        action.doRequest({"accountId": "a-1"} + envelope);
+        action.doRequest({
+            "accountId": "a-1",
+            "documents": ({"name": "a.pdf", "mime_type": "application/pdf", "content": <25504446>},),
+        } + envelope);
+        list<hash<auto>> requests = service.take();
+        assertEq(2, requests.size());
+        assertEq("POST /restapi/v2.1/accounts/a-1/envelopes", requests[0].request);
+        assertEq("Contract", requests[0].body.emailSubject);
+        assertFalse(requests[0].body.hasKey("documents"));
+        assertEq(({"documentId": "1", "name": "a.pdf", "fileExtension": "pdf", "documentBase64": "JVBERg=="},),
+            (map $1 + {"documentId": $1.documentId.toString()}, requests[1].body.documents));
+    }
+}

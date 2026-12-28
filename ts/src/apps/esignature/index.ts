@@ -187,9 +187,6 @@ export default (locale: Locales) =>
       'smartSectionDisplaySettings.display': {
         allowed_values: HrmlDisplayAllowedValues,
       },
-      'document.documentBase64': {
-        required: true,
-      },
       'editor.email': {
         required: true,
       },
