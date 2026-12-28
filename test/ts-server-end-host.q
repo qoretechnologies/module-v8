@@ -19,6 +19,16 @@
 #                   prints "held call: pid <n>" or the error
 #   end-held        holds the module's exit hook, once it has released the callers that wait for a start of the server,
 #                   until the thread of the start that was under way has shut its server down
+#   overtaken=<who> sets the server to start on demand and makes a call that starts it in a thread; the module's thread
+#                   of the start is held before it takes the lock of the server, until the module's exit hook has run,
+#                   and then the caller is held until the start has ended with its error; prints "start begun" when the
+#                   start is held, and "overtaken: <err>: <desc>" with the error of the caller.  The callers:
+#                   - start: starts the server with startServer()
+#                   - call: calls the app's action "pid"
+#                   - sandboxed: sandboxed code of the main system calls the action
+#   failed          as overtaken=start, but the start is not held and fails, as no ts-proxy is found; the caller is held
+#                   until the module's exit hook has run; prints "start ended" when the start has failed, and
+#                   "failed: <err>"
 #   ready           prints "ready" and waits for a line on its standard input
 #   signal          waits for a signal to the handler and prints it
 #   stop            shuts the server down
@@ -84,6 +94,7 @@
 %requires TsServerEndHook
 %requires TypeScriptActionInterface
 %requires DataProvider
+%requires ConnectionProvider
 %requires v8
 
 const Guard = 2m;
@@ -227,6 +238,26 @@ AbstractDataProvider sub provider(string action) {
     return conn.getDataProvider().getChildProviderPath(action);
 }
 
+#! Returns a program with sandboxed code of the main system, with the function "call" that makes a request
+Program sub sandboxed() {
+    # as a host does that runs sandboxed code of its own: the call belongs to no tenant
+    TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) { return NOTHING; });
+    TenantActionRunner::setTrustedCallSandbox(*SandboxManager sub (AbstractConnection conn, *string tenant) {
+        return NOTHING;
+    });
+    SandboxManager sm();
+    sm.setNetworkDefaultPolicy(True);
+    sm.setFilesystemDefaultPolicy(True);
+    sm.setUncontrolledApiPolicy(True);
+    Program rv(PO_MODERN | PO_NO_PROCESS_CONTROL | PO_NO_INHERIT_USER_CLASSES | PO_NO_INHERIT_USER_FUNC_VARIANTS
+        | PO_NO_INHERIT_GLOBAL_VARS | PO_NO_INHERIT_PROGRAM_DATA);
+    rv.loadModule("DataProvider");
+    rv.loadModule("TypeScriptActionInterface");
+    rv.parse("auto sub call(DataProvider::AbstractDataProvider prov) { return prov.doRequest(); }", "sandboxed");
+    rv.setSandboxManager(sm);
+    return rv;
+}
+
 Queue signals();
 int calls = 0;
 # the exit status that the program returns at its end (rc=<n>)
@@ -317,6 +348,69 @@ async function runWithTimeout(promise, delay) {
                 TypeScriptActionInterface::shutdownServer();
             });
             break;
+        case "overtaken": {
+            TypeScriptActionInterface::startServerOnDemand();
+            *AbstractDataProvider p = arg == "start" ? NOTHING : provider("pid");
+            *Program caller = arg == "sandboxed" ? sandboxed() : NOTHING;
+            keep += (p, caller);
+            Queue begun();
+            Queue ended();
+            ++TsServerEndHook::waiting;
+            TypeScriptActionInterface::setTestServerStartHook(sub (string place) {
+                switch (place) {
+                    case "begun":
+                        begun.push(True);
+                        TsServerEndHook::wait();
+                        break;
+                    case "ended":
+                        ended.push(True);
+                        break;
+                    case "woken":
+                        ended.get();
+                        break;
+                }
+            });
+            background sub () {
+                try {
+                    auto rv = p
+                        ? (caller ? caller.callFunction("call", p) : p.doRequest())
+                        : TypeScriptActionInterface::startServer();
+                    say("overtaken: %y", rv);
+                } catch (hash<ExceptionInfo> ex) {
+                    say("overtaken: %s: %s", ex.err, ex.desc);
+                }
+            }();
+            # the caller holds the lock of the start until it waits, and the module's exit hook takes it: so the caller
+            # waits when the program ends
+            begun.get();
+            say("start begun");
+            break;
+        }
+        case "failed": {
+            setenv("PATH", "/nonexistent");
+            Queue ended();
+            ++TsServerEndHook::waiting;
+            TypeScriptActionInterface::setTestServerStartHook(sub (string place) {
+                switch (place) {
+                    case "ended":
+                        ended.push(True);
+                        break;
+                    case "woken":
+                        TsServerEndHook::wait();
+                        break;
+                }
+            });
+            background sub () {
+                try {
+                    say("failed: %y", TypeScriptActionInterface::startServer());
+                } catch (hash<ExceptionInfo> ex) {
+                    say("failed: %s", ex.err);
+                }
+            }();
+            ended.get();
+            say("start ended");
+            break;
+        }
         case "ready":
             say("ready");
             stdin.readLine();

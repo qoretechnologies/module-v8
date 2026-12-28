@@ -214,6 +214,12 @@ class TsServerEndTest inherits QUnit::Test {
         const LateKinds = ("call", "search", "event");
         #! the error of a caller that waits for the start of the server, or asks for it, when the process ends
         const NotStarted = "TS-SERVER-START-ERROR: the process server was not started: the process ends";
+        #! the callers whose start of the server is overtaken by the end of the program: step argument -> description
+        const OvertakenCallers = {
+            "start": "startServer()",
+            "call": "a call",
+            "sandboxed": "a call of sandboxed code",
+        };
         #! the options of each host: the default execution mode and ir
         const Modes = {
             "default": (),
@@ -240,6 +246,11 @@ class TsServerEndTest inherits QUnit::Test {
         addTestCase("the program ends while the server is being started", \startingTest());
         addTestCase("the program ends while a call waits for the start of the server", \startingCallTest());
         addTestCase("a late call of a program that ended while the server was being started", \lateStartingTest());
+        foreach hash<auto> h in (OvertakenCallers.pairIterator()) {
+            addTestCase(sprintf("the end of the program overtakes a start for %s", h.value), \overtakenTest(),
+                (h.key, h.value));
+        }
+        addTestCase("a start that failed before the end of the program keeps its error", \failedTest());
         # one case for each kind of call, so that each is checked also when another fails
         foreach string kind in (LateKinds) {
             addTestCase(sprintf("a late %s of a program that started the server", kind), \lateStartedTest(), kind);
@@ -858,6 +869,38 @@ class TsServerEndTest inherits QUnit::Test {
                 assertFalse(l == sprintf("late call: pid %d", pid), "not run in the host");
                 assertRegex("^late call: TS-SERVER-ERROR: the process is ending", l, "refused");
             });
+    }
+
+    #! The program ends after a start of the server has begun and before it takes the lock of the server: the start
+    #! fails, and has told its result when its caller goes on; the caller gets the error of the end all the same
+    /** @param who the argument of the host's step
+        @param what the caller
+    */
+    overtakenTest(string who, string what) {
+        run("the end overtakes a start for " + what, ("app", "overtaken=" + who),
+            sub (Host host, list<Lifetime> children) {
+                host.expect("start begun");
+                host.expect("handler calls 0");
+                host.expect("end");
+                # the module's exit hook does not wait for the start, which has no lock yet
+                host.expect("hook");
+                string l = host.line();
+                assertTrue(l.equalPartial("overtaken: " + NotStarted), l);
+            });
+    }
+
+    #! A start of the server fails, and the program ends before the caller goes on: the caller gets the error of the
+    #! start
+    failedTest() {
+        run("a start failed before the end", ("failed",), sub (Host host, list<Lifetime> children) {
+            host.expect("start ended");
+            host.expect("handler calls 0");
+            host.expect("end");
+            host.expect("hook");
+            string l = host.line();
+            assertRegex("^failed: [A-Z]", l);
+            assertFalse(l =~ /TS-SERVER/, l);
+        });
     }
 
     #! A start of the server is held when the program ends

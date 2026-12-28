@@ -1484,6 +1484,21 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         TsaiProcessState::test_end_hook = hook;
     }
 
+    #! Sets the code that a start of the TypeScript action process server and its callers call in debug mode (for tests)
+    /** @param hook the code to call, or @ref nothing to remove it; its argument is the place:
+        - \c "begun": in the module's thread that starts the server, before it takes the lock of the server
+        - \c "ended": in the same thread, when the callers have been told the result of the start
+        - \c "woken": in the thread of a caller that has waited for the start, before it reads the result
+
+        No lock of the start is held during the call
+
+        @throw SANDBOX-REGISTRATION-ERROR the caller is sandboxed or acts for sandboxed code
+    */
+    static setTestServerStartHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action process server");
+        TsaiProcessState::test_start_hook = hook;
+    }
+
     #! Returns the first registered JavaScriptProgramPool, if any
     /** @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the pools hold the
         catalogues that trusted code loaded for the whole process

@@ -978,6 +978,10 @@ class TsaiProcessState {
         #! TypeScriptActionInterface::TypeScriptActionInterface::setTestServerEndHook())
         static *code test_end_hook;
 
+        #! Test hook: called in debug mode by a start of the server and by the callers that wait for it (see
+        #! TypeScriptActionInterface::TypeScriptActionInterface::setTestServerStartHook())
+        static *code test_start_hook;
+
         #! The process whose state this is: a child process created with \c fork() has another PID (see exitHook())
         static int owner_pid = getpid();
 
@@ -1353,6 +1357,13 @@ class TsaiProcessState {
             while (start_running && start_no == no && !start_stopped) {
                 start_cond.wait(start_lock);
             }
+            @debug {
+                if (*code hook = test_start_hook) {
+                    start_lock.unlock();
+                    on_exit start_lock.lock();
+                    hook("woken");
+                }
+            }
             if (*hash<ExceptionInfo> ex = start_errors{no}) {
                 if (_ts_host_call || SandboxManager::isSandboxed()) {
                     throw ex.err, "the process server could not be started; the reason is in the log";
@@ -1395,6 +1406,11 @@ class TsaiProcessState {
     private:internal static serverStartMain() {
         *hash<ExceptionInfo> err;
         bool started = False;
+        @debug {
+            if (*code hook = test_start_hook) {
+                hook("begun");
+            }
+        }
         try {
             started = TsaiProcessState::startServerNow(remove start_always);
         } catch (hash<ExceptionInfo> ex) {
@@ -1402,14 +1418,20 @@ class TsaiProcessState {
             TSAI::error("the process server could not be started: %s", TSAI::getExceptionText(ex));
         }
         defer_thread_cancel(\TsaiProcessState::endServerStart(), started, err);
+        @debug {
+            if (*code hook = test_start_hook) {
+                hook("ended");
+            }
+        }
     }
 
     #! Tells the waiting callers the result of the start
     private:internal static endServerStart(bool started, *hash<ExceptionInfo> ex) {
         {
             AutoLock al(start_lock);
-            # only the last result is kept: a caller that waited for an older one checks the server again
-            start_errors = ex ? {start_no: ex} : {};
+            # only the last result is kept: a caller that waited for an older one checks the server again.  The callers
+            # of a start that fails after the process has begun to end get the error of the end
+            start_errors = (ex && !start_stopped) ? {start_no: ex} : {};
             if (started) {
                 start_done = start_no;
             }
