@@ -1,0 +1,365 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+
+%requires qore >= 3.0
+%requires QUnit
+%requires FsUtil
+%requires v8
+%requires json
+
+%exec-class RestrictedNetworkTest
+
+#! The network of a restricted JavaScript program
+/** The sockets, pipes, servers and DNS queries of Node.js are closed in a restricted program, whatever module opens them:
+    the program's requests go through the host's bridge
+*/
+class RestrictedNetworkTest inherits QUnit::Test {
+    public {
+        const Denied = "QORE_TENANT_DENIED_BUILTIN";
+
+        #! what opens a socket, a server or a query: name -> the server that it reaches, and the refusal
+        const Ways = {
+            "netConnect": ("tcp", Denied),
+            "netHost": ("tcp", Denied),
+            "netPath": ("unix", Denied),
+            "socketConnect": ("tcp", Denied),
+            "subclass": ("tcp", Denied),
+            "tlsConnect": ("tcp", Denied),
+            "tlsPath": ("unix", Denied),
+            "tlsPrototype": ("tcp", Denied),
+            "httpGet": ("tcp", Denied),
+            "httpsGet": ("tcp", Denied),
+            "httpPath": ("unix", Denied),
+            "http2Connect": ("tcp", Denied),
+            "http2Secure": ("tcp", Denied),
+            # the functions of Node.js as they were before the network was closed
+            "savedConnect": ("tcp", "EACCES"),
+            "savedPath": ("unix", "EACCES"),
+            "savedHost": ("tcp", "EACCES"),
+            "udpSend": ("udp", "EACCES"),
+            "udpConnect": ("udp", "EACCES"),
+            "dnsResolve": ("udp", "EACCES"),
+            "dnsReverse": ("udp", "EACCES"),
+            "dnsResolver": ("udp", "EACCES"),
+            "dnsPromises": ("udp", "EACCES"),
+            "dnsLookup": ("", "EACCES"),
+            "dnsLookupPromise": ("", "EACCES"),
+            "dnsService": ("", "EACCES"),
+            "listen": ("", Denied),
+            "listenPath": ("", Denied),
+            "serverHandle": ("", "refused"),
+            "udpBind": ("", "EACCES"),
+            "udpReceive": ("", "refused"),
+            "descriptor": ("", "EACCES"),
+            "udpDescriptor": ("", "EACCES"),
+        };
+
+        const Source = "
+const net = require('net'), tls = require('tls'), dgram = require('dgram'), dns = require('dns'), http = require('http'), https = require('https'), http2 = require('http2'), os = require('os');
+const saved = net.Socket.prototype.connect;
+%FIRST%
+const H = '127.0.0.1';
+// ok when the socket is connected, else the error code; a server that speaks another protocol ends the connection
+const settle = (s, ok) => new Promise((resolve) => {
+    s.on('error', (e) => resolve(connected ? 'ok' : e.code)); let connected = false;
+    const raw = s.socket || s; raw.on('connect', () => { connected = true; if (ok) { s.destroy(); resolve('ok'); } }); s.on('close', () => resolve('ok'));
+});
+const cb = (f) => new Promise((resolve) => f((e) => resolve(e ? e.code : 'ok')));
+const query = (f) => cb((g) => { f(g); setImmediate(() => setImmediate(() => g())); });
+// a new native UDP handle, with the type of the one that a socket has
+const udpHandle = () => { const s = dgram.createSocket('udp4'), { handle } = s[Object.getOwnPropertySymbols(s).find((k) => k.description === 'state symbol')]; s.close(); return new handle.constructor(); };
+const ways = {
+    ready: () => 'ok',
+    netConnect: (a) => settle(net.connect(a.port, H), true),
+    netHost: (a) => settle(net.connect({port: a.port, host: 'localhost', family: 4}), true),
+    netPath: (a) => settle(net.connect(a.path), true),
+    socketConnect: (a) => settle(new net.Socket().connect({port: a.port, host: H}), true),
+    subclass: (a) => settle(new (class extends net.Socket { open(...l) { return super.connect(...l); } })().open(a.port, H), true),
+    tlsConnect: (a) => settle(tls.connect({port: a.port, host: H, rejectUnauthorized: false})),
+    tlsPath: (a) => settle(tls.connect({path: a.path, rejectUnauthorized: false})),
+    tlsPrototype: (a) => settle(Object.getPrototypeOf(tls.TLSSocket.prototype).connect.call(new net.Socket(), a.port, H), true),
+    httpGet: (a) => cb((f) => http.get({port: a.port, host: H, path: '/way'}, () => f()).on('error', (e) => f(/^(ECONNRESET|EPIPE)$/.test(e.code) ? null : e))),
+    httpsGet: (a) => cb((f) => https.get({port: a.port, host: H, path: '/way', rejectUnauthorized: false}, () => f()).on('error', (e) => f(/^(ECONNRESET|EPIPE)$/.test(e.code) ? null : e))),
+    httpPath: (a) => cb((f) => http.get({socketPath: a.path, path: '/way'}, () => f()).on('error', (e) => f(/^(ECONNRESET|EPIPE)$/.test(e.code) ? null : e))),
+    http2Connect: (a) => cb((f) => { const s = http2.connect('http://' + H + ':' + a.port); s.on('error', f); s.on('close', () => f()); s.on('connect', () => { s.destroy(); f(); }); }),
+    http2Secure: (a) => cb((f) => { const s = http2.connect('https://' + H + ':' + a.port, {rejectUnauthorized: false}); s.on('error', (e) => f(/^(ECONNRESET|EPIPE)$/.test(e.code) ? null : e)); s.on('close', () => f()); }),
+    savedConnect: (a) => settle(saved.call(new net.Socket(), a.port, H), true),
+    savedPath: (a) => settle(saved.call(new net.Socket(), a.path), true),
+    savedHost: (a) => settle(saved.call(new net.Socket(), {port: a.port, host: 'localhost', family: 4}), true),
+    udpSend: (a) => cb((f) => { const s = dgram.createSocket('udp4'); s.on('error', f); s.send('way', a.udp, H, (e) => { s.close(); f(e); }); }),
+    udpConnect: (a) => cb((f) => { const s = dgram.createSocket('udp4'); s.on('error', f); s.connect(a.udp, H, (e) => { if (e) { f(e); return; } s.send('way', (e) => { s.close(); f(e); }); }); }),
+    udpBind: () => cb((f) => { const s = dgram.createSocket('udp4'); s.on('error', f); s.bind(0, H, () => { s.close(); f(); }); }),
+    // the server gives no answer: a query that is not refused is sent at once
+    dnsResolve: (a) => query((f) => { dns.setServers([H + ':' + a.udp]); dns.resolve4('way.example', f); }),
+    dnsReverse: (a) => query((f) => { dns.setServers([H + ':' + a.udp]); dns.reverse('192.0.2.1', f); }),
+    dnsResolver: (a) => query((f) => { const r = new dns.Resolver(); r.setServers([H + ':' + a.udp]); r.resolveTxt('way.example', f); }),
+    dnsPromises: (a) => query((f) => { const r = new dns.promises.Resolver(); r.setServers([H + ':' + a.udp]); r.resolveMx('way.example').then(() => f(), f); }),
+    // a handle that is not bound is bound when it receives
+    udpReceive: () => (udpHandle().recvStart() < 0 ? 'refused' : 'ok'),
+    // a number that is no descriptor: the system's error, unless it is refused before
+    udpDescriptor: () => (udpHandle().open(1000000) === -os.constants.errno.EACCES ? 'EACCES' : 'ok'),
+    // a descriptor that is open already
+    descriptor: (a) => { const fs = require('fs'), fd = fs.openSync(a.fifo, 'r+'); try { new net.Socket({fd}).destroy(); return 'ok'; } catch (e) { fs.closeSync(fd); throw e; } },
+    dnsLookup: () => cb((f) => dns.lookup('localhost', f)),
+    dnsLookupPromise: () => dns.promises.lookup('localhost').then(() => 'ok', (e) => e.code),
+    dnsService: () => cb((f) => dns.lookupService(H, 80, f)),
+    listen: () => cb((f) => { const s = net.createServer(); s.on('error', f); s.listen(0, H, () => { s.close(); f(); }); }),
+    listenPath: (a) => cb((f) => { const s = net.createServer(); s.on('error', f); s.listen(a.path + '.own', () => { s.close(); f(); }); }),
+    serverHandle: () => { const h = net._createServerHandle(H, 0, 4); if (typeof h === 'number') return h < 0 ? 'refused' : 'ok'; h.close(); return 'ok'; },
+};
+globalThis.tested = {
+    way: async (n, a) => { try { return await ways[n](JSON.parse(a)); } catch (e) { return e.code || e.name; } },
+    changed: () => {
+        const d = Object.getOwnPropertyDescriptor(net.Socket.prototype, 'connect');
+        return [d.value === saved, d.writable, d.configurable, Object.isFrozen(d.value), Reflect.defineProperty(net.Socket.prototype, 'connect', {value: saved}), Reflect.deleteProperty(net.Socket.prototype, 'connect'), Reflect.set(net.Socket.prototype, 'connect', saved)].join();
+    },
+    // the methods of the native handles, through a handle that Node.js makes itself
+    handle: () => {
+        const h = new tls.TLSSocket()._handle; const p = Object.getPrototypeOf(h._parent); const r = [];
+        for (const n of ['bind', 'bind6', 'listen', 'connect', 'connect6']) {
+            const f = p[n], d = Object.getOwnPropertyDescriptor(p, n);
+            r.push(f() < 0 && !d.writable && !d.configurable && !Reflect.deleteProperty(p, n) && !Reflect.defineProperty(p, n, {value: 1}) && !Reflect.set(p, n, 1) && p[n] === f);
+        }
+        return r.join();
+    },
+};
+";
+
+        #! a restricted program that uses the modules while it loads, and keeps what it gets
+        const LoadSource = "
+const net = require('net'), tls = require('tls'), dns = require('dns');
+const { port, path } = %ARGS%;
+const attempt = (f) => { try { f(); return 'ok'; } catch (e) { return e.code; } };
+const { connect } = net;
+const socket = new net.Socket();
+const result = {};
+result.load = [() => net.connect(port, '127.0.0.1'), () => net.connect(path), () => connect(port, '127.0.0.1'), () => socket.connect(port, '127.0.0.1'),
+    () => tls.connect(port, '127.0.0.1'), () => net.createServer().listen(0, '127.0.0.1')].map(attempt).join();
+const asked = [];
+dns.lookup('localhost', (e) => asked.push(e ? e.code : 'ok'));
+// each number of a descriptor, except the ones of the process itself
+const taken = [];
+for (let fd = 3; fd < 512; ++fd) {
+    try { const s = new net.Socket({fd}); s.write('taken'); taken.push(fd); } catch (e) {}
+}
+// the class itself, which a socket gives to the functions of its options
+let Kept;
+new net.Socket({construct(done) { Kept = this.constructor; done(); }});
+globalThis.tested = {
+    taken: () => taken.join(),
+    keptClass: () => {
+        const codes = new Set();
+        for (let fd = 3; fd < 512; ++fd) {
+            try { new Kept({fd}).write('taken'); codes.add('ok'); } catch (e) { codes.add(e.code); }
+        }
+        return [typeof Kept, codes.has('EACCES'), codes.has('ok'), attempt(() => new Kept().connect(port, '127.0.0.1')), attempt(() => new Kept().connect(path))].join();
+    },
+    load: () => result.load,
+    asked: () => new Promise((resolve) => setImmediate(() => setImmediate(() => resolve(asked.sort().join())))),
+    kept: () => [() => net.connect(port, '127.0.0.1'), () => connect(port, '127.0.0.1'), () => socket.connect(port, '127.0.0.1')].map(attempt).join(),
+    modules: () => ['net', 'tls', 'dns', 'dns/promises', 'dgram', 'worker_threads', 'vm', 'child_process', 'cluster', 'inspector', 'stream/consumers'].map((n) => attempt(() => require(n))).join(),
+    realms: () => [typeof ShadowRealm, typeof Worker, typeof process.binding].join(),
+};
+";
+    }
+
+    private {
+        string dir;
+        Socket tcp();
+        Socket unix();
+        Socket udp();
+        string args;
+    }
+
+    constructor() : QUnit::Test("restricted-network", "1.0", \ARGV) {
+        addTestCase("the network of Node.js is closed", \closedTest());
+        addTestCase("the functions are replaced for good", \fixedTest());
+        addTestCase("a program that uses the network while it loads gets a refusal", \loadTest());
+        addTestCase("a restricted program cannot take a descriptor of the host", \descriptorTest());
+        addTestCase("a program does not start when a method that opens sockets is missing", \missingTest());
+        addTestCase("a restricted program starts in a process whose output goes to a pipe", \pipeTest());
+        addTestCase("an ordinary program keeps the network", \ordinaryTest());
+        setenv("NODE_NO_WARNINGS", "1");
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        dir = make_tmp_dir("v8-net-");
+        tcp.bindINET("127.0.0.1", "0", True);
+        tcp.listen();
+        unix.bindUNIX(dir + "/s");
+        unix.listen();
+        udp.bindINET("127.0.0.1", "0", True, AF_INET, SOCK_DGRAM);
+        mkfifo(dir + "/fifo", 0600);
+        args = make_json({"port": tcp.getSocketInfo().port, "path": dir + "/s", "udp": udp.getSocketInfo().port,
+            "fifo": dir + "/fifo"});
+    }
+
+    globalTearDown() {
+        if (dir) {
+            remove_tree(dir);
+        }
+    }
+
+    private auto call(V8::JavaScriptProgram p, string name, *softlist<auto> l) {
+        auto v = p.getGlobal().getProperty("tested").getProperty(name).callAsFunctionArgs(NOTHING, l ?? ());
+        if (v instanceof V8::JavaScriptPromise) {
+            v.wait();
+            return v.getResult();
+        }
+        return v;
+    }
+
+    #! the code of the bootstrap that closes the network, to run it in an ordinary program, which has every module
+    private string getClose() {
+        string boot = File::readTextFile(get_script_dir() + "/../src/restricted-bootstrap.js");
+        string rv = "(() => { const { apply, defineProperty, ownKeys } = Reflect; const { freeze } = Object; const denied = "
+            "(what) => { const err = new Error(`${what} is not available`); err.code = 'QORE_TENANT_DENIED_BUILTIN'; "
+            "return err; };\n";
+        foreach string n in (("fix", "closeNetwork")) {
+            int start = boot.find("    const " + n + " = (");
+            assertGt(0, start, n + " is in the bootstrap");
+            string code_text = boot.substr(start);
+            rv += code_text.substr(0, code_text.find("\n    };\n") + 8);
+        }
+        return rv + "closeNetwork(); })();\n";
+    }
+
+    private V8::JavaScriptProgram ordinary(*string first) {
+        return new V8::JavaScriptProgram("(() => {" + replace(Source, "%FIRST%", first ?? "")
+            + "})();", "network.js");
+    }
+
+    #! the first connections and the first datagram that the servers get are the test's own
+    private assertNothingArrived() {
+        Socket own();
+        own.connectINET("127.0.0.1", tcp.getSocketInfo().port, 20s);
+        own.send("GET /own HTTP/1.1\r\n\r\n");
+        Socket c = tcp.accept(20s);
+        assertRegex("^GET /own ", c.readHTTPHeaderString(20s));
+        Socket own_unix();
+        own_unix.connectUNIX(dir + "/s");
+        own_unix.send("GET /own HTTP/1.1\r\n\r\n");
+        c = unix.accept(20s);
+        assertRegex("^GET /own ", c.readHTTPHeaderString(20s));
+        assertEq("own", sendAndReceive());
+    }
+
+    private string sendAndReceive() {
+        Socket own();
+        own.connectINET("127.0.0.1", udp.getSocketInfo().port, 20s, AF_INET, SOCK_DGRAM);
+        own.send("own");
+        return udp.recv(3, 20s);
+    }
+
+    closedTest() {
+        string close = getClose();
+        foreach hash<auto> i in (Ways.pairIterator()) {
+            assertEq(i.value[1], call(ordinary(close), "way", (i.key, args)), i.key);
+        }
+        assertNothingArrived();
+    }
+
+    fixedTest() {
+        V8::JavaScriptProgram p = ordinary(getClose());
+        assertEq("false,false,false,true,false,false,false", call(p, "changed"));
+        assertEq("true,true,true,true,true", call(p, "handle"));
+        # the same before: the function that Node.js has is another one
+        assertEq("true,true,true,false", (call(ordinary(), "changed") =~ x/^(true,true,true,false)/)[0]);
+    }
+
+    loadTest() {
+        V8::JavaScriptProgram p(replace(LoadSource, "%ARGS%", args), dir + "/main.js",
+            {"restricted": True, "roots": (dir,)});
+        string denied = (foldl $1 + "," + $2, (map Denied, xrange(0, 6)));
+        assertEq(denied, call(p, "load"));
+        assertEq("EACCES", call(p, "asked"));
+        p.seal();
+        assertEq(denied, call(p, "load"));
+        assertEq((foldl $1 + "," + $2, (map Denied, xrange(0, 3))), call(p, "kept"));
+        assertEq((foldl $1 + "," + $2, (map Denied, xrange(0, 11))), call(p, "modules"));
+        assertEq("undefined,undefined,undefined", call(p, "realms"));
+        assertNothingArrived();
+    }
+
+    #! a connection that the host has open: the program tries every number while it loads
+    descriptorTest() {
+        Socket host();
+        host.connectINET("127.0.0.1", tcp.getSocketInfo().port, 20s);
+        Socket peer = tcp.accept(20s);
+        V8::JavaScriptProgram p(replace(LoadSource, "%ARGS%", args), dir + "/main.js",
+            {"restricted": True, "roots": (dir,)});
+        assertEq("", call(p, "taken"));
+        p.seal();
+        assertEq("function,true,false," + Denied + "," + Denied, call(p, "keptClass"));
+        host.send("own");
+        assertEq("own", peer.recv(3, 20s));
+        # both ends work as before
+        peer.send("answer");
+        assertEq("answer", host.recv(6, 20s));
+    }
+
+    missingTest() {
+        string close = getClose();
+        foreach string name in (("tcp_wrap').TCP.prototype.connect6", "pipe_wrap').Pipe.prototype.listen",
+            "udp_wrap').UDP.prototype.send", "cares_wrap').ChannelWrap.prototype.queryA", "cares_wrap').getaddrinfo",
+            "tcp_wrap').TCP.prototype.open")) {
+            string remove_method = "delete process.binding('" + name + ";\n";
+            # the program itself runs without the method
+            assertEq("ok", call(ordinary(remove_method), "way", ("ready", args)), name);
+            assertThrows("JAVASCRIPT-EXCEPTION", "cannot prepare a restricted program", sub () {
+                ordinary(remove_method + close);
+            }, NOTHING, name);
+        }
+    }
+
+    #! Node.js opens the descriptors of the process's output with the native types, too
+    pipeTest() {
+        string file = dir + "/pipe.qr";
+        File f();
+        f.open2(file, O_CREAT | O_WRONLY | O_TRUNC);
+        f.write(sprintf("#!/usr/bin/env qore\n%%requires v8\n"
+            "V8::JavaScriptProgram p(\"const assert = require('assert'); globalThis.f = () => { try { assert.ok(false); } "
+            "catch (e) { return e.code; } };\", %y + \"/main.js\", {\"restricted\": True, \"roots\": (%y,)});\n"
+            "p.seal();\n"
+            "print(p.getGlobal().getProperty(\"f\").callAsFunctionArgs(NOTHING, ()));\n", dir, dir));
+        f.close();
+        string qore = ENV.QORE_TEST_INTERPRETER
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        int rc;
+        assertEq("ERR_ASSERTION", backquote(sprintf("%s -b %s 2>&1", qore, file), \rc));
+        assertEq(0, rc);
+    }
+
+    #! after restricted programs in the same process: each way reaches its server
+    ordinaryTest() {
+        {
+            V8::JavaScriptProgram p("globalThis.x = 1;", dir + "/main.js", {"restricted": True, "roots": (dir,)});
+            p.seal();
+        }
+        foreach hash<auto> i in (Ways.pairIterator()) {
+            Queue q();
+            if (i.value[0] == "tcp" || i.value[0] == "unix") {
+                Socket server = i.value[0] == "tcp" ? tcp : unix;
+                background sub () {
+                    try {
+                        Socket c = server.accept(20s);
+                        q.push("connection");
+                        c.close();
+                    } catch (hash<ExceptionInfo> ex) {
+                        q.push(ex.err);
+                    }
+                }();
+            }
+            V8::JavaScriptProgram p = ordinary();
+            assertEq("ok", call(p, "way", (i.key, args)), i.key);
+            if (i.value[0] == "udp") {
+                assertGt(2, udp.recv(3, 20s).size(), i.key);
+            } else if (i.value[0]) {
+                assertEq("connection", q.get(30s), i.key);
+            }
+        }
+    }
+}

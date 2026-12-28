@@ -295,8 +295,9 @@ public:
 
     //! Creates a program with options; see JavaScriptProgram::constructor(string, string, hash<auto>)
     /** A restricted program (option \c restricted; qoretechnologies/qore#6845) is built by restricted-bootstrap.js:
-        its code loads only the files under the option \c roots, reaches no file, process or network once it is
-        sealed (seal()), and reaches the network only through the option \c bridge
+        its code loads only the files under the option \c roots, the builtins that reach files, processes or the
+        network are withdrawn from it when it is sealed (seal()), and its network requests go through the option
+        \c bridge
     */
     DLLLOCAL QoreV8Program(const QoreString& source_code, const QoreString& source_label, const QoreHashNode& opts,
         ExceptionSink* xsink);

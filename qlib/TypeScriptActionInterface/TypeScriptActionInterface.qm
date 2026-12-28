@@ -324,9 +324,9 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       key of the call; required), its own resolved connection options, and the action's options and time limit; it
       never gives a Program, a connection or a provider object
     - the app runs in a restricted program of the tenant's own (see the v8 module's restricted programs), which the
-      module builds and seals in a trusted build before the program runs anything for the tenant: the program
-      reaches no file, process or raw socket, and no program, global or cache is shared between tenants
-    - the program reaches the network only through the host bridge, which makes each request under the calling
+      module builds and seals in a trusted build before the program runs anything for the tenant; no program, global
+      or cache is shared between tenants
+    - network requests of the program go through the host bridge, which makes each request under the calling
       code's own sandbox, so that its network policy applies to every address that a request connects to, after
       resolution and for each redirect; the host can refuse more with
       @ref TypeScriptActionInterface::TenantActionRunner::setEgressPolicy() "setEgressPolicy()" and meter the bytes
@@ -401,7 +401,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       it, and the app is still reported as available.  With a host that does not call \c probeApps(), each call of
       such an app is refused by itself
     - the apps of the master catalogue and of the scripts of \c QORE_TYPESCRIPT_ACTION_SCRIPTS run for tenants with no
-      call of the host: the module records the catalogue that registered each app
+      call of the host: the module records the catalogue that registered each app.  The host must trust such a script:
+      its code runs with full access while it loads
     - sandboxed code that uses the module's data providers and connections directly (actions, records, allowed
       values, dependent options, dynamic types, the OAuth hooks of a connection) reaches an app's code only through
       the runner: every call of the module into an app's code for sandboxed code is made by
@@ -1216,7 +1217,7 @@ rest_modifiers: {
       directory; see @ref typescriptactioninterface_caller_paths
       (<a href="https://github.com/qoretechnologies/module-v8/issues/290">issue 290</a>)
     - @ref TypeScriptActionInterface::TenantActionRunner "TenantActionRunner": the API and record actions of the apps
-      for tenants that a sandbox governs, in restricted programs of their own, with plain data, the network only through
+      for tenants that a sandbox governs, in restricted programs of their own, with plain data, network requests under
       the tenant's sandbox, and time, memory and concurrency limits; see @ref typescriptactioninterface_tenants
       (<a href="https://github.com/qoretechnologies/qore/issues/6845">issue 6845</a>); their event actions run as
       event sources whose events the host pulls

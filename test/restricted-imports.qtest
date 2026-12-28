@@ -1,0 +1,207 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+
+%requires qore >= 3.0
+%requires QUnit
+%requires FsUtil
+%requires v8
+
+%exec-class RestrictedImportsTest
+
+#! Restricted programs refuse imports as before, and ordinary programs import as before
+class RestrictedImportsTest inherits QUnit::Test {
+    public {
+        #! the import expressions of the specifier s; some are syntax errors, depending on the version of Node.js
+        const Forms = {
+            "import": "import(s)",
+            "import with attributes": "import(s, {with: {type: 'json'}})",
+            "import.source": "import.source(s)",
+            "import.defer": "import.defer(s)",
+            "import.asset": "import.asset(s)",
+            "import.bytes": "import.bytes(s)",
+            "import.instance": "import.instance(s)",
+            "import.link": "import.link(s)",
+            "import.text": "import.text(s)",
+        };
+
+        #! how the code with the import expression is compiled
+        const Ways = {
+            "direct": "(s) => %s",
+            "async": "async (s) => { return await %s; }",
+            "Function": "new Function('s', 'return ' + %y)",
+            "eval": "(s) => eval(%y)",
+            "indirect eval": "(0, eval)('(s) => ' + %y)",
+        };
+
+        #! the text of the module's refusal
+        const Refused = "^refused: Error: QORE_TENANT_DENIED_BUILTIN: import\\(\\) is not available";
+
+        #! turns the import function f into a function that returns a promise of a string or the name of an error
+        const Wrapper = "((f) => (s) => {
+    let p;
+    try {
+        p = f(s);
+    } catch (e) {
+        return e.name;
+    }
+    return p.then((v) => 'imported: ' + Object.prototype.toString.call(v), (e) => 'refused: ' + e);
+})";
+    }
+
+    private {
+        string dir;
+    }
+
+    constructor() : QUnit::Test("restricted-imports", "1.0", \ARGV) {
+        addTestCase("restricted programs refuse imports as before: a script", \scriptTest());
+        addTestCase("restricted programs refuse imports as before: a module", \moduleTest());
+        addTestCase("restricted programs refuse imports as before: every form", \formsTest());
+        addTestCase("ordinary programs import as before", \ordinaryTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        dir = make_tmp_dir("v8-restricted-imports-");
+        write("empty.wasm", <0061736d01000000>);
+        write("data.json", "{}");
+        # a module with a syntax error in this version of Node.js has no export
+        foreach hash<auto> i in (Forms.pairIterator()) {
+            write(moduleName(i.key), sprintf("exports.f = %s(%s);\n", Wrapper, sprintf(Ways.direct, i.value)));
+        }
+    }
+
+    globalTearDown() {
+        if (dir) {
+            remove_tree(dir);
+        }
+    }
+
+    scriptTest() {
+        foreach string form in ("import", "import.source") {
+            string src = sprintf("globalThis.f = %s(%s);", Wrapper, sprintf(Ways.direct, Forms{form}));
+            foreach bool sealed in ((False, True)) {
+                *V8::JavaScriptProgram p = program(src, True);
+                if (!p) {
+                    # not known to this version of Node.js
+                    assertEq("import.source", form);
+                    continue;
+                }
+                checkRefused(p, form, sealed);
+            }
+        }
+    }
+
+    moduleTest() {
+        foreach string form in ("import", "import.source") {
+            foreach bool sealed in ((False, True)) {
+                *V8::JavaScriptProgram p = program(sprintf("globalThis.f = require('./%s').f;", moduleName(form)),
+                    True);
+                if (!p) {
+                    assertEq("import.source", form);
+                    continue;
+                }
+                checkRefused(p, form, sealed);
+            }
+        }
+    }
+
+    formsTest() {
+        hash<string, bool> known;
+        foreach hash<auto> i in (Forms.pairIterator()) {
+            foreach hash<auto> way in (Ways.pairIterator()) {
+                string label = i.key + ", " + way.key;
+                *V8::JavaScriptProgram p = program(sprintf("globalThis.f = %s(%s);", Wrapper,
+                    sprintf(way.value, i.value)), True);
+                if (!p) {
+                    continue;
+                }
+                foreach string specifier in ("node:fs", "file://" + dir + "/empty.wasm", dir + "/data.json", "x") {
+                    string result = call(p, specifier);
+                    # the code is compiled by the call
+                    if (result == "SyntaxError") {
+                        assertEq("eval", way.key, label);
+                        break;
+                    }
+                    assertRegex(Refused, result, label + ": " + specifier);
+                    known{i.key} = True;
+                }
+            }
+        }
+        assertTrue(known{"import"});
+        assertTrue(known{"import with attributes"});
+        V8::JavaScriptProgram p("globalThis.t = typeof ShadowRealm;", dir + "/main.js",
+            {"restricted": True, "roots": (dir,)});
+        assertEq("undefined", p.getGlobal().t);
+    }
+
+    ordinaryTest() {
+        # a module that Node.js loads
+        V8::JavaScriptProgram p = program(sprintf("globalThis.f = require('%s/%s').f;", dir, moduleName("import")),
+            False);
+        assertEq("imported: [object Module]", call(p, "node:path"));
+        # a script that has Node's loader
+        const string Script = "globalThis.f = new (require('vm').Script)(%y, {filename: %y,
+    importModuleDynamically: require('vm').constants.USE_MAIN_CONTEXT_DEFAULT_LOADER}).runInThisContext();";
+        p = program(sprintf(Script, sprintf("%s(%s)", Wrapper, sprintf(Ways.direct, Forms."import")),
+            dir + "/script.js"), False);
+        assertEq("imported: [object Module]", call(p, "node:path"));
+        # the program's own script has no loader; the answer is not the one of a restricted program
+        p = program(sprintf("globalThis.f = %s(%s);", Wrapper, sprintf(Ways.direct, Forms."import")), False);
+        assertRegex("^refused: TypeError .*ERR_VM_DYNAMIC_IMPORT_CALLBACK_MISSING", call(p, "node:path"));
+
+        *V8::JavaScriptProgram source = program(sprintf("globalThis.f = require('%s/%s').f;", dir,
+            moduleName("import.source")), False);
+        if (source) {
+            string url = "file://" + dir + "/empty.wasm";
+            assertEq("imported: [object WebAssembly.Module]", call(source, url));
+            source = program(sprintf(Script, sprintf("%s(%s)", Wrapper,
+                sprintf(Ways.direct, Forms."import.source")), dir + "/script.js"), False);
+            assertEq("imported: [object WebAssembly.Module]", call(source, url));
+        }
+    }
+
+    private checkRefused(V8::JavaScriptProgram p, string form, bool sealed) {
+        if (sealed) {
+            p.seal();
+        }
+        string label = sprintf("%s, %s", form, sealed ? "sealed" : "not sealed");
+        assertRegex(Refused, call(p, "node:fs"), label);
+        assertRegex(Refused, call(p, "file://" + dir + "/empty.wasm"), label);
+    }
+
+    #! Returns a program, or no value if its code is a syntax error in this version of Node.js
+    private *V8::JavaScriptProgram program(string src, bool restricted) {
+        try {
+            return restricted
+                ? new V8::JavaScriptProgram(src, dir + "/main.js", {"restricted": True, "roots": (dir,)})
+                : new V8::JavaScriptProgram(src, dir + "/main.js");
+        } catch (hash<ExceptionInfo> ex) {
+            if (ex.err != "JAVASCRIPT-EXCEPTION" || ex.desc !~ /SyntaxError/) {
+                rethrow;
+            }
+        }
+    }
+
+    #! Calls the function f of the program with a specifier and returns its result
+    private string call(V8::JavaScriptProgram p, string specifier) {
+        auto rv = p.getGlobal().getProperty("f").callAsFunctionArgs(NOTHING, (specifier,));
+        if (rv instanceof V8::JavaScriptPromise) {
+            rv.wait();
+            return rv.getResult();
+        }
+        return rv;
+    }
+
+    private string moduleName(string form) {
+        return regex_subst(form, "[ .]", "-", RE_Global) + ".js";
+    }
+
+    private write(string name, data contents) {
+        File f();
+        f.open2(dir + "/" + name, O_CREAT | O_WRONLY | O_TRUNC);
+        f.write(contents);
+        f.close();
+    }
+}
