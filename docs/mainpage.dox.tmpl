@@ -55,12 +55,12 @@
     A program created with the option \c restricted
     (@ref V8::JavaScriptProgram::constructor(string, string, hash<auto>) "JavaScriptProgram::constructor()") runs the
     module's own trusted code for callers that a sandbox governs, which give it only data: the TypeScript actions run
-    for tenants.  Node.js has no permission model per program, so a restricted program is built so that its code cannot
-    reach what no sandbox controls:
+    for tenants.  Node.js has no permission model per program, so a restricted program is built to keep its code from
+    what no sandbox controls:
     - its code is loaded by a loader of the module, only from the directories of the option \c roots; a module object
       gives no access to Node.js's module loader
-    - it gets no access to %Qore's namespaces (no \c qore global), to the host's environment (an empty
-      \c process.env) or to its output (\c console is silent), and \c import() is refused
+    - it gets no access to %Qore's namespaces (no \c qore global) or to the host's environment (an empty
+      \c process.env), \c console is silent, and \c import() is refused
     - while the program loads, its code is given the builtins of Node.js that it uses then (its schema cache reads
       files): the code that runs while a program loads must be trusted by the host.  When the program is sealed
       (@ref V8::JavaScriptProgram::seal() "seal()"), the builtins that reach files, processes or the network are

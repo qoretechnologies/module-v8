@@ -424,8 +424,8 @@
       (<a href="https://github.com/qoretechnologies/qore/issues/6845">issue 6845</a>)
     - restricted programs, for running the module's trusted code for callers that a sandbox governs: a loader of the
       module's own, no access to Qore or the host's environment, Node.js's file, process and network builtins withdrawn
-      when the program is sealed, before it gets the data of a caller, the network for that data only through a host
-      bridge, and termination and heap checks from another thread;
+      when the program is sealed, before it gets the data of a caller, network requests through a host bridge, and
+      termination and heap checks from another thread;
       see @ref v8restricted (<a href="https://github.com/qoretechnologies/qore/issues/6845">issue 6845</a>)
     - the process-wide state of @ref TypeScriptActionInterface::TypeScriptActionInterface "TypeScriptActionInterface"
       is no longer readable or changeable by sandboxed code: its static members and internal helper methods are no

@@ -58,9 +58,9 @@ JavaScriptProgram::constructor(string source_code, string source_label) [flags=N
     - \c typescript: @ref True to transpile the source from TypeScript
     - \c restricted: @ref True for a restricted program: one that runs trusted code for callers that a sandbox
       governs (see @ref v8sandboxing).  Its code is loaded only from the directories of \c roots, it gets no access
-      to %Qore's namespaces, to the host's environment or to its output, \c import() is refused, and seal() withdraws
-      the builtins of Node.js that reach files, processes or the network from it, so that the data of a caller, which
-      comes after that, is given no file or process, and the network only through \c bridge
+      to %Qore's namespaces or to the host's environment, \c console is silent, \c import() is refused, and seal()
+      withdraws the builtins of Node.js that reach files, processes or the network from it; the data of a caller comes
+      after that
     - \c roots: for a restricted program, the directories whose files its code may load (a list of strings)
     - \c bridge: for a restricted program, the code that makes its network requests for it
 
