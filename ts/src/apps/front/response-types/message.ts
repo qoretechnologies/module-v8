@@ -62,3 +62,15 @@ export const FrontMessageResponseType = {
     metadata: { type: FrontMessageMetadataResponseType },
   },
 } satisfies TQoreResponseType;
+
+/** The answer to a reply: for a draft it is the message, and for a reply that is sent only `status` and `message_uid` */
+export const FrontReplyResponseType = {
+  type: 'hash',
+  fields: {
+    ...FrontMessageResponseType.fields,
+    status: { type: 'string' },
+    draft_mode: { type: 'string' },
+    version: { type: 'string' },
+    error_type: { type: 'string' },
+  },
+} satisfies TQoreResponseType;

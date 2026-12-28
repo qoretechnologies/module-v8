@@ -54,6 +54,10 @@
       level
     - DocuSign "Delete documents" needs only the IDs of the documents; before, it asked for the content of each
       document as well.  "Create envelopes" works without documents too, for example with a template; before, it failed
+    - Front "Reply to conversation" with "Save as draft" saves a draft that all teammates with access to the
+      conversation see; before, the reply was sent.  A draft needs the channel, which is the new option \c channelId,
+      and the permission \c drafts:write of the connection.  <b>Behaviour change:</b> an action that was saved with
+      "Save as draft" stops with an error, and nothing is sent, until a channel is chosen
 
     @section v8_2_2 v8 Module Version 2.2
     - @b Behaviour @b change: an update or a delete of records through a table of a TypeScript app is refused with the

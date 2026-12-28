@@ -1804,8 +1804,20 @@
           "message": "儲存為草稿而非傳送"
         },
         "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.aXNEcmFmdA.desc": {
-          "source": "If true, the message will be saved as a draft instead of being sent immediately. Default is false.",
-          "message": "如果為 true，訊息將儲存為草稿而不會立即傳送。預設為 false。"
+          "source": "If true, the reply is saved as a draft and not sent. All teammates with access to the conversation see the draft in Front. A draft needs a channel, and the connection needs the permission `drafts:write`. Default is false.",
+          "message": "如果為 true，回覆將儲存為草稿而不會傳送。所有可存取該對話的隊友都能在 Front 中看到草稿。草稿需要指定頻道，且連線需要權限 `drafts:write`。預設值為 false。"
+        },
+        "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.Y2hhbm5lbElk.display_name": {
+          "source": "Channel",
+          "message": "頻道"
+        },
+        "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.Y2hhbm5lbElk.short_desc": {
+          "source": "The channel that sends the reply",
+          "message": "傳送回覆的頻道"
+        },
+        "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.Y2hhbm5lbElk.desc": {
+          "source": "The channel from which the reply is sent. It is required if the reply is saved as a draft. Select it or enter its ID.",
+          "message": "用來傳送回覆的頻道。如果回覆儲存為草稿，則為必填。請選取頻道或輸入其 ID。"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl9jb21tZW50.display_name": {
           "source": "Add comment to conversation",
