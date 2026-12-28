@@ -826,7 +826,7 @@ class ConnectionClientRulesTest inherits QUnit::Test {
                 providerCall(way, tenant.callFunction("copyOther", host(server), "rest://" + server));
             }, way + ": a connection without an owner: " + server, (), err);
             refused(sub () {
-                AbstractDataProvider prov = host(server);
+                object prov = host(server);
                 providerCall(way, tenant.callFunction("copyAgain", prov, "rest://" + server,
                     prov.getConnection()));
             }, way + ": the host's connection: " + server, (), err);
@@ -852,10 +852,10 @@ class ConnectionClientRulesTest inherits QUnit::Test {
     */
     ownFunctionTest(string err) {
         Program tenant = tenantProgram();
-        AbstractDataProvider prov = connection("host", App, allowed).getDataProvider().getChildProviderEx("choose");
+        object prov = connection("host", App, allowed).getDataProvider().getChildProviderEx("choose");
         # the host's own provider with the same connection
         assertEq({}, prov.doRequest({}));
-        AbstractDataProvider own = tenant.callFunction("copyAgain", prov, "rest://" + allowed, prov.getConnection());
+        object own = tenant.callFunction("copyAgain", prov, "rest://" + allowed, prov.getConnection());
         assertEq(prov.getConnection().uniqueHash(), own.getConnection().uniqueHash());
         refused(sub () { own.doRequest({}); }, "the host's connection", (), err);
         refused(sub () { tenant.callFunction("copyOther", prov, "rest://" + allowed).doRequest({}); },
@@ -872,7 +872,7 @@ class ConnectionClientRulesTest inherits QUnit::Test {
             refused(sub () { call(tenant.callFunction("appOther", host(server), "rest://" + server), info); },
                 way + ": a connection without an owner: " + server, (), err);
             refused(sub () {
-                AbstractDataProvider prov = host(server);
+                object prov = host(server);
                 call(tenant.callFunction("appAgain", prov, "rest://" + server, prov.getConnection()), info);
             }, way + ": the host's connection: " + server, (), err);
             # the host's own provider
@@ -1029,7 +1029,7 @@ class ConnectionClientRulesTest inherits QUnit::Test {
         sm.addNetworkDeniedIPRange("127.0.0.2/32");
         sm.setIsolationDomain("a");
         tenant.setSandboxManager(sm);
-        AbstractDataProvider prov = connection("host", App, allowed).getDataProvider().getChildProviderEx("choose");
+        object prov = connection("host", App, allowed).getDataProvider().getChildProviderEx("choose");
         code host = auto sub () { return map $1.value, prov.getReferenceData("choice"); };
         code user = auto sub () { return map $1.value, tenant.callFunction("read", prov); };
         # a tenant whose rules deny nothing

@@ -242,8 +242,8 @@ class TenantHostScopeTest inherits QUnit::Test {
             .callFunction("t")}, cases.pairIterator();
         assertEq(expected, results);
         # the host's own provider still has its logger
-        assertTrue(exists TypeScriptActionInterface::getAppDataProvider(CatalogueApp).getChildProviderEx("info")
-            .getLogger());
+        object prov = TypeScriptActionInterface::getAppDataProvider(CatalogueApp).getChildProviderEx("info");
+        assertTrue(exists prov.getLogger());
     }
 
     subclassTest() {
