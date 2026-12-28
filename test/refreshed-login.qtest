@@ -598,12 +598,28 @@ public class RefreshedLoginTest inherits QUnit::Test {
             return RefreshedLoginTest::call(client);
         }).get(Guard);
         assertEq("THREAD-CANCELLED", result);
-        store.done.get(Guard);
-        store.done.get(Guard);
-        assertEq(store.calls[0], store.calls[1], "the same options");
+        # the first thread has ended.  At the end of the refresh RestClient gave the whole login once more, with the type
+        # of the token and an expiry of its own: the other thread stores that together with the options of the stopped
+        # call, or in a call after them
+        hash<auto> first = store.done.get(Guard);
+        assertNothing(first.token_type);
+        hash<auto> again = store.done.get(Guard);
+        checkAgain(first, again);
         assertNeq(store.tids[0], store.tids[1], "from another thread");
+        if (!again.token_type) {
+            assertEq(first, again, "the same options");
+            again = store.done.get(Guard);
+            checkAgain(first, again);
+        }
+        assertEq("Bearer", again.token_type, "the last options");
         assertEq("R1", store.kept.oauth2_refresh_token);
         assertEq("access-R1", client.getToken());
+    }
+
+    #! Options that are given again are those of the same login
+    private checkAgain(hash<auto> first, hash<auto> again) {
+        assertEq(first - "oauth2_token_expiry", again{keys first} - "oauth2_token_expiry", "the same login");
+        assertGe(first.oauth2_token_expiry, again.oauth2_token_expiry, "the expiry");
     }
 
     #! The answer of a refresh

@@ -68,8 +68,21 @@ class ConversionLimitTest inherits QUnit::Test {
         #! the memory in MiB that the call of an Unbuilt value can use: that of the program without the value
         const MaxUnbuiltMemory = 100;
 
-        #! the limit of a child's data memory in KiB
-        const ChildMemory = 3000000;
+        #! the limit of a child's data memory in KiB, which only ends a child whose data is not limited by the module
+        /** A child needs 2872 to 2922 MiB before a call reaches the tenant's limit of 256 MiB (measured on x86_64 with
+            Node.js 24.12): most of that is address space that V8 reserves for code, 512 MiB for each of the three
+            programs, which counts here although it is not used.  1 GiB more keeps a call from failing for this limit
+            first, with another error than that of the module.
+        */
+        const ChildMemory = 4000000;
+
+        #! the limit of the processor time of a child in seconds, which only ends a child whose code is not stopped
+        /** The child that needs the most, "event-value" with the process server, used 27 s in ir, 37 s in ast, 48 s in
+            tiered and 86 s in jit, together with that server (measured on x86_64 with Node.js 24.12, a debug build of
+            Qore and a busy machine).  The limit is five times the largest value, so that a slower machine does not
+            reach it.  The threads of a process count together; waiting does not count.
+        */
+        const ChildCpuTime = 450;
 
         const Src = "
 globalThis.list = (n, v) => new Array(n).fill(v);
@@ -561,8 +574,8 @@ globalThis.types = () => ({'s': 'ab', 'i': 1, 'f': 1.5, 'b': true, 'n': null, 'd
             ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
         # the limit exists only on some platforms
         int rc;
-        string out = backquote(sprintf("(ulimit -d %d; exec %s %s/conversion-limit-child.q %s %s) 2>&1", ChildMemory,
-            qore, get_script_dir(), name, limit ?? ""), \rc);
+        string out = backquote(sprintf("(ulimit -d %d; ulimit -t %d; exec %s %s/conversion-limit-child.q %s %s) 2>&1",
+            ChildMemory, ChildCpuTime, qore, get_script_dir(), name, limit ?? ""), \rc);
         *string json = (out =~ x/^(\{.*\})$/m)[0];
         assertEq(0, rc, out.substr(0, 1000));
         if (!json) {

@@ -215,7 +215,7 @@ class HookedEventProvider inherits TypeScriptActionEventDataProvider {
             : TypeScriptActionEventDataProvider("events", "event", <DataProviderMessageInfo>{"desc": "event",
                 "type": AbstractDataProviderTypeMap."any"}, NOTHING, NOTHING, prov,
                 <AsyncCallInfo>{"key": "own", "app": prov.app, "action": "events", "type": "event_function", "label": "own",
-                "async_call": sub (auto ctx) {}}) {
+                "async_call": sub (auto ctx, code raise, code should_stop, hash<auto> checkpoint) {}}) {
     }
 
     private resetConnectionData() {
@@ -307,7 +307,7 @@ class KeptClientLoginTest inherits QUnit::Test {
                 }}}} + text, pool);
         TypeScriptActionInterface::registerAction({"app": App, "action": "events", "action_code": DPAT_EVENT,
             "event_info": {"desc": App, "type": {"type": "hash", "fields": {"n": text + {"type": "int"}}}},
-            "event_function": sub (auto ctx) {}} + text, pool);
+            "event_function": sub (auto ctx, code raise, code should_stop, hash<auto> checkpoint) {}} + text, pool);
         TypeScriptActionInterface::initApp(App, True);
         # each connection that the main system uses is its own
         TenantActionRunner::setTenantContextResolver(*hash<TsTenantContext> sub (AbstractConnection conn) {
@@ -317,6 +317,15 @@ class KeptClientLoginTest inherits QUnit::Test {
             return NOTHING;
         });
         readers = {"host": \read(), "tenant a": reader("a"), "tenant b": reader("b")};
+        # the first call of a caller also does what later ones find done; the first one of a sandboxed caller initializes
+        # each app that is registered, which takes long on a busy machine.  These calls end here, before a case waits for
+        # a call with a time limit.  So no case has a sandboxed caller that initializes the apps during the login of
+        # another one; the first call of a new tenant during a login is in otherCallerTest()
+        foreach hash<auto> i in (readers.pairIterator()) {
+            string id = newId();
+            assertEq(Values, i.value(provider(id), "first"), "the first call of " + i.key);
+            handler.take(id);
+        }
     }
 
     private globalTearDown() {
@@ -403,14 +412,16 @@ class KeptClientLoginTest inherits QUnit::Test {
     }
 
     otherCallerTest() {
-        foreach list<string> i in (("tenant a", "host"), ("host", "tenant a"), ("tenant a", "tenant b")) {
+        # the new tenant makes its first call during the login
+        foreach list<string> i in (("tenant a", "host"), ("host", "tenant a"), ("tenant a", "tenant b"),
+                ("host", "new tenant")) {
             string label = i[0] + " logs in, " + i[1] + " reads";
             string id = newId();
             AbstractDataProvider prov = provider(id);
             Call first = startHeld(i[0], prov, id);
             {
                 on_exit first.release.push(True);
-                code c = readers{i[1]};
+                code c = readers{i[1]} ?? reader("new");
                 Call second(auto sub () { return c(prov, "second"); });
                 assertEq(Values, second.get(), label);
             }

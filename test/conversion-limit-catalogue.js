@@ -126,7 +126,9 @@ exports.actionsCatalogue = {
             api.registerAction(base(name, 2, {"api_function": async () => { throw func(); }}));
         }
         api.registerAction(base("error-sync", 2, {"api_function": () => { throw errors["error-data"](); }}));
-        // the code catches the error of the conversion and goes on
+        // the code catches the error of the conversion and goes on for ever: only the end of the program ends it.  If
+        // the module notes the limit and does not end the program, the source runs on until the limit of the child's
+        // processor time ends the child
         api.registerAction(event("event-value", async (ctx, emit) => {
             emit({"n": 0});
             for (;;) {
