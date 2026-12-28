@@ -1,0 +1,147 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+
+%requires qore >= 3.0
+%requires QUnit
+%requires FsUtil
+%requires json
+
+%exec-class RestrictedGlobalsProxyTest
+
+#! The globals of a restricted JavaScript program when the environment sets options of Node.js
+/** The options of Node.js in the environment can add globals. With NODE_USE_ENV_PROXY, Node.js loads its own HTTP client and sets a client for the proxy before any code of a program
+    runs (a test of its own: the module is loaded when the environment is set)
+*/
+class RestrictedGlobalsProxyTest inherits QUnit::Test {
+    public {
+        const Source = "
+const clients = () => Object.getOwnPropertySymbols(globalThis).filter((s) => /^undici\\.globalDispatcher/.test(s.description));
+var tested = {
+    clients: () => clients().map((s) => Object.getOwnPropertyDescriptor(globalThis, s)).map((d) => [Object.isFrozen(d.value), d.writable, d.configurable].join()).join(';'),
+    send: (port) => Promise.all(clients().map((s) => new Promise((resolve) => {
+        const done = () => resolve('sent');
+        try { globalThis[s].dispatch({origin: 'http://127.0.0.1:' + port, path: '/client', method: 'GET'}, {onConnect() {}, onHeaders() { return true; },
+            onData() { return true; }, onComplete: done, onError: done, onRequestStart() {}, onResponseStart() {}, onResponseData() {},
+            onResponseEnd: done, onResponseError: done}); } catch (e) { resolve(e.code); }
+    }))).then((l) => l.join()),
+    type: (n) => typeof globalThis[n],
+    eventSource: (port) => new Promise((resolve) => { const s = new EventSource('http://127.0.0.1:' + port + '/client'); s.onopen = () => { s.close(); resolve('sent'); }; s.onerror = () => { s.close(); resolve('failed'); }; }),
+    fetch: (port) => fetch('http://127.0.0.1:' + port + '/fetch').then((r) => r.text()),
+};
+";
+    }
+
+    private {
+        #! the server that is the proxy, too
+        Socket server();
+        int port;
+        string dir;
+    }
+
+    constructor() : QUnit::Test("restricted-globals-proxy", "1.0", \ARGV) {
+        addTestCase("a restricted program has a client that refuses only", \restrictedTest());
+        addTestCase("an ordinary program has the client for the proxy", \ordinaryTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        dir = make_tmp_dir("v8-globals-proxy-");
+        server.bindINET("127.0.0.1", "0", True);
+        server.listen();
+        port = server.getSocketInfo().port;
+        setenv("NODE_USE_ENV_PROXY", "1");
+        setenv("NODE_OPTIONS", trim((ENV.NODE_OPTIONS ?? "") + " --experimental-eventsource"));
+        setenv("http_proxy", sprintf("http://127.0.0.1:%d", port));
+        unsetenv("HTTP_PROXY");
+        unsetenv("no_proxy");
+        unsetenv("NO_PROXY");
+        # Node.js 22 warns that the variable is experimental
+        setenv("NODE_NO_WARNINGS", "1");
+        # Node.js reads its options from the environment when the module is loaded
+        load_module("v8");
+    }
+
+    globalTearDown() {
+        if (dir) {
+            remove_tree(dir);
+        }
+    }
+
+    private object getProgram(string label, *hash<auto> opts) {
+        return opts
+            ? create_object("JavaScriptProgram", Source, label, opts)
+            : create_object("JavaScriptProgram", Source, label);
+    }
+
+    private auto call(object p, string name, *softlist<auto> args) {
+        auto v = p.getGlobal().getProperty("tested").getProperty(name).callAsFunctionArgs(NOTHING, args ?? ());
+        if (v.typeCode() == NT_OBJECT && v.className() == "JavaScriptPromise") {
+            v.wait();
+            return v.getResult();
+        }
+        return v;
+    }
+
+    restrictedTest() {
+        list<string> urls = ();
+        code bridge = string sub (string json) {
+            urls += parse_json(json).url;
+            return make_json({"status": 200, "headers": {"Content-Type": "text/plain"},
+                "body_b64": make_base64_string("from the bridge")});
+        };
+        foreach bool sealed in ((False, True)) {
+            urls = ();
+            object p = getProgram(dir + "/main.js", {"restricted": True, "roots": (dir,), "bridge": bridge});
+            if (sealed) {
+                p.seal();
+            }
+            assertEq("true,false,false;true,false,false", call(p, "clients"));
+            assertEq("undefined", call(p, "type", "EventSource"));
+            assertEq("QORE_TENANT_DENIED_BUILTIN,QORE_TENANT_DENIED_BUILTIN", call(p, "send", port));
+            assertEq((), urls);
+            assertEq("from the bridge", call(p, "fetch", port));
+            assertEq((sprintf("http://127.0.0.1:%d/fetch", port),), urls);
+        }
+        # the first connection that the server gets is the test's own: the programs made none
+        Socket own();
+        own.connectINET("127.0.0.1", port, 20s);
+        own.send("GET /own HTTP/1.1\r\n\r\n");
+        Socket c = server.accept(20s);
+        assertRegex("^GET /own ", c.readHTTPHeaderString(20s));
+        c.close();
+        own.close();
+    }
+
+    ordinaryTest() {
+        Queue q();
+        background sub () {
+            # the client can connect again when a connection ends; the last one is the test's own
+            string request;
+            do {
+                try {
+                    Socket c = server.accept(20s);
+                    request = c.readHTTPHeaderString(20s);
+                    c.send("HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+                    c.close();
+                } catch (hash<ExceptionInfo> ex) {
+                    request = ex.err;
+                }
+                q.push(request);
+            } while (request =~ /^(GET|CONNECT) / && request !~ /^GET \/own /);
+        }();
+        on_exit {
+            Socket own();
+            own.connectINET("127.0.0.1", port, 20s);
+            own.send("GET /own HTTP/1.1\r\n\r\n");
+            while (q.get(30s) =~ /^(GET \/client|CONNECT) /) {
+            }
+        }
+        object o = getProgram("globals-proxy.js");
+        assertRegex("^false,true,false", call(o, "clients"));
+        call(o, "send", port);
+        assertRegex("^(GET|CONNECT) ", q.get(30s));
+        assertEq("function", call(o, "type", "EventSource"));
+    }
+}

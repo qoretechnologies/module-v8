@@ -91,6 +91,74 @@ const _qoreR = (() => {
         return err;
     };
 
+    // ---- the network of Node.js: closed before any other code runs ----
+    // sets a property for good; a program that cannot be prepared does not start
+    const fix = (object, name, value) => {
+        if (!defineProperty(object, name, {__proto__: null, value, writable: false, enumerable: false,
+            configurable: false})) {
+            throw new Error('cannot prepare a restricted program');
+        }
+    };
+    // Every socket, pipe, server and DNS query of the program is opened by a method of one of these native types, whatever
+    // module or library uses it; the types are the program's own.  Each method gives the error code of a system that does
+    // not permit it, as Node.js expects one: an exception there would not reach the caller
+    const closeNetwork = () => {
+        const { UV_EACCES } = process.binding('uv');
+        // a version of Node.js without one of the methods opens its sockets in another way: the program does not start
+        const replace = (object, name, value) => {
+            if (typeof object[name] !== 'function') {
+                throw new Error('cannot prepare a restricted program: ' + name);
+            }
+            fix(object, name, freeze(value));
+        };
+        const refuse = () => UV_EACCES;
+        const { TCP } = process.binding('tcp_wrap');
+        const { Pipe } = process.binding('pipe_wrap');
+        const { UDP } = process.binding('udp_wrap');
+        const dns = process.binding('cares_wrap');
+        for (const [type, names] of [
+            [TCP, ['bind', 'bind6', 'listen', 'connect', 'connect6']],
+            [Pipe, ['bind', 'listen', 'connect']],
+            [UDP, ['open', 'bind', 'bind6', 'connect', 'connect6', 'send', 'send6', 'recvStart']],
+            [dns.ChannelWrap, ['queryAny', 'queryA', 'queryAaaa', 'queryCaa', 'queryCname', 'queryMx', 'queryNs', 'queryTlsa',
+                'queryTxt', 'querySrv', 'queryPtr', 'queryNaptr', 'querySoa', 'getHostByAddr']],
+        ]) {
+            for (const name of names) {
+                replace(type.prototype, name, refuse);
+            }
+        }
+        // later versions have more queries
+        for (const name of ownKeys(dns.ChannelWrap.prototype)) {
+            if (/^query/.test(name)) {
+                fix(dns.ChannelWrap.prototype, name, refuse);
+            }
+        }
+        replace(dns, 'getaddrinfo', refuse);
+        replace(dns, 'getnameinfo', refuse);
+        // open() takes a descriptor that is open already: only the output of the process, for Node.js itself
+        for (const type of [TCP, Pipe]) {
+            const { open } = type.prototype;
+            replace(type.prototype, 'open', {open(fd) {
+                return fd === 1 || fd === 2 ? apply(open, this, [fd]) : UV_EACCES;
+            }}.open);
+        }
+        // the usual refusal for what connects a socket or starts a server, before a name is looked up
+        const { Server, Socket } = require('net');
+        const deny = () => { throw denied('the network'); };
+        replace(Socket.prototype, 'connect', deny);
+        replace(Server.prototype, 'listen', deny);
+    };
+    // Node's own HTTP client has one place, a property of the global object: the library uses the client that it finds
+    // there and makes one only if there is none.  The place is taken by a client that refuses every request (.1: the
+    // library of Node.js 22 and 24, .2: the one of Node.js 26, which has both)
+    const takeClientPlace = () => {
+        const client = freeze({__proto__: null, dispatch: freeze(() => { throw denied('the network'); })});
+        fix(globalThis, Symbol.for('undici.globalDispatcher.1'), client);
+        fix(globalThis, Symbol.for('undici.globalDispatcher.2'), client);
+    };
+    closeNetwork();
+    takeClientPlace();
+
     // the builtins that every restricted program gets: they reach no file, process or network
     const allowed = table(['assert', 'assert/strict', 'buffer', 'events', 'stream', 'stream/promises',
         'stream/web', 'string_decoder', 'url', 'util', 'util/types', 'querystring', 'punycode', 'zlib', 'crypto',
@@ -432,8 +500,10 @@ const _qoreR = (() => {
         stderr: Object.freeze({write: () => true, isTTY: false}),
     });
 
-    const removeGlobals = ['require', 'module', 'exports', 'WebSocket', 'EventSource', 'Worker',
-        'BroadcastChannel', 'qore'];
+    // no global loads Node's own HTTP client: the events of a web socket and of a message port are classes of that
+    // library, and Node loads it for each message that a port receives
+    const removeGlobals = ['require', 'module', 'exports', 'WebSocket', 'EventSource', 'MessageEvent', 'CloseEvent',
+        'ErrorEvent', 'MessageChannel', 'MessagePort', 'Worker', 'BroadcastChannel', 'qore'];
     // the console writes to the process's stdout and stderr: a restricted program's output is dropped
     const noop = () => {};
     globalThis.console = Object.freeze(Object.fromEntries(['log', 'info', 'warn', 'error', 'debug', 'trace', 'dir',
@@ -445,6 +515,54 @@ const _qoreR = (() => {
     // the network globals are replaced by the bridge's shims below
     for (const g of ['fetch', 'Request', 'Response', 'Headers', 'FormData']) {
         try { delete globalThis[g]; } catch (e) {}
+    }
+
+    // the streaming functions of WebAssembly take only a Response of Node's own HTTP client
+    delete WebAssembly.compileStreaming;
+    delete WebAssembly.instantiateStreaming;
+    // structuredClone() transfers array buffers: a stream or an abort signal is transferred with a message port
+    {
+        const clone = globalThis.structuredClone;
+        const byteLength = uncurry(getOwnPropertyDescriptor(ArrayBuffer.prototype, 'byteLength').get);
+        const { iterator } = Symbol;
+        // the array buffers of the option, in a list that is read as it was checked
+        const toTransferList = (given) => {
+            const list = [...given];
+            const size = list.length;
+            for (let i = 0; i < size; ++i) {
+                try {
+                    byteLength(list[i]);
+                } catch (e) {
+                    throw denied('the transfer of an object other than an ArrayBuffer');
+                }
+            }
+            defineProperty(list, iterator, {
+                __proto__: null,
+                value: () => {
+                    let i = 0;
+                    return {
+                        __proto__: null,
+                        next: () => (i < size ? {__proto__: null, done: false, value: list[i++]}
+                            : {__proto__: null, done: true, value: undefined}),
+                    };
+                },
+            });
+            return list;
+        };
+        defineProperty(globalThis, 'structuredClone', {
+            __proto__: null,
+            value: {structuredClone(value, options) {
+                if (options === undefined || options === null) {
+                    // with no argument, Node.js gives its error
+                    return apply(clone, undefined, arguments.length ? [value] : []);
+                }
+                const { transfer } = options;
+                return clone(value, {__proto__: null, transfer: transfer === undefined ? [] : toTransferList(transfer)});
+            }}.structuredClone,
+            writable: true,
+            enumerable: true,
+            configurable: true,
+        });
     }
 
     // ---- the network: every request goes through the host bridge ----
