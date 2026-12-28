@@ -2,7 +2,7 @@
 # -*- mode: qore; indent-tabs-mode: nil -*-
 # Copyright (C) 2026 Qore Technologies, s.r.o.
 # SPDX-License-Identifier: MIT
-# the child of conversion-limit.qtest: makes one call and prints what it returned as JSON, with the most memory used
+# the child of conversion-limit-<n>.qtest: makes one call and prints what it returned as JSON, with the most memory used
 
 %modern
 %no-child-restrictions

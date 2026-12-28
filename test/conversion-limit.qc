@@ -1,31 +1,35 @@
-#!/usr/bin/env qore
 # -*- mode: qore; indent-tabs-mode: nil -*-
 # Copyright (C) 2026 Qore Technologies, s.r.o.
 # SPDX-License-Identifier: MIT
 
-%modern
-%no-child-restrictions
+# The cases of the conversion-limit-<n>.qtest tests: each runs one part of them, so that each takes a short time, and
+# together they run every case (see addPartCase())
 
 %requires v8
 %requires json
 %requires QUnit
 
-%exec-class ConversionLimitTest
-
 #! The data that a restricted program returns to Qore is limited by its size in Qore
 /** The calls run in child processes with a limit of memory, so that a case without the limit fails and does not use the
     memory of the machine.
+
+    Each conversion-limit-<n>.qtest test runs the cases of one part.  The two cases whose source runs until it is
+    stopped ("event-value", without and with the process server) are in different parts: one that fails takes minutes.
 */
 class ConversionLimitTest inherits QUnit::Test {
     public {
-        #! values, errors and events over the limit of 256 MiB; see conversion-limit-catalogue.js
+        #! values, errors and an event over the limit of 256 MiB; see conversion-limit-catalogue.js
         const Refused = (
             "string-list", "string-hash", "record-list", "matrix", "nested-list", "nested-hash", "keys",
             "empty-objects", "numbers", "dates", "functions", "holes", "holes-list", "typed-array",
             "typed-arrays", "string-object", "getter", "sync",
             "error-message", "error-data", "error-stack", "error-cause", "error-string", "error-to-string",
-            "error-sync",
-            "event-value", "event-queue", "event-checkpoint", "poll-value", "poll-queue", "poll-position",
+            "error-sync", "event-value",
+        );
+
+        #! other events, polls and records over the same limit
+        const RefusedParts = (
+            "event-queue", "event-checkpoint", "poll-value", "poll-queue", "poll-position",
             "search-large", "create-large", "upsert-large",
         );
 
@@ -158,45 +162,65 @@ globalThis.types = () => ({'s': 'ab', 'i': 1, 'f': 1.5, 'b': true, 'n': null, 'd
 ";
     }
 
-    constructor() : QUnit::Test("ConversionLimit", "1.0", \ARGV) {
-        addTestCase("only a restricted program has a limit", \programTest());
-        addTestCase("the limit is that of one conversion", \boundaryTest());
-        addTestCase("the greatest limit", \greatestTest());
-        addTestCase("the arguments of a call count together", \argumentsTest());
-        addTestCase("a string, a key and an exception count", \stringTest());
+    private {
+        #! the part of the cases that this test runs (see addPartCase())
+        int part;
+    }
+
+    #! @param part the part of the cases to run, from 1 to 3
+    constructor(int part) : QUnit::Test(sprintf("ConversionLimit, part %d", part), "1.0", \ARGV) {
+        self.part = part;
+        # the calls in this process, the values that are refused before they are built, and the process server
+        addPartCase(1, "only a restricted program has a limit", \programTest());
+        addPartCase(1, "the limit is that of one conversion", \boundaryTest());
+        addPartCase(1, "the greatest limit", \greatestTest());
+        addPartCase(1, "the arguments of a call count together", \argumentsTest());
+        addPartCase(1, "a string, a key and an exception count", \stringTest());
         foreach hash<auto> i in (getUnbuilt().pairIterator()) {
-            addTestCase("refused before it is built: " + i.key, \unbuiltTest(), (i.key, i.value));
+            addPartCase(1, "refused before it is built: " + i.key, \unbuiltTest(), (i.key, i.value));
         }
-        addTestCase("the check runs no code of the program", \trapTest());
+        addPartCase(1, "the check runs no code of the program", \trapTest());
         foreach hash<auto> i in (getExact().pairIterator()) {
-            addTestCase("exactly the limit is converted: " + i.key, \exactTest(), (i.key, i.value));
+            addPartCase(1, "exactly the limit is converted: " + i.key, \exactTest(), (i.key, i.value));
         }
-        addTestCase("objects whose names cannot be listed", \namesTest());
-        addTestCase("the names are those that V8 lists", \honestTest());
-        addTestCase("the objects whose names are listed are counted", \chainTest());
-        addTestCase("the names are listed once for each object", \ownKeysTest());
-        addTestCase("the end of the program ends the listing", \stopTest());
-        addTestCase("a list of JavaScript objects is converted together", \listTest());
-        addTestCase("the size of data", \sizeTest());
-        foreach string name in (Refused) {
-            addTestCase("over the limit: " + name, \refusedTest(), name);
-        }
+        addPartCase(1, "objects whose names cannot be listed", \namesTest());
+        addPartCase(1, "the names are those that V8 lists", \honestTest());
+        addPartCase(1, "the objects whose names are listed are counted", \chainTest());
+        addPartCase(1, "the names are listed once for each object", \ownKeysTest());
+        addPartCase(1, "the end of the program ends the listing", \stopTest());
+        addPartCase(1, "a list of JavaScript objects is converted together", \listTest());
+        addPartCase(1, "the size of data", \sizeTest());
         foreach string name in (Unbuilt) {
-            addTestCase("over the limit: " + name, \refusedTest(), (name, MaxUnbuiltMemory));
+            addPartCase(1, "over the limit: " + name, \refusedTest(), (name, MaxUnbuiltMemory));
         }
-        addTestCase("a Proxy that gives its own prototype", \boundedTest(), "unbuilt-trap-chain");
+        addPartCase(1, "a Proxy that gives its own prototype", \boundedTest(), "unbuilt-trap-chain");
         foreach string name in (WithServer) {
-            addTestCase("over the limit with the process server: " + name, \serverTest(), name);
+            addPartCase(1, "over the limit with the process server: " + name, \serverTest(), name);
+        }
+        # the values and the errors over the limit
+        foreach string name in (Refused) {
+            addPartCase(2, "over the limit: " + name, \refusedTest(), name);
+        }
+        # events, polls and records over the limit, data below it, and the tenants' own limit
+        foreach string name in (RefusedParts) {
+            addPartCase(3, "over the limit: " + name, \refusedTest(), name);
         }
         foreach hash<auto> i in (Allowed.pairIterator()) {
-            addTestCase("below the limit: " + i.key, \allowedTest(), (i.key, i.value));
+            addPartCase(3, "below the limit: " + i.key, \allowedTest(), (i.key, i.value));
         }
         foreach string name in (TenantLimited) {
-            addTestCase("the tenants' own limit: " + name, \tenantLimitTest(), name);
+            addPartCase(3, "the tenants' own limit: " + name, \tenantLimitTest(), name);
         }
-        addTestCase("events that are polled do not count any more", \eventsTest());
-        addTestCase("the message of an error below the limit", \errorTest());
+        addPartCase(3, "events that are polled do not count any more", \eventsTest());
+        addPartCase(3, "the message of an error below the limit", \errorTest());
         set_return_value(main());
+    }
+
+    #! adds a case if it is in the part that this test runs: each case is in one part, and each part is a test
+    private addPartCase(int case_part, string name, code call, *softlist<auto> args) {
+        if (case_part == part) {
+            addTestCase(name, call, args);
+        }
     }
 
     private JavaScriptProgram getProgram(*int limit) {
