@@ -1,7 +1,10 @@
 import { EQoreAppActionCode, QoreAppCreator } from '@qoretechnologies/ts-toolkit';
-import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
+import {
+  DEFAULT_TRIGGER_LIST_LIMIT,
+  DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
+} from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
-import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import { pollUpdatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { BUSINESS_CENTRAL_APP_NAME, BusinessCentralError } from '../constants';
 import { fetchBusinessCentralRecords } from '../helpers/constants';
 import { getBusinessCentralObjectAllowedValues } from '../helpers/get-object-allowed-values';
@@ -52,10 +55,11 @@ const BusinessCentralUpdatedRecordTrigger = QoreAppCreator.createLocalizedTrigge
       });
     };
 
-    await pollCreatedItemsForTrigger({
+    await pollUpdatedItemsForTrigger<TBusinessCentralRecord>({
       trigger_name: 'business_central_updated_record',
-      listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
+      listLimit: DEFAULT_TRIGGER_LIST_LIMIT,
       uniqueField: 'id',
+      updatedDateField: 'systemModifiedAt',
       getItems,
       update,
       should_stop,
@@ -97,6 +101,12 @@ const BusinessCentralUpdatedRecordTrigger = QoreAppCreator.createLocalizedTrigge
 
 export default BusinessCentralUpdatedRecordTrigger;
 
+/** A record; most of the objects have the time of the last change as `lastModifiedDateTime` only. */
+type TBusinessCentralRecord = Record<string, any> & {
+  systemModifiedAt?: string;
+  lastModifiedDateTime?: string;
+};
+
 const fetchLatestUpdatedRecords = async (options: {
   token: string;
   instance_type: string;
@@ -107,17 +117,21 @@ const fetchLatestUpdatedRecords = async (options: {
   const limit = DEFAULT_TRIGGER_POLL_ITEM_LIMIT;
 
   try {
-    const data = await fetchBusinessCentralRecords<any>({
+    const data = await fetchBusinessCentralRecords<TBusinessCentralRecord>({
       token,
       dynamics_env: instance_type,
       object,
       limit,
+      maxResults: DEFAULT_TRIGGER_LIST_LIMIT,
       orderBy: 'SystemModifiedAt',
       sortOrder: 'desc',
       ...(filter && { filter }),
     });
 
-    return data || [];
+    return data.map((record) => {
+      const systemModifiedAt = record.systemModifiedAt ?? record.lastModifiedDateTime;
+      return { ...record, ...(systemModifiedAt && { systemModifiedAt }) };
+    });
   } catch (error) {
     throw new BusinessCentralError(
       `Failed to fetch latest updated records for ${object}: ${error.message || error}`
