@@ -1,0 +1,226 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+# test-platform: macos - the output of the process on files, terminals and pipes
+
+%requires qore >= 3.0
+%requires QUnit
+%requires FsUtil
+%requires v8
+%requires process
+%requires Util
+%requires json
+%exec-class RestrictedOutputTest
+
+class RestrictedOutputTest inherits QUnit::Test {
+    public {
+        #! changes every method of the prototypes that a program shares with Node.js, and notes each object of Node.js
+        const Source = "
+const events = require('events'), stream = require('stream'), { Buffer } = require('buffer');
+const own = new WeakSet(), seen = new Set();
+const change = (name, prototype) => {
+    for (const key of Reflect.ownKeys(prototype)) {
+        const d = Object.getOwnPropertyDescriptor(prototype, key);
+        if (key === 'constructor' || typeof d.value !== 'function' || !d.configurable) { continue; }
+        const real = d.value;
+        Object.defineProperty(prototype, key, {...d, value: function (...args) {
+            if (this !== null && typeof this === 'object' && !own.has(this)) {
+                seen.add(name + '.' + String(key) + ' ' + this.constructor?.name);
+            }
+            return Reflect.apply(real, this, args);
+        }});
+    }
+};
+globalThis.tested = {
+    change: () => {
+        change('EventEmitter', events.prototype);
+        for (const name of ['Stream', 'Readable', 'Writable', 'Duplex', 'Transform', 'PassThrough']) {
+            change(name, stream[name].prototype);
+        }
+        return 'ok';
+    },
+    warn: async () => {
+        const e = new events(); own.add(e);
+        for (let i = 0; i < 20; ++i) { e.on('x', () => {}); }
+        await new Promise((r) => setTimeout(r, 20));
+        return [...seen].join();
+    },
+};
+";
+
+        #! the output for errors of the process: a shell command with %s for the command and the file for the output
+        const Outputs = {
+            "file": "%s 2>%s",
+            "/dev/null": "%s 2>/dev/null",
+            "pipe": "{ %s 2>&1 >&3 | cat >%s; } 3>&1",
+            "terminal": "python3 -I -c 'import os, pty, sys; "
+                "sys.exit(os.waitstatus_to_exitcode(pty.spawn(sys.argv[1:])))' %s </dev/null >%s",
+        };
+    }
+
+    public {
+        #! a program whose call causes a warning of Node.js that is longer than a pipe takes, and does not end by itself
+        const WarnSource = "
+const warn = () => require('util').deprecate(() => {}, 'x'.repeat(300000), 'QORE1')();
+";
+
+        #! a catalogue with an action that does the same
+        const Catalogue = WarnSource + "
+exports.actionsCatalogue = {
+    registerAppActions: (api) => {
+        api.registerApp({name: 'output-test', display_name: 'Output', short_desc: 'Output', desc: 'Output',
+            logo: 'PHN2Zy8+', logo_file_name: 'l.svg', logo_mime_type: 'image/svg+xml'});
+        api.registerAction({app: 'output-test', action: 'warn', display_name: 'Warn', short_desc: 'Warn', desc: 'Warn',
+            action_code: 2, api_function: async () => { warn(); return new Promise(() => {}); }});
+    },
+};
+";
+
+        #! the longest time for a process that is to end by itself
+        const HangGuard = 90s;
+    }
+
+    private {
+        string dir;
+    }
+
+    constructor() : QUnit::Test("restricted-output", "1.0", \ARGV) {
+        addTestCase("the output of Node.js is silent and uses no code of the program", \outputTest());
+        addTestCase("an error of the program is an exception, not a message", \errorTest());
+        addTestCase("a call is terminated while nobody reads the output", \terminateTest());
+        addTestCase("the time limit of a tenant's call works while nobody reads the output", \timeLimitTest());
+        addTestCase("an ordinary program changes the output of the process", \ordinaryTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        dir = make_tmp_dir("v8-output-");
+    }
+
+    globalTearDown() {
+        if (dir) {
+            remove_tree(dir);
+        }
+    }
+
+    #! runs a program in a process and returns its result and its output for errors
+    private hash<auto> run(string output, bool restricted) {
+        string script = dir + "/output.qr";
+        string result = dir + "/result";
+        string err = dir + "/err";
+        map unlink($1), (result, err);
+        File f();
+        f.open2(dir + "/source.js", O_CREAT | O_WRONLY | O_TRUNC);
+        f.write(Source);
+        f.close();
+        f.open2(script, O_CREAT | O_WRONLY | O_TRUNC);
+        f.write(sprintf("#!/usr/bin/env qore\n%%requires v8\n"
+            "V8::JavaScriptProgram p(File::readTextFile(%y), %y%s);\n"
+            "V8::JavaScriptObject o = p.getGlobal().getProperty(\"tested\");\n"
+            "%s"
+            "o.getProperty(\"change\").callAsFunctionArgs(NOTHING, ());\n"
+            "V8::JavaScriptPromise v = o.getProperty(\"warn\").callAsFunctionArgs(NOTHING, ());\nv.wait();\n"
+            "File f();\nf.open2(%y, O_CREAT | O_WRONLY);\nf.write(\"seen:\" + v.getResult());\n",
+            dir + "/source.js", dir + "/main.js",
+            restricted ? sprintf(", {\"restricted\": True, \"roots\": (%y,)}", dir) : "",
+            restricted ? "p.seal();\n" : "", result));
+        f.close();
+        string qore = ENV.QORE_TEST_INTERPRETER
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        # the default of Node.js for warnings, whatever the environment of the test says
+        string command = sprintf("env -u NODE_NO_WARNINGS -u NODE_OPTIONS %s -b %s", qore, script);
+        int rc;
+        backquote(sprintf(Outputs{output}, command, err), \rc);
+        assertEq(0, rc, output);
+        return {
+            "seen": File::readTextFile(result),
+            "err": is_file(err) ? File::readTextFile(err) : NOTHING,
+        };
+    }
+
+    outputTest() {
+        foreach string output in (keys Outputs) {
+            hash<auto> r = run(output, True);
+            assertEq("seen:", r.seen, output);
+            assertEq("", r.err ?? "", output);
+        }
+    }
+
+    #! an error in a callback of the event loop reaches the host as an exception; no message is needed for it
+    errorTest() {
+        foreach hash<auto> i in ({
+            "timer": "setTimeout(() => { throw new Error('from a callback'); }, 1)",
+            "microtask": "queueMicrotask(() => { throw new Error('from a callback'); })",
+        }.pairIterator()) {
+            V8::JavaScriptProgram p(sprintf("globalThis.f = () => new Promise((r) => { %s; setTimeout(r, 1000); });",
+                i.value), dir + "/main.js", {"restricted": True, "roots": (dir,)});
+            p.seal();
+            V8::JavaScriptPromise v = p.getGlobal().getProperty("f").callAsFunctionArgs(NOTHING, ());
+            assertThrows("JAVASCRIPT-EXCEPTION", "from a callback", \v.wait(), NOTHING, i.key);
+        }
+    }
+
+    #! runs a script whose output for errors is a pipe that nobody reads; returns the text that the script writes
+    private string runUnread(string text, string env = "") {
+        string script = dir + "/unread.qr";
+        string result = dir + "/result";
+        unlink(result);
+        File f();
+        f.open2(script, O_CREAT | O_WRONLY | O_TRUNC);
+        f.write("#!/usr/bin/env qore\n%requires v8\n" + text + "\nFile f();\nf.open2(" + sprintf("%y", result)
+            + ", O_CREAT | O_WRONLY);\nf.write(rv);\n");
+        f.close();
+        string fifo = dir + "/fifo";
+        *hash<StatInfo> info = hstat(fifo);
+        if (!info) {
+            mkfifo(fifo, 0600);
+        }
+        string qore = ENV.QORE_TEST_INTERPRETER
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        Process p("sh", ("-c", sprintf("exec 4<>%s; exec env -u NODE_NO_WARNINGS -u NODE_OPTIONS %s %s -b %s 2>&4",
+            fifo, env, qore, script)));
+        if (!p.wait(HangGuard)) {
+            p.terminate();
+            p.wait();
+            return "the process does not end";
+        }
+        return is_file(result) ? File::readTextFile(result) : "no result";
+    }
+
+    terminateTest() {
+        string source = WarnSource + "globalThis.f = async () => { warn(); return new Promise(() => { "
+            "setInterval(() => {}, 1000); }); };";
+        string text = sprintf("our V8::JavaScriptProgram p(%y, %y, {\"restricted\": True, \"roots\": (%y,)});\n"
+            "p.seal();\nour string rv = \"\";\nour Counter started(1);\nCounter done(1);\n"
+            "background sub () {\n    on_exit done.dec();\n"
+            "    V8::JavaScriptPromise v = p.getGlobal().getProperty(\"f\").callAsFunctionArgs(NOTHING, ());\n"
+            "    try {\n        started.dec();\n        v.wait();\n        rv = \"returned\";\n"
+            "    } catch (hash<ExceptionInfo> ex) {\n        rv = ex.err;\n    }\n}();\n"
+            "started.waitForZero();\nusleep(500ms);\np.terminate();\ndone.waitForZero();\n",
+            source, dir + "/main.js", dir);
+        assertEq("JAVASCRIPT-PROGRAM-ERROR", runUnread(text));
+    }
+
+    timeLimitTest() {
+        File f();
+        f.open2(dir + "/catalogue.js", O_CREAT | O_WRONLY | O_TRUNC);
+        f.write(Catalogue);
+        f.close();
+        string text = "%requires TypeScriptActionInterface\nstring rv = \"\";\ntry {\n    "
+            "TenantActionRunner::exec(<TsTenantContext>{\"tenant\": \"s\", \"timeout\": 1000}, \"output-test\", "
+            "\"warn\");\n    rv = \"returned\";\n} catch (hash<ExceptionInfo> ex) {\n    rv = ex.err + (ex.err == "
+            "\"TS-TENANT-TIMEOUT\" ? \"\" : \": \" + ex.desc);\n}\n";
+        assertEq("TS-TENANT-TIMEOUT", runUnread(text, "-u QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT "
+            "QORE_TYPESCRIPT_ACTION_SCRIPTS=" + dir + "/catalogue.js"));
+    }
+
+    #! the control: the streams of the process call the changed methods
+    ordinaryTest() {
+        foreach string output in (keys Outputs) {
+            assertRegex("^seen:.*Writable\\.write [A-Z]", run(output, False).seen, output);
+        }
+    }
+}

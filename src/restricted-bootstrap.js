@@ -5,8 +5,8 @@
 //
 // A restricted program runs trusted code (the TypeScript apps of this module) for callers that a Qore sandbox
 // governs: no code of the caller runs in it, only data of the caller reaches it, and the program must not give that
-// data access to the process.  Node.js has no permission model per isolate, so the program is built so that its code
-// cannot reach what the sandbox does not control:
+// data access to the process.  Node.js has no permission model per isolate, so the program is built to keep its code
+// from what the sandbox does not control:
 // - code is loaded by the loader below, not by Node's module loader: a module object has no constructor and no link
 //   to Module._load, and require() resolves only the files of the module's own roots and an allowlist of builtins
 // - the builtins that reach files, processes, the network or the runtime itself are refused; the ones that the
@@ -16,7 +16,7 @@
 // - globals that reach the runtime (process, require, fetch, WebSocket, ...) are removed or replaced before any
 //   code is loaded, so that new Function() code, which runs in the global scope, finds nothing more than a module
 // - dynamic import() is refused by the host callback that the C++ side installs
-// - the network is reached only through the host bridge (fetch and the http/https modules), which the C++ side gives
+// - network requests go through the host bridge (fetch and the http/https modules), which the C++ side gives
 //   as _qoreBoot.bridge: the host makes the request under the caller's sandbox
 //
 // The loader uses only functions taken before the program's code runs, objects without a prototype as tables, and
@@ -63,6 +63,25 @@ const _qoreR = (() => {
                     configurable: true,
                 });
             }
+        }
+    }
+    // Node.js writes its own warnings with the streams of the process: as the console, they are silent in a restricted
+    // program, and no stream of the process is made for it
+    {
+        const nothing = () => {};
+        const output = freeze({
+            __proto__: null,
+            isTTY: false,
+            write: () => true,
+            on: nothing,
+            once: nothing,
+            removeListener: nothing,
+            listenerCount: () => 0,
+        });
+        const names = ['stdout', 'stderr'];
+        for (let i = 0; i < names.length; ++i) {
+            defineProperty(realProcess, names[i], {__proto__: null, value: output, writable: false, enumerable: true,
+                configurable: false});
         }
     }
     const { isBuiltin } = require('module');
