@@ -431,38 +431,13 @@ string sub start(auto ctx, string app, string name, auto opts, auto checkpoint) 
     #! the scan of the apps: which can be built for tenants
     availableTest() {
         checkCatalogue();
-        # this one has connections of its own as well, which tenants do not get
-        list<string> others = ("GoogleAds",);
-        list<string> available = keys Apps + keys AnalyticsApp;
-        map TypeScriptActionInterface::initApp($1, True), available + others;
-        hash<string, hash<auto>> r = TenantActionRunner::probeApps(available + others);
+        list<string> available = keys Apps + keys AnalyticsApp + ("GoogleAds",);
+        map TypeScriptActionInterface::initApp($1, True), available;
+        hash<string, hash<auto>> r = TenantActionRunner::probeApps(available);
         foreach string app in (available) {
             assertEq({"available": True}, r{app}{"available", "builtin", "package", "error"} - (select
                 ("builtin", "package", "error"), !exists r{app}{$1}), app);
             assertEq((), keys (r{app}.unavailable_actions ?? {}), app);
-        }
-        foreach string app in (others) {
-            object prov = TypeScriptActionInterface::getAppDataProvider(app);
-            list<string> actions = prov.getChildProviderNames();
-            assertTrue(actions.val(), app);
-            # what makes the app unavailable depends on the versions of its libraries: each action needs something that
-            # tenants do not get, or the app cannot be loaded for a tenant at all.  Each has its reason
-            if (r{app}.available) {
-                hash<string, hash<auto>> h = r{app}.unavailable_actions ?? {};
-                foreach string action in (actions) {
-                    *hash<auto> reason = h{action} ?? h{replace(action, "_", "-")};
-                    assertTrue(reason.builtin.val() && reason."package".val(), app + " " + action);
-                }
-                continue;
-            }
-            assertTrue((r{app}.error ?? r{app}.builtin).val(), app);
-            # events are not called
-            actions = select actions, DataProviderActionCatalog::getAppActionEx(app, $1).action_code != DPAT_EVENT;
-            assertTrue(actions.val(), app);
-            foreach string action in (actions) {
-                assertThrows("TS-TENANT-APP-UNSUPPORTED", \TenantActionRunner::exec(),
-                    (<TsTenantContext>{"tenant": "7", "conn_opts": {}}, app, action, {}));
-            }
         }
     }
 

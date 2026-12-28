@@ -22,10 +22,7 @@
 class TenantShippedAppsTest inherits QUnit::Test {
     private {
         #! The apps whose code a restricted program cannot load, with the error
-        const NotLoaded = {
-            # the package google-ads-api has only ES modules
-            "GoogleAds": "SyntaxError: Unexpected token 'export'",
-        };
+        const NotLoaded = {};
     }
 
     constructor() : QUnit::Test("tenant-shipped-apps", "1.0", \ARGV) {
