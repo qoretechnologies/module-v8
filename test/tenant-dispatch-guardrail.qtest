@@ -53,6 +53,10 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                 # createRoot() takes no argument, and "create_root" is private to the class and set only where it is
                 # declared, so that no caller can give another code
                 "call_function(create_root);": "the creation of the root provider, as a trusted build",
+                # appRetryMain() takes no argument, and "app_retry_start" is private to the class and set only where it
+                # is declared, so that no caller can give another code.  The thread is told only which app to start
+                # again, and when; the code whose use of the app failed passes no function or value into the call
+                "call_function(app_retry_start);": "the start of the module's own thread that starts failed apps again",
             },
             "TypeScriptActionApiWithSchemaDataProvider.qc": {
                 # the module's own functions as trusted builds, with names only (qoretechnologies/qore#9872)
