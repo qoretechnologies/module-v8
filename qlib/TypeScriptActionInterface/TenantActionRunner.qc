@@ -1307,9 +1307,46 @@ public class TenantActionRunner {
         if (!ctx) {
             return create();
         }
+        # the connection does not see what the calling code may not do when it is called under the host's sandbox
+        TenantActionRunner::checkCallerClient(conn);
         hash<TsPlainCount> used = TenantActionRunner::newPlainCount(MaxContextSize);
         return TenantActionRunner::runInTrustedSandbox(conn, TenantActionRunner::tenantContext(ctx, \used), label,
             create);
+    }
+
+    #! Lets a connection decide if code that may not use the network or files gets a client
+    /** Code whose parse options refuse the network gets no synchronous client of a connection, as this client is not
+        bound to the target that the connection's creator gave.  Code whose parse options refuse files may use only a
+        connection that was lent to it, with the file options that its creator gave; the files that a connection's
+        options name are read with the rights of the calling code.  The connection's class has these rules, and some of
+        them are checked by the client itself.  So the connection is asked for a client, which is not kept or given to
+        anybody, for code with such parse options, and for restricted code if the options of the connection name files.
+        Other code is not checked here
+
+        The client does not connect.  With the options \c swagger and \c openapi3 it loads the document when it is
+        created, which is a request if the document is on a server
+
+        @param conn the connection
+
+        @return @ref True if the connection was asked, which includes its check for restricted code
+
+        @throw PERMISSION-DENIED the connection gives the calling code no client
+        @throw FILESYSTEM-ACCESS-DENIED the sandbox of the calling code denies a file of the connection
+        @throw ILLEGAL-FILESYSTEM-ACCESS the calling code may not use files, and the connection has one
+    */
+    static bool checkCallerClient(AbstractConnection conn) {
+        if (!SandboxManager::isLentToRestricted(DOM_NETWORK | DOM_FILESYSTEM)
+            && !(SandboxManager::isRestricted() && TenantActionRunner::namesFiles(conn))) {
+            return False;
+        }
+        conn.get(False);
+        return True;
+    }
+
+    #! Returns @ref True if the options of a connection name files or locations that its clients read
+    private:internal static bool namesFiles(AbstractConnection conn) {
+        *hash<auto> opts = (conn.opts ?? {}) + conn.getRealOptions();
+        return (select AbstractConnection::FilePathOptions, opts{$1}.val()) ? True : False;
     }
 
     #! Returns @ref True if a connection has the rules of the restricted code that made it, and the host gives no others

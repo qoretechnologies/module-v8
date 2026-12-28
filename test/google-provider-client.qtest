@@ -391,14 +391,15 @@ class GoogleProviderClientTest inherits QUnit::Test {
         assertEq((), handler.taken());
     }
 
-    #! Code that may not use the network makes the Google requests of a connection that is lent to it
+    #! Code that may not use the network gets no provider of a connection that is lent to it, but one from the host
     noNetworkConnectionTest() {
         Program tenant = program(True, "a", PO_NO_NETWORK);
         TypeScriptAppRestConnection conn({"name": "lent", "url": url,
             "opts": {"app": App, "ssl_verify_cert": False, "token": "lent"}});
         hash<auto> found = {"name": "n", "note": "old"};
-        assertEq(found, tenant.callFunction("call", tenant.callFunction("lent", conn, "get"), {"id": "a"}));
-        assertEq(("GET lent",), handler.taken());
+        assertThrows("PERMISSION-DENIED", "restricted from the NETWORK functional domain", \tenant.callFunction(),
+            ("lent", conn, "get"));
+        assertEq((), handler.taken());
         # an action of the app can be copied for the connection, but its requests need the synchronous client of the
         # connection, which the connection does not give to such code
         AbstractDataProvider action = tenant.callFunction("forConnection", App, "change", conn);

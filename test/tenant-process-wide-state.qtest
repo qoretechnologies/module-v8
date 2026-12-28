@@ -290,6 +290,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TenantActionRunner::isTenantCall": "returns True for sandboxed code, before the host is asked",
             "TenantActionRunner::canUseKeptAnswer": "returns False for restricted code, before the host is asked",
             "TenantActionRunner::checkGivenConnection": "only raises an exception for restricted code",
+            "TenantActionRunner::checkCallerClient": "asks the given connection for a client with the rights of the "
+                "calling code, as AbstractConnection::get() does, and returns no client (app-module-access.qtest)",
             "TenantActionRunner::getConnectionClient": "a client of the given connection, which the caller's own sandbox "
                 "governs, as AbstractConnection::get() makes it",
             # calls of sandboxed code are made by TenantActionRunner in the tenant's own program, without the shared

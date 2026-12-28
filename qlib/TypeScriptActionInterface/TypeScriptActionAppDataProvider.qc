@@ -174,7 +174,16 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
 
     #! Returns @ref True if this provider has the child provider for generic API calls
     /** The question is asked for each child that is retrieved, so it creates no client: the client is created, by the
-        rules of the connection's owner, when the child for generic API calls itself is retrieved
+        rules of the connection's owner, when the child for generic API calls itself is retrieved.  A restricted caller
+        is refused a connection that it may not use, as it is when a client is created.  For code whose parse options
+        refuse the network or files, and for restricted code if the connection names files, the connection decides this
+        itself: it is asked for a client, which is not kept (see TenantActionRunner::checkCallerClient())
+
+        @throw APP-SANDBOX-ACCESS-DENIED the caller is restricted and may not use the app or the connection
+        @throw PERMISSION-DENIED the parse options of the caller refuse the network or files, and the connection gives
+        such code no client
+        @throw FILESYSTEM-ACCESS-DENIED the sandbox of the caller denies a file of the connection
+        @throw ILLEGAL-FILESYSTEM-ACCESS the caller may not use files, and the connection has one
     */
     bool hasGenericApiCallChild() {
         *bool prior = _generic_call_question;
@@ -192,7 +201,13 @@ class TypeScriptActionAppDataProvider inherits AbstractDataProvider {
     private *object getRestClientForGenericCallImpl() {
         checkCallerAccess();
         if (!conn || _generic_call_question) {
-            # hasGenericApiCallChild() only needs to know if there is a connection
+            # hasGenericApiCallChild() only needs to know if there is a connection; restricted code that may not use the
+            # connection is refused here, as it is when a client is created
+            if (conn) {
+                if (!TenantActionRunner::checkCallerClient(conn) && SandboxManager::isRestricted()) {
+                    conn.checkSandboxAccess(True);
+                }
+            }
             return conn;
         }
         return TenantActionRunner::getConnectionClient(conn, False, False, self);
