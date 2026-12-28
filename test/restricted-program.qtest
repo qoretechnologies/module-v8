@@ -109,6 +109,7 @@ exports.t = {
     constructor() : QUnit::Test("restricted-program", "1.0", \ARGV) {
         addTestCase("before the seal, the load phase may use fs", \loadPhaseTest());
         addTestCase("after the seal, kept references to fs are refused", \sealedTest());
+        addTestCase("a sealed program loads no file, and keeps the files that it has loaded", \sealedFilesTest());
         addTestCase("no host access whether sealed or not", \hostAccessTest());
         addTestCase("dynamic import() is refused", \importTest());
         addTestCase("a copy of a restricted program is restricted", \copyTest());
@@ -201,6 +202,41 @@ exports.t = {
         assertEq("ok: lib", call(p, "lib"));
         assertEq("ok: function", call(p, "requireUtil"));
         assertEq("main.js", call(p, "ownPath"));
+    }
+
+    sealedFilesTest() {
+        # the program's own files, in a directory that it may load from
+        TmpDir tmp();
+        code write = sub (string name, string text) {
+            File f();
+            f.open2(tmp.path + "/" + name, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+            f.write(text);
+        };
+        write("early.js", "module.exports = 'early 1';");
+        write("late.js", "module.exports = 'late 1';");
+        write("late.json", "{\"late\": 1}");
+        string src = "var exports = {}; const get = (f) => { try { return String(require(f)); } catch (e) { return "
+            "'refused: ' + e.message; } }; require('./early.js'); exports.t = {early: () => get('./early.js'), "
+            "late: () => get('./late.js'), lateJson: () => get('./late.json'), lateImport: () => import('./late.js')"
+            ".then((m) => String(m.default), (e) => 'refused: ' + e.message)};";
+        # one with late files that are as they were, one with files that were changed since the program was made
+        foreach bool changed in ((False, True)) {
+            write("early.js", "module.exports = 'early 1';");
+            V8::JavaScriptProgram p(src, tmp.path + "/main.js", {"restricted": True, "roots": (tmp.path,)});
+            p.seal();
+            if (changed) {
+                write("early.js", "module.exports = 'early 2';");
+                write("late.js", "module.exports = 'late 2';");
+            }
+            string label = changed ? "changed" : "not changed";
+            assertEq("early 1", call(p, "early"), label);
+            assertRegex("^refused: .*loading a file once the program is sealed", call(p, "late"), label);
+            assertRegex("^refused: .*loading a file once the program is sealed", call(p, "lateJson"), label);
+            assertRegex("^refused: .*import\\(\\)", await(p, call(p, "lateImport")), label);
+        }
+        # control: before the seal, the same program loads the late file
+        V8::JavaScriptProgram p(src, tmp.path + "/main.js", {"restricted": True, "roots": (tmp.path,)});
+        assertEq("late 2", call(p, "late"));
     }
 
     hostAccessTest() {

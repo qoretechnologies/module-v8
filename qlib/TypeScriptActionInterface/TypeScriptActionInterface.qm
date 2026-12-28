@@ -393,8 +393,9 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       startup even if it gives none (<tt>{}</tt>): the module's entry of the registry can be set once, and other
       trusted code that set it first would give hooks the host did not choose.  Any trusted code can read the
       registry's hooks (<tt>DataProvider::getModuleHostHooks()</tt>)
-    - an app that needs a builtin of Node.js that tenants do not get is refused for tenants
-      (\c TS-TENANT-APP-UNSUPPORTED), and
+    - an app or an action that tenants cannot use is refused with \c TS-TENANT-APP-UNSUPPORTED, whatever the reason; the
+      text says only that it is not available for tenants, and the reason is in the host's log and in the result of
+      @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()", and
       @ref TypeScriptActionInterface::TenantActionRunner::getActionInfo() "getActionInfo()" reports it unavailable once
       @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()" or the load of the app has found
       it.  A refusal while an action or an event function runs is for that call only: other calls are not refused for

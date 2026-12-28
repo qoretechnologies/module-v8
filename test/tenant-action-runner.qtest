@@ -100,6 +100,10 @@ hash<auto> sub run(hash<auto> ctx, string action, auto req, *string app) {
 
         const App = "tenant-test";
 
+        #! the text of a refusal while an action runs: the action, the app and what it needs
+        const Refused = "action %y of app %y is not available for tenants: it needs %s; requests may have been sent "
+            "already, so do not repeat the call automatically";
+
         #! the tenant's code that uses a connection: each kind of call of a data provider or a connection
         const ConnSource = "%modern
 %requires TypeScriptActionInterface
@@ -486,16 +490,27 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
         }
         # fs is a builtin of the load phase: the program is sealed before the tenant's first call, so it is refused
         foreach hash<auto> c in (
-            {"action": "need-fs", "builtin": "^fs$"},
-            {"action": "need-fs-await", "builtin": "^fs$"},
-            {"action": "need-file", "req": {"file": file}, "builtin": "outside\\.js"},
-            {"action": "need-import", "builtin": "^import\\(\\)$"},
-            {"action": "need-exit", "builtin": "^process\\.exit$"},
+            {"action": "need-fs", "builtin": "fs"},
+            {"action": "need-fs-await", "builtin": "fs"},
+            {"action": "need-file", "req": {"file": file}},
+            {"action": "need-import", "builtin": "import()"},
+            {"action": "need-exit", "builtin": "process.exit"},
         ) {
             hash<auto> rv = run(tenant("a"), "a", c.action, c.req);
             assertEq("TS-TENANT-APP-UNSUPPORTED", rv.err, sprintf("%s: %y", c.action, rv));
-            assertEq(App, rv.arg.app, c.action);
-            assertRegex(c.builtin, rv.arg.builtin, c.action);
+            # no builtin and no file while a sandbox governs the call (qoretechnologies/qore#10359)
+            assertEq({"app": App, "action": c.action}, rv.arg, c.action);
+            assertEq(sprintf(Refused, c.action, App, "a function that tenants do not get"), rv.desc, c.action);
+            # the host's own call, which no sandbox governs, gets the builtin, but no file
+            try {
+                TenantActionRunner::exec(<TsTenantContext>{"tenant": "h"}, App, c.action, c.req);
+                fail(c.action);
+            } catch (hash<ExceptionInfo> ex) {
+                assertEq("TS-TENANT-APP-UNSUPPORTED", ex.err, ex.desc);
+                assertEq({"app": App, "action": c.action} + (c.builtin ? {"builtin": c.builtin} : {}), ex.arg);
+                assertEq(sprintf(Refused, c.action, App, c.builtin ? sprintf("%y", c.builtin)
+                    : "a function that tenants do not get"), ex.desc);
+            }
             # the refusal is for that call only: the app stays available, for every tenant and for the host
             checkAvailable("outside.js");
         }
@@ -509,12 +524,14 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
         # an argument that the app repeats in its error
         rv = run(tenant("a"), "a", "throw-text", {"text": text});
         assertTrue(exists rv.err, sprintf("%y", rv));
-        assertRegex("any", rv.desc);
+        # nothing of the text, which any code can write, is in the error
+        assertEq(sprintf(Refused, "throw-text", App, "a function that tenants do not get"), rv.desc);
         checkAvailable();
         # the answer of a server
         rv = run(tenant("a", netSandbox()), "a", "throw-text", {"url": sprintf("http://127.0.0.1:%d/refusal-text", port)});
         assertTrue(exists rv.err, sprintf("%y", rv));
-        assertRegex("any", rv.desc);
+        # nothing of the text, which any code can write, is in the error
+        assertEq(sprintf(Refused, "throw-text", App, "a function that tenants do not get"), rv.desc);
         checkAvailable();
         # the error of a call of the host
         try {
