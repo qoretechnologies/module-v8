@@ -253,12 +253,16 @@ exports.actionsCatalogue = {
 
     #! The server refuses the command without a directory
     refusedCommandTest() {
+        string app = "DynamicRefused";
+        register(app, TableApp);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
         list<hash<auto>> answers = sendCommands((
-            {"cmd": PC_CALL, "args": ("DynamicTable", NOTHING, "key", (NOTHING, NOTHING, NOTHING))},
-            {"cmd": PC_CALL, "args": ("DynamicTable", NOTHING, "key", (NOTHING, NOTHING, {"dynamic_path": other}))},
+            {"cmd": PC_CALL, "args": (app, NOTHING, "key", (NOTHING, NOTHING, NOTHING))},
+            {"cmd": PC_CALL, "args": (app, NOTHING, "key", (NOTHING, NOTHING, {"dynamic_path": getAppDir(app)}))},
         ));
+        assertEq((), getLines(), "nothing is loaded");
+        assertEq((CC_ERR, CC_ERR), (map $1.cmd, answers));
         assertEq(("PROTOCOL-ERROR", "PROTOCOL-ERROR"), (map $1.ex.err, answers));
-        assertEq((), getLines());
     }
 
     #! The directory comes from the registration, not from the arguments of the function
@@ -266,15 +270,21 @@ exports.actionsCatalogue = {
         string app = "DynamicNoDirectory";
         register(app, TableApp);
         on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
-        string app_dir = dir + "/" + app;
-        assertTrue(is_dir(app_dir));
         list<hash<auto>> answers = sendCommands(({"cmd": PC_APP_CALL,
-            "args": (app, NOTHING, NOTHING, "key", (NOTHING, NOTHING, {"dynamic_path": app_dir}))},));
+            "args": (app, NOTHING, NOTHING, "key", (NOTHING, NOTHING, {"dynamic_path": getAppDir(app)}))},));
+        assertEq((), getLines(), "nothing is loaded");
+        assertEq((CC_ERR,), (map $1.cmd, answers));
         assertEq(("APP-ERROR",), (map $1.ex.err, answers));
-        assertEq((), getLines());
     }
 
-    #! Sends commands to a server of their own and returns its answers, which are all errors
+    #! Returns the directory of a registered dynamic app
+    private string getAppDir(string app) {
+        string rv = dir + "/" + app;
+        assertTrue(is_dir(rv), rv);
+        return rv;
+    }
+
+    #! Sends commands to a server of their own and returns its answers
     private list<hash<auto>> sendCommands(list<hash<auto>> cmds) {
         TmpDir sdir();
         string sock_path = sdir.path + "/s";
@@ -297,9 +307,7 @@ exports.actionsCatalogue = {
             string yaml = make_yaml(cmd + {"no": 1});
             sock.sendi8(yaml.size());
             sock.send(yaml);
-            hash<auto> h = receive(sock);
-            assertEq(CC_ERR, h.cmd);
-            rv += h;
+            rv += receive(sock);
         }
         return rv;
     }
