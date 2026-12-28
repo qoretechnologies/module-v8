@@ -1280,7 +1280,8 @@ const QuickbooksAppEn = {
         inventory_start_date: {
           displayName: 'Inventory start date',
           shortDesc: 'The date when inventory tracking begins',
-          longDesc: 'The date from which inventory tracking for this item should begin',
+          longDesc:
+            'The date from which inventory tracking for this item should begin. Enter the day as `YYYY-MM-DD`, for example `2026-12-31`.',
         },
       },
     },

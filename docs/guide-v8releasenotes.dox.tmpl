@@ -46,6 +46,10 @@
       or \c "qore-app-schemas import trello FILE"
     - QuickBooks "Update customer" changes only the fields that are filled in; before, QuickBooks emptied the other
       fields of the customer.  An address is still replaced as a whole
+    - QuickBooks "Create item" sends the start date of an inventory item; before, it was left out.  The date is text
+      in the form now, \c YYYY-MM-DD, so it is the same day in all time zones.  <b>Behaviour change:</b> an inventory
+      item needs a start date, which QuickBooks requires.  An action that was saved before with a start date still
+      runs, but its day can be off by one, as the form stored it: enter the date again
 
     @section v8_2_2 v8 Module Version 2.2
     - @b Behaviour @b change: an update or a delete of records through a table of a TypeScript app is refused with the
