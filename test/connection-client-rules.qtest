@@ -190,13 +190,24 @@ class ConnectionClientRulesTest inherits QUnit::Test {
             + "\n%requires ConnectionProvider\nauto sub use(hash<auto> config, string action, string way) {\n"
             "    # the lookup of the scheme starts the app\n"
             "    ConnectionSchemeCache::getSchemeEx((config.url =~ x/^([^:]+)/)[0]);\n"
-            "    object prov = make(config).getDataProvider().getChildProviderEx(action);\n"
+            "    object root = make(config).getDataProvider();\n"
+            "    object prov = root.getChildProviderEx(action);\n"
             "    switch (way) {\n"
-            "        case 'a generic call': return prov.getRestClientForGenericCall().post('/items', {});\n"
+            "        case 'a generic call': return root.getChildProviderEx('__call__')\n"
+            "            .doRequest({'method': 'POST', 'path': '/items', 'body': {}});\n"
             "        case 'a value list': return prov.getReferenceData('choice');\n"
             "        case 'a Google action': return prov.doRequest({'id': 'a'});\n"
             "    }\n"
-            "    return prov.doRequest({});\n}\n";
+            "    return prov.doRequest({});\n}\n"
+            "# the clients that the code gets from its connection, the provider of the app and that of an action\n"
+            "list<auto> sub clients(hash<auto> config, string action) {\n"
+            "    object conn = make(config);\n"
+            "    object root = conn.getDataProvider();\n"
+            "    *object client = conn.get(False);\n"
+            "    *object async_client = conn.getAsync(False);\n"
+            "    return (client ? client.className() : NOTHING, async_client ? async_client.className() : NOTHING,\n"
+            "        root.getRestClientForGenericCall(),\n"
+            "        root.getChildProviderEx(action).getRestClientForGenericCall());\n}\n";
 
         #! if the host has set its hooks when a tenant uses an app first
         const FirstStates = ("hookless", "hooks");
@@ -262,6 +273,7 @@ class ConnectionClientRulesTest inherits QUnit::Test {
         addTestCase("a redirect to an address that the rules deny", \redirectTest());
         addTestCase("a child that is only retrieved", \retrievedTest());
         addTestCase("the client that an action gives", \actionClientTest());
+        addTestCase("the clients that a tenant's own code gets", \ownClientsTest());
         addTestCase("a new token", \tokenTest());
         map addTestCase("a new token for a value list that is read again: " + $1, \readAgainTest(), $1),
             ("the main system", "a tenant", "the main system with a tenant's provider");
@@ -809,9 +821,9 @@ class ConnectionClientRulesTest inherits QUnit::Test {
     }
 
     #! Returns a program with a tenant's code
-    private static Program tenantProgram() {
+    private static Program tenantProgram(string source = ProviderCode) {
         Program tenant(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
-        tenant.parse(ProviderCode, "tenant");
+        tenant.parse(source, "tenant");
         SandboxManager sm();
         sm.setNetworkDefaultPolicy(True);
         sm.setFilesystemDefaultPolicy(True);
@@ -926,14 +938,7 @@ class ConnectionClientRulesTest inherits QUnit::Test {
             setResolver();
             setSandbox();
         }
-        SandboxManager sm();
-        sm.setNetworkDefaultPolicy(True);
-        sm.setFilesystemDefaultPolicy(True);
-        sm.addNetworkDeniedIPRange("127.0.0.2/32");
-        sm.setIsolationDomain("a");
-        Program tenant(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
-        tenant.parse(UserCode, "tenant");
-        tenant.setSandboxManager(sm);
+        Program tenant = tenantProgram(UserCode);
         assertTrue(tenant.callFunction("restricted"));
 
         # nobody has started the apps
@@ -1126,6 +1131,16 @@ class ConnectionClientRulesTest inherits QUnit::Test {
         assertEq("sent", post("own", allowed));
         assertEq((allowed + "/items",), handler.take());
         refused(sub () { post("own", denied); }, "the client of an action");
+    }
+
+    #! The clients that a tenant's own code gets for a connection that it made
+    /** The provider of an app is a copy of the module's, which the sandbox of the tenant did not create: the code gets
+        the clients from its connection, and none from the provider; "__call__" makes generic calls (qore#9939)
+    */
+    ownClientsTest() {
+        assertEq(("TypeScriptAppRestClient", "TypeScriptAppRestClientIo", NOTHING, NOTHING),
+            tenantProgram(UserCode).callFunction("clients", config(App, allowed), "plain"));
+        assertEq((), handler.take(), "no request");
     }
 
     #! Retrieving a child creates no client: neither the resolver nor the host's sandbox is needed before a call
