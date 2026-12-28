@@ -34,6 +34,11 @@
       - errors have Google's text with its code and the field that it is about.  A request without an answer fails at the
         latest after 120 seconds, and the error of a connection that fails names the reason
       (<a href="https://github.com/qoretechnologies/module-v8/issues/415">issue 415</a>)
+    - the triggers "New organization issue" and "New project issue" of Sentry, "New user" of Active Directory and "New
+      spreadsheet row" of Google Sheets declare the fields of the one item that they deliver; before, they declared a
+      list or fields that no event has, so a field that was chosen from them had no value.  The columns of the chosen
+      sheet are fields of a new row now, and "New reaction" of Slack declares its unique ID as well.  A Qog that uses
+      one of the former fields needs the field chosen again
 
     @section v8_2_2 v8 Module Version 2.2
     - @b Behaviour @b change: an update or a delete of records through a table of a TypeScript app is refused with the
