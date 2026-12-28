@@ -2027,7 +2027,12 @@ class AppActionRegistrationTest inherits AppStoppedStartTestBase {
             left = AppActionRegistrationTest::inCatalogue(app)
                 && exists AppActionRegistrationTest::getLateRemoval(app)
                 && AppStoppedStartTestBase::getMember("app_removals"){app} == tid;
-        }, bool sub () { return AppActionRegistrationTest::inCall("endAppRemoval"); });
+        }, bool sub () {
+            # the removal is left to the registration, and the start's own step is over: next it gives its mark back
+            return exists AppActionRegistrationTest::getLateRemoval(app)
+                && !AppActionRegistrationTest::inCall("removeFailedApp")
+                && !AppActionRegistrationTest::inCall("endAppChange");
+        });
         hash<auto> h = runStopped(stop, auto sub () { return call_static_method(Interface, "initApp", app); });
         assertTrue(stop.reached);
         assertTrue(late);

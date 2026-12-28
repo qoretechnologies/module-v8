@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: MIT
 
 %modern
+%allow-weak-references
 %no-child-restrictions
 %prepend-module-path "${SCRIPT_DIR}/../qlib"
 
@@ -18,6 +19,13 @@
 %exec-class AppStoppedStartTest
 
 %include ts-app-stopped-start.qc
+
+#! What a mark belongs to, as in the module
+class MarkOwner {
+    public {
+        bool valid = True;
+    }
+}
 
 #! A start of an app can be repeated after a stop: the next start completes the app
 class AppStoppedStartTest inherits AppStoppedStartTestBase {
@@ -46,6 +54,16 @@ class AppStoppedStartTest inherits AppStoppedStartTestBase {
         addTestCase("a cancelled caller does not wait for a slow app", \slowTest());
         addTestCase("an app that a workspace with all its restrictions starts", \restrictedTest());
         addTestCase("an app whose first user has ended", \endedWorkspaceTest());
+        foreach string mark in ("start", "removal", "change") {
+            addTestCase("a mark that nothing belongs to any more: " + mark, \endedMarkTest(), (mark, True));
+            addTestCase("a mark that nothing belongs to any more, in a thread with the same ID: " + mark,
+                \endedMarkTest(), (mark, False));
+        }
+        foreach string mark in ("start", "removal", "change") {
+            addTestCase("a mark that a running call owns: " + mark, \livingMarkTest(), mark);
+        }
+        addTestCase("an app whose load fails is pending again", \pendingAgainTest());
+        addTestCase("a start makes an app pending again first if the last one left it to this one", \nextStartTest());
         set_return_value(main());
     }
 
@@ -140,6 +158,153 @@ class AppStoppedStartTest inherits AppStoppedStartTestBase {
             (app, other);
         assertEq(replace(next{other}, other.lwr(), app.lwr()), next{app});
         assertEq(before + 2, hstat(file).size, "no other start");
+    }
+
+    #! The mark of a call that has ended counts no more: not for the thread that has its ID now, and not for others
+    endedMarkTest(string mark, bool other_id) {
+        string app = nextApp("Plain");
+        Class cls = Class::forName(Interface);
+        string name = {"start": "app_init_inprogress", "removal": "app_removals", "change": "app_changes"}{mark};
+        Queue result();
+        Queue go();
+        int tid = background sub () {
+            go.get(AnswerTime);
+            string rv;
+            try {
+                AppStoppedStartTest::start(app);
+                rv = sprintf("%y", sort(map $1.action, DataProviderActionCatalog::getActionsEx(app)));
+            } catch (hash<ExceptionInfo> ex) {
+                rv = ex.err + ": " + ex.desc;
+            }
+            result.push(rv);
+        }();
+        cls.getStaticMember(name).setValue(AppStoppedStartTest::getMember(name)
+            + {app: other_id ? AppStoppedStartTest::getEndedId() : tid});
+        try {
+            # what the mark belonged to is gone
+            StaticMember m = cls.getStaticMember("app_mark_owners");
+            hash<auto> owners = m.getValue();
+            MarkOwner owner();
+            owners{mark}{app} := owner;
+            m.setValue(owners);
+            delete owner;
+        } catch (hash<ExceptionInfo> ex) {
+            printf("%s: %s\n", ex.err, ex.desc);
+        }
+        on_exit {
+            # a thread that waits goes on
+            AutoLock al(AppStoppedStartTest::getMember("app_init_lock"));
+            cls.getStaticMember(name).setValue(AppStoppedStartTest::getMember(name) - app);
+            AppStoppedStartTest::getMember("app_init_cond").broadcast();
+        }
+        go.push(True);
+        string rv;
+        try {
+            rv = result.get(10s);
+        } catch (hash<ExceptionInfo> ex) {
+            rv = "waits";
+        }
+        assertEq(sprintf("%y", Actions.Plain), rv);
+    }
+
+    #! The mark of a call that still runs is kept, whatever thread it names: the other callers of the app wait for it
+    livingMarkTest(string mark) {
+        WaitCondition cond();
+        Class cls = Class::forName(Interface);
+        StaticMember member = cls.getStaticMember("app_init_cond");
+        auto saved = member.getValue();
+        member.setValue(cond);
+        on_exit member.setValue(saved);
+        string app = nextApp("Plain");
+        StaticMember marks = cls.getStaticMember(
+            {"start": "app_init_inprogress", "removal": "app_removals", "change": "app_changes"}{mark});
+        StaticMember m = cls.getStaticMember("app_mark_owners");
+        Mutex lck = AppStoppedStartTest::getMember("app_init_lock");
+        int id = AppStoppedStartTest::getEndedId();
+        MarkOwner owner();
+        {
+            AutoLock al(lck);
+            hash<auto> owners = m.getValue();
+            owners{mark}{app} := owner;
+            m.setValue(owners);
+            marks.setValue(marks.getValue() + {app: id});
+        }
+        code release = sub () {
+            AutoLock al(lck);
+            hash<auto> owners = m.getValue();
+            remove owners{mark}{app};
+            m.setValue(owners);
+            marks.setValue(marks.getValue() - app);
+            cond.broadcast();
+        };
+        on_error release();
+        Queue result();
+        background sub () {
+            string rv;
+            try {
+                AppStoppedStartTest::start(app);
+                rv = "started";
+            } catch (hash<ExceptionInfo> ex) {
+                rv = ex.err + ": " + ex.desc;
+            }
+            result.push(rv);
+            # the caller did not wait
+            cond.waiting.push(rv);
+        }();
+        # until it waits for the mark, or has ended
+        assertNeq("started", cond.waiting.get(60s));
+        assertEq(id, marks.getValue(){app});
+        assertEq(0, result.size());
+        release();
+        assertEq("started", result.get(60s));
+        assertEq("", checkApp(app));
+    }
+
+    #! Returns the ID of a thread that has ended, and that no other thread has
+    private static int getEndedId() {
+        return 1000000;
+    }
+
+    #! When a start returns whose load failed, the app is pending again without the actions of that load
+    pendingAgainTest() {
+        # the module starts the app itself after a failed start, which would do it, too
+        StaticMember retry = Class::forName(Interface).getStaticMember("app_retry_start");
+        auto saved = retry.getValue();
+        retry.setValue(NOTHING);
+        on_exit retry.setValue(saved);
+        string app = nextApp("Plain");
+        *string path = AppStoppedStartTest::getMember("appmap"){app}.pending_path;
+        assertTrue(exists path);
+        # the load fails after the first action
+        string bad = path + "/bad";
+        File f();
+        f.open2(bad, O_CREAT | O_WRONLY | O_TRUNC, 0644);
+        f.write("1");
+        f.close();
+        assertThrows("JAVASCRIPT-EXCEPTION", "made-up fault", \AppStoppedStartTest::start(), app);
+        assertEq(path, AppStoppedStartTest::getMember("appmap"){app}.pending_path);
+        assertEq({}, AppStoppedStartTest::getMember("actionmap"){app} ?? {});
+        assertFalse(exists AppStoppedStartTest::getMember("app_loads"){app});
+        unlink(bad);
+        assertEq("", checkApp(app));
+    }
+
+    #! The next start makes an app pending again before the load if the last one left it to this one
+    nextStartTest() {
+        string app = nextApp("Plain");
+        Class cls = Class::forName(Interface);
+        StaticMember appmap = cls.getStaticMember("appmap");
+        hash<auto> apps = appmap.getValue();
+        auto pending = apps{app};
+        assertTrue(exists pending.pending_path);
+        # as after a load that registered the app and no action
+        auto loaded = pending;
+        loaded.pending_path = NOTHING;
+        appmap.setValue(apps + {app: loaded});
+        StaticMember loads = cls.getStaticMember("app_loads");
+        loads.setValue(loads.getValue() + {app: {"info": pending, "removals": 0}});
+        assertEq("", checkApp(app));
+        assertFalse(exists AppStoppedStartTest::getMember("app_loads"){app});
     }
 
     governedTest() {

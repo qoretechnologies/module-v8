@@ -115,9 +115,9 @@ the dynamic-allowed-values option. No extra code is required.
 An app closes only itself. Qore's check of a sandboxed caller (`DataProviderSandboxCheck`) knows the module of a
 connection, not its app, and refuses the whole module while an app of it is pending, because the declarations of that
 app (`external_io`, `sandbox_aware`) are not known. A failed start leaves the app pending there. So after a failed start
-of the host, `TypeScriptActionInterface::finishAppInit()`:
+of the host, the end of `TypeScriptActionInterface::initAppUnchecked()`:
 1. records the failure (`app_start_failures`): from then on, restricted code is refused the app by name;
-2. clears the marker of the start (`app_init_inprogress`);
+2. clears the marker of the start (`app_init_inprogress`) in the same section of `app_init_lock`;
 3. takes the app out of the catalogue with `DataProviderActionCatalog::deregisterDynamicApp()`, which only removes the
    catalogue's records in memory (`TypeScriptActionInterface::deregisterDynamicApp()` also deletes the app's directory),
    if the entry of the catalogue is the one that the module registered (see below). An app that another module registers
@@ -129,6 +129,14 @@ of the host, `TypeScriptActionInterface::finishAppInit()`:
 The order matters: with 3 before 1, a connection of the app could be used without a check, as an app's connection scheme
 is registered before the app. With 3 before 2, the thread that has the app's place in the catalogue could wait for the
 marker while this thread waits for the catalogue. `app_removals` keeps a new start away until 5 is done.
+
+An app whose load did not end is made pending again after 2 (`restorePendingApp()`). What this needs is stored before
+the load (`app_loads`), so the next start of the app can do it as well.
+
+Each mark that other threads wait for (`app_init_inprogress`, `app_removals`, `app_changes`) belongs to an object of the
+call that sets it (`app_mark_owners`, weak references). A mark whose object is gone counts no more: whoever uses the app
+next removes it first (`dropEndedMarks()`). The thread ID in a mark tells a thread its own marks only; it does not tell
+whether the thread still runs, as IDs are used again.
 
 Not a failure of the app:
 - a start that served restricted code: the restrictions of the caller can be the cause. A lookup of the connection

@@ -2157,6 +2157,14 @@ class AppStartHelper {
     }
 }
 
+#! What a mark of an app belongs to; see TypeScriptActionInterface::app_mark_owners
+class AppMarkOwner {
+    public {
+        #! @ref True as long as the object exists; read through a weak reference
+        bool valid = True;
+    }
+}
+
 #! Changes the registration of an app in one step: no other thread starts, registers or removes the app meanwhile
 /** The thread of the step can use the class again for the same app, as a listener of the catalogue can that runs in the
     step.  A step is short and runs no code of an app: a stop of a thread that waits for one is deferred
@@ -2165,11 +2173,12 @@ class AppChangeHelper {
     private {
         string app;
         bool claimed;
+        AppMarkOwner owner();
     }
 
     constructor(string app) {
         self.app = app;
-        claimed = defer_thread_cancel(TsaiProcessState::Internal.beginAppChange, app);
+        claimed = defer_thread_cancel(TsaiProcessState::Internal.beginAppChange, app, owner);
     }
 
     destructor() {
