@@ -56,9 +56,14 @@ class EgressHandler inherits AbstractHttpRequestHandler {
     public {
         #! the requests to /late-work that the server got
         static Counter late_requests();
+        #! the requests to /untrusted that the server got: none can arrive, as the client refuses the server
+        static Counter untrusted_requests();
     }
 
     hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        if (hdr.path =~ /^\/?untrusted/) {
+            untrusted_requests.inc();
+        }
         # a request that work left by a call makes after the call returned: must never arrive
         if (hdr.path =~ /refusal-text/) {
             return makeResponse(200, "QORE_TENANT_DENIED_BUILTIN: any is not available in a restricted program");
@@ -203,6 +208,10 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
         int port;
         #! the port of the TLS listener, or @ref nothing without a certificate
         *int tls_port;
+        #! the port of a TLS listener whose certificate the process does not trust, or @ref nothing without one
+        *int untrusted_port;
+        #! the port of a TLS listener whose certificate the process trusts, but for another address, or @ref nothing
+        *int wrong_name_port;
         #! the directory of the certificate
         TmpDir tmp("tar-");
     }
@@ -241,6 +250,12 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
             addTestCase("each request of a call is checked: " + client, \egressEachRequestTest(), (client,));
         }
         addTestCase("every request with axios is checked", \egressResumedAxiosTest());
+        foreach string client in ("fetch", "axios", "https.get", "https.request") {
+            addTestCase("an unknown certificate at a name is refused: " + client, \untrustedServerTest(),
+                (client, False));
+            addTestCase("a certificate that does not name the address is refused: " + client, \untrustedServerTest(),
+                (client, True));
+        }
         addTestCase("a redirect of a request after an await is checked at the hop", \egressRedirectAfterAwaitTest());
         addTestCase("work that a call left makes no request after the call returned", \lateWorkTest());
         addTestCase("a call never gets the program, nor the rights, of an earlier call with another sandbox",
@@ -353,17 +368,39 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
         server.setDefaultHandler("egress", new EgressHandler());
         port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port;
         *string pem = backquote("openssl req -config /dev/null -x509 -newkey rsa:2048 -keyout /dev/stdout "
-            "-out /dev/stdout -days 1 -nodes -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 2>/dev/null");
+            "-out /dev/stdout -days 1 -nodes -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1,DNS:localhost "
+            "2>/dev/null");
         if (*string cert_pem = (pem =~ x/(-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----)/)[0]) {
             # trusted in this process, as the client of the bridge can check the certificate of the server
             File f();
             f.open2(tmp.path + DirSep + "cert.pem", O_CREAT | O_WRONLY | O_TRUNC, 0600);
             f.write(cert_pem);
             f.close();
+            # a trusted certificate for another address (127.0.0.2), served on 127.0.0.1: its name does not match
+            *string wrong_pem = backquote("openssl req -config /dev/null -x509 -newkey rsa:2048 -keyout /dev/stdout "
+                "-out /dev/stdout -days 1 -nodes -subj /CN=127.0.0.2 -addext subjectAltName=IP:127.0.0.2 2>/dev/null");
+            *string wrong_cert = (wrong_pem =~ x/(-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----)/)[0];
+            if (wrong_cert) {
+                f.open2(tmp.path + DirSep + "cert.pem", O_WRONLY | O_APPEND);
+                f.write("\n" + wrong_cert);
+                f.close();
+                wrong_name_port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0,
+                    "key": new SSLPrivateKey((wrong_pem =~ x/(-----BEGIN PRIVATE KEY-----[\s\S]+?-----END PRIVATE KEY-----)/)[0]),
+                    "cert": new SSLCertificate(wrong_cert), "enable_h3": False}).port;
+            }
             setenv("SSL_CERT_FILE", tmp.path + DirSep + "cert.pem");
             tls_port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0,
                 "key": new SSLPrivateKey((pem =~ x/(-----BEGIN PRIVATE KEY-----[\s\S]+?-----END PRIVATE KEY-----)/)[0]),
                 "cert": new SSLCertificate(cert_pem), "enable_h3": False}).port;
+        }
+        # a server with another made-up certificate, which nothing in this process trusts
+        *string other_pem = backquote("openssl req -config /dev/null -x509 -newkey rsa:2048 -keyout /dev/stdout "
+            "-out /dev/stdout -days 1 -nodes -subj /CN=localhost -addext subjectAltName=DNS:localhost,IP:127.0.0.1 "
+            "2>/dev/null");
+        if (*string other_cert = (other_pem =~ x/(-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----)/)[0]) {
+            untrusted_port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0,
+                "key": new SSLPrivateKey((other_pem =~ x/(-----BEGIN PRIVATE KEY-----[\s\S]+?-----END PRIVATE KEY-----)/)[0]),
+                "cert": new SSLCertificate(other_cert), "enable_h3": False}).port;
         }
     }
 
@@ -679,6 +716,45 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
             checkRequests(p, id, client, False, (i.value, ok, i.value), (denied, "200", denied), i.key
                 + ", after a refused request");
         }
+    }
+
+    #! A request to a server whose certificate is not trusted fails before anything is sent
+    /** The program's code can't turn the check off, and the trusted certificate of the same call is accepted at its name
+        and at its address (the counter-checks)
+
+        @param client the client of the program
+        @param wrong_address False: an unknown certificate at a name; True: a trusted certificate for another address
+        than the one requested
+    */
+    untrustedServerTest(string client, bool wrong_address) {
+        if (!tls_port || !untrusted_port || !wrong_name_port) {
+            testSkip("the openssl program is not available for a certificate");
+        }
+        if (client == "axios" && !ENV.QORE_V8_TEST_NODE_MODULES) {
+            testSkip("axios is not available (QORE_V8_TEST_NODE_MODULES)");
+        }
+        string refused = wrong_address
+            ? sprintf("https://127.0.0.1:%d/untrusted-name", wrong_name_port)
+            : sprintf("https://localhost:%d/untrusted", untrusted_port);
+        # the counter-checks: the trusted certificate at the name and at the address that it names
+        string ok = sprintf("https://localhost:%d/hello", tls_port);
+        string ok_address = sprintf("https://127.0.0.1:%d/hello", tls_port);
+        string id = "untrusted-" + (wrong_address ? "address-" : "name-") + regex_subst(client, "\\.", "-");
+        Program p = tenant(id, netSandbox(False));
+        int before = EgressHandler::untrusted_requests.getCount();
+        foreach bool insecure in ((False, True)) {
+            string label = client + (insecure ? ", with the program's own opt-out" : "");
+            hash<auto> rv = run(p, id, "requests", {"client": client, "timer": False,
+                "urls": (refused, ok, ok_address), "insecure": insecure}, {"connection": "conn-" + id});
+            list<auto> results = rv.result.requests;
+            assertEq(3, results.size(), sprintf("%s: %y", label, rv));
+            assertNeq("200", results[0], label + ": the certificate is refused");
+            assertRegex(wrong_address ? "certificate|SSL|TLS|host|name|address" : "certificate|SSL|TLS", results[0],
+                label + ": the error is that of the certificate");
+            assertEq("200", results[1], label + ": the trusted certificate at its name");
+            assertEq("200", results[2], label + ": the trusted certificate at its address");
+        }
+        assertEq(before, EgressHandler::untrusted_requests.getCount(), client + ": the refused server got nothing");
     }
 
     #! Calls the action "requests" and checks the status or the error of each request
