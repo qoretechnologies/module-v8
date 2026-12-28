@@ -78,7 +78,7 @@ const ZoomAppEn = {
           displayName: 'Meeting event type',
           shortDesc: 'Type of meeting event to monitor',
           longDesc:
-            'Specifies which type of meeting event should trigger this action. Choose "any" to trigger on all meeting creations, "live" for when meetings start, or "previous_meetings" for when meetings end.',
+            'Specifies which type of meeting event triggers this action: "upcoming" (the default) when a meeting is created, "live" when a meeting starts, or "previous_meetings" when a meeting ends. Only scheduled meetings are found, not meetings started with "New meeting" in Zoom. Zoom lists at most 6 months of upcoming meetings, so a meeting that is planned further ahead is not reported when it is created, but once Zoom lists it. "live" finds the meetings that are running at the time of each check, so a short meeting can be missed.',
         },
       },
     },
@@ -86,7 +86,7 @@ const ZoomAppEn = {
       displayName: 'New webinar',
       shortDesc: 'Triggers when a new Zoom webinar is created.',
       longDesc:
-        'Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, registration URL, and webinar type.',
+        'Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, and webinar type.',
     },
     new_meeting_summary: {
       displayName: 'New meeting summary',
