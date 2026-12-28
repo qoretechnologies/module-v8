@@ -58,9 +58,9 @@ JavaScriptProgram::constructor(string source_code, string source_label) [flags=N
     - \c typescript: @ref True to transpile the source from TypeScript
     - \c restricted: @ref True for a restricted program: one that runs trusted code for callers that a sandbox
       governs (see @ref v8sandboxing).  Its code is loaded only from the directories of \c roots, it gets no access
-      to %Qore's namespaces, to the host's environment or to its output, \c import() is refused, and, once it is
-      sealed with seal(), it reaches no file, process or network: the builtins of Node.js that would are refused,
-      and the network is reached only through \c bridge
+      to %Qore's namespaces, to the host's environment or to its output, \c import() is refused, and seal() withdraws
+      the builtins of Node.js that reach files, processes or the network from it, so that the data of a caller, which
+      comes after that, is given no file or process, and the network only through \c bridge
     - \c roots: for a restricted program, the directories whose files its code may load (a list of strings)
     - \c bridge: for a restricted program, the code that makes its network requests for it
 
@@ -81,8 +81,9 @@ JavaScriptProgram::constructor(string source_code, string source_label, hash<aut
 
 //! Seals a restricted program
 /** Ends the load phase of a restricted program: the builtins of Node.js that reach files, processes or the network,
-    which its code could use while it loaded, are revoked, also through references that the code kept, and no file is
-    loaded any more.  A restricted program is sealed before it runs code for a caller that a sandbox governs.
+    which its code could use while it loaded, are withdrawn from the program's code, and no file is loaded any more.
+    The host must trust the code that runs while the program loads; a restricted program is sealed before it gets
+    anything from a caller that a sandbox governs.
 
     @throw JAVASCRIPT-PROGRAM-ERROR the program is not restricted
 

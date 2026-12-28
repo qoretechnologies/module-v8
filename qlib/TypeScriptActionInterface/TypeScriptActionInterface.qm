@@ -261,7 +261,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       key of the call; required), its own resolved connection options, and the action's options and time limit; it
       never gives a Program, a connection or a provider object
     - the app runs in a restricted program of the tenant's own (see the v8 module's restricted programs), which the
-      module builds and seals in a trusted build before the program runs anything for the tenant: the program
+      module builds and seals in a trusted build before the program runs anything for the tenant: the tenant's data
       reaches no file, process or raw socket, and no program, global or cache is shared between tenants
     - the program reaches the network only through the host bridge, which makes each request under the calling
       code's own sandbox, so that its network policy applies to every address that a request connects to, after
@@ -331,7 +331,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       it, and the app is still reported as available.  With a host that does not call \c probeApps(), each call of
       such an app is refused by itself
     - the apps of the master catalogue and of the scripts of \c QORE_TYPESCRIPT_ACTION_SCRIPTS run for tenants with no
-      call of the host: the module records the catalogue that registered each app
+      call of the host: the module records the catalogue that registered each app.  The host must trust such a script:
+      its code runs with full access while it loads
     - sandboxed code that uses the module's data providers and connections directly (actions, records, allowed
       values, dependent options, dynamic types, the OAuth hooks of a connection) reaches an app's code only through
       the runner: every call of the module into an app's code for sandboxed code is made by

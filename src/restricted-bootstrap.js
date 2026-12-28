@@ -11,8 +11,8 @@
 //   to Module._load, and require() resolves only the files of the module's own roots and an allowlist of builtins
 // - the builtins that reach files, processes, the network or the runtime itself are refused; the ones that the
 //   module's own code needs while it loads (the catalogue's schema cache) are given through a membrane during the
-//   load phase only: every function, object and prototype reached through it checks the seal, so a reference that
-//   the code kept stops working once the program is sealed
+//   load phase only, which checks the seal at each use: the code that runs while a program loads must be trusted by
+//   the host, and what a caller gives comes only after the seal
 // - globals that reach the runtime (process, require, fetch, WebSocket, ...) are removed or replaced before any
 //   code is loaded, so that new Function() code, which runs in the global scope, finds nothing more than a module
 // - dynamic import() is refused by the host callback that the C++ side installs

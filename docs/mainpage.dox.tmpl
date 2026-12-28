@@ -61,10 +61,10 @@
       gives no access to Node.js's module loader
     - it gets no access to %Qore's namespaces (no \c qore global), to the host's environment (an empty
       \c process.env) or to its output (\c console is silent), and \c import() is refused
-    - the builtins of Node.js that reach files, processes or the network are refused, except, while the program loads,
-      those that the module's own code uses then (its schema cache): until the program is sealed
-      (@ref V8::JavaScriptProgram::seal() "seal()"), they are given through a membrane, so that a reference that its code
-      kept stops working at the seal, also a function or a prototype taken from them
+    - while the program loads, its code is given the builtins of Node.js that it uses then (its schema cache reads
+      files): the code that runs while a program loads must be trusted by the host.  When the program is sealed
+      (@ref V8::JavaScriptProgram::seal() "seal()"), the builtins that reach files, processes or the network are
+      withdrawn from its code; what a caller gives comes only after that
     - \c fetch(), \c http and \c https reach the network only through the host bridge (the option \c bridge): the host
       makes each request for it under the caller's sandbox
     - a call can be ended from another thread with @ref V8::JavaScriptProgram::terminate() "terminate()" (a time

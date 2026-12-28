@@ -678,7 +678,7 @@ TypeScriptActionInterface::setCallTimeout(1h);
 
     #! Register one or more dynamic apps from a JavaScript file
     /** The JavaScript source is written to a new directory below \a base_dir, which is renamed after the app that it
-        registers.
+        registers.  The host must trust the script: its code runs with full access while it loads.
 
         The app is registered and initialized. The registration is complete or has no effect: if it fails, also after
         the app was registered (for example, when one of its actions cannot be converted or the app cannot be
