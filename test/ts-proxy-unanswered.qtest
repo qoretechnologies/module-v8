@@ -123,6 +123,7 @@ class TsProxyUnansweredTest inherits QUnit::Test {
         addTestCase("a command whose answer is an error is not sent again", \reportedErrorTest());
         addTestCase("a command whose answer has started to arrive is not sent again", \cutAnswerTest());
         addTestCase("an answer that arrives in parts", \slowAnswerTest());
+        addTestCase("a status message that arrives in parts", \slowStatusTest());
         addTestCase("a call whose child ends before its answer", \endedChildTest());
         addTestCase("a call whose child ends before it has read the command", \unreadCommandTest());
         addTestCase("a call whose command socket is closed before its answer", \closedSocketTest());
@@ -349,6 +350,17 @@ class TsProxyUnansweredTest inherits QUnit::Test {
     #! The time between the parts does not matter: the answer is read completely, and the child goes on
     slowAnswerTest() {
         JavaScriptProgramProxy proxy = standIn("slow");
+        int pid = proxy.getInfo()."proxy-pid";
+        foreach string type in ("api_function", "get_allowed_values") {
+            assertEq(pid, callType(proxy, type).answer[0], type);
+        }
+        assertEq(("APP-CALL", "APP-CALL"), getLog());
+        assertEq(pid, proxy.getInfo()."proxy-pid");
+    }
+
+    #! A message that the child sends of its own accord before the answer is read completely too
+    slowStatusTest() {
+        JavaScriptProgramProxy proxy = standIn("slow-status");
         int pid = proxy.getInfo()."proxy-pid";
         foreach string type in ("api_function", "get_allowed_values") {
             assertEq(pid, callType(proxy, type).answer[0], type);
