@@ -765,6 +765,8 @@ rest_modifiers: {
       it is reached, the search ends with an error, not with fewer records; see
       @ref typescriptactioninterface_time_limits
       (<a href="https://github.com/qoretechnologies/qore/issues/10000">issue 10000</a>)
+    - the in-process pool keeps its programs, and its waiting threads are woken, also when the thread of a call is
+      cancelled or a program cannot be created
 
     @section TypeScriptActionInterface_v1_5 TypeScriptActionInterface v1.5
     - a connection that code creates while another thread starts its app for the first time has all of the app's

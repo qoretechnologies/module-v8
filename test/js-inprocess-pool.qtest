@@ -46,6 +46,10 @@ public class JavaScriptInProcessPoolTest inherits QUnit::Test {
 
         addTestCase("pool creation", \poolCreationTest());
         addTestCase("get and release", \getAndReleaseTest());
+        addTestCase("release in a cancelled thread", \cancelledReleaseTest());
+        addTestCase("creation in a cancelled thread", \cancelledCreationTest());
+        addTestCase("creation after a failed creation", \failedCreationTest());
+        addTestCase("shutdown in a cancelled thread", \cancelledShutdownTest());
         addTestCase("thread reuse", \threadReuseTest());
         addTestCase("concurrent access", \concurrentAccessTest());
         addTestCase("closure mapping", \closureMappingTest());
@@ -173,6 +177,193 @@ async function runWithTimeout(promise, delay) {
         hash<InProcessProgramInfo> info2 = ip.get();
         assertEq(info.id, info2.id, "Should get same program back after release");
         ip.release(info2);
+    }
+
+    #! Test that a cancelled thread gives its program back
+    private cancelledReleaseTest() {
+        JavaScriptInProcessPool ip(getTestPool(), 1);
+        Queue got();
+        Counter cancelled(1);
+        Queue result();
+        int tid = background sub () {
+            hash<auto> rv;
+            try {
+                hash<InProcessProgramInfo> info = ip.get();
+                got.push(info.id);
+                # the thread goes on only when it has been cancelled
+                defer_thread_cancel(\cancelled.waitForZero());
+                rv.cancelled = thread_cancelled();
+                ip.release(info);
+            } catch (hash<ExceptionInfo> ex) {
+                rv.err = ex.err;
+            }
+            result.push(rv);
+        }();
+        string id = got.get(2m);
+        cancel_thread(tid);
+        cancelled.dec();
+        assertEq({"cancelled": True}, result.get(2m));
+
+        # a thread that would have to wait for the program gets an error instead
+        ip.setWaitObserver(sub (int count) {
+            throw "PROGRAM-LOST", "the program was not given back";
+        });
+        hash<InProcessProgramInfo> info = ip.get();
+        assertEq(id, info.id);
+        ip.release(info);
+    }
+
+    #! Returns a pool whose programs are created with the given code
+    private JavaScriptInProcessPool getPool(int max_size, code<nothing()> on_create) {
+        return new JavaScriptInProcessPool(new JavaScriptProgramPool("var exports = {};", "example.js",
+            sub (JavaScriptProgram pgm) { on_create(); }), max_size);
+    }
+
+    #! Returns the codes of an exception and of all exceptions raised after it
+    private static list<string> getErrors(hash<ExceptionInfo> ex) {
+        list<string> rv = ();
+        # a loop in a cancelled thread raises the cancellation again
+        defer_thread_cancel(sub () {
+            *hash<ExceptionInfo> e = ex;
+            while (e) {
+                rv += e.err;
+                e = e.next;
+            }
+        });
+        return rv;
+    }
+
+    #! Test that a thread that is cancelled while it creates a program gets it and can give it back
+    private cancelledCreationTest() {
+        *Queue creating;
+        Counter cancelled(1);
+        JavaScriptInProcessPool ip = getPool(2, sub () {
+            if (creating) {
+                creating.push(True);
+                defer_thread_cancel(\cancelled.waitForZero());
+            }
+        });
+        hash<InProcessProgramInfo> first = ip.get();
+        creating = new Queue();
+
+        Queue result();
+        int tid = background sub () {
+            hash<auto> rv;
+            try {
+                hash<InProcessProgramInfo> info = ip.get();
+                rv = {"id": info.id, "cancelled": thread_cancelled()};
+                ip.release(info);
+            } catch (hash<ExceptionInfo> ex) {
+                rv.errors = getErrors(ex);
+            }
+            result.push(rv);
+        }();
+        creating.get(2m);
+        cancel_thread(tid);
+        cancelled.dec();
+        hash<auto> rv = result.get(2m);
+        assertNothing(rv.errors);
+        assertTrue(rv.cancelled);
+        assertNeq(first.id, rv.id);
+
+        # the new program is idle: the next thread gets it and has not to wait
+        ip.setWaitObserver(sub (int count) {
+            throw "PROGRAM-LOST", "the program was not given back";
+        });
+        background sub () {
+            try {
+                hash<InProcessProgramInfo> info = ip.get();
+                ip.release(info);
+                result.push({"id": info.id});
+            } catch (hash<ExceptionInfo> ex) {
+                result.push({"errors": getErrors(ex)});
+            }
+        }();
+        assertEq({"id": rv.id}, result.get(2m));
+        ip.release(first);
+    }
+
+    #! Test that a waiting thread creates a program when the creation in another thread fails
+    private failedCreationTest() {
+        bool fail = False;
+        Queue creating();
+        Counter waiting(1);
+        JavaScriptInProcessPool ip = getPool(2, sub () {
+            if (fail) {
+                fail = False;
+                creating.push(True);
+                if (waiting.waitForZero(2m)) {
+                    throw "NO-WAITING-THREAD", "no other thread has waited for a program within 2 minutes";
+                }
+                throw "CREATION-FAILED", "the program is not created";
+            }
+        });
+        hash<InProcessProgramInfo> first = ip.get();
+        # ends the thread that waits also if the test fails
+        on_exit ip.release(first);
+        ip.setWaitObserver(sub (int count) { waiting.dec(); });
+        fail = True;
+
+        code<nothing(Queue)> get = sub (Queue result) {
+            try {
+                hash<InProcessProgramInfo> info = ip.get();
+                ip.release(info);
+                result.push({"id": info.id});
+            } catch (hash<ExceptionInfo> ex) {
+                result.push({"errors": getErrors(ex)});
+            }
+        };
+        Queue failed();
+        background get(failed);
+        creating.get(2m);
+        # this thread waits, as one program is in use and one is being created
+        Queue waited();
+        background get(waited);
+        assertEq({"errors": ("CREATION-FAILED",)}, failed.get(3m));
+        hash<auto> rv = waited.get(2m);
+        assertNothing(rv.errors);
+        assertNeq(first.id, rv.id);
+    }
+
+    #! Test that a cancelled thread that shuts the pool down wakes the threads that wait for a program
+    private cancelledShutdownTest() {
+        JavaScriptInProcessPool ip = getPool(1, sub () {});
+        hash<InProcessProgramInfo> first = ip.get();
+        # ends the thread that waits also if the test fails
+        on_exit ip.release(first);
+        Counter waiting(1);
+        ip.setWaitObserver(sub (int count) { waiting.dec(); });
+
+        Queue waited();
+        background sub () {
+            try {
+                hash<InProcessProgramInfo> info = ip.get();
+                ip.release(info);
+                waited.push(("no error",));
+            } catch (hash<ExceptionInfo> ex) {
+                waited.push(getErrors(ex));
+            }
+        }();
+        assertEq(0, waiting.waitForZero(2m), "the other thread waits for a program");
+
+        Queue started();
+        Counter cancelled(1);
+        Queue result();
+        int tid = background sub () {
+            started.push(True);
+            defer_thread_cancel(\cancelled.waitForZero());
+            try {
+                ip.shutdown();
+                result.push(());
+            } catch (hash<ExceptionInfo> ex) {
+                result.push(getErrors(ex));
+            }
+        }();
+        started.get(2m);
+        cancel_thread(tid);
+        cancelled.dec();
+        assertEq((), result.get(2m));
+        assertEq(("POOL-SHUTDOWN",), waited.get(2m));
     }
 
     #! Test that the same thread gets the same program on repeated get() calls

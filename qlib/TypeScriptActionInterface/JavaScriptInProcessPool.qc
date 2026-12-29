@@ -135,22 +135,28 @@ public class JavaScriptInProcessPool {
 
     #! Signals shutdown and wakes all waiting threads
     private:internal shutdownIntern() {
-        m.lock();
-        on_exit m.unlock();
-
-        shutdown_flag = True;
-        if (amap) {
-            TSAI::error("JavaScriptInProcessPool: shutting down with %d active program(s)", amap.size());
+        *hash<string, hash<InProcessProgramInfo>> idle;
+        *hash<string, hash<InProcessProgramInfo>> active;
+        # also when the thread is cancelled: the waiting threads would wait for ever
+        defer_thread_cancel(sub () {
+            AutoLock al(m);
+            shutdown_flag = True;
+            idle = remove imap;
+            active = remove amap;
+            remove tmap;
+            if (waiting) {
+                cond.broadcast();
+            }
+        });
+        if (active) {
+            TSAI::error("JavaScriptInProcessPool: shutting down with %d active program(s)", active.size());
         }
-        # delete all idle programs
-        remove imap;
-        # delete all active programs
-        remove amap;
-        remove tmap;
+        # the programs are deleted here, without the lock
+    }
 
-        if (waiting) {
-            cond.broadcast();
-        }
+    #! Returns True if the pool can create a program (must be called with mutex locked)
+    private:internal bool hasRoom() {
+        return !exists max_size || amap.size() + creating < max_size;
     }
 
     #! Sets a callback that is called each time a thread has to wait for a program
@@ -212,27 +218,29 @@ pool.setWaitObserver(sub (int count) { waiting.dec(); });
             return amap{pkey};
         }
 
-        hash<InProcessProgramInfo> info;
-        string pkey;
-
-        if (imap) {
-            # take from idle map
-            pkey = imap.firstKey();
-            info = remove imap{pkey};
-            remove info.atime;
-        } else if (exists max_size && (amap.size() + creating >= max_size)) {
-            # at max size (including in-flight creations); wait for a program to be released
+        if (!imap && !hasRoom()) {
+            # at max size (including in-flight creations); wait until a program is released, or until there is room
+            # for a new one because a creation failed
             ++waiting;
             on_exit --waiting;
+            # a thread that is cancelled just after it was woken passes the wake-up on
+            on_error cond.signal();
             if (wait_observer) {
                 wait_observer(waiting);
             }
-            while (!imap && !shutdown_flag) {
+            while (!imap && !hasRoom() && !shutdown_flag) {
                 cond.wait(m);
             }
             if (shutdown_flag) {
                 throw "POOL-SHUTDOWN", "In-process pool shut down while waiting for program";
             }
+        }
+
+        hash<InProcessProgramInfo> info;
+        string pkey;
+
+        if (imap) {
+            # take from idle map
             pkey = imap.firstKey();
             info = remove imap{pkey};
             remove info.atime;
@@ -243,7 +251,8 @@ pool.setWaitObserver(sub (int count) { waiting.dec(); });
             try {
                 {
                     m.unlock();
-                    on_exit m.lock();
+                    # also when the thread is cancelled: the code below needs the lock
+                    on_exit defer_thread_cancel(sub () { m.lock(); });
                     info = createProgramIntern();
                 }
             } catch () {
@@ -280,10 +289,11 @@ pool.setWaitObserver(sub (int count) { waiting.dec(); });
     */
     release(hash<InProcessProgramInfo> info) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use a TypeScript action in-process pool");
-        m.lock();
-        on_exit m.unlock();
-
-        releaseIntern(info);
+        # also when the thread is cancelled: a program that is not given back is lost to all other threads
+        defer_thread_cancel(sub () {
+            AutoLock al(m);
+            releaseIntern(info);
+        });
     }
 
     #! Releases a program back to the idle pool (must be called with mutex locked)
