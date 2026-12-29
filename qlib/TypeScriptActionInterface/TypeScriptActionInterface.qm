@@ -558,6 +558,19 @@ TypeScriptAppRestConnection own({"name": "crm", "url": "tsrest-freshdesk://x", "
     calling code, for example with the isolation domain of that code, then gives the caller's tenant.  A host sets its
     resolver before it creates connections, and creates a connection again whose tenant could not be given.
 
+    The resolver decides for the requests that the module makes itself as it does for the functions of an app.  If it
+    raises an exception, nothing is sent, and the caller gets the exception (its error code is the host's own, for
+    example \c TENANT-CONNECTION-ERROR), except for a connection that the host created as a tenant's with the keys
+    above.  For such a connection an exception for the connection itself does not stop the request: the resolver is
+    called again with the copy described above, and the request is sent for the tenant if the answer for the copy names
+    it.  The caller gets the exception only if the resolver raises one for the copy too, or if it is an error that stops
+    the code: \c THREAD-CANCELLED, \c PROGRAM-INTERRUPTED, or a code that begins with \c SANDBOX- or contains
+    \c -LIMIT.
+
+    A host can raise an exception for a connection whose tenant it does not know, such as one that the host's own code
+    has made or copied itself: such code gets the connection from the place where the host keeps its connections,
+    instead of making or copying the object.
+
     A connection of an app without a post-auth function is also created without the keys.  If the host has a resolver
     that gives such a connection no tenant context, the calls for it are made as the host's own, and an error that names
     the connection and the key \c sandboxed is logged once for each connection name in a process (for at most 1000
