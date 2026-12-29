@@ -7,6 +7,7 @@
 %modern
 %prepend-module-path "${SCRIPT_DIR}/../qlib"
 
+%requires FsUtil
 %requires QUnit
 %try-module json
 %define MISSING_EXTERNAL_MODULE
@@ -41,6 +42,12 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
 
         #! Safety ceiling for a wait in stopDuringTerminatedTest(): only a deadlock guard, never a measure of time
         const DeadlockGuard = 2m;
+
+        #! More thread starts than a process has thread IDs (8192)
+        const MaxThreadStarts = 20000;
+
+        #! The key with which the child finds the event function that stores a checkpoint for each event
+        const EventKey = "app-js-openapi-test-js-event-checkpoint-loop-event_function";
     }
 
     constructor() : Test("TsEventCheckpointProxyTest", "1.0") {
@@ -49,11 +56,20 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
             PollWarningCapture capture();
             assertEq(PollWarningCapture::expected(), capture.run(getConnection(), new WaitingObserver()));
         });
-        addTestCase("observers of one event source store their own checkpoints", \sharedSourceTest());
+        addTestCase("providers of the same action with equal state have an event source each", \sameActionTest());
+        addTestCase("each provider runs with its own connection, options and position", \independentSourcesTest());
+        addTestCase("a provider that is stopped and started again goes on from its own position", \stopAndStartTest());
+        addTestCase("each running provider has a child process, which is used again", \childCountTest());
+        addTestCase("a restarted child has the connection, options and position of its provider", \restartTest());
+        addTestCase("a new connection of a running provider leaves the others alone", \newConnectionTest());
+        addTestCase("a refused release does not give the proxy of another provider back", \refusedReleaseTest());
+        addTestCase("the messages of a cancelled setup do not reach the next provider", \cancelledSetupTest());
         addTestCase("stopping while the event listener stores checkpoints", \stopWhileStoringTest());
         addTestCase("stopping while the event function ends in the child", \stopWhileEndingTest());
         addTestCase("stopping while the event listener handles the end of the event function",
             \stopDuringTerminatedTest());
+        # last, as it uses up the thread IDs of the process
+        addTestCase("the release of an event source leaves the proxy of a thread alone", \threadIdTest());
         set_return_value(main());
     }
 
@@ -73,8 +89,10 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
         TypeScriptActionInterface::shutdownServer();
     }
 
-    #! Two providers of one event source each store the checkpoints of the source with their own saver
-    sharedSourceTest() {
+    #! Two providers with the same connection, options and position each have an event source
+    /** See qoretechnologies/qore#9908
+    */
+    sameActionTest() {
         TypeScriptAppRestConnection conn = getConnection();
         TypeScriptActionEventDataProvider a = getProvider(conn);
         TypeScriptActionEventDataProvider b = getProvider(conn);
@@ -82,14 +100,23 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
         Saver sb();
         a.setCheckpointPersistence(NOTHING, \sa.save());
         b.setCheckpointPersistence(NOTHING, \sb.save());
-        a.registerObserver(new WaitingObserver());
-        b.registerObserver(new WaitingObserver());
+        WaitingObserver oa();
+        WaitingObserver other();
+        WaitingObserver ob();
+        a.registerObserver(oa);
+        a.registerObserver(other);
+        b.registerObserver(ob);
         a.observersReady();
         on_exit a.stopEvents();
+        # the second one starts at the beginning, also when the first one has gone on
+        sa.waitFor(3);
         b.observersReady();
         on_exit b.stopEvents();
-        sa.waitFor(3);
         sb.waitFor(3);
+        assertEq(1, oa.getFirst().code);
+        assertEq(oa.getFirst(), other.getFirst(), "both observers of a provider get the same first event");
+        assertEq(1, ob.getFirst().code, "the second provider has an event source of its own");
+        assertEq(1, sb.get()[0].state.cursor);
         # a holder's commit object is refused for a provider whose event function runs in the child
         TypeScriptEventCheckpointCommit forged(a);
         assertThrows("EVENT-CHECKPOINT-ERROR", "not valid", sub () { forged.commit({"cursor": 99}); });
@@ -97,6 +124,262 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
         b.stopEvents();
         checkContiguous(sa.get(), "a");
         checkContiguous(sb.get(), "b");
+    }
+
+    #! Two providers of one action with different connections, options and positions; the second one goes on alone
+    independentSourcesTest() {
+        Source a(getProvider(getConnection("first")), "alpha", 10);
+        a.waitForMore(2);
+        Source b(getProvider(getConnection("second")), "beta", 1000000);
+        b.waitForMore(2);
+        a.waitForMore(2);
+        a.prov.stopEvents();
+        assertFalse(a.prov.isActive());
+        assertTrue(b.prov.isActive());
+        b.waitForMore(3);
+        b.prov.stopEvents();
+
+        # each one has only its own events and stored only its own positions
+        assertEq({"first/alpha": 11}, a.observer.getNames());
+        assertEq({"second/beta": 1000001}, b.observer.getNames());
+        checkContiguous(a.saver.get(), "a", 10);
+        checkContiguous(b.saver.get(), "b", 1000000);
+    }
+
+    #! One of two running providers is stopped and started again: it goes on from its own position
+    stopAndStartTest() {
+        TypeScriptAppRestConnection conn = getConnection("first");
+        # two equal triggers beside one with another connection
+        Source a(getProvider(conn), "alpha", 10);
+        Source b(getProvider(conn), "alpha", 1000000);
+        Source c(getProvider(getConnection("second")), "beta", 2000000);
+        map $1.waitForMore(2), (a, b, c);
+        a.prov.stopEvents();
+        int stored = a.saver.get().size();
+        # the others go on alone
+        map $1.waitForMore(3), (b, c);
+        assertEq(stored, a.saver.get().size(), "a stopped provider stores nothing");
+        a.start();
+        map $1.waitForMore(2), (a, b, c);
+        map $1.prov.stopEvents(), (a, b, c);
+        assertEq({"first/alpha": 11}, a.observer.getNames());
+        assertEq({"first/alpha": 1000001}, b.observer.getNames());
+        assertEq({"second/beta": 2000001}, c.observer.getNames());
+        # the first position after the start follows the last one before the stop
+        checkContiguous(a.saver.get(), "a", 10);
+        checkContiguous(b.saver.get(), "b", 1000000);
+        checkContiguous(c.saver.get(), "c", 2000000);
+    }
+
+    #! Skips the test if the module's test hooks are not active
+    private skipIfNoHooks() {
+        # the hooks are the module's: also a binary module compiled without debugging has none
+        if (!JavaScriptProgramProxy::testHooksActive()) {
+            testSkip("the test hooks need the module with debugging enabled (--enable-debug)");
+        }
+    }
+
+    #! The children are counted before, while and after the providers run
+    childCountTest() {
+        skipIfNoHooks();
+        Children children();
+        assertEq(1, children.count(), "the pool starts with one child");
+        {
+            Source a(getProvider(getConnection("first")), "alpha");
+            a.waitForMore(1);
+            assertEq(1, children.count(), "the first provider uses the idle child");
+            Source b(getProvider(getConnection("second")), "beta");
+            b.waitForMore(1);
+            assertEq(2, children.count(), "each running provider has a child");
+
+            a.prov.stopEvents();
+            assertEq(2, children.count(), "the child of a stopped provider stays");
+            Source c(getProvider(getConnection("third")), "gamma");
+            c.waitForMore(1);
+            assertEq({"third/gamma": 1}, c.observer.getNames());
+            assertEq(2, children.count(), "the next provider uses the idle child");
+            assertEq(2, children.created(), "no other child was started");
+            b.waitForMore(1);
+            assertEq({"second/beta": 1}, b.observer.getNames());
+        }
+        assertEq(2, children.count(), "the children of the stopped providers");
+        TypeScriptActionInterface::shutdownServer();
+        assertEq(0, children.count(), "no child is left");
+    }
+
+    #! The child of one provider ends; its new child goes on for this provider, and the other one's stays
+    restartTest() {
+        skipIfNoHooks();
+        Children children();
+        Source a(getProvider(getConnection("first")), "alpha", 10);
+        a.waitForMore(2);
+        int pid = children.getLast();
+        Source b(getProvider(getConnection("second")), "beta", 1000000);
+        b.waitForMore(2);
+        assertEq(2, children.count(), "each running provider has a child");
+
+        Process::terminate(pid);
+        int new_pid = children.waitForNew(3);
+        assertNeq(pid, new_pid);
+        # the listener of the child that ended has stored its last position: the next ones are the new child's
+        int stored = a.saver.get().size();
+        a.saver.waitFor(stored + 3);
+        b.waitForMore(2);
+        a.prov.stopEvents();
+        b.prov.stopEvents();
+        assertEq({"first/alpha": 11}, a.observer.getNames());
+        assertEq({"second/beta": 1000001}, b.observer.getNames());
+        checkContiguous(a.saver.get(), "a", 10);
+        checkContiguous(b.saver.get(), "b", 1000000);
+        assertEq(3, children.created(), "only the child that ended was replaced");
+    }
+
+    #! One of two running providers gets another connection: its event function goes on with it from its position
+    newConnectionTest() {
+        Source a(getProvider(getConnection("first")), "alpha", 10);
+        a.waitForMore(2);
+        Source b(getProvider(getConnection("second")), "beta", 1000000);
+        b.waitForMore(2);
+
+        TypeScriptAppRestConnection conn = getConnection("third");
+        a.prov.updateConnectionObjects(conn, conn.get(False));
+        assertTrue(a.prov.isActive());
+        a.observer.waitForName("third/alpha");
+        a.waitForMore(2);
+        b.waitForMore(2);
+        a.prov.stopEvents();
+        b.prov.stopEvents();
+        assertEq(("first/alpha", "third/alpha"), keys a.observer.getNames());
+        assertGt(11, a.observer.getNames(){"third/alpha"}, "the run with the new connection goes on from the position");
+        assertEq({"second/beta": 1000001}, b.observer.getNames());
+        checkContiguous(a.saver.get(), "a", 10);
+        checkContiguous(b.saver.get(), "b", 1000000);
+    }
+
+    #! A release for a provider that the proxy does not serve changes nothing
+    refusedReleaseTest() {
+        # the end of a pool ends the proxies of all pools: the server's pool is replaced
+        TypeScriptActionInterface::shutdownServer();
+        on_exit TypeScriptActionInterface::startServer();
+        JavaScriptThreadProcessPool pool();
+        on_exit delete pool;
+        TypeScriptActionEventDataProvider a = getProvider(getConnection("first"));
+        TypeScriptActionEventDataProvider b = getProvider(getConnection("second"));
+        JavaScriptProgramProxy pa = pool.setupEventSource(a, "js-openapi-test", "js-event-checkpoint-loop", EventKey);
+        assertThrows("EVENT-ERROR", "is not registered", \pool.releaseEventSource(), (pa, b, EventKey));
+        assertTrue(pa.supportsEvent(EventKey));
+        # the proxy is still in use: another provider gets another one
+        JavaScriptProgramProxy pb = pool.setupEventSource(b, "js-openapi-test", "js-event-checkpoint-loop", EventKey);
+        assertNeq(pa.uniqueHash(), pb.uniqueHash(), "another provider gets another proxy");
+        pool.releaseEventSource(pa, a, EventKey);
+        pool.releaseEventSource(pb, b, EventKey);
+        # a second release does not give the proxy back once more: it can have another user
+        JavaScriptProgramProxy call = pool.get();
+        on_exit pool.release(call);
+        assertThrows("EVENT-ERROR", "is not registered", \pool.releaseEventSource(), (call, a, EventKey));
+        assertEq(call.uniqueHash(), pool.get().uniqueHash(), "the proxy still belongs to this thread");
+    }
+
+    #! A setup is cancelled when the child sends events already: the next provider of the proxy gets none of them
+    cancelledSetupTest() {
+        skipIfNoHooks();
+        TmpDir dir();
+        # opened for both directions, so that no open waits for the child
+        hash<string, File> fifos = map {$1: openFifo(dir.path + "/" + $1)}, ("ready", "release", "sent");
+        setenv("TS_PROXY_TEST_HOLD_COMMAND", TypeScriptProxy::PC_SETUP_EVENT);
+        setenv("TS_PROXY_TEST_HOLD_COMMAND_READY", dir.path + "/ready");
+        setenv("TS_PROXY_TEST_HOLD_COMMAND_RELEASE", dir.path + "/release");
+        code unset = sub () {
+            map unsetenv("TS_PROXY_TEST_HOLD_COMMAND" + $1), ("", "_READY", "_RELEASE");
+        };
+        on_exit unset();
+        Children children();
+        # only the first child holds the setup
+        unset();
+
+        *LoggerInterface previous = DataProvider::getGlobalLogger();
+        HoldingLogger logger();
+        DataProvider::setGlobalLogger(logger);
+        on_exit DataProvider::setGlobalLogger(previous);
+
+        TypeScriptActionEventDataProvider a = getProvider(getConnection("first"));
+        Saver sa();
+        a.setCheckpointPersistence({"version": 1, "seq": 0, "state": {"cursor": 10}}, \sa.save());
+        HoldingObserver oa();
+        # also when an assertion fails
+        on_exit oa.release();
+        a.registerObserver(oa);
+        Queue result();
+        int tid = background sub () {
+            try {
+                DataProviderDataContextHelper ctx({
+                    "label": "alpha",
+                    "report_at": 15,
+                    "report_file": dir.path + "/sent",
+                });
+                a.observersReady();
+                result.push({});
+            } catch (hash<ExceptionInfo> ex) {
+                result.push(ex);
+            }
+        }();
+        # the child has the command, and the thread that waits for the reply is held in the logger
+        waitForFifo(fifos.ready, "the child has the setup command");
+        logger.held.get(DeadlockGuard);
+        fifos.release.write("1");
+        # the listener is held with the first event, and the child has sent others
+        oa.held.get(DeadlockGuard);
+        waitForFifo(fifos.sent, "the event function has sent more events");
+        cancel_thread(tid);
+        assertEq("THREAD-CANCELLED", result.get(DeadlockGuard).err);
+        DataProvider::setGlobalLogger(previous);
+
+        # the next provider has the proxy when the listener goes on, and starts its child when the listener has ended
+        Queue ended();
+        JavaScriptProgramProxy::setTestListenerEndHook(sub (string stage) {
+            if (stage == "check") {
+                ended.push(True);
+            }
+        });
+        on_exit JavaScriptProgramProxy::setTestListenerEndHook();
+        int restarts = 0;
+        *hash<ExceptionInfo> hook_ex;
+        children.setRestartHook(sub () {
+            if (!restarts++) {
+                try {
+                    oa.release();
+                    ended.get(DeadlockGuard);
+                } catch (hash<ExceptionInfo> ex) {
+                    hook_ex = ex;
+                }
+            }
+        });
+        Source b(getProvider(getConnection("second")), "beta", 1000000);
+        b.waitForMore(2);
+        b.prov.stopEvents();
+        assertEq(NOTHING, hook_ex, "the listener of the ended child has ended");
+        assertEq(1, restarts, "the second provider uses the proxy of the first one");
+        assertEq({"second/beta": 1000001}, b.observer.getNames());
+        checkContiguous(b.saver.get(), "b", 1000000);
+        assertEq(1, oa.count, "the provider whose setup was cancelled gets nothing more");
+    }
+
+    #! Waits until the child writes to the FIFO, at most as long as DeadlockGuard
+    private waitForFifo(File fifo, string what) {
+        try {
+            fifo.read(1, DeadlockGuard);
+        } catch (hash<ExceptionInfo> ex) {
+            throw "TEST-ERROR", sprintf("not reported by the child within %y: %s (%s: %s)", DeadlockGuard, what,
+                ex.err, ex.desc);
+        }
+    }
+
+    #! Makes a FIFO and opens it for reading and writing
+    private File openFifo(string path) {
+        mkfifo(path);
+        File f();
+        f.open2(path, O_RDWR);
+        return f;
     }
 
     #! Stopping a provider while the event listener stores its checkpoints returns
@@ -239,9 +522,67 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
         assertFalse(p.isActive());
     }
 
+    #! A thread that has the ID of the ended thread that created the pool's first proxy keeps its own proxy
+    /** Thread IDs are used again once all have been used.  The first proxy is taken for an event source here, whose
+        release must not take the proxy of the new thread out of the pool's thread map
+    */
+    threadIdTest() {
+        skipIfNoHooks();
+        TypeScriptActionInterface::shutdownServer();
+        on_exit TypeScriptActionInterface::startServer();
+        *int creator;
+        JavaScriptProgramProxy::setTestChildStartHook(sub (string stage, *int pid) { creator = creator ?? gettid(); });
+        on_exit JavaScriptProgramProxy::setTestChildStartHook();
+        JavaScriptThreadProcessPool pool();
+        on_exit delete pool;
+        JavaScriptProgramProxy::setTestChildStartHook();
+        assertTrue(exists creator);
+        assertNeq(gettid(), creator);
+
+        TypeScriptActionEventDataProvider a = getProvider(getConnection("first"));
+        JavaScriptProgramProxy pa = pool.setupEventSource(a, "js-openapi-test", "js-event-checkpoint-loop", EventKey);
+
+        Queue has();
+        Queue go();
+        Queue result();
+        code thread = sub (Counter done) {
+            on_exit done.dec();
+            if (gettid() != creator) {
+                return;
+            }
+            try {
+                JavaScriptProgramProxy p = pool.get();
+                on_exit pool.release(p);
+                has.push(True);
+                go.get(DeadlockGuard);
+                result.push(p.uniqueHash() == pool.get().uniqueHash());
+            } catch (hash<ExceptionInfo> ex) {
+                has.push(False);
+                result.push(ex.err);
+            }
+        };
+        # threads are started one after the other until one has the ID
+        bool found = False;
+        for (int i = 0; i < MaxThreadStarts && !found; ++i) {
+            Counter done(1);
+            if (background thread(done) == creator) {
+                found = True;
+            } else {
+                done.waitForZero(DeadlockGuard);
+            }
+        }
+        on_exit go.push(True);
+        assertTrue(found, "a new thread has the ID of the thread that created the proxy");
+        assertTrue(has.get(DeadlockGuard));
+        pool.releaseEventSource(pa, a, EventKey);
+        go.push(True);
+        assertEq(True, result.get(DeadlockGuard), "the thread still has its proxy");
+    }
+
     #! Checks that the stored checkpoints have contiguous sequence numbers and increasing cursors
-    private checkContiguous(list<hash<auto>> saved, string label) {
+    private checkContiguous(list<hash<auto>> saved, string label, int start = 0) {
         assertTrue(saved.size() >= 2, label);
+        assertEq(start + 1, saved[0].state.cursor, label + ": the first position");
         for (int i = 0; i < saved.size(); ++i) {
             assertEq(i + 1, saved[i].seq, sprintf("%s: seq of checkpoint %d", label, i));
             if (i) {
@@ -251,14 +592,14 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
     }
 
     #! Returns the connection of the js-openapi-test app
-    private TypeScriptAppRestConnection getConnection() {
+    private TypeScriptAppRestConnection getConnection(string name = "test") {
         # registers the app's REST options
         DataProviderActionCatalog::getAppEx("js-openapi-test");
         return new TypeScriptAppRestConnection({
-            "name": "test",
+            "name": name,
             "url": "tsrest-js-openapi-test://",
             "opts": {
-                "subdomain": "test",
+                "subdomain": name,
                 "token": "x",
             },
         });
@@ -269,6 +610,72 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
         return cast<TypeScriptActionEventDataProvider>(
             TypeScriptActionInterface::getDataProvider("js-openapi-test", conn)
                 .getChildProviderEx("js-event-checkpoint-loop"));
+    }
+}
+
+#! Counts the child processes of a process server that it starts anew; it is started once more at the end
+class Children {
+    private {
+        list<int> pids = ();
+        Queue started();
+        *code restart_hook;
+    }
+
+    constructor() {
+        TypeScriptActionInterface::shutdownServer();
+        Queue q = started;
+        JavaScriptProgramProxy::setTestChildStartHook(sub (string stage, *int pid) {
+            if (stage == "started") {
+                q.push(pid);
+            } else if (stage == "restart" && restart_hook) {
+                restart_hook();
+            }
+        });
+        TypeScriptActionInterface::startServer();
+    }
+
+    #! Sets the code that is called before a child is started in place of one that has ended
+    setRestartHook(code hook) {
+        restart_hook = hook;
+    }
+
+    destructor() {
+        JavaScriptProgramProxy::setTestChildStartHook();
+        TypeScriptActionInterface::shutdownServer();
+        TypeScriptActionInterface::startServer();
+    }
+
+    private update() {
+        while (started.size()) {
+            pids += started.get();
+        }
+    }
+
+    #! Returns the number of children that were started
+    int created() {
+        update();
+        return pids.size();
+    }
+
+    #! Returns the number of children that run
+    int count() {
+        update();
+        return (select pids, Process::checkPid($1)).size();
+    }
+
+    #! Returns the child that was started last
+    int getLast() {
+        update();
+        return pids.last();
+    }
+
+    #! Waits until the given number of children has been started; returns the last one
+    int waitForNew(int count) {
+        update();
+        while (pids.size() < count) {
+            pids += started.get(Saver::HangGuard);
+        }
+        return pids.last();
     }
 }
 
@@ -317,7 +724,139 @@ class Saver {
 
 #! An observer of the events
 class WaitingObserver inherits Observer {
+    public {
+        #! Safety ceiling for a wait: only a deadlock guard
+        const NameGuard = 2m;
+    }
+
+    private {
+        #! the first event
+        *hash<auto> first;
+
+        #! event name (connection and option of the run) -> the code of its first event
+        hash<string, int> names;
+        Mutex m();
+        Condition cond();
+    }
+
     update(string event_id, hash<auto> data_) {
+        m.lock();
+        on_exit m.unlock();
+        first = first ?? data_;
+        if (!exists names{data_.name}) {
+            names{data_.name} = data_.code;
+            cond.broadcast();
+        }
+    }
+
+    #! Returns the first event
+    *hash<auto> getFirst() {
+        AutoLock al(m);
+        return first;
+    }
+
+    #! Returns the names of all events so far with the code of their first event
+    hash<string, int> getNames() {
+        AutoLock al(m);
+        return names;
+    }
+
+    #! Waits until an event with the name has arrived
+    waitForName(string name) {
+        m.lock();
+        on_exit m.unlock();
+        date deadline = now_us() + NameGuard;
+        while (!exists names{name}) {
+            if (now_us() >= deadline) {
+                throw "TIMEOUT-ERROR", sprintf("no event %y after %y; got %y", name, NameGuard, names);
+            }
+            cond.wait(m, deadline - now_us());
+        }
+    }
+}
+
+#! Holds the thread that logs the output of a child that holds its command, until the thread is cancelled
+class HoldingLogger inherits Logger {
+    public {
+        Queue held();
+    }
+
+    private {
+        Queue never();
+    }
+
+    constructor() : Logger("holding", LoggerLevel::getLevelAll()) {
+    }
+
+    logArgs(LoggerLevel level, string msg, *softlist<auto> args) {
+        if (vsprintf(msg, args) =~ /TEST: holding command/) {
+            held.push(True);
+            never.get();
+        }
+    }
+}
+
+#! Holds the event listener with the first event
+class HoldingObserver inherits Observer {
+    public {
+        Queue held();
+        int count = 0;
+    }
+
+    private {
+        Counter released(1);
+        bool done;
+    }
+
+    update(string event_id, hash<auto> data_) {
+        ++count;
+        held.push(True);
+        released.waitForZero();
+    }
+
+    release() {
+        if (!done) {
+            done = True;
+            released.dec();
+        }
+    }
+}
+
+#! A running provider with its saver and observer
+class Source {
+    public {
+        TypeScriptActionEventDataProvider prov;
+        Saver saver();
+        WaitingObserver observer();
+        string label;
+    }
+
+    #! Configures and starts the provider
+    /** @param prov the provider
+        @param label the option of the run
+        @param cursor the position to start from
+    */
+    constructor(TypeScriptActionEventDataProvider prov, string label, int cursor = 0) {
+        self.prov = prov;
+        prov.setCheckpointPersistence({"version": 1, "seq": 0, "state": {"cursor": cursor}}, \saver.save());
+        prov.registerObserver(observer);
+        self.label = label;
+        start();
+    }
+
+    #! Starts the provider with the option of its run
+    start() {
+        DataProviderDataContextHelper ctx({"label": label});
+        prov.observersReady();
+    }
+
+    destructor() {
+        prov.stopEvents();
+    }
+
+    #! Waits until the run has stored the given number of positions more
+    waitForMore(int count) {
+        saver.waitFor(saver.get().size() + count);
     }
 }
 %else

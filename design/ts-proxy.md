@@ -88,13 +88,24 @@ held, with which an event source is released. After the release the proxy is bac
 which can run something else. Each event source therefore has a number in its proxy (`EventSourceInfo::no`), by which a
 thread that acts for it later knows it.
 
-An observer of an event that is already registered is added to its proxy at once, also while the setup of the event
-still runs, and is told that the event source is ready. When that setup fails, for any reason, only the first observer
-gets the error. For the others, the child is ended if it still runs, and the restart thread sets up the event on a new
-one (`restartForObservers()`). When all attempts have failed, when the thread fails, or when the event function ends by
-itself, the event source is marked as ended with the global lock held (`endEventSource()`), and the observers that it
-has then are told with `terminated()`. A later observer of the same event gets a proxy of its own: `supportsEvent()`
-returns False for one that has ended.
+The pool gives each running event provider a proxy, and so a child process, of its own (qore#9908): two providers of the
+same action can have different connections, options and positions, and equal ones do not stay equal. A restarted child
+gets the options and the position of its own provider. Only the observers registered with one provider share its run. A
+stopped provider's proxy goes back to the pool and is used again; after a failed release it does so without its child,
+and the next command starts a new one. A release that is refused (`EVENT-ERROR`: the proxy does not have the event or
+the observer) gives nothing back.
+
+The number of processes has no limit, and idle ones run until the server is shut down, so the memory stays at the
+highest number of event sources that ran at the same time. Each event source also asks its service for new events
+itself: two triggers with equal options make twice as many requests as one.
+
+A proxy itself can have more observers of its event (`addEventSourceLocked()`), which the pool does not use. Such an
+observer is added at once, also while the setup of the event still runs, and is told that the event source is ready.
+When that setup fails, for any reason, only the first observer gets the error. For the others, the child is ended if it
+still runs, and the restart thread sets up the event on a new one (`restartForObservers()`). When all attempts have
+failed, when the thread fails, or when the event function ends by itself, the event source is marked as ended with the
+global lock held (`endEventSource()`), and the observers that it has then are told with `terminated()`.
+`supportsEvent()` returns False for an event source that has ended.
 
 ## Commands that Are Sent Again
 When the child ends, or its command socket is closed, before a reply has arrived, the parent starts a new child and sends
@@ -148,10 +159,13 @@ has been released, and it ends when its socket is closed. It then clears
 the lock and uses that object, whose pipe stays open while it is held. With the
 state in members of the proxy that each thread cleared when it ended, a listener
 that ended by itself cleared the pipe of a stop that was using it, or that of a
-listener started after it (module-v8#298, seen under load). The listener reads
+listener started after it (module-v8#298, seen under load). The listener gets
 the event of the proxy once when it starts, as the release removes it at any
 time; it failed with a type error when the event was removed between its check
-and its use.
+and its use. Events and positions go only to the observers of this event
+(`getEventObservers()` compares its number): after a cancelled setup, the proxy
+can have another provider while the listener still reads messages of the child
+that has been ended.
 
 A proxy being destroyed is never restarted (module-v8#309): its destructor stops the child, whose end closes the
 event socket and ends the listener as if the child had ended by itself. The destructor sets `closing` (under the leaf
@@ -173,8 +187,8 @@ elsewhere: by the destructor (which can run in a thread that holds the lock, as 
 for it, as in the master listener), by the abandonment of a forked child's inherited proxies (which takes no lock, as
 a thread of the parent could have held it) and by the test helpers `testConnectEventProxy()` and
 `testDisconnectEventProxy()`. The release of the last observer removes the event source under the lock
-and releases the lock only for the blocking work (stopping the listener, `PC_RELEASE_EVENT`), so a setup for the
-same event meanwhile does not find the event source being released and gets a proxy of its own.
+and releases the lock only for the blocking work (stopping the listener, `PC_RELEASE_EVENT`), so nothing
+finds the event source being released; a setup meanwhile gets a proxy of its own.
 
 ## Event Release
 When the last observer of an event is removed (`JavaScriptProgramProxy::releaseEventSourceLocked()`, called by

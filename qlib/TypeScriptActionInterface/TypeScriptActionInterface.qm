@@ -244,6 +244,13 @@ api.registerApp({ ...myApp, external_io: true });
     of the server, are the ones that are called.  Without a handler, the default action of a signal applies, such as
     the end of the process for \c SIGTERM.
 
+    Each running event source (a started
+    @ref TypeScriptActionInterface::TypeScriptActionEventDataProvider "TypeScriptActionEventDataProvider") has a child
+    process of its own until it is stopped, so a host with many running triggers needs memory for as many processes.
+    The number of processes has no limit.  The process of a stopped event source is used again; idle processes run until
+    the server is shut down, so their number does not go down before.  Each event source also asks its service for new
+    events itself: two running triggers with equal options make twice as many requests as one.
+
     The server is shut down when the program ends, also if it never called
     @ref TypeScriptActionInterface::TypeScriptActionInterface::shutdownServer() "shutdownServer()", and the process
     ends with its own exit status; afterwards the server cannot be started again, and a call that the program's
@@ -888,6 +895,11 @@ rest_modifiers: {
     - a call of an app's function returns at once when its thread is cancelled, also without child processes; see
       @ref typescriptactioninterface_time_limits
       (<a href="https://github.com/qoretechnologies/qore/issues/10433">issue 10433</a>)
+    - @b Behaviour @b change: with the process server, each running trigger has a connection, options and a position of
+      its own, where the running triggers of the same action shared those of the first one; each further running trigger
+      of the same action has a process of its own, which needs memory for as long as the server runs (about 300 MiB with
+      a small app and a data provider index, about twice as much without an index), and makes requests of its own; see
+      @ref typescriptactioninterface_process_server (<a href="https://github.com/qoretechnologies/qore/issues/9908">issue 9908</a>)
 
     @section TypeScriptActionInterface_v1_5 TypeScriptActionInterface v1.5
     - a connection that code creates while another thread starts its app for the first time has all of the app's

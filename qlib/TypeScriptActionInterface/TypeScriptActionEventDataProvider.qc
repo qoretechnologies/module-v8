@@ -61,6 +61,10 @@ public class TypeScriptEventCheckpointCommit {
     <b>durable checkpoint contract</b>, which lets a TypeScript trigger keep its position in an upstream feed across
     a host reload.
 
+    Each provider runs an event function of its own, with its connection, options and position, also beside another
+    provider of the same action.  With the process server, it has a child process of its own until it is stopped (see
+    @ref typescriptactioninterface_process_server).  All observers of one provider receive the same events.
+
     @par Checkpoints
     The event function is called with a fourth argument carrying the checkpoint API:
     @code{.js}

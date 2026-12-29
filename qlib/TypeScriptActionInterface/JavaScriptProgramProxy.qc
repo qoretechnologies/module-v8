@@ -1617,7 +1617,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                             throw "THREAD-CREATION-FAILURE", "Forced listener spawn failure";
                         }
                     }
-                    ctl.tid = background eventListenerThread(event_socket, ctl);
+                    # the event source of this child: once it has been released, the proxy can serve another one
+                    ctl.tid = background eventListenerThread(event_socket, ctl, event);
                 } catch (hash<ExceptionInfo> ex) {
                     if (es_ctl == ctl) {
                         remove es_ctl;
@@ -1642,7 +1643,13 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         }
     }
 
-    private:internal eventListenerThread(Socket event_socket, EventListenerControl ctl) {
+    /** @param event_socket the event connection of the child
+        @param ctl the control of the thread
+        @param current_event the event source of the child; only its observers get the messages of the child, as the
+        proxy can have been given to another provider while messages were still to be read
+    */
+    private:internal eventListenerThread(Socket event_socket, EventListenerControl ctl,
+            *hash<EventSourceInfo> current_event) {
         hash<auto> einfo;
         on_exit {
             # not ended by a cancellation of this thread: a release of the event waits for the thread to end
@@ -1663,8 +1670,6 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             }
         }
 
-        # the event can be released at any time by another thread: the listener reads it once here
-        *hash<EventSourceInfo> current_event = event;
         if (!current_event) {
             if (ctl.exit) {
                 # event already released
@@ -1760,10 +1765,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             debug("Got event message: %y", TypeScriptProxy::valueNames(v));
 
             if (v.cmd == CC_EVENT) {
-                if (!event.omap) {
+                *hash<string, TypeScriptActionEventDataProvider> observers = getEventObservers(einfo_no);
+                if (!observers) {
                     error("No observers for event for key %y; ignoring", v.key);
                 }
-                foreach hash<auto> obs in (event.omap.pairIterator()) {
+                foreach hash<auto> obs in (observers.pairIterator()) {
                     try {
                         info("Calling notify() for %y: %y", obs.key, TypeScriptProxy::valueNames(v.event));
                         obs.value.notify(v.event);
@@ -1786,13 +1792,18 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 continue;
             }
             if (v.cmd == CC_EVENT_CHECKPOINT) {
-                if (!event.omap) {
+                *hash<string, TypeScriptActionEventDataProvider> observers = getEventObservers(einfo_no);
+                if (!observers) {
                     error("No observers for event checkpoint for key %y; ignoring", v.key);
                     continue;
                 }
-                foreach hash<auto> obs in (event.omap.pairIterator()) {
+                foreach hash<auto> obs in (observers.pairIterator()) {
                     try {
                         *TypeScriptEventCheckpointCommit commit = event_commits{obs.key};
+                        # read before the number: the commit objects of a new event source are set after its number
+                        if (!getEventObservers(einfo_no)) {
+                            break;
+                        }
                         if (!commit) {
                             error("No checkpoint commit object for observer %y for key %y; ignoring the checkpoint",
                                 obs.key, v.key);
@@ -1995,6 +2006,13 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         return event && event.no == event_no && !event.ended;
     }
 
+    #! Returns the observers of the event source with the given number; nothing if the proxy has another one or none
+    private:internal *hash<string, TypeScriptActionEventDataProvider> getEventObservers(int event_no) {
+        # read once, as it can be released at any time
+        *hash<EventSourceInfo> current_event = event;
+        return current_event && current_event.no == event_no ? current_event.omap : NOTHING;
+    }
+
     #! Marks the event source with the given number as ended and returns the observers that must be told
     /** An observer that comes later gets an event source of its own
 
@@ -2097,7 +2115,10 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     }
 
     #! Add an additional observable to the event source; called with the global lock held
-    /** @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the proxies run
+    /** The process pool does not use this: each event source that it sets up has one provider
+        (qoretechnologies/qore#9908)
+
+        @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the proxies run
         the calls of trusted code in a child process with the host's catalogues
     */
     addEventSourceLocked(TypeScriptActionEventDataProvider observable, string key,

@@ -636,16 +636,12 @@ class TsProxyUnansweredTest inherits QUnit::Test {
         if (!JavaScriptProgramProxy::testHooksActive()) {
             testSkip("the test hooks need the module with debugging enabled (--enable-debug)");
         }
-        # the end of a pool ends the proxies of all pools: the server's pool is replaced
-        TypeScriptActionInterface::shutdownServer();
-        on_exit TypeScriptActionInterface::startServer();
+        # the pool gives each provider a proxy of its own (qoretechnologies/qore#9908): the proxies are used directly
         string key = sprintf("app-%s-event-event_function", App);
         # the first setup is cancelled and the second one works; is cancelled and no other works; fails with an error
         # of the child, as all others
         foreach string i in ("works", "silent", "error") {
-            JavaScriptThreadProcessPool pool();
-            JavaScriptProgramProxy proxy = pool.get();
-            pool.release(proxy);
+            JavaScriptProgramProxy proxy();
             string ready = sprintf("%s/joined-ready-%s", dir.path, i);
             string release = sprintf("%s/joined-release-%s", dir.path, i);
             map mkfifo($1), (ready, release);
@@ -657,14 +653,14 @@ class TsProxyUnansweredTest inherits QUnit::Test {
             Process::terminate(proxy.getInfo()."proxy-pid");
             TypeScriptActionEventDataProvider first = provider("a", "event");
             hash<auto> t = start(auto sub () {
-                pool.setupEventSource(first, App, i == "error" ? "unknown" : "event", key);
+                proxy.setupEventSource(first, App, i == "error" ? "unknown" : "event", key);
             });
             openFifo(ready, O_RDONLY).read(1);
             int pid = proxy.getInfo()."proxy-pid";
             TypeScriptActionEventDataProvider second = provider("a", "event");
             PidObserver observer();
             second.registerObserver(observer);
-            assertEq(proxy, pool.setupEventSource(second, App, "event", key));
+            withGlobalLock(sub () { proxy.addEventSourceLocked(second, key); });
             if (i == "silent") {
                 setenv("TS_PROXY_TEST_RESPONSE_TIMEOUT_MS", "1000");
             } else {
@@ -704,14 +700,22 @@ class TsProxyUnansweredTest inherits QUnit::Test {
                 TypeScriptActionEventDataProvider third = provider("a", "event");
                 PidObserver other();
                 third.registerObserver(other);
-                JavaScriptProgramProxy event = pool.setupEventSource(third, App, "event", key);
-                assertNeq(proxy, event);
+                JavaScriptProgramProxy event();
+                event.setupEventSource(third, App, "event", key);
                 assertEq(event.getInfo()."proxy-pid", other.pids.get(Guard));
-                pool.releaseEventSource(event, third, key);
+                withGlobalLock(sub () { event.releaseEventSourceLocked(third, key); });
             }
-            pool.releaseEventSource(proxy, second, key);
+            withGlobalLock(sub () { proxy.releaseEventSourceLocked(second, key); });
             assertEq("quick b", call(proxy, "b"));
         }
+    }
+
+    #! Runs code with the lock that all proxies share
+    private withGlobalLock(code c) {
+        Mutex lock = JavaScriptProgramProxy::getGlobalLock();
+        lock.lock();
+        on_exit lock.unlock();
+        c();
     }
 
     #! The provider is told that its events have ended also when the thread for the restart fails or is not started
