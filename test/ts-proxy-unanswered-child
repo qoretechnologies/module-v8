@@ -95,6 +95,17 @@ class Child inherits TypeScriptProxy::TypeScriptProxy {
                 s.send(msg.substr(0, 10));
                 usleep(2s);
                 s.send(msg.substr(10));
+            } else if (mode == "part" || mode == "part-ready") {
+                # sends a part of the answer, tells it, and stays; it is ended by the parent
+                s.sendi8(100);
+                s.send("cmd: ");
+                writeLog(log, "PART");
+                if (mode == "part-ready") {
+                    File f();
+                    f.open2(getenv("TS_PROXY_UNANSWERED_READY"), O_WRONLY);
+                    f.write("1");
+                }
+                new Queue().get();
             } else if (mode == "slow") {
                 # the answer arrives in two parts
                 string msg = make_yaml(reply);

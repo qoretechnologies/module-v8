@@ -137,6 +137,7 @@ class TsProxyUnansweredTest inherits QUnit::Test {
         addTestCase("a command whose answer has started to arrive is not sent again", \cutAnswerTest());
         addTestCase("an answer that arrives in parts", \slowAnswerTest());
         addTestCase("a status message that arrives in parts", \slowStatusTest());
+        addTestCase("a child that stops after a part of its answer", \partAnswerTest());
         addTestCase("a call whose child ends before its answer", \endedChildTest());
         addTestCase("a call whose child ends before it has read the command", \unreadCommandTest());
         addTestCase("a call whose command socket is closed before its answer", \closedSocketTest());
@@ -424,6 +425,58 @@ class TsProxyUnansweredTest inherits QUnit::Test {
         }
         assertEq(("APP-CALL", "APP-CALL"), getLog());
         assertEq(pid, proxy.getInfo()."proxy-pid");
+    }
+
+    #! The wait for the rest ends in time, and with its thread or its proxy; the child is ended and never used again
+    partAnswerTest() {
+        string ready = dir.path + "/part";
+        mkfifo(ready);
+        setenv("TS_PROXY_UNANSWERED_READY", ready);
+
+        # the thread is cancelled
+        JavaScriptProgramProxy proxy = standIn("part-ready");
+        int pid = proxy.getInfo()."proxy-pid";
+        hash<auto> t = startCall(proxy);
+        assertEq("1", openFifo(ready, O_RDONLY).read(1));
+        cancel_thread(t.tid);
+        assertEq("THREAD-CANCELLED", t.q.get(Guard).err);
+        checkNewChild(proxy, pid);
+
+        # the proxy is destroyed
+        proxy = standIn("part-ready");
+        pid = proxy.getInfo()."proxy-pid";
+        t = startCall(proxy);
+        assertEq("1", openFifo(ready, O_RDONLY).read(1));
+        delete proxy;
+        assertEq("CHILD-PROCESS-ENDED", t.q.get(Guard).err);
+        assertFalse(Process::checkPid(pid));
+
+        # the time has passed
+        if (!JavaScriptProgramProxy::testHooksActive()) {
+            testSkip("the test hooks need the module with debugging enabled (--enable-debug)");
+        }
+        # on a slow host the time can pass before the child has sent the part: it is then tried with a longer time
+        *hash<ExceptionInfo> err;
+        foreach string ms in ("2000", "10000", "60000") {
+            proxy = standIn("part");
+            pid = proxy.getInfo()."proxy-pid";
+            setenv("TS_PROXY_TEST_RESPONSE_TIMEOUT_MS", ms);
+            err = getError(proxy, "api_function");
+            unsetenv("TS_PROXY_TEST_RESPONSE_TIMEOUT_MS");
+            if (getLog().size() == 2) {
+                break;
+            }
+        }
+        assertEq(("APP-CALL", "PART"), getLog());
+        assertEq("TS-ACTION-TIMEOUT", err.err, err.desc);
+        checkNewChild(proxy, pid);
+    }
+
+    #! The child with the given PID has ended, and the next call gets another one
+    private checkNewChild(JavaScriptProgramProxy proxy, int pid) {
+        assertFalse(Process::checkPid(pid));
+        setenv("TS_PROXY_UNANSWERED_MODE", "right");
+        assertNeq(pid, callType(proxy, "api_function").answer[0]);
     }
 
     #! A child that ends without any answer: a new child gets the command
