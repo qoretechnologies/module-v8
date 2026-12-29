@@ -13,6 +13,13 @@
 class Child inherits TypeScriptProxy::TypeScriptProxy {
     constructor() : TypeScriptProxy(False) {
         string mode = getenv("TS_PROXY_UNANSWERED_MODE");
+        if (mode == "start-exit") {
+            exit(1);
+        }
+        if (mode == "start-silent") {
+            # never tells the parent that it has started; it is ended by the parent
+            new Queue().get();
+        }
         string path = (map regex_subst($1, "^-s=", ""), ARGV, $1 =~ /^-s=/)[0];
         s.connectUNIX(path);
         sendString(makeSend(CC_STARTED, {"pkey": getenv("TS_PROXY_PROCESS_KEY"), "pid": getpid()}));

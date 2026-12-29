@@ -3273,6 +3273,9 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
 
         @throw CHILD-PROCESS-ENDED the child ended or closed its socket after it got a command that is sent only once,
         and before it answered; the command may have been carried out
+        @throw CHILD-ERROR the command needs a new child, which did not start; the text tells if the command has not
+        been sent, or the call has not been carried out, and the \c alterr key of the argument is always
+        \c SOCKET-CLOSED
     */
     private:internal auto sendCommandArgs(*date io_timeout, string cmd, *softlist<auto> args,
             date response_timeout = DefaultRequestTimeout, *bool no_restart_event, *int restart_flags,
@@ -3301,6 +3304,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         # the child that gets the command: another thread can replace it by a new one meanwhile
         *Process cmd_proc;
         *Socket cmd_sock;
+        # True when a child has got the command or a part of it
+        bool tried = False;
         while (True) {
             # True from the start of the send until the complete reply has been read
             bool pending = False;
@@ -3347,6 +3352,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 # a child that ended while no command ran is noticed here, and a new one gets the command
                 readIdleMessages(cmd_sock, cmd_proc);
                 pending = True;
+                tried = True;
                 sendString(cmd_sock, yaml);
                 sent = True;
                 on_exit remove command_in_progress;
@@ -3379,7 +3385,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 # of another thread, which set up the event source again itself, nor when no child was restarted.
                 # The commands that must not run on a new child have RF_NO_RESTART, with which no child is restarted
                 bool own_restart;
-                bool restarted = retryIntern(ex, rc, flags, \own_restart);
+                *hash<ExceptionInfo> start_error;
+                bool restarted = retryIntern(ex, rc, flags, \own_restart, \start_error);
                 if (restarted && (!(flags & RF_NO_EVENT) || own_restart)) {
                     if (pending && proc == cmd_proc) {
                         endUnansweredChild(cmd, cmd_proc, cmd_sock);
@@ -3388,6 +3395,16 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                     continue;
                 }
                 error("Error running %y: %s", cmd, TSAI::getExceptionText(ex));
+                if (start_error) {
+                    # the caller gets the reason why no child runs the command, not how the end of the old child
+                    # showed; a command that is sent only once has not been run by any child here (see above)
+                    string state = !tried ? "; the command has not been sent"
+                        : (once ? "; the call has not been carried out" : "");
+                    # a caller that repeats a command after a closed connection can go on doing so: the command has not
+                    # been run, or it may be sent again.  The code is fixed: that of the old error depends on the moment
+                    # at which the end of the old child was noticed
+                    throw start_error.err, start_error.desc + state, {"alterr": "SOCKET-CLOSED"};
+                }
                 rethrow;
             }
             break;
@@ -3592,10 +3609,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         @param restart_flags the restart flags (\c RF_*)
         @param own_restart set to True if this call restarted the child, and not another thread whose restart it
         waited for
+        @param start_error set to the error of the start if this call could not start a new child
     */
     private:internal *bool retryIntern(hash<ExceptionInfo> ex, *RetryCounter rc, *int restart_flags,
-            *reference<bool> own_restart) {
-        if (checkRestart(rc, restart_flags, ex, \own_restart)) {
+            *reference<bool> own_restart, *reference<*hash<ExceptionInfo>> start_error) {
+        if (checkRestart(rc, restart_flags, ex, \own_restart, \start_error)) {
             return True;
         }
         if ((restart_flags ?? 0) & RF_NO_RESTART) {
@@ -3682,7 +3700,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     }
 
     private:internal *bool checkRestart(*RetryCounter rc, *int restart_flags, *hash<ExceptionInfo> ex,
-            *reference<bool> own_restart) {
+            *reference<bool> own_restart, *reference<*hash<ExceptionInfo>> start_error) {
         int flags = restart_flags ?? 0;
         # the end of a child shows on its command socket before the child has been reaped; the decision to restart it
         # is made when it has ended, with no lock held
@@ -3792,7 +3810,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                         }
                         # run the restart unlocked
                         @debug("JavaScriptProgramProxy::checkRestart() restart begin for PID %d", proc.id());
-                        restartProcessIntern(flags & RF_NO_EVENT ? True : False);
+                        restartProcessIntern(flags & RF_NO_EVENT ? True : False, \start_error);
                         restarted = True;
                         @debug("JavaScriptProgramProxy::checkRestart() restart complete for PID %d", proc.id());
                     } catch (hash<ExceptionInfo> ex1) {
@@ -3813,8 +3831,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         return;
     }
 
-    # Called with no locks held
-    private:internal restartProcessIntern(*bool no_restart_event) {
+    # Called with no locks held; start_error is set only to an error of the start, not to one of the event source's setup
+    private:internal restartProcessIntern(*bool no_restart_event, *reference<*hash<ExceptionInfo>> start_error) {
         @debug {
             # read the process environment like the other test hooks; the ENV hash does not see setenv()
             if (getenv("TS_PROXY_TEST_FORCE_RESTART_ERROR").val()) {
@@ -3845,7 +3863,12 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
 
         ++restart_count;
 
-        startChildProcess();
+        try {
+            startChildProcess();
+        } catch (hash<ExceptionInfo> ex) {
+            start_error = ex;
+            rethrow;
+        }
         # a child whose event source is not set up again is not used
         on_error endUnansweredChild("restart", proc, s);
 

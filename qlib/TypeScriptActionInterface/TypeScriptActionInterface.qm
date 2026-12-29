@@ -322,7 +322,9 @@ set_signal_handler(SIGTERM, sub (int sig) {
 
     When apps run in \c ts-proxy child processes, each child applies the limit that is set when it is started. A
     new child has 60 seconds to start; a child that has not started by then is terminated, and the action fails
-    with \c CHILD-ERROR. Change this with @ref TypeScriptActionInterface::JavaScriptProgramProxy::setStartupTimeout()
+    with \c CHILD-ERROR. This also applies to an action whose earlier child process has ended; if the action has
+    not been sent to a child, the error says so. Change the time with
+    @ref TypeScriptActionInterface::JavaScriptProgramProxy::setStartupTimeout()
     "JavaScriptProgramProxy::setStartupTimeout()", or by setting the \c QORE_TYPESCRIPT_PROXY_STARTUP_TIMEOUT_SECS
     environment variable to a number of seconds.
 
@@ -900,6 +902,9 @@ rest_modifiers: {
       of the same action has a process of its own, which needs memory for as long as the server runs (about 300 MiB with
       a small app and a data provider index, about twice as much without an index), and makes requests of its own; see
       @ref typescriptactioninterface_process_server (<a href="https://github.com/qoretechnologies/qore/issues/9908">issue 9908</a>)
+    - @b Behaviour @b change: a call that needs a new \c ts-proxy child process, which does not start, fails with the error
+      of the start, such as \c CHILD-ERROR, and the \c alterr key of its argument is \c SOCKET-CLOSED, for callers that
+      repeat a call after that error; see @ref typescriptactioninterface_time_limits
     - with the process server, the events and positions of an event source go only to the trigger that it was started
       for, and the start of a trigger fails with a \c ts-proxy of an older version
 

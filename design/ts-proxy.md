@@ -313,7 +313,18 @@ Key behaviors:
   instead of sending a child `RELEASE-EVENT` command. This prevents a stale event
   setup from surviving after the parent has already removed the observer.
 - If a restart fails, the failure is logged and the caller receives an error;
-  the proxy is no longer stuck in the restarting state.
+  the proxy is no longer stuck in the restarting state. If the new child did not
+  start, the caller gets the error of the start, such as `CHILD-ERROR`, and the
+  error of the old child's socket is logged. The `alterr` key of the argument is
+  always `SOCKET-CLOSED`, for callers that repeat a command after that error; the
+  code of the old error itself depends on when the end was noticed. The key is
+  given only here, where no child has run the command or it may be sent again,
+  and never with `CHILD-PROCESS-ENDED`. The description also says that
+  the command has not been sent, if no child got it or a part of it, or that the
+  call has not been carried out, if it is a call that is sent once (see Commands
+  that Are Sent Again). An error of the setup of the event source in the new
+  child is not given to the caller of another command, who gets the socket's
+  error: the event source can belong to another observer.
 - A command that is sent with `RF_NO_EVENT` (an event setup, `SETUP-EVENT`) is
   retried when its own call restarted the child (`checkRestart()` reports it
   with `own_restart`): that restart does not set the event source up again, so

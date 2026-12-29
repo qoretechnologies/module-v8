@@ -749,7 +749,7 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
                     "ex": <ExceptionInfo>{"err": "INTERNAL-STARTUP-ERR", "desc": "simulated internal error"},
                 });
                 setenv("TS_PROXY_TEST_FORCE_SOCKET_CLOSE", "1");
-                assertThrows("SOCKET-NOT-OPEN", sub () {
+                assertThrows("INTERNAL-STARTUP-ERR", "simulated internal error", sub () {
                     proxy.getDynamicOptions(App, "js-action", NOTHING, NOTHING, NOTHING);
                 }, NOTHING, "socketless internal CC_ERR aborted restart cleanly");
                 assertEq(pid_b, proxy.getInfo()."proxy-pid", "failed restart did not replace child B");
@@ -1323,7 +1323,7 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
             });
 
             setenv("TS_PROXY_TEST_FORCE_SOCKET_CLOSE", "1");
-            assertThrows("SOCKET-NOT-OPEN", sub () {
+            assertThrows("MATCHING-PID-CC-ERR", "injected restart startup error", sub () {
                 proxy.getDynamicOptions(App, "js-action", NOTHING, NOTHING, NOTHING);
             }, NOTHING, "matching-PID CC_ERR aborted restart");
 
