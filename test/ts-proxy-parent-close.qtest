@@ -190,8 +190,15 @@ class TsProxyParentCloseTest inherits QUnit::Test {
         #! an event action whose function raises one event, and then waits until it is stopped without sending
         const QuietAction = "quiet";
 
+        #! an action whose function returns how often it has been called in the process
+        const CountAction = "count";
+
+        #! the pause between the parts of a command, longer than the 500ms that the child waits for a new command
+        const Pause = 2s;
+
         #! the catalogue of the test's app
-        const Catalogue = sprintf("exports.actionsCatalogue = {
+        const Catalogue = sprintf("let calls = 0;
+exports.actionsCatalogue = {
     registerAppActions: function(api) {
         api.registerApp({
             \"name\": \"%s\",
@@ -220,9 +227,20 @@ class TsProxyParentCloseTest inherits QUnit::Test {
                 }
             },
         });
+        api.registerAction({
+            \"app\": \"%s\",
+            \"action\": \"%s\",
+            \"display_name\": \"count\",
+            \"short_desc\": \"count\",
+            \"desc\": \"count\",
+            \"action_code\": 2,
+            \"options\": {\"path\": {\"type\": \"string\", \"display_name\": \"path\", \"short_desc\": \"path\",
+                \"desc\": \"path\"}},
+            \"api_function\": async (obj, opts, ctx) => ++calls,
+        });
     }
 };
-", App, App, QuietAction);
+", App, App, QuietAction, App, CountAction);
     }
 
     private {
@@ -245,6 +263,9 @@ class TsProxyParentCloseTest inherits QUnit::Test {
         addTestCase("an event whose setup reply fails can be released", \setupReplyErrorReleaseTest());
         addTestCase("an error that the command loop does not handle while an event runs", \commandLoopErrorTest());
         addTestCase("the exit command while an event runs", \exitCommandTest());
+        addTestCase("a command that arrives in parts", \commandPartsTest());
+        addTestCase("the parent closes its sockets after a part of a command", \partThenEndTest());
+        addTestCase("the parent stops after a part of a command", \partThenNothingTest());
         addTestCase("an event is released and the child exits on the exit command", \releaseEventTest());
 
         set_return_value(main());
@@ -381,6 +402,60 @@ class TsProxyParentCloseTest inherits QUnit::Test {
         child.send(PC_EXIT);
         assertEnds(child, 0, "exit command");
         child.closeParent();
+    }
+
+    #! The call is made once and answered, whatever the time between the parts is
+    private commandPartsTest() {
+        list<auto> args = (App, NOTHING, CountAction, sprintf("app-%s-%s-api_function", App, CountAction),
+            ({"path": "x"},));
+        string yaml = make_yaml({"cmd": PC_APP_CALL, "args": args});
+        # the number of bytes of the text that are sent before the pause
+        foreach int first in ((10, 0)) {
+            ProxyChild child = startChild(sprintf("parts-%d", first));
+            on_exit child.stop();
+            child.cmd.sendi8(yaml.size());
+            if (first) {
+                child.cmd.send(yaml.substr(0, first));
+            }
+            usleep(Pause);
+            child.cmd.send(yaml.substr(first));
+            hash<auto> h = child.recv(child.cmd);
+            assertEq((CC_OK, 1), (h.cmd, h.rv), sprintf("%d bytes before the pause", first));
+            # the function has been called once, and the child goes on
+            child.send(PC_APP_CALL, args);
+            h = child.recv(child.cmd);
+            assertEq((CC_OK, 2), (h.cmd, h.rv), sprintf("%d bytes before the pause: next call", first));
+            child.send(PC_EXIT);
+            assertEnds(child, 0, sprintf("%d bytes before the pause", first));
+            child.closeParent();
+        }
+    }
+
+    #! The end of the parent ends the wait for the rest at once; the announced size takes no memory
+    private partThenEndTest() {
+        ProxyChild child = startChild("part-end");
+        on_exit child.stop();
+        # 1 TiB
+        child.cmd.sendi8(1 << 40);
+        child.cmd.send("cmd: ");
+        child.closeParent();
+        assertEnds(child, 0, "parent closed after a part of a command");
+    }
+
+    #! The wait has a limit, so that no child stays with a parent that does not run any more
+    private partThenNothingTest() {
+        ProxyChild part = startChild("part-only");
+        on_exit part.stop();
+        ProxyChild size = startChild("size-only");
+        on_exit size.stop();
+        part.cmd.sendi8(100);
+        part.cmd.send("cmd: ");
+        size.cmd.sendi8(100);
+        foreach hash<auto> i in ({"a part of the text": part, "the size only": size}.pairIterator()) {
+            assertEnds(i.value, 0, i.key);
+            assertRegex("the text of a command with 100 bytes has not arrived within", i.value.getLog(), i.key);
+            i.value.closeParent();
+        }
     }
 
     #! A released event stops, and the child then exits on the exit command

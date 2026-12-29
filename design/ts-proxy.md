@@ -314,7 +314,12 @@ Once it has started, the child ends only with `exit()`, which ends the process a
 whatever they do. The end of a program, also one that ends with an unhandled exception, waits for all of its threads,
 and an event function has no time limit: it runs until it is stopped, and one with nothing to send never sees that its
 parent has ended. A child whose program ended otherwise while an event ran never ended (module-v8#295). So:
-- any error but a timeout while reading a command ends the command loop, after which the child calls `exit(0)`
+- any error but a timeout while reading a command ends the command loop, after which the child calls `exit(0)`. Only the
+  wait for the size of a command can time out in this sense (500ms), and the loop then waits again. Once the size has
+  arrived, the text is waited for up to `CommandTextTimeout` (30s, twice the time after which the parent gives up a
+  send), in one read, as its parts can arrive with any time between them; a text that does not arrive by then is a
+  `CMD-ERROR`, as nothing that follows could be read as a command. The end of the parent ends the wait at once. The
+  memory for the text grows with the data that arrives, not with the size that is announced
 - a send sees the end of the other process as `SOCKET-SEND-ERROR` with `EPIPE` or `ECONNRESET`, or as
   `SOCKET-CLOSED` or `SOCKET-NOT-OPEN` (`isSocketClosedError()`): on the command socket the parent is then closed,
   and the command loop ends when it would send a reply or read the next command; on the event socket the event is
