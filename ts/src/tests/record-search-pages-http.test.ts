@@ -106,7 +106,6 @@ const apps: Record<string, TApp> = {
     search: searchAsanaRecords,
     table: 'W|P',
     page: 100,
-    id: 'gid',
     // task n is created in second n: the next tasks are the ones before a time, the newest first
     answer: ({ path, params }) => {
       if (path.endsWith('/workspaces')) {
@@ -347,7 +346,12 @@ const read = async (name: string, state: TService, blockSize = 1000): Promise<nu
   const ids: number[] = [];
   for (let calls = 0; calls < 100; calls++) {
     const block = await next(context, blockSize);
-    const found: number[] = (block?.[app.id ?? 'id'] ?? []).map(Number);
+    const column = app.id ?? 'id';
+    // a block without records can be an empty object
+    if (block && Object.keys(block).length && !Array.isArray(block[column])) {
+      throw new Error(`the block has no column "${column}"`);
+    }
+    const found: number[] = (block?.[column] ?? []).map(Number);
     expect(found.length).toBeLessThanOrEqual(blockSize);
     ids.push(...found);
     if (found.length < blockSize) {
