@@ -1163,11 +1163,15 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
             "converted: %s", (status >= 200 && status < 300) ? "carried out" : "answered", status ?? "unknown",
             id ? sprintf(", ID %y", id) : "; no ID is shown", text);
         if (inlist(ex.err, TsaiProcessState::StopErrors) || ex.err =~ /^TS-TENANT-/) {
-            return {
-                "err": ex.err,
-                "desc": desc,
-                "arg": ex.arg.typeCode() == NT_HASH && ex.arg.hasKey("alterr") ? ex.arg - "alterr" : ex.arg,
-            };
+            auto arg = ex.arg;
+            if (arg.typeCode() == NT_HASH) {
+                arg = cast<hash>(arg) - "alterr";
+                if (arg.hasKey("may_have_completed")) {
+                    # the key tells about the converter's call only; the request of the action was carried out
+                    arg.may_have_completed = True;
+                }
+            }
+            return {"err": ex.err, "desc": desc, "arg": arg};
         }
         # the original argument is not given: it can have an "alterr" key, or data of the answer
         return {
