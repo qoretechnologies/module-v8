@@ -91,6 +91,7 @@ class TsProxyRestartCancelTest inherits QUnit::Test {
         addTestCase("a restart that fails", \failedRestartTest());
         addTestCase("a child that still runs when its event socket is closed", \eventEndTest());
         addTestCase("a child that goes on when its event socket is closed", \eventCloseTest());
+        addTestCase("a child of an older version refuses an event source", \oldChildTest());
         addTestCase("a program that is interrupted during a restart", \interruptTest());
         addTestCase("a new proxy whose start is cancelled", \cancelledConstructorTest());
         addTestCase("a pool whose threads are cancelled", \poolTest());
@@ -406,6 +407,23 @@ class TsProxyRestartCancelTest inherits QUnit::Test {
             remove proxy;
             endPool(pool);
         }
+    }
+
+    #! A child that does not confirm the number of the event source fails the setup, and is ended
+    oldChildTest() {
+        JavaScriptThreadProcessPool pool();
+        JavaScriptProgramProxy proxy = getIdle(pool);
+        endChild(proxy);
+        setenv("TS_PROXY_UNANSWERED_MODE", "event-old");
+        assertThrows("CMD-ERROR", "must have the same version", \pool.setupEventSource(),
+            (getEventProvider(), App, "event", "key"));
+        assertFalse(proxy.supportsEvent("key"));
+        int pid = proxy.getInfo()."proxy-pid";
+        assertTrue(hasEnded(pid));
+        setenv("TS_PROXY_UNANSWERED_MODE", "right");
+        assertNeq(pid, call(proxy), "the next command has a new child");
+        remove proxy;
+        endPool(pool);
     }
 
     #! The event source is set up again, and does not stay silent

@@ -64,6 +64,15 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
         addTestCase("a new connection of a running provider leaves the others alone", \newConnectionTest());
         addTestCase("a refused release does not give the proxy of another provider back", \refusedReleaseTest());
         addTestCase("the messages of a cancelled setup do not reach the next provider", \cancelledSetupTest());
+        addTestCase("a setup that fails after the reply of the child ends the child", \failedReadyTest(), False);
+        addTestCase("a failed setup ends the child, also if the logger fails again",
+            \failedReadyTest(), True);
+        addTestCase("a failed setup does not wait for the listener", \failedReadyEndedTest());
+        addTestCase("a setup that is cancelled after the reply of the child is complete", \cancelledReadyTest());
+        addTestCase("a late connection of a stopped provider does not reach the next one",
+            \lateConnectionTest(), False);
+        addTestCase("a connection whose provider is stopped before its listener starts does not reach the next one",
+            \lateConnectionTest(), True);
         addTestCase("stopping while the event listener stores checkpoints", \stopWhileStoringTest());
         addTestCase("stopping while the event function ends in the child", \stopWhileEndingTest());
         addTestCase("stopping while the event listener handles the end of the event function",
@@ -362,6 +371,226 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
         assertEq({"second/beta": 1000001}, b.observer.getNames());
         checkContiguous(b.saver.get(), "b", 1000000);
         assertEq(1, oa.count, "the provider whose setup was cancelled gets nothing more");
+    }
+
+    #! The host's logger raises an error when the child runs the event function: the next provider can use the proxy
+    /** The event function sends one event with its position, and then nothing until it is told to stop: it cannot see
+        that its event connection is closed, and would run on in the child.  The logger raises the error when the
+        position has been stored: the event listener runs, and the child sends nothing more
+
+        @param again True if the logger raises each time from then on that the thread of the setup writes a message,
+        also while the child is ended
+    */
+    failedReadyTest(bool again) {
+        skipIfNoHooks();
+        Children children();
+        assertEq(1, children.count(), "the pool starts with one child");
+        int pid = children.getLast();
+
+        *LoggerInterface previous = DataProvider::getGlobalLogger();
+        ReadyLogger logger(True, NOTHING, again);
+        TmpDir dir();
+        Saver sa();
+        logger.setWait(sub () { sa.waitFor(1); });
+        DataProvider::setGlobalLogger(logger);
+        on_exit DataProvider::setGlobalLogger(previous);
+        TypeScriptActionEventDataProvider a = getProvider(getConnection("first"));
+        a.setCheckpointPersistence({"version": 1, "seq": 0, "state": {"cursor": 10}}, \sa.save());
+        a.registerObserver(new WaitingObserver());
+        *hash<ExceptionInfo> setup_ex;
+        {
+            DataProviderDataContextHelper ctx({
+                "label": "alpha",
+                "report_at": 11,
+                "report_file": dir.path + "/sent",
+                "wait_after_report": True,
+            });
+            try {
+                a.observersReady();
+            } catch (hash<ExceptionInfo> ex) {
+                setup_ex = ex;
+            }
+        }
+        assertEq("TEST-LOGGER-ERROR", setup_ex.err);
+        DataProvider::setGlobalLogger(previous);
+        assertFalse(a.isActive());
+
+        Source b(getProvider(getConnection("second")), "beta", 1000000);
+        b.waitForMore(2);
+        b.prov.stopEvents();
+        assertEq({"second/beta": 1000001}, b.observer.getNames());
+        checkContiguous(b.saver.get(), "b", 1000000);
+        assertNeq(pid, children.getLast(), "the second provider has a new child");
+        assertEq(1, children.count(), "the child of the failed setup has ended");
+        assertRegex("event source is ready", setup_ex.desc, "the error of the setup counts");
+    }
+
+    #! The setup fails when the event function has ended already, and the listener waits for the provider's lock
+    failedReadyEndedTest() {
+        skipIfNoHooks();
+        Children children();
+        *LoggerInterface previous = DataProvider::getGlobalLogger();
+        # the listener takes the lock right after this message
+        ReadyLogger logger(True, "Event thread terminated prematurely");
+        DataProvider::setGlobalLogger(logger);
+        on_exit DataProvider::setGlobalLogger(previous);
+        TypeScriptActionEventDataProvider a = cast<TypeScriptActionEventDataProvider>(
+            TypeScriptActionInterface::getDataProvider("js-openapi-test", getConnection("first"))
+                .getChildProviderEx("js-event-checkpoint"));
+        # the provider writes the message with its own logger, not with the global one
+        a.setLogger(logger);
+        a.registerObserver(new WaitingObserver());
+        Queue result();
+        int tid = background sub () {
+            try {
+                a.observersReady();
+                result.push({});
+            } catch (hash<ExceptionInfo> ex) {
+                result.push(ex);
+            }
+        }();
+        *hash<auto> ex;
+        try {
+            ex = result.get(DeadlockGuard);
+        } catch (hash<ExceptionInfo> ex1) {
+            # ends the wait, so that the test can go on
+            cancel_thread(tid);
+            result.get(DeadlockGuard);
+            throw "TEST-ERROR", sprintf("the setup waits for the listener: %s: %s", ex1.err, ex1.desc);
+        }
+        assertEq("TEST-LOGGER-ERROR", ex.err);
+        DataProvider::setGlobalLogger(previous);
+        assertFalse(a.isActive());
+
+        Source b(getProvider(getConnection("second")), "beta", 1000000);
+        b.waitForMore(2);
+        b.prov.stopEvents();
+        assertEq({"second/beta": 1000001}, b.observer.getNames());
+        checkContiguous(b.saver.get(), "b", 1000000);
+    }
+
+    #! The thread is cancelled when the child runs the event function: the setup is complete, and the provider runs
+    cancelledReadyTest() {
+        skipIfNoHooks();
+        Children children();
+
+        *LoggerInterface previous = DataProvider::getGlobalLogger();
+        ReadyLogger logger(False);
+        DataProvider::setGlobalLogger(logger);
+        on_exit DataProvider::setGlobalLogger(previous);
+        TypeScriptActionEventDataProvider a = getProvider(getConnection("first"));
+        Saver sa();
+        a.setCheckpointPersistence({"version": 1, "seq": 0, "state": {"cursor": 10}}, \sa.save());
+        WaitingObserver oa();
+        a.registerObserver(oa);
+        Queue result();
+        int tid = background sub () {
+            try {
+                DataProviderDataContextHelper ctx({"label": "alpha"});
+                a.observersReady();
+                result.push({});
+            } catch (hash<ExceptionInfo> ex) {
+                result.push(ex);
+            }
+        }();
+        logger.held.get(DeadlockGuard);
+        cancel_thread(tid);
+        assertEq({}, result.get(DeadlockGuard), "the setup is complete");
+        DataProvider::setGlobalLogger(previous);
+        assertTrue(a.isActive());
+        sa.waitFor(2);
+        a.stopEvents();
+        assertEq({"first/alpha": 11}, oa.getNames());
+
+        # the child has got the release, and runs the next event function
+        Source b(getProvider(getConnection("second")), "beta", 1000000);
+        b.waitForMore(2);
+        b.prov.stopEvents();
+        assertEq({"second/beta": 1000001}, b.observer.getNames());
+        checkContiguous(b.saver.get(), "b", 1000000);
+        assertEq(1, children.created(), "both providers use the same child");
+    }
+
+    #! The event connection of a stopped provider is handled when the proxy has the next provider
+    /** The master listener is held when it has accepted the connection of the first provider, and again when it has
+        accepted that of the second one: until then, only messages of the first connection can arrive
+
+        @param at_install True if the first connection is held later, when it has been compared with the event source
+        of the first provider and its listener is to be installed
+    */
+    lateConnectionTest(bool at_install) {
+        skipIfNoHooks();
+        TmpDir dir();
+        File sent = openFifo(dir.path + "/sent");
+        Children children();
+        {
+            # all connections of the child so far have been handled when an event has arrived
+            Source first(getProvider(getConnection("first")), "warmup");
+            first.waitForMore(1);
+        }
+
+        *LoggerInterface previous = DataProvider::getGlobalLogger();
+        ConnectionLogger logger();
+        # also when an assertion fails: the master listener must go on
+        on_exit logger.end();
+        DataProvider::setGlobalLogger(logger);
+        on_exit DataProvider::setGlobalLogger(previous);
+
+        TypeScriptActionEventDataProvider a = getProvider(getConnection("first"));
+        Saver sa();
+        a.setCheckpointPersistence({"version": 1, "seq": 0, "state": {"cursor": 10}}, \sa.save());
+        WaitingObserver oa();
+        a.registerObserver(oa);
+        {
+            DataProviderDataContextHelper ctx({
+                "label": "alpha",
+                "report_at": 15,
+                "report_file": dir.path + "/sent",
+                # nobody reads the connection until the provider is stopped
+                "wait_after_report": True,
+            });
+            a.observersReady();
+        }
+        logger.held.get(DeadlockGuard);
+        Queue installing();
+        Queue install();
+        on_exit {
+            install.push(True);
+            JavaScriptProgramProxy::setTestBeforeInstallListenerHook();
+        }
+        if (at_install) {
+            JavaScriptProgramProxy::setTestBeforeInstallListenerHook(sub (int pid, int gid) {
+                JavaScriptProgramProxy::setTestBeforeInstallListenerHook();
+                installing.push(True);
+                install.get(DeadlockGuard);
+            });
+            logger.go();
+            installing.get(DeadlockGuard);
+        }
+        waitForFifo(sent, "the event function has sent events");
+        a.stopEvents();
+
+        Source b(getProvider(getConnection("second")), "beta", 1000000);
+        # the connection of the first provider goes on now
+        if (at_install) {
+            install.push(True);
+        } else {
+            logger.go();
+        }
+        logger.held.get(DeadlockGuard);
+        # it has been refused, or an event has come from it
+        logger.handled.get(DeadlockGuard);
+        hash<string, int> early = b.observer.getNames();
+        list<hash<auto>> early_saved = b.saver.get();
+        logger.go();
+        b.waitForMore(2);
+        b.prov.stopEvents();
+        assertEq({}, early, "the second provider gets no event of the first one");
+        assertEq((), early_saved, "nor a position");
+        assertEq({"second/beta": 1000001}, b.observer.getNames());
+        checkContiguous(b.saver.get(), "b", 1000000);
+        assertEq({}, oa.getNames(), "the stopped provider gets nothing");
+        assertEq(1, children.created(), "both providers use the same child");
     }
 
     #! Waits until the child writes to the FIFO, at most as long as DeadlockGuard
@@ -734,7 +963,7 @@ class WaitingObserver inherits Observer {
         *hash<auto> first;
 
         #! event name (connection and option of the run) -> the code of its first event
-        hash<string, int> names;
+        hash<string, int> names = {};
         Mutex m();
         Condition cond();
     }
@@ -793,6 +1022,103 @@ class HoldingLogger inherits Logger {
             held.push(True);
             never.get();
         }
+    }
+}
+
+#! Raises an error when the child runs the event function, or holds the thread until it is cancelled
+class ReadyLogger inherits Logger {
+    public {
+        Queue held();
+    }
+
+    private {
+        Queue never();
+        Queue seen();
+        bool fail;
+        *string until;
+        *bool again;
+        *code wait;
+        *int failed_tid;
+    }
+
+    /** @param fail True to raise an error
+        @param until the error is raised when another thread has written a message with this text
+        @param again True to raise an error for each further message of the same thread
+    */
+    constructor(bool fail, *string until, *bool again) : Logger("ready", LoggerLevel::getLevelAll()) {
+        self.fail = fail;
+        self.until = until;
+        self.again = again;
+    }
+
+    #! Sets the code that is called before the error is raised
+    setWait(code wait) {
+        self.wait = wait;
+    }
+
+    logArgs(LoggerLevel level, string msg, *softlist<auto> args) {
+        string text = vsprintf(msg, args);
+        if (again && failed_tid == gettid()) {
+            throw "TEST-LOGGER-ERROR", "cannot write";
+        }
+        if (until && text.find(until) >= 0) {
+            seen.push(True);
+        }
+        if (text =~ /Event source for .* ready$/) {
+            if (fail) {
+                if (until) {
+                    seen.get(TsEventCheckpointProxyTest::DeadlockGuard);
+                }
+                if (wait) {
+                    wait();
+                }
+                failed_tid = gettid();
+                throw "TEST-LOGGER-ERROR", "cannot write that the event source is ready";
+            }
+            held.push(True);
+            never.get();
+        }
+    }
+}
+
+#! Holds the master listener with each connection that it has accepted
+class ConnectionLogger inherits Logger {
+    public {
+        #! gets a value for each connection that is held
+        Queue held();
+
+        #! gets a value when an event connection has been refused, or an event has been given to an observer
+        Queue handled();
+    }
+
+    private {
+        Queue release();
+        bool ended = False;
+    }
+
+    constructor() : Logger("connections", LoggerLevel::getLevelAll()) {
+    }
+
+    logArgs(LoggerLevel level, string msg, *softlist<auto> args) {
+        if (msg =~ /Got connection from/) {
+            if (!ended) {
+                held.push(True);
+                release.get();
+            }
+        } else if (msg =~ /Ignoring .*event connection|notify\(\) done/) {
+            handled.push(True);
+        }
+    }
+
+    #! Lets the master listener go on with the connection that is held
+    go() {
+        release.push(True);
+    }
+
+    #! Holds no connection any more
+    end() {
+        ended = True;
+        release.push(True);
     }
 }
 

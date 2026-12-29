@@ -639,23 +639,33 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
         # 1. Delayed CC_EVENT_START from stale child A
         hash<auto> sp_stale = makeSocketPair();
         on_exit { try { sp_stale.b.close(); } catch () {} }
-        proxy.startEventListener(sp_stale.a, {"pid": pid_a});
+        proxy.startEventListener(sp_stale.a, {"pid": pid_a, "no": proxy.testGetEventNumber()});
         assertPeerEof(sp_stale.b, "late A CC_EVENT_START socket closed (peer EOF)");
         assertEq(tid_b, proxy.getInfo()."event-listener-tid", "B listener untouched after stale A event");
 
         # 2. Unattested CC_EVENT_START with missing PID
         hash<auto> sp_missing = makeSocketPair();
         on_exit { try { sp_missing.b.close(); } catch () {} }
-        proxy.startEventListener(sp_missing.a, {});
+        proxy.startEventListener(sp_missing.a, {"no": proxy.testGetEventNumber()});
         assertPeerEof(sp_missing.b, "missing-PID CC_EVENT_START socket closed (peer EOF)");
         assertEq(tid_b, proxy.getInfo()."event-listener-tid", "B listener untouched after missing-PID event");
 
         # 3. Unattested CC_EVENT_START with non-int PID
         hash<auto> sp_bad = makeSocketPair();
         on_exit { try { sp_bad.b.close(); } catch () {} }
-        proxy.startEventListener(sp_bad.a, {"pid": "not-an-int"});
+        proxy.startEventListener(sp_bad.a, {"pid": "not-an-int", "no": proxy.testGetEventNumber()});
         assertPeerEof(sp_bad.b, "non-int-PID CC_EVENT_START socket closed (peer EOF)");
         assertEq(tid_b, proxy.getInfo()."event-listener-tid", "B listener untouched after non-int-PID event");
+
+        # 4. CC_EVENT_START of the running child for another event source of the proxy, or without the number of one
+        foreach *int no in (proxy.testGetEventNumber() - 1, NOTHING) {
+            hash<auto> sp_other = makeSocketPair();
+            on_exit { try { sp_other.b.close(); } catch () {} }
+            proxy.startEventListener(sp_other.a, {"pid": pid_b, "no": no});
+            assertPeerEof(sp_other.b, sprintf("CC_EVENT_START socket for event source %y closed (peer EOF)", no));
+            assertEq(tid_b, proxy.getInfo()."event-listener-tid",
+                sprintf("B listener untouched after the connection for event source %y", no));
+        }
 
         # Confirm B continues delivering events uninterrupted
         obs.events.clear();

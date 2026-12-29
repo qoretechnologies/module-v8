@@ -900,6 +900,8 @@ rest_modifiers: {
       of the same action has a process of its own, which needs memory for as long as the server runs (about 300 MiB with
       a small app and a data provider index, about twice as much without an index), and makes requests of its own; see
       @ref typescriptactioninterface_process_server (<a href="https://github.com/qoretechnologies/qore/issues/9908">issue 9908</a>)
+    - with the process server, the events and positions of an event source go only to the trigger that it was started
+      for, and the start of a trigger fails with a \c ts-proxy of an older version
 
     @section TypeScriptActionInterface_v1_5 TypeScriptActionInterface v1.5
     - a connection that code creates while another thread starts its app for the first time has all of the app's

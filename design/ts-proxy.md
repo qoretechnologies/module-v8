@@ -162,10 +162,21 @@ that ended by itself cleared the pipe of a stop that was using it, or that of a
 listener started after it (module-v8#298, seen under load). The listener gets
 the event of the proxy once when it starts, as the release removes it at any
 time; it failed with a type error when the event was removed between its check
-and its use. Events and positions go only to the observers of this event
-(`getEventObservers()` compares its number): after a cancelled setup, the proxy
-can have another provider while the listener still reads messages of the child
-that has been ended.
+and its use. An event connection belongs to one event source: `PC_SETUP_EVENT`
+carries the number of the event source, the child sends it back in
+`CC_EVENT_START`, and `startEventListener()` accepts the connection only if the
+proxy still has this event source, when the connection arrives and again when
+the listener is installed. The reply to the setup confirms the number; without
+it, the setup fails. The listener passes events and positions to its observers
+as long as the proxy has the event source (`getEventObservers()` compares the
+number): after a cancelled setup, the proxy can have another provider while the
+listener still reads messages of the child that has been ended.
+
+A setup that fails after the reply of the child ends the child
+(`endEventSetupChild()`), and the next command starts a new one. A failed setup
+does not wait for the listener, which can wait for the lock of the provider: it
+tells the listener to stop, or, in a cancelled thread, leaves it to end with its
+child.
 
 A proxy being destroyed is never restarted (module-v8#309): its destructor stops the child, whose end closes the
 event socket and ends the listener as if the child had ended by itself. The destructor sets `closing` (under the leaf

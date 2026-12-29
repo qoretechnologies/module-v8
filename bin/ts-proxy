@@ -303,7 +303,7 @@ class TsProxy inherits TypeScriptProxy {
                             PC_APP_CALL);
 
                     case PC_SETUP_EVENT:
-                        setupEvent(h.args[0], h.args[1], h.args[2], h.args[3], h.args[4]);
+                        setupEvent(h.args[0], h.args[1], h.args[2], h.args[3], h.args[4], h.args[5]);
                         break;
 
                     case PC_RELEASE_EVENT:
@@ -416,7 +416,12 @@ class TsProxy inherits TypeScriptProxy {
         safeSendParent(yaml);
     }
 
-    private setupEvent(string app, string action, string key, *hash<auto> arg0, auto checkpoint_state) {
+    #! Starts an event function and connects its event socket to the parent
+    /** @param event_no the number of the event source, which the parent compares when it handles the connection, and
+        which the reply confirms
+    */
+    private setupEvent(string app, string action, string key, *hash<auto> arg0, auto checkpoint_state,
+            *int event_no) {
         ASSERT(!search);
         TypeScriptActionInterface::initApp(app);
         TypeScriptActionInterface::initAppAction(app, action);
@@ -440,6 +445,7 @@ class TsProxy inherits TypeScriptProxy {
         string yaml = makeSend(CC_EVENT_START, {
             "pkey": pkey,
             "pid": getpid(),
+            "no": event_no,
         });
         if (!safeSendEvent(event_socket, yaml)) {
             info("Event socket closed during setup; event not started");
@@ -455,7 +461,9 @@ class TsProxy inherits TypeScriptProxy {
         on_exit ecnt.dec();
         cnt.waitForZero();
 
-        yaml = makeSend(CC_OK);
+        yaml = makeSend(CC_OK, {
+            "rv": event_no,
+        });
         safeSendParent(yaml);
         info("Started event thread");
     }

@@ -1052,6 +1052,15 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         return es_cnt.getCount();
     }
 
+    #! Returns the number of the event source (debug tests only; returns NOTHING without debugging)
+    *int testGetEventNumber() [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("read the event listener state of the TypeScript action proxies");
+        @debug {
+            return event.no;
+        }
+        return NOTHING;
+    }
+
     #! Returns the event listener Counter handle (debug tests only; returns NOTHING without debugging)
     *Counter testGetEventListenerCounter() [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("read the event listener state of the TypeScript action proxies");
@@ -1449,10 +1458,45 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         # take the checkpoint state from an observer rather than from the value captured at registration, so a
         # restarted child resumes from the position the previous child reached rather than replaying from startup
         auto checkpoint_state = current_event.omap.firstValue().getCheckpointState();
-        sendCommandArgs(NOTHING, PC_SETUP_EVENT,
-            (current_event.app, current_event.action, current_event.key, current_event.options, checkpoint_state),
-            NOTHING, True, restart_flags, NOTHING, \target);
+        auto no = sendCommandArgs(NOTHING, PC_SETUP_EVENT,
+            (current_event.app, current_event.action, current_event.key, current_event.options, checkpoint_state,
+            current_event.no), NOTHING, True, restart_flags, NOTHING, \target);
+        # the child runs the event function from its reply on; a restart gives no target, as it ends its child itself
+        on_error if (target) {
+            endEventSetupChild(target);
+        }
+        # no event of a child that does not know the number would arrive
+        if (no !== current_event.no) {
+            throw "CMD-ERROR", sprintf("the child process did not confirm the number of the event source %y; "
+                "ts-proxy and the TypeScriptActionInterface module must have the same version", current_event.key);
+        }
         info("Event source for @%s/%s %y ready", current_event.app, current_event.action, current_event.key);
+    }
+
+    #! Ends the child process whose event source is not used, as its setup failed after the reply of the child
+    /** The child would refuse the next event source of the proxy, as it still runs this one.  The listener is told
+        first, so that it does not start the child again, and no event connection of this child is accepted any more.
+        Runs to its end also when the thread is cancelled, and raises no exception, as the error of the setup counts
+    */
+    private:internal endEventSetupChild(Process target) {
+        defer_thread_cancel(sub () {
+            try {
+                invalidateChannelForProc(target);
+                if (*int gen_id = getGenIdForProc(target)) {
+                    stopEventListenerForGen(gen_id, True);
+                }
+                terminateAndWait(target);
+                error("The setup of the event source failed after its reply; child process PID %d has been ended",
+                    target.id());
+            } catch (hash<ExceptionInfo> ex) {
+                try {
+                    error("Error ending the child process after the setup of its event source: %s",
+                        TSAI::getErrorLine(ex));
+                } catch () {
+                    # the logger fails
+                }
+            }
+        });
     }
 
     #! Leaf helper: safe to call without holding @ref m
@@ -1545,7 +1589,14 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     }
 
     #! Starts the event listener for the event connection of the child process; called by the master listener
-    /** @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the proxies run
+    /** The connection can be handled after its event source has been released, when the proxy already has another one
+        with the same child process: only a connection with the number of the present event source is accepted.
+
+        @param event_socket the event connection
+        @param v the first message of the connection, with the PID of the child (\c pid) and the number of the event
+        source (\c no), which the child got with the setup command
+
+        @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the proxies run
         the calls of trusted code in a child process with the host's catalogues
     */
     startEventListener(Socket event_socket, hash<auto> v) [dom=PROCESS_CONTROL] {
@@ -1560,7 +1611,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             AutoLock al_es(es_lock);
             AutoLock al_ctl(es_ctl_m);
             if (closing || es_closed || !active_gen || active_gen.closed
-                    || v.pid.typeCode() != NT_INT || active_gen.proc.id() != v.pid) {
+                    || v.pid.typeCode() != NT_INT || active_gen.proc.id() != v.pid || event.no !== v.no) {
                 reject = True;
             } else {
                 target_gen_id = active_gen.id;
@@ -1571,7 +1622,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             }
         }
         if (reject) {
-            info("Ignoring stale or unattested event connection (pid=%y)", v.pid);
+            info("Ignoring stale or unattested event connection (pid=%y, event source %y)", v.pid, v.no);
             try {
                 event_socket.close();
             } catch () {
@@ -1604,8 +1655,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             AutoLock al_m(m);
             AutoLock al_es(es_lock);
             AutoLock al_ctl(es_ctl_m);
+            # read once, as it can be released at any time
+            *hash<EventSourceInfo> current_event = event;
             if (closing || es_closed || !active_gen || active_gen.closed
-                    || active_gen.id != target_gen_id || active_gen.proc.id() != v.pid || es_ctl) {
+                    || active_gen.id != target_gen_id || active_gen.proc.id() != v.pid || es_ctl
+                    || current_event.no !== v.no) {
                 reject = True;
             } else {
                 EventListenerControl ctl(target_gen_id, v.pid);
@@ -1617,8 +1671,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                             throw "THREAD-CREATION-FAILURE", "Forced listener spawn failure";
                         }
                     }
-                    # the event source of this child: once it has been released, the proxy can serve another one
-                    ctl.tid = background eventListenerThread(event_socket, ctl, event);
+                    # the event source for which the child made this connection, as the numbers are equal
+                    ctl.tid = background eventListenerThread(event_socket, ctl, current_event);
                 } catch (hash<ExceptionInfo> ex) {
                     if (es_ctl == ctl) {
                         remove es_ctl;
@@ -1640,13 +1694,14 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             if (spawn_ex) {
                 throw spawn_ex.err, spawn_ex.desc, spawn_ex.arg;
             }
+            info("Ignoring event connection that is stale by now (pid=%y, event source %y)", v.pid, v.no);
         }
     }
 
     /** @param event_socket the event connection of the child
         @param ctl the control of the thread
-        @param current_event the event source of the child; only its observers get the messages of the child, as the
-        proxy can have been given to another provider while messages were still to be read
+        @param current_event the event source for which the child made the connection; only its observers get the
+        messages of the child, as the proxy can have been given to another provider while messages were still to be read
     */
     private:internal eventListenerThread(Socket event_socket, EventListenerControl ctl,
             *hash<EventSourceInfo> current_event) {
@@ -2102,21 +2157,22 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         if (others) {
             defer_thread_cancel(sub () { restartForObservers(event_no, target); });
         }
-        # stopEventListener() must run without global_lock held: the listener thread can call notify() callbacks
-        # that need global_lock through the JS proxy pool, which would deadlock
+        # the listener is not waited for: it can be waiting for the lock of the provider, which this thread holds.  The
+        # event source is not registered any more, so its messages are ignored
         if (stop) {
             try {
-                stopEventListener();
+                stopEventListenerForGen(NOTHING, True);
             } catch (hash<ExceptionInfo> ex) {
                 # the thread is cancelled: the listener ends with its child, and the error of the setup counts
-                info("Not waiting for the event listener: %s", TSAI::getErrorLine(ex));
+                info("Not stopping the event listener: %s", TSAI::getErrorLine(ex));
             }
         }
     }
 
     #! Add an additional observable to the event source; called with the global lock held
     /** The process pool does not use this: each event source that it sets up has one provider
-        (qoretechnologies/qore#9908)
+        (qoretechnologies/qore#9908).  A proxy of the pool must not get a further observer: the pool takes the proxy
+        back when one observer is released, although the event source goes on for the others
 
         @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the proxies run
         the calls of trusted code in a child process with the host's catalogues

@@ -1362,6 +1362,10 @@ exports.actionsCatalogue = {
                     } catch (e) {
                         // a checkpoint that is refused when the run stops costs re-delivery, never a lost event
                     }
+                    // the event source of a test that reads nothing until it is stopped sends no more
+                    while (ctx && ctx.opts && ctx.opts.wait_after_report && n >= ctx.opts.report_at && !should_stop()) {
+                        await new Promise(r => setTimeout(r, 1));
+                    }
                     await new Promise(r => setTimeout(r, 1));
                 }
             },
