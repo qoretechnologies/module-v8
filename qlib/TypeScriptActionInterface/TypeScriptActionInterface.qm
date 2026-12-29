@@ -330,6 +330,44 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
 
     @subpage typescriptactioninterfacereleasenotes
 
+    @section typescriptactioninterface_search_pages Pages of a Search in a Table
+
+    A search in the table of an app reads the records in pages.  Some services name the place where the next page
+    starts.  Others give a page by its number, or by the number of the records before it: ActiveCampaign (except for
+    contacts without an order that is asked for), Attio, Baserow, ClickUp, Mailchimp, NetSuite, NocoDB, Pipedrive (leads
+    and notes), QuickBooks, SeaTable, Supabase, Zendesk (except for custom objects) and Zoho CRM, for example.
+
+    If records are added, deleted or changed during a search, an app whose service has only pages by number can leave
+    out a record or give one twice, without an error.
+
+    Pages by number also need an order that decides between all records, as each page is a request of its own:
+    - @b Supabase: a search that needs more than one page (1000 rows, or the project's own maximum if it is lower) asks
+      for the order that it was given, then for the columns of the primary key, then for the other columns of a type
+      that the app knows as one that can be sorted. The columns are read from the description of the table with one
+      more request. In a table or a view without a primary key, or in a view of more than one table, rows can come
+      twice or be missing if they are equal in all these columns and differ only in one that cannot be sorted, such as
+      a \c json column, or whose type the app does not know. This also holds if the columns that decide do not fit into
+      the address of the request: about 4000 characters, or fewer with a long condition; the primary key is always
+      sent. To sort a large table or view can take long, above all without a primary key, and the service can end the
+      request with an error
+    - @b NetSuite: a search without a limit, or with one above 1000, asks for the order that it was given, then for the
+      ID. The fields are read from the first record of the type for this, and kept for 5 minutes. If the record type
+      has no field \c id, only the order that the search was given is used
+    - If Supabase or NetSuite refuses this additional request for good, for example because the login may not read the
+      description, or if its answer does not describe the table, the search goes on, but only in the order that it was
+      given. If the request fails for a reason that can pass, such as a time limit, too many requests or an error of
+      the server, the block of records ends with an error, as the records could be incomplete otherwise; the next call
+      for the block tries again. The search also ends with an error if the host's own rules for requests refuse this
+      request
+    - @b Zoho @b CRM documents the order of the IDs for a search without an order.  An order that the search was given
+      does not decide between records with equal values
+    - @b Baserow and @b NocoDB: the server itself adds the row's ID or primary key after the order that it was given; an
+      older NocoDB server may not do so
+    - for ActiveCampaign (deals, accounts, and contacts in an order that the search was given), Attio, ClickUp,
+      Mailchimp, Pipedrive (leads and notes), QuickBooks, SeaTable and Zendesk, it is not confirmed that the order
+      decides between all records.  If it does not, a search of more than one page can leave out a record or give one
+      twice
+
     @section typescriptactioninterface_redirects Redirects
 
     When a service redirects a request that an app's functions make to another server, the login of the connection does
@@ -794,7 +832,8 @@ rest_modifiers: {
     - @b Behaviour @b change: a search in the tables of most apps reads as many pages of the service as a block of
       records takes, where it read one; the requests for all pages of a block share the time limit of the block, and if
       it is reached, the search ends with an error, not with fewer records; see
-      @ref typescriptactioninterface_time_limits
+      @ref typescriptactioninterface_time_limits; for the limits of pages by number, see
+      @ref typescriptactioninterface_search_pages
       (<a href="https://github.com/qoretechnologies/qore/issues/10000">issue 10000</a>)
     - the in-process pool keeps its programs, and its waiting threads are woken, also when the thread of a call is
       cancelled or a program cannot be created

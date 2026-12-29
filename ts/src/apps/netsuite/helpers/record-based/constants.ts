@@ -10,6 +10,7 @@
 import { QorusRequest, TQoreType } from '@qoretechnologies/ts-toolkit';
 import { delay } from '../../../../global/helpers';
 import { ExpiringStore } from '../../../../global/helpers/expiring-store';
+import { requestTableDescription } from '../../../../global/helpers/table-description';
 import { fetchSuiteQlData } from '../constants';
 
 /**
@@ -129,35 +130,67 @@ export const clearFieldCache = (): void => {
   fieldStore.clear();
 };
 
-/**
- * Get record field names and types via SuiteQL `SELECT * FROM {type} LIMIT 1`.
- * They are stored for 5 minutes for each connection and record type. The fields of a type without a record are not
- * known: it has the field `id` only until there is one, and nothing is stored.
- */
-export const getRecordFieldsViaQuery = async (options: {
-  token: string;
-  accountId: string;
-  recordType: string;
-}): Promise<Map<string, TQoreType>> => {
-  const { token, accountId, recordType } = options;
+type TRecordFieldOptions = { token: string; accountId: string; recordType: string };
 
-  const fields = await fieldStore.get(
+/** Returns the stored fields of a record type, or reads its first record with the function; empty without a record */
+const getStoredFields = (
+  { token, accountId, recordType }: TRecordFieldOptions,
+  readFirst: (query: string) => Promise<unknown[]>
+): Promise<Map<string, TQoreType>> =>
+  fieldStore.get(
     [accountId, token, recordType],
     async () => {
-      const safeRecordType = escapeSqlIdentifier(recordType);
-      const result = await fetchSuiteQlData({
-        accountId,
-        token,
-        q: `SELECT * FROM ${safeRecordType}`,
-        limit: 1,
-      });
-      const record = (result.items[0] ?? {}) as Record<string, unknown>;
+      const items = await readFirst(`SELECT * FROM ${escapeSqlIdentifier(recordType)}`);
+      const record = (items[0] ?? {}) as Record<string, unknown>;
 
       return new Map(
         Object.entries(record).map(([name, value]) => [name, inferQoreTypeFromValue(value)])
       );
     },
     (loaded) => loaded.size > 0
+  );
+
+/**
+ * Returns whether a record type is known to have the field `id`: not if it has no record, or if the service refuses to
+ * give one. Another failure is given to the caller, see requestTableDescription().
+ */
+export const hasRecordId = async (options: TRecordFieldOptions): Promise<boolean> => {
+  const { token, accountId, recordType } = options;
+  const fields = await getStoredFields(options, async (q) => {
+    const answer = await requestTableDescription(
+      NetsuiteRecordError,
+      `list of the fields of the record type "${recordType}"`,
+      `https://${accountId}.suitetalk.api.netsuite.com`,
+      '/services/rest/query/v1/suiteql?offset=0&limit=1',
+      {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+          Prefer: 'transient',
+        },
+        body: JSON.stringify({ q }),
+      }
+    );
+    return Array.isArray(answer?.items) ? answer.items : [];
+  });
+
+  return fields.has('id');
+};
+
+/**
+ * Get record field names and types via SuiteQL `SELECT * FROM {type} LIMIT 1`.
+ * They are stored for 5 minutes for each connection and record type. The fields of a type without a record are not
+ * known: it has the field `id` only until there is one, and nothing is stored.
+ */
+export const getRecordFieldsViaQuery = async (
+  options: TRecordFieldOptions
+): Promise<Map<string, TQoreType>> => {
+  const { token, accountId } = options;
+  const fields = await getStoredFields(
+    options,
+    async (q) => (await fetchSuiteQlData({ accountId, token, q, limit: 1 })).items
   );
 
   return fields.size > 0 ? fields : new Map([['id', 'string']]);

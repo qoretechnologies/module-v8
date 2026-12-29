@@ -13,7 +13,7 @@ import { SUPABASE_APP_NAME, SupabaseError } from '../constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { getSupabaseBaseUrl } from '../base-url';
 
-type TSupabaseField = {
+export type TSupabaseField = {
   name: string;
   description: string | null;
   type?: string;
@@ -22,6 +22,7 @@ type TSupabaseField = {
   isRequired: boolean;
   isNullable: boolean;
   elementType?: string;
+  isEnum: boolean;
 };
 
 const SupabaseTypeToQoreTypeMap: Record<string, TQoreSimpleType> = {
@@ -34,6 +35,34 @@ const SupabaseTypeToQoreTypeMap: Record<string, TQoreSimpleType> = {
 };
 
 const dateFormats = ['date', 'date-time', 'timestamp without time zone'];
+
+/** Returns the columns of a table from the description of all tables; undefined if the table is not in it */
+export const findSupabaseTableFields = (
+  schema: TSupabaseTablesResponse['data'],
+  tableName: string
+): TSupabaseField[] | undefined => {
+  const tableDefinition = schema.definitions?.[tableName];
+
+  if (!tableDefinition) return undefined;
+
+  const properties = tableDefinition.properties || {};
+  const required = tableDefinition.required || [];
+
+  return Object.keys(properties).map((key) => {
+    const prop = properties[key];
+    return {
+      name: key,
+      type: prop.type,
+      elementType: prop.type === 'array' ? prop.items?.type || 'string' : undefined,
+      format: prop.format || null,
+      description: prop.description || null,
+      isRequired: required.includes(key),
+      defaultValue: prop.default || null,
+      isNullable: !required.includes(key),
+      isEnum: Array.isArray(prop.enum),
+    };
+  });
+};
 
 export const getSupabaseTableFields = async (options: {
   token: string;
@@ -61,27 +90,11 @@ export const getSupabaseTableFields = async (options: {
 
     if (!schema) throw new Error('No schema data received from Supabase');
 
-    if (!schema.definitions || !schema.definitions[tableName]) {
+    const columns = findSupabaseTableFields(schema, tableName);
+
+    if (!columns) {
       throw new Error(`Table '${tableName}' not found`);
     }
-
-    const tableDefinition = schema.definitions[tableName];
-    const properties = tableDefinition.properties || {};
-    const required = tableDefinition.required || [];
-
-    const columns = Object.keys(properties).map((key) => {
-      const prop = properties[key];
-      return {
-        name: key,
-        type: prop.type,
-        elementType: prop.type === 'array' ? prop.items?.type || 'string' : undefined,
-        format: prop.format || null,
-        description: prop.description || null,
-        isRequired: required.includes(key),
-        defaultValue: prop.default || null,
-        isNullable: !required.includes(key),
-      };
-    });
 
     return columns;
   } catch (error) {

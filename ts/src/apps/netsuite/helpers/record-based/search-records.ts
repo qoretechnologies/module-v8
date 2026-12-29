@@ -17,6 +17,7 @@ import { fetchSuiteQlData } from '../constants';
 import { buildSuiteQlWhereClause } from './apply-where-condition';
 import {
   escapeSqlIdentifier,
+  hasRecordId,
   MAX_PAGE_SIZE,
   MAX_QUERY_RECORDS,
   NetsuiteRecordError,
@@ -56,6 +57,15 @@ export const searchNetsuiteRecords: TQoreSearchRecordsFunction = async (ctx, whe
   }${orderByClause}`;
 
   const limit = (opts?.limit as number | undefined) ?? Infinity;
+  // the query of all pages, once it is known
+  let query = limit <= MAX_PAGE_SIZE ? baseQuery : undefined;
+
+  /** Returns the query with an order that decides between all records, as each page is a query of its own */
+  const getPagedQuery = async (): Promise<string> =>
+    orderBy?.field?.toLowerCase() !== 'id' &&
+    (await hasRecordId({ token, accountId: account_id, recordType }))
+      ? `${baseQuery}${orderByClause ? ',' : ' ORDER BY'} id ASC`
+      : baseQuery;
   // the same for all pages: the service takes only an offset that is a multiple of it
   const pageSize = Math.min(limit, MAX_PAGE_SIZE);
   let offset = 0;
@@ -69,10 +79,11 @@ export const searchNetsuiteRecords: TQoreSearchRecordsFunction = async (ctx, whe
           `The list is incomplete: NetSuite gives only ${MAX_QUERY_RECORDS} records of a query, and more can follow; use a condition or a limit`
         );
       }
+      query ??= await getPagedQuery();
       const { items, hasMore } = await fetchSuiteQlData({
         accountId: account_id,
         token,
-        q: baseQuery,
+        q: query,
         limit: pageSize,
         offset,
       });

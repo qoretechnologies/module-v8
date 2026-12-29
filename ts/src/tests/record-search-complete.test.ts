@@ -8,6 +8,7 @@ import * as asanaConstants from '../apps/asana/helpers/record-based/constants';
 import { searchAsanaRecords } from '../apps/asana/helpers/record-based/search-records';
 import { freshdeskClient } from '../apps/freshdesk/client';
 import { searchFreshdeskRecords } from '../apps/freshdesk/helpers/record-based/search-records';
+import * as netsuite from '../apps/netsuite/helpers/record-based/constants';
 import { searchNetsuiteRecords } from '../apps/netsuite/helpers/record-based/search-records';
 import * as shopify from '../apps/shopify/helpers/constants';
 import { searchShopifyRecords } from '../apps/shopify/helpers/record-based/search-records';
@@ -110,6 +111,8 @@ const apps: Record<
 /** NetSuite's query: pages of up to 1000 records at a multiple of their size, and at most 100000 records */
 const serveNetsuite = (total: number, answer?: (offset: number) => any) => {
   let calls = 0;
+  // read with a query of its own, which is not a page
+  jest.spyOn(netsuite, 'hasRecordId').mockResolvedValue(true);
   return jest.spyOn(QorusRequest, 'post').mockImplementation((async ({ params }: any) => {
     if (++calls > 500) {
       throw new Error('the search does not end');
@@ -146,9 +149,14 @@ const serveSupabase = (
       count: counted,
     };
   });
+  const query: any = { range, order: () => query };
   jest
     .spyOn(supabase, 'createSupabaseClient')
-    .mockReturnValue({ from: () => ({ select: () => ({ range }) }) } as any);
+    .mockReturnValue({ from: () => ({ select: () => query }) } as any);
+  const own = { properties: { id: { type: 'integer', format: 'bigint', description: '<pk/>' } } };
+  jest
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async () => new Response(JSON.stringify({ definitions: { own } })));
   return range as any;
 };
 
