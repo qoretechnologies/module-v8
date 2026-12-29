@@ -25,6 +25,11 @@
     - @b Behaviour @b change: a search in a NetSuite table without a limit ends with an error if more than the 100000
       records match that the service gives for a query, where it ended there without a word; and a search in a Supabase
       table gives every row also if the server gives fewer rows for a request than a block has
+    - @b Behaviour @b change: a search in a table of an app gives the fields of all records of a block, and creating many
+      records gives the fields of all created records, where a field that the first record did not have was left out for
+      the others too, without an error; this concerned services that leave out empty fields, such as Airtable, and own
+      fields in Trello, Shopify and ActiveCampaign; where the answer to a creation lacks a value, the given one is
+      returned, also if the answer has the field for another record
 
     @section v8_2_3 v8 Module Version 2.3
     - the entries of version 2.2 that came with version 1.3 of the TypeScriptActionInterface module were added without a new

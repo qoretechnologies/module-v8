@@ -442,26 +442,42 @@ export const mapCrudOptionsToApp = (
   return processOptions(options);
 };
 
+/**
+ * Returns the records as columns; each column has one value for each record.
+ *
+ * Services leave out the fields without a value, so the columns are those of all records, not only of the first one.
+ */
 export const mapObjectToColumnFormat = <T extends Record<string, any>>(
   data: T[]
 ): Record<keyof T, Array<T[keyof T]>> => {
-  const columnFormat = {} as Record<keyof T, Array<T[keyof T]>>;
+  const columns = new Set<keyof T>(data.flatMap((row) => Object.keys(row)));
 
-  if (data.length > 0) {
-    const columns = Object.keys(data[0]) as Array<keyof T>;
+  return Object.fromEntries(
+    Array.from(columns, (col) => [col, data.map((row) => row[col])])
+  ) as Record<keyof T, Array<T[keyof T]>>;
+};
 
-    columns.forEach((col) => {
-      columnFormat[col] = [];
-    });
+/**
+ * Returns the answer of a creation; where it lacks the value of a field, the given value of the record stands in.
+ *
+ * A value null is the service's own answer.  A record for which nothing came back gets no values: it may not exist.
+ */
+export const addGivenValues = (
+  answer: Record<string, any[]>,
+  given: Record<string, any[]>
+): Record<string, any[]> => {
+  const columns = Object.values(answer ?? {}).filter(Array.isArray);
+  const isAnswered = (i: number) => columns.some((column) => column[i] !== undefined);
 
-    data.forEach((row) => {
-      columns.forEach((col) => {
-        columnFormat[col].push(row[col]);
-      });
-    });
+  for (const [name, values] of Object.entries(answer ?? {})) {
+    const own = Object.prototype.hasOwnProperty.call(given, name) ? given[name] : undefined;
+    // the module refuses a column that does not have one value for each record
+    if (Array.isArray(values) && Array.isArray(own) && own.length === values.length) {
+      answer[name] = values.map((value, i) => (value === undefined && isAnswered(i) ? own[i] : value));
+    }
   }
 
-  return columnFormat;
+  return answer;
 };
 
 export const mapColumnFormatToObject = <T extends Record<string, any>>(
