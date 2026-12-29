@@ -386,6 +386,9 @@ public class TenantActionRunner {
     }
 
     private:internal {
+        #! the error of a request of a program whose call has ended
+        const ErrorNoCall = "the program serves no call: a request after the end of its call is refused";
+
         #! a part of the error of a redirect that would repeat the body of a request at another server
         const RedirectBodyError = "its body is not sent there";
 
@@ -3903,7 +3906,7 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             AutoLock al(bridge_lock);
             call = program_calls{bridge_key};
             if (!call && !building{bridge_key}) {
-                throw ErrorEgress, "the program serves no call: a request after the end of its call is refused";
+                throw ErrorEgress, ErrorNoCall;
             }
         }
         hash<auto> req = parse_json(json);
@@ -3936,6 +3939,17 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             program_calls{bridge_key} = call;
         } else {
             remove program_calls{bridge_key};
+        }
+    }
+
+    #! Refuses a request of a call that has ended; called immediately before each request is sent
+    /** The end of a call unbinds it from its program (see ProgramCallBinding).  The lock is not held while the request
+        is sent: a call that ends at that moment does not call it back
+    */
+    private:internal static checkBound(string bridge_key) {
+        AutoLock al(bridge_lock);
+        if (!program_calls{bridge_key}) {
+            throw ErrorEgress, ErrorNoCall;
         }
     }
 
@@ -4034,6 +4048,10 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             try {
                 # a request that the sandbox refuses, or whose connection fails, sends nothing
                 hc.connect();
+                # the call can have ended since the bridge took the request, for example as its thread was cancelled
+                if (call) {
+                    TenantActionRunner::checkBound(bridge_key);
+                }
                 bytes_out += body ? body.size() : 0;
                 resp = hc.send(body, method, target, headers, False, \info);
                 if (src) {
