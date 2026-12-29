@@ -275,6 +275,13 @@ set_signal_handler(SIGTERM, sub (int sig) {
     limit in seconds with \c io_timeout_secs. Event functions have no limit; they run until their events are
     stopped.
 
+    The records of a search in an app's table are read in blocks, 1000 records by default. Each block has a limit of
+    30 seconds, which none of these settings changes. An app reads as many pages of the service as a block takes, and
+    all requests for these pages share the limit of the block. When it is reached, the search ends with
+    \c JAVASCRIPT-ASYNC-ERROR ("Request timed out after 30000 ms"), and every further call for its records raises an
+    error too: a search never ends as if it had given all records. The blocks that were returned before are complete.
+    A smaller block size makes fewer requests for each block.
+
     When apps run in \c ts-proxy child processes, each child applies the limit that is set when it is started. A
     new child has 60 seconds to start; a child that has not started by then is terminated, and the action fails
     with \c CHILD-ERROR. Change this with @ref TypeScriptActionInterface::JavaScriptProgramProxy::setStartupTimeout()
@@ -751,6 +758,13 @@ rest_modifiers: {
 */
 
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
+
+    @section TypeScriptActionInterface_v1_5_1 TypeScriptActionInterface v1.5.1
+    - @b Behaviour @b change: a search in the tables of most apps reads as many pages of the service as a block of
+      records takes, where it read one; the requests for all pages of a block share the time limit of the block, and if
+      it is reached, the search ends with an error, not with fewer records; see
+      @ref typescriptactioninterface_time_limits
+      (<a href="https://github.com/qoretechnologies/qore/issues/10000">issue 10000</a>)
 
     @section TypeScriptActionInterface_v1_5 TypeScriptActionInterface v1.5
     - a connection that code creates while another thread starts its app for the first time has all of the app's
