@@ -338,6 +338,33 @@ const _qoreR = (() => {
         return freeze(req);
     };
 
+    // an error of the package node-fetch about a header names the reason in fixed words, as in the main system
+    // (TypeScriptActionInterfacePriv::RequestErrorCode).  Its functions and classes use these methods
+    const guardHeaders = (type) => {
+        const names = ['append', 'set'];
+        for (let i = 0; i < names.length; ++i) {
+            const name = names[i];
+            const native = type.prototype[name];
+            if (typeof native !== 'function') {
+                continue;
+            }
+            defineProperty(type.prototype, name, {
+                __proto__: null,
+                value(...args) {
+                    try {
+                        return apply(native, this, args);
+                    } catch (e) {
+                        throw new TypeError('The login of the connection, or another header of the request, has a '
+                            + 'character or a form that is not allowed in a request');
+                    }
+                },
+                writable: true,
+                enumerable: true,
+                configurable: true,
+            });
+        }
+    };
+
     const loadFile = (file) => {
         const cached = cache[file];
         if (cached) {
@@ -361,6 +388,9 @@ const _qoreR = (() => {
                 mod.exports = parseJson(src);
             } else {
                 runModule(mod, src, file);
+                if (/[\\/]node-fetch[\\/]/.test(file) && typeof mod.exports?.Headers === 'function') {
+                    guardHeaders(mod.exports.Headers);
+                }
             }
         } catch (e) {
             delete cache[file];

@@ -13,9 +13,29 @@ import { Debugger } from '../../utils/Debugger';
 /** The statuses below 500 of a failure that can pass by itself */
 const PASSING_STATUSES = [408, 425, 429];
 
+/** A character that a header can't have */
+const NOT_ALLOWED = /[^\t\x20-\x7e\x80-\xff]/;
+
+/**
+ * Fails if a header has a value that no request can have; the error names the reason in fixed words
+ */
+const checkHeaders = (
+  ErrorClass: new (message: string) => Error,
+  headers: Record<string, string>
+): void => {
+  // fetch() removes white space at both ends, also line breaks
+  if (Object.values(headers).some((value) => NOT_ALLOWED.test(value.trim()))) {
+    throw new ErrorClass(
+      'The login of the connection holds a character that is not allowed in a request'
+    );
+  }
+};
+
 /**
  * Sends the request, and returns the answer; undefined if the service refuses the request for good, or if the answer is
  * no JSON
+ *
+ * A login that no request can have ends the block of records too: the search would fail with it as well.
  *
  * QorusRequest does not give the status of an answer with an error, so it is not used here.
  *
@@ -29,7 +49,7 @@ export const requestTableDescription = async (
   what: string,
   server: string,
   path: string,
-  options: RequestInit
+  options: RequestInit & { headers: Record<string, string> }
 ): Promise<any> => {
   const fail = (reason: string, cause?: unknown): Error =>
     Object.assign(
@@ -38,6 +58,8 @@ export const requestTableDescription = async (
       ),
       { cause }
     );
+
+  checkHeaders(ErrorClass, options.headers);
 
   let response: Response;
   let text: string;

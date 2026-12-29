@@ -392,6 +392,17 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       answer as it is.  A package with an HTTP client of its own, or a script that includes such a client in its own
       file, follows redirects as that client does it
 
+    @section typescriptactioninterface_request_errors Errors of Requests
+
+    An error about a header or the address of a request that an app's functions make names the reason in fixed words:
+    - in each action script of the main system, also in helper processes, this applies to \c fetch(), \c Headers,
+      \c Request and \c Response, and to the headers of the package \c node-fetch (version 2).  The error is a
+      \c TypeError without a \c cause and a \c code, and nothing was sent
+    - in the programs of tenants, it applies to the headers of the package \c node-fetch; their other requests are made
+      by Qore's client
+    - all other errors, such as those of the connection, stay as they are.  A script that includes an HTTP client in its
+      own file, and a package with one of its own, give the errors of that client
+
     @section typescriptactioninterface_tenants Running Actions for Tenants
 
     @ref TypeScriptActionInterface::TenantActionRunner "TenantActionRunner" runs the API and record actions of the
@@ -844,6 +855,8 @@ rest_modifiers: {
     - a call of an app's function returns at once when its thread is cancelled, also without child processes; see
       @ref typescriptactioninterface_time_limits
       (<a href="https://github.com/qoretechnologies/qore/issues/10433">issue 10433</a>)
+    - an error of an app about a header or the address of a request names the reason in fixed words; see
+      @ref typescriptactioninterface_request_errors
 
     @section TypeScriptActionInterface_v1_5 TypeScriptActionInterface v1.5
     - a connection that code creates while another thread starts its app for the first time has all of the app's

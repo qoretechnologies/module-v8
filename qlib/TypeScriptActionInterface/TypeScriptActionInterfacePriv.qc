@@ -137,6 +137,99 @@ function setenv(vr, value) {
 }
 ";
 
+        #! The code that precedes each action script of the main system: the rule for the errors of requests
+        /** An error of <tt>fetch()</tt>, its classes and the package <tt>node-fetch</tt> about a header or the address
+            of a request names the reason in fixed words.  The code runs before the script, so that the script and its
+            packages cannot take a reference to a function without the rule.  The tenants' programs do not get this
+            code: restricted-bootstrap.js has the rule for <tt>node-fetch</tt>, and Qore's client makes their other
+            requests.
+
+            @see createPool()
+        */
+        const RequestErrorCode = "// The rule for the errors of requests: an error about a header or the address names the reason in fixed words
+(() => {
+  const headerText = 'The login of the connection, or another header of the request, has a character or a form that ' +
+    'is not allowed in a request';
+  const addressText = 'The address of the request is not valid, or has a user name or a password in it';
+  // the error is a new one with a stack of its own.  It has neither a cause nor a code: an app knows by this that
+  // nothing was sent
+  const isOther = (error) => error?.name !== 'TypeError' || error.message === 'immutable';
+  const cleanHeader = (error) => isOther(error) ? error : new TypeError(headerText);
+  const NativeHeaders = globalThis.Headers;
+  const hasInvalidHeaders = (init) => {
+    try {
+      new NativeHeaders(init?.headers ?? undefined);
+      return false;
+    } catch {
+      return true;
+    }
+  };
+  const cleanRequest = (error, input, init) => {
+    // the reason that the caller gave when it stopped the request is its own
+    if (isOther(error) || [input?.signal, init?.signal].some((i) => i?.aborted && i.reason === error)) return error;
+    if (/^(Failed to parse URL|Request cannot be constructed from a URL|Referrer) /.test(error.message)) {
+      return new TypeError(addressText);
+    }
+    // headers that can be read once are gone here, so the text counts too
+    if (/header|ByteString/i.test(error.message) || hasInvalidHeaders(init)) return new TypeError(headerText);
+    return /URL/.test(error.message) ? new TypeError(addressText) : error;
+  };
+  // the methods of the class get the rule where they are, so that every object has it
+  const guardMethods = (type) => {
+    for (const name of ['append', 'set']) {
+      const native = type.prototype[name];
+      if (!native) continue;
+      type.prototype[name] = { [name](...args) {
+        try {
+          return native.apply(this, args);
+        } catch (error) {
+          throw cleanHeader(error);
+        }
+      } }[name];
+    }
+  };
+  // instanceof, and classes that extend this one, work as before
+  const guardClass = (type, clean) => {
+    const guarded = new Proxy(type, {
+      construct(target, args, self) {
+        try {
+          return Reflect.construct(target, args, self);
+        } catch (error) {
+          throw clean(error, ...args);
+        }
+      },
+    });
+    type.prototype.constructor = guarded;
+    return guarded;
+  };
+  const nativeFetch = globalThis.fetch;
+  globalThis.fetch = async function fetch(input, init) {
+    try {
+      return await nativeFetch(input, init);
+    } catch (error) {
+      throw cleanRequest(error, input, init);
+    }
+  };
+  globalThis.Request = guardClass(globalThis.Request, cleanRequest);
+  globalThis.Response = guardClass(globalThis.Response, cleanRequest);
+  guardMethods(NativeHeaders);
+  globalThis.Headers = guardClass(NativeHeaders, cleanHeader);
+
+  // the functions and the classes of node-fetch use the methods of its class Headers
+  const patched = new WeakSet();
+  const Module = require('module');
+  const load = Module._load;
+  Module._load = function (name, ...args) {
+    const rv = load.call(this, name, ...args);
+    if (/(^|[\\\\/])node-fetch([\\\\/]|$)/.test(name) && rv?.Headers && !patched.has(rv.Headers)) {
+      patched.add(rv.Headers);
+      guardMethods(rv.Headers);
+    }
+    return rv;
+  };
+})();
+";
+
         #! The code that precedes each action script of the main system: the rule for redirects
         /** A redirect to another server (another scheme, host or port) gets no login: the headers that carry one are
             removed for the rest of the redirects, and a request that would repeat its body there fails.  It is the
@@ -443,7 +536,7 @@ function setenv(vr, value) {
             on_exit if (dir.val()) {
                 chdir(cwd);
             }
-            JavaScriptProgramPool pool(getDefaultCode(path, dir) + RedirectCode
+            JavaScriptProgramPool pool(getDefaultCode(path, dir) + RequestErrorCode + RedirectCode
                 + File::readTextFile(basename(path)), path, init);
             pstore{TsaiProcessState::Internal.poolUniqueHash(pool)} = pool;
             TsaiProcessState::Internal.clearDiscoverySourceFailure(path);

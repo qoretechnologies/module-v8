@@ -1,0 +1,25 @@
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+%modern
+
+#! Test support for request-errors.qtest, which requires it before the module TypeScriptActionInterface
+/** The module TypeScriptActionInterface loads the action scripts when it is loaded itself, so the environment must have
+    them by then
+*/
+module RequestErrorsEnv {
+    version = "1.0";
+    desc = "sets the action script of request-errors.qtest";
+    author = "David Nichols <david@qore.org>";
+    url = "https://qore.org";
+    license = "MIT";
+    # it changes the environment
+    domains = "EXTERNAL_INFO,PROCESS_CONTROL";
+    init = sub () {
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", get_script_dir() + "/request-errors.js");
+        # the script takes the searches of two apps from the built catalogue
+        if (*string script = getenv("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT")) {
+            setenv("REQUEST_ERRORS_DIST", dirname(script));
+            unsetenv("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT");
+        }
+    };
+}
