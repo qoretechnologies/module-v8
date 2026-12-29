@@ -917,6 +917,7 @@ rest_modifiers: {
       converts the answer fails after a request that can change something, the action fails with
       \c RESPONSE-CONVERSION-ERROR, whose description has the HTTP status, and the ID in the answer if it is a number;
       see @ref typescriptactioninterface_time_limits
+    - an answer that arrives slowly is read within the time limit of the call
 
     @section TypeScriptActionInterface_v1_5 TypeScriptActionInterface v1.5
     - a connection that code creates while another thread starts its app for the first time has all of the app's

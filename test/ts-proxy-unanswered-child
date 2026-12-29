@@ -71,6 +71,14 @@ class Child inherits TypeScriptProxy::TypeScriptProxy {
                 s.sendi8(100);
                 s.send("cmd: ");
                 exit(0);
+            } else if (mode == "slow") {
+                # the answer arrives in two parts
+                string msg = make_yaml(reply);
+                s.sendi8(msg.size());
+                s.send(msg.substr(0, 10));
+                usleep(2s);
+                s.send(msg.substr(10));
+                continue;
             } else if (mode == "end" || (mode == "end-once" && count < 2)) {
                 exit(0);
             } else if (mode == "wrong") {

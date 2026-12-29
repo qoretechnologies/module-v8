@@ -3574,32 +3574,29 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         return left < 1ms ? 1ms : left;
     }
 
-    /** @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the proxies run
+    #! Reads the text of a message, whose size has been read
+    /** The text is read with one call, however many parts it arrives in: a read that times out after it has got a part
+        of its data closes the socket, as the rest could not be told apart from what follows it
+
+        @param size the size of the text in bytes
+        @param to the time to wait for the complete text; without it, there is no limit
+
+        @throw SOCKET-TIMEOUT the complete text has not arrived in time
+
+        @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the proxies run
         the calls of trusted code in a child process with the host's catalogues
     */
     string recv(int size, *date to) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use a TypeScript action program proxy");
-        string str;
         date start = now_us();
-        while (True) {
-            try {
-                string str0 = s.recv(size - str.size(), 250ms);
-                str += str0;
-                debug("received %d / %d bytes", str.size(), size);
-                if (str.size() == size) {
-                    return str;
-                }
-            } catch (hash<ExceptionInfo> ex) {
-                if (ex.err != "SOCKET-TIMEOUT") {
-                    rethrow;
-                }
+        try {
+            return to ? s.recv(size, to) : s.recv(size);
+        } catch (hash<ExceptionInfo> ex) {
+            if (ex.err == "SOCKET-TIMEOUT") {
+                rethrow "SOCKET-TIMEOUT", sprintf("Operation interrupted after waiting %y for data",
+                    now_us() - start);
             }
-            if (to) {
-                date d = now_us() - start;
-                if (d > to) {
-                    throw "SOCKET-TIMEOUT", sprintf("Operation interrupted after waiting %y for data", d);
-                }
-            }
+            rethrow;
         }
     }
 

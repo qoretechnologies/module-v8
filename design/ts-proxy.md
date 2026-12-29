@@ -288,6 +288,8 @@ command (`no`), and a status message has none.
   the end of its socket. Every message type that a child of this module sends is known to the parent
   of the same version; a new message that a child sends of its own accord must be added to the types that
   `waitForResponse()` skips, in the same release
+- the text of a message can arrive in parts with any time between them: it is read with one call that waits for all of
+  it (`JavaScriptProgramProxy::recv()`), as a socket is closed when a read times out after a part of its data
 - the master listener reads only the first message of a command connection, which is the startup message: the
   handler sends nothing before it (see above)
 - the event socket carries only messages that the child sends of its own accord (`CC_EVENT`, `CC_EVENT_CHECKPOINT`,
