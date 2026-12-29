@@ -1060,20 +1060,21 @@ public class TypeScriptAppRestClient inherits RestClient {
         }
         *string server_msg;
         *int status_code;
-        if (ex.arg.typeCode() == NT_HASH) {
-            if (ex.arg.status_code.typeCode() == NT_INT) {
-                status_code = ex.arg.status_code;
+        # as a plain hash: reading a member that a hashdecl does not have would raise another error in place of this one
+        if (*hash<auto> arg = ex.arg.typeCode() == NT_HASH ? cast<hash>(ex.arg) : NOTHING) {
+            if (arg.status_code.typeCode() == NT_INT) {
+                status_code = arg.status_code;
             }
-            if (ex.arg.deserialized_body.typeCode() == NT_HASH
-                    && ex.arg.deserialized_body.message.typeCode() == NT_STRING
-                    && ex.arg.deserialized_body.message.val()) {
-                server_msg = ex.arg.deserialized_body.message;
-            } else if (ex.arg.body.typeCode() == NT_HASH
-                    && ex.arg.body.message.typeCode() == NT_STRING
-                    && ex.arg.body.message.val()) {
-                server_msg = ex.arg.body.message;
-            } else if (ex.arg.body.typeCode() == NT_STRING && ex.arg.body.val()) {
-                string raw_body = trim(ex.arg.body);
+            # the bodies can be hashdecls too
+            *hash<auto> deserialized_body = arg.deserialized_body.typeCode() == NT_HASH
+                ? cast<hash>(arg.deserialized_body) : NOTHING;
+            *hash<auto> body = arg.body.typeCode() == NT_HASH ? cast<hash>(arg.body) : NOTHING;
+            if (deserialized_body.message.typeCode() == NT_STRING && deserialized_body.message.val()) {
+                server_msg = deserialized_body.message;
+            } else if (body.message.typeCode() == NT_STRING && body.message.val()) {
+                server_msg = body.message;
+            } else if (arg.body.typeCode() == NT_STRING && arg.body.val()) {
+                string raw_body = trim(arg.body);
                 if (raw_body =~ /^\{/) {
                     try {
                         auto parsed = parse_json(raw_body);
@@ -3204,12 +3205,13 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     */
     static raisePostAuthError(string app, string label, hash<ExceptionInfo> ex) {
         *string display_name = ConnectionSchemeCache::getScheme("tsrest-" + app.lwr()).display_name;
-        bool option_error = ex.err == "CONNECTION-OPTION-ERROR"
-            || (ex.arg.typeCode() == NT_HASH && ex.arg.err === "CONNECTION-OPTION-ERROR");
+        # as a plain hash: reading a member that a hashdecl does not have would raise another error in place of this one
+        *hash<auto> arg = ex.arg.typeCode() == NT_HASH ? cast<hash>(ex.arg) : NOTHING;
+        bool option_error = ex.err == "CONNECTION-OPTION-ERROR" || arg.err === "CONNECTION-OPTION-ERROR";
         string message;
-        if (ex.arg.typeCode() == NT_HASH && ex.arg.message.typeCode() == NT_STRING && ex.arg.message.val()) {
+        if (arg.message.typeCode() == NT_STRING && arg.message.val()) {
             # the message of a rejected promise's error
-            message = ex.arg.message;
+            message = arg.message;
         } else {
             message = ex.desc;
             # the call adds the function's description, which the error's arg gives

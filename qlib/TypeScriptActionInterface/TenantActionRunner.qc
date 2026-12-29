@@ -3466,8 +3466,10 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         # the message of the action only: no stack with host paths, no request data; the dispatch wraps the error of
         # the action, whose message follows the last "Error: " of the first line
         string message;
-        if (ex.arg.typeCode() == NT_HASH && ex.arg.message.typeCode() == NT_STRING && ex.arg.message.val()) {
-            message = (ex.arg.message =~ x/^([^\n]*)/)[0] ?? "";
+        # as a plain hash: reading a member that a hashdecl does not have would raise another error in place of this one
+        *hash<auto> arg = ex.arg.typeCode() == NT_HASH ? cast<hash>(ex.arg) : NOTHING;
+        if (arg.message.typeCode() == NT_STRING && arg.message.val()) {
+            message = (arg.message =~ x/^([^\n]*)/)[0] ?? "";
         } else {
             string line = (desc =~ x/^([^\n]*)/)[0] ?? "";
             int i = line.rfind("Error: ");
@@ -3475,10 +3477,9 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         }
         # an option that an app's function refuses (the TypeScript ConnectionOptionError) keeps its code, which the
         # connection raises (qoretechnologies/qore#8493)
-        if (ex.err == "CONNECTION-OPTION-ERROR"
-            || (ex.arg.typeCode() == NT_HASH && ex.arg.err === "CONNECTION-OPTION-ERROR")) {
+        if (ex.err == "CONNECTION-OPTION-ERROR" || arg.err === "CONNECTION-OPTION-ERROR") {
             throw "CONNECTION-OPTION-ERROR", message ?: "a connection option was refused",
-                ex.arg.option.typeCode() == NT_STRING ? {"option": ex.arg.option} : NOTHING;
+                arg.option.typeCode() == NT_STRING ? {"option": arg.option} : NOTHING;
         }
         # which records a call created before its error: numbers and IDs only, all other args of the app are left out
         throw ErrorAction, message ?: "the action failed", TypeScriptActionDataProviderBase::getCreationArg(ex.arg);
@@ -4061,8 +4062,10 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
                     throw ErrorLimit, "the response exceeds the size limit", {"limit": "response", "max":
                         MaxResponseBytes};
                 }
-                if (ex.err == "HTTP-CLIENT-RECEIVE-ERROR" && ex.arg.status_code) {
-                    resp = ex.arg;
+                # as a plain hash, as in rethrowMapped()
+                *hash<auto> arg = ex.arg.typeCode() == NT_HASH ? cast<hash>(ex.arg) : NOTHING;
+                if (ex.err == "HTTP-CLIENT-RECEIVE-ERROR" && arg.status_code) {
+                    resp = arg;
                 } else {
                     rethrow;
                 }

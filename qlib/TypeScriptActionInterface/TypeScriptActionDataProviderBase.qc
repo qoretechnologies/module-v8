@@ -1043,8 +1043,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             return;
         }
         list<hash<auto>> created = ();
-        foreach auto record in (err.created) {
-            if (record.typeCode() != NT_HASH
+        foreach auto value in (err.created) {
+            # as a plain hash: an entry can be a hashdecl without one of the two members
+            *hash<auto> record = value.typeCode() == NT_HASH ? cast<hash>(value) : NOTHING;
+            if (!record
                 || (exists record.record && !TypeScriptActionDataProviderBase::isRecordPlace(record.record))
                 || !(record.id.typeCode() == NT_INT
                     || (record.id.typeCode() == NT_STRING && record.id.length() <= MaxCreationIdSize))) {
