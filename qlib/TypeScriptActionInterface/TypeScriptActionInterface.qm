@@ -282,6 +282,14 @@ set_signal_handler(SIGTERM, sub (int sig) {
     error too: a search never ends as if it had given all records. The blocks that were returned before are complete.
     A smaller block size makes fewer requests for each block.
 
+    A call returns at once when its thread is cancelled. The request of the app is not stopped: without child
+    processes it keeps the app's JavaScript program busy until the service answers or the limit is reached. Without a
+    pool of programs in the current process, the next calls of trusted code for the app wait until then; with one
+    (@ref TypeScriptActionInterface::JavaScriptInProcessPool "JavaScriptInProcessPool"), a later call can get this
+    program and wait as well. A tenant's program is ended with its call. The interrupt of a sandbox is seen by the
+    main system's own code only when the call has ended. It ends a request that a tenant's call waits for, but not a
+    wait for anything else, such as a timer.
+
     When apps run in \c ts-proxy child processes, each child applies the limit that is set when it is started. A
     new child has 60 seconds to start; a child that has not started by then is terminated, and the action fails
     with \c CHILD-ERROR. Change this with @ref TypeScriptActionInterface::JavaScriptProgramProxy::setStartupTimeout()
@@ -767,6 +775,9 @@ rest_modifiers: {
       (<a href="https://github.com/qoretechnologies/qore/issues/10000">issue 10000</a>)
     - the in-process pool keeps its programs, and its waiting threads are woken, also when the thread of a call is
       cancelled or a program cannot be created
+    - a call of an app's function returns at once when its thread is cancelled, also without child processes; see
+      @ref typescriptactioninterface_time_limits
+      (<a href="https://github.com/qoretechnologies/qore/issues/10433">issue 10433</a>)
 
     @section TypeScriptActionInterface_v1_5 TypeScriptActionInterface v1.5
     - a connection that code creates while another thread starts its app for the first time has all of the app's
