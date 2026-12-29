@@ -335,6 +335,17 @@ Key behaviors:
   whose deadline passed had terminated) failed with a broken pipe while the child
   was restarted (module-v8#298). The commands that must not run on a new child
   have `RF_NO_RESTART`, with which no child is restarted.
+- The rules here are for one command. An action with a REST schema and a
+  `response_data_converter` first makes its request without a child process and
+  then runs the converter in one, so the service has acted before the command is
+  sent. Every error after the answer to a request that is not read-only by its
+  HTTP method is therefore raised as `RESPONSE-CONVERSION-ERROR` without an
+  `alterr` key, with the text that is made for logs
+  (`TypeScriptActionApiWithSchemaDataProvider::getAnsweredError()`); only a
+  cancellation or another stop, and the `TS-TENANT-*` errors, keep their code.
+  Of the answer, the text has the HTTP status, and the ID if it is a number.
+  The error is made with a pending cancellation deferred, so that a cancelled
+  call has this text too.
 - A child closes its command socket only by ending, and the parent sees the end
   of the socket before the child has been reaped, while `Process::running()`
   still reports it. When a command's socket fails before any reply has arrived

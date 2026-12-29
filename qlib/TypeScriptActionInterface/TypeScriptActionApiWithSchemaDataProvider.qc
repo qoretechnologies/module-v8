@@ -408,6 +408,11 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
 
         @throw INVALID-OPERATION the data provider does not support the request API
         @throw INVALID-REQUEST the request argument provided do not match the expected request type
+        @throw RESPONSE-CONVERSION-ERROR the service has answered a request that can have changed something, but the
+        app's function that converts the answer failed or could not be run; the request must not be repeated without a
+        check of the service. The argument has the keys \c status_code, \c id (the ID in the answer, if it is a number
+        of at most 20 digits) and \c err (the code of the original error). After a request that only reads, such as
+        \c GET, the original error is raised
     */
     auto doRequest(auto req, *hash<auto> request_options) {
         DataProviderContextHelper apch(self);
@@ -1102,14 +1107,96 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
                 )
             );
         }
-        if (response_data_converter) {
+        if (!response_data_converter) {
+            return res_only_body ? rv.body : rv;
+        }
+        # the service has answered: from here to the return, no error of a request that can have changed something may
+        # look like one of the request, which a caller could repeat
+        auto answer = rv;
+        try {
             if (!ctxinfo) {
                 ctxinfo = getConnectionContextInfo(conn);
             }
             rv = getAsyncValue(response_data_converter, rv, ctxinfo);
             debug("REST response for action after conversion %y: %y", getName(), TypeScriptProxy::valueNames(rv));
+            return res_only_body ? rv.body : rv;
+        } catch (hash<ExceptionInfo> ex) {
+            # a request that only reads can be repeated
+            if (DataProviderReadOnlyHttpMethods{prov.getMethod().upr()}) {
+                rethrow;
+            }
+            hash<auto> err = getAnsweredError(answer, ex);
+            rethrow err.err, err.desc, err.arg;
         }
-        return res_only_body ? rv.body : rv;
+    }
+
+    #! Returns the error for a request that the service has answered, when its answer cannot be given to the caller
+    /** @param answer the answer of the service
+        @param ex the error after the answer
+
+        @return the keys \c err, \c desc and \c arg of the error to raise: the code is \c RESPONSE-CONVERSION-ERROR,
+        except for an error that stops the running code and for the errors of the calls of tenants (\c TS-TENANT-*),
+        which keep their code; the argument has no \c alterr key
+    */
+    private:internal static hash<auto> getAnsweredError(auto answer, hash<ExceptionInfo> ex) {
+        # the text for a log: that of the caller can have the data of a response, and a log does not remove it from an
+        # error with another code.  It is made without a deferral, as it can read an error object of the app; in a
+        # stopped thread it can have the codes only
+        string text = TSAI::getErrorLine(ex);
+        # also when the thread is cancelled: the caller must learn that the service has answered
+        return defer_thread_cancel(
+            \TypeScriptActionApiWithSchemaDataProvider::makeAnsweredError(), answer, ex, text
+        );
+    }
+
+    #! Makes the error of getAnsweredError() from plain data, without calling code of an app
+    /** @param answer the answer of the service
+        @param ex the error after the answer
+        @param text the text of the error for a log
+
+        @return see getAnsweredError()
+    */
+    private:internal static hash<auto> makeAnsweredError(auto answer, hash<ExceptionInfo> ex, string text) {
+        *int status = answer.status_code;
+        *string id = getAnswerId(answer);
+        string desc = sprintf("the service has %s the request (HTTP status %s%s), but its answer could not be "
+            "converted: %s", (status >= 200 && status < 300) ? "carried out" : "answered", status ?? "unknown",
+            id ? sprintf(", ID %y", id) : "; no ID is shown", text);
+        if (inlist(ex.err, TsaiProcessState::StopErrors) || ex.err =~ /^TS-TENANT-/) {
+            return {
+                "err": ex.err,
+                "desc": desc,
+                "arg": ex.arg.typeCode() == NT_HASH && ex.arg.hasKey("alterr") ? ex.arg - "alterr" : ex.arg,
+            };
+        }
+        # the original argument is not given: it can have an "alterr" key, or data of the answer
+        return {
+            "err": "RESPONSE-CONVERSION-ERROR",
+            "desc": desc,
+            "arg": {
+                "status_code": status,
+                "id": id,
+                "err": ex.err,
+            },
+        };
+    }
+
+    #! Returns the ID that the service gave with its answer, if it can be shown
+    /** The \c id key of the body or the last part of the \c Location header, and only a number of at most 20 digits:
+        another value can itself be a secret, such as the token of an invitation, an upload or a session.  A
+        \c Location with a query or a fragment is not used
+    */
+    private:internal static *string getAnswerId(auto answer) {
+        auto body_id = answer.body.typeCode() == NT_HASH && answer.body.hasKey("id") ? answer.body.id : NOTHING;
+        auto location = answer.headers.typeCode() == NT_HASH ? answer.headers.location : NOTHING;
+        *string location_id = location.typeCode() == NT_STRING
+            ? (location =~ x/^[^?#]*\/([^\/?#]+)\/?\z/)[0]
+            : NOTHING;
+        foreach auto id in ((body_id, location_id)) {
+            if ((id.typeCode() == NT_INT || id.typeCode() == NT_STRING) && id.toString() =~ /^[0-9]{1,20}\z/) {
+                return id.toString();
+            }
+        }
     }
 
     #! Returns if a service that takes such a value only encoded twice needs it for this one

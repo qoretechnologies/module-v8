@@ -335,6 +335,12 @@ TypeScriptActionInterface::setCallTimeout(1h);
 JavaScriptProgramProxy::setStartupTimeout(2m);
     @endcode
 
+    When an action with a \c response_data_converter function has the answer of the service, and the function then fails
+    or no process can run it, the action fails with \c RESPONSE-CONVERSION-ERROR. The service has already carried out
+    the request, so check the service before you repeat the action: the description has the HTTP status, and the ID in
+    the answer if it is a number. A cancellation keeps its code, and so do the \c TS-TENANT-* errors of tenants and the
+    errors after a request that only reads, such as \c GET.
+
     @anchor TypeScriptActionInterface_relnotes
 
     @subpage typescriptactioninterfacereleasenotes
@@ -907,6 +913,10 @@ rest_modifiers: {
       repeat a call after that error; see @ref typescriptactioninterface_time_limits
     - with the process server, the events and positions of an event source go only to the trigger that it was started
       for, and the start of a trigger fails with a \c ts-proxy of an older version
+    - @b Behaviour @b change: an action is not repeated after the service has answered: if the function of the app that
+      converts the answer fails after a request that can change something, the action fails with
+      \c RESPONSE-CONVERSION-ERROR, whose description has the HTTP status, and the ID in the answer if it is a number;
+      see @ref typescriptactioninterface_time_limits
 
     @section TypeScriptActionInterface_v1_5 TypeScriptActionInterface v1.5
     - a connection that code creates while another thread starts its app for the first time has all of the app's
