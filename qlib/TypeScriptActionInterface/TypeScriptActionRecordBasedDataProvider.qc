@@ -92,6 +92,14 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
         return exists search_records;
     }
 
+    #! Returns the time limit of the app's search function, which also applies to each block of its records
+    /** @return the app's own limit, or @ref nothing if it has none, in which case the module's call time limit applies
+        when the call is made
+    */
+    private *date getSearchLimit() {
+        return search_records.to;
+    }
+
     #! Calls the app's search function through the module's call path and returns its result
     private auto searchRecordsCall(hash<DataContextInfo> cctx, auto arg0, auto arg1) {
         return getAsyncValue(search_records, cctx, arg0, arg1);
@@ -268,7 +276,7 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
         where_cond = cast<*hash<DataProviderExpression>>(getSearchExpression(where_cond, search_options));
         # the main system's own code that a sandbox governs: the process server makes the search, if it is used
         if (*AbstractDataProviderBulkRecordInterface search = TsaiProcessState::Internal.runnerSearchHost(self, conn,
-            block_size, where_cond, search_options, cctx)) {
+            block_size, where_cond, search_options, cctx, search_records.to)) {
             return search;
         }
         bool tenant = TenantActionRunner::isTenantCall(self);
@@ -279,16 +287,16 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
                 info.expressions ? convertExpression(where_cond) : NOTHING,
                 info.expressions ? search_options : NOTHING);
             return new TypeScriptBulkRecordInterface(block_size, self, get_records, cctx,
-                info.expressions ? NOTHING : where_cond, search_options);
+                info.expressions ? NOTHING : where_cond, search_options, getSearchLimit());
         } else if (TSAI::checkServer()) {
             return new TypeScriptBulkRecordProxyInterface(block_size, self, conn.name, conn.getRealOptions(),
-                where_cond, search_options, cctx);
+                where_cond, search_options, cctx, getSearchLimit());
         } else {
             *code get_records = getAsyncValue(search_records, cctx,
                 info.expressions ? convertExpression(where_cond) : NOTHING,
                 info.expressions ? search_options : NOTHING);
             return new TypeScriptBulkRecordInterface(block_size, self, get_records, cctx,
-                info.expressions ? NOTHING : where_cond, search_options);
+                info.expressions ? NOTHING : where_cond, search_options, getSearchLimit());
         }
     }
 
@@ -313,7 +321,7 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
         where_cond = processSearchParameters(where_cond, search_options);
         # the main system's own code that a sandbox governs: the process server makes the search, if it is used
         if (*AbstractDataProviderBulkRecordInterface search = TsaiProcessState::Internal.runnerSearchHost(self, conn,
-            block_size, where_cond, search_options, cctx)) {
+            block_size, where_cond, search_options, cctx, search_records.to)) {
             return search;
         }
         bool tenant = TenantActionRunner::isTenantCall(self);
@@ -324,16 +332,16 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
                 info.expressions ? convertExpression(where_cond) : NOTHING,
                 info.expressions ? search_options : NOTHING);
             return new TypeScriptBulkRecordInterface(block_size, self, get_records, cctx,
-                info.expressions ? NOTHING : where_cond, search_options);
+                info.expressions ? NOTHING : where_cond, search_options, getSearchLimit());
         } else if (TSAI::checkServer()) {
             return new TypeScriptBulkRecordProxyInterface(block_size, self, conn.name, conn.getRealOptions(),
-                where_cond, search_options, cctx);
+                where_cond, search_options, cctx, getSearchLimit());
         } else {
             *code get_records = getAsyncValue(search_records, cctx,
                 info.expressions ? convertExpression(where_cond) : NOTHING,
                 info.expressions ? search_options : NOTHING);
             return new TypeScriptBulkRecordInterface(block_size, self, get_records, cctx,
-                info.expressions ? NOTHING : where_cond, search_options);
+                info.expressions ? NOTHING : where_cond, search_options, getSearchLimit());
         }
     }
 

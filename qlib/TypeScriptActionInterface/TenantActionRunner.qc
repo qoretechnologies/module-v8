@@ -1105,6 +1105,7 @@ public class TenantActionRunner {
         @param where_cond the search criteria
         @param search_options the search options
         @param cctx the context of the search
+        @param call_limit the time limit of the app's calls, if it has one: the child process applies it to each block
 
         @return the search, or @ref nothing if the process server does not make it: the calling code is not the main
         system's own (isHostCaller()), there is no connection, it is a tenant's, or the server is not used
@@ -1113,7 +1114,8 @@ public class TenantActionRunner {
     */
     private:internal static *AbstractDataProviderBulkRecordInterface searchHost(
             TypeScriptActionRecordBasedDataProvider src, *AbstractConnection conn, int block_size,
-            *hash<DataProviderExpression> where_cond, *hash<auto> search_options, hash<DataContextInfo> cctx) {
+            *hash<DataProviderExpression> where_cond, *hash<auto> search_options, hash<DataContextInfo> cctx,
+            *date call_limit) {
         if (!conn || _ts_tenant_calls || !TenantActionRunner::isHostCaller()) {
             return;
         }
@@ -1126,7 +1128,7 @@ public class TenantActionRunner {
             TsaiProcessState::waitForServer();
         }
         *TypeScriptBulkRecordProxyInterface search = call_function(host_search_call, src, conn.name, args[0] ?? {},
-            block_size, args[1], args[2] ?? {}, args[3]);
+            block_size, args[1], args[2] ?? {}, args[3], call_limit);
         if (!search) {
             return;
         }
@@ -1166,7 +1168,7 @@ public class TenantActionRunner {
     #! Starts a search of the main system's own code in the process server; runs as trusted code (see init())
     private:internal static *TypeScriptBulkRecordProxyInterface startHostSearch(
             TypeScriptActionRecordBasedDataProvider src, string conn_name, hash<auto> conn_opts, int block_size,
-            *hash<auto> where_cond, hash<auto> search_options, hash<auto> cctx) {
+            *hash<auto> where_cond, hash<auto> search_options, hash<auto> cctx, *date call_limit) {
         *bool host_call_before = _ts_host_call;
         _ts_host_call = True;
         on_exit _ts_host_call = host_call_before;
@@ -1175,7 +1177,8 @@ public class TenantActionRunner {
                 return;
             }
             return new TypeScriptBulkRecordProxyInterface(block_size, src, conn_name, conn_opts,
-                cast<*hash<DataProviderExpression>>(where_cond), search_options, cast<hash<DataContextInfo>>(cctx));
+                cast<*hash<DataProviderExpression>>(where_cond), search_options, cast<hash<DataContextInfo>>(cctx),
+                call_limit);
         } catch (hash<ExceptionInfo> ex) {
             TenantActionRunner::checkFurtherErrors(ex);
             rethrow ex.err, ex.desc, TenantActionRunner::plainData(ex.arg);
@@ -5195,7 +5198,7 @@ class TenantRecordProvider inherits TypeScriptActionRecordBasedDataProvider {
         *code get_records = searchRecordsCall(cctx, info.expressions ? convertExpression(exp) : NOTHING,
             info.expressions ? search_options : NOTHING);
         return new TypeScriptBulkRecordInterface(1000, self, get_records, cctx, info.expressions ? NOTHING : exp,
-            search_options).getRecordIterator();
+            search_options, getSearchLimit()).getRecordIterator();
     }
 }
 }

@@ -99,6 +99,8 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
 
         #! Bulk search request ID
         string search_id;
+        # the time limit of the app's calls, if it has one: it applies to each block of the search
+        *date search_limit;
     }
 
     # the state of the proxies is not readable by subclasses: it holds the process-wide lock, the proxies of every
@@ -1306,15 +1308,19 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         the calls of trusted code in a child process with the host's catalogues
     */
     *hash<auto> searchRecords(string app, string id, string conn_name, hash<auto> conn_opts, int block_size,
-            *hash<DataProviderExpression> where_cond, hash<auto> search_options, *hash<DataContextInfo> options)
-            [dom=PROCESS_CONTROL] {
+            *hash<DataProviderExpression> where_cond, hash<auto> search_options, *hash<DataContextInfo> options,
+            *date call_limit) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use a TypeScript action program proxy");
         ASSERT(!event && !search_id);
         search_id = id;
+        search_limit = call_limit;
         on_error remove search_id;
         info("Setting up search for PID %d @%s: %y", proc.id(), app, id);
-        *hash<auto> rv = sendCommandArgs(NOTHING, PC_SEARCH_RECORDS, (app, conn_name, conn_opts, block_size,
-            where_cond ? Serializable::serialize(where_cond) : NOTHING, search_options));
+        date limit = getSearchLimit();
+        *hash<auto> rv = sendCommandArgs(limit, PC_SEARCH_RECORDS, (app, conn_name, conn_opts, block_size,
+            where_cond ? Serializable::serialize(where_cond) : NOTHING, search_options),
+            # the child calls the app's search function and reads the first block: each has the limit
+            limit + limit + DefaultRequestTimeout);
         if (!rv.firstValue().lsize()) {
             remove search_id;
             info("Search @%s: %y complete -> %y", app, id, TypeScriptProxy::valueNames(rv));
@@ -1358,7 +1364,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         }
         auto rv;
         try {
-            rv = sendCommandArgs(NOTHING, PC_GET_RECORDS);
+            date limit = getSearchLimit();
+            rv = sendCommandArgs(limit, PC_GET_RECORDS, NOTHING, limit + DefaultRequestTimeout);
         } catch (hash<ExceptionInfo> ex) {
             # the search has ended with its child, and the new child, which got the command, does not have it
             if (ex.err == "NO-ACTIVE-SEARCH") {
@@ -1373,6 +1380,13 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             info("Search %y continuing -> %y", id, TypeScriptProxy::valueNames(rv));
         }
         return rv;
+    }
+
+    #! Returns the time limit that the child applies to each block of the search
+    /** As with a call, the child reports a block that exceeds it, so the parent waits longer; see getAsyncValue()
+    */
+    private:internal date getSearchLimit() {
+        return search_limit ?? TsaiProcessState::Internal.getCallTimeout();
     }
 
     #! Raises the error of a search whose child process has ended between two blocks
@@ -2120,7 +2134,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         @param in_listener True if called by the event listener thread, when the event has ended in the child: the
         event is not released in the child then
         @param release_timeout the time to wait for the event function to return; if not given, the time that the
-        proxy waits for the reply to any command other than a call (@ref DefaultRequestTimeout, 90 seconds); see
+        proxy waits for the reply to any command other than a call or a search (@ref DefaultRequestTimeout, 90
+        seconds); see
         @ref getReleaseTimeout()
 
         @throw EVENT-RELEASE-TIMEOUT the event function did not return within \a release_timeout; the child process
@@ -2251,7 +2266,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     /** @param release_timeout the time given by the caller, if any
 
         @return \a release_timeout, or, if it is not given, the time that a proxy waits for the reply to any command
-        other than a call (@ref DefaultRequestTimeout, 90 seconds)
+        other than a call or a search (@ref DefaultRequestTimeout, 90 seconds)
 
         @throw EVENT-RELEASE-ERROR \a release_timeout is not positive: the wait for an event function is always
         bounded
@@ -3227,7 +3242,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                     yaml = makeSend(cmd, {"no": no, "args": args});
                 }
                 reply_started = False;
-                debug("Sending command %y (%d bytes)", cmd, yaml.size());
+                debug("Sending command %y (%d bytes); waiting up to %d ms for the reply", cmd, yaml.size(),
+                    response_timeout.durationMilliseconds());
                 @debug {
                     # TEST: simulate the parent command send hitting the real Qore Socket::send()
                     # EPIPE shape (SOCKET-SEND-ERROR / "Broken pipe") that occurs when the child closes

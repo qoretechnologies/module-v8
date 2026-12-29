@@ -275,20 +275,39 @@ set_signal_handler(SIGTERM, sub (int sig) {
     limit in seconds with \c io_timeout_secs. Event functions have no limit; they run until their events are
     stopped.
 
-    The records of a search in an app's table are read in blocks, 1000 records by default. Each block has a limit of
-    30 seconds, which none of these settings changes. An app reads as many pages of the service as a block takes, and
-    all requests for these pages share the limit of the block. When it is reached, the search ends with
-    \c JAVASCRIPT-ASYNC-ERROR ("Request timed out after 30000 ms"), and every further call for its records raises an
-    error too: a search never ends as if it had given all records. The blocks that were returned before are complete.
-    A smaller block size makes fewer requests for each block.
+    The records of a search in an app's table are read in blocks, 1000 records by default. Each block is a call with
+    this limit: the app's own one, or the one for all apps. An app reads as many pages of the service as a block takes,
+    and all requests for these pages share the limit. If the app does not apply the search's condition itself, the
+    module does: it calls the app again until a block has a matching record, and each of these calls has the full
+    limit; with child processes, the parent waits for all of them together no longer than the limit and 90 seconds, or
+    twice the limit and 90 seconds for the first block. When a limit is reached, the search ends with an error,
+    \c JAVASCRIPT-ASYNC-ERROR if it is the limit of a call, and every further call for its records raises an error too:
+    a search never ends as if it had given all records. The blocks that were returned before are complete. A smaller
+    block size makes fewer requests for each block.
 
-    A call returns at once when its thread is cancelled. The request of the app is not stopped: without child
-    processes it keeps the app's JavaScript program busy until the service answers or the limit is reached. Without a
-    pool of programs in the current process, the next calls of trusted code for the app wait until then; with one
-    (@ref TypeScriptActionInterface::JavaScriptInProcessPool "JavaScriptInProcessPool"), a later call can get this
-    program and wait as well. A tenant's program is ended with its call. The interrupt of a sandbox is seen by the
-    main system's own code only when the call has ended. It ends a request that a tenant's call waits for, but not a
-    wait for anything else, such as a timer.
+    In a tenant's call, the limits of the call apply as well. A search through a tenant's connection reads all of its
+    blocks in one call, so \c io_timeout_secs limits the whole search there, not each block, unless the host sets a
+    limit for the call: that limit applies instead, also if it is longer.
+
+    The code of an app waits for each request that it makes in a tenant's call, so neither the app's own limit nor the
+    limits of the call end a running request; they take effect when it has ended. A request has a limit of its own for
+    each wait for data, 60 seconds unless the app sets another one, and none for the whole request: a service that
+    keeps sending a little data keeps the request, and the call, running longer.
+
+    A search in ActiveCampaign's contacts or deals with a condition on a custom field is slow: it makes one more
+    request for each record that it compares, so more than 1000 for a block of 1000 records, and more still if few
+    records match.
+
+    Without child processes, a slow block keeps the app's JavaScript program busy, so other calls of trusted code that
+    use this program wait.
+
+    A call, or a block of a search, returns at once when its thread is cancelled. The request of the app is not
+    stopped: without child processes it keeps the app's JavaScript program busy until the service answers or the limit
+    is reached. Without a pool of programs in the current process, the next calls of trusted code for the app wait
+    until then; with one (@ref TypeScriptActionInterface::JavaScriptInProcessPool "JavaScriptInProcessPool"), a later
+    call can get this program and wait as well. A tenant's program is ended with its call. The interrupt of a sandbox
+    is seen by the main system's own code only when the call has ended. It ends a request that a tenant's call waits
+    for, but not a wait for anything else, such as a timer.
 
     When a tenant's call has ended, a request of its app that has not been sent yet is not sent, and no redirect is
     followed. A request that is being sent when the call is cancelled cannot be called back: the service can have
@@ -779,6 +798,10 @@ rest_modifiers: {
       (<a href="https://github.com/qoretechnologies/qore/issues/10000">issue 10000</a>)
     - the in-process pool keeps its programs, and its waiting threads are woken, also when the thread of a call is
       cancelled or a program cannot be created
+    - a block of records of a search has the time limit of the app's other calls: \c io_timeout_secs of the app, or the
+      limit for all apps (30 minutes by default); before, it was always 30 seconds.  If no limit is set, a search whose
+      service does not answer can therefore end with an error only after 30 minutes instead of 30 seconds
+      (<a href="https://github.com/qoretechnologies/qore/issues/10000">issue 10000</a>)
     - a call of an app's function returns at once when its thread is cancelled, also without child processes; see
       @ref typescriptactioninterface_time_limits
       (<a href="https://github.com/qoretechnologies/qore/issues/10433">issue 10433</a>)

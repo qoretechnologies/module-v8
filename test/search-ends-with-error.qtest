@@ -14,6 +14,7 @@
 %requires ConnectionProvider
 %requires DataProvider
 %requires HttpServer
+%requires Logger
 %requires Mime
 %requires json
 %exec-class SearchEndsWithErrorTest
@@ -23,6 +24,8 @@ class PagesHandler inherits AbstractHttpRequestHandler {
     public {
         const Pages = 5;
         const PageSize = 2;
+        #! no request is made on a connection that was idle between two calls
+        const Headers = {"Content-Type": MimeTypeJson, "Connection": "close"};
     }
 
     private {
@@ -33,12 +36,14 @@ class PagesHandler inherits AbstractHttpRequestHandler {
         *int hold_page;
         #! above zero while a held page is not answered
         Counter hold();
+        #! if the current case holds a page
+        bool holding = False;
         #! the held requests that have arrived
         Queue held();
     }
 
     hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
-        (*string kind, *string number) = (hdr.path =~ x/(pages|cursor)\/([0-9]+)$/) ?? ();
+        (*string kind, *string number) = (hdr.path =~ x/([a-z-]+)\/([0-9]+)$/) ?? ();
         int page = number.toInt();
         bool fail;
         bool wait;
@@ -49,7 +54,7 @@ class PagesHandler inherits AbstractHttpRequestHandler {
             wait = exists hold_page && page == hold_page;
         }
         if (fail) {
-            return makeResponse(500, "{}", {"Content-Type": MimeTypeJson});
+            return makeResponse(500, "{}", Headers);
         }
         if (wait) {
             held.push(kind);
@@ -59,7 +64,7 @@ class PagesHandler inherits AbstractHttpRequestHandler {
         list<int> ids = page > Pages ? cast<list<int>>(())
             : (map $1, xrange((page - 1) * PageSize + 1, page * PageSize + 1));
         return makeResponse(200, make_json({"ids": ids, "next": page < Pages ? (page + 1).toString() : NOTHING}),
-            {"Content-Type": MimeTypeJson});
+            Headers);
     }
 
     reset(*int fail_page, *int hold_page) {
@@ -68,13 +73,24 @@ class PagesHandler inherits AbstractHttpRequestHandler {
         held.clear();
         self.fail_page = fail_page;
         self.hold_page = hold_page;
+        # a case that failed can have left its page held
+        releaseIntern();
         if (hold_page) {
+            holding = True;
             hold.inc();
         }
     }
 
     release() {
-        hold.dec();
+        AutoLock al(m);
+        releaseIntern();
+    }
+
+    private releaseIntern() {
+        if (holding) {
+            holding = False;
+            hold.dec();
+        }
     }
 
     string waitHeld(date limit) {
@@ -84,6 +100,56 @@ class PagesHandler inherits AbstractHttpRequestHandler {
     list<int> getRequests(string kind) {
         AutoLock al(m);
         return requests{kind} ?? ();
+    }
+}
+
+#! Keeps how long the module waits for the reply to each command of a search, and the last messages of a case
+class WaitLogger inherits Logger {
+    public {
+        list<hash<auto>> waits = ();
+        const MaxMessages = 300;
+    }
+
+    private {
+        list<string> messages = ();
+    }
+
+    constructor() : Logger("search-ends", LoggerLevel::getLevelAll()) {
+    }
+
+    #! Forgets the messages of the previous case
+    clear() {
+        waits = ();
+        messages = ();
+    }
+
+    #! Prints the messages of a case that has failed
+    print() {
+        map printf("  log: %s\n", $1), messages;
+    }
+
+    logArgs(LoggerLevel level, string fmt, auto args) {
+        string msg = vsprintf(fmt, args);
+        # the global logger is a shared object, which the calls for sandboxed code can change only in this way; the
+        # message of a cancelled thread is kept as well
+        defer_thread_cancel(sub () {
+            if (SandboxManager::isSharedObject(self)) {
+                SandboxManager::updateSharedObject(self, sub () { add(msg); });
+            } else {
+                add(msg);
+            }
+        });
+    }
+
+    private add(string msg) {
+        if (messages.size() >= MaxMessages) {
+            shift messages;
+        }
+        messages += msg;
+        *list<*string> l = msg =~ x/command "((?:SEARCH|GET)-RECORDS)" .* waiting up to ([0-9]+) ms/;
+        if (l) {
+            waits += {"cmd": l[0], "ms": l[1].toInt()};
+        }
     }
 }
 
@@ -105,7 +171,8 @@ async function runWithTimeout(promise, delay) {
   // as in the module: the wait for a promise that is settled at once does not last until the timer ends
   await promiseState(promise);
   let timeout;
-  const top = new Promise((_, reject) => (timeout = setTimeout(() => reject(new Error('Request timed out')), delay)));
+  const top = new Promise((_, reject) => (timeout = setTimeout(() => reject(new Error('Request timed out after ' +
+    delay + ' ms')), delay)));
   return Promise.race([promise, top]).finally(() => clearTimeout(timeout));
 }
 ";
@@ -114,6 +181,21 @@ async function runWithTimeout(promise, delay) {
         const HangGuard = 2m;
 
         const Kinds = ("pages", "cursor");
+
+        #! the time limit of a call of an app that has none of its own
+        const GeneralLimit = 10s;
+
+        #! the time limit of a block of each app: its own one, or the general one
+        const Limits = {
+            "pages": GeneralLimit,
+            "cursor": GeneralLimit,
+            "short": 5s,
+            "long": 12s,
+        };
+
+        #! the same searches of apps with a time limit of 10 minutes, far above HangGuard: a caller that stays until
+        #! the limit fails the case
+        const HeldKinds = {"pages": "held", "cursor": "held-cursor"};
 
         #! all records of the service
         const All = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
@@ -125,30 +207,49 @@ async function runWithTimeout(promise, delay) {
         PagesHandler handler();
         string service;
         Program workspace;
+        WaitLogger logger();
     }
 
     constructor() : QUnit::Test("SearchEndsWithError", "1.0", \ARGV) {
         foreach string mode in ("direct", "server", "in-process") {
-            addTestCase(mode + ": start", \startModeTest(), mode);
-            foreach string kind in (Kinds) {
-                addTestCase(sprintf("%s: %s: all records", mode, kind), \allRecordsTest(), (mode, kind));
-                addTestCase(sprintf("%s: %s: an error of a later page", mode, kind), \laterErrorTest(), kind);
-                addTestCase(sprintf("%s: %s: an error of the first page", mode, kind), \firstErrorTest(), kind);
-                addTestCase(sprintf("%s: %s: the caller's record limit", mode, kind), \maxRecordsTest(), kind);
-                addTestCase(sprintf("%s: %s: a cancelled call", mode, kind), \cancelledTest(), kind);
-                addTestCase(sprintf("%s: %s: a workspace's connection", mode, kind), \workspaceTest(), kind);
-            }
-            addTestCase(mode + ": an answer after the time limit", \lateAnswerTest());
+            addCase(mode + ": start", \startModeTest(), mode);
             if (mode == "server") {
-                map addTestCase("server: " + $1 + ": the helper process does not answer in time",
+                # before the cases that end a helper process: the next search sends its first command again then
+                map addCase("server: " + $1 + ": the time that the parent waits", \serverWaitTest(), $1),
+                    ("trusted", "host");
+            }
+            foreach string kind in (Kinds) {
+                addCase(sprintf("%s: %s: all records", mode, kind), \allRecordsTest(), (mode, kind));
+                addCase(sprintf("%s: %s: an error of a later page", mode, kind), \laterErrorTest(), kind);
+                addCase(sprintf("%s: %s: an error of the first page", mode, kind), \firstErrorTest(), kind);
+                addCase(sprintf("%s: %s: the caller's record limit", mode, kind), \maxRecordsTest(), kind);
+                addCase(sprintf("%s: %s: a cancelled call", mode, kind), \cancelledTest(), HeldKinds{kind});
+                addCase(sprintf("%s: %s: a workspace's connection", mode, kind), \workspaceTest(), kind);
+            }
+            map addCase(sprintf("%s: %s: a cancelled call", mode, $1), \cancelledCallerTest(), $1),
+                ("host", "workspace");
+            addCase(mode + ": an answer after the time limit", \lateAnswerTest());
+            if (mode == "server") {
+                map addCase("server: " + $1 + ": the helper process does not answer in time",
                     \helperTimeoutTest(), $1), Kinds;
             }
-            addTestCase(mode + ": stop", \stopModeTest(), mode);
+            addCase(mode + ": stop", \stopModeTest(), mode);
         }
+        addCase("the time limits of a workspace's search", \workspaceLimitTest());
         set_return_value(main());
     }
 
+    #! Adds a case that prints the messages of the module if it fails
+    private addCase(string name, code test, *softlist<auto> args) {
+        addTestCase(name, sub () {
+            logger.clear();
+            on_error logger.print();
+            call_function_args(test, args);
+        });
+    }
+
     globalSetUp() {
+        DataProvider::setGlobalLogger(logger);
         server = new HttpServer();
         server.setDefaultHandler("pages", handler);
         service = sprintf("http://127.0.0.1:%d",
@@ -163,7 +264,10 @@ async function runWithTimeout(promise, delay) {
                 pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
             });
         TenantActionRunner::setCatalogue(script, (get_script_dir(),), pool);
-        map TypeScriptActionInterface::initApp("search-ends-" + $1, True), Kinds;
+        map TypeScriptActionInterface::initApp("search-ends-" + $1, True),
+            (keys Limits) + (map $1.value, HeldKinds.pairIterator()) + "timer";
+        # a child process gets the limit when it is started
+        TypeScriptActionInterface::setCallTimeout(GeneralLimit);
 
         TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
             if (!conn.internal_info.group_namespace) {
@@ -186,6 +290,8 @@ async function runWithTimeout(promise, delay) {
     }
 
     globalTearDown() {
+        # after a failed case: the server waits for its requests
+        handler.release();
         TypeScriptActionInterface::shutdownServer();
         TypeScriptActionInterface::shutdownInProcessServer();
         delete server;
@@ -382,10 +488,10 @@ async function runWithTimeout(promise, delay) {
     #! The answer to a call that has ended moves the place of the search on, which nothing tells the caller
     lateAnswerTest() {
         handler.reset(NOTHING, 2);
-        hash<string, AbstractDataProviderBulkRecordInterface> searches = map {$1: search($1)}, Kinds;
+        hash<string, AbstractDataProviderBulkRecordInterface> searches = map {$1: search($1)}, keys Limits;
         Queue results();
         # at the same time, as each one lasts until the time limit
-        foreach string kind in (Kinds) {
+        foreach string kind in (keys Limits) {
             AbstractDataProviderBulkRecordInterface i = searches{kind};
             assertEq((1, 2), i.getValue().id, kind);
             background sub (string k, AbstractDataProviderBulkRecordInterface s) {
@@ -395,12 +501,110 @@ async function runWithTimeout(promise, delay) {
         hash<auto> errors;
         {
             on_exit handler.release();
-            map errors += results.get(HangGuard), Kinds;
-            # while the request is still open
-            map checkEnded($1, searches{$1}, errors{$1}.err, "timed out"), Kinds;
+            map errors += results.get(HangGuard), keys Limits;
+            # while the request is still open; an app's own limit applies also if it is greater than the general one
+            map checkEnded($1.key, searches{$1.key}, errors{$1.key}.err, SearchEndsWithErrorTest::limitText($1.value)),
+                Limits.pairIterator();
         }
         # and after its answer
-        map checkEnded($1, searches{$1}, errors{$1}.err, "timed out"), Kinds;
-        map assertEq((1, 2), handler.getRequests($1), $1), Kinds;
+        map checkEnded($1.key, searches{$1.key}, errors{$1.key}.err, SearchEndsWithErrorTest::limitText($1.value)),
+            Limits.pairIterator();
+        map assertEq((1, 2), handler.getRequests($1), $1), keys Limits;
+    }
+
+    private static string limitText(date limit) {
+        return sprintf("timed out after %d ms", limit.durationMilliseconds());
+    }
+
+    #! A block that waits for the service ends when the thread is cancelled, also in the calls that a sandbox governs
+    cancelledCallerTest(string who) {
+        bool group = who == "workspace";
+        handler.reset(NOTHING, 2);
+        Program caller = group ? workspace : SearchEndsWithErrorTest::getHostProgram();
+        Queue result();
+        {
+            on_exit handler.release();
+            int tid = background sub () {
+                result.push(SearchEndsWithErrorTest::getError(sub () {
+                    SandboxManager::callGoverned(auto sub () {
+                        return SearchEndsWithErrorTest::readAll(search("held", NOTHING, group));
+                    }, caller);
+                }));
+            }();
+            assertEq("held", handler.waitHeld(HangGuard));
+            cancel_thread(tid);
+            # the service has not answered
+            *hash<ExceptionInfo> ex = result.get(HangGuard);
+            assertEq("THREAD-CANCELLED", ex.err, ex.desc);
+        }
+        assertEq((1, 2), handler.getRequests("held"));
+    }
+
+    #! Returns a program with the sandbox of the main system
+    private static Program getHostProgram() {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        sm.setFilesystemDefaultPolicy(True);
+        sm.setUncontrolledApiPolicy(True);
+        p.setSandboxManager(sm);
+        return p;
+    }
+
+    #! The wait for the helper process is longer than the limit that the process applies, whoever makes the search
+    serverWaitTest(string who) {
+        code read_all = auto sub (string kind) {
+            return SearchEndsWithErrorTest::readAll(search(kind));
+        };
+        foreach string kind in (keys Limits) {
+            handler.reset();
+            logger.waits = ();
+            assertEq(All, who == "trusted"
+                ? read_all(kind)
+                : SandboxManager::callGoverned(auto sub () { return read_all(kind); },
+                    SearchEndsWithErrorTest::getHostProgram()), kind);
+            int limit = Limits{kind}.durationMilliseconds();
+            int more = JavaScriptProgramProxy::DefaultRequestTimeout.durationMilliseconds();
+            # the first command calls the search function and reads the first block; five others read the rest
+            assertEq(({"cmd": "SEARCH-RECORDS", "ms": limit * 2 + more},)
+                + (map ("cmd": "GET-RECORDS", "ms": limit + more), xrange(PagesHandler::Pages)), logger.waits, kind);
+        }
+    }
+
+    #! The limits of a workspace's call bind a search also if the app's own limit is greater
+    workspaceLimitTest() {
+        code search_error = *hash<ExceptionInfo> sub (string kind, *timeout limit) {
+            # the call reads one block, which is the first page
+            handler.reset(NOTHING, 1);
+            on_exit handler.release();
+            hash<TsTenantContext> ctx({
+                "tenant": "7",
+                "connection": "group",
+                "conn_opts": {"token": "x", "service": service},
+            });
+            if (limit) {
+                ctx.timeout = limit;
+            }
+            return SearchEndsWithErrorTest::getError(sub () {
+                SandboxManager::callGoverned(auto sub () {
+                    return TenantActionRunner::exec(ctx, "search-ends-" + kind, "search", {"table": "items"});
+                }, workspace);
+            });
+        };
+        # the app's own limit; it does not end a request, which has a limit of its own in a workspace
+        *hash<ExceptionInfo> ex = search_error("timer");
+        assertEq("TS-TENANT-ACTION-ERROR", ex.err, ex.desc);
+        assertRegex(SearchEndsWithErrorTest::limitText(2s), ex.desc);
+        # the limit of the call
+        ex = search_error("long", 2s);
+        assertEq("TS-TENANT-TIMEOUT", ex.err, ex.desc);
+        assertEq(2000, ex.arg.timeout_ms);
+        # the host's maximum
+        hash<TsTenantLimits> limits = TenantActionRunner::getTenantLimits();
+        on_exit TenantActionRunner::setTenantLimits(limits);
+        TenantActionRunner::setTenantLimits(cast<hash<TsTenantLimits>>(limits + {"max_timeout": 2s}));
+        ex = search_error("long");
+        assertEq("TS-TENANT-TIMEOUT", ex.err, ex.desc);
+        assertEq(2000, ex.arg.timeout_ms);
     }
 }
