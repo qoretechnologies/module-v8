@@ -44,6 +44,8 @@
       Trello is corrected when it is imported: <b>a description that was stored before is refused</b>, and the actions
       of the app report \c APP-SCHEMAS-UNAVAILABLE until it is imported again with \c "qore-app-schemas update trello"
       or \c "qore-app-schemas import trello FILE"
+    - QuickBooks "Update customer" changes only the fields that are filled in; before, QuickBooks emptied the other
+      fields of the customer.  An address is still replaced as a whole
 
     @section v8_2_2 v8 Module Version 2.2
     - @b Behaviour @b change: an update or a delete of records through a table of a TypeScript app is refused with the
