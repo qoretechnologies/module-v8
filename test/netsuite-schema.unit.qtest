@@ -1,0 +1,53 @@
+#!/usr/bin/env qore
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+%modern
+%requires QUnit
+%requires Swagger
+%requires json
+%exec-class NetsuiteSchemaTest
+
+class NetsuiteSchemaTest inherits QUnit::Test {
+    constructor() : Test("NetSuite record IDs", "1.0") {
+        addTestCase("internal and external customer IDs", \testIds());
+        set_return_value(main());
+    }
+
+    testIds() {
+        string src = get_script_dir() + "/../ts/src/";
+        hash<auto> schema = parse_json(File::readTextFile(src + "schemas/netsuite.swagger.json"));
+        hash<auto> contracts = parse_json(File::readTextFile(src + "schema-cache/app-contracts.json"));
+        foreach hash<auto> op in (contracts.apps.netsuite.operations) {
+            assertTrue(exists schema.paths{op.path}{op.method}, op.operationId);
+        }
+
+        int operations = 0;
+        foreach string route in (keys schema.paths) {
+            hash<auto> methods = schema.paths{route};
+            operations += methods.size();
+            foreach string method in (keys methods) {
+                foreach hash<auto> param in (methods{method}.parameters) {
+                    if (param.in == "path" && param.name == "id") {
+                        assertEq("string", param.type);
+                        assertFalse(exists param.format);
+                        if (method == "put") {
+                            assertEq("eid:(.+)", param.pattern);
+                        }
+                    }
+                }
+            }
+        }
+        assertEq(998, operations);
+
+        # Validate against the shipped path parameters without loading unrelated response models.
+        string path = "/customer/{id}";
+        hash<auto> doc = {"swagger": "2.0", "info": schema.info, "paths": {}};
+        doc.paths{path} = {"get": {"parameters": schema.paths{path}.get.parameters,
+            "responses": {"200": {"description": "OK"}}}};
+        SwaggerSchema validator("netsuite", doc);
+        foreach auto id in ((123, "eid:CID001")) {
+            string uri = "/customer/" + id;
+            assertEq(uri, validator.processRequest("GET", uri).uri_path);
+        }
+    }
+}

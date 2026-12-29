@@ -46,6 +46,19 @@ class NetsuiteMakeGenericSchema {
         h.host = "{{account_id}}.suitetalk.api.netsuite.com";
 
         removeCustom(\h);
+        foreach string path in (keys h.paths) {
+            foreach string method in (keys h.paths{path}) {
+                # PUT already restricts upserts to external IDs.
+                foreach hash<auto> param in (h.paths{path}{method}.parameters) {
+                    if (param.in == "path" && param.name == "id" && param.type == "integer") {
+                        param.type = "string";
+                        remove param.format;
+                        param.description = "The internal ID of the record, or eid: followed by its external ID.";
+                        h.paths{path}{method}.parameters[$#] = param;
+                    }
+                }
+            }
+        }
 
         File f();
         f.open2(output, O_CREAT | O_TRUNC | O_WRONLY);
