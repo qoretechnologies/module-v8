@@ -153,6 +153,9 @@
       usual names, also with a space between words, give the same request as before
     - @b Behaviour @b change: Supabase "delete rows" refuses \c nan(1) like \c NaN as the value with \c neq, \c lt and
       \c lte
+    - Zoom: the stored API description of Zoom must be imported again with version 2.3, also if it was imported for
+      version 2.2 (<tt>qore-app-schemas import zoom FILE</tt>; the same file can be used); the actions of the app
+      report \c APP-SCHEMAS-UNAVAILABLE until then
 
     @section v8_2_2_2 v8 Module Version 2.2.2
     - @b Behaviour @b change: a @ref V8::JavaScriptObject that is used in another @ref V8::JavaScriptProgram than its
@@ -316,7 +319,7 @@
       once.  Meeting and webinar numbers and all other UUIDs are sent as before.  The options ask for the UUID as Zoom
       shows it, and the description of the action for the participants of a past meeting does not ask to encode it any
       more.  The stored API description of Zoom must be imported again with this version
-      (<tt>qore-app-schemas update zoom</tt> or <tt>qore-app-schemas import zoom FILE</tt>); the actions of the app
+      (<tt>qore-app-schemas import zoom FILE</tt>); the actions of the app
       report \c APP-SCHEMAS-UNAVAILABLE until then
       (<a href="https://github.com/qoretechnologies/module-v8/issues/400">issue 400</a>)
     - TypeScript actions with an API description: the new attribute \c double_encoded_path_vars names the variables of
