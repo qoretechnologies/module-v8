@@ -184,8 +184,20 @@ class OAuth2IntrospectionEncryptionTest inherits QUnit::Test {
                 "http://" + Login + ":" + Login + "@provider.example.test/inspect", "{{server}}/inspect")) {
             assertRefused(client, url, "introspection_url", "without encryption");
         }
-        foreach string url in (getOtherAddresses() + ("{{plain}}/inspect", "{{path}}/inspect")) {
+        foreach string url in ((select getOtherAddresses(), $1 !~ /^ /) + ("{{plain}}/inspect", "{{path}}/inspect")) {
             assertRefused(client, url, "introspection_url", "does not start with \"https://\"\\.");
+        }
+        # RestClient can ignore white space before the address that an alternate service gets; what counts is then the
+        # address after it
+        string http = " http://" + other + "/inspect";
+        string https = " https://" + Host + "/inspect";
+        if (RestClient::getAlternateTokenTargets({"oauth2_token_url": " https://example.test/"})[0] !~ /^ /) {
+            assertRefused(client, http, "introspection_url", "without encryption");
+            assertEq({"active": True}, client.introspectOAuth2Token(https, Token), https);
+            assertEq((https,), (map $1.args.oauth2_token_url, handler.take()));
+        } else {
+            assertRefused(client, http, "introspection_url", "does not start with \"https://\"\\.");
+            assertRefused(client, https, "introspection_url", "does not start with \"https://\"\\.");
         }
         # the alternate service would have to know what the first part stands for
         foreach string url in (("{{unknown}}/inspect", "{{unknown}}{{encrypted}}/inspect")) {
