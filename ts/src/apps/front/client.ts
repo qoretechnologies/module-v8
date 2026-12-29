@@ -7,11 +7,29 @@
  * - Cursor-based pagination using page_token from _pagination.next URL
  * - Response items in '_results' by default
  * - Removes '_links' from responses
+ * - Sends an addition to a merged conversation to the conversation it was merged into
  */
 
-import { omit } from 'lodash';
-import { QoreApiClient, PaginatedRequestOptions, RequestOptions } from '../../global/helpers/QoreApiClient';
+import { isEmpty, omit } from 'lodash';
+import {
+  BaseRequestOptions,
+  PaginatedRequestOptions,
+  QoreApiClient,
+  RequestOptions,
+} from '../../global/helpers/QoreApiClient';
 import { FRONT_APP_NAME } from './constants';
+
+const isConversationId = (id: unknown): id is string =>
+  typeof id === 'string' && id.startsWith('cnv_');
+
+/** What a conversation has, and what Front answers when something was added to it */
+interface IFrontAdditions {
+  messages: { status?: string; message_uid?: string };
+  drafts: Record<string, any>;
+  comments: Record<string, any>;
+  tags: Record<string, never>;
+  followers: Record<string, never>;
+}
 
 export class FrontApiClient extends QoreApiClient {
   constructor() {
@@ -19,6 +37,57 @@ export class FrontApiClient extends QoreApiClient {
       baseUrl: 'https://api2.frontapp.com',
       appName: FRONT_APP_NAME,
     });
+  }
+
+  /**
+   * Add something to a conversation
+   *
+   * Front redirects the request for a merged conversation with the status 301, and fetch() follows it for a POST with
+   * a GET: nothing is added, and the answer is the list or the conversation that the redirect leads to. The request is
+   * then sent once more, to the conversation that Front returns for the merged one.
+   *
+   * @returns The answer of Front, and the ID of the conversation that was changed
+   * @throws Error if nothing was added, or if Front did not confirm it
+   */
+  async addToConversation<List extends keyof IFrontAdditions>(
+    conversationId: string,
+    list: List,
+    body: Record<string, any>,
+    options: BaseRequestOptions
+  ): Promise<{ answer: IFrontAdditions[List]; conversationId: string }> {
+    const answer = await this.requestAddition(conversationId, list, body, options);
+    if (answer) {
+      return { answer, conversationId };
+    }
+
+    const { id } = await this.get<{ id?: unknown }>(`conversations/${conversationId}`, options);
+    const other = isConversationId(id) && id !== conversationId ? id : undefined;
+    const next = other && (await this.requestAddition(other, list, body, options));
+    if (!next) {
+      throw new Error(
+        `Nothing was changed in Front: the conversation ${conversationId} was merged into ${other ?? 'another one'}; choose that one`
+      );
+    }
+    return { answer: next, conversationId: other };
+  }
+
+  /** Send the request of an addition; the result is undefined if Front only read something */
+  private async requestAddition<List extends keyof IFrontAdditions>(
+    conversationId: string,
+    list: List,
+    body: Record<string, any>,
+    options: BaseRequestOptions
+  ): Promise<IFrontAdditions[List] | undefined> {
+    const answer = await this.post<any>(`conversations/${conversationId}/${list}`, body, options);
+    // no answer to an addition has a list or the ID of a conversation
+    if (Array.isArray(answer._results) || isConversationId(answer.id)) {
+      return undefined;
+    }
+    // Front confirms these two without a text
+    if ((list === 'tags' || list === 'followers') && !isEmpty(answer)) {
+      throw new Error(`Front did not confirm the change of the conversation ${conversationId}`);
+    }
+    return answer;
   }
 
   /**

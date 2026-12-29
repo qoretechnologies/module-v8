@@ -49,11 +49,16 @@ const addFrontConversationTag = QoreAppCreator.createLocalizedAction<typeof opti
     });
 
     try {
-      await frontClient.post(`conversations/${conversationId}/tags`, { tag_ids: tagIds }, { token });
+      const changed = await frontClient.addToConversation(
+        conversationId,
+        'tags',
+        { tag_ids: tagIds },
+        { token }
+      );
 
       return {
         success: true,
-        conversationId,
+        conversationId: changed.conversationId,
         tagIds,
       };
     } catch (error) {

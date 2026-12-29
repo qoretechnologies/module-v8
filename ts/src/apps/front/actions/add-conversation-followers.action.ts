@@ -49,15 +49,16 @@ const addFrontConversationFollowers = QoreAppCreator.createLocalizedAction<typeo
     });
 
     try {
-      await frontClient.post(
-        `conversations/${conversationId}/followers`,
+      const changed = await frontClient.addToConversation(
+        conversationId,
+        'followers',
         { teammate_ids: teammateIds },
         { token }
       );
 
       return {
         success: true,
-        conversationId,
+        conversationId: changed.conversationId,
         teammateIds,
       };
     } catch (error) {

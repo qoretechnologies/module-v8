@@ -58,6 +58,10 @@
       conversation see; before, the reply was sent.  A draft needs the channel, which is the new option \c channelId,
       and the permission \c drafts:write of the connection.  <b>Behaviour change:</b> an action that was saved with
       "Save as draft" stops with an error, and nothing is sent, until a channel is chosen
+    - Front "Reply to conversation", "Add comment to conversation", "Add tag to conversation" and "Add conversation
+      followers" work for a conversation that was merged into another one: the reply, the comment, the tags or the
+      followers go to that other conversation.  Before, these actions ended as a success, but nothing was sent or added.
+      The actions for tags and followers return the ID of the conversation that was changed
     - YouTube "Create playlist" no longer sends tags: YouTube has no tags for playlists any more.  Saved actions that
       have a value for \c tags run as before
     - the warning for a polling trigger that fails names the HTTP status of the service's last answer, for example

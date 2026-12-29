@@ -136,17 +136,13 @@ describe('Front "Reply to conversation"', () => {
     expect(requests.map(({ path }) => path)).toEqual([drafts]);
   });
 
-  // fetch() follows a redirect with the status 301 with a GET, whose answer is the list
-  it.each([[{ _pagination: { next: null }, _results: [draft] }], [{}]])(
-    'fails if Front answers without the new draft: %j',
-    async (body) => {
-      answer = () => Response.json(body, { status: 200 });
-      await expect(reply({ isDraft: true, channelId: 'cha_1' })).rejects.toThrow(
-        'Front saved no draft; if the conversation was merged into another one, choose that one'
-      );
-      expect(requests.map(({ path }) => path)).toEqual([drafts]);
-    }
-  );
+  it('fails if Front answers without the new draft', async () => {
+    answer = () => Response.json({}, { status: 200 });
+    await expect(reply({ isDraft: true, channelId: 'cha_1' })).rejects.toThrow(
+      'Front saved no draft'
+    );
+    expect(requests.map(({ path }) => path)).toEqual([drafts]);
+  });
 
   it('offers the channels of the company, and takes the ID of another one', async () => {
     const channels = [

@@ -37,13 +37,14 @@ const addFrontConversationComment = QoreAppCreator.createLocalizedAction<typeof 
     });
 
     try {
-      const comment = await frontClient.post<Record<string, any>>(
-        `conversations/${conversationId}/comments`,
+      const { answer } = await frontClient.addToConversation(
+        conversationId,
+        'comments',
         { body },
         { token }
       );
 
-      return formatFrontResponse(comment);
+      return formatFrontResponse(answer);
     } catch (error) {
       throw new FrontError(`Failed to ${humanizeNameTitle(action)}: ${error.message || error}`);
     }

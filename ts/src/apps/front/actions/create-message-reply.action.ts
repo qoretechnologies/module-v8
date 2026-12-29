@@ -90,21 +90,19 @@ const createFrontMessageReply = QoreAppCreator.createLocalizedAction<typeof opti
       // the author of the draft is the connection, and a private draft is shown to its author only
       if (isDraft) requestBody.mode = 'shared';
 
-      const message = await frontClient.post<Record<string, any>>(
+      const { answer } = await frontClient.addToConversation(
+        conversationId,
         // Front sends each message that it gets in "messages", and has no option for a draft there
-        `conversations/${conversationId}/${isDraft ? 'drafts' : 'messages'}`,
+        isDraft ? 'drafts' : 'messages',
         requestBody,
         { token }
       );
 
-      // a request for a merged conversation is redirected, and then it only reads the drafts of the other one
-      if (isDraft && !message.id) {
-        throw new Error(
-          'Front saved no draft; if the conversation was merged into another one, choose that one'
-        );
+      if (isDraft && !('id' in answer)) {
+        throw new Error('Front saved no draft');
       }
 
-      return formatFrontResponse(message);
+      return formatFrontResponse(answer);
     } catch (error) {
       throw new FrontError(`Failed to ${humanizeNameTitle(action)}: ${error.message || error}`);
     }
