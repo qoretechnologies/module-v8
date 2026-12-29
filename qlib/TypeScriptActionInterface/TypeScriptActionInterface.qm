@@ -752,6 +752,10 @@ rest_modifiers: {
 
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
+    @section TypeScriptActionInterface_v1_5_1 TypeScriptActionInterface v1.5.1
+    - the errors of a tenant's call, of a function of an app that runs after the login, and of Magento's login say what
+      went wrong also if the argument of the original error is a typed hash (a \c hashdecl)
+
     @section TypeScriptActionInterface_v1_5 TypeScriptActionInterface v1.5
     - a connection that code creates while another thread starts its app for the first time has all of the app's
       connection settings, or is refused with the same error as before the start
