@@ -1,0 +1,580 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+# The time limits of the calls and the single polls of a tenant: which limit applies, from when its time counts, and
+# what the error tells.  The calls that reach their limit never end by themselves, so no time is measured
+
+%modern
+%no-child-restrictions
+
+%requires QUnit
+%requires v8
+%requires DataProvider
+%requires ConnectionProvider
+%requires TypeScriptActionInterface
+
+%exec-class TenantTimeLimitsTest
+
+#! Tells a counter when the thread that holds it ends
+class ThreadEnd {
+    private {
+        Counter ended;
+    }
+
+    constructor(Counter ended) {
+        self.ended = ended;
+    }
+
+    destructor() {
+        ended.dec();
+    }
+}
+
+thread_local *ThreadEnd _thread_end;
+
+class TenantTimeLimitsTest inherits QUnit::Test {
+    public {
+        const App = "limits-app";
+
+        #! the number of calls that a tenant can run at a time, and of its programs
+        const Places = 2;
+
+        #! a limit that no call of the test reaches
+        const Long = 10m;
+
+        const Timeout = "TS-TENANT-TIMEOUT";
+    }
+
+    private {
+        JavaScriptProgramPool catalogue_pool;
+        Program tenant;
+        TypeScriptAppRestConnection conn;
+        #! what the resolver gives for the connection, besides the tenant
+        hash<auto> resolved = {};
+        #! the number of requests that the host's egress policy was asked for
+        Sequence requests(0);
+        #! numbers the tenants of polls
+        Sequence polls(0);
+    }
+
+    constructor() : QUnit::Test("TenantTimeLimits", "1.0", \ARGV) {
+        addTestCase("the runner tells what it supports", \featuresTest());
+        addTestCase("with a source, the shortest limit applies", \shortestTest());
+        addTestCase("equal limits", \equalTest());
+        addTestCase("without a source, the limits are as before", \noSourceTest());
+        addTestCase("a context that is not valid", \contextTest());
+        addTestCase("a sandboxed caller", \sandboxedTest());
+        addTestCase("a call past its limit always gives the error of the limit", \ownTimerTest());
+        addTestCase("the errors of an action before the limit", \errorTest());
+        addTestCase("the time is used up while the program is built", \buildTest());
+        addTestCase("without a source, the build does not count", \buildNoSourceTest());
+        addTestCase("nothing is left when the call starts", \nothingLeftTest());
+        addTestCase("the time is used up while the result is converted, after the request", \conversionTest());
+        addTestCase("a result that is ready a little after the limit", \lateResultTest());
+        addTestCase("a build that fails a little after the limit", \lateBuildErrorTest());
+        addTestCase("a record action", \recordTest());
+        addTestCase("a connection's call", \connectionTest());
+        addTestCase("a single poll", \pollTest());
+        addTestCase("the time of a poll is used up while the program is built", \pollBuildTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string script = get_script_dir() + "/tenant-time-limits-catalogue.js";
+        catalogue_pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) {\n"
+            "    let t;\n    try {\n        return await Promise.race([typeof p === 'function' ? p() : p, "
+            "new Promise((r, j) => { t = setTimeout(() => j(new Error('time limit')), d); })]);\n"
+            "    } finally {\n        clearTimeout(t);\n    }\n}\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), catalogue_pool);
+        TypeScriptActionInterface::initApp(App, True);
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection c) {
+            return {"tenant": c.name, "connection": c.name, "conn_opts": {"url": "https://api.example.com"}}
+                + resolved;
+        });
+        # no request leaves the test
+        TenantActionRunner::setEgressPolicy(bool sub (string tenant, *string connection, hash<UrlInfo> url,
+                list<string> addresses) {
+            requests.next();
+            return False;
+        });
+        conn = new TypeScriptAppRestConnection({"name": "a", "url": "tsrest-limits-app://conn.example.com"});
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            tenant = new Program(PO_NEW_STYLE | PO_NO_PROCESS_CONTROL);
+            SandboxManager sm();
+            sm.setIsolationDomain("a");
+            tenant.setSandboxManager(sm);
+            TenantActionRunner::setTrustedCallSandbox(auto sub (hash<TsTenantContext> ctx, code call) {
+                return SandboxManager::callGoverned(call, tenant);
+            });
+        }
+    }
+
+    setUp() {
+        resolved = {};
+        setMaximum(Long);
+    }
+
+    tearDown() {
+        TenantActionRunner::setTestBuildHook();
+        TenantActionRunner::setTenantLimits(<TsTenantLimits>{});
+    }
+
+    private setMaximum(timeout max) {
+        TenantActionRunner::setTenantLimits(<TsTenantLimits>{"max_concurrent": Places, "max_programs": Places,
+            "max_timeout": max});
+    }
+
+    private static hash<TsTenantContext> tctx(*timeout limit, *string source) {
+        hash<TsTenantContext> rv = <TsTenantContext>{"tenant": "a", "conn_opts": {"url": "https://api.example.com"}};
+        if (exists limit) {
+            rv.timeout = limit;
+        }
+        if (exists source) {
+            rv.timeout_source = source;
+        }
+        return rv;
+    }
+
+    private static hash<auto> result(code c) {
+        try {
+            return {"result": call_function(c)};
+        } catch (hash<ExceptionInfo> ex) {
+            return {"err": ex.err, "desc": ex.desc, "arg": ex.arg};
+        }
+    }
+
+    private static hash<auto> exec(string action, hash<TsTenantContext> ctx, auto request) {
+        return TenantTimeLimitsTest::result(auto sub () {
+            return TenantActionRunner::exec(ctx, App, action, request);
+        });
+    }
+
+    #! Makes a poll for a tenant that no other poll has, or for the given one
+    /** The error of a poll whose program is still built comes before its thread gives back the place
+    */
+    private hash<auto> poll(string action, hash<TsTenantContext> ctx, timeout limit, *string tenant, *date since) {
+        ctx.tenant = tenant ?? sprintf("poll-%d", polls.next());
+        return TenantTimeLimitsTest::result(auto sub () {
+            hash<TsTenantPollOptions> popts = <TsTenantPollOptions>{"timeout": limit};
+            if (since) {
+                popts.since = since;
+            }
+            string id = TenantActionRunner::startPoll(ctx, App, action, NOTHING, NOTHING, popts);
+            return TenantActionRunner::waitPoll(ctx, id);
+        });
+    }
+
+    #! Checks the error of a time limit
+    /** @param may_have_completed the value that the error has; not given if the machine's speed decides: when
+        the build of the program counts, a short limit can end before the program's code starts
+    */
+    private checkTimeout(hash<auto> rv, int ms, string binding, *string detail, *bool may_have_completed,
+            *string what) {
+        string label = sprintf("%s: %y", what ?? binding, rv);
+        assertEq(Timeout, rv.err, label);
+        assertEq(NT_BOOLEAN, rv.arg.may_have_completed.typeCode(), label);
+        hash<auto> arg = {"timeout_ms": ms, "binding": binding,
+            "may_have_completed": may_have_completed ?? rv.arg.may_have_completed};
+        if (detail) {
+            arg.binding_detail = detail;
+        }
+        # the order of the keys has no meaning
+        assertEq(sort(keys arg), sort(keys (rv.arg ?? {})), label);
+        assertEq(arg, map {$1: rv.arg{$1}}, keys arg, label);
+        assertRegex(sprintf("exceeded its time limit of %dms", ms), rv.desc ?? "", label);
+    }
+
+    #! Makes a call with longer and longer limits until its program sends a request before its time is over
+    /** @param call makes the call; its argument is the limit in milliseconds
+        @param binding whose limit it is
+        @param detail the source of the limit
+    */
+    private checkSent(code call, string binding, *string detail) {
+        for (int ms = 500; True; ms *= 2) {
+            int before = requests.getCurrent();
+            hash<auto> rv = call(ms);
+            bool sent = requests.getCurrent() > before;
+            # a call that sent something never tells that it did not
+            checkTimeout(rv, ms, binding, detail, sent ? True : NOTHING);
+            if (sent) {
+                break;
+            }
+        }
+    }
+
+    #! Checks that all places and programs of the tenant are free: as many calls as it can run, at the same time
+    private checkFree(string label) {
+        Counter arrived(Places);
+        TenantActionRunner::setTestBuildHook(sub () {
+            # each call waits, with its place and its program, until all have both
+            arrived.dec();
+            arrived.waitForZero();
+        });
+        on_exit TenantActionRunner::setTestBuildHook();
+        Queue q();
+        for (int i = 0; i < Places; ++i) {
+            background sub () {
+                hash<auto> rv = TenantTimeLimitsTest::exec("echo", TenantTimeLimitsTest::tctx(), 1);
+                if (rv.err) {
+                    # it did not get as far as the hook, where the others wait for it
+                    arrived.dec();
+                }
+                q.push(rv);
+            }();
+        }
+        for (int i = 0; i < Places; ++i) {
+            assertEq({"result": {"req": 1}}, q.get(), label);
+        }
+    }
+
+    #! Skips the case if the module does not call the test hook
+    private needHook() {
+        bool active = False;
+        TenantActionRunner::setTestBuildHook(sub () { active = True; });
+        on_exit TenantActionRunner::setTestBuildHook();
+        TenantTimeLimitsTest::exec("echo", TenantTimeLimitsTest::tctx(), 1);
+        if (!active) {
+            testSkip("the test hook of the runner needs the module with debugging enabled (--enable-debug)");
+        }
+    }
+
+    #! Makes the build of each program last until the time limit of a call that starts now is over
+    /** @param ms the limit
+        @param builds counts the builds
+        @param ended told when the thread of the build has ended
+    */
+    private holdBuild(int ms, *reference<int> builds, *Counter ended) {
+        date end = now_us() + milliseconds(ms);
+        TenantActionRunner::setTestBuildHook(sub () {
+            ++builds;
+            if (ended) {
+                _thread_end = new ThreadEnd(ended);
+            }
+            # the call starts after "end" was computed, but well before the additional second is over
+            date left = end + 1s - now_us();
+            if (left > 0s) {
+                usleep(left);
+            }
+        });
+    }
+
+    featuresTest() {
+        assertTrue(TenantActionRunner::Features.timeout_source);
+        assertTrue(TenantActionRunner::Features.timeout_binding);
+    }
+
+    shortestTest() {
+        checkTimeout(exec("spin", tctx(300ms, "workspace"), 1), 300, "caller", "workspace");
+        checkTimeout(exec("spin", tctx(300ms, "enclosing"), 1), 300, "caller", "enclosing");
+        checkTimeout(exec("spin-1s", tctx(300ms, "workspace"), 1), 300, "caller", "workspace");
+        checkTimeout(exec("spin-1s", tctx(Long, "workspace"), 1), 1000, "app");
+        setMaximum(400ms);
+        checkTimeout(exec("spin-1s", tctx(Long, "workspace"), 1), 400, "module");
+        checkTimeout(exec("spin", tctx(Long, "enclosing"), 1), 400, "module");
+        setMaximum(Long);
+        checkFree("after the limits");
+    }
+
+    equalTest() {
+        setMaximum(1s);
+        checkTimeout(exec("spin-1s", tctx(1s, "workspace"), 1), 1000, "caller", "workspace");
+        checkTimeout(exec("spin-1s", tctx(Long, "workspace"), 1), 1000, "app");
+        checkTimeout(exec("spin", tctx(1s, "enclosing"), 1), 1000, "caller", "enclosing");
+        checkTimeout(poll("poll-spin", tctx(1s, "workspace"), 1s), 1000, "caller", "workspace");
+        checkTimeout(poll("poll-spin", tctx(Long, "workspace"), 1s), 1000, "poll");
+    }
+
+    noSourceTest() {
+        # the limit of the context replaces the action's own, also with a longer one
+        checkTimeout(exec("spin", tctx(300ms), 1), 300, "caller", NOTHING, True);
+        checkTimeout(exec("spin-1s", tctx(1200ms), 1), 1200, "caller", NOTHING, True);
+        checkTimeout(exec("spin-1s", tctx(), 1), 1000, "app", NOTHING, True);
+        setMaximum(400ms);
+        checkTimeout(exec("spin-1s", tctx(), 1), 400, "module", NOTHING, True);
+        checkTimeout(exec("spin", tctx(), 1), 400, "module", NOTHING, True);
+        checkTimeout(exec("spin", tctx(Long), 1), 400, "module", NOTHING, True);
+        setMaximum(Long);
+        # an action that waits: the app's own timer has the same limit, and ends the call before the watchdog looks again
+        for (int i = 0; i < 5; ++i) {
+            checkTimeout(exec("wait", tctx(250ms), 1), 250, "caller", NOTHING, True);
+        }
+        checkTimeout(exec("wait-1s", tctx(), 1), 1000, "app", NOTHING, True);
+    }
+
+    contextTest() {
+        foreach hash<auto> i in ((
+            {"ctx": tctx(1s, "app"), "text": "the source of the time limit"},
+            {"ctx": tctx(1s, ""), "text": "the source of the time limit"},
+            {"ctx": tctx(1s, "Workspace"), "text": "the source of the time limit"},
+            {"ctx": tctx(NOTHING, "workspace"), "text": "but no time limit"},
+        )) {
+            hash<TsTenantContext> ctx = i.ctx;
+            foreach hash<auto> rv in ((
+                exec("echo", ctx, 1),
+                exec("search", ctx, {"table": "items"}),
+                poll("poll-done", ctx, Long),
+                result(auto sub () { return TenantActionRunner::startEvents(ctx, App, "poll-done"); }),
+            )) {
+                assertEq("TS-TENANT-ERROR", rv.err, sprintf("%d: %y", $#, rv));
+                assertRegex(i.text, rv.desc);
+            }
+        }
+        checkFree("after refused contexts");
+    }
+
+    sandboxedTest() {
+        if (!tenant) {
+            testSkip("the calls of a tenant's code need isolation domains");
+        }
+        code run = hash<auto> sub (string action, hash<TsTenantContext> ctx) {
+            return SandboxManager::callGoverned(hash<auto> sub () {
+                return TenantTimeLimitsTest::exec(action, ctx, 1);
+            }, tenant);
+        };
+        checkTimeout(run("spin-1s", tctx(300ms, "enclosing")), 300, "caller", "enclosing");
+        checkTimeout(run("spin-1s", tctx(Long, "workspace")), 1000, "app");
+        checkTimeout(run("spin", tctx(300ms)), 300, "caller", NOTHING, True);
+        assertEq("TS-TENANT-ERROR", run("echo", tctx(1s, "other")).err);
+        assertEq({"result": {"req": 1}}, run("echo", tctx(Long, "workspace")));
+    }
+
+    ownTimerTest() {
+        # the app's own timer has the same limit; several calls, as either timer can be the first
+        for (int i = 0; i < 5; ++i) {
+            checkTimeout(exec("wait", tctx(200ms, "workspace"), 1), 200, "caller", "workspace");
+        }
+        checkTimeout(exec("wait-1s", tctx(Long, "workspace"), 1), 1000, "app");
+        checkFree("after the app's timer");
+    }
+
+    errorTest() {
+        hash<auto> rv = exec("throw", tctx(Long, "workspace"), 1);
+        assertEq("TS-TENANT-ACTION-ERROR", rv.err, sprintf("%y", rv));
+        assertEq("refused", rv.desc);
+        assertEq({"result": {"req": "x"}}, exec("echo", tctx(Long, "enclosing"), "x"));
+    }
+
+    buildTest() {
+        needHook();
+        foreach string action in (("request", "spin")) {
+            # more calls than places: each gives its place and its program back
+            for (int i = 0; i <= Places; ++i) {
+                int before = requests.getCurrent();
+                int builds = 0;
+                holdBuild(1000, \builds);
+                checkTimeout(exec(action, tctx(1s, "workspace"), {"url": "http://127.0.0.1:1/"}), 1000, "caller",
+                    "workspace", False, action);
+                assertEq(1, builds, action);
+                assertEq(before, requests.getCurrent(), "no request");
+            }
+        }
+        checkFree("after builds that took too long");
+        # the same action sends its request if there is time
+        checkSent(hash<auto> sub (int ms) {
+            return TenantTimeLimitsTest::exec("request", TenantTimeLimitsTest::tctx(ms, "workspace"),
+                {"url": "http://127.0.0.1:1/"});
+        }, "caller", "workspace");
+    }
+
+    buildNoSourceTest() {
+        needHook();
+        int builds = 0;
+        # three seconds, so that the action itself ends in time on a busy host, too
+        holdBuild(3000, \builds);
+        assertEq({"result": {"req": 1}}, exec("echo", tctx(3s), 1));
+        assertEq(1, builds);
+        holdBuild(3000);
+        assertEq({"result": {"req": 1}}, exec("echo-3s", tctx(), 1));
+    }
+
+    nothingLeftTest() {
+        needHook();
+        int builds = 0;
+        TenantActionRunner::setTestBuildHook(sub () { ++builds; });
+        checkTimeout(exec("echo", tctx(0, "enclosing"), 1), 0, "caller", "enclosing", False);
+        assertEq(0, builds, "no program is built");
+        checkFree("after calls with no time");
+    }
+
+    #! The time ends while the result of the action is converted for the caller, after the action sent its request
+    /** The action can have completed: the error says so.  The control: the same action, whose time ends before its
+        request, tells that nothing was sent
+    */
+    conversionTest() {
+        hash<auto> request = {"url": "http://127.0.0.1:1/"};
+        foreach hash<auto> i in ((
+            # with a source the build counts: the limit is longer than a build, so that the request is sent
+            {"action": "convert", "ctx": tctx(2s, "workspace"), "ms": 2000, "binding": "caller",
+                "detail": "workspace"},
+            {"action": "convert", "ctx": tctx(2s, "enclosing"), "ms": 2000, "binding": "caller",
+                "detail": "enclosing"},
+            {"action": "convert-1s", "ctx": tctx(Long, "workspace"), "ms": 1000, "binding": "app"},
+            {"action": "convert", "ctx": tctx(500ms), "ms": 500, "binding": "caller"},
+            {"action": "convert-1s", "ctx": tctx(), "ms": 1000, "binding": "app"},
+        )) {
+            int before = requests.getCurrent();
+            hash<auto> rv = exec(i.action, i.ctx, request);
+            checkTimeout(rv, i.ms, i.binding, i.detail, True, sprintf("%d: %s", $#, i.action));
+            assertEq(before + 1, requests.getCurrent(), sprintf("%d: the request was sent", $#));
+        }
+        setMaximum(2s);
+        int before = requests.getCurrent();
+        checkTimeout(exec("convert", tctx(Long, "workspace"), request), 2000, "module", NOTHING, True, "maximum");
+        assertEq(before + 1, requests.getCurrent(), "maximum: the request was sent");
+        setMaximum(Long);
+        checkFree("after conversions that took too long");
+
+        # the control: the time ends before the request
+        needHook();
+        before = requests.getCurrent();
+        holdBuild(500);
+        checkTimeout(exec("convert", tctx(500ms, "workspace"), request), 500, "caller", "workspace", False,
+            "before the request");
+        assertEq(before, requests.getCurrent(), "before the request: nothing was sent");
+        checkFree("after the control");
+    }
+
+    #! A result that is ready a little after the limit, before the watchdog looks again: the error of the limit
+    /** For a call whose result is converted late, for a record action, which has no timer of the app, and for a single
+        poll.  Each function ends by itself, as the controls with time enough show.  The limits are no multiples of the
+        100 ms at which the watchdogs look, so that the result is ready between two looks; where the build of the
+        program counts, they are longer than a build, so that the function starts
+    */
+    lateResultTest() {
+        hash<auto> request = {"url": "http://127.0.0.1:1/"};
+        assertEq({"result": {"value": 1}}, exec("late", tctx(Long, "workspace"), request + {"ms": 200}), "control");
+        foreach hash<auto> i in ((
+            {"action": "late", "ctx": tctx(2050ms, "workspace"), "ms": 2050, "binding": "caller",
+                "detail": "workspace"},
+            {"action": "late", "ctx": tctx(2050ms, "enclosing"), "ms": 2050, "binding": "caller",
+                "detail": "enclosing"},
+            {"action": "late", "ctx": tctx(550ms), "ms": 550, "binding": "caller"},
+            {"action": "late", "ctx": tctx(350ms), "ms": 350, "binding": "caller"},
+            {"action": "late-1s", "ctx": tctx(), "ms": 1000, "binding": "app"},
+        )) {
+            checkTimeout(exec(i.action, i.ctx, request + {"ms": i.ms}), i.ms, i.binding, i.detail, True,
+                sprintf("%d: %s", $#, i.action));
+        }
+
+        # a record action: the table "late" gives its record 2050 ms after the start of its function
+        hash<auto> late = {"table": "late"};
+        hash<auto> rv = exec("search", tctx(Long, "workspace"), late);
+        assertNothing(rv.err, sprintf("record control: %y", rv));
+        checkTimeout(exec("search", tctx(2050ms, "workspace"), late), 2050, "caller", "workspace", True, "record");
+        checkTimeout(exec("search", tctx(2050ms), late), 2050, "caller", NOTHING, True, "record without a source");
+
+        # a single poll whose function sets its position 2070 ms after the time given as "since", the start of the poll:
+        # the time of a poll always counts from its start
+        rv = poll("poll-late", tctx(Long, "workspace"), Long, NOTHING, now_us());
+        assertEq({"n": 1}, rv.result.position, sprintf("poll control: %y", rv));
+        checkTimeout(poll("poll-late", tctx(2050ms, "workspace"), Long, NOTHING, now_us()), 2050, "caller", "workspace",
+            True, "poll");
+        checkTimeout(poll("poll-late", tctx(), 2050ms, NOTHING, now_us()), 2050, "poll", NOTHING, True,
+            "poll without a source");
+        checkFree("after late results");
+    }
+
+    #! Lets the build of each program fail at the given time
+    private failBuildAt(date at) {
+        TenantActionRunner::setTestBuildHook(sub () {
+            date left = at - now_us();
+            if (left > 0s) {
+                usleep(left);
+            }
+            throw "TEST-BUILD-ERROR", "the build failed";
+        });
+    }
+
+    #! A build that fails a little after the limit, before the function of the call begins: its own error stays
+    /** For a single poll as for a call: no function ran, so it is not the error of the limit, which would say that the
+        call may have completed.  The build ends 20 ms after the limit, between two looks of the poll's watchdog
+    */
+    lateBuildErrorTest() {
+        needHook();
+        date since = now_us();
+        failBuildAt(since + 2070ms);
+        hash<auto> poll_rv = poll("poll-done", tctx(2050ms, "workspace"), Long, NOTHING, since);
+        failBuildAt(now_us() + 2070ms);
+        hash<auto> call_rv = exec("echo", tctx(2050ms, "workspace"), 1);
+        TenantActionRunner::setTestBuildHook();
+        # the reason of the build in both cases; the code of the poll is mapped as every error of a poll's thread is
+        foreach hash<auto> i in ({"what": "poll", "rv": poll_rv}, {"what": "call", "rv": call_rv}) {
+            string label = sprintf("%s: %y", i.what, i.rv);
+            assertNeq(Timeout, i.rv.err, label);
+            assertEq("the build failed", i.rv.desc, label);
+        }
+        assertEq("TS-TENANT-ACTION-ERROR", poll_rv.err, sprintf("%y", poll_rv));
+        assertEq("TEST-BUILD-ERROR", call_rv.err, sprintf("%y", call_rv));
+        checkFree("after builds that failed");
+    }
+
+    recordTest() {
+        hash<auto> request = {"table": "items"};
+        checkTimeout(exec("search", tctx(500ms, "workspace"), request), 500, "caller", "workspace");
+        checkTimeout(exec("search", tctx(500ms), request), 500, "caller", NOTHING, True);
+        setMaximum(400ms);
+        checkTimeout(exec("search", tctx(Long, "enclosing"), request), 400, "module");
+        checkTimeout(exec("search", tctx(), request), 400, "module", NOTHING, True);
+        setMaximum(Long);
+        needHook();
+        holdBuild(500);
+        checkTimeout(exec("search", tctx(500ms, "workspace"), request), 500, "caller", "workspace", False);
+        checkFree("after record actions");
+    }
+
+    connectionTest() {
+        if (!tenant) {
+            testSkip("the calls for a tenant's connection need isolation domains");
+        }
+        code run = hash<auto> sub (string action) {
+            return TenantTimeLimitsTest::result(auto sub () {
+                return conn.getDataProvider().getChildProviderEx(action).doRequest({"data": 1});
+            });
+        };
+        resolved = {"timeout": 300ms, "timeout_source": "workspace"};
+        checkTimeout(run("spin-1s"), 300, "caller", "workspace");
+        resolved.timeout = Long;
+        checkTimeout(run("spin-1s"), 1000, "app");
+        resolved.timeout_source = "other";
+        assertEq("TS-TENANT-ERROR", run("echo").err);
+    }
+
+    pollTest() {
+        checkTimeout(poll("poll-spin", tctx(300ms, "workspace"), Long), 300, "caller", "workspace");
+        checkTimeout(poll("poll-spin", tctx(Long, "enclosing"), 300ms), 300, "poll");
+        # without a source, the limit of the context is not used
+        checkTimeout(poll("poll-spin", tctx(1ms), 500ms), 500, "poll");
+        checkTimeout(poll("poll-spin", tctx(), 300ms), 300, "poll");
+        setMaximum(400ms);
+        checkTimeout(poll("poll-spin", tctx(Long, "workspace"), Long), 400, "module");
+        checkTimeout(poll("poll-spin", tctx(), Long), 400, "module");
+        setMaximum(Long);
+        hash<auto> rv = poll("poll-done", tctx(Long, "workspace"), Long);
+        assertEq({"n": 1}, rv.result.position, sprintf("%y", rv));
+        checkSent(hash<auto> sub (int ms) {
+            return poll("poll-request", TenantTimeLimitsTest::tctx(ms, "enclosing"), Long);
+        }, "caller", "enclosing");
+    }
+
+    pollBuildTest() {
+        needHook();
+        # the error of a poll does not wait for the build: the thread gives back the place and the program afterwards
+        for (int i = 0; i <= Places; ++i) {
+            Counter ended(1);
+            holdBuild(500, NOTHING, ended);
+            checkTimeout(poll("poll-spin", tctx(500ms, "workspace"), Long, "a"), 500, "caller", "workspace",
+                False);
+            ended.waitForZero();
+            ended.inc();
+            holdBuild(500, NOTHING, ended);
+            checkTimeout(poll("poll-spin", tctx(), 500ms, "a"), 500, "poll", NOTHING, False);
+            ended.waitForZero();
+        }
+        checkFree("after polls whose build took too long");
+    }
+}

@@ -58,7 +58,39 @@ public hashdecl TsTenantContext {
     *string dynamic_path;
 
     #! the time limit of the call; capped by the runner's maximum (see TenantActionRunner::setTenantLimits())
+    /** Without \c timeout_source it replaces the action's own limit, and the time to build the tenant's program does
+        not count.  An integer is a number of milliseconds
+    */
     *timeout timeout;
+
+    #! where the caller has \c timeout from: \c "workspace" (a limit of the workspace) or \c "enclosing" (the time that
+    #! is left to the code that makes the call)
+    /** With a source, the shortest limit applies: \c timeout, the action's own limit (for a single poll the one in
+        TsTenantPollOptions) or the runner's maximum; and the time counts from the start of the call, so that the time
+        to build the tenant's program is included.  A source is given only with \c timeout.  Event sources have no time
+        limit and do not use it; see @ref tenant_time_limits
+
+        @since TypeScriptActionInterface 1.5.1
+    */
+    *string timeout_source;
+}
+
+#! The time limit of a call (see TenantActionRunner::getTimeLimit())
+hashdecl TsTimeLimit {
+    #! the limit in milliseconds: the shortest of those that apply; the one that an error names
+    int ms;
+
+    #! whose limit it is: \c "caller", \c "app", \c "poll" or \c "module"
+    string binding;
+
+    #! the source of the caller's limit, if it has one and is the one that applies
+    *string source;
+
+    #! the end of the call, if its time counts from its start; not set if it counts from the start of the program's code
+    *date end;
+
+    #! the time in milliseconds that the program's code has if \c end is not set; at most \c ms
+    int run_ms;
 }
 
 #! The values of a call that are counted together for its limits (see TenantActionRunner::plainCopy())
@@ -124,7 +156,8 @@ public hashdecl TsTenantLimits {
 /** @since TypeScriptActionInterface 1.2
 */
 public hashdecl TsTenantPollOptions {
-    #! the time limit of the poll, from startPoll() on; capped by the runner's maximum
+    #! the time limit of the poll, from startPoll() on; capped by the runner's maximum, and by the time limit of the
+    #! context if that has a source (TsTenantContext::timeout_source)
     /** It includes the time to build the tenant's program and, if the app was not used yet, the time to load it.  An
         integer is a number of milliseconds
     */
@@ -154,6 +187,27 @@ public hashdecl TsTenantPollResult {
     bool more = False;
 }
 
+#! Returns the error of a call or a single poll whose time is used up
+/** @param what \c "call" or \c "poll"
+    @param limit the limit
+    @param may_have_completed @ref False only if no function of the call has started
+*/
+hash<ExceptionInfo> sub get_timeout_error(string what, hash<TsTimeLimit> limit, bool may_have_completed) {
+    hash<auto> arg = {
+        "timeout_ms": limit.ms,
+        "binding": limit.binding,
+        "may_have_completed": may_have_completed,
+    };
+    if (limit.source) {
+        arg.binding_detail = limit.source;
+    }
+    return <ExceptionInfo>{
+        "err": TenantActionRunner::ErrorTimeout,
+        "desc": sprintf("the %s exceeded its time limit of %dms", what, limit.ms),
+        "arg": arg,
+    };
+}
+
 #! Runs the TypeScript actions of the module's apps for callers that a sandbox governs (qoretechnologies/qore#6845)
 /** A tenant's call runs the module's own trusted code (the app's implementation) with only the tenant's data:
     - the app runs in a restricted program of the tenant's own (see @ref v8restricted), which the module builds and
@@ -181,7 +235,8 @@ public hashdecl TsTenantPollResult {
 
     The errors are defined: \c TS-TENANT-ERROR (an invalid context, an unknown app or action, or an argument
     that is not plain data: its args are a hash with \c path, where the value is, and \c type, its type),
-    \c TS-TENANT-TIMEOUT (the call's time limit; the program is discarded), \c TS-TENANT-EGRESS-DENIED (a request
+    \c TS-TENANT-TIMEOUT (the call's time limit; the program is discarded; see @ref tenant_time_limits for the args),
+    \c TS-TENANT-EGRESS-DENIED (a request
     refused by the sandbox or by the host's hook), \c TS-TENANT-LIMIT (the concurrency or memory limit),
     \c TS-TENANT-APP-UNSUPPORTED (the app or the action is not available for tenants, whatever the reason; the args are
     a hash with \c app and, for an action, \c action; the reason is in the host's log and in the result of probeApps().
@@ -193,6 +248,30 @@ public hashdecl TsTenantPollResult {
     runner is shut down) and
     \c TS-TENANT-ACTION-ERROR (an error of the action); their args are plain data and never contain credentials or
     request headers.
+
+    @anchor tenant_time_limits
+    <b>Time limits</b>: a call has the limit of its context (TsTenantContext::timeout), else the action's own, else the
+    runner's maximum (TsTenantLimits::max_timeout), which also caps the others.  Its time counts from the start of the
+    program's code.  If the context names the source of its limit (TsTenantContext::timeout_source), the shortest of the
+    three applies, and the time counts from the start of the call.  A single poll has the shorter of its own limit
+    (TsTenantPollOptions::timeout) and the maximum, and with a source also that of the context; its time always counts
+    from startPoll() on.
+
+    The args of \c TS-TENANT-TIMEOUT are a hash:
+    |!Key|!Description
+    |\c timeout_ms|the limit that applied, in milliseconds, also if a part of it was used before the program's code ran
+    |\c binding|whose limit it was: \c "caller" (the context), \c "app" (the action), \c "poll" (the options of the \
+        poll) or \c "module" (the maximum); the first of them if several are equal
+    |\c binding_detail|the source of the limit (TsTenantContext::timeout_source); only with \c "caller", and only if \
+        the context has a source
+    |\c may_have_completed|@ref False if the time was used up before the function of the call (the action's, the \
+        record function or the poll's event function) started, so that nothing was sent for the call.  The build of \
+        the tenant's program comes before: it runs the app's modules and the registration of its catalogue as trusted \
+        code, with none of the tenant's values, and a request made then is not one of the call.  @ref True in all \
+        other cases, also if the result was ready after the limit: requests can have been sent already, and the host \
+        must not repeat the call by itself
+
+    The build of a program cannot be broken off: a call whose time ends meanwhile returns when the build ends.
 
     @anchor tenant_tls_options
     <b>TLS</b>: the server of a request that an app's own code makes is verified with the default CA certificates.  A
@@ -301,6 +380,18 @@ public class TenantActionRunner {
 
         #! The runner has single polls: supportsPoll(), startPoll() and waitPoll()
         const HAS_TENANT_POLL = True;
+
+        #! What the runner supports, for hosts that work with more than one version of the module
+        /** - \c timeout_source: TsTenantContext::timeout_source
+            - \c timeout_binding: the args \c binding, \c binding_detail and \c may_have_completed of
+              \c TS-TENANT-TIMEOUT (see @ref tenant_time_limits)
+
+            @since TypeScriptActionInterface 1.5.1
+        */
+        const Features = {
+            "timeout_source": True,
+            "timeout_binding": True,
+        };
 
         #! The name the host gives its hooks for this module under (DataProvider::setModuleHostHooks())
         const HostHooksModule = "TypeScriptActionInterface";
@@ -552,6 +643,10 @@ public class TenantActionRunner {
         #! Test hook called in debug mode when a call has its place among the concurrent calls of its tenant, before its
         #! values are copied (see setTestPlaceHook())
         static *code test_place_hook;
+
+        #! Test hook called in debug mode when the program of a call or a single poll was built, before its code runs
+        #! (see setTestBuildHook())
+        static *code test_build_hook;
 
         #! Replaces RejectionLogTime in debug mode (see setTestRejectionLogTime())
         static *int test_rejection_log_time;
@@ -1644,6 +1739,7 @@ public class TenantActionRunner {
     */
     private:internal static auto runTenantCall(AbstractConnection conn, hash<auto> ctx, hash<AsyncCallInfo> api,
             code get_args, *V8::SandboxCapture capture) {
+        date start = now_us();
         hash<TsTenantContext> tctx = cast<hash<TsTenantContext>>(ctx);
         TenantActionRunner::checkContext(tctx);
         # the functions of an action, such as its value lists and types, are refused as the action itself
@@ -1651,7 +1747,7 @@ public class TenantActionRunner {
             TenantActionRunner::checkActionSupported({"app": api.app, "action": api.action});
         }
         bool search = api.type == "search_records";
-        auto rv = TenantActionRunner::run(tctx.tenant, api.app, hash<auto> sub () {
+        auto rv = TenantActionRunner::run(tctx, api.app, start, api.key, hash<auto> sub () {
             return {
                 "ctx": tctx,
                 "key": api.key,
@@ -1984,7 +2080,7 @@ public class TenantActionRunner {
         sandboxed and its isolation domain is not the tenant (or isolation domains are not available), or \a ctx,
         \a request or \a request_options contains a value that is not plain data: an object, a closure, a call
         reference or a reference (at any depth; args: \c path and \c type); the call is refused before it starts
-        @throw TS-TENANT-TIMEOUT the call's time limit expired
+        @throw TS-TENANT-TIMEOUT the call's time limit expired; see @ref tenant_time_limits for the args
         @throw TS-TENANT-EGRESS-DENIED a request of the action was refused
         @throw TS-TENANT-LIMIT the tenant's concurrency or memory limit was exceeded
         @throw TS-TENANT-APP-UNSUPPORTED the app does not load for tenants or needs a Node.js builtin
@@ -1992,6 +2088,7 @@ public class TenantActionRunner {
         @throw TS-TENANT-ACTION-ERROR the action failed
     */
     static auto exec(hash<TsTenantContext> ctx, string app, string action, auto request, *hash<auto> request_options) {
+        date start = now_us();
         TenantActionRunner::checkStack();
         # all the values of the call are counted together for its limits
         hash<TsPlainCount> used = TenantActionRunner::newPlainCount();
@@ -2011,12 +2108,13 @@ public class TenantActionRunner {
         };
         switch (info.action_code) {
             case DPAT_API:
-                auto rv = TenantActionRunner::run(caller.tenant, info.app, hash<auto> sub () {
+                string key = sprintf("app-%s-%s-api_function", info.app, info.action);
+                auto rv = TenantActionRunner::run(caller.limited, info.app, start, key, hash<auto> sub () {
                     hash<auto> v = call_function(get_values);
                     return {
                         "ctx": v.ctx,
                         "action": info.action,
-                        "key": sprintf("app-%s-%s-api_function", info.app, info.action),
+                        "key": key,
                         "args": (v.request, v.request_options, TenantActionRunner::getDataContext(v.ctx)),
                     };
                 }, NOTHING, info.action);
@@ -2030,7 +2128,7 @@ public class TenantActionRunner {
             case DPAT_UPDATE:
             case DPAT_UPSERT:
             case DPAT_DELETE:
-                return TenantActionRunner::run(caller.tenant, info.app, hash<auto> sub () {
+                return TenantActionRunner::run(caller.limited, info.app, start, NOTHING, hash<auto> sub () {
                     hash<auto> v = call_function(get_values);
                     return {
                         "ctx": v.ctx,
@@ -2413,8 +2511,7 @@ public class TenantActionRunner {
             "position": pos,
             "max_events": popts.max_events,
             "since": popts.since,
-            "timeout_ms": min(popts.timeout, lim.max_timeout),
-            "start": now,
+            "limit": TenantActionRunner::getTimeLimit(caller.limited, "poll", popts.timeout, lim.max_timeout, now),
             "capture": capture,
         }, TenantActionRunner::getEventFunctionKey(info), dctx, {
             "tenant": c.tenant,
@@ -2448,7 +2545,7 @@ public class TenantActionRunner {
         @throw TS-TENANT-ERROR the context is invalid or not plain data (see @ref tenant_plain_data
         "the plain-data rule"), the poll is unknown for the tenant, the trigger ended without a position, or the calling
         code is sandboxed and its isolation domain is not the tenant (or the %Qore library has no isolation domains)
-        @throw TS-TENANT-TIMEOUT the poll exceeded its time limit; the args are a hash with \c timeout_ms
+        @throw TS-TENANT-TIMEOUT the poll exceeded its time limit; see @ref tenant_time_limits for the args
         @throw TS-TENANT-CANCELLED the poll was stopped: with stopEvents(), by a shutdown of the runner, or because
         the code that started the poll or waited for it was stopped
         @throw TS-TENANT-LIMIT the tenant uses its limit of programs for the app already, or the function exceeded the
@@ -2777,6 +2874,7 @@ public class TenantActionRunner {
                 V8::JavaScriptProgram js = pgm.pgm;
                 js.terminate();
             }
+            TenantActionRunner::programBuilt();
             # a build cannot be broken off: a poll that ended meanwhile runs nothing
             if (!p.begin(pgm)) {
                 return;
@@ -3278,6 +3376,55 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         if (!ctx.tenant.val()) {
             throw ErrorContext, "the context has no tenant";
         }
+        if (exists ctx.timeout_source) {
+            if (!TimeoutSources{ctx.timeout_source}) {
+                throw ErrorContext, sprintf("the source of the time limit in the context is one of %y; got %y",
+                    keys TimeoutSources, ctx.timeout_source);
+            }
+            if (!exists ctx.timeout) {
+                throw ErrorContext, "the context has the source of a time limit, but no time limit";
+            }
+        }
+    }
+
+    #! Returns the time limit of a call or a single poll, before it waits for anything
+    /** @param ctx the context, or the part of it that the limit depends on: \c timeout and \c timeout_source
+        @param own_binding whose limit \a own is: \c "app" or \c "poll"
+        @param own the limit of the action or of the poll in milliseconds, if there is one
+        @param max the runner's maximum in milliseconds
+        @param start the start of the call
+
+        @return the limit; the first of the caller, the action or poll and the module if several are equal
+    */
+    private:internal static hash<TsTimeLimit> getTimeLimit(hash<TsTenantContext> ctx, string own_binding, *int own,
+            int max, date start) {
+        bool poll = own_binding == "poll";
+        bool source = exists ctx.timeout_source;
+        # without a source, the limit of the context replaces the action's own, and a poll does not use it
+        bool use_caller = exists ctx.timeout && (source || !poll);
+        hash<TsTimeLimit> rv = <TsTimeLimit>{"ms": max, "binding": "module"};
+        if (exists own && (source || !use_caller) && own <= rv.ms) {
+            rv.ms = own;
+            rv.binding = own_binding;
+        }
+        if (use_caller && ctx.timeout <= rv.ms) {
+            rv.ms = ctx.timeout;
+            rv.binding = "caller";
+            if (source) {
+                rv.source = ctx.timeout_source;
+            }
+        }
+        rv.run_ms = rv.ms;
+        if (source || poll) {
+            rv.end = start + milliseconds(rv.ms);
+        }
+        return rv;
+    }
+
+    #! Raises the error of a call whose time is used up (see get_timeout_error())
+    private:internal static throwTimeout(hash<TsTimeLimit> limit, bool may_have_completed) {
+        hash<ExceptionInfo> ex = get_timeout_error("call", limit, may_have_completed);
+        throw ex.err, ex.desc, ex.arg;
     }
 
     #! Returns the catalog information of an action as plain data, or raises TS-TENANT-ERROR
@@ -3313,15 +3460,19 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
     }
 
     #! Runs a call of a tenant's program for an app
-    /** @param tenant the tenant: for a sandboxed caller, the isolation domain of its sandbox
+    /** @param caller the tenant (for a sandboxed caller, the isolation domain of its sandbox) and the caller's time
+        limit; nothing else of the context is used, as it need not be the copy (see getCaller())
         @param app the app
+        @param start the start of the call
+        @param key the key of the function, if the call is one of a function; the function's own time limit is used
         @param get_work returns the copies of the values of the call, with its context (\c ctx); called when the call
         has its place among the tenant's concurrent calls, so that the calls of a tenant that are refused hold no copies
         @param call_capture the sandbox of the requests, if it is not that of the calling code
         @param action the action, if the function of the call belongs to one
     */
-    private:internal static auto run(string tenant, string app, code get_work, *V8::SandboxCapture call_capture,
-            *string action) {
+    private:internal static auto run(hash<TsTenantContext> caller, string app, date start, *string key, code get_work,
+            *V8::SandboxCapture call_capture, *string action) {
+        string tenant = caller.tenant;
         # the sandbox that governs the requests that the program makes for the call: the calling code's own, or, for
         # a call of trusted code for a tenant's connection, the one dispatchTrusted() took (the host chose the tenant
         # from the connection, so there is no caller's domain to check)
@@ -3333,11 +3484,15 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             TenantActionRunner::checkCallerDomain(capture, <TsTenantContext>{"tenant": tenant});
         }
         TenantActionRunner::checkStack();
+        *date own = key ? TsaiProcessState::acmap{key}.to : NOTHING;
         hash<TsTenantLimits> lim;
+        hash<TsTimeLimit> limit;
         {
             AutoLock al(lock);
             TenantActionRunner::checkAppAvailableLocked(app);
             lim = limits;
+            limit = TenantActionRunner::getTimeLimit(caller, "app", own ? own.durationMilliseconds() : NOTHING,
+                lim.max_timeout, start);
             TenantActionRunner::checkConcurrencyLocked(tenant, lim);
             ++running{tenant};
         }
@@ -3356,6 +3511,9 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         DataProviderDataContextHelper dch(vals.data_context);
         # the module's code calls the provider in context for the type of a field: no provider of the caller is called
         DataProviderContextHelper pch();
+        if (limit.end && now_us() >= limit.end) {
+            TenantActionRunner::throwTimeout(limit, False);
+        }
         hash<auto> pgm = TenantActionRunner::getProgram(ctx.tenant, app);
         # the program is discarded after the call, never used again: work that the call left (a timer, an immediate,
         # a promise) runs when a program's event loop runs next, and nothing tells its requests from those of a later
@@ -3363,8 +3521,9 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         on_exit TenantActionRunner::releaseProgram(ctx.tenant, app, pgm);
         pgm.action = remove work.action;
 
-        # the time limit in milliseconds: the caller's, else the action's, capped by the maximum
-        int to_ms;
+        TenantActionRunner::programBuilt();
+        # the time that is left
+        int to_ms = limit.end ? max((limit.end - now_us()).durationMilliseconds(), 0) : limit.run_ms;
         if (work.key) {
             *code call = TenantActionRunner::getFunction(pgm, work.key);
             if (!call) {
@@ -3373,11 +3532,8 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             hash<AsyncCallInfo> api = TsaiProcessState::getCall(work.key);
             api.async_call = call;
             api.label = sprintf("tenant call: %s", work.key);
-            to_ms = ctx.timeout ?? (api.to ? api.to.durationMilliseconds() : lim.max_timeout);
-            if (to_ms > lim.max_timeout) {
-                to_ms = lim.max_timeout;
-            }
-            api.to = milliseconds(to_ms);
+            # the app's own timer ends after the call's time and not before it, also if that was rounded
+            api.to = milliseconds(to_ms + 1);
             work = {
                 "api": api,
                 "args": vals.args,
@@ -3385,10 +3541,6 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
                 "max_records": lim.max_records,
             };
         } else {
-            to_ms = ctx.timeout ?? lim.max_timeout;
-            if (to_ms > lim.max_timeout) {
-                to_ms = lim.max_timeout;
-            }
             # a new hash: the caller's literal can have a typed value type
             work = {
                 "record": vals.record,
@@ -3407,7 +3559,7 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             "connection": ctx.connection,
             "capture": capture,
             "tls": TenantActionRunner::getConnectionTls(ctx, app),
-            "deadline": now_us() + milliseconds(to_ms),
+            "deadline": limit.end ?? (now_us() + milliseconds(to_ms)),
         };
         ProgramCallBinding binding(pgm.bridge_key, call);
         # the binding ends with the call, before the program is discarded
@@ -3417,13 +3569,16 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         *hash<auto> old_call = _tenant_call;
         _tenant_call = call + {"data_context_error": vals.data_context_error};
         on_exit _tenant_call = old_call;
-        hash<auto> rv = call_function(exec_call, pgm.pgm, work, to_ms, lim.heap_limit);
+        hash<auto> rv = call_function(exec_call, pgm.pgm, work, to_ms, limit.end, lim.heap_limit);
+        if (rv.not_started) {
+            TenantActionRunner::throwTimeout(limit, False);
+        }
         if (rv.terminated) {
             if (rv.over_heap) {
                 throw ErrorLimit, "the call exceeded the tenant's memory limit", {"limit": "memory",
                     "max": lim.heap_limit};
             }
-            throw ErrorTimeout, sprintf("the call exceeded its time limit of %dms", to_ms), {"timeout_ms": to_ms};
+            TenantActionRunner::throwTimeout(limit, True);
         }
         if (_tenant_call.data_context_read) {
             throw ErrorContext, vals.data_context_error.desc, vals.data_context_error.arg;
@@ -3440,8 +3595,17 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
 
     #! Runs a call in a tenant's program, with the time limit and the heap cap; runs as trusted code (see init())
     /** The watchdog thread is started here, so that it inherits no sandbox of the caller; the result is plain data
+
+        @param js the program
+        @param work the call
+        @param to_ms the time that the program's code has, in milliseconds; not used if \a end is given
+        @param end the end of the call, if its time counts from its start
+        @param heap_limit the memory limit
+
+        @return a hash with \c result, \c error (the exception), \c terminated (and \c over_heap; also if the result
+        was ready after the limit), or \c not_started if the time was used up before the function of the call started
     */
-    private:internal static hash<auto> execCall(V8::JavaScriptProgram js, hash<auto> work, int to_ms,
+    private:internal static hash<auto> execCall(V8::JavaScriptProgram js, hash<auto> work, int to_ms, *date end,
             int heap_limit) {
         # the values of the caller that enter the program: plain data only, whatever the entry, and copied again here,
         # in the trusted call itself, so that only these copies reach the program; this trusted call is the only way
@@ -3454,8 +3618,12 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         on_exit js.terminate();
         js.setConversionLimit(heap_limit);
         work.max_size = heap_limit;
+        # the last check before code of the app runs: nothing was sent until here
+        if (end && now_us() >= end) {
+            return {"not_started": True};
+        }
         Counter done(1);
-        date deadline = now_us() + milliseconds(to_ms);
+        date deadline = end ?? (now_us() + milliseconds(to_ms));
         background sub () {
             while (done.waitForZero(100ms)) {
                 if (now_us() > deadline) {
@@ -3475,10 +3643,21 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             }
             # an array is a list of JavaScript objects: they are converted together, in the limit of one conversion; the
             # conversion ends with the program
-            return {"result": js.toData(rv, True)};
+            auto result = js.toData(rv, True);
+            # the watchdog looks only from time to time: a call whose result is ready after its time, also one without a
+            # timer of the app, such as a record action, ends with the error of its limit
+            if (now_us() >= deadline) {
+                return {"terminated": True};
+            }
+            return {"result": result};
         } catch (hash<ExceptionInfo> ex) {
             if (js.isTerminated()) {
                 return {"terminated": True, "over_heap": js.isOverHeap()};
+            }
+            # the app's own timer or a request can end the call before the watchdog does: its time is over in either
+            # case.  A stop of the thread and the limits of the runner stay what they are
+            if (now_us() >= deadline && ex.err != ErrorLimit && !StopErrors{ex.err} && !TSAI::isStopped()) {
+                return {"terminated": True};
             }
             return {"error": ex};
         }
@@ -3634,6 +3813,12 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         return mapped;
     }
 
+    #! where a caller can have its time limit from (TsTenantContext::timeout_source)
+    const TimeoutSources = {
+        "workspace": True,
+        "enclosing": True,
+    };
+
     #! the errors of a stop of the calling thread or its %Program, which say nothing about an app
     const StopErrors = {
         "THREAD-CANCELLED": True,
@@ -3786,8 +3971,8 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         @param ctx the context that the caller gives
         @param used the values of the call; those of a copy are added
 
-        @return a hash with \c tenant, \c capture (the sandbox of the calling code) and, for trusted code, \c ctx (the
-        copy of the context)
+        @return a hash with \c tenant, \c capture (the sandbox of the calling code), \c limited (a context with the
+        tenant and the caller's time limit, read once) and, for trusted code, \c ctx (the copy of the context)
 
         @throw TS-TENANT-ERROR the caller may not make calls for the tenant, or the context is not valid
     */
@@ -3795,13 +3980,19 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         V8::SandboxCapture capture();
         if (!capture.isSandboxed()) {
             hash<TsTenantContext> c = TenantActionRunner::tenantContext(ctx, \used);
-            return {"tenant": c.tenant, "capture": capture, "ctx": c};
+            return {"tenant": c.tenant, "capture": capture, "limited": c, "ctx": c};
         }
         # read once: the copy of the context is checked again (see getContext())
         hash<TsTenantContext> c = <TsTenantContext>{"tenant": ctx.tenant ?? ""};
+        if (exists ctx.timeout) {
+            c.timeout = ctx.timeout;
+        }
+        if (exists ctx.timeout_source) {
+            c.timeout_source = ctx.timeout_source;
+        }
         TenantActionRunner::checkContext(c);
         TenantActionRunner::checkCallerDomain(capture, c);
-        return {"tenant": c.tenant, "capture": capture};
+        return {"tenant": c.tenant, "capture": capture, "limited": c};
     }
 
     #! Returns the copy of the context of a call that has its place
@@ -3840,6 +4031,17 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         test_place_hook = hook;
     }
 
+    #! Sets a hook for tests that is called when the program of a call or a single poll was built; debug mode only
+    /** The hook is called with no lock held, on the thread of the call or of the poll, before code of the app runs for
+        the tenant
+
+        @throw TS-TENANT-ERROR the calling code is sandboxed
+    */
+    static setTestBuildHook(*code hook) [dom=PROCESS_CONTROL] {
+        TenantActionRunner::checkTrusted("setTestBuildHook");
+        test_build_hook = hook;
+    }
+
     #! Sets the time between two lines of the log about promise rejections for tests; debug mode only
     /** @param us the time in microseconds; if not given, RejectionLogTime
 
@@ -3855,6 +4057,16 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
     private:internal static placeTaken() {
         @debug {
             *code hook = test_place_hook;
+            if (hook) {
+                hook();
+            }
+        }
+    }
+
+    #! Called when the program of a call or a single poll was built, before its code runs
+    private:internal static programBuilt() {
+        @debug {
+            *code hook = test_build_hook;
             if (hook) {
                 hook();
             }
@@ -5018,8 +5230,8 @@ class TenantPoll inherits TenantEventSource {
 
         int max_events;
         *date since;
-        int timeout_ms;
-        date deadline;
+        #! the time limit; its end is always set
+        hash<TsTimeLimit> limit;
 
         #! the number of the events that the position covers
         int covered = 0;
@@ -5027,6 +5239,8 @@ class TenantPoll inherits TenantEventSource {
         bool more = False;
         #! the status of the last request that failed, if it was answered
         *int http_status;
+        #! if the function can have run: it got its program
+        bool begun = False;
         #! if the poll was ended early: when, and with which error
         *date cut;
         #! if the function has ended: nothing of it is taken anymore, and its program is not touched
@@ -5048,8 +5262,7 @@ class TenantPoll inherits TenantEventSource {
         capture = args.capture;
         max_events = args.max_events;
         since = args.since;
-        timeout_ms = args.timeout_ms;
-        deadline = args.start + milliseconds(args.timeout_ms);
+        limit = args.limit;
         running = True;
         done.inc();
     }
@@ -5066,6 +5279,7 @@ class TenantPoll inherits TenantEventSource {
             return False;
         }
         self.pgm = pgm;
+        begun = True;
         return True;
     }
 
@@ -5135,6 +5349,11 @@ class TenantPoll inherits TenantEventSource {
         if (!error) {
             if (heap_error) {
                 recordLocked(heap_error);
+            } else if (begun && now_us() >= limit.end) {
+                # the watchdog looks only from time to time: a function that ends after the time of the poll, with a
+                # result or with an error such as that of the app's own timer, ends with the error of the limit.  An
+                # error before the function began (of the build) stays what it is, as for a call (see run())
+                recordLocked(get_timeout_error("poll", limit, True));
             } else if (ex) {
                 error = ex;
             } else if (!checkpoint_new) {
@@ -5211,10 +5430,8 @@ class TenantPoll inherits TenantEventSource {
             stopped = True;
             cutLocked(<ExceptionInfo>{"err": TenantActionRunner::ErrorCancelled,
                 "desc": "the code that started the poll or waited for it was stopped"});
-        } else if (now_us() > deadline) {
-            cutLocked(<ExceptionInfo>{"err": TenantActionRunner::ErrorTimeout,
-                "desc": sprintf("the poll exceeded its time limit of %dms", timeout_ms),
-                "arg": {"timeout_ms": timeout_ms}});
+        } else if (now_us() > limit.end) {
+            cutLocked(get_timeout_error("poll", limit, begun));
         }
     }
 

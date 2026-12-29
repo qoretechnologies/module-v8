@@ -764,6 +764,14 @@ rest_modifiers: {
       a function runs in a call that no sandbox governs; and
       @ref TypeScriptActionInterface::TenantActionRunner::getActionInfo() "getActionInfo()" gives
       \c tenant_unsupported_builtin and \c tenant_unsupported_package only to code that no sandbox governs
+    - the context of a tenant's call can name the source of its time limit (\c timeout_source in
+      @ref TypeScriptActionInterface::TsTenantContext "TsTenantContext"); then the shortest of the limits of the
+      context, of the action or the poll, and of the module applies, and the time to build the tenant's program counts
+    - the args of \c TS-TENANT-TIMEOUT also have \c binding (whose limit it was), \c binding_detail (the source) and
+      \c may_have_completed, which is @ref False only if the function of the call has not started; a call whose
+      result is ready after its limit ends with \c TS-TENANT-TIMEOUT; see
+      @ref tenant_time_limits.  A host finds out with
+      @ref TypeScriptActionInterface::TenantActionRunner::Features "TenantActionRunner::Features" if the module has both
 
     @section TypeScriptActionInterface_v1_5 TypeScriptActionInterface v1.5
     - a block search in an app's table takes search options that all have the same value type, such as a limit alone;

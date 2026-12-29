@@ -1418,7 +1418,7 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
         foreach string action in (("spin", "spin-tick", "spin-timer")) {
             hash<auto> rv = run(p, "d", action, NOTHING, {"timeout": 500});
             assertEq("TS-TENANT-TIMEOUT", rv.err, sprintf("%s: %y", action, rv));
-            assertEq({"timeout_ms": 500}, rv.arg, action);
+            assertEq({"timeout_ms": 500, "binding": "caller", "may_have_completed": True}, rv.arg, action);
             # the terminated program was discarded: the tenant's next call gets a new program, which works
             assertEq({"req": NOTHING, "url": "https://api.example.com"}, run(p, "d", "echo", NOTHING).result, action);
         }
