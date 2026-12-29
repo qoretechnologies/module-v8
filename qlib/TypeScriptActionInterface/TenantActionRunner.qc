@@ -3113,12 +3113,17 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         }
     }
 
-    #! Returns the catalog information of an action as plain data, or raises TS-TENANT-ERROR
+    #! Returns the catalog information of an action as plain data, or raises TS-TENANT-ERROR if there is no such action
     private:internal static hash<auto> getAction(string app, string action) {
         *hash<auto> info;
         try {
             info = DataProviderActionCatalog::getAppActionEx(app, action);
         } catch (hash<ExceptionInfo> ex) {
+            # only these two say that there is no such app or action; any other error has another reason, such as the end
+            # of the stack or the cancellation of the thread, and it is raised as it is
+            if (ex.err != "APP-ACTION-ERROR" && ex.err != "ACTION-ERROR") {
+                rethrow;
+            }
             throw ErrorContext, sprintf("unknown app %y or action %y", app, action);
         }
         if (!info || !TenantActionRunner::getSource(info.app)) {
