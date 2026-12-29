@@ -101,6 +101,11 @@ hash<auto> sub call(code c) {
         TenantActionRunner::setTrustedCallSandbox(auto sub (hash<TsTenantContext> ctx, code call) {
             return SandboxManager::callGoverned(call, tenants{ctx.tenant});
         });
+        # the first request that sandboxed code makes through a connection sets up every app that is registered, which
+        # takes long on a busy machine.  It ends here, before a case waits for a call with a time limit
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            assertEq({"req": {"data": 1}}, call("dispatch", 1).result, "the first request of sandboxed code");
+        }
     }
 
     setUp() {
