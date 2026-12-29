@@ -30,6 +30,23 @@ class Child inherits TypeScriptProxy::TypeScriptProxy {
             writeLog(log, "UNREAD");
             exit(0);
         }
+        if (mode =~ /^status-unread/) {
+            # ends after a part of a status message, when the complete command has arrived, without reading it: the
+            # parent sends the size of a command, and then its text at once
+            s.recvi8(60s);
+            s.isDataAvailable(60s);
+            s.sendi8(100);
+            s.send("cmd: ");
+            if (mode == "status-unread-late") {
+                usleep(2s);
+            }
+            writeLog(log, "UNREAD");
+            exit(0);
+        }
+        if (mode == "never-read") {
+            # reads no command and stays; it is ended by the parent
+            new Queue().get();
+        }
         while (True) {
             hash<auto> h = getCommand(-1);
             hash<auto> reply = {"cmd": CC_OK, "no": h.no, "rv": {"answer": (getpid(),)}};
@@ -88,6 +105,15 @@ class Child inherits TypeScriptProxy::TypeScriptProxy {
                 continue;
             } else if (mode == "end" || (mode == "end-once" && count < 2)) {
                 exit(0);
+            } else if (mode == "act-unread" || mode == "act-read") {
+                # has run the call and does not answer: ends when the next command arrives, without reading it, or tells
+                # what it was
+                File f();
+                f.open2(getenv("TS_PROXY_UNANSWERED_READY"), O_WRONLY);
+                f.write("1");
+                bool data = s.isDataAvailable(60s);
+                writeLog(log, !data ? "NOTHING" : (mode == "act-unread" ? "UNREAD" : getCommand(-1).cmd));
+                exit(0);
             } else if (mode == "wrong") {
                 --reply.no;
             } else if (mode == "missing") {
@@ -98,7 +124,7 @@ class Child inherits TypeScriptProxy::TypeScriptProxy {
             } else if (mode == "garbage") {
                 sendString("[");
                 continue;
-            } else if (mode == "silent-records" && h.cmd == PC_GET_RECORDS) {
+            } else if (mode == "no-answer" || (mode == "silent-records" && h.cmd == PC_GET_RECORDS)) {
                 continue;
             } else if (mode == "silent") {
                 # tells the test that the command has arrived

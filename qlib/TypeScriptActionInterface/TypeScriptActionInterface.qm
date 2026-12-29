@@ -434,6 +434,12 @@ TypeScriptActionInterface::setMaxEventSources(40);
     "JavaScriptProgramProxy::setStartupTimeout()", or by setting the \c QORE_TYPESCRIPT_PROXY_STARTUP_TIMEOUT_SECS
     environment variable to a number of seconds.
 
+    If the child process that runs an action ends before its complete answer has arrived, the action fails with
+    \c CHILD-PROCESS-ENDED. A child that does not report the end of a call by itself is ended 90 seconds after the
+    call's limit, and the action fails with \c TS-ACTION-TIMEOUT. In both cases the action may have been carried out, so
+    check the service before you repeat it. An action that the child has certainly not run is sent to a new child, and
+    so is a call that only reads values, types, tables or records if its child ends.
+
     @par Example
     @code{.py}
 # allow long AI actions up to one hour, and child processes two minutes to start on a busy host

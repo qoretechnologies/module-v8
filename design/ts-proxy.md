@@ -162,14 +162,19 @@ does not know what an app's function does, so the rule goes by the type of the f
   and the calls listed in `JavaScriptProgramProxy::RepeatableCalls`, whose functions only return values, types, tables,
   records or the format of an event's data
 - sent once: every other call, also of a type that is not known: an action, a change of records, a transaction, a webhook
-  registration, a function that runs after a login. It fails with `CHILD-PROCESS-ENDED`, whose description says that the
-  call may have been carried out, and whose argument has the socket's error. The next command starts a new child. The
+  registration, a function that runs after a login. When the child ends, or its socket is closed, before the complete
+  reply has arrived, also after a part of it, the call fails with `CHILD-PROCESS-ENDED`; when the reply does not arrive
+  in time, it fails with `TS-ACTION-TIMEOUT` (see Command Flow for the time). Both descriptions say that the call may
+  have been carried out, and both arguments have the socket's error, without `alterr`. No socket error is given to the
+  caller itself, as callers repeat a call after such an error. The next command starts a new child. The
   functions for the request and response type of an action are called with the type of the action itself, and are sent
   once, too
 - a call that is sent once is still sent again when it is certain that the child has not run it. The child reads a command
   completely before it runs it, so it has not run one that was not sent completely. On Linux, the end of a child that had
   not read everything gives `ECONNRESET`, and an end of file otherwise (`isCommandUnread()`); other systems do not tell
-  the two apart
+  the two apart. The data that was not read can also be the `EXIT` of a proxy that is destroyed while its child runs the
+  call, so the reset proves nothing then, and the call fails with `CHILD-PROCESS-ENDED`. The proxy is marked as closing
+  before `EXIT` is sent, which is the only command that is sent while another one runs
 
 A child that ended while no command ran is noticed before the next command is sent (`readIdleMessages()`), so that this
 command goes to a new child and does not fail. Only a status message can be waiting there; any other message ends the
@@ -393,7 +398,7 @@ Key behaviors:
   always `SOCKET-CLOSED`, for callers that repeat a command after that error; the
   code of the old error itself depends on when the end was noticed. The key is
   given only here, where no child has run the command or it may be sent again,
-  and never with `CHILD-PROCESS-ENDED`. The description also says that
+  and never with `CHILD-PROCESS-ENDED` or `TS-ACTION-TIMEOUT`. The description also says that
   the command has not been sent, if no child got it or a part of it, or that the
   call has not been carried out, if it is a call that is sent once (see Commands
   that Are Sent Again). An error of the setup of the event source in the new
@@ -534,7 +539,8 @@ not exist there); with an older process module, deleting it in the child waits f
 ## Operational Notes
 - The UNIX socket path is short to avoid the ~104-byte limit.
 - If the child ends before a reply arrived, a command that only reads or sets something up is sent again to a new child, at
-  most `RetryCounter::MaxRestarts` times; the call of an action fails with `CHILD-PROCESS-ENDED`
+  most `RetryCounter::MaxRestarts` times; the call of an action fails with `CHILD-PROCESS-ENDED`, or with
+  `TS-ACTION-TIMEOUT` if the child does not answer in time
 - A command whose reply has arrived is not sent again, also if the reply is an error, whatever its code or text is: an
   app can report an error such as `write EPIPE` for a socket of its own
 - EPIPE or socket-close failures can occur when the child exits; the proxy

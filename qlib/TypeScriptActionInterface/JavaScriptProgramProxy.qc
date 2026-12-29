@@ -3350,7 +3350,10 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
 
         When the child ended, or its socket was closed, before a reply arrived, a command that only reads or sets up
         something is sent again, to a new child.  A call that can have changed something (@a once) is sent again only
-        when it is certain that the child has not run it; otherwise its error is \c CHILD-PROCESS-ENDED.
+        when it is certain that the child has not run it.  Once the child has got such a call completely, an error of
+        the socket before the complete reply is final and says that the call may have been carried out: it is
+        \c TS-ACTION-TIMEOUT if the reply did not arrive in time, and \c CHILD-PROCESS-ENDED otherwise, also if a part
+        of the reply had arrived.
 
         @param io_timeout the time limit of a call, which the child applies
         @param cmd the command
@@ -3367,7 +3370,9 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         @param counter the count of the children that are started for the command, if it is shared by several commands
 
         @throw CHILD-PROCESS-ENDED the child ended or closed its socket after it got a command that is sent only once,
-        and before it answered; the command may have been carried out
+        and before it answered completely; the command may have been carried out
+        @throw TS-ACTION-TIMEOUT the child did not answer a command that is sent only once in time, and is ended; the
+        command may have been carried out
         @throw CHILD-ERROR the command needs a new child, which did not start; the text tells if the command has not
         been sent, or the call has not been carried out, and the \c alterr key of the argument is always
         \c SOCKET-CLOSED
@@ -3468,21 +3473,33 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 on_error if (pending) {
                     endUnansweredChild(cmd, cmd_proc, cmd_sock);
                 }
+                # a call that can have changed something is not sent again when the child may have run it, and its error
+                # says so with a code of its own, as callers repeat a call after the error of a socket.  The child
+                # reads a command completely before it runs it, so it has not run one that was not sent completely, or
+                # that it had not read completely when it ended
+                if (once && sent && !answered && ex.err =~ /^SOCKET-/) {
+                    hash<auto> arg = {"err": ex.err, "desc": ex.desc, "arg": ex.arg};
+                    if (ex.err == "SOCKET-TIMEOUT") {
+                        error("The child process did not answer %y in time; the call is not sent again: %s", cmd,
+                            TSAI::getExceptionText(ex));
+                        throw "TS-ACTION-TIMEOUT", sprintf("the process that ran the call did not answer in time and "
+                            "is ended; the call may have been carried out (%s: %s)", ex.err, ex.desc),
+                            arg + {"timeout_ms": response_timeout.durationMilliseconds()};
+                    }
+                    # a proxy that is being destroyed sends its child another command, the one that ends it: it can be
+                    # the unread one
+                    if (!isCommandUnread(ex) || isEsClosing()) {
+                        error("The child process ended or closed its command socket before it answered %y completely; "
+                            "the call is not sent again: %s", cmd, TSAI::getExceptionText(ex));
+                        throw "CHILD-PROCESS-ENDED", sprintf("the process that ran the call ended before it answered; "
+                            "the call may have been carried out (%s: %s)", ex.err, ex.desc), arg;
+                    }
+                }
                 # a command whose answer has arrived is not sent again, also if the answer is an error, whatever its code
                 # or text is: only a command whose child has ended before it replied, or whose socket is closed, can be
                 if (answered || (pending && (reply_started || (ex.err != "SOCKET-NOT-OPEN" && !isChildEndError(ex))))) {
                     error("Error running %y: %s", cmd, getChildErrorText(ex));
                     rethrow;
-                }
-                # a call that can have changed something is not sent again when the child may have run it.  The child
-                # reads a command completely before it runs it, so it has not run one that was not sent completely, or
-                # that it had not read completely when it ended
-                if (once && sent && !isCommandUnread(ex)) {
-                    error("The child process ended or closed its command socket before it answered %y; the call is not "
-                        "sent again: %s", cmd, TSAI::getExceptionText(ex));
-                    throw "CHILD-PROCESS-ENDED", sprintf("the process that ran the call ended before it answered; "
-                        "the call may have been carried out (%s: %s)", ex.err, ex.desc), {"err": ex.err,
-                        "desc": ex.desc, "arg": ex.arg};
                 }
                 # a command with RF_NO_EVENT is retried when this call restarted the child: the restart has not set
                 # up the event source again, so the retried command is the only one that runs; an event setup sent
@@ -3751,8 +3768,9 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
 
     #! Returns True if the error of a command's socket shows that the child had not read the command completely
     /** On Linux, a UNIX socket that is closed with unread data gives the other end ECONNRESET, and an end of file
-        otherwise.  The parent sends one command at a time, so the unread data belongs to it.  Other systems do not
-        make this difference
+        otherwise.  The parent sends one command at a time, so the unread data belongs to it, unless the proxy is being
+        destroyed: the command that ends the child is sent while another one can still run.  Other systems do not make
+        this difference
     */
     static private:internal bool isCommandUnread(hash<ExceptionInfo> ex) {
         return PlatformOS == "Linux" && ex.err == "SOCKET-RECV-ERROR" && ex.arg == ECONNRESET;
