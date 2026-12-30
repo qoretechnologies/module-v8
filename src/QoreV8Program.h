@@ -453,6 +453,11 @@ public:
         return restricted_max_request_size;
     }
 
+    //! Returns the greatest size of a body that a restricted program gives its bridge as bytes, or 0 if it gives a text
+    DLLLOCAL int64 getRestrictedMaxBodySize() const {
+        return restricted_max_body_size;
+    }
+
     DLLLOCAL QoreV8Program(const QoreV8Program& old, QoreProgram* qpgm);
 
     DLLLOCAL QoreV8Program(ExceptionSink* xsink, const QoreV8Program& old, QoreObject* self);
@@ -1160,6 +1165,8 @@ protected:
     ResolvedCallReferenceNode* restricted_body_account = nullptr;
     //! the greatest length of the text of a request that a restricted program gives its bridge, or 0
     int64 restricted_max_request_size = 0;
+    //! the greatest size of the body of a request that a restricted program gives its bridge as bytes, or 0
+    int64 restricted_max_body_size = 0;
     //! set when the program's code is terminated, from another thread (qoretechnologies/qore#6845)
     std::atomic<bool> terminated{false};
     //! the end mark of the program: no foreground task of its isolate is run once it is set (see QoreV8Platform)

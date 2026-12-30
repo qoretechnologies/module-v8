@@ -104,6 +104,10 @@ JavaScriptProgram::constructor(string source_code, string source_label) [flags=N
     - \c max_request_size: for a restricted program, the greatest length in bytes of the text that it gives \c bridge or
       \c body_account in a call; a longer one is an error in the program before it is copied, and the program goes on.
       An integer greater than 0 (since v8 2.4.1)
+    - \c max_body_size: for a restricted program, \c bridge gets the body of a request as its second argument, a binary
+      value of at most this size in bytes, or @ref nothing for a request without a body; a longer one is an error in the
+      program before it is copied.  Without this option, the body is a base64 text in the JSON string
+      (\c body_b64), which needs several times more memory.  An integer greater than 0 (since v8 2.4.1)
 
     @throw JAVASCRIPT-PROGRAM-ERROR an option is invalid, or the program cannot be created
 

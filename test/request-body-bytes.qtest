@@ -1,0 +1,175 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%no-child-restrictions
+
+%requires QUnit
+%requires json
+%requires v8 >= 2.3.1
+
+%exec-class RequestBodyBytesTest
+
+#! The bridge of a restricted program gets the body of a request as bytes if the host asks for it
+/** What the bridge gets is a copy of its own, with the bytes that are there when the request is made
+*/
+public class RequestBodyBytesTest inherits QUnit::Test {
+    public {
+        const MaxBody = 100000;
+
+        #! the code of the program: ways to make a request
+        const Code = "
+const http = require('http');
+globalThis.errors = [];
+const open = () => {
+    const r = http.request('http://host/', {method: 'POST'}, (res) => { res.resume(); });
+    r.on('error', (e) => errors.push(e.code || e.message));
+    return r;
+};
+const post = (body) => {
+    fetch('http://host/', {method: 'POST', body}).catch((e) => errors.push(e.code || e.message));
+};
+const ways = {
+    text: () => post('\\u20ac\\u0000z'),
+    empty: () => post(''),
+    none: () => { fetch('http://host/').catch(() => {}); },
+    sized: (n) => post(new Uint8Array(n).fill(7)),
+    view: () => post(new Uint8Array([1, 2, 3, 4, 5]).subarray(1, 4)),
+    words: () => post(new Uint16Array([0x0201, 0x0403])),
+    shared: () => { const s = new SharedArrayBuffer(4); new Uint8Array(s).fill(9); post(new Uint8Array(s)); },
+    changed: () => { const b = new Uint8Array(4).fill(1); post(b); b.fill(2); },
+    // the buffer changes between write() and the request
+    grown: () => {
+        const b = new ArrayBuffer(2, {maxByteLength: 200000});
+        const r = open();
+        r.write(b);
+        b.resize(200000);
+        r.end();
+    },
+    shrunk: () => {
+        const b = new ArrayBuffer(8, {maxByteLength: 8});
+        const r = open();
+        r.write(new Uint8Array(b, 0, 8));
+        b.resize(2);
+        r.end('z');
+    },
+    detached: () => {
+        const b = new ArrayBuffer(8);
+        const r = open();
+        r.write(b);
+        structuredClone(b, {transfer: [b]});
+        r.end('z');
+    },
+    // code of the app in place of the functions that the module's code uses
+    patched: () => { const b = Buffer.from('abc'); Object.defineProperty(b, 'length', {value: 1}); post(b); },
+};
+globalThis.run = (way, n) => { ways[way](n); };
+";
+    }
+
+    private {
+        #! the bodies that the bridge got
+        list<auto> bodies = ();
+        list<hash<auto>> requests = ();
+    }
+
+    constructor() : QUnit::Test("RequestBodyBytes", "1.0", \ARGV) {
+        addTestCase("the bytes that the bridge gets", \bytesTest());
+        addTestCase("a buffer that changes", \changingTest());
+        addTestCase("the limit", \limitTest());
+        addTestCase("without the option", \textTest());
+        addTestCase("invalid options", \optionTest());
+        set_return_value(main());
+    }
+
+    setUp() {
+        bodies = ();
+        requests = ();
+    }
+
+    private JavaScriptProgram getProgram(*hash<auto> opts) {
+        JavaScriptProgram p(Code, "body.js", {
+            "restricted": True,
+            "roots": (get_script_dir(),),
+            "bridge": string sub (string json, *binary body) {
+                requests += parse_json(json);
+                push bodies, body;
+                return make_json({"status": 200, "headers": {}});
+            },
+        } + opts);
+        p.seal();
+        return p;
+    }
+
+    #! runs a way with a new program, and returns the errors that its code got
+    private list<auto> run(string way, *int size, *hash<auto> opts) {
+        JavaScriptProgram p = getProgram(opts ?? {"max_body_size": MaxBody});
+        p.getGlobal().run(way, size);
+        # a request of http is made by the event loop
+        p.spinEventLoop();
+        return p.getGlobal().errors;
+    }
+
+    bytesTest() {
+        foreach hash<auto> i in ({
+            "text": <e282ac007a>,
+            "view": <020304>,
+            "words": <01020304>,
+            "shared": <09090909>,
+        }.pairIterator()) {
+            assertEq((), run(i.key), i.key);
+            assertEq(i.value, bodies[bodies.size() - 1], i.key);
+        }
+        bodies = ();
+        assertEq((), run("empty"));
+        assertEq((), run("none"));
+        assertEq((0, 0), (map $1.size(), bodies));
+        # no text of the body beside the bytes
+        assertEq((), (select requests, exists $1.body_b64));
+    }
+
+    changingTest() {
+        run("changed");
+        assertEq(<01010101>, bodies[0], "the bytes when the request is made");
+        run("grown");
+        assertEq(2, bodies[1].size(), "a buffer that grew has the size that was checked");
+        run("patched");
+        assertEq(<616263>, bodies[2], "the size of the bytes, not the one that the program names");
+        # a cut body is never sent as if it were whole
+        foreach string way in ("shrunk", "detached") {
+            assertEq(("ERR_REQUEST_BODY_CHANGED",), run(way), way);
+        }
+        assertEq(3, bodies.size());
+    }
+
+    limitTest() {
+        assertEq((), run("sized", MaxBody));
+        assertEq(MaxBody, bodies[0].size());
+        # refused before the bridge is called, and the program goes on
+        JavaScriptProgram p = getProgram({"max_body_size": MaxBody});
+        p.getGlobal().run("sized", MaxBody + 1);
+        p.spinEventLoop();
+        assertEq(1, bodies.size());
+        assertEq(1, p.getGlobal().errors.size());
+        assertFalse(p.isTerminated());
+        p.getGlobal().run("sized", 1);
+        assertEq(2, bodies.size());
+    }
+
+    textTest() {
+        run("text", NOTHING, {});
+        assertFalse(exists bodies[0]);
+        assertEq(<e282ac007a>, parse_base64_string(requests[0].body_b64));
+    }
+
+    optionTest() {
+        foreach string opt in ("max_body_size", "max_request_size") {
+            foreach auto v in (0, -1, "1", 1.5, True) {
+                assertThrows("JAVASCRIPT-PROGRAM-ERROR", opt, sub () { getProgram({opt: v}); });
+            }
+        }
+        assertThrows("JAVASCRIPT-PROGRAM-ERROR", "body_account", sub () { getProgram({"body_account": 1}); });
+    }
+}

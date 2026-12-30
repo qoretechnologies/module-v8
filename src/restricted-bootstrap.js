@@ -802,13 +802,14 @@ const _qoreR = (() => {
     // the host's request: {method, url, headers, body_b64, timeout_ms} -> {status, status_text, headers, body_b64,
     // url}, as JSON both ways, so that only plain data crosses into the host; the host raises an exception when the
     // request is refused or fails, which is given to the program as an Error whose code is the Qore error code
-    const hostRequest = (req) => {
+    // body: the bytes of the body, if the host takes them beside the JSON text; the host copies them once
+    const hostRequest = (req, body) => {
         if (typeof bridge !== 'function') {
             throw denied('the network');
         }
         let out;
         try {
-            out = bridge(JSON.stringify(req));
+            out = body ? bridge(JSON.stringify(req), body) : bridge(JSON.stringify(req));
         } catch (e) {
             if (e instanceof Error) {
                 throw e;
@@ -1278,10 +1279,10 @@ const _qoreR = (() => {
             method,
             url,
             headers: normHeaders(headers),
-            body_b64: b ? b.toString('base64') : undefined,
+            body_b64: b && !boot.bodyBytes ? b.toString('base64') : undefined,
             timeout_ms,
             redirect,
-        });
+        }, boot.bodyBytes ? b : undefined);
         return {
             status: r.status,
             statusText: r.status_text || '',

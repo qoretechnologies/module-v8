@@ -318,15 +318,19 @@ QoreV8Program::QoreV8Program(const QoreString& source_code, const QoreString& so
             }
             *code = v.get<const ResolvedCallReferenceNode>()->refRefSelf();
         }
-        QoreValue max_size = opts.getKeyValue("max_request_size");
-        if (!max_size.isNothing()) {
-            if (max_size.getType() != NT_INT || max_size.getAsBigInt() <= 0) {
-                xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "the option \"max_request_size\" must be an integer "
-                    "greater than 0");
+        for (auto [name, size] : {std::pair("max_request_size", &restricted_max_request_size),
+                std::pair("max_body_size", &restricted_max_body_size)}) {
+            QoreValue v = opts.getKeyValue(name);
+            if (v.isNothing()) {
+                continue;
+            }
+            if (v.getType() != NT_INT || v.getAsBigInt() <= 0) {
+                xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "the option \"%s\" must be an integer greater than 0",
+                    name);
                 valid = false;
                 return;
             }
-            restricted_max_request_size = max_size.getAsBigInt();
+            *size = v.getAsBigInt();
         }
     }
 
@@ -1124,6 +1128,7 @@ QoreV8Program::QoreV8Program(ExceptionSink* xsink, const QoreV8Program& old, Qor
     conversion_limit.store(old.conversion_limit.load());
     restricted_roots = old.restricted_roots;
     restricted_max_request_size = old.restricted_max_request_size;
+    restricted_max_body_size = old.restricted_max_body_size;
     {
         std::lock_guard<std::mutex> guard(old.values_m);
         restricted_bridge = old.restricted_bridge ? old.restricted_bridge->refRefSelf() : nullptr;
@@ -1806,11 +1811,38 @@ static void qore_v8_refuse_imports(v8::Isolate* isolate) {
 #endif
 }
 
-//! bridge(json), bodyAccount(json): calls the host's code with a JSON string and returns its JSON string
+//! Returns a copy of the bytes of the body of a request, or nullptr with an exception
+/** The size is read once, and checked before the only copy is made.  The buffer of the bytes can be detached, shorter
+    than when the program gave it, or shared: only what is there when it is copied counts, and the host uses the copy
+*/
+static BinaryNode* qore_v8_copy_body(ExceptionSink* xsink, v8::Local<v8::Uint8Array> bytes, int64 max_size) {
+    size_t size = bytes->ByteLength();
+    if (size > static_cast<uint64_t>(max_size)) {
+        xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "the body of the request is larger than the limit of " QLLD
+            " bytes", max_size);
+        return nullptr;
+    }
+    SimpleRefHolder<BinaryNode> body(new BinaryNode);
+    if (!size) {
+        return body.release();
+    }
+    if (body->preallocate(size)) {
+        xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "there is no memory for the body of the request");
+        return nullptr;
+    }
+    size_t copied = bytes->CopyContents(const_cast<void*>(body->getPtr()), size);
+    assert(copied <= size);
+    if (copied < size) {
+        body->setSize(copied);
+    }
+    return body.release();
+}
+
+//! bridge(json, body), bodyAccount(json): calls the host's code with a JSON string and returns its JSON string
 /** The template argument tells which: the bridge for network requests, or the account of the request bodies
 
-    Only a string crosses: the host bridge gets no JavaScript object, and the program gets no Qore value; a Qore
-    exception is raised in JavaScript as the string "ERR: desc" (see QoreV8Program::raiseV8Exception())
+    Only a string and a copy of bytes cross: the host gets no JavaScript object, and the program gets no Qore value; a
+    Qore exception is raised in JavaScript as the string "ERR: desc" (see QoreV8Program::raiseV8Exception())
 */
 template <bool ACCOUNT>
 static void qore_v8_restricted_bridge(const v8::FunctionCallbackInfo<v8::Value>& info) {
@@ -1829,8 +1861,12 @@ static void qore_v8_restricted_bridge(const v8::FunctionCallbackInfo<v8::Value>&
     }
     const char* name = ACCOUNT ? "account of the request bodies" : "network bridge";
     QoreV8CallbackTermination termination(isolate, pgm);
-    if (info.Length() != 1 || !info[0]->IsString()) {
-        xsink.raiseException("JAVASCRIPT-PROGRAM-ERROR", "the %s takes one string", name);
+    // the body of a request comes as bytes only if the host asked for it
+    int64 max_body_size = ACCOUNT ? 0 : pgm->getRestrictedMaxBodySize();
+    bool has_body = max_body_size && info.Length() == 2;
+    if ((info.Length() != 1 && !has_body) || !info[0]->IsString() || (has_body && !info[1]->IsUint8Array())) {
+        xsink.raiseException("JAVASCRIPT-PROGRAM-ERROR", "the %s takes one string%s", name,
+            max_body_size ? ", and the bytes of a body" : "");
         QoreV8Program::raiseV8Exception(xsink, isolate);
         return;
     }
@@ -1858,6 +1894,14 @@ static void qore_v8_restricted_bridge(const v8::FunctionCallbackInfo<v8::Value>&
     }
     ReferenceHolder<QoreListNode> args(new QoreListNode(autoTypeInfo), &xsink);
     args->push(new QoreStringNode(*json, json.length(), QCS_UTF8), &xsink);
+    if (has_body) {
+        BinaryNode* body = qore_v8_copy_body(&xsink, info[1].As<v8::Uint8Array>(), max_body_size);
+        if (!body) {
+            QoreV8Program::raiseV8Exception(xsink, isolate);
+            return;
+        }
+        args->push(body, &xsink);
+    }
     ValueHolder rv(bridge->execValue(*args, &xsink), &xsink);
     if (xsink) {
         QoreV8Program::raiseV8Exception(xsink, isolate);
@@ -1925,6 +1969,11 @@ int QoreV8Program::setRestrictedBootstrapData(ExceptionSink* xsink, v8::Local<v8
     };
     if ((restricted_bridge && !add_function("bridge", qore_v8_restricted_bridge<false>))
         || (restricted_body_account && !add_function("bodyAccount", qore_v8_restricted_bridge<true>))) {
+        return -1;
+    }
+    // whether the bridge takes the body of a request as bytes
+    if (!data->CreateDataProperty(context, v8::String::NewFromUtf8Literal(isolate, "bodyBytes"),
+            v8::Boolean::New(isolate, restricted_max_body_size > 0)).FromMaybe(false)) {
         return -1;
     }
     return 0;

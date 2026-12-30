@@ -184,6 +184,12 @@ public hashdecl TsTenantLimits {
         never refuse a small request.  The limit is per process: each server process counts for itself, so that a server
         with several processes can hold as many times this size.  Not less than \c max_request_bodies
 
+        The process needs more memory than this size, as the program and the host have copies of a body that is sent.
+        Measured with Node.js 24 and four bodies of 64 MiB, and rounded up: at the peak about 3.3 times the size of the
+        bodies (0.9 GiB for the default of 256 MiB), and about 5.7 times (1.5 GiB) if the apps read the bodies from
+        files.  Smaller bodies, and a body that is given in parts, needed up to 4.8 times their size, and a single body
+        from a file 6 times.  This is no upper limit: other versions and other apps can need more
+
         A change needs no restart: it applies to the next request; what is held already stays
 
         @since TypeScriptActionInterface 1.5.2
@@ -4469,12 +4475,15 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         V8::JavaScriptProgram pgm(source, script, {
             "restricted": True,
             "roots": src.roots ?? TenantActionRunner::getScriptRoots(dir),
-            "bridge": string sub (string json) { return TenantActionRunner::bridge(json, bridge_key, app); },
+            "bridge": string sub (string json, *binary body) {
+                return TenantActionRunner::bridge(json, body, bridge_key, app);
+            },
             "body_account": string sub (string json) {
                 return TenantActionRunner::accountBody(json, bridge_key, app);
             },
-            # the base64 text of the greatest body, and the rest of its request
-            "max_request_size": (TenantActionRunner::getMaxRequestBody() + 2) / 3 * 4 + MaxRequestRest,
+            # checked before anything is copied; takeRequest() makes the exact check, with an error that names the limit
+            "max_request_size": 2 * MaxRequestRest,
+            "max_body_size": TenantActionRunner::getLimits().max_request_body,
         });
         # the apps that the program registers are mapped to the pool that registered the catalogue
         TsaiProcessState::Internal.poolMapProgram(pool, pgm);
@@ -4529,16 +4538,16 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         remove building{bridge_key};
     }
 
-    #! The host bridge of the restricted programs: makes a request for the program (JSON in and out)
+    #! The host bridge of the restricted programs: makes a request for the program (JSON in and out, the body as bytes)
     /** On a tenant's call, the request is made under the calling code's sandbox; while a program is built (a trusted
         build, with no tenant), as trusted code.  The call is the one that the program serves (see
         ProgramCallBinding), whatever thread the program's code runs on: code that an \c await or a timer resumes runs
         on other threads than the call's.  A sealed program that serves no call (code that runs after its call ended,
         in a timer or a promise that it left) makes no request: it is refused, never made as trusted code.
     */
-    static private:internal string bridge(string json, string bridge_key, string app) {
+    static private:internal string bridge(string json, *binary body, string bridge_key, string app) {
         hash<auto> req = parse_json(json);
-        hash<auto> place = TenantActionRunner::takeRequest(bridge_key, app, req, json.size());
+        hash<auto> place = TenantActionRunner::takeRequest(bridge_key, app, body.size(), json.size());
         # also in a cancelled thread: what is not given back here would be kept as long as the process runs
         on_exit defer_thread_cancel(\TenantActionRunner::endRequest(), bridge_key, place.id);
         *hash<auto> call = place.call;
@@ -4557,9 +4566,9 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         }
         try {
             if (call && call.capture.isSandboxed()) {
-                return call.capture.call(\TenantActionRunner::doRequest(), req, call, bridge_key, place.id);
+                return call.capture.call(\TenantActionRunner::doRequest(), req, body, call, bridge_key, place.id);
             }
-            return TenantActionRunner::doRequest(req, call, bridge_key, place.id);
+            return TenantActionRunner::doRequest(req, body, call, bridge_key, place.id);
         } catch (hash<ExceptionInfo> ex) {
             if (ex.err == "THREAD-CANCELLED" && defer_thread_cancel(leave_request_call, bridge_key, place.id)) {
                 throw ErrorTimeout, "the request was ended: it ran until the end of its call or for the longest time "
@@ -4567,11 +4576,6 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             }
             rethrow;
         }
-    }
-
-    #! Returns the greatest size of the body of a request in bytes
-    private:internal static int getMaxRequestBody() {
-        return TenantActionRunner::getLimits().max_request_body;
     }
 
     #! Returns the limits of the tenants' calls, for the module's own code
@@ -4601,8 +4605,8 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
 
         @param bridge_key the key of the program's bridge
         @param app the app of the program
-        @param req the request
-        @param size the size in bytes of its text
+        @param body the size in bytes of the body
+        @param size the size in bytes of the rest of the request, its URL and its headers
 
         @return a hash with \c id (the ID of the request, for endRequest()) and \c call, the call that the program
         serves; there is no call while the program is built
@@ -4610,8 +4614,7 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         @throw TS-TENANT-EGRESS-DENIED the program serves no call
         @throw TS-TENANT-LIMIT the body or the rest of the request is too large, or there is no room for the body
     */
-    private:internal static hash<auto> takeRequest(string bridge_key, string app, hash<auto> req, int size) {
-        int body = TenantActionRunner::getBodySize(req.body_b64);
+    private:internal static hash<auto> takeRequest(string bridge_key, string app, int body, int size) {
         hash<TsTenantLimits> lim = TenantActionRunner::getLimits();
         *hash<auto> refused;
         {
@@ -4620,7 +4623,6 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             if (!call && !building{bridge_key}) {
                 throw ErrorEgress, ErrorNoCall;
             }
-            size -= req.body_b64 ? req.body_b64.size() : 0;
             if (size > MaxRequestRest) {
                 throw ErrorLimit, sprintf("the URL and the headers of the request have more than %d bytes",
                     MaxRequestRest), {"limit": "request_headers", "max": MaxRequestRest};
@@ -4781,14 +4783,6 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         } else {
             remove tenant_bodies{b.tenant};
         }
-    }
-
-    #! Returns the size of the data of a base64 text without line breaks
-    private:internal static int getBodySize(*string b64) {
-        if (!b64) {
-            return 0;
-        }
-        return b64.size() / 4 * 3 - (b64 =~ /==$/ ? 2 : (b64 =~ /=$/ ? 1 : 0));
     }
 
     #! Answers a program that asks before it keeps more bytes of the body of a request (JSON in and out)
@@ -4990,10 +4984,13 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
     #! Makes a request of the bridge, following redirects itself so that each hop is checked
     /** @param id the ID of the request (see takeRequest())
     */
-    static private:internal string doRequest(hash<auto> req, *hash<auto> call, string bridge_key, string id) {
+    static private:internal string doRequest(hash<auto> req, *binary body, *hash<auto> call, string bridge_key,
+            string id) {
         string url = req.url;
         string method = req.method ?? "GET";
-        *binary body = req.body_b64 ? parse_base64_string(req.body_b64) : NOTHING;
+        if (!body.size()) {
+            body = NOTHING;
+        }
         hash<auto> headers = req.headers ?? {};
         # the bytes sent (the body of each request whose connection was opened) and received (the body of the
         # response returned); both start at 0, as the meter is called with integers also when the request is refused
