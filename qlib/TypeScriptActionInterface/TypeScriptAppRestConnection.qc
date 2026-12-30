@@ -3129,8 +3129,10 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         # actions get them from orig_opts (getConnectionOptions(), getRealOptions())
         hash<auto> conn_opts = new_opts - "url";
         orig_opts = (orig_opts - PostAuthDue) + conn_opts;
-        real_opts = (real_opts - PostAuthDue) + conn_opts;
         opts = (opts - PostAuthDue) + conn_opts;
+        # last: the check without the lock reads the mark in real_opts, so a thread that finds it gone finds all the
+        # options of the functions in place
+        real_opts = (real_opts - PostAuthDue) + conn_opts;
         doUpdateOptions(self, new_opts + {"post_auth_due": NOTHING});
     }
 
