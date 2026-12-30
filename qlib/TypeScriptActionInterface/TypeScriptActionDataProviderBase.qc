@@ -845,10 +845,12 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 TSAI::debug("Waiting for result");
                 # this will return a value as soon as the first value is ready
                 rv = q.get();
-                if (rv."where" == "then") {
+                if (rv."where" == "then" && rv.hasKey("val")) {
                     rv = rv.val;
                 } else {
-                    errloc = rv."where";
+                    # a promise that is fulfilled with an error is an error of the app, as if it were rejected; its
+                    # result would be lost otherwise, and the call would seem to have succeeded without one
+                    errloc = rv."where" == "then" ? "fulfilled with an error" : rv."where";
                     err = rv.err ?? rv.val;
                     if (err instanceof JavaScriptObject) {
                         err = err.toData();

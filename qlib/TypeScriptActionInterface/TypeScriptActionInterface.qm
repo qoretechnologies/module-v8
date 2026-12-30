@@ -752,6 +752,10 @@ rest_modifiers: {
 
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
+    @section TypeScriptActionInterface_v1_5_1 TypeScriptActionInterface v1.5.1
+    - a function of an app whose promise is fulfilled with an error object fails with this error, as if the promise
+      were rejected; before, the call succeeded without a result
+
     @section TypeScriptActionInterface_v1_5 TypeScriptActionInterface v1.5
     - a connection that code creates while another thread starts its app for the first time has all of the app's
       connection settings, or is refused with the same error as before the start
