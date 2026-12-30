@@ -269,10 +269,14 @@ hash<auto> sub firstUse(string app) {
         h = p.callFunction("bulk", prov, 2, {"max_records": 3, "requires_result": True});
         assertNothing(h.err, h.err + ": " + h.desc);
         search = h.v;
-        list<string> codes = map p.callFunction("next", search).err ?? "", xrange(4);
-        assertEq(("", "MAX-RECORDS-EXCEEDED", "MAX-RECORDS-EXCEEDED"), codes[0..2]);
-        # the end of the search is not a record
-        assertEq("", codes[3]);
+        assertEq((1, 2), p.callFunction("next", search).v.id);
+        assertEq("MAX-RECORDS-EXCEEDED", p.callFunction("next", search).err);
+        # no record is given after the error: DataProvider ends the search with it, or raises it again for the rest
+        foreach int i in (xrange(2)) {
+            h = p.callFunction("next", search);
+            assertNothing(h.v, sprintf("call %d after the error", i + 1));
+            assertTrue(!h.err || h.err == "MAX-RECORDS-EXCEEDED", h.err + ": " + h.desc);
+        }
         # as many records as allowed, and the last block is full
         search = p.callFunction("bulk", prov, 5, {"max_records": 5, "requires_result": True}).v;
         assertEq(("", ""), (map p.callFunction("next", search).err ?? "", xrange(2)));

@@ -1346,14 +1346,25 @@ exports.actionsCatalogue = {
             */
             "event_function": async function(ctx, update, should_stop, checkpoint) {
                 const restored = checkpoint.get();
+                // with a label, the events tell the connection and the options of the run
+                const label = ctx && ctx.opts && ctx.opts.label;
+                const name = label ? ctx.conn_opts.subdomain + "/" + label : "loop";
                 let n = restored && restored.cursor ? restored.cursor : 0;
                 while (!should_stop()) {
                     ++n;
-                    update({"name": "loop", "code": n});
+                    update({"name": name, "code": n});
+                    if (n === (ctx && ctx.opts && ctx.opts.report_at)) {
+                        // tells the test that the event has been sent
+                        require("fs").writeFileSync(ctx.opts.report_file, "1");
+                    }
                     try {
                         await checkpoint.set({"cursor": n});
                     } catch (e) {
                         // a checkpoint that is refused when the run stops costs re-delivery, never a lost event
+                    }
+                    // the event source of a test that reads nothing until it is stopped sends no more
+                    while (ctx && ctx.opts && ctx.opts.wait_after_report && n >= ctx.opts.report_at && !should_stop()) {
+                        await new Promise(r => setTimeout(r, 1));
                     }
                     await new Promise(r => setTimeout(r, 1));
                 }

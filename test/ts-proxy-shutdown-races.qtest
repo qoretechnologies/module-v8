@@ -53,13 +53,13 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
         const Key = sprintf("app-%s-%s-event_function", App, Action);
         #! bounds a wait for an event that must come: the wait ends with its event, so this only detects a hang; where
         #! the length of a wait is checked, the case has a limit of its own
-        const Guard = 120s;
+        const Guard = 10m;
         #! bounds a wait that includes the start of a child process, which takes about 10s with all apps on an idle
-        #! machine and several times as long on a loaded one; the wait ends with its event, so this only detects a hang
-        const ChildStartGuard = 120s;
+        #! machine and minutes on a loaded one; the wait ends with its event, so this only detects a hang
+        const ChildStartGuard = 10m;
         #! bounds a complete child Qore run (start, module load, proxy start and teardown), not one race window: it
-        #! takes 6-11s on an idle CI runner and over 2.5 times as long on a loaded one, so this only detects a hang
-        const ChildRunGuard = 120s;
+        #! takes 6-11s on an idle CI runner and minutes on a loaded machine, so this only detects a hang
+        const ChildRunGuard = 10m;
     }
 
     constructor() : Test("TsProxyShutdownRacesTest", "1.0") {
@@ -98,6 +98,8 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
     }
 
     globalSetUp() {
+        # the case about the limit sets its own
+        JavaScriptProgramProxy::setStartupTimeout(ChildStartGuard);
         chdir(get_script_dir());
         string local_bin = get_script_dir() + DirSep + ".." + DirSep + "bin";
         if (is_executable(local_bin + DirSep + "ts-proxy")) {
@@ -227,7 +229,7 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
                 result.push(ex.err);
             }
         }();
-        return result.get(60s);
+        return result.get(ChildStartGuard);
     }
 
     private testCancelledRestart() {
@@ -639,23 +641,33 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
         # 1. Delayed CC_EVENT_START from stale child A
         hash<auto> sp_stale = makeSocketPair();
         on_exit { try { sp_stale.b.close(); } catch () {} }
-        proxy.startEventListener(sp_stale.a, {"pid": pid_a});
+        proxy.startEventListener(sp_stale.a, {"pid": pid_a, "no": proxy.testGetEventNumber()});
         assertPeerEof(sp_stale.b, "late A CC_EVENT_START socket closed (peer EOF)");
         assertEq(tid_b, proxy.getInfo()."event-listener-tid", "B listener untouched after stale A event");
 
         # 2. Unattested CC_EVENT_START with missing PID
         hash<auto> sp_missing = makeSocketPair();
         on_exit { try { sp_missing.b.close(); } catch () {} }
-        proxy.startEventListener(sp_missing.a, {});
+        proxy.startEventListener(sp_missing.a, {"no": proxy.testGetEventNumber()});
         assertPeerEof(sp_missing.b, "missing-PID CC_EVENT_START socket closed (peer EOF)");
         assertEq(tid_b, proxy.getInfo()."event-listener-tid", "B listener untouched after missing-PID event");
 
         # 3. Unattested CC_EVENT_START with non-int PID
         hash<auto> sp_bad = makeSocketPair();
         on_exit { try { sp_bad.b.close(); } catch () {} }
-        proxy.startEventListener(sp_bad.a, {"pid": "not-an-int"});
+        proxy.startEventListener(sp_bad.a, {"pid": "not-an-int", "no": proxy.testGetEventNumber()});
         assertPeerEof(sp_bad.b, "non-int-PID CC_EVENT_START socket closed (peer EOF)");
         assertEq(tid_b, proxy.getInfo()."event-listener-tid", "B listener untouched after non-int-PID event");
+
+        # 4. CC_EVENT_START of the running child for another event source of the proxy, or without the number of one
+        foreach *int no in (proxy.testGetEventNumber() - 1, NOTHING) {
+            hash<auto> sp_other = makeSocketPair();
+            on_exit { try { sp_other.b.close(); } catch () {} }
+            proxy.startEventListener(sp_other.a, {"pid": pid_b, "no": no});
+            assertPeerEof(sp_other.b, sprintf("CC_EVENT_START socket for event source %y closed (peer EOF)", no));
+            assertEq(tid_b, proxy.getInfo()."event-listener-tid",
+                sprintf("B listener untouched after the connection for event source %y", no));
+        }
 
         # Confirm B continues delivering events uninterrupted
         obs.events.clear();
@@ -739,7 +751,7 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
                     "ex": <ExceptionInfo>{"err": "INTERNAL-STARTUP-ERR", "desc": "simulated internal error"},
                 });
                 setenv("TS_PROXY_TEST_FORCE_SOCKET_CLOSE", "1");
-                assertThrows("SOCKET-NOT-OPEN", sub () {
+                assertThrows("INTERNAL-STARTUP-ERR", "simulated internal error", sub () {
                     proxy.getDynamicOptions(App, "js-action", NOTHING, NOTHING, NOTHING);
                 }, NOTHING, "socketless internal CC_ERR aborted restart cleanly");
                 assertEq(pid_b, proxy.getInfo()."proxy-pid", "failed restart did not replace child B");
@@ -1313,7 +1325,7 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
             });
 
             setenv("TS_PROXY_TEST_FORCE_SOCKET_CLOSE", "1");
-            assertThrows("SOCKET-NOT-OPEN", sub () {
+            assertThrows("MATCHING-PID-CC-ERR", "injected restart startup error", sub () {
                 proxy.getDynamicOptions(App, "js-action", NOTHING, NOTHING, NOTHING);
             }, NOTHING, "matching-PID CC_ERR aborted restart");
 

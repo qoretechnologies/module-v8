@@ -81,9 +81,8 @@ export interface JiraIssue {
  */
 export interface JiraSearchResponse {
   issues: JiraIssue[];
-  startAt: number;
-  maxResults: number;
-  total: number;
+  nextPageToken?: string;
+  isLast?: boolean;
 }
 
 /**

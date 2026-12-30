@@ -388,10 +388,7 @@ export const mapCrudOptionsToApp = (
     return localization?.[field]?.() || '';
   };
 
-  const processOptions = (
-    collection: TQoreCrudOptions,
-    path: string[] = []
-  ): TQoreCrudOptions => {
+  const processOptions = (collection: TQoreCrudOptions, path: string[] = []): TQoreCrudOptions => {
     return reduce<TQoreCrudOptions, Record<string, any>>(
       collection,
       (result, option, key) => {
@@ -399,10 +396,11 @@ export const mapCrudOptionsToApp = (
         let optionType: Record<string, any> | undefined;
 
         if (typeof option.type === 'object' && option.type.type === 'hash' && option.type.fields) {
-          const fields = processOptions(
-            option.type.fields as TQoreCrudOptions,
-            [...currentPath, 'type', 'fields']
-          );
+          const fields = processOptions(option.type.fields as TQoreCrudOptions, [
+            ...currentPath,
+            'type',
+            'fields',
+          ]);
           optionType = { ...option.type, fields };
         }
 
@@ -442,26 +440,55 @@ export const mapCrudOptionsToApp = (
   return processOptions(options);
 };
 
+/**
+ * Returns the records as columns; each column has one value for each record.
+ *
+ * Services leave out the fields without a value, so the columns are those of all records, not only of the first one.
+ * A record without a field has no value in its column.  Only a record's own fields are read: a field can have the name
+ * of a member that every object inherits, such as "constructor".
+ */
 export const mapObjectToColumnFormat = <T extends Record<string, any>>(
   data: T[]
 ): Record<keyof T, Array<T[keyof T]>> => {
-  const columnFormat = {} as Record<keyof T, Array<T[keyof T]>>;
+  const columns = new Map<string, Array<T[keyof T]>>();
 
-  if (data.length > 0) {
-    const columns = Object.keys(data[0]) as Array<keyof T>;
+  data.forEach((row, i) => {
+    for (const name of Object.keys(row)) {
+      let values = columns.get(name);
+      if (!values) {
+        values = new Array(data.length).fill(undefined);
+        columns.set(name, values);
+      }
+      values[i] = row[name];
+    }
+  });
 
-    columns.forEach((col) => {
-      columnFormat[col] = [];
-    });
+  return Object.fromEntries(columns) as Record<keyof T, Array<T[keyof T]>>;
+};
 
-    data.forEach((row) => {
-      columns.forEach((col) => {
-        columnFormat[col].push(row[col]);
-      });
-    });
+/**
+ * Returns the answer of a creation; where it lacks the value of a field, the given value of the record stands in.
+ *
+ * A value null is the service's own answer.  A record for which nothing came back gets no values: it may not exist.
+ */
+export const addGivenValues = (
+  answer: Record<string, any[]>,
+  given: Record<string, any[]>
+): Record<string, any[]> => {
+  const columns = Object.values(answer ?? {}).filter(Array.isArray);
+  const isAnswered = (i: number) => columns.some((column) => column[i] !== undefined);
+
+  for (const [name, values] of Object.entries(answer ?? {})) {
+    const own = Object.prototype.hasOwnProperty.call(given, name) ? given[name] : undefined;
+    // the module refuses a column that does not have one value for each record
+    if (Array.isArray(values) && Array.isArray(own) && own.length === values.length) {
+      answer[name] = values.map((value, i) =>
+        value === undefined && isAnswered(i) ? own[i] : value
+      );
+    }
   }
 
-  return columnFormat;
+  return answer;
 };
 
 export const mapColumnFormatToObject = <T extends Record<string, any>>(
@@ -481,7 +508,18 @@ export const mapColumnFormatToObject = <T extends Record<string, any>>(
     const row = {} as T;
 
     columns.forEach((col) => {
-      row[col] = columnFormat[col][i];
+      const value = columnFormat[col][i];
+      if (col === '__proto__') {
+        // an assignment would make no field of this name
+        Object.defineProperty(row, col, {
+          value,
+          configurable: true,
+          enumerable: true,
+          writable: true,
+        });
+      } else {
+        row[col] = value;
+      }
     });
 
     data.push(row);

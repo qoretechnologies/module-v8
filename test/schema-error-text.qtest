@@ -1,0 +1,361 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+
+/*  schema-error-text.qtest
+
+    Copyright (C) 2026 Qore Technologies, s.r.o.
+
+    Permission is hereby granted, free of charge, to any person obtaining a
+    copy of this software and associated documentation files (the "Software"),
+    to deal in the Software without restriction, including without limitation
+    the rights to use, copy, modify, merge, publish, distribute, sublicense,
+    and/or sell copies of the Software, and to permit persons to whom the
+    Software is furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in
+    all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+    FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+    DEALINGS IN THE SOFTWARE.
+*/
+
+# The texts of the errors that the schemas of an app or the sources of the discovery inventory could not be read name
+# the files and directories of the server's settings and can quote a part of their values: a caller other than the
+# host gets the error's code and the app, the catalogue keeps no text, and the full text is in the host's log
+
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires Logger
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires TypeScriptActionInterface
+%endif
+%requires v8
+
+%exec-class SchemaErrorTextTest
+
+#! An appender that keeps the messages of the log
+class KeepingAppender inherits LoggerAppenderWithLayout {
+    public {
+        #! the messages
+        list<string> messages = ();
+    }
+
+    constructor() : LoggerAppenderWithLayout("keeping", new LoggerLayoutPattern("%m")) {
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG) {
+            messages += params;
+        }
+    }
+
+    #! Returns True if a message has the text
+    bool has(string text) {
+        return (map $1, messages, $1.find(text) >= 0) ? True : False;
+    }
+}
+
+class SchemaErrorTextTest inherits QUnit::Test {
+    private {
+        #! An invented directory of the server's settings: no server has it
+        const Directory = "/invented/snapshots-of-no-server";
+
+        #! An invented value of a setting
+        const Value = "invented-value-of-no-server";
+
+        #! The text of the app's own error
+        const Text = sprintf("Install the schema snapshot in %s (the setting is %s)", Directory, Value);
+
+        #! An invented file of the server's settings that no server has
+        const File = Directory + "/missing.swagger.yaml";
+
+        #! An invented source of the discovery inventory
+        const Source = "/invented/action-scripts-of-no-server/catalogue.js";
+
+        #! What a caller other than the host gets
+        const Public = "could not be read; the reason is in the server's log";
+
+        #! Why an app cannot be started: the code and the schema metadata that the app gives
+        const StartErrors = {
+            "an error of its own": {
+                "err": "INVENTED-ERROR",
+                "metadata": sprintf("{initialization_error: {err: 'INVENTED-ERROR', desc: %s}}", make_json(Text)),
+            },
+            "an exception": {
+                "err": "JAVASCRIPT-EXCEPTION",
+                "metadata": sprintf("(() => { throw new Error(%s); })()", make_json(Text)),
+            },
+            "an error with the code of a stopped thread": {
+                "err": "APP-ERROR",
+                "metadata": sprintf("{initialization_error: {err: 'THREAD-CANCELLED', desc: %s}}", make_json(Text)),
+            },
+            "an error with the code of a stopped program": {
+                "err": "APP-ERROR",
+                "metadata": sprintf("{initialization_error: {err: 'PROGRAM-INTERRUPTED', desc: %s}}",
+                    make_json(Text)),
+            },
+        };
+
+        KeepingAppender appender();
+    }
+
+    constructor() : QUnit::Test("schema error texts", "1.0") {
+%ifdef MISSING_EXTERNAL_MODULE
+        addTestCase("skipped", sub () {
+            testSkip("a module that the TypeScript action interface needs is missing");
+        });
+%else
+        Logger logger("schema-error-text", LoggerLevel::getLevelDebug());
+        appender.open();
+        logger.addAppender(appender);
+        DataProvider::setGlobalLogger(logger);
+
+        addTestCase("a missing schema", \missingSchemaTest());
+        addTestCase("a schema that cannot be loaded", \schemaLoadTest());
+        foreach string cause in (keys StartErrors) {
+            foreach string who in ("the host", "the start of all apps", "the catalogue") {
+                addTestCase(sprintf("an app that cannot be started: %s, by %s", cause, who), \startErrorTest(),
+                    (cause, who));
+            }
+        }
+        addTestCase("a source of the discovery inventory", \discoverySourceTest());
+%endif
+        set_return_value(main());
+    }
+
+%ifndef MISSING_EXTERNAL_MODULE
+    #! The error that an app's snapshot is missing: the host gets it, others and the catalogue the code and the app
+    missingSchemaTest() {
+        string app = "SchemaText-" + get_random_string(8);
+        JavaScriptProgramPool pool = getPool(app, sprintf("{initialization_error: {err: 'APP-SCHEMAS-UNAVAILABLE', "
+            "desc: %s}}", make_json(Text)));
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        # waits for the app's registration in the catalogue
+        assertEq(app, DataProviderActionCatalog::getAppEx(app).name, "the app is in the catalogue");
+        string connection = TypeScriptActionInterface::createConnection(app.lwr(), {"opts": {"token": "test"}});
+
+        # the host
+        assertEq(Text, TypeScriptActionInterface::getAppSchemaError(app).desc, "the host's function");
+        hash<ExceptionInfo> host_ex = getError(NOTHING, sub () {
+            TypeScriptActionInterface::execAppActionIntern(app.lwr(), "get-pet", connection, NOTHING);
+        });
+        assertEq(("APP-SCHEMAS-UNAVAILABLE", Text), (host_ex.err, host_ex.desc), "the host's call of an action");
+        assertTrue(appender.has(Text), "the host's log");
+
+        # restricted code
+        # restricted code that uses the app's actions
+        Program p = SchemaErrorTextTest::sandboxed();
+        AbstractDataProvider provider = TypeScriptActionInterface::getDataProvider(app.lwr(),
+            TypeScriptActionInterface::getConnection(connection));
+        hash<ExceptionInfo> ex = getError(p, sub () {
+            provider.getChildProviderNames();
+        });
+        assertEq("APP-SCHEMAS-UNAVAILABLE", ex.err, "restricted code: the code");
+        assertEq(sprintf("the schemas of app %y %s", app, Public), ex.desc, "restricted code: the text");
+        assertNothing(ex.arg, "restricted code: no argument");
+
+        # the catalogue
+        checkFailures(app, ("action", "APP-SCHEMAS-UNAVAILABLE", sprintf("the schemas of app %y %s", app, Public),
+            NOTHING), "get-pet");
+    }
+
+    #! An error while an app's schema loads: the caller and the catalogue get the code and the app
+    schemaLoadTest() {
+        string app = "SchemaLoad-" + get_random_string(8);
+        # the first start has no schema; the next one loads a file that no server has
+        JavaScriptProgramPool pool = getPool(app, sprintf("ready ? {swagger: %s} : {initialization_error: "
+            "{err: 'APP-SCHEMAS-UNAVAILABLE', desc: 'no schema yet'}}", make_json(File)));
+        on_exit {
+            try {
+                TypeScriptActionInterface::deregisterDynamicApp(app);
+            } catch (hash<ExceptionInfo> ex) {
+                # the failed start of the host has removed the app
+                assertEq("APP-ERROR", ex.err, "the app was removed by its failed start");
+            }
+        }
+        pool.getProgram().getGlobal().setProperty("ready", True);
+
+        hash<ExceptionInfo> ex;
+        try {
+            TypeScriptActionInterface::initApp(app);
+        } catch (hash<ExceptionInfo> ex1) {
+            ex = ex1;
+        }
+        assertTrue(exists ex, "the start fails");
+        assertEq(sprintf("the schemas of app %y %s", app, Public), ex.desc, "the start: the text");
+        assertNothing(ex.arg, "the start: no argument");
+        assertFalse(ex.desc.find(Directory) >= 0, "the start: no path");
+
+        # the host's log has the full text
+        assertTrue(appender.has(File), "the host's log");
+        assertTrue(appender.has(app), "the host's log names the app");
+
+        # the catalogue
+        list<hash<DataProviderInitializationFailureInfo>> failures
+            = DataProviderActionCatalog::getInitializationFailures((app,));
+        assertFalse(SchemaErrorTextTest::hasSetting(failures), "the catalogue: nothing of the setting");
+        assertEq((ex.err,), (map $1.error, failures, !$1.action), "the catalogue: the code of the app's failure");
+    }
+
+    #! An app that cannot be started: the catalogue gets the code and the app, whoever starts it
+    startErrorTest(string cause, string who) {
+        string app = "StartError-" + get_random_string(8);
+        JavaScriptProgramPool pool = getPool(app, StartErrors{cause}.metadata);
+        on_exit {
+            try {
+                TypeScriptActionInterface::deregisterDynamicApp(app);
+            } catch (hash<ExceptionInfo> ex) {
+                # the failed start of the host has removed the app
+                assertEq("APP-ERROR", ex.err, "the app was removed by its failed start");
+            }
+        }
+        switch (who) {
+            case "the host": {
+                hash<ExceptionInfo> ex = getError(NOTHING, sub () { TypeScriptActionInterface::initApp(app); });
+                assertEq(StartErrors{cause}.err, ex.err, "the host: the code");
+                assertTrue(ex.desc.find(Text) >= 0, "the host: the text");
+                break;
+            }
+            case "the start of all apps": {
+                TypeScriptActionInterface::initAllApps(False);
+                break;
+            }
+            case "the catalogue": {
+                assertNothing(DataProviderActionCatalog::getApp(app), "the catalogue: no app");
+                break;
+            }
+        }
+        assertTrue((map $1, appender.messages, $1.find(app) >= 0 && $1.find(Text) >= 0) ? True : False,
+            "the host's log");
+
+        checkFailures(app, ("app", StartErrors{cause}.err, sprintf("app %y could not be started; the reason is in the "
+            "server's log", app), NOTHING));
+    }
+
+    #! Checks the only failure that the catalogue has for an app
+    /** The host gets the code and the short text.  Restricted code gets at most that: a newer DataProvider module gives
+        it a general code and text, and no failure of an app that it cannot use
+
+        @param app the app
+        @param expected the failure's kind, code, text and argument for the host
+        @param action the action that failed, if it is not the app
+    */
+    private checkFailures(string app, list<auto> expected, *string action) {
+        code<list<auto>(hash<DataProviderInitializationFailureInfo>)> get
+            = list<auto> sub (hash<DataProviderInitializationFailureInfo> f) {
+                return (f.kind, f.error, f.description, f.argument);
+            };
+        list<hash<DataProviderInitializationFailureInfo>> failures
+            = DataProviderActionCatalog::getInitializationFailures((app,));
+        assertEq((expected,), (map get($1), failures), "the catalogue: the failure for the host");
+        assertEq(action, failures[0].action, "the catalogue: the action");
+
+        failures = SchemaErrorTextTest::sandboxed().callFunction("run", auto sub () {
+            return DataProviderActionCatalog::getInitializationFailures((app,));
+        });
+        assertFalse(SchemaErrorTextTest::hasSetting(map $1 - "error", failures),
+            "the catalogue: restricted code gets nothing of the text");
+        assertEq((), (select failures, $1.kind != expected[0] || $1.app != app || $1.action != action
+            || exists $1.argument), "the catalogue: restricted code gets the app and no argument");
+    }
+
+    #! A source of the discovery inventory that failed: only the host gets the source and its text
+    discoverySourceTest() {
+        try {
+            throw "TYPESCRIPT-SOURCE-TEST-ERROR", sprintf("cannot open %s (%s)", Source, Value);
+        } catch (hash<ExceptionInfo> ex) {
+            TypeScriptActionInterface::reportDiscoverySourceFailure(Source, ex);
+        }
+        on_exit TypeScriptActionInterface::clearDiscoverySourceFailure(Source);
+
+        # the host
+        hash<ExceptionInfo> ex = getError(NOTHING, sub () { TypeScriptActionInterface::getDiscoveryInventory(); });
+        assertEq("TYPESCRIPT-PROVIDER-INVENTORY-SOURCE-ERROR", ex.err, "the host: the code");
+        assertEq((Source,), (map $1.source, ex.arg.failures), "the host: the source");
+        assertEq(("TYPESCRIPT-SOURCE-TEST-ERROR",), (map $1.error, ex.arg.failures), "the host: the source's code");
+        assertTrue(ex.arg.failures[0].description.find(Value) >= 0, "the host: the source's text");
+
+        # restricted code, through the catalogue
+        Program p = SchemaErrorTextTest::sandboxed();
+        list<hash<auto>> failures = map $1, p.callFunction("run", auto sub () {
+            return DataProviderActionCatalog::getDiscoveryInventoryFailures();
+        }), $1.identity == TypeScriptActionInterface::DiscoveryInventoryProviderName;
+        assertEq(1, failures.size(), "restricted code: the module's failure");
+        assertEq("TYPESCRIPT-PROVIDER-INVENTORY-SOURCE-ERROR", failures[0].error, "restricted code: the code");
+        assertEq((("error": "TYPESCRIPT-SOURCE-TEST-ERROR"),), failures[0].argument.failures,
+            "restricted code: the code of the source only");
+        assertFalse(SchemaErrorTextTest::hasSetting(failures), "restricted code: nothing of the source");
+
+        # the same through the catalogue for the host
+        failures = map $1, DataProviderActionCatalog::getDiscoveryInventoryFailures(),
+            $1.identity == TypeScriptActionInterface::DiscoveryInventoryProviderName;
+        assertEq((Source,), (map $1.source, failures[0].argument.failures), "the host through the catalogue");
+    }
+
+    #! Returns a pool whose app has an action and the given schema metadata
+    private JavaScriptProgramPool getPool(string app, string metadata) {
+        string source = sprintf("var exports = {}; var ready = false; var app = {
+  name: '%s', display_name: '%s', short_desc: 'schema error text test', desc: 'schema error text test',
+  groups: ['Other'], logo: 'AA==', logo_file_name: 'test.svg', logo_mime_type: 'image/svg+xml', dynamic: true,
+  rest: {url: 'https://example.invalid', data: 'json', oauth2_auth_url: 'https://example.invalid/auth'}, swagger_options: {parse_flags: -128},
+};
+app.schema_metadata = () => (%s);
+var action = {app: app.name, action: 'get-pet', display_name: 'Get Pet', short_desc: 'Read a pet',
+  desc: 'Read a pet by its identifier', action_code: 2, swagger_path: 'pet/{id}/GET'};", app, app, metadata);
+        return new JavaScriptProgramPool(source, get_script_dir() + "/schema-error-text.js",
+            sub (JavaScriptProgram pgm) {
+                JavaScriptObject global = pgm.getGlobal();
+                TypeScriptActionInterface::registerApp(global.app);
+                TypeScriptActionInterface::registerAction(global.action);
+            });
+    }
+
+    #! Returns the error of the code, called in the program if given
+    private hash<ExceptionInfo> getError(*Program p, code c) {
+        try {
+            if (p) {
+                p.callFunction("run", c);
+            } else {
+                c();
+            }
+        } catch (hash<ExceptionInfo> ex) {
+            return ex;
+        }
+        fail("no error");
+    }
+
+    #! Returns True if the value has something of the invented settings
+    private static bool hasSetting(auto v) {
+        string text = sprintf("%y", v);
+        return text.find("invented") >= 0;
+    }
+
+    #! A program whose code a sandbox governs
+    private static Program sandboxed() {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse("%modern\nauto sub run(code c) { return c(); }\n", "workspace");
+        SandboxManager sm();
+        sm.setEnforcementLevel(QSEL_TENANT_ISOLATION);
+        sm.setFilesystemDefaultPolicy(False);
+        sm.setNetworkDefaultPolicy(True);
+        sm.setIsolationDomain("one");
+        p.setSandboxManager(sm);
+        return p;
+    }
+%endif
+}

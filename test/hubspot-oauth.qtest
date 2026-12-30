@@ -204,6 +204,11 @@ class HubspotOAuthHandler inherits AbstractHttpRequestHandler {
     }
 }
 
+#! An argument of an exception without the status of a response
+hashdecl HubspotOtherErrorInfo {
+    string detail = "no HTTP status";
+}
+
 #! Injects a non-HTTP failure through the real request path to verify exception preservation
 class HubspotRequestErrorClient inherits TypeScriptHubspotRestClient {
     private {
@@ -571,7 +576,8 @@ class HubspotOAuthTest inherits QUnit::Test {
 
     testRequestErrors() {
         TypeScriptAppRestConnection conn = connection("cms-token");
-        foreach auto error_arg in (111, "connection failed", NOTHING, (1, 2), {"detail": "no HTTP status"}) {
+        foreach auto error_arg in (111, "connection failed", NOTHING, (1, 2), {"detail": "no HTTP status"},
+                <HubspotOtherErrorInfo>{}) {
             HubspotRequestErrorClient client(conn, error_arg);
             *hash<ExceptionInfo> caught;
             try {

@@ -4,6 +4,77 @@
 
     @tableofcontents
 
+    @section v8_2_4 v8 Module Version 2.4
+    - the host reads the promise rejections of a @ref v8restricted "restricted program" that nothing handled with
+      @ref V8::JavaScriptProgram::takeUnhandledRejections() "JavaScriptProgram::takeUnhandledRejections()"; the
+      TypeScriptActionInterface module logs their number for the apps that it runs for tenants (see
+      @ref TypeScriptActionInterface::TenantActionRunner::setRejectionTextLogging() "setRejectionTextLogging()"); the
+      line with the number is always written, as a warning and at most once a minute for an app and an action, to
+      standard error if the module has no logger; it cannot be switched off
+    - a connection of a TypeScript app that was restored from serialized data can be serialized again; before, the
+      description of the app's connections in its data raised \c OBJECT-INCOMPATIBLE when the restored connection was
+      serialized before its first use.  The description is no part of the data any more, as it is looked up by the app
+      in each process; data that has it is still restored, and the description in it is not used; a connection that this
+      version serialized cannot be used by version 1.4 or older of the TypeScriptActionInterface module
+      (<a href="https://github.com/qoretechnologies/qore/issues/10112">issue 10112</a>)
+    - the errors of a tenant's call, of a function of an app that runs after the login, and of Magento's login say what
+      went wrong also if the argument of the original error is a typed hash (a \c hashdecl)
+    - ActiveCampaign: a search in a table returns all records, where it ended after 100 without an error; contacts come in
+      the order of their IDs if no order is asked for; for deals, accounts and an order that is asked for, the limits of
+      pages by number apply (see the entry about them below)
+      (<a href="https://github.com/qoretechnologies/qore/issues/10000">issue 10000</a>)
+    - @b Behaviour @b change: a search in an Asana table gives every matching record, or an error if the
+      service does not give more, where it could end early without an error; a limit of 0 gives no records in every app,
+      where some took it as no limit; and "contains" in ActiveCampaign compares the records itself, as the word search of
+      the service can leave out records that have the text
+    - @b Behaviour @b change: a search in a table of Airtable or Shopify gives every matching record, or as many as its
+      limit, where it ended after the first 100 records of Airtable and the first 250 products of Shopify without an error,
+      also with a higher limit
+    - @b Behaviour @b change: a search in a table of Attio, BambooHR, ClickUp, Jira, Mailchimp, Monday, NocoDB,
+      Pipedrive, QuickBooks, SeaTable, Trello, Zendesk or Zoho CRM without a limit gives every matching record, and
+      one with a limit gives as many as the limit, where most of them ended after the first page or gave more records
+      than the limit; such a search makes a request for each page, so it can take longer and use more of the service's
+      allowance; if the service ends the records early, or gives the same page again, the search ends with an error
+      that says so: Trello gives at most 1000 cards of a list, and Zendesk 1000 records for a condition and 10000
+      without one, and Zoho CRM 100000 records; except for BambooHR, Jira, Monday and Trello, the limits of pages by
+      number apply (see the entry about them below)
+    - @b Behaviour @b change: a search in a NetSuite table without a limit ends with an error if more than the 100000
+      records match that the service gives for a query, where it ended there without a word; and a search in a Supabase
+      table gives every row also if the server gives fewer rows for a request than a block has; the limits of pages by
+      number apply to both (see the entry about them below)
+    - @b Behaviour @b change: a search in a Supabase or NetSuite table that needs more than one page asks for an order
+      that decides between the records, as far as the service names a column for it, after the order that the search
+      asks for: by the primary key and the other columns of a Supabase table that can be sorted, and by the ID of a
+      NetSuite record. Without it, the service could give the records in another order for each page, so that a record
+      came twice or was missing without an error. The search makes one more request for this, and can end with an error
+      if that request fails for a reason that can pass, or if the service takes too long to sort. The limits of pages
+      by number remain: a record that is added, deleted or changed during a search can make it leave out a record or
+      give one twice, and for some apps and tables it is not confirmed that the order is the same for each page. They
+      are described under "Pages of a Search in a Table" in the documentation of the TypeScriptActionInterface module
+      (<a href="https://github.com/qoretechnologies/qore/issues/10000">issue 10000</a>)
+    - @b Behaviour @b change: a search in a table of an app gives the fields of all records of a block, and creating many
+      records gives the fields of all created records, where a field that the first record did not have was left out for
+      the others too, without an error; this concerned services that leave out empty fields, such as Airtable, and own
+      fields in Trello, Shopify and ActiveCampaign; where the answer to a creation lacks a value, the given one is
+      returned, also if the answer has the field for another record
+    - a field of an app's table can have the name of a member that every JavaScript object has, such as "constructor" or
+      "__proto__": records without the field have no value for it, and it is read and written like any other, also in the
+      tables of Google Sheets and Notion
+    - in a @ref v8restricted "restricted program", an error of the package \c node-fetch about a header of a request
+      names the reason in fixed words
+    - @b Behaviour @b change: the client secret of the operator for DocuSign eSignature, HubSpot, Jira, NetSuite,
+      Pipedrive and Zoom is read only by the host and sent only to the app's own token address; a connection with its
+      own token address, client ID or grant type, with the verification of the server's certificate turned off
+      (\c ssl_verify_cert) or a pinned certificate (\c ssl_pinned_cert), or a workspace's connection with certificate
+      authorities of its own, needs a client secret of its own, and the error says so
+    - @b Behaviour @b change: the error that the schemas of a TypeScript app could not be read or loaded, and the
+      errors of the sources of the discovery inventory, give code other than the host only the error's code and the
+      app; the catalogue's initialization failures keep the same short text, and the full text is in the host's log
+    - the catalogue's initialization failures have the code of the error of an app that cannot be started; the reason is
+      in the host's log only
+    - the conversion of a value to %Qore data always ends with \c JAVASCRIPT-PROGRAM-ERROR if the program is stopped
+      during it (see @ref V8::JavaScriptProgram::terminate() "JavaScriptProgram::terminate()")
+
     @section v8_2_3 v8 Module Version 2.3
     - the entries of version 2.2 that came with version 1.3 of the TypeScriptActionInterface module were added without a new
       version number of the v8 module; version 2.3 has all of them.  With version 2.2, require
@@ -737,7 +808,8 @@
     - the Pipedrive app requests only the OAuth2 scopes its actions, record operations and triggers use;
       \c mail:full, \c recents:read, \c phone-integration and \c goals:read are no longer requested
     - an unhandled promise rejection no longer ends a JavaScript program: it is reported as a Node.js
-      \c UnhandledPromiseRejectionWarning, with the rejection's stack, on standard error, and the program stays
+      \c UnhandledPromiseRejectionWarning, with the rejection's stack, on standard error (not in a restricted program;
+      see @ref v8javascript_exceptionsguide), and the program stays
       usable.  Before, Node's default raised it as an uncaught exception, which ended the program's environment and
       left the program unusable for good ("has been destroyed") until the host process was restarted; a single
       background request that failed with nobody waiting for it (for example a network write that timed out) disabled

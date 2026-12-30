@@ -129,7 +129,10 @@ class TenantProbeNamesTest inherits QUnit::Test {
             ) {
                 *hash<auto> ex = refusal(call);
                 assertRegex("TS-TENANT-APP-UNSUPPORTED", ex.err + ": " + ex.desc, sprintf("%s: %y", i.key, ex));
-                assertRegex("cannot run for tenants: it needs \"" + i.value, ex.desc, i.key);
+                # the reason is for the host only (qoretechnologies/qore#10359)
+                # a data provider adds the context of the call, and a value list its own text
+                assertRegex(sprintf("^(.*TS-TENANT-APP-UNSUPPORTED: )?action %y of app %y is not available for tenants"
+                    "( \\(context: [^()]*\\))?$", i.key, App), ex.desc);
             }
         }
         # an action that needs nothing is as before

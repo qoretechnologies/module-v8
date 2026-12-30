@@ -46,6 +46,7 @@ class AppModuleLoadChild inherits AppStoppedStartTestBase {
         how = shift ARGV;
         globalSetUp();
         on_exit globalTearDown();
+        report.index = exists ENV.QORE_PROVIDER_INDEX_DIR;
         report.generic = exists get_module_hash().RestClientDataProvider;
         report.builder = DataProviderActionCatalog::hasGenericApiCallActionBuilder();
         report.apps = {};

@@ -1,0 +1,225 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# A call of an app's function that waits for a service returns when its thread is cancelled, not when the service
+# answers or at the call's time limit
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%requires TypeScriptActionInterface
+%requires ConnectionProvider
+%requires DataProvider
+%requires HttpServer
+%requires Mime
+%exec-class CancelledCallTest
+
+#! A service that answers when the test lets it
+class HeldHandler inherits AbstractHttpRequestHandler {
+    private {
+        #! above zero while a request is not answered
+        Counter hold();
+        #! the requests that have arrived
+        Queue arrived();
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        arrived.push(hdr.path);
+        hold.waitForZero();
+        # no request is made on a connection that was idle between two calls
+        return makeResponse(200, "{\"label\": \"held\"}", {"Content-Type": MimeTypeJson, "Connection": "close"});
+    }
+
+    hold() {
+        # a late request of an earlier case is not the one that the next case waits for
+        arrived.clear();
+        hold.inc();
+    }
+
+    release() {
+        hold.dec();
+    }
+
+    string waitArrived(date limit) {
+        return arrived.get(limit);
+    }
+}
+
+class CancelledCallTest inherits QUnit::Test {
+    public {
+        const App = "cancelled-call";
+
+        #! The time limit of a call, as in the module's own programs
+        const DefaultCode = "var exports = {};
+async function runWithTimeout(promise, delay) {
+  let timeout;
+  const top = new Promise((_, reject) => (timeout = setTimeout(() => reject(new Error('Request timed out after ' +
+    delay + ' ms')), delay)));
+  return Promise.race([promise, top]).finally(() => clearTimeout(timeout));
+}
+";
+
+        #! far below the time limit of the app's calls, 10 minutes: a caller that stays until then fails the case
+        const HangGuard = 2m;
+
+        #! who makes the call: trusted code, the main system's own code under a sandbox, a workspace's code
+        const Callers = ("trusted", "governed", "workspace");
+    }
+
+    private {
+        JavaScriptProgramPool pool;
+        HttpServer server;
+        HeldHandler handler();
+        string service;
+        #! the programs whose sandboxes govern the callers
+        hash<string, Program> governing;
+    }
+
+    constructor() : QUnit::Test("CancelledCall", "1.0", \ARGV) {
+        foreach string mode in ("direct", "server", "in-process") {
+            addTestCase(mode + ": start", \startModeTest(), mode);
+            map addTestCase(sprintf("%s: %s: a cancelled call", mode, $1), \cancelledTest(), $1), Callers;
+            if (mode == "direct") {
+                # a workspace's call runs in a program of its own in each mode
+                addTestCase("workspace: a cancelled call whose request is made after an await", \cancelledTest(),
+                    ("workspace", "held-later"));
+            }
+            addTestCase(mode + ": stop", \stopModeTest(), mode);
+        }
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        server = new HttpServer();
+        server.setDefaultHandler("held", handler);
+        service = sprintf("http://127.0.0.1:%d",
+            server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port);
+
+        string script = get_script_dir() + "/cancelled-call-catalogue.js";
+        # the server's child processes load the app from the script
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        setenv("PATH", get_script_dir() + "/../bin:" + getenv("PATH"));
+        pool = new JavaScriptProgramPool(DefaultCode + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), pool);
+        TypeScriptActionInterface::initApp(App, True);
+        # with a resolver, code that a sandbox governs can be the main system's own; no connection here is a tenant's
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            return NOTHING;
+        });
+
+        governing.governed = CancelledCallTest::getProgram(True);
+        governing.workspace = CancelledCallTest::getProgram(False);
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+        TypeScriptActionInterface::shutdownInProcessServer();
+        delete server;
+    }
+
+    #! Returns a program with the sandbox of the main system, or of a workspace
+    private static Program getProgram(bool host) {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        if (host) {
+            sm.setFilesystemDefaultPolicy(True);
+            sm.setUncontrolledApiPolicy(True);
+        } else if (V8::SandboxCapture::hasIsolationDomains()) {
+            call_object_method(sm, "setIsolationDomain", "7");
+        }
+        p.setSandboxManager(sm);
+        return p;
+    }
+
+    startModeTest(string mode) {
+        switch (mode) {
+            case "server":
+                JavaScriptProgramProxy::setStartupTimeout(HangGuard);
+                assertTrue(TypeScriptActionInterface::startServer());
+                break;
+            case "in-process":
+                TypeScriptActionInterface::setInProcessServer(new JavaScriptInProcessPool(pool, 2));
+                break;
+        }
+        assertEq(mode == "server", TypeScriptActionInterface::checkServer());
+        assertEq(mode == "in-process", exists TypeScriptActionInterface::checkInProcessServer());
+    }
+
+    stopModeTest(string mode) {
+        switch (mode) {
+            case "server":
+                TypeScriptActionInterface::shutdownServer();
+                break;
+            case "in-process":
+                TypeScriptActionInterface::shutdownInProcessServer();
+                break;
+        }
+        assertFalse(TypeScriptActionInterface::checkServer());
+        assertNothing(TypeScriptActionInterface::checkInProcessServer());
+    }
+
+    private auto call(string who, string action) {
+        code c = auto sub () {
+            if (who == "workspace") {
+                return TenantActionRunner::exec(<TsTenantContext>{
+                    "tenant": "7",
+                    "connection": "group",
+                    "conn_opts": {"service": service},
+                }, App, action, {"label": action});
+            }
+            TypeScriptAppRestConnection conn({"name": "host", "url": sprintf("tsrest-%s://conn.example.com", App),
+                "opts": {"service": service}, "sandboxed": False});
+            return conn.getDataProvider().getChildProviderEx(action).doRequest({"label": action});
+        };
+        return who == "trusted" ? c() : SandboxManager::callGoverned(c, governing{who});
+    }
+
+    #! Makes a call that needs no service; the wait for it has a limit
+    private checkQuick(string who) {
+        Queue result();
+        background sub () {
+            try {
+                result.push(call(who, "quick"));
+            } catch (hash<ExceptionInfo> ex) {
+                result.push({"err": ex.err, "desc": ex.desc});
+            }
+        }();
+        assertEq({"label": "quick"}, result.get(HangGuard));
+    }
+
+    #! The caller returns while the service still holds the request
+    cancelledTest(string who, string action = "held") {
+        # the call works, and the app is loaded before the wait below
+        checkQuick(who);
+
+        Queue result();
+        handler.hold();
+        {
+            # the thread that waits for the service, and a caller that waits for that thread, go on and end
+            on_exit handler.release();
+            int tid = background sub () {
+                hash<auto> rv;
+                try {
+                    rv.result = call(who, action);
+                } catch (hash<ExceptionInfo> ex) {
+                    rv.err = ex.err;
+                }
+                result.push(rv);
+            }();
+            assertEq("held", handler.waitArrived(HangGuard));
+            cancel_thread(tid);
+            assertEq({"err": "THREAD-CANCELLED"}, result.get(HangGuard));
+        }
+
+        # the next call has a program that works
+        checkQuick(who);
+    }
+}

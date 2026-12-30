@@ -19,7 +19,8 @@ class RestrictedGlobalsTest inherits QUnit::Test {
     public {
         #! the globals that a restricted program does not have
         const Removed = ("WebSocket", "EventSource", "MessageEvent", "CloseEvent", "ErrorEvent", "MessageChannel",
-            "MessagePort", "Worker", "BroadcastChannel", "postMessage", "module", "qore");
+            "MessagePort", "Worker", "BroadcastChannel", "postMessage", "module", "qore", "Storage", "localStorage",
+            "sessionStorage");
 
         #! the globals that load the client when they are read in an ordinary program, in every version
         const Loading = ("WebSocket", "MessageEvent", "FormData");
@@ -33,6 +34,15 @@ class RestrictedGlobalsTest inherits QUnit::Test {
             "compileStreaming": "TypeError",
             "instantiateStreaming": "TypeError",
             "compileResponse": "TypeError",
+        };
+
+        #! the globals of Node's own HTTP client that a restricted program has as classes and functions of the module
+        const Own = {
+            "fetch": "one function GET",
+            "Request": "one class PUT yes sent",
+            "Response": "one class true,true",
+            "Headers": "one class true,true",
+            "FormData": "one class POST form field value",
         };
 
         #! what does not load the client in any program
@@ -222,6 +232,27 @@ exports.t = {
     // a request with each client that the global object has
     send: (port) => Promise.all(clients().map((s) => request(globalThis[s], port))).then((l) => l.join()),
     fetch: (port) => fetch('http://127.0.0.1:' + port + '/fetch').then((r) => r.text()),
+    // whether a global is the module's own: the module's fetch() makes its answers with its own classes, and it takes a
+    // request and a form of its own classes only
+    own: async (n, port) => {
+        const url = 'http://127.0.0.1:' + port + '/' + n;
+        const uses = {
+            fetch: async () => (await fetch(url)).text(),
+            Request: async () => (await fetch(new Request(url, {method: 'PUT', headers: {'x-own': 'yes'}, body: 'sent'}))).text(),
+            Response: async () => { const r = await fetch(url); return [r, r.clone()].map((o) => o.constructor === Response && Object.getPrototypeOf(o) === Response.prototype).join(); },
+            Headers: async () => { const h = (await fetch(url)).headers; return [h.constructor === Headers, Object.getPrototypeOf(h) === Headers.prototype].join(); },
+            FormData: async () => { const f = new FormData(); f.append('field', 'value'); return (await fetch(url, {method: 'POST', body: f})).text(); },
+        };
+        // every place of the name in the chain of the global object, without a call of a getter
+        const places = [];
+        for (let p = globalThis; p; p = Object.getPrototypeOf(p)) { const d = Object.getOwnPropertyDescriptor(p, n); if (d) places.push(d); }
+        const one = places.length === 1 && 'value' in places[0] && places[0].value === new Function('return ' + n)();
+        const made = {Request: () => new Request(url), Response: () => new Response('x'), Headers: () => new Headers(), FormData: () => new FormData()}[n];
+        let chain = 'function';
+        if (made) { const o = made(), c = globalThis[n]; chain = o.constructor === c && Object.getPrototypeOf(o) === c.prototype && Object.getPrototypeOf(c.prototype) === Object.prototype && Object.getPrototypeOf(c) === Function.prototype ? 'class' : 'other'; }
+        let used; try { used = await uses[n](); } catch (e) { used = e.code || e.name; }
+        return [one ? 'one' : 'places: ' + places.length, chain, used].join(' ');
+    },
     // a package that looks for the event classes, as the ones that have a browser form do
     looksForEvents: () => { const Ev = typeof MessageEvent === 'function' ? MessageEvent : class MessageEvent extends Event {}; return new Ev('message').type; },
 };
@@ -240,8 +271,12 @@ exports.t = {
     constructor() : QUnit::Test("restricted-globals", "1.0", \ARGV) {
         addTestCase("the globals and the modules of a restricted program have known names only", \knownTest());
         addTestCase("the removed globals cannot be reached", \removedTest());
-        addTestCase("nothing that a restricted program reads loads Node's own HTTP client", \readTest());
-        addTestCase("nothing that a restricted program uses loads Node's own HTTP client", \useTest());
+        addTestCase("the globals that keep data are removed with every option of Node.js", \storageTest());
+        foreach string n in (keys Own) {
+            addTestCase(n + " of a restricted program is the module's own", \ownTest(), (n,));
+        }
+        addTestCase("what a restricted program reads leaves the place of the client as it is", \readTest());
+        addTestCase("what a restricted program uses leaves the place of the client as it is", \useTest());
         addTestCase("the same loads the client in an ordinary program", \ordinaryTest());
         addTestCase("structuredClone() transfers array buffers only", \cloneTest());
         addTestCase("a request reaches the host's bridge only", \requestTest());
@@ -311,7 +346,11 @@ exports.t = {
         }
     }
 
-    #! Node's own HTTP client is not in the program: a client that refuses every request has its place
+    #! a client that refuses every request has the place of the client of Node's own HTTP library, and keeps it
+    /** This does not tell whether the library is loaded: it makes a client only if its place is free, and here the place
+        is taken from the start.  ownTest() checks whose the globals are, and closedClientTest() that the library's own
+        clients open no connection.  In an ordinary program the place is free, and call "clients" there does tell it
+    */
     private assertNoClient(V8::JavaScriptProgram p, string place, string label) {
         assertEq("Symbol.toStringTag,qore.restricted.control,undici.globalDispatcher.1,undici.globalDispatcher.2",
             call(p, place, "symbols"), label);
@@ -351,6 +390,109 @@ exports.t = {
         });
     }
 
+    #! the options of Node.js are those of a process, so the programs run in one of their own
+    storageTest() {
+        string script = dir + "/storage.qr";
+        string store = dir + "/store";
+        File f();
+        f.open2(script, O_CREAT | O_WRONLY | O_TRUNC);
+        # what each way finds of the names, in the main script and in a module
+        f.write("#!/usr/bin/env qore
+%requires v8
+const Code = \"const names = ['Storage', 'localStorage', 'sessionStorage'];
+const inChain = (n) => { for (let p = globalThis; p; p = Object.getPrototypeOf(p)) { if (Object.getOwnPropertyDescriptor(p, n)) { return true; } } return false; };
+const code = (f) => { try { return f(); } catch (e) { return e.code || e.name; } };
+exports.look = () => names.map((n) => [new Function('return typeof ' + n)(), n in globalThis, inChain(n)].join()).join(';')
+    + ';' + code(() => require('vm').runInNewContext('typeof Storage + typeof localStorage'));
+exports.use = () => code(() => { new Function('localStorage.setItem(`a`, `b`)')(); return 'used'; });
+\";
+bool restricted = ARGV[0] == \"restricted\";
+File f();
+f.open2(ARGV[1] + \"/storage.js\", O_CREAT | O_WRONLY | O_TRUNC);
+f.write(Code);
+f.close();
+string source = \"var tested = {}; ((exports) => {\" + Code + \"})(tested); tested.module = require('\" + ARGV[1] + \"/storage.js');\";
+# more than one program in the process
+for (int i = 0; i < 2; ++i) {
+    V8::JavaScriptProgram p = restricted
+        ? new V8::JavaScriptProgram(source, ARGV[1] + \"/main.js\", {\"restricted\": True, \"roots\": (ARGV[1],)})
+        : new V8::JavaScriptProgram(source, ARGV[1] + \"/main.js\");
+    V8::JavaScriptObject o = p.getGlobal().getProperty(\"tested\");
+    for (int j = 0; j < (restricted ? 2 : 1); ++j) {
+        if (j) {
+            p.seal();
+        }
+        foreach V8::JavaScriptObject t in (o, o.getProperty(\"module\")) {
+            printf(\"%s\\n\", t.getProperty(\"look\").callAsFunctionArgs(NOTHING, ()));
+            if (ARGV[2] == \"use\") {
+                printf(\"%s\\n\", t.getProperty(\"use\").callAsFunctionArgs(NOTHING, ()));
+            }
+        }
+    }
+}
+");
+        f.close();
+        string qore = ENV.QORE_TEST_INTERPRETER
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        code run = list<string> sub (string kind, string use, string options) {
+            int rc;
+            string out = backquote(sprintf("env NODE_NO_WARNINGS=1 NODE_OPTIONS='%s' %s -b %s %s %s %s 2>&1", options, qore,
+                script, kind, dir, use), \rc);
+            assertEq(0, rc, out);
+            return out.split("\n");
+        };
+        string options = "--experimental-webstorage --localstorage-file=" + store;
+        string none = "undefined,false,false;undefined,false,false;undefined,false,false;QORE_TENANT_DENIED_BUILTIN";
+        foreach string opts in (("", options)) {
+            assertEq((map none, xrange(8)), run("restricted", "look", opts), opts);
+            # the start of the programs did not make the file either
+            assertFalse(is_file(store));
+        }
+        list<string> used = run("restricted", "use", options);
+        assertEq(16, used.size());
+        assertEq((), (select used, $1 != none && $1 != "ReferenceError") ?? ());
+        assertFalse(is_file(store));
+        # the same makes the file in an ordinary program; another context has none of the names
+        assertEq((map $1 % 2 ? "used" : "function,true,true;object,true,true;object,true,true;undefinedundefined", xrange(8)),
+            run("ordinary", "use", options));
+        assertTrue(is_file(store));
+    }
+
+    #! the module's own class or function has the name: what Node.js has under it does not work with the module's fetch()
+    ownTest(string name) {
+        list<string> urls = ();
+        code bridge = string sub (string json) {
+            hash<auto> req = parse_json(json);
+            urls += req.url;
+            string body = req.body_b64 ? parse_base64_string_to_string(req.body_b64) : "";
+            string text = req.method;
+            if (req.headers."x-own") {
+                text += " " + req.headers."x-own" + " " + body;
+            }
+            if (req.headers."content-type" =~ /^multipart\/form-data; *boundary=/) {
+                text += " form" + (body =~ /name="field"\r\n\r\nvalue\r\n/ ? " field value" : "");
+            }
+            return make_json({"status": 200, "headers": {"Content-Type": "text/plain"},
+                "body_b64": make_base64_string(text)});
+        };
+        Socket server = listen();
+        int port = server.getSocketInfo().port;
+        foreach bool sealed in ((False, True)) {
+            foreach string place in (("script", "module")) {
+                urls = ();
+                assertEq(Own{name}, call(restricted(sealed, bridge), place, "own", (name, port)),
+                    sprintf("in a %s, %s", place, sealed ? "sealed" : "not sealed"));
+                assertEq((sprintf("http://127.0.0.1:%d/%s", port, name),), urls);
+            }
+        }
+        assertNoConnection(server);
+    }
+
+    #! reads every global and everything that the modules have
+    /** In an ordinary program the same reading loads Node's own HTTP client, which ordinaryTest() shows for each global
+        that does it.  In a restricted program this shows that all of it can be read and that the client's place stays as
+        it is, but not that the library is not loaded (see assertNoClient())
+    */
     readTest() {
         forEach(sub (V8::JavaScriptProgram p, string place, string label) {
             list<string> names = parse_json(call(p, place, "names")).globals;
@@ -457,7 +599,7 @@ exports.t = {
     #! the code of a function of the bootstrap that a restricted program starts with, to run it in an ordinary program
     private string getBootstrap(string name) {
         string boot = File::readTextFile(get_script_dir() + "/../src/restricted-bootstrap.js");
-        string rv = "(() => { const { apply, defineProperty, ownKeys } = Reflect; const { freeze } = Object; const denied = "
+        string rv = "(() => { const { apply, defineProperty, getOwnPropertyDescriptor, ownKeys } = Reflect; const { freeze } = Object; const denied = "
             "(what) => { const err = new Error(`${what} is not available`); err.code = 'QORE_TENANT_DENIED_BUILTIN'; "
             "err.builtin = what; return err; };\n";
         foreach string n in (("fix", name)) {

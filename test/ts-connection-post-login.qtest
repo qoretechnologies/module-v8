@@ -79,6 +79,22 @@ class TsConnectionPostLoginTest inherits QUnit::Test {
             "oauth2_redirect_url": "https://host.example.com"}) + {"sandboxed": False});
     }
 
+    #! Returns the data of a connection as an earlier version wrote it: with the description of the app's connections
+    /** The description is no part of the data of a connection any more (qoretechnologies/qore#10112)
+    */
+    private static hash<SerializationInfo> withDescription(TypeScriptAppRestConnection c,
+            hash<ConnectionSchemeInfo> info) {
+        # one index for the connection and the description, which then becomes a member of the connection
+        hash<SerializationInfo> both = Serializable::serializeToData((c, info));
+        list<auto> items = both._index{both._data._index}._elements;
+        hash<SerializationInfo> data = both;
+        data._data = items[0];
+        string cls = (select keys data._index{items[0]._index}._class_data,
+            $1 =~ /::TypeScriptAppRestConnection$/)[0];
+        data._index{items[0]._index}._class_data{cls}.info = items[1];
+        return data;
+    }
+
     #! Returns the class data of the connection in its serialized data
     private hash<auto> getClassData(hash<SerializationInfo> data) {
         hash<auto> h = data._index{data._data._index}._class_data;
@@ -387,7 +403,8 @@ class TsConnectionPostLoginTest inherits QUnit::Test {
     descriptionTest() {
         TypeScriptAppRestConnection c = oauth();
         hash<ConnectionSchemeInfo> info = c.getConnectionSchemeInfo();
-        hash<SerializationInfo> data = c.serializeToData();
+        assertFalse(exists getClassData(c.serializeToData())."data".info);
+        hash<SerializationInfo> data = TsConnectionPostLoginTest::withDescription(c, info);
         string key = getClassData(data)."data".info._index;
         assertEq(info.display_name, data._index{key}._members.display_name);
         data._index{key}._members.display_name = "from the data";
@@ -402,7 +419,7 @@ class TsConnectionPostLoginTest inherits QUnit::Test {
             "oauth2_redirect_url": "https://host.example.com"}) + {"sandboxed": False});
         hash<auto> shown = c.getInfo();
         assertNRegex("invented-token", sprintf("%y", shown));
-        hash<SerializationInfo> changed = c.serializeToData();
+        hash<SerializationInfo> changed = TsConnectionPostLoginTest::withDescription(c, c.getConnectionSchemeInfo());
         key = getClassData(changed)."data".info._index;
         string options = changed._index{key}._members.options._index;
         string token = changed._index{options}._members.token._index;

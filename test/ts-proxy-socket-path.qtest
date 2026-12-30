@@ -199,6 +199,8 @@ class SocketPathPeer {
     run() {
         JavaScriptProgramProxy::init(new Mutex());
         on_exit JavaScriptProgramProxy::shutdown();
+        # on a loaded host a server process can need minutes for its start
+        JavaScriptProgramProxy::setStartupTimeout(10m);
         File answers();
         answers.open2(dir + "/answers", O_WRONLY);
         File requests();
@@ -217,7 +219,7 @@ class SocketPathPeer {
                 }
                 Process child(pid);
                 child.detach();
-                bool ended = child.wait(5m);
+                bool ended = child.wait(11m);
                 if (!ended) {
                     kill(pid, SIGKILL);
                 }
@@ -261,7 +263,7 @@ class SocketPathPeer {
 class Peer {
     private {
         #! Safety ceiling for each wait: no wait is expected to take it
-        const Guard = 5m;
+        const Guard = 12m;
 
         string dir;
         Process proc;

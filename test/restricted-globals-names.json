@@ -159,8 +159,7 @@
             "monitorEventLoopDelay", "performance"
         ],
         "async_hooks": [
-            "AsyncLocalStorage", "AsyncResource", "asyncWrapProviders", "createHook", "executionAsyncId",
-            "executionAsyncResource", "triggerAsyncId"
+            "AsyncLocalStorage", "AsyncResource", "asyncWrapProviders", "executionAsyncId", "triggerAsyncId"
         ],
         "diagnostics_channel": [
             "Channel", "channel", "hasSubscribers", "subscribe", "tracingChannel", "unsubscribe"

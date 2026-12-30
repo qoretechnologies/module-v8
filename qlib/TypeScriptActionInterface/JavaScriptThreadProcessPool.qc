@@ -128,8 +128,11 @@ public class JavaScriptThreadProcessPool {
     private:internal releaseIntern(JavaScriptProgramProxy p) {
         string pkey = p.uniqueHash();
         hash<ProxyCacheInfo> info = remove amap{pkey};
-        remove tmap{info.tid};
-        remove info.tid;
+        # the proxy of an event source or a search belongs to no thread
+        if (exists info.tid) {
+            remove tmap{info.tid};
+            remove info.tid;
+        }
         info.atime = now_us();
         imap{pkey} = info;
     }
@@ -137,8 +140,8 @@ public class JavaScriptThreadProcessPool {
     /** @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code
     */
     *hash<auto> searchRecords(string app, string id, string conn_name, hash<auto> conn_opts, int block_size,
-            *hash<DataProviderExpression> where_cond, hash<auto> search_options, *hash<DataContextInfo> options)
-            [dom=PROCESS_CONTROL] {
+            *hash<DataProviderExpression> where_cond, hash<auto> search_options, *hash<DataContextInfo> options,
+            *date call_limit) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use the TypeScript action process pool");
         JavaScriptProgramProxy proxy;
         {
@@ -165,7 +168,7 @@ public class JavaScriptThreadProcessPool {
         }
         on_error giveBack(proxy);
         *hash<auto> rv = proxy.searchRecords(app, id, conn_name, conn_opts, block_size, where_cond, search_options,
-            options);
+            options, call_limit);
         if (!rv.firstValue().lsize()) {
             m.lock();
             on_exit m.unlock();
@@ -196,26 +199,20 @@ public class JavaScriptThreadProcessPool {
     }
 
     #! Sets up a proxy as an event data source
-    /** @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code
+    /** Each running event source has a proxy, and so a child process, of its own: event sources of the same action can
+        have different connections, options and positions, also when they start with the same ones
+        (qoretechnologies/qore#9908)
+
+        @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code
     */
     JavaScriptProgramProxy setupEventSource(Observable observable, string app, string action, string key,
             *hash<DataContextInfo> options, *TypeScriptEventCheckpointCommit commit) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use the TypeScript action process pool");
         JavaScriptProgramProxy proxy;
-        string pkey;
         {
             AutoLock al(m);
-
-            # look for a proxy already handling this exact event
-            foreach string cached_key in (keys amap) {
-                if (amap{cached_key}.p.supportsEvent(key)) {
-                    on_success ++amap{cached_key}.ecount;
-                    amap{cached_key}.p.addEventSourceLocked(observable, key, commit);
-                    return amap{cached_key}.p;
-                }
-            }
-
             # unique proxy key
+            string pkey;
             hash<ProxyCacheInfo> info;
             # take a proxy from the idle map, if any
             if (imap) {
@@ -232,38 +229,35 @@ public class JavaScriptThreadProcessPool {
             }
             # add to active map
             amap{pkey} = info;
-            ++amap{pkey}.ecount;
             proxy = info.p;
         }
         # also when the thread is cancelled
         on_error defer_thread_cancel(sub () {
             AutoLock al(m);
-            if (!--amap{pkey}.ecount) {
-                releaseIntern(proxy);
-            }
+            releaseIntern(proxy);
         });
         proxy.setupEventSource(observable, app, action, key, options, commit);
         return proxy;
     }
 
     #! Releases a proxy as an event source
-    /** When the last observer of the event is removed, the event is released in the child process of the proxy,
-        which waits for the event function to return, at most for \a release_timeout; when it has not returned by
-        then, the child process is terminated, and \c EVENT-RELEASE-TIMEOUT is raised.  The proxy is returned to the
-        pool in either case; its next command starts a new child.  See
-        @ref JavaScriptProgramProxy::releaseEventSourceLocked()
+    /** The event is released in the child process of the proxy, which waits for the event function to return, at most
+        for \a release_timeout; when it has not returned by then, the child process is terminated, and
+        \c EVENT-RELEASE-TIMEOUT is raised.  The proxy is returned to the pool in either case; its next command starts a
+        new child.  See @ref JavaScriptProgramProxy::releaseEventSourceLocked()
 
         @param proxy the proxy of the event source
         @param observable the observer to remove
         @param key the key of the event
         @param in_listener True if called by the event listener thread of the proxy
         @param release_timeout the time to wait for the event function to return; if not given, the time that a
-        proxy waits for the reply to any command other than a call (90 seconds); see
+        proxy waits for the reply to any command other than a call or a search (90 seconds); see
         @ref JavaScriptProgramProxy::getReleaseTimeout()
 
         @throw EVENT-RELEASE-TIMEOUT the event function did not return within \a release_timeout; the child process
         has been terminated
         @throw EVENT-RELEASE-ERROR \a release_timeout is not positive; nothing has been released
+        @throw EVENT-ERROR the event or the observer is not registered with \a proxy; nothing has been released
         @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code
     */
     releaseEventSource(JavaScriptProgramProxy proxy, Observable observable, string key, *bool in_listener,
@@ -273,13 +267,13 @@ public class JavaScriptThreadProcessPool {
         JavaScriptProgramProxy::getReleaseTimeout(release_timeout);
         AutoLock al(m);
 
-        on_exit {
-            string pkey = proxy.uniqueHash();
-            if (!--amap{pkey}.ecount) {
-                hash<ProxyCacheInfo> info = remove amap{pkey};
-                info.atime = now_us();
-                imap{pkey} = info;
-            }
+        # with the lock held in each case
+        on_success releaseIntern(proxy);
+        # an event or an observer that the proxy does not have is refused before anything is released: the proxy can run
+        # the event source of another provider then.  After any other error the event source is gone, and its child has
+        # been ended
+        on_error if ($1.err != "EVENT-ERROR") {
+            releaseIntern(proxy);
         }
         proxy.releaseEventSourceLocked(observable, key, in_listener, release_timeout);
     }
@@ -292,6 +286,8 @@ public class JavaScriptThreadProcessPool {
             for (int i = 0; i < num; ++i ){
                 string pkey;
                 hash<ProxyCacheInfo> info = getProxyIntern(tid, \pkey);
+                # an idle proxy belongs to no thread
+                remove info.tid;
                 imap{pkey} = info;
             }
         } catch (hash<ExceptionInfo> ex) {
@@ -327,8 +323,5 @@ hashdecl ProxyCacheInfo {
 
     #! The proxy object
     JavaScriptProgramProxy p;
-
-    #! Event source count
-    int ecount = 0;
 }
 }

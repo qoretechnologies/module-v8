@@ -12,6 +12,7 @@ import {
   TQoreSearchRecordsIterator,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, mapObjectToColumnFormat } from '../../../../global/helpers';
+import { createListBlockReader } from '../../../../global/helpers/record-blocks';
 import { fetchMailchimpPaginatedData } from '../constants';
 import {
   extractServerFilters,
@@ -38,7 +39,7 @@ export const searchMailchimpRecords: TQoreSearchRecordsFunction = async (ctx, wh
   });
 
   const tableName = opts?.table;
-  const limit = (opts?.limit as number) || 10000;
+  const limit = (opts?.limit as number | undefined) ?? Infinity;
 
   if (!tableName) {
     throw new MailchimpError('Table name (audience) is required in opts.table');
@@ -58,6 +59,7 @@ export const searchMailchimpRecords: TQoreSearchRecordsFunction = async (ctx, wh
       path: `lists/${listId}/members`,
       params: apiParams,
       dataPath: 'members',
+      isCompleteRequired: true,
     });
 
     // Transform to flat records
@@ -70,33 +72,12 @@ export const searchMailchimpRecords: TQoreSearchRecordsFunction = async (ctx, wh
     const orderBy = opts?.orderBy as { field: string; direction?: string } | undefined;
     records = sortRecords(records, orderBy);
 
-    // Trim to limit
-    if (records.length > limit) {
-      records = records.slice(0, limit);
-    }
-
-    // Create iterator state
-    let offset = 0;
-    let hasMore = records.length > 0;
+    const readBlock = createListBlockReader(MailchimpError, limit, records);
 
     const getRecords: TQoreSearchRecordsIterator = async (_ctx, blockSize) => {
-      if (!hasMore) {
-        return null;
-      }
+      const block = await readBlock(blockSize);
 
-      const pageSize = Math.min(blockSize || limit, limit);
-      const endIndex = Math.min(offset + pageSize, records.length);
-      const batch = records.slice(offset, endIndex);
-
-      if (batch.length === 0) {
-        hasMore = false;
-        return null;
-      }
-
-      offset = endIndex;
-      hasMore = offset < records.length;
-
-      return mapObjectToColumnFormat(batch);
+      return block && mapObjectToColumnFormat(block);
     };
 
     return getRecords;

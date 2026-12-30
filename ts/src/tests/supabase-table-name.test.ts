@@ -38,7 +38,10 @@ const PLACES: Record<string, (tableName: any) => Promise<unknown>> = {
   'helpers/record-based/delete-records.ts': async (table) =>
     deleteSupabaseRecords(context, where, { table } as any),
   'helpers/record-based/search-records.ts': async (table) => {
-    const get_records: any = await searchSupabaseRecords(context, where, { table } as any);
+    const get_records: any = await searchSupabaseRecords(context, where, {
+      table,
+      limit: 10,
+    } as any);
     return get_records(context, 10);
   },
   'helpers/record-based/update-records.ts': async (table) =>

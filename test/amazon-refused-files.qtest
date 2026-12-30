@@ -1,0 +1,146 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# Amazon's library asks for its two configuration files before the first request.  A workspace's program reads no file:
+# the library gets the refusal as a rejected promise and goes on with the connection's own data.  An action, an example
+# event and a polling trigger of Amazon SQS make their requests; the other Amazon apps use the same library.
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%include ShippedAppTest.qc
+
+%exec-class AmazonRefusedFilesTest
+
+#! Has two queues; the operation of a request is in a header, so the test's code puts it in the path
+class SqsService inherits ShippedAppService {
+    public {
+        const Old = "https://sqs.us-east-1.amazonaws.com/1/old";
+        const New = "https://sqs.us-east-1.amazonaws.com/1/new";
+    }
+
+    *hash<auto> getAnswer(string method, string path, auto data) {
+        switch (path) {
+            case =~ /AmazonSQS.ListQueues/:
+                return {"QueueUrls": (Old, New)};
+            case =~ /AmazonSQS.GetQueueAttributes/:
+                return {"Attributes": {"QueueArn": "arn:aws:sqs:us-east-1:1:" + basename(data.QueueUrl),
+                    "CreatedTimestamp": "1700000000"}};
+        }
+    }
+}
+
+public class AmazonRefusedFilesTest inherits ShippedAppTest {
+    private {
+        const Login = {"access_key_id": "MADEUPKEYID", "secret_access_key": "made-up", "region": "us-east-1"};
+
+        #! the requests of all calls: the list, and the attributes of each queue
+        const Requests = ("ListQueues", "GetQueueAttributes", "GetQueueAttributes");
+
+        #! what the program gets for a file when it makes a request
+        const Files = {
+            "host": "read",
+            "workspace": "QORE_TENANT_DENIED_BUILTIN",
+        };
+    }
+
+    constructor() : ShippedAppTest("AmazonRefusedFiles", "amazon-sqs", new SqsService()) {
+        foreach string caller in (callers) {
+            addTestCase(caller + ": an action", \actionTest(), caller);
+            addTestCase(caller + ": an example event of a trigger", \exampleTest(), caller);
+        }
+        if (inlist("workspace", callers)) {
+            addTestCase("workspace: a polling trigger", \triggerTest());
+        }
+        set_return_value(main());
+    }
+
+    #! Sends the library's requests to the test's server, with the operation and the answer for a file in the path
+    private string getSetupCode(int port) {
+        writeFile(tmp.path + "/file.txt", "text");
+        return sprintf("
+const handler = require('%s/node_modules/@smithy/node-http-handler').NodeHttpHandler.prototype;
+const {readFile} = require('fs/promises');
+const send = handler.handle;
+handler.handle = async function (request, options) {
+    let file;
+    try {
+        await readFile('%s/file.txt', 'utf8');
+        file = 'read';
+    } catch (e) {
+        file = e.code;
+    }
+    request.path = '/' + request.headers['x-amz-target'] + '/' + file;
+    Object.assign(request, {protocol: 'http:', hostname: '127.0.0.1', port: %d});
+    return send.call(this, request, options);
+};
+", dirname(dist), tmp.path, port);
+    }
+
+    #! Returns a data provider of the app; static, as a closure of a call holds nothing of the test
+    private static AbstractDataProvider getChild(string app, string caller, string action) {
+        TypeScriptAppRestConnection conn({
+            "name": caller,
+            "url": sprintf("tsrest-%s://", app.lwr()),
+            "opts": Login,
+        } + (caller == "host" ? {"sandboxed": False} : {}));
+        return conn.getDataProvider().getChildProviderEx(action);
+    }
+
+    private static code getActionCall(string app, string caller) {
+        return auto sub () {
+            return getChild(app, caller, "list_queues").doRequest({});
+        };
+    }
+
+    private static code getExampleCall(string app, string caller) {
+        return auto sub () {
+            # the option of the trigger, as an editor gives it
+            DataProviderDataContextHelper dch({"region": "us-east-1"});
+            AbstractDataProvider prov = getChild(app, caller, "new_queue");
+            return prov.getExampleEventData(prov.getEventTypes().firstKey());
+        };
+    }
+
+    #! Returns a call that runs the trigger until it gives an event; it knows the first queue already
+    private static code getTriggerCall(string app) {
+        return auto sub () {
+            hash<TsTenantContext> ctx({"tenant": "a", "connection": "workspace", "conn_opts": Login});
+            string id = TenantActionRunner::startEvents(ctx, app, "new_queue", {"region": "us-east-1"},
+                {"version": 1, "delivered": (SqsService::Old,)});
+            on_exit TenantActionRunner::stopEvents(ctx, id);
+            return TenantActionRunner::pollEvents(ctx, id, 100, 20s).events;
+        };
+    }
+
+    #! Checks that a call made its requests, and what its program got for a file
+    private checkRequests(hash<auto> h, string caller) {
+        assertNothing(h.error, sprintf("%y", h.error));
+        assertEq((map sprintf("/AmazonSQS.%s/%s", $1, Files{caller}), Requests), (map $1.path, h.requests));
+    }
+
+    actionTest(string caller) {
+        checkCatalogue();
+        hash<auto> h = run(caller, getActionCall(app, caller));
+        checkRequests(h, caller);
+        assertEq(("arn:aws:sqs:us-east-1:1:old", "arn:aws:sqs:us-east-1:1:new"), (map $1.queue_arn, h.result.queues));
+    }
+
+    exampleTest(string caller) {
+        checkCatalogue();
+        hash<auto> h = run(caller, getExampleCall(app, caller));
+        checkRequests(h, caller);
+        assertEq("old", h.result.queue_name);
+    }
+
+    triggerTest() {
+        checkCatalogue();
+        hash<auto> h = run("workspace", getTriggerCall(app));
+        # the trigger can ask again before it is stopped
+        h.requests = h.requests.size() > 3 ? extract(h.requests, 0, 3) : h.requests;
+        checkRequests(h, "workspace");
+        assertEq(1, h.result.lsize());
+        assertEq("new", (h.result[0].event ?? h.result[0]).queue_name, sprintf("%y", h.result));
+    }
+}

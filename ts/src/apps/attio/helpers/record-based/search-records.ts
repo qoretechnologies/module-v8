@@ -3,6 +3,11 @@ import {
   TQoreSearchRecordsIterator,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, mapObjectToColumnFormat } from '../../../../global/helpers';
+import {
+  createBlockReader,
+  createPageCheck,
+  getPageKey,
+} from '../../../../global/helpers/record-blocks';
 import { AttioError } from '../../constants';
 import { buildAttioFilter } from './apply-where-condition';
 import { attioApiClient } from '../client';
@@ -23,72 +28,71 @@ export const searchAttioRecords: TQoreSearchRecordsFunction = async (ctx, where,
 
   const filter = where ? buildAttioFilter(where) : undefined;
   const orderBy = opts.orderBy as { column: string; ascending?: boolean } | undefined;
-  const maxLimit = opts.limit as number | undefined;
+  const limit = (opts.limit as number | undefined) ?? Infinity;
 
   let offset = 0;
-  let recordsReturned = 0;
   const pageSize = 100;
+  const checkPage = createPageCheck(AttioError);
 
-  const get_records: TQoreSearchRecordsIterator = (_ctx, blockSize) => {
-    return (async () => {
-      if (maxLimit !== undefined && recordsReturned >= maxLimit) {
+  const readBlock = createBlockReader<TAttioRecordAttributes>(AttioError, limit, async (wanted) => {
+    const size = Math.min(wanted, pageSize);
+    const requestBody: Record<string, any> = { limit: size, offset };
+
+    if (filter && Object.keys(filter).length > 0) {
+      requestBody.filter = filter;
+    }
+
+    if (orderBy) {
+      requestBody.sorts = [
+        {
+          attribute: orderBy.column,
+          direction: orderBy.ascending !== false ? 'asc' : 'desc',
+        },
+      ];
+    }
+
+    const records =
+      (await attioApiClient<TAttioRecordAttributes[]>({
+        path: `/v2/objects/${tableName}/records/query`,
+        method: 'POST',
+        object: 'data',
+        token,
+        body: requestBody,
+      })) || [];
+
+    if (records.length > 0) {
+      checkPage(getPageKey(records));
+    }
+    offset += records.length;
+
+    // the service names no last page: it is the one with fewer records than asked for
+    return { records, hasMore: records.length >= size };
+  });
+
+  const get_records: TQoreSearchRecordsIterator = async (_ctx, blockSize) => {
+    try {
+      const records = await readBlock(blockSize);
+
+      if (!records) {
         return null;
       }
 
-      try {
-        const effectiveBlockSize =
-          maxLimit !== undefined ? Math.min(blockSize, maxLimit - recordsReturned) : blockSize;
+      const formattedRecords = await formatAttioResponse(
+        {
+          data: records,
+        },
+        'objects',
+        tableName,
+        token
+      );
 
-        const requestBody: Record<string, any> = {
-          limit: Math.min(effectiveBlockSize, pageSize),
-          offset,
-        };
-
-        if (filter && Object.keys(filter).length > 0) {
-          requestBody.filter = filter;
-        }
-
-        if (orderBy) {
-          requestBody.sorts = [
-            {
-              attribute: orderBy.column,
-              direction: orderBy.ascending !== false ? 'asc' : 'desc',
-            },
-          ];
-        }
-
-        const records = await attioApiClient<TAttioRecordAttributes[]>({
-          path: `/v2/objects/${tableName}/records/query`,
-          method: 'POST',
-          object: 'data',
-          token,
-          body: requestBody,
-        });
-
-        if (!records || records.length === 0) {
-          return null;
-        }
-
-        const formattedRecords = await formatAttioResponse(
-          {
-            data: records,
-          },
-          'objects',
-          tableName,
-          token
-        );
-
-        offset += records.length;
-        recordsReturned += records.length;
-
-        return mapObjectToColumnFormat(formattedRecords as Record<string, any>[]);
-      } catch (error) {
-        if (error instanceof AttioError) {
-          throw error;
-        }
-        throw new AttioError(`Failed to search records: ${error?.message || error}`);
+      return mapObjectToColumnFormat(formattedRecords as Record<string, any>[]);
+    } catch (error) {
+      if (error instanceof AttioError) {
+        throw error;
       }
-    })();
+      throw new AttioError(`Failed to search records: ${error?.message || error}`);
+    }
   };
 
   return get_records;

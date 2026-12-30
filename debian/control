@@ -9,7 +9,7 @@ Build-Depends: debhelper-compat (= 13),
                node-typescript (>= 5.2),
                libqore-dev (>= 3.0.0~),
                qore (>= 3.0.0~),
-               qore-process-module,
+               qore-process-module (>= 2.3.0~),
                qore-uuid-module,
                qore-misc-tools (>= 3.0.0~) <!nocheck>,
                openssl <!nocheck>,
@@ -28,7 +28,7 @@ Depends: qore-v8-module-common (= ${source:Version}),
          ${shlibs:Depends},
          ${misc:Depends},
          node-typescript (>= 5.2),
-         qore-process-module,
+         qore-process-module (>= 2.3.0~),
          qore-uuid-module
 Suggests: qore-v8-module-doc
 Description: JavaScript and TypeScript integration for Qore

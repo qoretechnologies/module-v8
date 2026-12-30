@@ -21,12 +21,49 @@
 */
 class RestrictedProgramTest inherits QUnit::Test {
     public {
+        #! calls realpath() with a getter in the place of Promise.prototype.constructor, and tells how the call ends and
+        #! how many promises the getter got, without the ones that the program made or was given
+        const ConstructorSource = "
+{
+    const { realpath } = require('fs/promises');
+    const { then } = Promise.prototype;
+    const own = Object.getOwnPropertyDescriptor(Promise.prototype, 'constructor');
+    const seen = new Set();
+    let result;
+    exports.t.startRealpath = (file) => {
+        seen.clear();
+        Object.defineProperty(Promise.prototype, 'constructor', {
+            configurable: true,
+            get() { seen.add(this); return Promise; },
+        });
+        result = realpath(file);
+        return 'started';
+    };
+    exports.t.endRealpath = () => {
+        const answer = new Promise((resolve) => {
+            const end = (text) => {
+                Object.defineProperty(Promise.prototype, 'constructor', own);
+                resolve(text + '/' + [...seen].filter((p) => p !== result && p !== answer).length);
+            };
+            then.call(result, (v) => end('read: ' + typeof v), (e) => end('rejected: ' + e.code));
+        });
+        return answer;
+    };
+}
+";
+
         #! the main module of the program: it keeps references to fs in every form while it loads
         const MainSource = "
 var exports = {};
 const fs = require('fs');
 const { readFileSync } = require('fs');
 const ReadStreamProto = fs.ReadStream.prototype;
+const { readFile } = require('fs/promises');
+const fsPromises = fs.promises;
+const promiseReadFile = fsPromises.readFile;
+const promisesKept = {...require('fs/promises')};
+const callbackReadFile = fs.readFile;
+const settle = (f) => { try { return Promise.resolve(f()).then((r) => 'read: ' + typeof r, (e) => 'rejected: ' + e.code); } catch (e) { return 'thrown: ' + e.code; } };
 const path = require('path');
 const lib = require('./lib');
 const tryIt = (f) => { try { const r = f(); return 'ok: ' + (typeof r === 'string' ? r : typeof r); } catch (e) { return 'err: ' + (e.code || e.name) + ': ' + e.message; } };
@@ -34,6 +71,34 @@ exports.t = {
     loadPhaseRead: () => tryIt(() => fs.readFileSync(__filename, 'utf8').length.toString()),
     keptModule: () => tryIt(() => fs.readFileSync('/etc/hostname', 'utf8')),
     keptFunction: () => tryIt(() => readFileSync('/etc/hostname', 'utf8')),
+    // while the program loads, a function of fs/promises gives a real promise
+    loadAsyncThen: () => settle(() => readFile(__filename, 'utf8').then((s) => s.length > 0 ? 'text' : 1)),
+    loadAsyncAwait: async () => {
+        const stats = await fsPromises.stat(__filename);
+        exports.stats = stats;
+        return [readFile(__filename) instanceof Promise, stats.isFile(), (await fsPromises.readdir('/')).length > 0]
+            .join('/');
+    },
+    loadAsyncPath: () => settle(() => fsPromises.realpath(__filename)),
+    loadAsyncError: () => settle(() => readFile(__filename + '.none')),
+    keptStats: () => settle(() => exports.stats.isFile()),
+    // reads that end after the seal: one that needs more than one access to the file, one that fails, and one that is
+    // done with its only access, which began before
+    startReads: () => {
+        exports.reads = ['', '.none'].map((s) => settle(() => readFile(__filename + s, 'utf8')));
+        exports.reads.push(settle(() => fsPromises.realpath(__filename)));
+        return 'started';
+    },
+    pendingReads: () => Promise.all(exports.reads).then((l) => l.join()),
+    keptAsync: () => settle(() => readFile('/etc/passwd', 'utf8')),
+    // each function of fs/promises: how it refuses
+    keptPromises: () => Promise.all(Object.keys(promisesKept).filter((k) => typeof promisesKept[k] === 'function').sort()
+        .map(async (k) => k + ' ' + await settle(() => promisesKept[k]('/etc/passwd', '/tmp')))).then((l) => l.join()),
+    keptCallback: () => settle(() => callbackReadFile('/etc/passwd', () => {})),
+    keptRefusal: () => readFile('/etc/passwd').catch((e) => e.message + '/' + (e instanceof Error)
+        + '/' + (e.constructor === Error)),
+    keptAsyncOfFs: () => settle(() => promiseReadFile('/etc/passwd', 'utf8')),
+    keptAsyncObject: () => settle(() => fsPromises.readFile('/etc/passwd', 'utf8')),
     keptPrototype: () => tryIt(() => ReadStreamProto.open),
     requireFs: () => tryIt(() => require('fs')),
     requireChildProcess: () => tryIt(() => require('child_process')),
@@ -46,6 +111,38 @@ exports.t = {
     qoreGlobal: () => typeof globalThis.qore,
     globalRequire: () => typeof globalThis.require,
     processEnvKeys: () => Object.keys(process.env).length.toString(),
+    // every route to the bootstrap data that we know of: the data, and with it the host's environment bridge, must
+    // not be reachable from the program's code
+    bootstrap: () => {
+        const key = Symbol.for('qore.v8.bootstrap');
+        const chain = [];
+        for (let o = globalThis; o !== null; o = Object.getPrototypeOf(o)) { chain.push(o); }
+        return JSON.stringify({
+            lookup: typeof globalThis[key],
+            inGlobal: key in globalThis,
+            symbols: Object.getOwnPropertySymbols(globalThis).filter((s) => s === key || s.description === 'qore.v8.bootstrap').length,
+            ownKeys: chain.filter((o) => Reflect.ownKeys(o).some((k) => k === key || (typeof k === 'symbol' && k.description === 'qore.v8.bootstrap'))).length,
+            descriptor: chain.filter((o) => Object.getOwnPropertyDescriptor(o, key) !== undefined).length,
+            scope: typeof _qoreBoot,
+            functionScope: new Function('return typeof _qoreBoot')(),
+        });
+    },
+    // process.env is an empty frozen object that has no prototype and refuses every change
+    processEnv: () => {
+        const env = process.env;
+        const d = Object.getOwnPropertyDescriptor(process, 'env');
+        return JSON.stringify({
+            keys: Reflect.ownKeys(env).length,
+            frozen: Object.isFrozen(env),
+            proto: Object.getPrototypeOf(env) === null,
+            path: 'PATH' in env,
+            set: Reflect.set(env, 'QORE_TEST_VAR', 'x'),
+            define: Reflect.defineProperty(env, 'QORE_TEST_VAR', {value: 'x'}),
+            after: Reflect.ownKeys(env).length,
+            replaced: Reflect.set(process, 'env', {}) || process.env !== env,
+            descriptor: d !== undefined && !d.writable && !d.configurable,
+        });
+    },
     processBinding: () => typeof process.binding,
     functionEscape: () => tryIt(() => new Function('return typeof process.binding + \"/\" + typeof require + \"/\" + typeof fetch')()),
     moduleConstructor: () => String(lib.mod.constructor),
@@ -77,6 +174,11 @@ exports.t = {
             try { keys = Reflect.ownKeys(v); } catch (e) { return; }
             if (keys.includes('_load') && keys.includes('createRequire')) found.push('Module at ' + where);
             if (keys.includes('binding') && keys.includes('dlopen')) found.push('process at ' + where);
+            // the host's environment bridge (see qore_v8_create_env_bridge()) or the bootstrap data that held it
+            if (['get', 'has', 'keys', 'descriptor', 'set', 'delete', 'define'].every((k) => keys.includes(k))) found.push('environment bridge at ' + where);
+            // the host's stdio bridge (see qore_v8_create_stdio_bridge())
+            if (['kind', 'read', 'write', 'windowSize'].every((k) => keys.includes(k))) found.push('stdio bridge at ' + where);
+            if (keys.includes('envCreated') || keys.includes('lockImports')) found.push('bootstrap data at ' + where);
             try { visit(Object.getPrototypeOf(v), d + 1, where + '.__proto__'); } catch (e) {}
             for (const k of keys) {
                 let x;
@@ -109,6 +211,9 @@ exports.t = {
     constructor() : QUnit::Test("restricted-program", "1.0", \ARGV) {
         addTestCase("before the seal, the load phase may use fs", \loadPhaseTest());
         addTestCase("after the seal, kept references to fs are refused", \sealedTest());
+        addTestCase("a sealed program loads no file, and keeps the files that it has loaded", \sealedFilesTest());
+        addTestCase("a replaced constructor of Promise gets no promise of a builtin", \constructorTest());
+        addTestCase("nor of a call that ends after the seal", \constructorSealedTest());
         addTestCase("no host access whether sealed or not", \hostAccessTest());
         addTestCase("dynamic import() is refused", \importTest());
         addTestCase("a copy of a restricted program is restricted", \copyTest());
@@ -154,7 +259,7 @@ exports.t = {
             opts.bridge = bridge;
         }
         # the main source runs as a global script, with the prefix that the module's own main script has
-        string src = sprintf("const __filename = %s;\n", make_json(dir + "/main.js")) + MainSource;
+        string src = sprintf("const __filename = %s;\n", make_json(dir + "/main.js")) + MainSource + ConstructorSource;
         return new V8::JavaScriptProgram(src, dir + "/main.js", opts);
     }
 
@@ -188,6 +293,50 @@ exports.t = {
         assertTrue(p.isRestricted());
         assertRegex("^ok: [0-9]+$", call(p, "loadPhaseRead"));
         assertEq("ok: lib", call(p, "lib"));
+        # the promises of fs/promises can be used with then() and await (qoretechnologies/qore#10359)
+        assertEq("read: string", await(p, call(p, "loadAsyncThen")));
+        assertEq("true/true/true", await(p, call(p, "loadAsyncAwait")));
+        assertEq("read: string", await(p, call(p, "loadAsyncPath")));
+        assertEq("rejected: ENOENT", await(p, call(p, "loadAsyncError")));
+        # what such a promise gave is refused after the seal, as is a read that has not ended by then
+        assertEq("started", call(p, "startReads"));
+        p.seal();
+        assertEq("thrown: QORE_TENANT_DENIED_BUILTIN", await(p, call(p, "keptStats")));
+        assertEq(strmul("rejected: QORE_TENANT_DENIED_BUILTIN,", 3, 1), await(p, call(p, "pendingReads")));
+    }
+
+    constructorTest() {
+        # Node.js can show promises of its own to the getter: as many as in a program without restrictions, no other one
+        V8::JavaScriptProgram control = constructorControl();
+        V8::JavaScriptProgram p = restricted();
+        # refused for its argument, before Node.js makes a promise of its own
+        string refused = realpathResult(control, 1);
+        assertRegex("^rejected: ERR_INVALID_ARG_TYPE/", refused);
+        assertEq(refused, realpathResult(p, 1));
+        string read = realpathResult(control, dir + "/main.js");
+        assertRegex("^read: string/", read);
+        assertEq(read, realpathResult(p, dir + "/main.js"));
+    }
+
+    constructorSealedTest() {
+        # the operation of Node.js begins while the program loads and ends after the seal
+        string read = realpathResult(constructorControl(), dir + "/main.js");
+        assertRegex("^read: string/", read);
+        assertEq(replace(read, "read: string", "rejected: QORE_TENANT_DENIED_BUILTIN"),
+            realpathResult(restricted(), dir + "/main.js", True));
+    }
+
+    private V8::JavaScriptProgram constructorControl() {
+        return new V8::JavaScriptProgram("var exports = {t: {}};\n" + ConstructorSource, "control.js");
+    }
+
+    private string realpathResult(V8::JavaScriptProgram p, auto file, bool seal = False) {
+        V8::JavaScriptObject t = p.getGlobal().getProperty("exports").getProperty("t");
+        assertEq("started", t.getProperty("startRealpath").callAsFunctionArgs(NOTHING, (file,)));
+        if (seal) {
+            p.seal();
+        }
+        return await(p, call(p, "endRealpath"));
     }
 
     sealedTest() {
@@ -197,10 +346,63 @@ exports.t = {
                 "requireChildProcess", "requireNet", "requireVm", "requireModule")) {
             assertRegex("^err: QORE_TENANT_DENIED_BUILTIN: ", call(p, name), name);
         }
+        # an async function refuses with a rejected promise, as every error of such a function: it reads nothing
+        # (qoretechnologies/qore#10359)
+        assertEq("rejected: QORE_TENANT_DENIED_BUILTIN", await(p, call(p, "keptAsync")));
+        assertEq("rejected: QORE_TENANT_DENIED_BUILTIN", await(p, call(p, "keptAsyncOfFs")));
+        assertEq("thrown: QORE_TENANT_DENIED_BUILTIN", await(p, call(p, "keptAsyncObject")));
+        assertEq("QORE_TENANT_DENIED_BUILTIN: fs/promises is not available in a restricted program/true/true",
+            await(p, call(p, "keptRefusal")));
+        # only those that return a promise: glob() and watch() return an iterator, and a function with a callback throws
+        assertEq("thrown: QORE_TENANT_DENIED_BUILTIN", await(p, call(p, "keptCallback")));
+        hash<string, list<string>> kinds = {};
+        foreach string s in (await(p, call(p, "keptPromises")).split(",")) {
+            list<string> l = s.split(" ");
+            assertEq("QORE_TENANT_DENIED_BUILTIN", l[2], s);
+            kinds{l[1]} = (kinds{l[1]} ?? ()) + l[0];
+        }
+        assertEq(("glob", "watch"), kinds."thrown:");
+        assertEq(True, inlist("readFile", kinds."rejected:") && inlist("open", kinds."rejected:")
+            && inlist("writeFile", kinds."rejected:"));
         # what the program loaded still works; the allowed builtins too
         assertEq("ok: lib", call(p, "lib"));
         assertEq("ok: function", call(p, "requireUtil"));
         assertEq("main.js", call(p, "ownPath"));
+    }
+
+    sealedFilesTest() {
+        # the program's own files, in a directory that it may load from
+        TmpDir tmp();
+        code write = sub (string name, string text) {
+            File f();
+            f.open2(tmp.path + "/" + name, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+            f.write(text);
+        };
+        write("early.js", "module.exports = 'early 1';");
+        write("late.js", "module.exports = 'late 1';");
+        write("late.json", "{\"late\": 1}");
+        string src = "var exports = {}; const get = (f) => { try { return String(require(f)); } catch (e) { return "
+            "'refused: ' + e.message; } }; require('./early.js'); exports.t = {early: () => get('./early.js'), "
+            "late: () => get('./late.js'), lateJson: () => get('./late.json'), lateImport: () => import('./late.js')"
+            ".then((m) => String(m.default), (e) => 'refused: ' + e.message)};";
+        # one with late files that are as they were, one with files that were changed since the program was made
+        foreach bool changed in ((False, True)) {
+            write("early.js", "module.exports = 'early 1';");
+            V8::JavaScriptProgram p(src, tmp.path + "/main.js", {"restricted": True, "roots": (tmp.path,)});
+            p.seal();
+            if (changed) {
+                write("early.js", "module.exports = 'early 2';");
+                write("late.js", "module.exports = 'late 2';");
+            }
+            string label = changed ? "changed" : "not changed";
+            assertEq("early 1", call(p, "early"), label);
+            assertRegex("^refused: .*loading a file once the program is sealed", call(p, "late"), label);
+            assertRegex("^refused: .*loading a file once the program is sealed", call(p, "lateJson"), label);
+            assertRegex("^refused: .*import\\(\\)", await(p, call(p, "lateImport")), label);
+        }
+        # control: before the seal, the same program loads the late file
+        V8::JavaScriptProgram p(src, tmp.path + "/main.js", {"restricted": True, "roots": (tmp.path,)});
+        assertEq("late 2", call(p, "late"));
     }
 
     hostAccessTest() {
@@ -214,6 +416,29 @@ exports.t = {
             # the global require() is the loader's own
             assertEq("function", call(p, "globalRequire"), label);
             assertEq("0", call(p, "processEnvKeys"), label);
+            # the bootstrap data, which is given only the restricted program's own entries and never the host's
+            # environment bridge, cannot be reached by any route
+            assertEq({
+                "lookup": "undefined",
+                "inGlobal": False,
+                "symbols": 0,
+                "ownKeys": 0,
+                "descriptor": 0,
+                "scope": "undefined",
+                "functionScope": "undefined",
+            }, parse_json(call(p, "bootstrap")), label);
+            # process.env is empty and frozen as before
+            assertEq({
+                "keys": 0,
+                "frozen": True,
+                "proto": True,
+                "path": False,
+                "set": False,
+                "define": False,
+                "after": 0,
+                "replaced": False,
+                "descriptor": True,
+            }, parse_json(call(p, "processEnv")), label);
             assertEq("undefined", call(p, "processBinding"), label);
             # fetch is the bridge's shim
             assertEq("ok: undefined/function/function", call(p, "functionEscape"), label);
@@ -237,6 +462,11 @@ exports.t = {
         V8::JavaScriptProgram c = p.copy();
         assertTrue(c.isRestricted());
         assertEq("undefined", call(c, "qoreGlobal"));
+        # the copy's bootstrap data is not reachable either, and its process.env is empty
+        hash<auto> boot = parse_json(call(c, "bootstrap"));
+        assertEq("undefined", boot.lookup);
+        assertEq(0, boot.symbols);
+        assertEq(0, parse_json(call(c, "processEnv")).keys);
     }
 
     bridgeTest() {

@@ -1,0 +1,327 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%requires qore >= 3.0
+%requires QUnit
+%requires FsUtil
+%requires v8
+%requires Util
+%exec-class RestrictedRejectionsTest
+
+class RestrictedRejectionsTest inherits QUnit::Test {
+    public {
+        const Source = "
+const read = [];
+const note = (name) => { read.push(name); return 'read'; };
+class Mine extends TypeError {}
+class Other {
+    get message() { return note('message'); }
+    get [Symbol.toStringTag]() { return note('tag'); }
+    toString() { return note('toString'); }
+}
+const getters = () => {
+    const e = new Error('hidden');
+    // Node.js makes its text for a warning from this property, not from the others
+    Object.defineProperty(e, 'stack', {value: 'none'});
+    for (const key of ['message', 'name', 'constructor', 'toString', 'cause']) {
+        Object.defineProperty(e, key, {get() { return note(key); }});
+    }
+    return e;
+};
+const prototypeGetters = () => Object.create({
+    get name() { return note('name'); }, get message() { return note('message'); },
+    get constructor() { return note('constructor'); }, toString() { return note('toString'); },
+});
+const traps = () => {
+    const p = new Proxy(new Error('target'), {
+        getPrototypeOf() { note('getPrototypeOf'); return null; }, has() { return note('has'); },
+        ownKeys() { note('ownKeys'); return []; },
+        get(t, key) { if (key !== 'stack') { note(String(key)); } return undefined; },
+    });
+    return p;
+};
+let parts = '';
+for (let i = 0; i < 2000; ++i) { parts += i; }
+const reasons = {
+    error: () => new RangeError('of a range'),
+    subclass: () => new Mine('of a subclass'),
+    aggregate: () => new AggregateError([new Error('one')], 'of several'),
+    string: () => 'a string',
+    nothing: () => undefined,
+    symbol: () => Symbol('s'),
+    number: () => 7,
+    lines: () => 'a\\nb\\r\\u001b[31mc\\u2028d\\u2029e\\u0085f\\u0000g\\u009bh',
+    pairs: () => '\\ud800 x \\udc00 \\u00e9 \\u20ac \\u{1F600}',
+    exact: () => 'a'.repeat(498) + '\\u{1F600}',
+    long: () => 'a'.repeat(501),
+    cut: () => 'a'.repeat(499) + '\\u{1F600}b',
+    parts: () => parts,
+    huge: () => 'a'.repeat(100 * 1024 * 1024),
+    hugeError: () => new Error('a'.repeat(100 * 1024 * 1024)),
+    empty: () => '',
+    object: () => new Other(),
+    getters, prototypeGetters, traps,
+};
+const turn = () => new Promise((r) => setTimeout(r, 2));
+globalThis.tested = {
+    reject: async (name) => { Promise.reject(reasons[name]()); await turn(); return read.join(); },
+    many: async (n) => { for (let i = 0; i < n; ++i) { Promise.reject(new Error('n' + i)); } await turn(); },
+    handled: async () => { Promise.reject(new Error('handled')).catch(() => {}); await turn(); },
+    later: async (n) => {
+        const all = [];
+        for (let i = 0; i < n; ++i) { all.push(Promise.reject(new Error('later' + i))); }
+        await turn();
+        for (const p of all) { p.catch(() => {}); }
+        await turn();
+    },
+    keep: async () => { globalThis.kept = Promise.reject(new Error('kept')); await turn(); },
+    handleKept: async () => { globalThis.kept.catch(() => {}); await turn(); },
+    own: () => Promise.reject(new Error('own')),
+    nothing: () => turn(),
+    changed: async () => {
+        const events = require('events'), seen = new Set();
+        for (const key of Reflect.ownKeys(events.prototype)) {
+            const d = Object.getOwnPropertyDescriptor(events.prototype, key);
+            if (key !== 'constructor' && typeof d.value === 'function' && d.configurable) {
+                const real = d.value;
+                Object.defineProperty(events.prototype, key, {...d, value: function (...args) {
+                    seen.add(String(key));
+                    return Reflect.apply(real, this, args);
+                }});
+            }
+        }
+        const p = Promise.reject(new Error('changed'));
+        await turn();
+        p.catch(() => {});
+        await turn();
+        return [...seen].join();
+    },
+};
+";
+
+        #! reason -> class, text, complete
+        const Expected = {
+            "error": ("RangeError", "RangeError: of a range", True),
+            "subclass": ("Error", "TypeError: of a subclass", True),
+            "aggregate": ("AggregateError", "AggregateError: of several", True),
+            "string": ("other", "a string", True),
+            "nothing": ("other", "undefined", True),
+            "symbol": ("other", "Symbol(s)", True),
+            "number": ("other", "7", True),
+            "lines": ("other", "a b  [31mc d e f g h", True),
+            "pairs": ("other", "\xef\xbf\xbd x \xef\xbf\xbd \xc3\xa9 \xe2\x82\xac \xf0\x9f\x98\x80", True),
+            "long": ("other", strmul("a", 500), False),
+            "cut": ("other", strmul("a", 499), False),
+            "exact": ("other", strmul("a", 498) + "\xf0\x9f\x98\x80", True),
+            "huge": ("other", "(no text)", False),
+            "hugeError": ("Error", "(no text)", False),
+            "empty": ("other", "(no text)", True),
+            "object": ("other", "[object Object]", True),
+            "getters": ("Error", "(no text)", True),
+            "prototypeGetters": ("other", "[object Object]", True),
+        };
+    }
+
+    private {
+        TmpDir dir("v8-rejections-");
+    }
+
+    constructor() : QUnit::Test("restricted-rejections", "1.0", \ARGV) {
+        addTestCase("the text of a rejection is copied, short, and one line", \textTest());
+        addTestCase("the text is taken without running code of the program", \codeTest());
+        addTestCase("10 rejections are kept, and all are counted", \boundTest());
+        addTestCase("a rejection that is handled later is marked", \laterTest());
+        addTestCase("the rejections of a call are not given to the next one", \callersTest());
+        addTestCase("a rejection of the call itself is seen one call later", \ownTest());
+        addTestCase("rejections while the program is loaded are recorded", \loadTest());
+        addTestCase("the rejections are read while code runs", \threadTest());
+        addTestCase("the program does not get the listener or its object", \listenerTest());
+        addTestCase("the options of Node.js for rejections change nothing", \optionsTest());
+        addTestCase("an ordinary program has no records", \ordinaryTest());
+        set_return_value(main());
+    }
+
+    private V8::JavaScriptProgram program(string source = Source) {
+        V8::JavaScriptProgram p(source, dir.path + "/main.js", {"restricted": True, "roots": (dir.path,)});
+        p.seal();
+        return p;
+    }
+
+    private auto call(V8::JavaScriptProgram p, string name, *softlist<auto> args) {
+        V8::JavaScriptPromise v = p.getGlobal().getProperty("tested").getProperty(name).callAsFunctionArgs(NOTHING,
+            args ?? ());
+        v.wait();
+        return v.getResult();
+    }
+
+    textTest() {
+        V8::JavaScriptProgram p = program();
+        int n = 0;
+        foreach hash<auto> i in (Expected.pairIterator()) {
+            date start = now_us();
+            call(p, "reject", i.key);
+            assertEq(++n, p.getUnhandledRejectionCount(), i.key);
+            list<hash<V8::JavaScriptRejectionInfo>> l = p.takeUnhandledRejections();
+            assertEq(1, l.size(), i.key);
+            assertEq(i.value, (l[0].error_class, l[0].text, !l[0].truncated), i.key);
+            assertFalse(l[0].handled_later, i.key);
+            assertTrue(l[0].time >= start && l[0].time <= now_us(), i.key);
+        }
+    }
+
+    #! only the property "stack" is read, by Node.js itself for its warning
+    codeTest() {
+        V8::JavaScriptProgram p = program();
+        foreach string name in ("object", "getters", "prototypeGetters", "traps") {
+            assertEq("", call(p, "reject", name), name);
+        }
+        assertEq(4, p.takeUnhandledRejections().size());
+    }
+
+    boundTest() {
+        V8::JavaScriptProgram p = program();
+        call(p, "many", 1000);
+        assertEq(1000, p.getUnhandledRejectionCount());
+        assertEq((map "Error: n" + $1, xrange(10)), (map $1.text, p.takeUnhandledRejections()));
+        assertEq((), p.takeUnhandledRejections());
+        # there is room again
+        call(p, "many", 12);
+        assertEq(1012, p.getUnhandledRejectionCount());
+        assertEq((map "Error: n" + $1, xrange(10)), (map $1.text, p.takeUnhandledRejections()));
+    }
+
+    laterTest() {
+        V8::JavaScriptProgram p = program();
+        call(p, "handled");
+        assertEq(0, p.getUnhandledRejectionCount());
+        call(p, "later", 1);
+        call(p, "many", 1);
+        assertEq((True, False), (map $1.handled_later, p.takeUnhandledRejections()));
+        # those that were only counted have no record that could say it
+        call(p, "later", 15);
+        assertEq((map True, xrange(10)), (map $1.handled_later, p.takeUnhandledRejections()));
+        assertEq(17, p.getUnhandledRejectionCount());
+        # a record that was taken does not change, and its promise marks no other record
+        call(p, "keep");
+        assertEq((False,), (map $1.handled_later, p.takeUnhandledRejections()));
+        call(p, "many", 10);
+        call(p, "handleKept");
+        assertEq((map False, xrange(10)), (map $1.handled_later, p.takeUnhandledRejections()));
+    }
+
+    callersTest() {
+        V8::JavaScriptProgram p = program();
+        call(p, "reject", "string");
+        assertEq(("a string",), (map $1.text, p.takeUnhandledRejections()));
+        call(p, "reject", "number");
+        assertEq(("7",), (map $1.text, p.takeUnhandledRejections()));
+        call(p, "nothing");
+        assertEq((), p.takeUnhandledRejections());
+        # the records belong to the object of the program
+        V8::JavaScriptProgram other = program();
+        call(p, "reject", "string");
+        assertEq((), other.takeUnhandledRejections());
+        assertEq(0, other.getUnhandledRejectionCount());
+        assertEq(3, p.getUnhandledRejectionCount());
+    }
+
+    ownTest() {
+        V8::JavaScriptProgram p = program();
+        V8::JavaScriptPromise v = p.getGlobal().getProperty("tested").getProperty("own").callAsFunctionArgs(NOTHING,
+            ());
+        v.wait();
+        assertEq(2, v.getState());
+        call(p, "nothing");
+        assertEq(("Error: own",), (map $1.text, p.takeUnhandledRejections()));
+    }
+
+    loadTest() {
+        V8::JavaScriptProgram p = program("Promise.reject(new Error('loading'));");
+        assertEq(1, p.getUnhandledRejectionCount());
+        assertEq(("Error: loading",), (map $1.text, p.takeUnhandledRejections()));
+
+        # what the loading rejects last is reported with what the first call rejects, and marked as such
+        p = new V8::JavaScriptProgram(Source + "globalThis.last = () => { Promise.reject(new Error('last')); };",
+            dir.path + "/main.js", {"restricted": True, "roots": (dir.path,)});
+        p.getGlobal().getProperty("last").callAsFunctionArgs(NOTHING, ());
+        p.seal();
+        call(p, "reject", "string");
+        assertEq(("Error: last", "a string"), (map $1.text, p.takeUnhandledRejections()));
+        call(p, "nothing");
+        call(p, "reject", "number");
+        assertEq((("7", False),), (map ($1.text, $1.at_start), p.takeUnhandledRejections()));
+        assertEq((3, 2), (p.getUnhandledRejectionCount(), p.getUnhandledRejectionCount(True)));
+    }
+
+    threadTest() {
+        V8::JavaScriptProgram p = program("
+globalThis.tested = {run: async () => {
+    for (let i = 0; i < 300; ++i) { Promise.reject(new Error('n' + i)); await new Promise((r) => setTimeout(r, 0)); }
+}};");
+        Counter done(1);
+        Queue errors();
+        background sub () {
+            on_exit done.dec();
+            try {
+                call(p, "run");
+            } catch (hash<ExceptionInfo> ex) {
+                errors.push(ex);
+            }
+        }();
+        list<string> texts = ();
+        while (done.getCount()) {
+            texts += map $1.text, p.takeUnhandledRejections();
+        }
+        done.waitForZero();
+        texts += map $1.text, p.takeUnhandledRejections();
+        assertEq(0, errors.size());
+        assertEq(300, p.getUnhandledRejectionCount());
+        # each one once, and in order; none is lost unless 10 were kept
+        assertGe(10, texts.size());
+        list<int> numbers = map $1.substr(8).toInt(), texts;
+        assertEq(sort(numbers), numbers);
+        assertEq(numbers.size(), (map {$1.toString(): True}, numbers).size());
+    }
+
+    listenerTest() {
+        V8::JavaScriptProgram p = program();
+        assertEq("", call(p, "changed"));
+        assertEq((True,), (map $1.handled_later, p.takeUnhandledRejections()));
+    }
+
+    optionsTest() {
+        string script = dir.path + "/options.qr";
+        string source = dir.path + "/source.js";
+        File f();
+        f.open2(source, O_CREAT | O_WRONLY | O_TRUNC);
+        f.write(Source);
+        f.close();
+        f.open2(script, O_CREAT | O_WRONLY | O_TRUNC);
+        f.write(sprintf("#!/usr/bin/env qore\n%%requires v8\n"
+            "V8::JavaScriptProgram p(File::readTextFile(%y), %y, {\"restricted\": True, \"roots\": (%y,)});\n"
+            "p.seal();\n"
+            "V8::JavaScriptPromise v = p.getGlobal().getProperty(\"tested\").getProperty(\"later\")"
+            ".callAsFunctionArgs(NOTHING, (1,));\nv.wait();\n"
+            "printf(\"%%d %%s\", p.getUnhandledRejectionCount(), p.takeUnhandledRejections()[0].text);\n",
+            source, dir.path + "/main.js", dir.path));
+        f.close();
+        string qore = ENV.QORE_TEST_INTERPRETER
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        foreach string mode in ("strict", "none", "throw", "warn") {
+            int rc;
+            string out = backquote(sprintf("env NODE_OPTIONS=--unhandled-rejections=%s %s -b %s 2>&1", mode, qore,
+                script), \rc);
+            assertEq("1 Error: later0", out, mode);
+            assertEq(0, rc, mode);
+        }
+    }
+
+    ordinaryTest() {
+        V8::JavaScriptProgram p("globalThis.x = 1;", dir.path + "/main.js");
+        assertThrows("JAVASCRIPT-PROGRAM-ERROR", "only a restricted program", \p.takeUnhandledRejections());
+        assertThrows("JAVASCRIPT-PROGRAM-ERROR", "only a restricted program", \p.getUnhandledRejectionCount());
+    }
+}

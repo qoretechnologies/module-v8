@@ -726,6 +726,9 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
 
         A cancellation of the thread or an interrupt of the caller stays set.
 
+        The pass is not made when the wait for the result was ended by an exception, such as the cancellation of the
+        thread: the thread that waits for the service then still has the program, and the pass would wait for it.
+
         @param js the program of the call
         @param label the label of the call for the log message
 
@@ -813,7 +816,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             # the error that ended the wait is the one reported (qoretechnologies/qore#7284)
             # an exception of work that is left in the program does not turn a call that has its result into an error,
             # and a stop of the program does so only during this pass; see spinAfterCall()
-            on_exit if (!js.isTerminated()) {
+            # the thread that waits for the I/O holds the program for as long as it waits: a caller that leaves the wait
+            # for the result early must not enter the program, or it would stay until the call's time limit
+            *int wait_tid;
+            on_exit if (!wait_tid && !js.isTerminated()) {
                 TypeScriptActionDataProviderBase::spinAfterCall(js, api.label);
             }
 
@@ -828,7 +834,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 # wait for the IO in the background - this will only complete when the I/O is complete; if the wait
                 # fails (the program was terminated: a time limit, or a stop of an event function), no callback runs,
                 # and the error is the result, so that the call does not wait forever
-                background sub () {
+                wait_tid = background sub () {
                     try {
                         v.wait();
                     } catch (hash<ExceptionInfo> ex) {
@@ -845,10 +851,13 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 TSAI::debug("Waiting for result");
                 # this will return a value as soon as the first value is ready
                 rv = q.get();
-                if (rv."where" == "then") {
+                remove wait_tid;
+                if (rv."where" == "then" && rv.hasKey("val")) {
                     rv = rv.val;
                 } else {
-                    errloc = rv."where";
+                    # a promise that is fulfilled with an error is an error of the app, as if it were rejected; its
+                    # result would be lost otherwise, and the call would seem to have succeeded without one
+                    errloc = rv."where" == "then" ? "fulfilled with an error" : rv."where";
                     err = rv.err ?? rv.val;
                     if (err instanceof JavaScriptObject) {
                         err = err.toData();
@@ -1043,8 +1052,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             return;
         }
         list<hash<auto>> created = ();
-        foreach auto record in (err.created) {
-            if (record.typeCode() != NT_HASH
+        foreach auto value in (err.created) {
+            # as a plain hash: an entry can be a hashdecl without one of the two members
+            *hash<auto> record = value.typeCode() == NT_HASH ? cast<hash>(value) : NOTHING;
+            if (!record
                 || (exists record.record && !TypeScriptActionDataProviderBase::isRecordPlace(record.record))
                 || !(record.id.typeCode() == NT_INT
                     || (record.id.typeCode() == NT_STRING && record.id.length() <= MaxCreationIdSize))) {

@@ -12,6 +12,7 @@ import {
   TQoreSearchRecordsIterator,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, mapObjectToColumnFormat } from '../../../../global/helpers';
+import { createBlockReader, createPageCheck } from '../../../../global/helpers/record-blocks';
 import { clickUpClient } from '../../client';
 import { ClickUpError } from '../../constants';
 import { buildClickUpFilter, filterParamsToQueryParams } from './apply-where-condition';
@@ -137,7 +138,7 @@ export const searchClickUpRecords: TQoreSearchRecordsFunction = async (ctx, wher
   });
 
   const tablePath = opts?.table;
-  const limit = (opts?.limit as number) || MAX_PAGE_SIZE;
+  const limit = (opts?.limit as number | undefined) ?? Infinity;
 
   if (!tablePath) {
     throw new ClickUpError('Table path is required in opts.table');
@@ -158,57 +159,54 @@ export const searchClickUpRecords: TQoreSearchRecordsFunction = async (ctx, wher
     const orderBy = opts?.orderBy as { field: string; direction?: string } | undefined;
 
     let page = 0;
-    let hasMore = true;
+    const checkPage = createPageCheck(ClickUpError);
 
-    const get_records: TQoreSearchRecordsIterator = async (_ctx, blockSize) => {
-      if (!hasMore) {
-        return null;
+    const readBlock = createBlockReader<TTask>(ClickUpError, limit, async () => {
+      const queryParams: Record<string, string | string[]> = {
+        ...baseQueryParams,
+        page: String(page),
+      };
+
+      // Add ordering if specified
+      if (orderBy?.field) {
+        queryParams.order_by = orderBy.field;
+        if (orderBy.direction === 'desc') {
+          queryParams.reverse = 'true';
+        }
       }
 
-      try {
-        const pageSize = Math.min(blockSize, MAX_PAGE_SIZE, limit);
-
-        // Build query params for this page
-        const queryParams: Record<string, string | string[]> = {
-          ...baseQueryParams,
-          page: String(page),
-        };
-
-        // Add ordering if specified
-        if (orderBy?.field) {
-          queryParams.order_by = orderBy.field;
-          if (orderBy.direction === 'desc') {
-            queryParams.reverse = 'true';
-          }
+      const response = await clickUpClient.get<{ tasks: TTask[]; last_page?: boolean }>(
+        `list/${listId}/task`,
+        {
+          token,
+          params: queryParams,
         }
+      );
 
-        // Fetch tasks from ClickUp
-        const response = await clickUpClient.get<{ tasks: TTask[]; last_page: boolean }>(
-          `list/${listId}/task`,
-          {
-            token,
-            params: queryParams,
-          }
+      const records = response?.tasks || [];
+      // the size of a page is fixed; the service says which one is the last
+      const hasMore =
+        typeof response?.last_page === 'boolean'
+          ? !response.last_page
+          : records.length >= MAX_PAGE_SIZE;
+
+      if (records.length > 0) {
+        checkPage([records[0].id, records[records.length - 1].id]);
+      } else if (hasMore) {
+        throw new ClickUpError(
+          'The answer has no tasks, but says that more follow; the result of the search is incomplete'
         );
+      }
+      page++;
 
-        const tasks = response?.tasks || [];
+      return { records, hasMore };
+    });
 
-        if (tasks.length === 0) {
-          hasMore = false;
-          return null;
-        }
+    const get_records: TQoreSearchRecordsIterator = async (_ctx, blockSize) => {
+      try {
+        const tasks = await readBlock(blockSize);
 
-        page++;
-
-        // Check if this is the last page
-        if (response.last_page === true || tasks.length < pageSize) {
-          hasMore = false;
-        }
-
-        // Transform tasks to flat record format
-        const records = tasks.map(transformTaskToRecord);
-
-        return mapObjectToColumnFormat(records);
+        return tasks && mapObjectToColumnFormat(tasks.map(transformTaskToRecord));
       } catch (error) {
         if (error instanceof ClickUpError) {
           throw error;

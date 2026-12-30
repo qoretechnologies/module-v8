@@ -4,7 +4,7 @@
 
     Qore Programming Language
 
-    Copyright 2020 - 2021 Qore Technologies, s.r.o.
+    Copyright 2020 - 2026 Qore Technologies, s.r.o.
 
     This library is free software; you can redistribute it and/or
     modify it under the terms of the GNU Lesser General Public
@@ -59,6 +59,8 @@ extern "C" DLLEXPORT void v8_qore_module_desc(QoreModuleInfo& mod_info);
 //    const char* symbol);
 
 DLLLOCAL extern QoreNamespace* V8NS;
+DLLLOCAL extern const TypedHashDecl* hashdeclJavaScriptRejectionInfo;
+DLLLOCAL TypedHashDecl* init_hashdecl_JavaScriptRejectionInfo(QoreNamespace& ns);
 
 class QoreV8Platform;
 

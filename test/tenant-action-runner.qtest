@@ -105,6 +105,10 @@ hash<auto> sub run(hash<auto> ctx, string action, auto req, *string app) {
 
         const App = "tenant-test";
 
+        #! the text of a refusal while an action runs: the action, the app and what it needs
+        const Refused = "action %y of app %y is not available for tenants: it needs %s; requests may have been sent "
+            "already, so do not repeat the call automatically";
+
         #! the tenant's code that uses a connection: each kind of call of a data provider or a connection
         const ConnSource = "%modern
 %requires TypeScriptActionInterface
@@ -214,6 +218,8 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
         *int wrong_name_port;
         #! the directory of the certificate
         TmpDir tmp("tar-");
+        #! the directory of the files that the action "flag-fetch" waits for; the programs may load from it
+        TmpDir flags("tar-flags-");
     }
 
     constructor() : QUnit::Test("TenantActionRunner", "1.0", \ARGV) {
@@ -329,7 +335,7 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
             sub (V8::JavaScriptProgram pgm) {
                 pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
             });
-        *list<string> roots = (get_script_dir(),);
+        *list<string> roots = (get_script_dir(), flags.path);
         if (*string nm = ENV.QORE_V8_TEST_NODE_MODULES) {
             roots += nm;
         }
@@ -575,16 +581,27 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
         }
         # fs is a builtin of the load phase: the program is sealed before the tenant's first call, so it is refused
         foreach hash<auto> c in (
-            {"action": "need-fs", "builtin": "^fs$"},
-            {"action": "need-fs-await", "builtin": "^fs$"},
-            {"action": "need-file", "req": {"file": file}, "builtin": "outside\\.js"},
-            {"action": "need-import", "builtin": "^import\\(\\)$"},
-            {"action": "need-exit", "builtin": "^process\\.exit$"},
+            {"action": "need-fs", "builtin": "fs"},
+            {"action": "need-fs-await", "builtin": "fs"},
+            {"action": "need-file", "req": {"file": file}},
+            {"action": "need-import", "builtin": "import()"},
+            {"action": "need-exit", "builtin": "process.exit"},
         ) {
             hash<auto> rv = run(tenant("a"), "a", c.action, c.req);
             assertEq("TS-TENANT-APP-UNSUPPORTED", rv.err, sprintf("%s: %y", c.action, rv));
-            assertEq(App, rv.arg.app, c.action);
-            assertRegex(c.builtin, rv.arg.builtin, c.action);
+            # no builtin and no file while a sandbox governs the call (qoretechnologies/qore#10359)
+            assertEq({"app": App, "action": c.action}, rv.arg, c.action);
+            assertEq(sprintf(Refused, c.action, App, "a function that tenants do not get"), rv.desc, c.action);
+            # the host's own call, which no sandbox governs, gets the builtin, but no file
+            try {
+                TenantActionRunner::exec(<TsTenantContext>{"tenant": "h"}, App, c.action, c.req);
+                fail(c.action);
+            } catch (hash<ExceptionInfo> ex) {
+                assertEq("TS-TENANT-APP-UNSUPPORTED", ex.err, ex.desc);
+                assertEq({"app": App, "action": c.action} + (c.builtin ? {"builtin": c.builtin} : {}), ex.arg);
+                assertEq(sprintf(Refused, c.action, App, c.builtin ? sprintf("%y", c.builtin)
+                    : "a function that tenants do not get"), ex.desc);
+            }
             # the refusal is for that call only: the app stays available, for every tenant and for the host
             checkAvailable("outside.js");
         }
@@ -598,12 +615,14 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
         # an argument that the app repeats in its error
         rv = run(tenant("a"), "a", "throw-text", {"text": text});
         assertTrue(exists rv.err, sprintf("%y", rv));
-        assertRegex("any", rv.desc);
+        # nothing of the text, which any code can write, is in the error
+        assertEq(sprintf(Refused, "throw-text", App, "a function that tenants do not get"), rv.desc);
         checkAvailable();
         # the answer of a server
         rv = run(tenant("a", netSandbox()), "a", "throw-text", {"url": sprintf("http://127.0.0.1:%d/refusal-text", port)});
         assertTrue(exists rv.err, sprintf("%y", rv));
-        assertRegex("any", rv.desc);
+        # nothing of the text, which any code can write, is in the error
+        assertEq(sprintf(Refused, "throw-text", App, "a function that tenants do not get"), rv.desc);
         checkAvailable();
         # the error of a call of the host
         try {
@@ -846,18 +865,34 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
         assertEq("TS-TENANT-EGRESS-DENIED", rv.err, sprintf("%y", rv));
     }
 
+    #! Creates the file that the work of the action "flag-fetch" waits for
+    private makeFlag(string path) {
+        File f();
+        f.open2(path, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+        f.close();
+    }
+
     lateWorkTest() {
         Program p = tenant("late", netSandbox());
         string late = sprintf("http://127.0.0.1:%d/late-work", port);
         string hello = sprintf("http://127.0.0.1:%d/hello", port);
         int start = EgressHandler::late_requests.getCount();
-        # the call leaves a timer that is due in 20ms, after the call has returned
-        assertEq({"left": True}, run(p, "late", "late-fetch", {"url": late, "ms": 20}).result);
+        # work that waits for a file makes its request in a call that lasts until then
+        string flag = flags.path + DirSep + "in-call.js";
+        makeFlag(flag);
+        assertEq({"status": 200}, run(p, "late", "flag-fetch", {"url": late, "flag": flag, "wait": True}).result);
+        assertEq(start + 1, EgressHandler::late_requests.getCount(), "the request of the call reached the server");
+        # the call leaves the same work, and its file is there only after the call has returned: however long the call
+        # takes, the work cannot make its request in it
+        flag = flags.path + DirSep + "late.js";
+        assertEq({"left": True}, run(p, "late", "flag-fetch", {"url": late, "flag": flag}).result);
+        assertEq(start + 1, EgressHandler::late_requests.getCount(), "no request before the file is there");
+        makeFlag(flag);
         # later calls of the tenant run their event loops for 50ms each: in a program that the first call left, its
-        # timer would be due in them and run; each call has a new program, so it never runs
+        # work would run in them; each call has a new program, so it never runs
         assertEq({"status": 200}, run(p, "late", "timer-fetch", {"url": hello, "ms": 50}).result);
         assertEq({"status": 200}, run(p, "late", "timer-fetch", {"url": hello, "ms": 50}).result);
-        assertEq(start, EgressHandler::late_requests.getCount(), "the late request reached the server");
+        assertEq(start + 1, EgressHandler::late_requests.getCount(), "the late request reached the server");
     }
 
     sandboxSequenceTest() {
@@ -871,7 +906,9 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
         assertEq({"left": True}, run(strict, "seq", "late-fetch", {"url": late, "ms": 0}).result);
         assertEq(start, EgressHandler::late_requests.getCount(), "the strict call's timer made its request");
         # the strict caller's call leaves a request, due after the call, to an address that its sandbox refuses
-        assertEq({"left": True}, run(strict, "seq", "late-fetch", {"url": late, "ms": 20}).result);
+        string flag = flags.path + DirSep + "strict.js";
+        assertEq({"left": True}, run(strict, "seq", "flag-fetch", {"url": late, "flag": flag}).result);
+        makeFlag(flag);
         assertEq({"v": 1}, run(strict, "seq", "set-global", {"v": 1}).result);
         # the open caller's call runs in a new program: the strict call's work and state are not in it
         assertEq({"v": NOTHING}, run(open, "seq", "get-global", NOTHING).result);
@@ -1529,7 +1566,7 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
         foreach string action in (("spin", "spin-tick", "spin-timer")) {
             hash<auto> rv = run(p, "d", action, NOTHING, {"timeout": 500});
             assertEq("TS-TENANT-TIMEOUT", rv.err, sprintf("%s: %y", action, rv));
-            assertEq({"timeout_ms": 500}, rv.arg, action);
+            assertEq({"timeout_ms": 500, "binding": "caller", "may_have_completed": True}, rv.arg, action);
             # the terminated program was discarded: the tenant's next call gets a new program, which works
             assertEq({"req": NOTHING, "url": "https://api.example.com"}, run(p, "d", "echo", NOTHING).result, action);
         }

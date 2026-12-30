@@ -115,7 +115,10 @@ async function runWithTimeout(promise, delay) {
 ";
 
         #! only a guard against a hang
-        const HangGuard = 2m;
+        const HangGuard = 10m;
+
+        #! the time that a child process gets to start; on a loaded host it can need minutes
+        const StartLimit = 5m;
 
         const Url = "tsrest-tenant-direct://conn.example.com";
 
@@ -387,7 +390,7 @@ async function runWithTimeout(promise, delay) {
     startModeTest(string mode) {
         switch (mode) {
             case "server":
-                JavaScriptProgramProxy::setStartupTimeout(HangGuard);
+                JavaScriptProgramProxy::setStartupTimeout(StartLimit);
                 assertTrue(TypeScriptActionInterface::startServer());
                 break;
             case "in-process":

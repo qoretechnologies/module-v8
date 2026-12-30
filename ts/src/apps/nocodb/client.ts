@@ -144,6 +144,8 @@ export type NocoDBV3Record = {
 
 export type NocoDBV3Response = {
   records: NocoDBV3Record[];
+  /** the URL of the next page; null after the last one */
+  next?: string | null;
   pageInfo?: {
     isLastPage?: boolean;
     totalRows?: number;

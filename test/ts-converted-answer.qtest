@@ -1,0 +1,483 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# An action with a REST schema makes its request without JavaScript, and a function of the app converts the answer.
+# After the service has answered, each error is final for a caller that repeats a call after an error of a connection
+%modern
+%no-child-restrictions
+
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires FsUtil
+%requires HttpServer
+%requires ConnectionProvider
+%requires DataProvider
+%requires v8
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires yaml
+%requires TypeScriptActionInterface
+%endif
+%exec-class ConvertedAnswerTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! Counts the requests of the actions, and holds the request of a converter until the test releases it
+class ServiceHandler inherits AbstractHttpRequestHandler {
+    public {
+        Sequence requests(0);
+        #! what the service answers
+        hash<auto> answer;
+        Queue held();
+        Queue release();
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        if (hdr.path =~ /hold/) {
+            held.push(True);
+            release.get(ConvertedAnswerTest::Guard);
+            return makeResponse(200, "released", {"Content-Type": MimeTypeText});
+        }
+        requests.next();
+        return makeResponse(answer.status, make_json(answer.body), {"Content-Type": MimeTypeJson} + answer.hdr);
+    }
+}
+
+#! Keeps the log messages of this process
+class CaptureAppender inherits LoggerAppenderWithLayout {
+    private {
+        list<string> lines = ();
+        Mutex m();
+    }
+
+    constructor() : LoggerAppenderWithLayout("capture", new LoggerLayoutPattern("%m")) {
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG) {
+            AutoLock al(m);
+            lines += params;
+        }
+    }
+
+    #! Returns the messages since the last call
+    string take() {
+        AutoLock al(m);
+        list<string> rv = extract lines, 0;
+        return rv.join("\n");
+    }
+}
+
+#! What a server that repeats calls has at the end
+hashdecl CallResult {
+    #! the number of calls
+    int calls = 0;
+    #! the number of requests that the service got
+    int requests = 0;
+    #! the value that the last call returned
+    auto rv;
+    #! the code, the description and the argument of the error of the last call
+    *hash<auto> ex;
+    #! the log messages
+    string log = "";
+}
+
+class ConvertedAnswerTest inherits QUnit::Test {
+    public {
+        const App = "converted-answer";
+
+        #! only a guard against a hang
+        const Guard = 5m;
+
+        #! errors of a connection after which a server repeats a call, by the code or by "alterr" in the argument
+        const RepeatErrors = ("SOCKET-SSL-ERROR", "SOCKET-SEND-ERROR", "SOCKET-RECV-ERROR", "SOCKET-TIMEOUT",
+            "SOCKET-CONNECT-ERROR", "SOCKET-CLOSED", "HTTP-CLIENT-RECEIVE-ERROR", "SOCKET-HTTP-ERROR");
+
+        const MaxCalls = 3;
+
+        const ConversionError = "RESPONSE-CONVERSION-ERROR";
+    }
+
+    private {
+        TmpDir dir();
+        HttpServer server;
+        ServiceHandler handler();
+        CaptureAppender capture();
+        Logger logger("converted-answer", LoggerLevel::LevelAll);
+        JavaScriptProgramPool pool;
+        string path = getenv("PATH");
+        #! the time limit of the tenant's calls
+        hash<auto> limit = {};
+    }
+
+    constructor() : Test("ConvertedAnswer", "1.0") {
+        capture.open();
+        logger.addAppender(capture);
+        DataProvider::setGlobalLogger(logger);
+        addTestCase("the ID in the answer of the service", \idTest());
+        addTestCase("without child processes: the converter fails", \failedConverterTest());
+        addTestCase("a tenant's converter fails", \tenantTest());
+        addTestCase("a tenant's time is over before the converter starts", \tenantTimeTest());
+        addTestCase("start of the process server", \startTest());
+        addTestCase("with child processes: the converter fails", \failedConverterTest());
+        addTestCase("the child process ends while it converts the answer", \endedChildTest());
+        addTestCase("the call is cancelled while the answer is converted", \cancelledTest());
+        addTestCase("no child process starts for the converter", \noChildTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string base = dir.path + DirSep;
+        writeFile(base + "openssl.cnf", "[req]\ndistinguished_name = dn\n[dn]\n");
+        assertEq(0, system(sprintf("openssl req -config %sopenssl.cnf -x509 -newkey rsa:2048 -keyout %skey.pem "
+            "-out %scert.pem -days 1 -nodes -subj /CN=localhost 2>/dev/null", base, base, base)),
+            "openssl creates the fixture's key and certificate");
+        server = new HttpServer(<HttpServerOptionInfo>{});
+        server.setDefaultHandler("service", handler);
+        int port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0,
+            "key": new SSLPrivateKey(ReadOnlyFile::readTextFile(base + "key.pem")),
+            "cert": new SSLCertificate(ReadOnlyFile::readTextFile(base + "cert.pem")), "enable_h3": False}).port;
+        int http_port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port;
+
+        hash<auto> response = {"description": "ok", "content": {"application/json": {"schema": {"type": "object",
+            "properties": {"name": {"type": "string"}}}}}};
+        writeFile(base + "schema.json", make_json({"openapi": "3.0.3", "info": {"title": App, "version": "1"},
+            "paths": {"/items": {
+                "post": {"operationId": "create", "responses": {"200": response, "201": response}},
+                "get": {"operationId": "read", "responses": {"200": response, "201": response}},
+            }}}));
+        string source = sprintf("exports.actionsCatalogue = {registerAppActions: (api) => {
+    const app = %s;
+    const http = %s;
+    api.registerApp({name: app, display_name: 'A', short_desc: 'A', desc: 'A', groups: ['Other'], logo: 'PHN2Zy8+',
+        logo_file_name: 'test.svg', logo_mime_type: 'image/svg+xml', openapi: %s,
+        rest: {data: 'json', url: %s, oauth2_grant_type: 'authorization_code', oauth2_auth_url: http + '/authorize',
+            oauth2_token_url: http + '/token', oauth2_client_id: 'made-up-id', oauth2_client_secret: 'made-up-value'}});
+    const action = (name, more) => api.registerAction({app, action: name, display_name: name, short_desc: name,
+        desc: name, action_code: 2, openapi_path: '/items/POST', ...more});
+    action('plain', {});
+    action('works', {response_data_converter: () => ({body: {pid: process.pid}})});
+    const failed = async () => { throw new Error('made-up failure'); };
+    action('error', {response_data_converter: failed});
+    // an error with the data of a response, as an HTTP client of an app raises it
+    action('response-error', {response_data_converter: async (res) => {
+        throw Object.assign(new Error('made-up failure'),
+            {response: {status: 400, statusText: 'Bad', headers: {}, data: res.body}});
+    }});
+    action('read-error', {openapi_path: '/items/GET', response_data_converter: failed});
+    action('read', {openapi_path: '/items/GET', response_data_converter: () => ({body: {pid: process.pid}})});
+    action('ends', {response_data_converter: async () => {
+        process.kill(process.pid, 'SIGKILL');
+        await new Promise(() => {});
+    }});
+    action('waits', {response_data_converter: async () => { await fetch(http + '/hold'); return {body: {}}; }});
+    action('request', {request_data_converter: (req) => req, response_data_converter: (res) => res});
+}};
+", make_json(App), make_json(sprintf("http://127.0.0.1:%d", http_port)), make_json(base + "schema.json"),
+            make_json(sprintf("https://127.0.0.1:%d", port)));
+        string script = base + "catalogue.js";
+        writeFile(script, source);
+        # the child processes load the app from the script, and the module of this source tree
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        setenv("QORE_MODULE_DIR", get_script_dir() + "/../qlib"
+            + ((*string md = getenv("QORE_MODULE_DIR")).val() ? ":" + md : ""));
+        pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + source, script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (dir.path,), pool);
+        TypeScriptActionInterface::initApp(App, True);
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            return conn.name == "own" ? {"tenant": "a", "connection": conn.name, "conn_opts": {}} + limit : NOTHING;
+        });
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        Program host_sandbox(PO_NEW_STYLE);
+        host_sandbox.parse("auto sub run(code c) { return call_function(c); }", "host-sandbox");
+        host_sandbox.setSandboxManager(sm);
+        TenantActionRunner::setTrustedCallSandbox(auto sub (hash<TsTenantContext> ctx, code call) {
+            return host_sandbox.callFunction("run", call);
+        });
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+        delete server;
+    }
+
+    setUp() {
+        handler.answer = {"status": 201, "body": {"name": "Customer Name"},
+            "hdr": {"Location": "https://service.example/items/4711"}};
+    }
+
+    tearDown() {
+        setenv("PATH", path);
+    }
+
+    private writeFile(string file, string text) {
+        File f();
+        f.open2(file, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+        f.write(text);
+    }
+
+    private auto callOnce(string action, string conn = "host") {
+        TypeScriptAppRestConnection c({"name": conn, "url": "tsrest-" + App + "://", "opts": {
+            "ssl_verify_cert": False,
+            "token": "made-up-token",
+        }});
+        AbstractDataProvider prov = c.getDataProvider().getChildProviderPath(action);
+        # a data provider writes its own messages with its own logger only
+        prov.setLogger(logger);
+        return prov.doRequest({});
+    }
+
+    private bool isRepeated(hash<auto> ex) {
+        return inlist(ex.err, RepeatErrors)
+            || (ex.arg.typeCode() == NT_HASH && ex.arg.hasKey("alterr") && inlist(ex.arg.alterr, RepeatErrors));
+    }
+
+    #! Calls an action as a server does that repeats a call after an error of a connection
+    private hash<CallResult> call(string action, string conn = "host") {
+        int before = handler.requests.getCurrent();
+        capture.take();
+        hash<CallResult> rv();
+        while (rv.calls < MaxCalls) {
+            ++rv.calls;
+            try {
+                rv.rv = callOnce(action, conn);
+                rv.ex = NOTHING;
+                break;
+            } catch (hash<ExceptionInfo> ex) {
+                hash<auto> error = {"err": ex.err, "desc": ex.desc, "arg": ex.arg};
+                rv.ex = error;
+                if (!isRepeated(error)) {
+                    break;
+                }
+            }
+        }
+        # the call has ended; the lock of the log would raise the cancellation of this thread again
+        clear_thread_cancel();
+        rv.requests = handler.requests.getCurrent() - before;
+        rv.log = capture.take();
+        return rv;
+    }
+
+    #! The service got one request, and the error says so, and what the service told about it
+    private checkAnswered(hash<CallResult> r, string cause, string msg, string err = ConversionError) {
+        assertEq({"requests": 1, "calls": 1}, {"requests": r.requests, "calls": r.calls},
+            sprintf("%s: %s: %s", msg, r.ex.err, r.ex.desc));
+        assertEq(err, r.ex.err, sprintf("%s: %s", msg, r.ex.desc));
+        assertRegex("the service has carried out the request \\(HTTP status 201, ID \"4711\"\\)", r.ex.desc, msg);
+        assertRegex(cause, r.ex.desc, msg);
+        assertFalse(isRepeated(r.ex), msg);
+        if (err == ConversionError) {
+            assertEq((201, "4711"), (r.ex.arg.status_code, r.ex.arg.id), msg);
+            assertRegex(r.ex.arg.err, r.ex.desc, msg);
+        }
+        # nothing else of the answer
+        assertNRegex("Customer Name", sprintf("%s %y", r.ex.desc, r.ex.arg), msg);
+        assertNRegex("Customer Name", r.log, msg);
+    }
+
+    idTest() {
+        # only a number of at most 20 digits is shown: another value can itself be a secret
+        foreach hash<auto> i in ({
+            "a number": {"body": {"id": 12}, "id": "12"},
+            "a number as a text": {"body": {"id": "12"}, "id": "12"},
+            "20 digits": {"body": {"id": "12345678901234567890"}, "id": "12345678901234567890"},
+            "the body before the header": {"body": {"id": 7}, "location": "/items/8", "id": "7"},
+            "a header after a body with a letter": {"body": {"id": "770412345x"}, "location": "/items/8", "id": "8",
+                "hidden": ("770412345",)},
+            "a path": {"location": "/items/8", "id": "8"},
+            "a path with a slash at the end": {"location": "/items/8/", "id": "8"},
+            "an address": {"location": "https://service.example/items/8", "id": "8"},
+            "a letter": {"body": {"id": "770412345x"}, "hidden": ("770412345",)},
+            "a UUID": {"body": {"id": "0f8fad5b-d9cb-469f-a165-70867728950e"}, "hidden": ("0f8fad5b", "70867728950e")},
+            "21 digits": {"body": {"id": "770412345678901234567"}, "hidden": ("770412345",)},
+            "a line break": {"body": {"id": "770412345\n881236789"}, "hidden": ("770412345", "881236789")},
+            "a line break at the end": {"body": {"id": "770412345\n"}, "hidden": ("770412345",)},
+            "an object": {"body": {"id": {"a": 770412345}}, "hidden": ("770412345",)},
+            "a list": {"body": {"id": (770412345,)}, "hidden": ("770412345",)},
+            "another key": {"body": {"other_id": 770412345}, "hidden": ("770412345",)},
+            "a path with a letter": {"location": "/items/770412345x", "hidden": ("770412345",)},
+            "a path with a UUID": {"location": "/items/0f8fad5b-d9cb-469f-a165-70867728950e",
+                "hidden": ("0f8fad5b", "70867728950e")},
+            "a path with 21 digits": {"location": "/items/770412345678901234567", "hidden": ("770412345",)},
+            "a path with a query": {"location": "/items/770412345?key=881236789",
+                "hidden": ("770412345", "881236789")},
+            "a path with a fragment": {"location": "/items/770412345#/881236789",
+                "hidden": ("770412345", "881236789")},
+            "a collection": {"location": "/items"},
+            "no path": {"location": "770412345", "hidden": ("770412345",)},
+            "no ID": {},
+        }.pairIterator()) {
+            handler.answer = {"status": 200, "body": i.value.body ?? {},
+                "hdr": i.value.location ? {"Location": i.value.location} : {}};
+            hash<CallResult> r = call("error");
+            assertEq((ConversionError, 1), (r.ex.err, r.requests), i.key + ": " + r.ex.desc);
+            assertEq((200, i.value.id), (r.ex.arg.status_code, r.ex.arg.id), i.key);
+            string id = i.value.id ? sprintf(", ID %y", i.value.id) : "; no ID is shown";
+            assertRegex("\\(HTTP status 200" + id + "\\)", r.ex.desc, i.key);
+            # the log has the messages of this call: of the data provider, and of the module about the call of the
+            # converter
+            assertRegex("REST request for action", r.log, i.key);
+            assertRegex("getAsyncValueArgs", r.log, i.key);
+            foreach string text in (i.value.hidden) {
+                assertNRegex(text, sprintf("%s %y", r.ex.desc, r.ex.arg), i.key + ": the error");
+                assertNRegex(text, r.log, i.key + ": the log");
+            }
+        }
+    }
+
+    failedConverterTest() {
+        checkAnswered(call("error"), "made-up failure", "error");
+        # without the data
+        checkAnswered(call("response-error"), "JAVASCRIPT-ASYNC-ERROR", "response-error");
+        # the answer reaches the caller
+        hash<CallResult> r = call("works");
+        assertEq((1, 1), (r.requests, r.calls), r.ex.err + ": " + r.ex.desc);
+        assertEq(NT_INT, r.rv.pid.typeCode());
+        r = call("plain");
+        assertEq("Customer Name", r.rv.name, r.ex.err + ": " + r.ex.desc);
+        # a request that only reads can be repeated: the error is that of the converter
+        r = call("read-error");
+        assertEq(("JAVASCRIPT-ASYNC-ERROR", 1), (r.ex.err, r.requests), r.ex.desc);
+        assertRegex("made-up failure", r.ex.desc);
+    }
+
+    #! The errors of a tenant's calls keep their code
+    tenantTest() {
+        hash<CallResult> r = call("error", "own");
+        assertRegex("^TS-TENANT-", r.ex.err, r.ex.desc);
+        checkAnswered(r, r.ex.err, "tenant", r.ex.err);
+    }
+
+    #! The argument must not say that nothing was sent: that is so for the converter's call only
+    tenantTimeTest() {
+        int builds = 0;
+        date hold = 0s;
+        TenantActionRunner::setTestBuildHook(sub () {
+            ++builds;
+            if (hold) {
+                sleep(hold);
+            }
+        });
+        on_exit {
+            TenantActionRunner::setTestBuildHook();
+            limit = {};
+        }
+        # the same call with enough time
+        limit = {"timeout": Guard, "timeout_source": "workspace"};
+        hash<CallResult> r = call("works", "own");
+        assertEq((1, 1, NOTHING), (r.requests, r.calls, r.ex.err), r.ex.desc);
+        if (!builds) {
+            testSkip("the test hook of the runner needs the module with debugging enabled (--enable-debug)");
+        }
+        # the build of the converter's program takes longer than the limit
+        limit.timeout = 1s;
+        hold = 2s;
+        r = call("works", "own");
+        assertEq(2, builds);
+        checkAnswered(r, "exceeded its time limit of 1000ms", "time", "TS-TENANT-TIMEOUT");
+        assertEq({"timeout_ms": 1000, "binding": "caller", "binding_detail": "workspace",
+            "may_have_completed": True}, r.ex.arg);
+    }
+
+    startTest() {
+        JavaScriptProgramProxy::setStartupTimeout(5m);
+        assertTrue(TypeScriptActionInterface::startServer());
+        assertTrue(TypeScriptActionInterface::checkServer());
+    }
+
+    endedChildTest() {
+        checkAnswered(call("ends"), "CHILD-PROCESS-ENDED", "ends");
+        # the next call has a new child
+        hash<CallResult> r = call("works");
+        assertEq(1, r.requests, r.ex.err + ": " + r.ex.desc);
+        assertNeq(getpid(), r.rv.pid);
+    }
+
+    #! Returns the next entry of a queue; the test fails with the given text if there is none in time
+    private auto getWithin(Queue q, date limit, string msg) {
+        try {
+            return q.get(limit);
+        } catch (hash<ExceptionInfo> ex) {
+            fail(sprintf("%s: %s: %s", msg, ex.err, ex.desc));
+        }
+    }
+
+    #! It is still a cancellation
+    cancelledTest() {
+        Queue q();
+        int tid = background sub () {
+            try {
+                q.push(call("waits"));
+            } catch (hash<ExceptionInfo> ex) {
+                q.push(<CallResult>{"ex": {"err": ex.err, "desc": ex.desc, "arg": ex.arg}});
+            }
+        }();
+        on_exit handler.release.push(True);
+        getWithin(handler.held, 2m, "the converter did not send its request within 2 minutes");
+        cancel_thread(tid);
+        checkAnswered(getWithin(q, 1m, "the cancelled call did not end within a minute"), "THREAD-CANCELLED",
+            "cancelled", "THREAD-CANCELLED");
+    }
+
+    #! Each child has ended while no call ran, and none can start
+    noChildTest() {
+        # the calls get the children of the pool in turn
+        hash<string, bool> pids;
+        while (True) {
+            hash<CallResult> r = call("works");
+            assertEq(NT_INT, r.rv.pid.typeCode(), r.ex.err + ": " + r.ex.desc);
+            if (pids{r.rv.pid}) {
+                break;
+            }
+            pids{r.rv.pid} = True;
+        }
+        foreach string pid in (keys pids) {
+            Process p(pid.toInt());
+            p.terminate();
+            assertTrue(p.wait(Guard), pid);
+        }
+        string bin = dir.path + "/bin";
+        mkdir(bin);
+        writeFile(bin + "/ts-proxy", "#!/bin/sh\nexit 1\n");
+        chmod(bin + "/ts-proxy", 0700);
+        setenv("PATH", bin + ":" + path);
+        checkAnswered(call("works"), "CHILD-ERROR|SOCKET-", "no child");
+        # before the request, the error is that of the call, and nothing was sent
+        hash<CallResult> r = call("request");
+        assertEq(0, r.requests, r.ex.err + ": " + r.ex.desc);
+        assertNeq(ConversionError, r.ex.err);
+        # a request that only reads is repeated
+        r = call("read");
+        assertEq((MaxCalls, MaxCalls), (r.requests, r.calls), r.ex.err + ": " + r.ex.desc);
+        # an action without a converter needs no child
+        assertEq("Customer Name", call("plain").rv.name);
+
+        setenv("PATH", path);
+        r = call("works");
+        assertEq((1, 1), (r.requests, r.calls), r.ex.err + ": " + r.ex.desc);
+        assertFalse(pids.hasKey(r.rv.pid.toString()));
+    }
+}
+%else
+class ConvertedAnswerTest inherits QUnit::Test {
+    constructor() : Test("ConvertedAnswer", "1.0") {
+        addTestCase("external dependencies", sub () { testSkip("json, process and uuid modules are required"); });
+        set_return_value(main());
+    }
+}
+%endif

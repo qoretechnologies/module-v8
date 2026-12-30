@@ -1,0 +1,297 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# A search in a table of a shipped app gives a field that the service left out in the first record.  The apps are those
+# of the built catalogue (QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT); the test's server takes the place of the services
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires v8
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%requires FsUtil
+%requires HttpServer
+%requires Mime
+%ifndef MISSING_EXTERNAL_MODULE
+%requires ConnectionProvider
+%requires DataProvider
+%requires TypeScriptActionInterface
+%endif
+
+%exec-class TsAppColumnsTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! Answers as the services do: a record has only the fields that have a value
+class ColumnService inherits AbstractHttpRequestHandler {
+    public {
+        const Answers = {
+            "/v0/meta/bases": {"bases": ({"id": "app1", "name": "Base"},)},
+            "/v0/meta/bases/app1/tables": {"tables": ({"id": "tbl1", "name": "Table"},)},
+            "/v0/app1/tbl1": {"records": (
+                {"id": "r1", "createdTime": "t", "fields": {"name": "a"}},
+                {"id": "r2", "createdTime": "t", "fields": {"name": "b", "amount": 5, "constructor": "own",
+                    "toString": "own", "hasOwnProperty": "own", "__proto__": "own"}},
+            )},
+            "/1/members/me/boards": ({"id": "b1", "name": "Board"},),
+            "/1/boards/b1/lists": ({"id": "l1", "name": "List", "idBoard": "b1"},),
+            "/1/boards/b1/customFields": ({"id": "f1", "name": "amount", "type": "number"},),
+            "/1/lists/l1/cards": (
+                {"id": "r1", "name": "a", "customFieldItems": ()},
+                {"id": "r2", "name": "b", "customFieldItems": ({"idCustomField": "f1", "value": {"number": "5"}},)},
+            ),
+            "/api/3/accounts": {
+                "accounts": (
+                    {"id": "r1", "name": "a", "fields": ()},
+                    {"id": "r2", "name": "b", "fields": ({"customFieldId": 7, "fieldValue": "5"},)},
+                ),
+                "meta": {"total": "2"},
+            },
+        };
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        string path = (cx.raw_path =~ x/^([^?]*)/)[0];
+        if (hdr.method == "POST") {
+            # Airtable creates the records and gives no field with the value false
+            list<auto> records = map ("id": "new-" + $1.fields.name, "createdTime": "t",
+                "fields": (map {$1.key: $1.value}, $1.fields.pairIterator(), $1.value !== False)),
+                parse_json(body.toString()).records;
+            return makeResponse(200, make_json({"records": records}),
+                {"Content-Type": MimeTypeJson, "Connection": "close"});
+        }
+        *auto answer = Answers{path};
+        return makeResponse(exists answer ? 200 : 404, make_json(answer ?? {"error": path}),
+            {"Content-Type": MimeTypeJson, "Connection": "close"});
+    }
+}
+
+public class TsAppColumnsTest inherits QUnit::Test {
+    public {
+        #! names of members that every JavaScript object inherits; Airtable's table has fields with them
+        const InheritedNames = ("constructor", "toString", "hasOwnProperty", "__proto__");
+
+        #! by the directory of the app: a table, and the field that only its second record has
+        const Apps = {
+            "airtable": {"table": "Base/Table", "field": "amount", "value": 5},
+            "trello": {"table": "Board|List", "field": "cf_amount", "value": 5},
+            "active-campaign": {"table": "Accounts", "field": "cf_7", "value": "5"},
+        };
+
+        #! an app of the catalogue with a name and an address of its own
+        const App = "
+const app_function = require('%s/apps/%s').default;
+exports.default = (locale) => {
+    const app = app_function(locale);
+    const rv = {...app, name: '%s', actions: [], rest: {...app.rest, url: 'http://127.0.0.1:%d'},
+        rest_modifiers: {...app.rest_modifiers, set_options_post_auth: undefined, set_options_post_auth_code: undefined},
+        get_table_list: async () => ['%s'],
+        get_record_type: async () => ({type: 'hash', fields: Object.fromEntries(['id', 'name', '%s', ...%s].map((n) => [n,
+            {type: 'any', display_name: n, short_desc: n, desc: n}]))}),
+    };
+    for (const key of ['initialization_error', 'schema_metadata', 'swagger', 'swagger_schema_map', 'openapi',
+        'openapi_schema_map']) {
+        delete rv[key];
+    }
+    return rv;
+};
+";
+
+        #! the catalogue of these apps; their requests go to the test's server
+        const Catalogue = "
+(() => {
+    const local = (url) => String(url).replace(/^https?:\\/\\/[^/]*/, 'http://127.0.0.1:%d');
+    const send = globalThis.fetch;
+    globalThis.fetch = (url, opts) => send(url instanceof Request ? url : local(url), opts);
+    if (!(Symbol.for('qore.restricted.control') in globalThis)) {
+        const http = require('http');
+        const request = http.request;
+        for (const m of [http, require('https')]) {
+            m.request = (url, ...args) => {
+                if (typeof url === 'string' || url instanceof URL) {
+                    return request(local(url), ...args);
+                }
+                const opts = {...url, protocol: 'http:', host: '127.0.0.1', hostname: '127.0.0.1', port: %d};
+                delete opts.agent;
+                delete opts.agents;
+                return request(opts, ...args);
+            };
+        }
+    }
+    const catalogue = require('%s/index.js').actionsCatalogue;
+    exports.actionsCatalogue = {
+        registerAppActions(api) {
+            for (const app of %s) {
+                catalogue.loadAppFromPath(api, '%s/' + app + '.js');
+            }
+        },
+    };
+})();
+";
+    }
+
+    private {
+        *string dist;
+        TmpDir tmp();
+        HttpServer server;
+        int port;
+        JavaScriptProgramPool pool;
+        #! governs the calls for the workspace's connection
+        Program host;
+    }
+
+    constructor() : QUnit::Test("TsAppColumns", "1.0", \ARGV) {
+        dist = ENV.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT ? dirname(ENV.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT) : NOTHING;
+        if (!dist || !is_dir(dist + "/apps/airtable")) {
+            dist = NOTHING;
+        }
+        DataProvider::setGlobalLogger(new Logger("console", LoggerLevel::getLevelFatal()));
+        foreach string app in (keys Apps) {
+            addTestCase(app + ": main system", \searchTest(), (app, "host"));
+            addTestCase(app + ": workspace", \searchTest(), (app, "own"));
+        }
+        addTestCase("airtable: creation, main system", \createTest(), ("airtable", "host"));
+        addTestCase("airtable: creation, workspace", \createTest(), ("airtable", "own"));
+        # the process server cannot open a table with a "/" in its name, as Airtable's
+        foreach string app in ((select keys Apps, Apps{$1}.table !~ /\//)) {
+            addTestCase(app + ": process server", \processTest(), (app,));
+        }
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        if (!dist) {
+            return;
+        }
+        server = new HttpServer(<HttpServerOptionInfo>{});
+        server.setDefaultHandler("service", new ColumnService());
+        port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port;
+        string script = tmp.path + "/catalogue.js";
+        string source = sprintf(Catalogue, port, port, dist, make_json(keys Apps), tmp.path);
+        writeFile(script, source);
+        map writeFile(sprintf("%s/%s.js", tmp.path, $1.key), sprintf(App, dist, $1.key, getName($1.key), port,
+            $1.value.table, $1.value.field, make_json(InheritedNames))), Apps.pairIterator();
+        # the child process loads the same apps, and the module of this source tree
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        setenv("QORE_MODULE_DIR", get_script_dir() + "/../qlib"
+            + ((*string md = getenv("QORE_MODULE_DIR")).val() ? ":" + md : ""));
+        pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + source, script, sub (JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(
+                    TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (tmp.path, dist, realpath(dirname(dist) + "/node_modules")), pool);
+        map TypeScriptActionInterface::initApp(TsAppColumnsTest::getName($1), True), keys Apps;
+        host = new Program(PO_NEW_STYLE);
+        host.parse("auto sub run(code c) { return call_function(c); }", "host");
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        host.setSandboxManager(sm);
+        TenantActionRunner::setTrustedCallSandbox(TsAppColumnsTest::getSandbox(host));
+        TenantActionRunner::setTenantContextResolver(TsAppColumnsTest::getResolver());
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+        delete server;
+    }
+
+    processTest(string app) {
+        if (dist && !TypeScriptActionInterface::checkServer()) {
+            assertTrue(TypeScriptActionInterface::startServer());
+        }
+        searchTest(app, "host");
+    }
+
+    searchTest(string app, string connection) {
+        if (!dist) {
+            testSkip("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT is not set to a built catalogue");
+        }
+        AbstractDataProvider prov = getProvider(app, connection);
+        list<hash<auto>> records = map $1, prov.searchRecords();
+        assertEq(({"id": "r1", "name": "a"}, {"id": "r2", "name": "b"}), (map $1{"id", "name"}, records));
+        string field = Apps{app}.field;
+        # the first record has no value, and the second one has its own
+        assertEq((NOTHING, Apps{app}.value), (map $1{field}, records), field);
+        foreach string name in (app == "airtable" ? InheritedNames : ()) {
+            assertEq((NOTHING, "own"), (map $1{name}, records), name);
+        }
+    }
+
+    #! A value that the service leaves out of its answer is the given one, whichever record has it
+    createTest(string app, string connection) {
+        if (!dist) {
+            testSkip("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT is not set to a built catalogue");
+        }
+        AbstractDataProvider prov = getProvider(app, connection);
+        string field = Apps{app}.field;
+        foreach list<bool> values in ((False, True), (True, False)) {
+            hash<auto> created = prov.createRecordsBulk({"name": ("a", "b"), field: values});
+            assertEq(("new-a", "new-b"), created.id);
+            assertEq(("a", "b"), created.name);
+            assertEq(values, created{field});
+        }
+        # the server gives back what it got
+        foreach string name in (InheritedNames) {
+            hash<auto> created = prov.createRecordsBulk({"name": ("a", "b"), name: (NOTHING, "own")});
+            assertEq((NOTHING, "own"), created{name}, name);
+            created = prov.createRecordsBulk({"name": ("a", "b"), name: ("own", NOTHING)});
+            assertEq(("own", NOTHING), created{name}, name);
+        }
+    }
+
+    private static writeFile(string file, string content) {
+        File f();
+        f.open2(file, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+        f.write(content);
+    }
+
+    #! the name of an app in the test, by its directory: the catalogue has the app too
+    private static string getName(string dir) {
+        return "Columns" + replace(dir, "-", "");
+    }
+
+    #! a connection with a value for each option that the app declares
+    private AbstractDataProvider getProvider(string app, string connection) {
+        string scheme = "tsrest-" + TsAppColumnsTest::getName(app).lwr();
+        hash<auto> own = ConnectionSchemeCache::getSchemeEx(scheme).options
+            - keys ConnectionSchemeCache::getSchemeEx("rest").options;
+        hash<auto> opts = map {$1.key: $1.value.allowed_values[0].value ?? ($1.key =~ /url/
+            ? sprintf("http://127.0.0.1:%d", port) : "made-up")}, own.pairIterator();
+        TypeScriptAppRestConnection conn({"name": connection, "url": sprintf("%s://127.0.0.1:%d", scheme, port),
+            "opts": opts + {"token": "made-up"}});
+        return conn.getDataProvider().getChildProviderEx("tables").getChildProviderEx(Apps{app}.table);
+    }
+
+    private static code getSandbox(Program host) {
+        return auto sub (hash<TsTenantContext> ctx, code call) {
+            return host.callFunction("run", call);
+        };
+    }
+
+    #! In a static method: the closure holds nothing of the test
+    private static code getResolver() {
+        return *hash<auto> sub (AbstractConnection conn) {
+            if (conn.name == "own") {
+                return {"tenant": "a", "connection": "own", "conn_opts": {"url": conn.real_url} + conn.getRealOptions()};
+            }
+        };
+    }
+}
+%else
+class TsAppColumnsTest inherits QUnit::Test {
+    constructor() : Test("TsAppColumns", "1.0") {
+        addTestCase("skip", sub () { testSkip("json, process or uuid module is not available"); });
+        set_return_value(main());
+    }
+}
+%endif

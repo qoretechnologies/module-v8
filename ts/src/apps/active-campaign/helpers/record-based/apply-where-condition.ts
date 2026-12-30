@@ -103,38 +103,8 @@ export const extractServerSideParams = (
       }
     }
 
-    // For all entities, use 'search' param for text contains on key fields
-    if (exp === 'contains') {
-      const fieldArg = (args || []).find(
-        (a) => typeof a === 'object' && a !== null && 'type_code' in a && a.type_code === 'field reference'
-      );
-      const valueArg = (args || []).find(
-        (a) => typeof a === 'object' && a !== null && 'type_code' in a && a.type_code === 'value'
-      );
-
-      if (fieldArg && typeof fieldArg === 'object' && 'field' in fieldArg) {
-        const field = fieldArg.field as string;
-        const value =
-          valueArg && typeof valueArg === 'object' && 'value' in valueArg
-            ? String(valueArg.value)
-            : undefined;
-
-        // Use 'search' param for name-like fields when not already handled above
-        const searchableFields =
-          entityType === 'Contacts'
-            ? ['firstName', 'lastName']
-            : entityType === 'Deals'
-              ? ['title']
-              : ['name'];
-
-        if (value !== undefined && searchableFields.includes(field) && !serverParams.search) {
-          serverParams.search = value;
-          // Use search only as a coarse pre-filter; keep condition for client-side validation
-          return false;
-        }
-      }
-    }
-
+    // the search of the service looks for words in several fields, so it could leave out a record that contains the
+    // text: the records are compared here
     return false;
   };
 

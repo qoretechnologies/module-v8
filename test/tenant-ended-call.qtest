@@ -1,0 +1,283 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires qore >= 3.0
+%requires QUnit
+%requires json
+%requires v8
+%requires TypeScriptActionInterface
+%requires FsUtil
+%requires HttpServer
+%requires Mime
+
+%exec-class TenantEndedCallTest
+
+#! The server of the requests: records the time of each one
+class EndedHandler inherits AbstractHttpRequestHandler {
+    public {
+        #! how long /slow-redirect takes to answer
+        const Hold = 1500ms;
+    }
+
+    private {
+        Mutex m();
+        list<hash<auto>> got = ();
+        #! gets the path of each request
+        Queue arrived();
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        date now = now_us();
+        string path = hdr.path;
+        if (path !~ /^\//) {
+            path = "/" + path;
+        }
+        int no;
+        {
+            AutoLock al(m);
+            got += {"path": path, "time": now};
+            no = got.size();
+        }
+        printf("REQUEST %d %s %s\n", no, format_date("HH:mm:SS.xx", now), path);
+        flush();
+        arrived.push(path);
+        if (path =~ /^\/slow-redirect/) {
+            usleep(Hold);
+            return makeResponse(302, "", {"Location": regex_subst(path, "^/slow-redirect", "/redirected")});
+        }
+        return makeResponse(200, "hello", {"Content-Type": MimeTypeText});
+    }
+
+    #! Returns the times of the requests with the path
+    list<auto> getTimes(string path) {
+        AutoLock al(m);
+        return map $1.time, got, $1.path == path;
+    }
+
+    #! Forgets the requests that were not waited for
+    clearArrived() {
+        arrived.clear();
+    }
+
+    #! Waits for the next request and returns its path, or nothing if there is none in this time
+    *string waitRequest(timeout t) {
+        try {
+            return arrived.get(t);
+        } catch (hash<ExceptionInfo> ex) {
+            if (ex.err == "QUEUE-TIMEOUT") {
+                return;
+            }
+            rethrow;
+        }
+    }
+}
+
+#! The end of a call
+class CallEnd {
+    public {
+        date returned;
+        *hash<auto> rv;
+    }
+
+    constructor(*hash<auto> rv, *date returned) {
+        self.rv = rv;
+        self.returned = returned ?? now_us();
+    }
+
+    #! Also called in a cancelled thread: takes no lock
+    set(*hash<auto> rv) {
+        returned = now_us();
+        self.rv = rv;
+    }
+}
+
+#! The requests of a tenant's call that ends early (qoretechnologies/qore#10433)
+class TenantEndedCallTest inherits QUnit::Test {
+    public {
+        #! the tenant's code: returns the result, or the error
+        const TenantSource = "%modern
+%requires TypeScriptActionInterface
+hash<auto> sub run(hash<auto> ctx, string action, auto req) {
+    try {
+        return {\"result\": TypeScriptActionInterface::TenantActionRunner::exec(cast<hash<TypeScriptActionInterface::TsTenantContext>>(ctx), \"tenant-ended\", action, req)};
+    } catch (hash<ExceptionInfo> ex) {
+        return {\"err\": ex.err, \"desc\": ex.desc};
+    }
+}
+";
+    }
+
+    private {
+        JavaScriptProgramPool pool;
+        HttpServer server;
+        EndedHandler handler;
+        string base;
+        #! gets the tenant of each request that has ended, sent or not
+        Queue ended();
+        #! the threads that make the requests: tenant -> thread ID, as the host's policy is asked
+        hash<string, int> request_tids();
+        #! the host's policy has a request to /held
+        Counter in_policy();
+        #! the host's policy lets the request to /held go on
+        Counter go_on();
+    }
+
+    constructor() : QUnit::Test("TenantEndedCall", "1.0", \ARGV) {
+        addTestCase("a call that does not end early follows its redirects", \redirectTest());
+        # a request after an await is made by the thread that waits for the call's result, not by the call's own one
+        foreach bool other in ((True, False)) {
+            string label = other ? "request after an await" : "request in the call's thread";
+            addTestCase("a cancelled call follows no redirect after it returned: " + label, \cancelRedirectTest(),
+                (other,));
+            addTestCase("a cancelled call sends no request after it returned: " + label, \cancelFirstTest(),
+                (other,));
+        }
+        addTestCase("a call that reaches its time limit follows no redirect", \timeLimitTest());
+        set_return_value(main());
+    }
+
+    redirectTest() {
+        Program p = tenant("follow");
+        hash<auto> rv = run(p, "follow", "fetch-url", {"url": base + "/slow-redirect/follow"});
+        assertEq({"status": 200}, rv.result, sprintf("%y", rv));
+        assertEq(1, handler.getTimes("/redirected/follow").size(), "the redirect was followed");
+        assertEq("follow", ended.get(60s));
+    }
+
+    cancelRedirectTest(bool other) {
+        string name = other ? "redirect-other" : "redirect-own";
+        handler.clearArrived();
+        hash<auto> h = start(name, "/slow-redirect/" + name, other);
+        # the server has the request, and answers it after EndedHandler::Hold
+        assertEq("/slow-redirect/" + name, handler.waitRequest(60s));
+        assertEq(other, request_tids{name} != h.tid, "the thread of the request");
+        cancel_thread(h.tid, "cancelled by the test");
+        assertEq(0, h.done.waitForZero(60s), "the call returned");
+        assertEq(name, ended.get(60s), "the request has ended");
+        checkRequests("CANCEL " + name, "/redirected/" + name, h.info);
+    }
+
+    cancelFirstTest(bool other) {
+        string name = other ? "first-other" : "first-own";
+        in_policy.inc();
+        go_on.inc();
+        # the policy lets the request go on in any case
+        bool gone;
+        on_exit if (!gone) {
+            go_on.dec();
+        }
+        hash<auto> h = start(name, "/held/" + name, other);
+        # the request is not sent yet: the host's policy is asked
+        assertEq(0, in_policy.waitForZero(60s), "the host's policy has the request");
+        assertEq(other, request_tids{name} != h.tid, "the thread of the request");
+        cancel_thread(h.tid, "cancelled by the test");
+        # a call that waits for its request returns only after the request
+        h.done.waitForZero(3s);
+        go_on.dec();
+        gone = True;
+        assertEq(0, h.done.waitForZero(60s), "the call returned");
+        assertEq(name, ended.get(60s), "the request has ended");
+        checkRequests("CANCEL " + name, "/held/" + name, h.info);
+    }
+
+    timeLimitTest() {
+        Program p = tenant("limit");
+        hash<auto> rv = run(p, "limit", "fetch-url", {"url": base + "/slow-redirect/limit"}, {"timeout": 500});
+        date returned = now_us();
+        assertEq("TS-TENANT-TIMEOUT", rv.err, sprintf("%y", rv));
+        assertEq("limit", ended.get(60s), "the request has ended");
+        checkRequests("TIME-LIMIT", "/redirected/limit", new CallEnd(rv, returned));
+        assertEq((), handler.getTimes("/redirected/limit"), "requests after the time limit");
+    }
+
+    #! Starts a call in a thread; its request is made after an await if \a other is set
+    private hash<auto> start(string domain, string path, bool other) {
+        Program p = tenant(domain);
+        Counter done(1);
+        CallEnd info();
+        string url = base + path;
+        int tid = background sub () {
+            # also if the thread is cancelled
+            on_exit defer_thread_cancel(sub () { done.dec(); });
+            hash<auto> rv;
+            try {
+                rv = run(p, domain, "fetch-url", {"url": url, "later": other});
+            } catch (hash<ExceptionInfo> ex) {
+                rv = {"err": ex.err, "desc": ex.desc};
+            }
+            info.set(rv);
+        }();
+        return {"tid": tid, "done": done, "info": info};
+    }
+
+    #! Checks that no request for the path arrived after the call returned
+    private checkRequests(string label, string path, CallEnd info) {
+        list<auto> times = handler.getTimes(path);
+        printf("%s result %y returned %s requests %d: %y\n", label, info.rv, fmt(info.returned), times.size(),
+            (map fmt($1), times));
+        assertEq((), (map fmt($1), times, $1 > info.returned), "requests that arrived after the call returned");
+    }
+
+    globalSetUp() {
+        string script = get_script_dir() + "/tenant-ended-call-catalogue.js";
+        pool = new JavaScriptProgramPool("const __dirname = " + make_json(normalize_dir(get_script_dir()))
+            + ";\nvar exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), pool);
+        handler = new EndedHandler();
+        TenantActionRunner::setEgressPolicy(bool sub (string tenant, *string connection, hash<UrlInfo> url,
+                list<string> ips) {
+            request_tids{tenant} = gettid();
+            if (url.path =~ /held/) {
+                in_policy.dec();
+                go_on.waitForZero();
+            }
+            return True;
+        });
+        TenantActionRunner::setEgressMeter(sub (string tenant, *string connection, int bytes_out, int bytes_in) {
+            ended.push(tenant);
+        });
+        server = new HttpServer(<HttpServerOptionInfo>{});
+        server.setDefaultHandler("ended", handler);
+        base = sprintf("http://127.0.0.1:%d", server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1",
+            "service": 0}).port);
+    }
+
+    globalTearDown() {
+        if (server) {
+            server.stop();
+        }
+    }
+
+    #! Returns the Program of a tenant, with a sandbox that allows the network
+    private Program tenant(string domain) {
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            call_object_method(sm, "setIsolationDomain", domain);
+        }
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(TenantSource, "tenant");
+        p.setSandboxManager(sm);
+        return p;
+    }
+
+    private hash<auto> run(Program p, string tenant, string action, hash<auto> req, *hash<auto> ctx) {
+        return p.callFunction("run", {"tenant": tenant, "conn_opts": {"url": "https://api.example.com"}} + ctx,
+            action, req);
+    }
+
+    #! Returns the time for the log
+    private string fmt(date d) {
+        return format_date("HH:mm:SS.xx", d);
+    }
+}

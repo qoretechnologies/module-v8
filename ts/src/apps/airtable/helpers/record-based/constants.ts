@@ -5,6 +5,7 @@ import { IQoreAllowedValue, QorusRequest } from '@qoretechnologies/ts-toolkit';
 import { get } from 'lodash';
 import { delay } from '../../../../global/helpers';
 import { Debugger } from '../../../../utils/Debugger';
+import { IRecordPage } from '../../../../global/helpers/record-blocks';
 import { AIRTABLE_APP_NAME, AirtableError } from '../../constants';
 
 export const AIRTABLE_API_URL = 'https://api.airtable.com';
@@ -169,6 +170,42 @@ export const fetchAirtablePaginatedRecords = async <
   } while (items.length < maxResults && offset);
 
   return items;
+};
+
+type TAirtableRecord = {
+  id: string;
+  createdTime: string;
+  fields: Record<string, any>;
+};
+
+/**
+ * Returns a function that reads the next page of a table's records
+ *
+ * The service names the next page with an offset, and gives none with the last page.  A page can have fewer records than
+ * asked for, or none, although another one follows.
+ */
+export const createAirtablePageReader = (
+  token: string,
+  path: string,
+  params: Record<string, string>
+): (() => Promise<IRecordPage<TAirtableRecord>>) => {
+  let offset: string | undefined;
+
+  return async () => {
+    const response = await airtableApiClient<{ records?: TAirtableRecord[]; offset?: string }>({
+      token,
+      path,
+      params: { ...params, ...(offset && { offset }) },
+    });
+    if (!Array.isArray(response.records)) {
+      throw new AirtableError('The answer has no list of records');
+    }
+    if (response.offset && response.offset === offset) {
+      throw new AirtableError('The answer names the same page as the next one again');
+    }
+    offset = response.offset || undefined;
+    return { records: response.records, hasMore: !!offset };
+  };
 };
 
 export const fetchAirtableAllowedValues = async <ItemType = unknown>(

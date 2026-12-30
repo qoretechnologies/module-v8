@@ -3,6 +3,8 @@ import {
   TQoreSearchRecordsIterator,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, mapObjectToColumnFormat } from '../../../../global/helpers';
+import { nextListPosition } from '../../../../global/helpers/list-position';
+import { createBlockReader, createPageCheck } from '../../../../global/helpers/record-blocks';
 import { ZendeskError } from '../../constants';
 import { zendeskApiClient } from '../constants';
 import {
@@ -19,6 +21,10 @@ import {
   TZendeskCustomObjectSearchResponse,
   ZENDESK_PAGE_SIZE,
 } from './types';
+
+/** The service gives no records after these: of a query with a condition, and of a table as a whole */
+const MAX_FOUND_RECORDS = 1000;
+const MAX_LISTED_RECORDS = 10_000;
 
 export const searchZendeskRecords: TQoreSearchRecordsFunction = async (
   context,
@@ -38,11 +44,11 @@ export const searchZendeskRecords: TQoreSearchRecordsFunction = async (
 
   const isCustomObject = isCustomZendeskObject(tableName);
   const orderBy = searchOptions?.orderBy as { column: string; ascending?: boolean } | undefined;
-  const limit = searchOptions?.limit as number | undefined;
+  const limit = (searchOptions?.limit as number | undefined) ?? Infinity;
 
   let currentPage = 1;
-  let hasMoreRecords = true;
-  let totalRecordsReturned = 0;
+  // the same for all pages: the service counts them from it
+  const pageSize = Math.min(limit, ZENDESK_PAGE_SIZE);
   let afterCursor: string | undefined = undefined;
 
   const whereClause = isCustomObject ? '' : applyZendeskWhereCondition(whereConditions, tableName);
@@ -50,83 +56,88 @@ export const searchZendeskRecords: TQoreSearchRecordsFunction = async (
     ? applyZendeskCustomObjectWhereCondition(whereConditions, tableName)
     : undefined;
 
+  const positions = new Set<string>();
+  const checkPage = createPageCheck(ZendeskError);
+  const maxRecords = whereClause ? MAX_FOUND_RECORDS : MAX_LISTED_RECORDS;
+
+  const readBlock = createBlockReader<Record<string, any>>(ZendeskError, limit, async () => {
+    if (isCustomObject) {
+      const result = await searchCustomObjectRecords({
+        token,
+        url,
+        tableName,
+        filter: customObjectFilter,
+        pageSize,
+        afterCursor,
+        orderBy,
+      });
+
+      if (result.hasMore) {
+        afterCursor = nextListPosition(result.afterCursor, positions);
+      }
+      return { records: result.records, hasMore: result.hasMore };
+    }
+
+    if ((currentPage - 1) * pageSize >= maxRecords) {
+      throw new ZendeskError(
+        `Zendesk gives no more than ${maxRecords} records for one search${whereClause ? ' with a condition' : ''}, ` +
+          'and more match; the result of the search is incomplete'
+      );
+    }
+
+    let records: Array<Record<string, any>>;
+    let nextPage: string | null | undefined;
+    if (whereClause) {
+      const response = await zendeskApiClient<TZendeskSearchResponse>({
+        path: 'search.json',
+        method: 'GET',
+        token,
+        url,
+        params: {
+          query: buildSearchQuery(tableName, whereClause),
+          per_page: String(pageSize),
+          page: String(currentPage),
+          ...(orderBy?.column && { sort_by: mapSortField(orderBy.column) }),
+          ...(orderBy && { sort_order: orderBy.ascending === false ? 'desc' : 'asc' }),
+        },
+      });
+
+      if (!Array.isArray(response?.results)) {
+        throw new ZendeskError('The answer has no list of records');
+      }
+      records = response.results;
+      nextPage = response?.next_page;
+    } else {
+      const response = await zendeskApiClient<TZendeskListResponse>({
+        path: `${tableName}.json`,
+        method: 'GET',
+        token,
+        url,
+        params: {
+          per_page: String(pageSize),
+          page: String(currentPage),
+          ...(orderBy?.column && { sort_by: orderBy.column }),
+          ...(orderBy && { sort_order: orderBy.ascending === false ? 'desc' : 'asc' }),
+        },
+      });
+
+      records = getRecordsFromResponse(response, tableName);
+      nextPage = response?.next_page;
+    }
+
+    if (records.length > 0) {
+      checkPage([records[0].id, records[records.length - 1].id]);
+    }
+    currentPage++;
+
+    return { records, hasMore: !!nextPage };
+  });
+
   const get_records: TQoreSearchRecordsIterator = async (_ctx, blockSize) => {
-    if (!hasMoreRecords) {
-      return {};
-    }
-
-    if (limit && totalRecordsReturned >= limit) {
-      hasMoreRecords = false;
-      return {};
-    }
-
     try {
-      let records: Array<Record<string, any>> = [];
-      const pageSize = Math.min(blockSize || ZENDESK_PAGE_SIZE, ZENDESK_PAGE_SIZE);
-
-      if (isCustomObject) {
-        const result = await searchCustomObjectRecords({
-          token,
-          url,
-          tableName,
-          filter: customObjectFilter,
-          pageSize,
-          afterCursor,
-          orderBy,
-        });
-
-        records = result.records;
-        hasMoreRecords = result.hasMore;
-        afterCursor = result.afterCursor;
-      } else if (whereClause) {
-        const searchQuery = buildSearchQuery(tableName, whereClause);
-
-        const response = await zendeskApiClient<TZendeskSearchResponse>({
-          path: 'search.json',
-          method: 'GET',
-          token,
-          url,
-          params: {
-            query: searchQuery,
-            per_page: String(pageSize),
-            page: String(currentPage),
-            ...(orderBy?.column && { sort_by: mapSortField(orderBy.column) }),
-            ...(orderBy && { sort_order: orderBy.ascending === false ? 'desc' : 'asc' }),
-          },
-        });
-
-        records = response?.results || [];
-        hasMoreRecords = response?.next_page !== null;
-      } else {
-        const response = await zendeskApiClient<TZendeskListResponse>({
-          path: `${tableName}.json`,
-          method: 'GET',
-          token,
-          url,
-          params: {
-            per_page: String(pageSize),
-            page: String(currentPage),
-            ...(orderBy?.column && { sort_by: orderBy.column }),
-            ...(orderBy && { sort_order: orderBy.ascending === false ? 'desc' : 'asc' }),
-          },
-        });
-
-        records = getRecordsFromResponse(response, tableName);
-        hasMoreRecords = response?.next_page !== null;
-      }
-
-      if (records.length === 0) {
-        hasMoreRecords = false;
+      const records = await readBlock(blockSize);
+      if (!records) {
         return {};
-      }
-
-      currentPage++;
-      totalRecordsReturned += records.length;
-
-      if (limit && totalRecordsReturned > limit) {
-        const excess = totalRecordsReturned - limit;
-        records = records.slice(0, records.length - excess);
-        hasMoreRecords = false;
       }
 
       const formattedResults = await formatZendeskRecordsResponse({

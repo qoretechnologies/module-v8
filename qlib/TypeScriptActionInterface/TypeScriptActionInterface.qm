@@ -52,13 +52,13 @@
 %requires json
 # 2.3.0: the streams of a process are ended by one thread at a time
 %requires process >= 2.3.0
-# the functions of the module that this version uses came without a new version number before
-%requires v8 >= 2.3.0
+# 2.4.0: JavaScriptProgram::takeUnhandledRejections()
+%requires v8 >= 2.4.0
 %requires yaml
 %requires uuid
 
 module TypeScriptActionInterface {
-    version = "1.5";
+    version = "1.5.1";
     desc = "User module providing an API for Qore DataProvider app actions in TypeScript";
     author = "David Nichols <david@qore.org>";
     url = "http://qore.org";
@@ -193,7 +193,8 @@ api.registerApp({ ...myApp, external_io: true });
     @section typescriptactioninterface_failed_apps Apps That Cannot Be Started
 
     An app that cannot be started does not make the other apps unavailable.  The app itself is refused by its name, and
-    the reason is in the log.  Trusted code can start it again at any time with
+    the reason is in the log; \c DataProviderActionCatalog::getInitializationFailures() gives the error's code and the
+    app without the reason.  Trusted code can start it again at any time with
     @ref TypeScriptActionInterface::TypeScriptActionInterface::initApp() "TypeScriptActionInterface::initApp()".
     Making a client of the app in trusted code starts it again as well, and gives the error of that start if it fails.
 
@@ -244,6 +245,13 @@ api.registerApp({ ...myApp, external_io: true });
     of the server, are the ones that are called.  Without a handler, the default action of a signal applies, such as
     the end of the process for \c SIGTERM.
 
+    Each running event source (a started
+    @ref TypeScriptActionInterface::TypeScriptActionEventDataProvider "TypeScriptActionEventDataProvider") has a child
+    process of its own until it is stopped, so a host with many running triggers needs memory for as many processes.
+    The number of processes has no limit.  The process of a stopped event source is used again; idle processes run until
+    the server is shut down, so their number does not go down before.  Each event source also asks its service for new
+    events itself: two running triggers with equal options make twice as many requests as one.
+
     The server is shut down when the program ends, also if it never called
     @ref TypeScriptActionInterface::TypeScriptActionInterface::shutdownServer() "shutdownServer()", and the process
     ends with its own exit status; afterwards the server cannot be started again, and a call that the program's
@@ -275,9 +283,49 @@ set_signal_handler(SIGTERM, sub (int sig) {
     limit in seconds with \c io_timeout_secs. Event functions have no limit; they run until their events are
     stopped.
 
+    The records of a search in an app's table are read in blocks, 1000 records by default. Each block is a call with
+    this limit: the app's own one, or the one for all apps. An app reads as many pages of the service as a block takes,
+    and all requests for these pages share the limit. If the app does not apply the search's condition itself, the
+    module does: it calls the app again until a block has a matching record, and each of these calls has the full
+    limit; with child processes, the parent waits for all of them together no longer than the limit and 90 seconds, or
+    twice the limit and 90 seconds for the first block. When a limit is reached, the search ends with an error,
+    \c JAVASCRIPT-ASYNC-ERROR if it is the limit of a call, and every further call for its records raises an error too:
+    a search never ends as if it had given all records. The blocks that were returned before are complete. A smaller
+    block size makes fewer requests for each block.
+
+    In a tenant's call, the limits of the call apply as well. A search through a tenant's connection reads all of its
+    blocks in one call, so \c io_timeout_secs limits the whole search there, not each block, unless the host sets a
+    limit for the call: that limit applies instead, also if it is longer.
+
+    The code of an app waits for each request that it makes in a tenant's call, so neither the app's own limit nor the
+    limits of the call end a running request; they take effect when it has ended. A request has a limit of its own for
+    each wait for data, 60 seconds unless the app sets another one, and none for the whole request: a service that
+    keeps sending a little data keeps the request, and the call, running longer.
+
+    A search in ActiveCampaign's contacts or deals with a condition on a custom field is slow: it makes one more
+    request for each record that it compares, so more than 1000 for a block of 1000 records, and more still if few
+    records match.
+
+    Without child processes, a slow block keeps the app's JavaScript program busy, so other calls of trusted code that
+    use this program wait.
+
+    A call, or a block of a search, returns at once when its thread is cancelled. The request of the app is not
+    stopped: without child processes it keeps the app's JavaScript program busy until the service answers or the limit
+    is reached. Without a pool of programs in the current process, the next calls of trusted code for the app wait
+    until then; with one (@ref TypeScriptActionInterface::JavaScriptInProcessPool "JavaScriptInProcessPool"), a later
+    call can get this program and wait as well. A tenant's program is ended with its call. The interrupt of a sandbox
+    is seen by the main system's own code only when the call has ended. It ends a request that a tenant's call waits
+    for, but not a wait for anything else, such as a timer.
+
+    When a tenant's call has ended, a request of its app that has not been sent yet is not sent, and no redirect is
+    followed. A request that is being sent when the call is cancelled cannot be called back: the service can have
+    carried it out although the caller gets the error of the cancellation.
+
     When apps run in \c ts-proxy child processes, each child applies the limit that is set when it is started. A
     new child has 60 seconds to start; a child that has not started by then is terminated, and the action fails
-    with \c CHILD-ERROR. Change this with @ref TypeScriptActionInterface::JavaScriptProgramProxy::setStartupTimeout()
+    with \c CHILD-ERROR. This also applies to an action whose earlier child process has ended; if the action has
+    not been sent to a child, the error says so. Change the time with
+    @ref TypeScriptActionInterface::JavaScriptProgramProxy::setStartupTimeout()
     "JavaScriptProgramProxy::setStartupTimeout()", or by setting the \c QORE_TYPESCRIPT_PROXY_STARTUP_TIMEOUT_SECS
     environment variable to a number of seconds.
 
@@ -288,9 +336,55 @@ TypeScriptActionInterface::setCallTimeout(1h);
 JavaScriptProgramProxy::setStartupTimeout(2m);
     @endcode
 
+    When an action with a \c response_data_converter function has the answer of the service, and the function then fails
+    or no process can run it, the action fails with \c RESPONSE-CONVERSION-ERROR. The service has already carried out
+    the request, so check the service before you repeat the action: the description has the HTTP status, and the ID in
+    the answer if it is a number. A cancellation keeps its code, and so do the \c TS-TENANT-* errors of tenants and the
+    errors after a request that only reads, such as \c GET. The member \c may_have_completed in the argument of a
+    \c TS-TENANT-TIMEOUT is @ref True if the limit was reached after the answer to such a request. After a request that
+    only reads, it is @ref False if the converter has not started.
+
     @anchor TypeScriptActionInterface_relnotes
 
     @subpage typescriptactioninterfacereleasenotes
+
+    @section typescriptactioninterface_search_pages Pages of a Search in a Table
+
+    A search in the table of an app reads the records in pages.  Some services name the place where the next page
+    starts.  Others give a page by its number, or by the number of the records before it: ActiveCampaign (except for
+    contacts without an order that is asked for), Attio, Baserow, ClickUp, Mailchimp, NetSuite, NocoDB, Pipedrive (leads
+    and notes), QuickBooks, SeaTable, Supabase, Zendesk (except for custom objects) and Zoho CRM, for example.
+
+    If records are added, deleted or changed during a search, an app whose service has only pages by number can leave
+    out a record or give one twice, without an error.
+
+    Pages by number also need an order that decides between all records, as each page is a request of its own:
+    - @b Supabase: a search that needs more than one page (1000 rows, or the project's own maximum if it is lower) asks
+      for the order that it was given, then for the columns of the primary key, then for the other columns of a type
+      that the app knows as one that can be sorted. The columns are read from the description of the table with one
+      more request. In a table or a view without a primary key, or in a view of more than one table, rows can come
+      twice or be missing if they are equal in all these columns and differ only in one that cannot be sorted, such as
+      a \c json column, or whose type the app does not know. This also holds if the columns that decide do not fit into
+      the address of the request: about 4000 characters, or fewer with a long condition; the primary key is always
+      sent. To sort a large table or view can take long, above all without a primary key, and the service can end the
+      request with an error
+    - @b NetSuite: a search without a limit, or with one above 1000, asks for the order that it was given, then for the
+      ID. The fields are read from the first record of the type for this, and kept for 5 minutes. If the record type
+      has no field \c id, only the order that the search was given is used
+    - If Supabase or NetSuite refuses this additional request for good, for example because the login may not read the
+      description, or if its answer does not describe the table, the search goes on, but only in the order that it was
+      given. If the request fails for a reason that can pass, such as a time limit, too many requests or an error of
+      the server, the block of records ends with an error, as the records could be incomplete otherwise; the next call
+      for the block tries again. The search also ends with an error if the host's own rules for requests refuse this
+      request
+    - @b Zoho @b CRM documents the order of the IDs for a search without an order.  An order that the search was given
+      does not decide between records with equal values
+    - @b Baserow and @b NocoDB: the server itself adds the row's ID or primary key after the order that it was given; an
+      older NocoDB server may not do so
+    - for ActiveCampaign (deals, accounts, and contacts in an order that the search was given), Attio, ClickUp,
+      Mailchimp, Pipedrive (leads and notes), QuickBooks, SeaTable and Zendesk, it is not confirmed that the order
+      decides between all records.  If it does not, a search of more than one page can leave out a record or give one
+      twice
 
     @section typescriptactioninterface_redirects Redirects
 
@@ -315,6 +409,17 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     - an app that handles redirects itself, with <tt>redirect: "manual"</tt> or <tt>maxRedirects: 0</tt>, gets each
       answer as it is.  A package with an HTTP client of its own, or a script that includes such a client in its own
       file, follows redirects as that client does it
+
+    @section typescriptactioninterface_request_errors Errors of Requests
+
+    An error about a header or the address of a request that an app's functions make names the reason in fixed words:
+    - in each action script of the main system, also in helper processes, this applies to \c fetch(), \c Headers,
+      \c Request and \c Response, and to the headers of the package \c node-fetch (version 2).  The error is a
+      \c TypeError without a \c cause and a \c code, and nothing was sent
+    - in the programs of tenants, it applies to the headers of the package \c node-fetch; their other requests are made
+      by Qore's client
+    - all other errors, such as those of the connection, stay as they are.  A script that includes an HTTP client in its
+      own file, and a package with one of its own, give the errors of that client
 
     @section typescriptactioninterface_tenants Running Actions for Tenants
 
@@ -386,7 +491,9 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       (@ref TypeScriptActionInterface::TenantActionRunner::setTenantLimits() "setTenantLimits()")
     - the host gives the runner its hooks and limits before anything loads the module, with
       <tt>DataProvider::setModuleHostHooks("TypeScriptActionInterface", ...)</tt> (keys \c tenant_context_resolver,
-      \c connection_update_handler, \c egress_policy, \c egress_meter, \c trusted_call_sandbox and
+      \c connection_update_handler, \c egress_policy, \c egress_meter, \c trusted_call_sandbox,
+      \c log_rejection_text (a boolean; see
+      @ref TypeScriptActionInterface::TenantActionRunner::setRejectionTextLogging() "setRejectionTextLogging()") and
       \c tenant_limits, a plain hash of
       @ref TypeScriptActionInterface::TsTenantLimits "TsTenantLimits"): the module's initialization applies them, so
       that a module loaded lazily, in whichever trusted thread first asks for an app, has them too (sandboxed code
@@ -396,23 +503,20 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       startup even if it gives none (<tt>{}</tt>): the module's entry of the registry can be set once, and other
       trusted code that set it first would give hooks the host did not choose.  Any trusted code can read the
       registry's hooks (<tt>DataProvider::getModuleHostHooks()</tt>)
-    - an app that needs a builtin of Node.js that tenants do not get is refused for tenants
-      (\c TS-TENANT-APP-UNSUPPORTED), and
+    - an app or an action that tenants cannot use is refused with \c TS-TENANT-APP-UNSUPPORTED, whatever the reason; the
+      text says only that it is not available for tenants, and the reason is in the host's log and in the result of
+      @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()".
       @ref TypeScriptActionInterface::TenantActionRunner::getActionInfo() "getActionInfo()" reports it unavailable once
-      @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()" or the load of the app has found
-      it.  A refusal while an action or an event function runs is for that call only: other calls are not refused for
-      it, and the app is still reported as available.  With a host that does not call \c probeApps(), each call of
-      such an app is refused by itself
-    - @anchor typescriptactioninterface_tenants_unavailable tenants can't use these yet:
-      - the actions and the polling triggers of the Amazon apps (CloudFront, CloudWatch, EC2, Lambda, SES, SNS and SQS):
-        their library reads files (\c TS-TENANT-APP-UNSUPPORTED)
-      - the actions of Azure DevOps: its library reads a file (\c TS-TENANT-APP-UNSUPPORTED)
-      - the actions and the polling triggers of Twilio: its library loads a part of its code when it is first used,
-        which a tenant's program refuses (\c TS-TENANT-APP-UNSUPPORTED)
-      - Google Ads: its library has a module format that a tenant's program cannot load (\c TS-TENANT-ACTION-ERROR)
-      .
-      If the host calls \c probeApps(), Contentful's actions are refused for tenants too, although they work without
-      the probe
+      \c probeApps() has found it.  An app that needs a builtin of Node.js that tenants do not get while it loads is
+      also reported so once a call has tried to load it; an app that cannot be loaded for another reason is reported as
+      available until \c probeApps() has run, as the reason can pass.
+      A refusal while an action or an event function runs is for that call only: other calls are not refused for it, and
+      the app is still reported as available.  With a host that does not call \c probeApps(), each call of such an app
+      is refused by itself
+    - @anchor typescriptactioninterface_tenants_unavailable if the host calls \c probeApps(), the actions of Azure
+      DevOps, Contentful and the Amazon apps (CloudFront, CloudWatch, EC2, Lambda, SES, SNS and SQS) are refused for
+      tenants, although they work without the probe: a package of theirs names a builtin of Node.js that tenants do not
+      get, but these actions do not use it
     - the apps of the master catalogue and of the scripts of \c QORE_TYPESCRIPT_ACTION_SCRIPTS run for tenants with no
       call of the host: the module records the catalogue that registered each app.  The host must trust such a script:
       its code runs with full access while it loads
@@ -557,6 +661,19 @@ TypeScriptAppRestConnection own({"name": "crm", "url": "tsrest-freshdesk://x", "
     the answer for the copy decides alone.  A resolver that answers for an object that it does not know from the
     calling code, for example with the isolation domain of that code, then gives the caller's tenant.  A host sets its
     resolver before it creates connections, and creates a connection again whose tenant could not be given.
+
+    The resolver decides for the requests that the module makes itself as it does for the functions of an app.  If it
+    raises an exception, nothing is sent, and the caller gets the exception (its error code is the host's own, for
+    example \c TENANT-CONNECTION-ERROR), except for a connection that the host created as a tenant's with the keys
+    above.  For such a connection an exception for the connection itself does not stop the request: the resolver is
+    called again with the copy described above, and the request is sent for the tenant if the answer for the copy names
+    it.  The caller gets the exception only if the resolver raises one for the copy too, or if it is an error that stops
+    the code: \c THREAD-CANCELLED, \c PROGRAM-INTERRUPTED, or a code that begins with \c SANDBOX- or contains
+    \c -LIMIT.
+
+    A host can raise an exception for a connection whose tenant it does not know, such as one that the host's own code
+    has made or copied itself: such code gets the connection from the place where the host keeps its connections,
+    instead of making or copying the object.
 
     A connection of an app without a post-auth function is also created without the keys.  If the host has a resolver
     that gives such a connection no tenant context, the calls for it are made as the host's own, and an error that names
@@ -748,9 +865,110 @@ rest_modifiers: {
     always has the connection's own options.  An app whose provider names such a value, as the location of the account,
     reads it with \c getOAuth2AnswerValue() or \c getOAuth2AnswerId() (\c ts/src/global/helpers/oauth2-answer.ts) and
     checks its form before it is used in a URL.
+
+    @section typescriptactioninterface_operator_secret The Client Secret of the Operator
+
+    Six apps of the shipped catalogue (DocuSign eSignature, HubSpot, Jira, NetSuite, Pipedrive and Zoom) can use a
+    client secret that the operator sets for the process in a setting of its own.  Only the host's catalogue reads
+    it, when it registers the app; code that runs in a restricted program gets \c "auto" for every name.  The module
+    keeps the value itself: the app's REST options, the default value of the option \c oauth2_client_secret of its
+    connection scheme and the options of its connections have the word \c "platform" in its place, and so does
+    everything that is made of them (getConnectionOptions(), getRealOptions(), the configuration of a connection and
+    the options that are given to the app's functions).
+
+    A client of such a connection gets the secret in sealed credentials
+    (@ref RestClient::SealedOAuth2Credentials "SealedOAuth2Credentials"): they send it only to the app's own token
+    address, with the server's certificate verified, without redirects, and only for the app's declared grant type and
+    its renewal.  A proxy of the connection is used as a tunnel only.  HubSpot's introspection gets it only at HubSpot's
+    own introspection address.  @ref TypeScriptActionInterface::TypeScriptAppRestConnection::getOAuth2Options()
+    "getOAuth2Options()" gives the secret to the host's code (for the exchange of an authorization code) and the word
+    to any other code.
+
+    The secret is not used for a connection with any of these settings; such a connection needs a client secret of its
+    own in \c oauth2_client_secret, and an error of type \c TYPESCRIPT-REST-CONNECTION-ERROR names the setting:
+    - a token address (\c oauth2_token_url) other than the app's, an \c oauth2_alt_token_url, another
+      \c oauth2_client_id or another \c oauth2_grant_type
+    - no verification of the server's certificate (\c ssl_verify_cert set to @ref False, \c accept_all_certs, an
+      \c ssl_verify_mode without \c SSL_VERIFY_PEER) or a pinned certificate (\c ssl_pinned_cert)
+    - for a connection that a workspace (restricted code) owns, or whose owner is not known: certificate authorities of
+      its own (\c ssl_ca_cert_data, \c ssl_ca_file, \c ssl_ca_path); a connection of the main system may give them,
+      and the sealed credentials trust them in place of the system's
+
+    A connection that was stored with the operator's value itself and the app's client ID gets the word in its place
+    when it is created; the stored copy changes with its next save.
 */
 
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
+
+    @section TypeScriptActionInterface_v1_5_1 TypeScriptActionInterface v1.5.1
+    - the module requires version 2.4 or newer of the v8 module
+    - tenants can use the actions of Google Ads, as in version 1.5, whose documentation said that they cannot
+    - Twilio's actions, value lists and polling triggers run for tenants; before, each request failed with
+      \c TS-TENANT-APP-UNSUPPORTED
+    - Azure DevOps' actions and value lists run for tenants; before, they failed with \c TS-TENANT-APP-UNSUPPORTED
+    - the requests of the Azure DevOps app have the user agent \c qore-azure-devops/1
+    - the actions and the polling triggers of the Amazon apps (CloudFront, CloudWatch, EC2, Lambda, SES, SNS and SQS) run
+      for tenants; before, they failed with \c TS-TENANT-APP-UNSUPPORTED
+    - an app that tenants can't use is always refused with \c TS-TENANT-APP-UNSUPPORTED; before, one whose code could not
+      be loaded was refused with \c TS-TENANT-ACTION-ERROR
+    - \c DataProviderActionCatalog::getInitializationFailures() gives the code of the error of an app that cannot be
+      started, and the reason is in the log only; see @ref typescriptactioninterface_failed_apps
+    - the argument of \c TS-TENANT-APP-UNSUPPORTED no longer has \c package, and has \c builtin only for a refusal while
+      a function runs in a call that no sandbox governs; and
+      @ref TypeScriptActionInterface::TenantActionRunner::getActionInfo() "getActionInfo()" gives
+      \c tenant_unsupported_builtin and \c tenant_unsupported_package only to code that no sandbox governs
+    - the context of a tenant's call can name the source of its time limit (\c timeout_source in
+      @ref TypeScriptActionInterface::TsTenantContext "TsTenantContext"); then the shortest of the limits of the
+      context, of the action or the poll, and of the module applies, and the time to build the tenant's program counts
+    - the args of \c TS-TENANT-TIMEOUT also have \c binding (whose limit it was), \c binding_detail (the source) and
+      \c may_have_completed, which is @ref False only if the function of the call has not started; a call whose
+      result is ready after its limit ends with \c TS-TENANT-TIMEOUT; see
+      @ref tenant_time_limits.  A host finds out with
+      @ref TypeScriptActionInterface::TenantActionRunner::Features "TenantActionRunner::Features" if the module has both
+    - the errors of a tenant's call, of a function of an app that runs after the login, and of Magento's login say what
+      went wrong also if the argument of the original error is a typed hash (a \c hashdecl)
+    - @b Behaviour @b change: a search in the tables of most apps reads as many pages of the service as a block of
+      records takes, where it read one; the requests for all pages of a block share the time limit of the block, and if
+      it is reached, the search ends with an error, not with fewer records; see
+      @ref typescriptactioninterface_time_limits; for the limits of pages by number, see
+      @ref typescriptactioninterface_search_pages
+      (<a href="https://github.com/qoretechnologies/qore/issues/10000">issue 10000</a>)
+    - the in-process pool keeps its programs, and its waiting threads are woken, also when the thread of a call is
+      cancelled or a program cannot be created
+    - a block of records of a search has the time limit of the app's other calls: \c io_timeout_secs of the app, or the
+      limit for all apps (30 minutes by default); before, it was always 30 seconds.  If no limit is set, a search whose
+      service does not answer can therefore end with an error only after 30 minutes instead of 30 seconds
+      (<a href="https://github.com/qoretechnologies/qore/issues/10000">issue 10000</a>)
+    - a call of an app's function returns at once when its thread is cancelled, also without child processes; see
+      @ref typescriptactioninterface_time_limits
+      (<a href="https://github.com/qoretechnologies/qore/issues/10433">issue 10433</a>)
+    - @b Behaviour @b change: with the process server, each running trigger has a connection, options and a position of
+      its own, where the running triggers of the same action shared those of the first one; each further running trigger
+      of the same action has a process of its own, which needs memory for as long as the server runs (about 300 MiB with
+      a small app and a data provider index, about twice as much without an index), and makes requests of its own; see
+      @ref typescriptactioninterface_process_server (<a href="https://github.com/qoretechnologies/qore/issues/9908">issue 9908</a>)
+    - @b Behaviour @b change: a call that needs a new \c ts-proxy child process, which does not start, fails with the error
+      of the start, such as \c CHILD-ERROR, and the \c alterr key of its argument is \c SOCKET-CLOSED, for callers that
+      repeat a call after that error; see @ref typescriptactioninterface_time_limits
+    - with the process server, the events and positions of an event source go only to the trigger that it was started
+      for, and the start of a trigger fails with a \c ts-proxy of an older version
+    - @b Behaviour @b change: an action is not repeated after the service has answered: if the function of the app that
+      converts the answer fails after a request that can change something, the action fails with
+      \c RESPONSE-CONVERSION-ERROR, whose description has the HTTP status, and the ID in the answer if it is a number;
+      see @ref typescriptactioninterface_time_limits
+    - an answer that arrives slowly is read within the time limit of the call; a child process sends its answer for up
+      to 15 seconds
+    - a function of an app whose promise is fulfilled with an error object fails with this error, as if the promise
+      were rejected; before, the call succeeded without a result. The call may have been carried out when this error
+      comes
+    - an error of an app about a header or the address of a request names the reason in fixed words; see
+      @ref typescriptactioninterface_request_errors
+    - @b Behaviour @b change: the client secret of the operator for the six apps that can have one is kept by the
+      module and sent only to the app's own token address, through sealed credentials; the options of the app and of its
+      connections have the word \c "platform" in its place.  A connection with a token address, client ID or grant
+      type of its own, with \c ssl_verify_cert set to @ref False or a pinned certificate, and a workspace's connection
+      with certificate authorities of its own, needs a client secret of its own; the error says so (see
+      @ref typescriptactioninterface_operator_secret)
 
     @section TypeScriptActionInterface_v1_5 TypeScriptActionInterface v1.5
     - a connection that code creates while another thread starts its app for the first time has all of the app's
@@ -1153,7 +1371,7 @@ rest_modifiers: {
       provider set its client
     - an observer of an event that is added while the setup of the event fails gets its events from a new child process
       or is told that they have ended
-    - tenants can't use the Amazon apps, Google Ads, Twilio and the actions of Azure DevOps yet
+    - tenants can't use the Amazon apps, Twilio and the actions of Azure DevOps yet
       (see @ref typescriptactioninterface_tenants_unavailable "Running Actions for Tenants")
     - an action whose request or answer is converted by a function of the app is refused before anything is sent if the
       calling code may not run the app's functions; before, the service had acted when the call failed with

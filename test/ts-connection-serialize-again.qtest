@@ -1,0 +1,173 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# A connection of a TypeScript app that was restored from serialized data can be serialized again, before and after
+# its first use, also if it was restored from data of an earlier version that has the description of the app's
+# connections; the description is the app's, not the one in the data (qoretechnologies/qore#10112)
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires v8
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires TypeScriptActionInterface
+%requires ConnectionProvider
+%endif
+
+%exec-class TsConnectionSerializeAgainTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+public class TsConnectionSerializeAgainTest inherits QUnit::Test {
+    public {
+        const Config = {
+            "name": "again",
+            "desc": "serialized again",
+            "url": "tsrest-again-one://conn.example.com",
+            "opts": {
+                "token": "stored",
+                "oauth2_client_id": "id",
+                "oauth2_client_secret": "s",
+                "oauth2_redirect_url": "https://host.example.com",
+                "label": "value",
+            },
+        };
+
+        #! the description of the option in the data of an earlier version, which is not the app's
+        const DataDesc = "the description in the data";
+    }
+
+    constructor() : Test("TsConnectionSerializeAgain", "1.0", \ARGV) {
+        DataProvider::setGlobalLogger(new Logger("console", LoggerLevel::getLevelFatal()));
+        addTestCase("a restored connection is serialized again before its first use", \beforeUseTest());
+        addTestCase("a restored connection is serialized again after its first use", \afterUseTest());
+        addTestCase("a connection restored from data with the description", \oldDataTest());
+        addTestCase("data with a description that is no description", \badDataTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string script = get_script_dir() + "/ts-connection-serialize-again-catalogue.js";
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        JavaScriptProgramPool pool("var exports = {};\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (JavaScriptProgram pgm) {});
+        pool.getProgram().getGlobal().exports.actionsCatalogue.registerAppActions(
+            TypeScriptActionInterface::getInterface());
+        TypeScriptActionInterface::initApp("again-one", True);
+    }
+
+    beforeUseTest() {
+        TypeScriptAppRestConnection c(Config);
+        # each form of serialization, and a connection that was restored twice
+        TypeScriptAppRestConnection restored = Serializable::deserialize(c.serializeToData());
+        hash<SerializationInfo> data = restored.serializeToData();
+        assertFalse(hasDescription(c.serializeToData()), "original");
+        assertFalse(hasDescription(data), "restored");
+        TypeScriptAppRestConnection twice = Serializable::deserialize(data);
+        check(c, twice, "data");
+        twice = Serializable::deserialize(cast<TypeScriptAppRestConnection>(Serializable::deserialize(c.serialize()))
+            .serialize());
+        check(c, twice, "binary");
+        # the description of the connection twice restored is the app's
+        checkDescription(twice, "twice");
+    }
+
+    afterUseTest() {
+        TypeScriptAppRestConnection c(Config);
+        TypeScriptAppRestConnection restored = Serializable::deserialize(c.serialize());
+        # the first use looks up the description
+        checkDescription(restored, "restored");
+        assertEq(c.getInfo(True).opts, restored.getInfo(True).opts);
+        TypeScriptAppRestConnection again = Serializable::deserialize(restored.serialize());
+        check(c, again, "after use");
+        checkDescription(again, "again");
+    }
+
+    oldDataTest() {
+        TypeScriptAppRestConnection c(Config);
+        hash<ConnectionSchemeInfo> info = c.getConnectionSchemeInfo();
+        info.options.label.desc = DataDesc;
+        hash<SerializationInfo> old = getOldData(c, info);
+        assertTrue(hasDescription(old));
+
+        TypeScriptAppRestConnection restored = Serializable::deserialize(old);
+        check(c, restored, "old data");
+        # serialized again before its first use, without the description
+        hash<SerializationInfo> data = restored.serializeToData();
+        assertFalse(hasDescription(data));
+        TypeScriptAppRestConnection again = Serializable::deserialize(data);
+        check(c, again, "again");
+        checkDescription(restored, "restored");
+        checkDescription(again, "again");
+
+        # the description of the data is not used, also when it names another class
+        info.cls = Class::forName("RestConnection");
+        restored = Serializable::deserialize(getOldData(c, info));
+        checkDescription(restored, "other class");
+        assertEq("TypeScriptAppRestConnection",
+            cast<TypeScriptAppRestConnection>(Serializable::deserialize(restored.serialize()))
+                .getConnectionSchemeInfo().cls.getName());
+    }
+
+    badDataTest() {
+        TypeScriptAppRestConnection c(Config);
+        hash<SerializationInfo> data = c.serializeToData();
+        string key = data._data._index;
+        string cls = getClassKey(data);
+        # a value of another type is refused as for any other member
+        data._index{key}._class_data{cls}.info = "text";
+        assertThrows("RUNTIME-TYPE-ERROR", \Serializable::deserialize(), data);
+    }
+
+    #! Returns the data that an earlier version wrote: with the description of the app's connections in the member
+    private hash<SerializationInfo> getOldData(TypeScriptAppRestConnection c, hash<ConnectionSchemeInfo> info) {
+        # one index for the connection and the description, which then becomes a member of the connection
+        hash<SerializationInfo> both = Serializable::serializeToData((c, info));
+        list<auto> items = both._index{both._data._index}._elements;
+        hash<SerializationInfo> old = both;
+        old._data = items[0];
+        old._index{items[0]._index}._class_data{getClassKey(old)}.info = items[1];
+        return old;
+    }
+
+    private bool hasDescription(hash<SerializationInfo> data) {
+        return exists data._index{data._data._index}._class_data{getClassKey(data)}.info;
+    }
+
+    private string getClassKey(hash<SerializationInfo> data) {
+        return (select keys data._index{data._data._index}._class_data,
+            $1 =~ /::TypeScriptAppRestConnection$/)[0];
+    }
+
+    private check(TypeScriptAppRestConnection c, TypeScriptAppRestConnection restored, string label) {
+        assertEq(c.getName(), restored.getName(), label);
+        assertEq(c.url, restored.url, label);
+        assertEq(c.real_url, restored.real_url, label);
+        assertEq(c.getRealOptions(), restored.getRealOptions(), label);
+    }
+
+    private checkDescription(TypeScriptAppRestConnection c, string label) {
+        hash<ConnectionSchemeInfo> info = c.getConnectionSchemeInfo();
+        assertEq("TypeScriptAppRestConnection", info.cls.getName(), label);
+        assertEq("the app's description of the option", info.options.label.desc, label);
+        assertEq(ConnectionSchemeCache::getScheme("tsrest-again-one").options.label.desc, info.options.label.desc,
+            label);
+    }
+}
+%else
+class TsConnectionSerializeAgainTest {
+    constructor() {
+        print("ERROR: missing external module(s); skipping tests\n");
+    }
+}
+%endif

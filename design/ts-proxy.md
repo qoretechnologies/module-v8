@@ -88,13 +88,24 @@ held, with which an event source is released. After the release the proxy is bac
 which can run something else. Each event source therefore has a number in its proxy (`EventSourceInfo::no`), by which a
 thread that acts for it later knows it.
 
-An observer of an event that is already registered is added to its proxy at once, also while the setup of the event
-still runs, and is told that the event source is ready. When that setup fails, for any reason, only the first observer
-gets the error. For the others, the child is ended if it still runs, and the restart thread sets up the event on a new
-one (`restartForObservers()`). When all attempts have failed, when the thread fails, or when the event function ends by
-itself, the event source is marked as ended with the global lock held (`endEventSource()`), and the observers that it
-has then are told with `terminated()`. A later observer of the same event gets a proxy of its own: `supportsEvent()`
-returns False for one that has ended.
+The pool gives each running event provider a proxy, and so a child process, of its own (qore#9908): two providers of the
+same action can have different connections, options and positions, and equal ones do not stay equal. A restarted child
+gets the options and the position of its own provider. Only the observers registered with one provider share its run. A
+stopped provider's proxy goes back to the pool and is used again; after a failed release it does so without its child,
+and the next command starts a new one. A release that is refused (`EVENT-ERROR`: the proxy does not have the event or
+the observer) gives nothing back.
+
+The number of processes has no limit, and idle ones run until the server is shut down, so the memory stays at the
+highest number of event sources that ran at the same time. Each event source also asks its service for new events
+itself: two triggers with equal options make twice as many requests as one.
+
+A proxy itself can have more observers of its event (`addEventSourceLocked()`), which the pool does not use. Such an
+observer is added at once, also while the setup of the event still runs, and is told that the event source is ready.
+When that setup fails, for any reason, only the first observer gets the error. For the others, the child is ended if it
+still runs, and the restart thread sets up the event on a new one (`restartForObservers()`). When all attempts have
+failed, when the thread fails, or when the event function ends by itself, the event source is marked as ended with the
+global lock held (`endEventSource()`), and the observers that it has then are told with `terminated()`.
+`supportsEvent()` returns False for an event source that has ended.
 
 ## Commands that Are Sent Again
 When the child ends, or its command socket is closed, before a reply has arrived, the parent starts a new child and sends
@@ -148,10 +159,24 @@ has been released, and it ends when its socket is closed. It then clears
 the lock and uses that object, whose pipe stays open while it is held. With the
 state in members of the proxy that each thread cleared when it ended, a listener
 that ended by itself cleared the pipe of a stop that was using it, or that of a
-listener started after it (module-v8#298, seen under load). The listener reads
+listener started after it (module-v8#298, seen under load). The listener gets
 the event of the proxy once when it starts, as the release removes it at any
 time; it failed with a type error when the event was removed between its check
-and its use.
+and its use. An event connection belongs to one event source: `PC_SETUP_EVENT`
+carries the number of the event source, the child sends it back in
+`CC_EVENT_START`, and `startEventListener()` accepts the connection only if the
+proxy still has this event source, when the connection arrives and again when
+the listener is installed. The reply to the setup confirms the number; without
+it, the setup fails. The listener passes events and positions to its observers
+as long as the proxy has the event source (`getEventObservers()` compares the
+number): after a cancelled setup, the proxy can have another provider while the
+listener still reads messages of the child that has been ended.
+
+A setup that fails after the reply of the child ends the child
+(`endEventSetupChild()`), and the next command starts a new one. A failed setup
+does not wait for the listener, which can wait for the lock of the provider: it
+tells the listener to stop, or, in a cancelled thread, leaves it to end with its
+child.
 
 A proxy being destroyed is never restarted (module-v8#309): its destructor stops the child, whose end closes the
 event socket and ends the listener as if the child had ended by itself. The destructor sets `closing` (under the leaf
@@ -173,8 +198,8 @@ elsewhere: by the destructor (which can run in a thread that holds the lock, as 
 for it, as in the master listener), by the abandonment of a forked child's inherited proxies (which takes no lock, as
 a thread of the parent could have held it) and by the test helpers `testConnectEventProxy()` and
 `testDisconnectEventProxy()`. The release of the last observer removes the event source under the lock
-and releases the lock only for the blocking work (stopping the listener, `PC_RELEASE_EVENT`), so a setup for the
-same event meanwhile does not find the event source being released and gets a proxy of its own.
+and releases the lock only for the blocking work (stopping the listener, `PC_RELEASE_EVENT`), so nothing
+finds the event source being released; a setup meanwhile gets a proxy of its own.
 
 ## Event Release
 When the last observer of an event is removed (`JavaScriptProgramProxy::releaseEventSourceLocked()`, called by
@@ -263,6 +288,8 @@ command (`no`), and a status message has none.
   the end of its socket. Every message type that a child of this module sends is known to the parent
   of the same version; a new message that a child sends of its own accord must be added to the types that
   `waitForResponse()` skips, in the same release
+- the text of a message can arrive in parts with any time between them: it is read with one call that waits for all of
+  it (`JavaScriptProgramProxy::recv()`), as a socket is closed when a read times out after a part of its data
 - the master listener reads only the first message of a command connection, which is the startup message: the
   handler sends nothing before it (see above)
 - the event socket carries only messages that the child sends of its own accord (`CC_EVENT`, `CC_EVENT_CHECKPOINT`,
@@ -288,7 +315,18 @@ Key behaviors:
   instead of sending a child `RELEASE-EVENT` command. This prevents a stale event
   setup from surviving after the parent has already removed the observer.
 - If a restart fails, the failure is logged and the caller receives an error;
-  the proxy is no longer stuck in the restarting state.
+  the proxy is no longer stuck in the restarting state. If the new child did not
+  start, the caller gets the error of the start, such as `CHILD-ERROR`, and the
+  error of the old child's socket is logged. The `alterr` key of the argument is
+  always `SOCKET-CLOSED`, for callers that repeat a command after that error; the
+  code of the old error itself depends on when the end was noticed. The key is
+  given only here, where no child has run the command or it may be sent again,
+  and never with `CHILD-PROCESS-ENDED`. The description also says that
+  the command has not been sent, if no child got it or a part of it, or that the
+  call has not been carried out, if it is a call that is sent once (see Commands
+  that Are Sent Again). An error of the setup of the event source in the new
+  child is not given to the caller of another command, who gets the socket's
+  error: the event source can belong to another observer.
 - A command that is sent with `RF_NO_EVENT` (an event setup, `SETUP-EVENT`) is
   retried when its own call restarted the child (`checkRestart()` reports it
   with `own_restart`): that restart does not set the event source up again, so
@@ -299,6 +337,17 @@ Key behaviors:
   whose deadline passed had terminated) failed with a broken pipe while the child
   was restarted (module-v8#298). The commands that must not run on a new child
   have `RF_NO_RESTART`, with which no child is restarted.
+- The rules here are for one command. An action with a REST schema and a
+  `response_data_converter` first makes its request without a child process and
+  then runs the converter in one, so the service has acted before the command is
+  sent. Every error after the answer to a request that is not read-only by its
+  HTTP method is therefore raised as `RESPONSE-CONVERSION-ERROR` without an
+  `alterr` key, with the text that is made for logs
+  (`TypeScriptActionApiWithSchemaDataProvider::getAnsweredError()`); only a
+  cancellation or another stop, and the `TS-TENANT-*` errors, keep their code.
+  Of the answer, the text has the HTTP status, and the ID if it is a number.
+  The error is made with a pending cancellation deferred, so that a cancelled
+  call has this text too.
 - A child closes its command socket only by ending, and the parent sees the end
   of the socket before the child has been reaped, while `Process::running()`
   still reports it. When a command's socket fails before any reply has arrived

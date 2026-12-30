@@ -58,3 +58,35 @@ export const createBlockReader = <T>(
     }
   };
 };
+
+/**
+ * Returns a function that refuses a page which has been read before: a service that answers with the same page again
+ * would keep a search running for ever, or end it too early.  This is for a service that is asked by the number or the
+ * offset of a page; use nextListPosition() if the service names the next position.
+ *
+ * @param ErrorClass the error class of the app
+ */
+export const createPageCheck = (
+  ErrorClass: new (message: string) => Error
+): ((position: unknown) => void) => {
+  const seen = new Set<string>();
+
+  return (position) => {
+    const key = typeof position === 'string' ? position : JSON.stringify(position);
+    if (seen.has(key)) {
+      throw new ErrorClass('The list is incomplete: the service gave the same page again');
+    }
+    seen.add(key);
+  };
+};
+
+/** What tells a page of a service without positions of its own from the others: its first and its last record */
+export const getPageKey = <T>(records: T[]): unknown => [records[0], records[records.length - 1]];
+
+/** Returns a function that gives the records of a list in blocks */
+export const createListBlockReader = <T>(
+  ErrorClass: new (message: string) => Error,
+  limit: number,
+  records: T[]
+): ((blockSize: number) => Promise<T[] | null>) =>
+  createBlockReader(ErrorClass, limit, async () => ({ records, hasMore: false }));

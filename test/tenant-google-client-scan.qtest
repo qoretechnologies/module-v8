@@ -156,8 +156,10 @@ exports.definition = {app: '%s', action: '%s', display_name: 'run', short_desc: 
         string file = tmp.path + "/four/dist/" + ClientFile;
         rename(file, tmp.path + "/client.js");
         symlink(tmp.path + "/client.js", file);
-        assertEq("loading a file outside of the module's roots (../../global/google-client)",
-            scan(var, script)."shared-client".builtin);
+        # the refused file is no builtin: the result for the host has it as the error of the load
+        hash<auto> h = scan(var, script)."shared-client";
+        assertRegex("loading a file outside of the module's roots \\(\\.\\./\\.\\./global/google-client\\)", h.error);
+        assertNothing(h.builtin);
     }
 
     scriptTest() {

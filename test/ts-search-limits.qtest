@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: MIT
 #
 # A search through a table of an app gives all records, or as many as its limit, also if the pages of the service are
-# smaller than the blocks that the module asks for: the built search function of Freshdesk with a stand-in for its service
+# smaller than the blocks that the module asks for: the built search functions of the apps with a stand-in for their
+# services
 %modern
 %prepend-module-path "${SCRIPT_DIR}/../qlib"
 
@@ -36,8 +37,34 @@ public class TsSearchLimitsTest inherits QUnit::Test {
         #! the built apps
         const Apps = "/../ts/dist/apps";
 
-        #! the records of the service
+        #! the records of each service
         const Total = 620;
+
+        #! the services of the other apps, with the greatest number of records of one of their pages
+        const Pages = {
+            "attio": 100, "clickup": 100, "jira": 100, "nocodb": 100, "nocodb-offset": 100, "zendesk": 100,
+            "zendesk-custom": 100, "zohocrm": 200, "monday": 500, "pipedrive": 500, "pipedrive-v1": 500,
+            "bamboohr": 1000, "quickbooks": 1000, "quickbooks-condition": 1000, "seatable": 1000, "mailchimp": 1000,
+        };
+
+        #! the apps that read pages which the service names, or that can see that a page is there again
+        const Same = keys (Pages - "bamboohr");
+
+        #! services that say that more records follow, and give none or do not say where
+        const Incomplete = ("clickup:250~empty", "nocodb:250~empty", "zohocrm:500~empty", "mailchimp:2500~empty",
+            "jira:250~unnamed", "zendesk-custom:250~unnamed");
+
+        #! numbers of records, whatever the size of a page is, and the limits of the searches in them
+        const Counts = {
+            "200": (NOTHING,),
+            "250": (NOTHING, 5, 150, 500),
+            "1000": (NOTHING,),
+            "2300": (NOTHING, 5, 250, 1500, 2150, 5000),
+            "3000": (NOTHING,),
+        };
+
+        #! more records than a workspace's call can have
+        const Many = 10050;
     }
 
     private {
@@ -57,7 +84,18 @@ public class TsSearchLimitsTest inherits QUnit::Test {
         }
         addTestCase("main system", \searchTest(), "host");
         addTestCase("workspace", \searchTest(), "own");
+        addTestCase("main system: more apps", \pagesTest(), "host");
+        addTestCase("workspace: more apps", \pagesTest(), "own");
+        addTestCase("main system: numbers of records", \countsTest(), "host");
+        addTestCase("workspace: numbers of records", \countsTest(), "own");
+        addTestCase("main system: ends", \endTest(), "host");
+        addTestCase("workspace: ends", \endTest(), "own");
+        addTestCase("records of a workspace's call", \recordsLimitTest());
+        # starts the process server: the cases after it use it
         addTestCase("process server", \processTest());
+        addTestCase("process server: more apps", \pagesTest(), "host");
+        addTestCase("process server: numbers of records", \countsTest(), "host");
+        addTestCase("process server: ends", \endTest(), "host");
         set_return_value(main());
     }
 
@@ -70,7 +108,9 @@ public class TsSearchLimitsTest inherits QUnit::Test {
         string script = tmp.path + "/ts-search-limits-catalogue.js";
         File f();
         f.open2(script, O_CREAT | O_WRONLY | O_TRUNC);
-        f.write(replace(ReadOnlyFile::readTextFile(get_script_dir() + "/ts-search-limits-catalogue.js"), "%APPS%", apps));
+        string source = replace(ReadOnlyFile::readTextFile(get_script_dir() + "/ts-search-limits-catalogue.js"),
+            "%APPS%", apps);
+        f.write(replace(source, "%TABLES%", (map "\"" + $1 + "\"", getTables()).join(", ")));
         f.close();
         # the child process loads the app, and the module of this source tree
         setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
@@ -101,15 +141,16 @@ public class TsSearchLimitsTest inherits QUnit::Test {
     }
 
     searchTest(string connection) {
-        # no limit, limits below, at and above the pages of 100 records, and one above the number of records
-        foreach *int limit in (NOTHING, 5, 99, 100, 101, 150, 200, 250, 1000) {
-            foreach int block_size in (7, 100, 250, 1000) {
-                check(connection, "freshdesk", block_size, limit, getIds(min(limit ?? Total, Total)));
+        foreach string table in ("airtable", "shopify", "freshdesk") {
+            # no limit, limits below, at and above the pages of 100 and 250 records, and one above the number of records
+            foreach *int limit in (NOTHING, 0, 5, 99, 100, 101, 150, 200, 250, 251, 400, 1000) {
+                foreach int block_size in (7, 100, 250, 1000) {
+                    check(connection, table, block_size, limit, getIds(min(limit ?? Total, Total)));
+                }
             }
+            # the default block size
+            assertEq(Total, (map $1, getProvider(connection, table).searchRecords()).size(), table);
         }
-        check(connection, "freshdesk", 1000, 0, ());
-        # the default block size
-        assertEq(Total, (map $1, getProvider(connection, "freshdesk").searchRecords()).size());
         # one page that is full, and nothing after it
         check(connection, "freshdesk-page", 1000, NOTHING, getIds(100));
         check(connection, "freshdesk-page", 1000, 100, getIds(100));
@@ -131,8 +172,117 @@ public class TsSearchLimitsTest inherits QUnit::Test {
         assertRegex("at most 300 records", error, connection);
     }
 
+    #! Each app: no limit, limits above, at and below a page, and one page that is full and the last one
+    pagesTest(string connection) {
+        foreach hash<auto> i in (Pages.pairIterator()) {
+            int page = i.value;
+            string table = sprintf("%s:%d", i.key, 2 * page + 50);
+            list<int> blocks = (1000, 2500, page, 70);
+            foreach int block_size in (blocks) {
+                check(connection, table, block_size, NOTHING, getIds(2 * page + 50));
+            }
+            foreach int limit in (5, page, page + 50, 2 * page + 50, 2 * page + 51) {
+                check(connection, table, 1000, limit, getIds(min(limit, 2 * page + 50)));
+                check(connection, table, 70, limit, getIds(min(limit, 2 * page + 50)));
+            }
+            # one full page, and nothing after it
+            foreach *int limit in (NOTHING, page) {
+                check(connection, sprintf("%s:%d", i.key, page), 1000, limit, getIds(page));
+            }
+            check(connection, i.key + ":0", 1000, NOTHING, ());
+            # a page that is not full is the last one: the service refuses another request
+            check(connection, i.key + ":50~once", 1000, NOTHING, getIds(50));
+        }
+        # the service of Zendesk ends a search with a condition after 1000 records, and the one of Trello after 1000 cards
+        foreach string app in ("zendesk-condition", "trello") {
+            foreach *int limit in (NOTHING, 5, 999, 1000) {
+                check(connection, app + ":999", 1000, limit, getIds(min(limit ?? 999, 999)));
+            }
+            check(connection, app + ":1200", 1000, 1000, getIds(1000));
+            check(connection, app + ":1200", 70, 150, getIds(150));
+        }
+    }
+
+    #! Each app with the same numbers of records and limits, and a small limit in a table with very many records
+    countsTest(string connection) {
+        foreach string app in (keys Pages) {
+            foreach hash<auto> i in (Counts.pairIterator()) {
+                int count = i.key.toInt();
+                foreach *int limit in (i.value) {
+                    check(connection, app + ":" + i.key, 1000, limit, getIds(min(limit ?? count, count)));
+                }
+            }
+            # the service refuses a second page: the search ends with the limit.  Mailchimp's reads all pages, as the app
+            # chooses and sorts the records itself
+            if (app == "mailchimp") {
+                continue;
+            }
+            check(connection, sprintf("%s:%d~once", app, Many), 1000, 5, getIds(5));
+        }
+    }
+
+    #! An end that is not the end of the records is an error, and no search goes on for ever
+    endTest(string connection) {
+        foreach string table in ("zendesk-condition:1200", "trello:1200") {
+            checkError(connection, table, NOTHING, "incomplete");
+            checkError(connection, table, 1100, "incomplete");
+        }
+        map checkError(connection, sprintf("%s:%d~same", $1, 3 * Pages{$1}), NOTHING,
+            $1 =~ /^pipedrive/ ? "Invalid Pipedrive pagination" : "incomplete"), Same;
+        # no record twice, also with a limit
+        map checkError(connection, sprintf("%s:%d~same", $1, 3 * Pages{$1}), 2 * Pages{$1},
+            $1 =~ /^pipedrive/ ? "Invalid Pipedrive pagination" : "incomplete"), Same;
+        map checkError(connection, sprintf("%s:%d~circle", $1, 5 * Pages{$1}), NOTHING,
+            $1 =~ /^pipedrive/ ? "Invalid Pipedrive pagination" : "incomplete"), Same;
+        map checkError(connection, $1, NOTHING, "incomplete|gives only"), Incomplete;
+    }
+
+    #! More records than a workspace's call can have end with an error; the main system gets them all
+    recordsLimitTest() {
+        check("host", "mailchimp:10500", 1000, NOTHING, getIds(10500));
+        checkError("own", "mailchimp:10500", NOTHING, "the search returns more than 10000 records", "TS-TENANT-LIMIT");
+        check("own", "mailchimp:10500", 1000, 9000, getIds(9000));
+        checkError("host", "zendesk:10500", NOTHING, "incomplete");
+        checkError("host", "zohocrm:100500", NOTHING, "incomplete");
+    }
+
+    private checkError(string connection, string table, *int limit, string message, *string code) {
+        string label = sprintf("%s: %s, limit %y", connection, table, limit);
+        *hash<auto!> options = exists limit ? {"limit": limit} : NOTHING;
+        *hash<ExceptionInfo> error;
+        int count = 0;
+        try {
+            AbstractDataProviderBulkRecordInterface i = getProvider(connection, table).searchRecordsBulk(1000, NOTHING,
+                options);
+            while (*hash<auto> block = i.getValue()) {
+                count += block.id.size();
+            }
+        } catch (hash<ExceptionInfo> ex) {
+            error = ex;
+        }
+        assertRegex(message, error.desc ?? sprintf("no error after %d records", count), label);
+        if (code) {
+            assertEq(code, error.err, label);
+        }
+    }
+
     private static list<string> getIds(int count) {
         return map $1.toString(), xrange(1, count + 1);
+    }
+
+    #! The tables of the other apps that this test reads
+    private static list<string> getTables() {
+        list<string> rv = Incomplete + ("zendesk-condition:999", "zendesk-condition:1200", "trello:999", "trello:1200",
+            "mailchimp:10500", "zendesk:10500", "zohocrm:100500");
+        foreach hash<auto> i in (Pages.pairIterator()) {
+            rv += map i.key + ":" + $1, keys Counts;
+            rv += sprintf("%s:%d~once", i.key, Many);
+            rv += (sprintf("%s:%d", i.key, 2 * i.value + 50), sprintf("%s:%d", i.key, i.value), i.key + ":0",
+                i.key + ":50~once",
+                sprintf("%s:%d~same", i.key, 3 * i.value), sprintf("%s:%d~circle", i.key, 5 * i.value));
+        }
+        # each one once
+        return keys (map {$1: True}, rv);
     }
 
     private check(string connection, string table, int block_size, *int limit, list<string> ids) {

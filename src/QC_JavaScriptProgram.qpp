@@ -26,6 +26,38 @@
 #include "QC_JavaScriptObject.h"
 #include "QoreV8Environment.h"
 
+//! A promise rejection of a restricted program that nothing handled
+/** @see @ref V8::JavaScriptProgram::takeUnhandledRejections() "JavaScriptProgram::takeUnhandledRejections()"
+
+    @since v8 2.4
+*/
+hashdecl V8::JavaScriptRejectionInfo {
+    //! The class of the error if it is one of JavaScript's own, \c "Error" for any other error, and \c "other" for a
+    //! value that is no error
+    string error_class;
+
+    //! The first 500 characters of the text of the reason, as one line: data that the program or its caller chose
+    /** Control characters and line breaks are spaces.  The text is \c "(no text)" if the reason has none that can be
+        read without running code of the program, if it is empty, or if it has more than 1048576 characters
+    */
+    string text;
+
+    //! @ref True if the text is not complete
+    bool truncated;
+
+    //! @ref True if the rejection was handled after it was reported, before this record was taken
+    bool handled_later;
+
+    //! @ref True if the rejection was reported before the first turn of the event loop after the seal had ended
+    /** Such a rejection can come from the loading of the program as well as from the first call: Node.js reports both
+        together
+    */
+    bool at_start;
+
+    //! The time of the report
+    date time;
+}
+
 //! Program for embedding and executing JavaScript code
 /**
     @note JavaScript code cannot be run in a child process created with \c fork() by a process that loaded the
@@ -243,6 +275,43 @@ auto JavaScriptProgram::toData(auto value, bool plain = False) {
 */
 static int JavaScriptProgram::getDataSize(auto data) [flags=RET_VALUE_ONLY] {
     return qore_v8_data_size(data, xsink);
+}
+
+//! Returns the promise rejections of a restricted program that nothing handled since the last call
+/** A restricted program writes nothing to the standard output and error of the process, so the host asks for them here.
+    At most 10 are kept between two calls; the further ones are only counted (see getUnhandledRejectionCount()), and
+    it is not known if they were handled later.  Can be called from any thread, also while code of the program runs.
+
+    A rejection is reported when a turn of the event loop has ended without a handler for it, so the record of a call
+    can come only while the next one runs; to know if the promise that a call returned was rejected, use
+    @ref JavaScriptPromise::getState().
+
+    @return the rejections, the oldest first; they are not kept any longer
+
+    @throw JAVASCRIPT-PROGRAM-ERROR the program is not restricted, or the process is a child process created with fork()
+
+    @note the text of a rejection can have data of the program or its caller: do not write it to a common log
+
+    @since v8 2.4
+*/
+list<hash<JavaScriptRejectionInfo>> JavaScriptProgram::takeUnhandledRejections() {
+    return jsp->takeUnhandledRejections(xsink);
+}
+
+//! Returns the number of promise rejections of a restricted program that nothing handled, since it was created
+/** @param at_start if @ref True, only those that were reported before the first turn of the event loop after the seal
+    had ended (see @ref JavaScriptRejectionInfo::at_start)
+
+    @return the number, which also counts the rejections that were handled later and those that were not kept
+
+    @throw JAVASCRIPT-PROGRAM-ERROR the program is not restricted
+
+    @see takeUnhandledRejections()
+
+    @since v8 2.4
+*/
+int JavaScriptProgram::getUnhandledRejectionCount(bool at_start = False) {
+    return jsp->getUnhandledRejectionCount(xsink, at_start);
 }
 
 //! Returns @ref True if the program is restricted

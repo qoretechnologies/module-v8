@@ -58,7 +58,8 @@ code could do the same to Qore code reading the environment, or copying it for a
 The bootstrap script therefore replaces `process.env`, before any code of the program runs, with a
 proxy (`QORE_V8_PROCESS_ENV_BOOTSTRAP` in `QoreV8Program.cpp`) whose traps call the functions of the
 environment bridge (`qore_v8_create_env_bridge()` in `QoreV8Environment.cpp`, passed in the bootstrap
-data as `env`). `get`, `has`, `keys` and `descriptor` read Node's original `process.env` object with a
+data as `env`; a restricted program's bootstrap data has neither `env` nor `envCreated`, nor the stdio bridge
+`stdio`, as its `process.env` is an empty frozen object made by `restricted-bootstrap.js`). `get`, `has`, `keys` and `descriptor` read Node's original `process.env` object with a
 `QoreEnvironmentReadLock` held. `set`, `delete` and `define` change the environment as Node's object does
 (`RealEnvStore::Set()` and `Delete()` in `node_env_var.cc`), without calling it (`qore_v8_env_change()`):
 the variable is changed with `SystemEnvironment::set()` or `unset()`, which hold Qore's environment lock only
@@ -446,6 +447,21 @@ process was restarted. In `warn` mode the rejection is reported on stderr as an
 `UnhandledPromiseRejectionWarning` with its stack and the program stays usable; handlers a program
 registers for `unhandledRejection` still run. Uncaught exceptions and `process.exit()` still end
 the program (test: `test/v8.qtest` "unhandled rejection keeps the program usable").
+
+A restricted program is silent, so the host reads its rejections. Listeners for `unhandledRejection` and
+`rejectionHandled` on the real process object, which the program never gets, call a C++ function
+(`QoreV8Program::recordRejection()`) that copies the class, the first 500 characters of the text and the
+time; the text is made without running code of the program. The first 10 are kept until
+`JavaScriptProgram::takeUnhandledRejections()` takes them, and the others are only counted. The only handle
+that is kept is a weak one to the promise of a kept record, to mark it when the rejection is handled later.
+The command line option has precedence over `NODE_OPTIONS`, so its modes change nothing.
+
+Node.js reports rejections when it has processed its queue of ticks. What the loading rejects last is
+therefore reported with what the first call rejects, and such records have `at_start` set. `TenantActionRunner`
+logs these for the app and the others for the action, at most one line in a minute for each (a sum that is
+due is written when any program is built or released, or when the runner is closed); it reads them when a
+program is released and with each poll of an event source. Tests: `test/restricted-rejections.qtest`,
+`test/tenant-rejections.qtest`.
 
 ### Child Processes Created With fork()
 

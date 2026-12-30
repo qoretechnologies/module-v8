@@ -13,6 +13,13 @@
 class Child inherits TypeScriptProxy::TypeScriptProxy {
     constructor() : TypeScriptProxy(False) {
         string mode = getenv("TS_PROXY_UNANSWERED_MODE");
+        if (mode == "start-exit") {
+            exit(1);
+        }
+        if (mode == "start-silent") {
+            # never tells the parent that it has started; it is ended by the parent
+            new Queue().get();
+        }
         string path = (map regex_subst($1, "^-s=", ""), ARGV, $1 =~ /^-s=/)[0];
         s.connectUNIX(path);
         sendString(makeSend(CC_STARTED, {"pkey": getenv("TS_PROXY_PROCESS_KEY"), "pid": getpid()}));
@@ -29,17 +36,22 @@ class Child inherits TypeScriptProxy::TypeScriptProxy {
             if (h.cmd == PC_EXIT) {
                 break;
             }
+            if (h.cmd == PC_SETUP_EVENT) {
+                # the number of the event source is confirmed, except by a child of an older version
+                reply.rv = mode == "event-old" ? NOTHING : h.args[5];
+            }
             if (mode =~ /^event-/ && h.cmd == PC_SETUP_EVENT) {
                 # the event socket is closed, and the child runs until the parent waits for its end; with "event-close"
-                # it goes on
+                # and "event-old" it goes on
                 Socket es();
                 es.connectUNIX(path);
-                string msg = makeSend(CC_EVENT_START, {"pkey": getenv("TS_PROXY_PROCESS_KEY"), "pid": getpid()});
+                string msg = makeSend(CC_EVENT_START, {"pkey": getenv("TS_PROXY_PROCESS_KEY"), "pid": getpid(),
+                    "no": reply.rv});
                 es.sendi8(msg.size());
                 es.send(msg);
                 sendString(make_yaml(reply));
                 es.close();
-                if (mode == "event-close") {
+                if (mode == "event-close" || mode == "event-old") {
                     continue;
                 }
                 ReadOnlyFile f(getenv("TS_PROXY_TEST_CLOSE_COMMAND_SOCKET_RELEASE"));
@@ -59,6 +71,21 @@ class Child inherits TypeScriptProxy::TypeScriptProxy {
                 s.sendi8(100);
                 s.send("cmd: ");
                 exit(0);
+            } else if (mode == "slow-status") {
+                # a message without a number that is no reply arrives in two parts, and then the answer
+                string msg = makeSend(CC_STATUS, {"info": "status"});
+                s.sendi8(msg.size());
+                s.send(msg.substr(0, 10));
+                usleep(2s);
+                s.send(msg.substr(10));
+            } else if (mode == "slow") {
+                # the answer arrives in two parts
+                string msg = make_yaml(reply);
+                s.sendi8(msg.size());
+                s.send(msg.substr(0, 10));
+                usleep(2s);
+                s.send(msg.substr(10));
+                continue;
             } else if (mode == "end" || (mode == "end-once" && count < 2)) {
                 exit(0);
             } else if (mode == "wrong") {

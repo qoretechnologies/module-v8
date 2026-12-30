@@ -14,7 +14,7 @@ import { omit } from 'lodash';
 import path from 'path';
 import businessCentral from '../apps/business-central';
 import { Log } from '../decorators/Logger';
-import { mapCrudOptionsToApp, TQoreCrudOptionType } from '../global/helpers';
+import { addGivenValues, mapCrudOptionsToApp, TQoreCrudOptionType } from '../global/helpers';
 import L from '../i18n/i18n-node';
 import { Locales } from '../i18n/i18n-types';
 import {
@@ -22,6 +22,7 @@ import {
   runWithTriggerCheckpoint,
 } from '../global/helpers/trigger-checkpoint';
 import { Debugger, DebugLevels } from '../utils/Debugger';
+import { getOauth2ClientSecret } from '../utils/oauth2-client-secret';
 import { supportsSinglePoll } from './single-poll-triggers';
 
 if (process.env.TS_DEBUG) {
@@ -267,6 +268,19 @@ export const withCheckpointSupport = (action: TQoreAppAction): TQoreAppAction =>
   } as TQoreAppAction;
 };
 
+/** Returns the app; its creation of records gives the given value where the service's answer lacks one */
+const withGivenValues = <T extends object>(app: T): T => {
+  const { create_records } = app as Pick<TQoreRecordBasedApp, 'create_records'>;
+
+  return create_records
+    ? {
+        ...app,
+        create_records: async (...args: Parameters<typeof create_records>) =>
+          addGivenValues(await create_records(...args), args[1]),
+      }
+    : app;
+};
+
 export class ActionsCatalogue {
   public readonly apps: TQoreApps = {};
   public readonly existingApps: TQoreExistingApps = {};
@@ -327,7 +341,9 @@ export class ActionsCatalogue {
       // Preserve the locale that produced all app/action/option prose.  The
       // Qore side transports this as provider provenance and must never infer
       // a source language from the text itself.
-      const app = this.withPresentationSourceLocale(omit(collectionApp, 'actions'));
+      const app = withGivenValues(
+        this.withPresentationSourceLocale(omit(collectionApp, 'actions'))
+      );
 
       let actions: TQoreAppAction[] = [];
 
@@ -479,8 +495,12 @@ export class ActionsCatalogue {
     });
   }
 
+  /**
+   * Returns the operator's OAuth2 client secret of an app of the shipped catalogue, see getOauth2ClientSecret() in
+   * utils/oauth2-client-secret.ts: any other name, and every call in a restricted program, gets "auto"
+   */
   public getOauth2ClientSecret(appName: string): string {
-    return process.env[`${appName.toUpperCase()}_CLIENT_SECRET`] ?? 'auto';
+    return getOauth2ClientSecret(appName);
   }
 }
 

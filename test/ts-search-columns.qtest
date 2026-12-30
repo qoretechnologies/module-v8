@@ -1,0 +1,129 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# A block of an app's search has columns of its own: a record has the fields of its block, whoever makes the search
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires v8
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires ConnectionProvider
+%requires DataProvider
+%requires TypeScriptActionInterface
+%endif
+
+%exec-class TsSearchColumnsTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+public class TsSearchColumnsTest inherits QUnit::Test {
+    public {
+        const App = "columns-test";
+        const Blocks = ({"id": (1, 2), "name": ("a", "b"), "note": (NOTHING, "x")}, {"id": (3, 4), "name": ("c", "d")},
+            {"id": (NOTHING, 6), "name": (NOTHING, "f"), "note": (7, "x")});
+    }
+
+    private {
+        JavaScriptProgramPool pool;
+        #! governs the calls for the workspace's connection
+        Program host;
+    }
+
+    constructor() : Test("TsSearchColumns", "1.0") {
+        DataProvider::setGlobalLogger(new Logger("console", LoggerLevel::getLevelFatal()));
+        addTestCase("main system", \searchTest(), "host");
+        addTestCase("workspace", \searchTest(), "own");
+        addTestCase("process server", \processTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string script = get_script_dir() + "/ts-search-columns-catalogue.js";
+        # the child process loads the app, and the module of this source tree
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        setenv("QORE_MODULE_DIR", get_script_dir() + "/../qlib"
+            + ((*string md = getenv("QORE_MODULE_DIR")).val() ? ":" + md : ""));
+        pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(
+                    TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), pool);
+        TypeScriptActionInterface::initApp(App, True);
+        host = new Program(PO_NEW_STYLE);
+        host.parse("auto sub run(code c) { return call_function(c); }", "host");
+        host.setSandboxManager(new SandboxManager());
+        TenantActionRunner::setTrustedCallSandbox(TsSearchColumnsTest::getSandbox(host));
+        TenantActionRunner::setTenantContextResolver(TsSearchColumnsTest::getResolver());
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+    }
+
+    processTest() {
+        assertTrue(TypeScriptActionInterface::startServer());
+        searchTest("host");
+    }
+
+    searchTest(string connection) {
+        AbstractDataProvider prov = TsSearchColumnsTest::getProvider(connection);
+        AbstractDataProviderBulkRecordInterface i = prov.searchRecordsBulk(2);
+        foreach hash<auto> block in (Blocks) {
+            assertEq(block, i.getValue());
+        }
+        # the end
+        assertFalse(i.getValue().val());
+        list<hash<auto>> records = map $1, prov.searchRecordsBulk(2).getRecordIterator();
+        assertEq(({"id": 1, "name": "a", "note": NOTHING}, {"id": 2, "name": "b", "note": "x"}, {"id": 3, "name": "c"},
+            {"id": 4, "name": "d"}, {"id": NOTHING, "name": NOTHING, "note": 7}, {"id": 6, "name": "f", "note": "x"}),
+            records);
+        # a missing column and a column without a value are read alike
+        assertEq((NOTHING, "x", NOTHING, NOTHING, 7, "x"), (map $1.note, records));
+        # the module gives an app without conditions no search with a condition: nothing can be left out
+        foreach auto cond in (({"name": "x"}, <DataProviderExpression>{"exp": "==",
+            "args": (<DataProviderFieldReference>{"field": "name"}, "x")})) {
+            assertThrows("DATA-PROVIDER-EXPRESSION-ERROR", sub () { prov.searchRecordsBulk(2, cond); });
+        }
+    }
+
+    private static AbstractDataProvider getProvider(string connection) {
+        TypeScriptAppRestConnection conn({"name": connection, "url": sprintf("tsrest-%s://", App)});
+        return conn.getDataProvider().getChildProviderEx("tables").getChildProviderEx("list");
+    }
+
+    private static code getSandbox(Program host) {
+        return auto sub (hash<TsTenantContext> ctx, code call) {
+            return host.callFunction("run", call);
+        };
+    }
+
+    #! In a static method: the closure holds nothing of the test
+    private static code getResolver() {
+        return *hash<auto> sub (AbstractConnection conn) {
+            if (conn.name == "own") {
+                return {"tenant": "a", "connection": "own", "conn_opts": {}};
+            }
+        };
+    }
+}
+%else
+class TsSearchColumnsTest inherits QUnit::Test {
+    constructor() : Test("TsSearchColumns", "1.0") {
+        addTestCase("skip", sub () { testSkip("json, process or uuid module is not available"); });
+        set_return_value(main());
+    }
+}
+%endif

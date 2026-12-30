@@ -1141,7 +1141,8 @@ describe('Pipedrive API migration', () => {
     get.mockRejectedValue(new Error('synthetic read failure'));
     const broken = await searchPipedriveRecords(ctx, undefined, { table: 'deals' });
     await expect(broken(ctx, 5)).rejects.toThrow(/synthetic read failure/);
-    expect(await broken(ctx, 5)).toBeNull();
+    // a search that failed never looks like one that has given all its records
+    await expect(broken(ctx, 5)).rejects.toThrow(/synthetic read failure/);
     await expect(searchPipedriveRecords(ctx, undefined, { table: '../bad' })).rejects.toThrow(/supported/);
     get.mockClear();
     // a legacy where shape, deliberately outside the toolkit's conditions type: the search must refuse it

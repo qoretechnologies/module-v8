@@ -1,4 +1,9 @@
 import Twilio, { Twilio as TwilioType } from 'twilio';
+// The client loads the code of an API when it is first used.  A workspace's program loads no file once an action runs,
+// so the APIs that the app uses are loaded with the app
+import 'twilio/lib/rest/Api';
+import 'twilio/lib/rest/Messaging';
+import 'twilio/lib/rest/Studio';
 
 const formatResponse = (response: any) => {
   return JSON.parse(JSON.stringify(response));

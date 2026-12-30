@@ -590,7 +590,8 @@ public class TypeScriptActionInterface {
     #! Sets the time limit for calls of app and action functions
     /** The limit applies to each call of an app's or action's function, such as an action's API function, a
         record operation, or a webhook registration, unless the app or action sets its own limit with
-        \c io_timeout_secs.  A call that has not completed when the limit is reached fails with an error.  Event
+        \c io_timeout_secs.  A call that has not completed when the limit is reached fails with an error.  Each call
+        for a block of the records of a search has the limit; see @ref typescriptactioninterface_time_limits.  Event
         functions have no limit; they run until their events are stopped.
 
         The limit applies to calls made after it is set, including calls run in \c ts-proxy child processes that
@@ -932,7 +933,8 @@ TypeScriptActionInterface::setCallTimeout(1h);
                 # Action initialization already retains the exact action failure; do not mark a successfully
                 # initialized app as failed. Also cover errors before publishApp(), such as lazy loads.
                 if (!initmap{app}) {
-                    DataProviderActionCatalog::reportInitializationFailure("app", app, NOTHING, ex,
+                    DataProviderActionCatalog::reportInitializationFailure("app", app, NOTHING,
+                        TypeScriptActionInterface::getPublicStartError(app, ex),
                         TypeScriptActionInterface::getModulePath());
                 }
             }
@@ -986,17 +988,25 @@ if (!inventory) {
             = new list<hash<DataProviderDiscoveryExpectedIdentityInfo>>();
         AutoLock al(discovery_inventory_lock);
         if (discovery_inventory_failure_map) {
+            # the sources are the files of the server's settings, and their errors can show their paths: only the host
+            # gets them; the catalogue calls this provider for any caller (see
+            # DataProviderActionCatalog::getDiscoveryInventoryFailures()), and the host's log has them
+            bool host = SandboxManager::isProcessWideRegistrationAllowed();
             list<hash<auto>> failures = new list<hash<auto>>();
             foreach string source in (sort(keys
                     discovery_inventory_failure_map)) {
                 hash<ExceptionInfo> ex
                     = discovery_inventory_failure_map{source};
-                failures += {
-                    "source": source,
-                    "error": ex.err,
-                    "description": ex.desc,
-                    "argument": ex.arg,
-                };
+                failures += host
+                    ? {
+                        "source": source,
+                        "error": ex.err,
+                        "description": ex.desc,
+                        "argument": ex.arg,
+                    }
+                    : {
+                        "error": ex.err,
+                    };
             }
             throw "TYPESCRIPT-PROVIDER-INVENTORY-SOURCE-ERROR", sprintf(
                 "%d TypeScript provider source%s failed before publishing a complete inventory",
@@ -2323,7 +2333,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         CatalogueRegistrationHelper crh();
         TypeScriptActionInterface::initAppUnchecked(app);
         app = appcasemap{app} ?? app;
-        TypeScriptActionInterface::checkAppSchemaError(app);
+        TypeScriptActionInterface::checkAppSchemaError(app, from_catalogue);
         if (!from_catalogue && exists actionmap{app}{action}.owner) {
             return False;
         }
@@ -2783,10 +2793,11 @@ TypeScriptActionInterface::registerDiscoveryInventory((
 
     #! Returns True if an error is that of a thread or a program that was stopped
     /** The text of an error does not count: the app chooses it, and an app whose error looks like a stop would stay
-        pending in the catalogue, which then refuses restricted code every app of the module.  An app cannot choose the
-        code: an error out of JavaScript always has the code \c JAVASCRIPT-EXCEPTION.  A limit that was reached and an
-        access that was refused are failures of the app, as the app can cause them each time: only this app is closed,
-        and the module starts it again
+        pending in the catalogue, which then refuses restricted code every app of the module.  An app cannot choose one
+        of these codes: an error out of JavaScript always has the code \c JAVASCRIPT-EXCEPTION, and prepareApp()
+        refuses them in the app's own \c initialization_error.  A limit that was reached and an access that was refused
+        are failures of the app, as the app can cause them each time: only this app is closed, and the module starts it
+        again
     */
     private:internal static bool isStopError(hash<ExceptionInfo> ex) {
         return thread_cancelled() || ex.err == "THREAD-CANCELLED" || ex.err == "PROGRAM-INTERRUPTED";
@@ -3208,10 +3219,51 @@ TypeScriptActionInterface::registerDiscoveryInventory((
     }
 
     #! Raises the retained resource error only at an action boundary
-    private:internal static checkAppSchemaError(string app) {
+    /** A caller other than the host gets the error without its text (see getPublicSchemaError())
+
+        @param app the app
+        @param from_catalogue the catalogue makes the call, which keeps the error and gives it to any caller: it gets
+        the error without its text too
+    */
+    private:internal static checkAppSchemaError(string app, *bool from_catalogue) {
         if (*hash<ExceptionInfo> ex = app_schema_error_map{app}) {
+            if (from_catalogue || !SandboxManager::isProcessWideRegistrationAllowed()) {
+                ex = TypeScriptActionInterface::getPublicSchemaError(app, ex);
+            }
             throw ex.err, ex.desc;
         }
+    }
+
+    #! Returns the error that the schemas of an app could not be read, for a caller other than the host
+    /** The text of such an error can name the files and directories of the server's settings, and quote a part of
+        their values: a caller other than the host gets the error's code, the app and that its schemas could not be
+        read; the full text is in the host's log
+
+        @param app the app
+        @param ex the error with its full text
+
+        @return the error without its text
+    */
+    private:internal static hash<ExceptionInfo> getPublicSchemaError(string app, hash<ExceptionInfo> ex) {
+        return <ExceptionInfo>{
+            "err": ex.err,
+            "desc": sprintf("the schemas of app %y could not be read; the reason is in the server's log", app),
+        };
+    }
+
+    #! Raises the error that the schemas of an app could not be loaded, with its full text in the host's log only
+    /** The error reaches the caller of the start, which can be restricted code, and the catalogue, which gives it to
+        any caller (see getPublicSchemaError())
+
+        @param app the app
+        @param ex the error with its full text
+
+        @throw the error's code, with the app and that its schemas could not be read
+    */
+    private:internal static throwSchemaLoadError(string app, hash<ExceptionInfo> ex) {
+        TSAI::error("the schemas of app %y could not be loaded: %s", app, TSAI::getExceptionText(ex));
+        hash<ExceptionInfo> public_error = TypeScriptActionInterface::getPublicSchemaError(app, ex);
+        throw public_error.err, public_error.desc;
     }
 
     #! Returns the last schema availability error without initializing an app
@@ -3225,7 +3277,8 @@ TypeScriptActionInterface::registerDiscoveryInventory((
 
         @throw SANDBOX-REGISTRATION-ERROR the caller is sandboxed or acts for sandboxed code: the error, with its call
         stack and source locations, was raised by the host's load of the app (qoretechnologies/qore#7185); a sandboxed
-        caller gets the error's code and description when it uses the app's actions
+        caller gets the error's code, with the app and that its schemas could not be read, when it uses the app's
+        actions; the full text is in the host's log, and the catalogue's initialization failures have the short text
     */
     static *hash<ExceptionInfo> getAppSchemaError(string app) [dom=PROCESS_CONTROL] {
         # the host's error (qoretechnologies/qore#7185)
@@ -3248,6 +3301,12 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             if (ex.typeCode() != NT_HASH || ex.err.typeCode() != NT_STRING || !ex.err.val()
                     || ex.desc.typeCode() != NT_STRING || !ex.desc.val()) {
                 throw "APP-ERROR", sprintf("Invalid initialization_error for app %y", app.name);
+            }
+            # the code of a stopped thread or program is not the app's to give: the app would count as stopped, not as
+            # failed, and stay pending (see isStopError())
+            if (ex.err == "THREAD-CANCELLED" || ex.err == "PROGRAM-INTERRUPTED") {
+                throw "APP-ERROR", sprintf("app %y gives its own error the code %y, which is that of a stopped thread "
+                    "or program: %s", app.name, ex.err, ex.desc);
             }
             # HubSpot's catalogue predates the shared schema cache and retains its own error code.
             if (ex.err != "APP-SCHEMAS-UNAVAILABLE" && ex.err != "HUBSPOT-SCHEMAS-UNAVAILABLE") {
@@ -3282,6 +3341,8 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             include_response_headers = app.openapi_options.include_response_headers;
             remove app.openapi_options.include_response_headers;
         }
+        # the full text of an error goes to the host's log only (see throwSchemaLoadError())
+        try {
         # Handle openapi property (with auto-detection for Swagger 2.0 vs OpenAPI 3.0 content)
         if ((*string openapi_loc = remove app.openapi).val()) {
             on_error rethrow $1.err, sprintf("%s (while loading app %y)", $1.desc, app.name);
@@ -3319,6 +3380,13 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                     remove i.value.openapi_options ?? schema_options,
                     remove i.value.openapi_paths, remove i.value.openapi_type_overrides);
             }
+        }
+        } catch (hash<ExceptionInfo> ex) {
+            # the end of the thread or a limit of the caller stays what it is
+            if (TypeScriptActionInterface::isStopOrLimitError(ex)) {
+                rethrow;
+            }
+            TypeScriptActionInterface::throwSchemaLoadError(app.name, ex);
         }
         app -= ("openapi_options", "openapi_paths", "openapi_type_overrides");
         if (!app_connection_registered{app.name}) {
@@ -3399,8 +3467,11 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         }
 
         hash<string, bool> url_template_options;
+        *hash<auto> operator_oauth2;
         if (*hash<auto> rest = remove app0.rest) {
             string sname = "tsrest-" + app.name.lwr();
+            # the operator's client secret is kept only by the module: the options get its word in its place
+            operator_oauth2 = TypeScriptOperatorOAuth2::take(app.name, \rest);
 
             *string url = remove rest.url;
             if (url =~ /^https?:\/\//) {
@@ -3612,6 +3683,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 "ping_response_errors": ping_response_errors,
                 "aws": aws_service.val(),
                 "url_template_options": url_template_options,
+                "operator_oauth2": operator_oauth2,
             };
             app0.scheme = sname;
         }
@@ -3638,7 +3710,8 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         hash<auto> app = info.app;
         on_success TSAI::debug("TypeScriptActionInterface: registered app %y", app.name);
         on_error {
-            DataProviderActionCatalog::reportInitializationFailure("app", app.name, NOTHING, $1,
+            DataProviderActionCatalog::reportInitializationFailure("app", app.name, NOTHING,
+                TypeScriptActionInterface::getPublicStartError(app.name, $1),
                 TypeScriptActionInterface::getModulePath());
             # the reason is logged once; see initAppUnchecked()
             TSAI::debug("%s", TSAI::getExceptionText($1));
@@ -3755,7 +3828,12 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         app_registered{app} = True;
         if (start.schema_error) {
             app_schema_error_map{app} = start.schema_error;
-            map DataProviderActionCatalog::reportInitializationFailure("action", app, $1, start.schema_error,
+            # the catalogue gives its failures to any caller: the full text goes to the host's log only
+            TSAI::warn("the schemas of app %y could not be read: %s: %s", app, start.schema_error.err,
+                start.schema_error.desc);
+            hash<ExceptionInfo> public_error = TypeScriptActionInterface::getPublicSchemaError(app,
+                start.schema_error);
+            map DataProviderActionCatalog::reportInitializationFailure("action", app, $1, public_error,
                 TypeScriptActionInterface::getModulePath()), keys actionmap{app};
             return;
         }
@@ -3771,6 +3849,12 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         app_catalogue_entries{app} = {};
         on_error remove app_catalogue_entries{app};
         DataProviderActionCatalog::registerPendingApp(app, sub () {
+            # the catalogue keeps the error.  Its code stays, also that of a stopped caller, but never its text: an app
+            # can give its own error any code
+            on_error {
+                hash<ExceptionInfo> ex = TypeScriptActionInterface::getPublicStartError(app, $1);
+                rethrow ex.err, ex.desc, NOTHING;
+            }
             TypeScriptActionInterface::initAppUnchecked(app);
         }, TypeScriptActionInterface::getModulePath());
     }
@@ -3822,8 +3906,25 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         if (TypeScriptActionInterface::getCatalogueApp(app) && !TypeScriptActionInterface::ownsCatalogueEntry(app)) {
             return;
         }
-        DataProviderActionCatalog::reportInitializationFailure("app", app, NOTHING, ex,
-            TypeScriptActionInterface::getModulePath());
+        DataProviderActionCatalog::reportInitializationFailure("app", app, NOTHING,
+            TypeScriptActionInterface::getPublicStartError(app, ex), TypeScriptActionInterface::getModulePath());
+    }
+
+    #! Returns the error that an app could not be started, for the catalogue
+    /** The catalogue gives its failures to any caller, and the text and the argument of such an error can name the
+        host's files and quote what the app's code raised: the catalogue gets the error's code and the app; the full
+        text is in the host's log
+
+        @param app the app
+        @param ex the error with its full text
+
+        @return the error without its text and argument
+    */
+    private:internal static hash<ExceptionInfo> getPublicStartError(string app, hash<ExceptionInfo> ex) {
+        return <ExceptionInfo>{
+            "err": ex.err,
+            "desc": sprintf("app %y could not be started; the reason is in the server's log", app),
+        };
     }
 
     #! Takes back what the last step of a start registered of an app's connection when the catalogue refused the app
@@ -3895,6 +3996,8 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         # first here and set last: a connection that another thread creates meanwhile is refused without this entry, and
         # with it finds all the others (see getRestConfig())
         remove armap{appname};
+        # before the entry of armap, which comes last: a connection that finds it has the operator's credentials
+        TypeScriptOperatorOAuth2::register(appname, conn.operator_oauth2);
         remove aumap{appname};
         if (exists conn.url) {
             aumap{appname} = conn.url;
@@ -8215,6 +8318,8 @@ hashdecl AppConnectionInfo {
     *list<hash<auto>> ping_response_errors;
     bool aws = False;
     *hash<string, bool> url_template_options;
+    #! the declaration of the app with the operator's client secret (see TypeScriptOperatorOAuth2::take())
+    *hash<auto> operator_oauth2;
 }
 
 #! What a start prepared of an app (see TypeScriptActionInterface::publishApp())
