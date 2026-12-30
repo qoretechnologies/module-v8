@@ -69,6 +69,11 @@ const steps = {
         emit({"known": ids.map((id) => delivered.has(id))});
     },
     "throw": (_, message) => { throw new Error(message); },
+    // a promise whose rejection nothing handles, which the host's log counts
+    "reject": async () => {
+        Promise.reject(new Error('rejected'));
+        await new Promise((r) => setTimeout(r, 5));
+    },
     "fetch": async (_, url) => { const r = await fetch(url); if (!r.ok) { throw new Error('refused'); } },
     // requests that are sent together, before the function waits for any of them
     "fetch-all": async (_, ...urls) => {

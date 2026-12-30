@@ -80,6 +80,8 @@ class HoldingAppender inherits LoggerAppenderWithLayout {
     public {
         Queue arrived();
         Counter release(1);
+        #! the thread that writes the message
+        int tid;
     }
 
     private {
@@ -93,6 +95,7 @@ class HoldingAppender inherits LoggerAppenderWithLayout {
 
     processEventImpl(int type, auto params) {
         if (type == EVENT_LOG && params.find(text) >= 0) {
+            tid = gettid();
             arrived.push(True);
             release.waitForZero();
         }
@@ -243,6 +246,7 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         addTestCase("the memory limit ends the poll", \heapTest());
         addTestCase("a poll that the host's logger holds up does not hold up other calls", \loggerTest());
         addTestCase("a poll whose end cannot be recorded has failed", \unknownEndTest());
+        addTestCase("the thread of a poll is cancelled before its error is recorded", \cancelledErrorTest());
         addTestCase("a stop ends the poll whatever it does", \stopTest());
         addTestCase("a stop directly after the start", \stopAtOnceTest());
         addTestCase("the thread that waits for the poll is cancelled", \waiterTest());
@@ -776,6 +780,36 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         assertEq(sprintf("the poll of app %y ended unexpectedly", App), rv.desc);
         assertNothing(rv.result);
         checkFree(t, "after the unknown end");
+    }
+
+    #! The caller gets the error of the function also if the poll's thread is cancelled before the error is mapped
+    /** The thread writes a line about the rejected promise when it gives back the program, which is before that; its
+        cancellation is deferred then, and is pending when the error is mapped, which takes a lock for this error
+    */
+    cancelledErrorTest() {
+        string t = newTenant();
+        # the line is written also if there was one for this action before
+        TenantActionRunner::setTestRejectionLogTime(0);
+        on_exit TenantActionRunner::setTestRejectionLogTime();
+        HoldingAppender appender("promise rejection");
+        Logger logger("test", LoggerLevel::getLevelWarn());
+        logger.addAppender(appender);
+        *LoggerInterface old = DataProvider::getGlobalLogger();
+        DataProvider::setGlobalLogger(logger);
+        on_exit DataProvider::setGlobalLogger(old);
+        string id;
+        {
+            # whatever happens, the logger goes on before the case ends
+            on_exit appender.release.dec();
+            id = start(t, (("reject",),
+                ("throw", "QORE_TENANT_DENIED_BUILTIN: any is not available in a restricted program")));
+            assertTrue(appender.arrived.get(HangGuard));
+            assertTrue(cancel_thread(appender.tid, "cancelled by the test"));
+        }
+        hash<auto> rv = call("wait", t, (id,));
+        assertEq("TS-TENANT-APP-UNSUPPORTED", rv.err, sprintf("%y", rv));
+        assertEq({"app": App, "action": "steps"}, rv.arg);
+        checkFree(t, "after the thread was cancelled");
     }
 
     #! What a poll does under its lock, or the host's logger for it, delays no other call of the runner

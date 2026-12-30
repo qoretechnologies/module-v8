@@ -3040,9 +3040,16 @@ public class TenantActionRunner {
             p.runFunction(api, dctx, call);
             p.end();
         } catch (hash<ExceptionInfo> ex) {
-            defer_thread_cancel(\p.end(), TenantActionRunner::mapErrorInternal(p.app, ex,
-                TsaiProcessState::acmap{key}.action, call.capture.isSandboxed()));
+            defer_thread_cancel(\TenantActionRunner::endFailedPoll(), p, key, ex, call.capture.isSandboxed());
         }
+    }
+
+    #! Ends a poll with the error of its function; called with the cancellation of the thread deferred
+    /** The error is mapped here, not in the argument of the call that defers the cancellation: the arguments are
+        calculated before that begins
+    */
+    private:internal static endFailedPoll(TenantPoll p, string key, hash<ExceptionInfo> ex, bool governed) {
+        p.end(TenantActionRunner::mapErrorInternal(p.app, ex, TsaiProcessState::acmap{key}.action, governed));
     }
 
     #! Starts an event source and lists it; called with the cancellation of the thread deferred
