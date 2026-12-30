@@ -50,6 +50,16 @@ const ways = {
         r.write(Buffer.from('z'), 'hex');
         r.end('\\u00e9', 'latin1', () => {});
     },
+    // the events of a request that ends early
+    aborted: (n, later) => {
+        const r = open();
+        for (const e of ['abort', 'close']) { r.on(e, () => errors.push(e)); }
+        r.write('a');
+        const abort = () => { r.abort(); r.abort(); };
+        later ? setImmediate(() => setImmediate(abort)) : abort();
+    },
+    // the callback of a part that is refused
+    refused: (n, method) => { open()[method](new Uint8Array(n), (e) => errors.push('callback ' + e.code)); },
     ended: () => { open().end('YWJj', 'base64'); },
     unknown: () => {
         const r = open();
@@ -85,7 +95,7 @@ const ways = {
     // code of the app in place of the functions that the module's code uses
     patched: () => { const b = Buffer.from('abc'); Object.defineProperty(b, 'length', {value: 1}); post(b); },
 };
-globalThis.run = (way, n) => { ways[way](n); };
+globalThis.run = (way, n, arg) => { ways[way](n, arg); };
 ";
     }
 
@@ -99,7 +109,9 @@ globalThis.run = (way, n) => { ways[way](n); };
         addTestCase("the bytes that the bridge gets", \bytesTest());
         addTestCase("a text with an encoding", \encodingTest());
         addTestCase("a buffer that changes", \changingTest());
+        addTestCase("a request that is aborted", \abortTest());
         addTestCase("the limit", \limitTest());
+        addTestCase("the callback of a part that is refused", \callbackTest());
         addTestCase("without the option", \textTest());
         addTestCase("invalid options", \optionTest());
         set_return_value(main());
@@ -125,9 +137,9 @@ globalThis.run = (way, n) => { ways[way](n); };
     }
 
     #! runs a way with a new program, and returns the errors that its code got
-    private list<auto> run(string way, *int size, *hash<auto> opts) {
+    private list<auto> run(string way, *int size, *hash<auto> opts, auto arg) {
         JavaScriptProgram p = getProgram(opts ?? {"max_body_size": MaxBody});
-        p.getGlobal().run(way, size);
+        p.getGlobal().run(way, size, arg);
         # a request of http is made by the event loop
         p.spinEventLoop();
         return p.getGlobal().errors;
@@ -179,6 +191,26 @@ globalThis.run = (way, n) => { ways[way](n); };
             assertEq(("ERR_REQUEST_BODY_CHANGED",), run(way), way);
         }
         assertEq(3, bodies.size());
+    }
+
+    #! The events are those of Node.js, in any order: an abort is no error before the request has a socket there
+    abortTest() {
+        assertEq(("abort", "close"), sort(run("aborted")));
+        assertEq(("ECONNRESET", "abort", "close"), sort(run("aborted", NOTHING, NOTHING, True)));
+        assertEq((), bodies);
+    }
+
+    callbackTest() {
+        hash<auto> opts = {
+            "max_body_size": MaxBody,
+            "body_account": string sub (string json) {
+                return make_json({"code": "REFUSED", "message": "no room"});
+            },
+        };
+        foreach string method in ("write", "end") {
+            assertEq(("callback REFUSED", "REFUSED"), run("refused", 10, opts, method), method);
+        }
+        assertEq((), bodies);
     }
 
     limitTest() {

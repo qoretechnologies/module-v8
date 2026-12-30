@@ -1369,6 +1369,8 @@ const _qoreR = (() => {
         // no part is taken any more: the request was ended by abort(), by destroy() or by an error
         #closed = false;
         #ended = false;
+        // the event loop has run since the request was made: a request of Node.js has its socket then
+        #started = false;
         constructor(url, options, cb) {
             super({write: (chunk, enc, done) => { this.#keep(toBuffer(chunk, enc)); done(); }});
             lostRequests.register(this, this.#held);
@@ -1381,6 +1383,8 @@ const _qoreR = (() => {
             this.host = new URL(url).hostname;
             this.reusedSocket = false;
             this.socket = null;
+            this.aborted = false;
+            setImmediate(() => { this.#started = true; }).unref();
             if (cb) this.once('response', cb);
         }
         setHeader(k, v) { this.#headers[String(k).toLowerCase()] = v; return this; }
@@ -1421,7 +1425,7 @@ const _qoreR = (() => {
                 }
                 return this;
             }
-            if (has_chunk && !this.#keep(toBuffer(chunk, enc))) return this;
+            if (has_chunk && !this.#keep(toBuffer(chunk, enc), cb)) return this;
             this.#ended = true;
             setImmediate(() => {
                 if (this.#closed) return;
@@ -1464,9 +1468,9 @@ const _qoreR = (() => {
             this.#held.release();
         }
         // destroy(), also by abort(): nothing is sent any more.  As in Node.js, the end of a request that has no answer yet
-        // is an error
+        // is an error, except by an abort() before the request had a socket
         _destroy(err, cb) {
-            const unanswered = !this.#closed && !this.res;
+            const unanswered = !this.#closed && !this.res && (!this.aborted || this.#started);
             this.#close();
             cb(err || (unanswered ? codedError('ECONNRESET', 'socket hang up') : null));
         }
@@ -1474,7 +1478,12 @@ const _qoreR = (() => {
         setNoDelay() {}
         setSocketKeepAlive() {}
         flushHeaders() {}
-        abort() { this.#close(); this.emit('abort'); this.destroy(); }
+        abort() {
+            if (this.aborted) return;
+            this.aborted = true;
+            this.destroy();
+            this.emit('abort');
+        }
         #send() {
             if (this.#closed) return;
             let r, error;
