@@ -1058,6 +1058,9 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
         # another one meanwhile
         RestConnection conn = self.conn;
         RestClient client = cast<RestClient>(TenantActionRunner::getConnectionClient(conn, False, True, self));
+        # it can have logged in: a function of the app that is refused from here on does not say that nothing happened
+        TenantClientScope client_scope();
+        on_exit delete client_scope;
         if (req && req.typeCode() == NT_HASH) {
             checkUpdateRestOptions(client, req, conn);
         }

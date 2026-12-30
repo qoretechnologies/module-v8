@@ -11,7 +11,7 @@
 %requires TypeScriptActionInterface
 %requires json
 
-#! an import() that runs when its file is loaded makes no app unavailable, but the scan reports it
+#! an import() that runs when its file is loaded gives no hint, but the scan reports it
 *hash<auto> sub reported(*hash<auto> findings) {
     list<hash<auto>> all = findings.shared ?? ();
     map all += $1, (findings.actions ?? {}).iterator();
@@ -23,6 +23,6 @@ hash<string, hash<auto>> r = TenantActionRunner::probeApps(ARGV);
 hash<auto> rv = {};
 foreach string app in (ARGV) {
     rv{app} = r{app}.error ? {"error": r{app}.error} : !r{app}.available ? r{app}{"builtin", "package"}
-        : (r{app}.unavailable_actions ?? {}).firstValue() ?? reported(r{app}.builtin_sources) ?? "available";
+        : (r{app}.possibly_unavailable ?? {}).firstValue() ?? reported(r{app}.builtin_sources) ?? "available";
 }
 printf("%s\n", make_json(rv));

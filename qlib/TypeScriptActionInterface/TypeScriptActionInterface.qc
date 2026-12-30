@@ -818,6 +818,7 @@ TypeScriptActionInterface::setCallTimeout(1h);
         remove appmap{name};
         remove initialized_appmap{name};
         remove TsaiProcessState::app_pools{name};
+        TenantAppStatuses::forget(name);
         remove app_connection_registered{name};
         remove app_registered{name};
         remove app_uncontrolled{name};
@@ -1396,6 +1397,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 "pending_path": apps_dir + DirSep + dname,
             };
             TsaiProcessState::app_load_paths{name} = apps_dir + DirSep + dname;
+            TenantAppStatuses::note(name, dname);
             appcasemap{appname} = name;
             TypeScriptActionInterface::registerPendingAppScheme(name);
             TypeScriptActionInterface::registerPendingCatalogueApp(name);
@@ -2276,6 +2278,12 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             # the app that a start loads can have been removed meanwhile
             TypeScriptActionInterface::checkCurrentStart(app.name);
             TsaiProcessState::app_pools{app.name} = pool;
+            # the first use of an app that is known from the index is no new registration of it
+            if (CompletingPendingAppHelper::get()) {
+                TenantAppStatuses::note(app.name);
+            } else {
+                TenantAppStatuses::register(app.name);
+            }
             appmap{app.name} = info;
             appcasemap{appname} = app.name;
         }
@@ -7312,6 +7320,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         TsaiProcessState::checkHostScope("record the load path of an app of the TypeScript action "
             "interface");
         TsaiProcessState::app_load_paths{app} = path;
+        TenantAppStatuses::note(app, basename(path));
     }
 
     #! Returns the pool of the catalogue that registered an app, if any

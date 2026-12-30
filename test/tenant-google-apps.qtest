@@ -437,7 +437,7 @@ string sub start(auto ctx, string app, string name, auto opts, auto checkpoint) 
         foreach string app in (available) {
             assertEq({"available": True}, r{app}{"available", "builtin", "package", "error"} - (select
                 ("builtin", "package", "error"), !exists r{app}{$1}), app);
-            assertEq((), keys (r{app}.unavailable_actions ?? {}), app);
+            assertEq((), keys (r{app}.possibly_unavailable ?? {}), app);
         }
     }
 

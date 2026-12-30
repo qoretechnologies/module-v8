@@ -58,7 +58,7 @@
 %requires uuid
 
 module TypeScriptActionInterface {
-    version = "1.5.2";
+    version = "1.5.3";
     desc = "User module providing an API for Qore DataProvider app actions in TypeScript";
     author = "David Nichols <david@qore.org>";
     url = "http://qore.org";
@@ -553,20 +553,16 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       startup even if it gives none (<tt>{}</tt>): the module's entry of the registry can be set once, and other
       trusted code that set it first would give hooks the host did not choose.  Any trusted code can read the
       registry's hooks (<tt>DataProvider::getModuleHostHooks()</tt>)
-    - an app or an action that tenants cannot use is refused with \c TS-TENANT-APP-UNSUPPORTED, whatever the reason; the
-      text says only that it is not available for tenants, and the reason is in the host's log and in the result of
-      @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()".
-      @ref TypeScriptActionInterface::TenantActionRunner::getActionInfo() "getActionInfo()" reports it unavailable once
-      \c probeApps() has found it.  An app that needs a builtin of Node.js that tenants do not get while it loads is
-      also reported so once a call has tried to load it; an app that cannot be loaded for another reason is reported as
-      available until \c probeApps() has run, as the reason can pass.
-      A refusal while an action or an event function runs is for that call only: other calls are not refused for it, and
-      the app is still reported as available.  With a host that does not call \c probeApps(), each call of such an app
-      is refused by itself
-    - @anchor typescriptactioninterface_tenants_unavailable if the host calls \c probeApps(), the actions of Azure
-      DevOps, Contentful and the Amazon apps (CloudFront, CloudWatch, EC2, Lambda, SES, SNS and SQS) are refused for
-      tenants, although they work without the probe: a package of theirs names a builtin of Node.js that tenants do not
-      get, but these actions do not use it
+    - @anchor typescriptactioninterface_tenants_unavailable an app or an action that tenants cannot use is refused with
+      \c TS-TENANT-APP-UNSUPPORTED (see @ref tenant_app_refusals "Refused apps and actions"); the reason is in the
+      host's log and in the status of the app, which
+      @ref TypeScriptActionInterface::TenantActionRunner::getAppStatus() "getAppStatus()" gives.  An app has a status
+      as soon as the catalogue names it: \c "unprobed" until
+      @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()" or a call has loaded it.
+      An app that needs a builtin of Node.js that tenants do not get while it loads becomes unavailable with the first
+      call; one that cannot be loaded for another reason only with \c probeApps(), as the reason can pass.
+      A refusal while an action or an event function runs is for that call only: other calls are not refused for it,
+      and the app is still reported as available
     - the apps of the master catalogue and of the scripts of \c QORE_TYPESCRIPT_ACTION_SCRIPTS run for tenants with no
       call of the host: the module records the catalogue that registered each app.  The host must trust such a script:
       its code runs with full access while it loads
@@ -625,17 +621,12 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     - the host can learn up front which apps and actions tenants can run, when it builds its catalogue, with
       @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()": each app is loaded in a
       restricted program, and the module graph of the app and of the packages that it requires is scanned for the
-      builtins of Node.js that tenants do not get; one that a function requires (when it runs, after the seal) makes
-      the app unavailable if its shared code reaches it, and otherwise each action whose own code reaches it, with the
-      functions of the action, such as its value lists and types, if the text of its file tells for certain which
-      registered action it is; any other action is refused when it reaches the builtin.  A file whose own action name
-      is computed must not have the name of another registered action in its text as a value of a key \c action, if no
-      other file has that name: the other action is taken for the one of the file, and it is refused although it can
-      run.  A later probe replaces the marks of the actions if it finds the app available, and removes the mark of an
-      app that could not be loaded or scanned before if it ends without an error; an app that is marked because of a
-      builtin stays marked until the process ends, also after a probe that finds none.
-      @ref TypeScriptActionInterface::TenantActionRunner::getActionInfo() "getActionInfo()" reports the marks of apps
-      and actions
+      builtins of Node.js that tenants do not get.  An app that does not load is unavailable.  A builtin that a
+      function requires when it runs is a hint only, as the scan cannot tell if the function is ever called: the
+      actions whose code reaches it are in \c possibly_unavailable, all actions of the app if its shared code does,
+      and an action is refused only if it needs the builtin while it runs.
+      @ref TypeScriptActionInterface::TenantActionRunner::getActionInfo() "getActionInfo()" has the hint of an
+      action too
 
     @section typescriptactioninterface_connection_owner The Owner of a Connection
 
@@ -949,6 +940,17 @@ rest_modifiers: {
 */
 
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
+
+    @section TypeScriptActionInterface_v1_5_3 TypeScriptActionInterface v1.5.3
+    - @ref TypeScriptActionInterface::TenantActionRunner::getAppStatus() "getAppStatus()", \c getAppStatuses() and
+      \c getAppStatusGeneration() tell for each app if tenants can use it, if not why, and when that changed;
+      \c invalidateAppStatuses() forgets the results of the probes
+    - @b Behaviour @b change: an action whose code names a builtin that tenants do not get stays available after
+      \c probeApps(), and is refused only if it needs the builtin while it runs; the result has
+      \c possibly_unavailable instead of \c unavailable_actions.  Azure DevOps, Contentful and the Amazon apps work
+      for tenants also after a probe
+    - the args of \c TS-TENANT-APP-UNSUPPORTED have \c started and \c requests_sent, so that a host knows if the call
+      did anything; see @ref tenant_app_refusals
 
     @section TypeScriptActionInterface_v1_5_2 TypeScriptActionInterface v1.5.2
     - version 2.4.1 of the v8 module is needed

@@ -1940,6 +1940,9 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             TenantActionRunner::checkDispatchAccess();
         }
         RestClient rv = newRestClient(conn);
+        # it can have logged in
+        TenantClientScope client_scope();
+        on_exit delete client_scope;
         checkUpdateRestOptions(rv, action_opts, conn);
         return rv;
     }

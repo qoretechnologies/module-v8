@@ -15,8 +15,8 @@
 %exec-class TenantProbeNamesTest
 
 #! What the probe finds in an action file belongs to the action that the file registers
-/** The name of a registered action can be another one than the name of its file.  The functions of an action that the
-    probe found to need a refused builtin, such as its value lists, are refused as the action itself
+/** The name of a registered action can be another one than the name of its file.  What the probe finds is a hint: an
+    action is refused only when it needs the builtin, and its other functions, such as its value lists, run
 */
 class TenantProbeNamesTest inherits QUnit::Test {
     private {
@@ -115,25 +115,25 @@ class TenantProbeNamesTest inherits QUnit::Test {
         hash<auto> probe = TenantActionRunner::probeApps(App){App};
         assertTrue(probe.available, sprintf("%y", probe));
         assertEq((map {$1.key: $1.value}, Refused.pairIterator()) + Uncertain,
-            map {$1.key: $1.value.builtin}, probe.unavailable_actions.pairIterator(), sprintf("%y", probe));
+            map {$1.key: $1.value.builtin}, probe.possibly_unavailable.pairIterator(), sprintf("%y", probe));
+        # the status has the registered actions only
+        hash<TsTenantAppStatus> status = TenantActionRunner::getAppStatus(App);
+        assertEq((map {$1.key: $1.value}, Refused.pairIterator()),
+            (map {$1.key: $1.value.builtin}, status.possibly_unavailable.pairIterator()));
 
         foreach hash<auto> i in (Refused.pairIterator()) {
-            assertEq({"tenant_available": False, "tenant_unsupported_builtin": i.value},
-                TenantActionRunner::getActionInfo(ctx, App, i.key){"tenant_available", "tenant_unsupported_builtin"},
-                i.key);
-            foreach code call in (
-                auto sub () { return TenantActionRunner::exec(ctx, App, i.key, NOTHING); },
-                auto sub () { return prov.getChildProviderEx(i.key).doRequest(); },
-                auto sub () { return values(i.key); },
-                auto sub () { return fields(i.key); },
-            ) {
-                *hash<auto> ex = refusal(call);
-                assertRegex("TS-TENANT-APP-UNSUPPORTED", ex.err + ": " + ex.desc, sprintf("%s: %y", i.key, ex));
-                # the reason is for the host only (qoretechnologies/qore#10359)
-                # a data provider adds the context of the call, and a value list its own text
-                assertRegex(sprintf("^(.*TS-TENANT-APP-UNSUPPORTED: )?action %y of app %y is not available for tenants"
-                    "( \\(context: [^()]*\\))?$", i.key, App), ex.desc);
-            }
+            # a hint: nothing is refused before the function needs the builtin
+            assertEq({"tenant_available": True, "possibly_unavailable": {"builtin": i.value}},
+                TenantActionRunner::getActionInfo(ctx, App, i.key){"tenant_available", "possibly_unavailable"}, i.key);
+            assertEq(("one",), values(i.key), i.key);
+            assertTrue(fields(i.key).contains("dep"), i.key);
+            *hash<auto> ex = refusal(auto sub () { return TenantActionRunner::exec(ctx, App, i.key, NOTHING); });
+            assertEq("TS-TENANT-APP-UNSUPPORTED", ex.err, sprintf("%s: %y", i.key, ex));
+            assertEq({"app": App, "action": i.key, "started": True, "requests_sent": 0, "builtin": i.value}, ex.arg);
+            ex = refusal(auto sub () { return prov.getChildProviderEx(i.key).doRequest(); });
+            assertRegex("TS-TENANT-APP-UNSUPPORTED", ex.err + ": " + ex.desc, sprintf("%s: %y", i.key, ex));
+            # the reason is for the host only (qoretechnologies/qore#10359)
+            assertRegex("it needs a function that tenants do not get", ex.desc, i.key);
         }
         # an action that needs nothing is as before
         assertTrue(TenantActionRunner::getActionInfo(ctx, App, "plain_one").tenant_available);
@@ -142,9 +142,11 @@ class TenantProbeNamesTest inherits QUnit::Test {
         assertTrue(fields("plain_one").contains("dep"));
     }
 
-    #! Returns if an action is available to tenants
-    private static bool available(string app, string action) {
-        return TenantActionRunner::getActionInfo(<TsTenantContext>{"tenant": "t"}, app, action).tenant_available;
+    #! Returns if an action has no hint; every action of these apps is available to tenants
+    private bool unmarked(string app, string action) {
+        hash<auto> info = TenantActionRunner::getActionInfo(<TsTenantContext>{"tenant": "t"}, app, action);
+        assertTrue(info.tenant_available, action);
+        return !info.possibly_unavailable;
     }
 
     uncertainTest() {
@@ -152,18 +154,18 @@ class TenantProbeNamesTest inherits QUnit::Test {
         # an action that is named in a comment, in a string or in data, also if the file's own action is not found, and
         # an action of this app with the name of one of the other app
         foreach string action in (("named_comment", "named_text", "named_data", "named_hidden", "send", "sent")) {
-            assertTrue(available(App, action), action);
+            assertTrue(unmarked(App, action), action);
             assertEq({"ok": True}, TenantActionRunner::exec(ctx, App, action, NOTHING), action);
         }
         # the actions that need the builtin are refused when they run
         foreach string action in (("in_two", "by_text", "not_found")) {
-            assertTrue(available(App, action), action);
+            assertTrue(unmarked(App, action), action);
             *hash<auto> ex = refusal(auto sub () { return TenantActionRunner::exec(ctx, App, action, NOTHING); });
             assertEq("TS-TENANT-APP-UNSUPPORTED", ex.err, sprintf("%s: %y", action, ex));
         }
         hash<auto> probe = TenantActionRunner::probeApps(OtherApp){OtherApp};
         assertTrue(probe.available, sprintf("%y", probe));
-        assertTrue(available(OtherApp, "sent"));
+        assertTrue(unmarked(OtherApp, "sent"));
         assertEq("TS-TENANT-APP-UNSUPPORTED",
             refusal(auto sub () { return TenantActionRunner::exec(ctx, OtherApp, "sent", NOTHING); }).err);
         # and it does not change the first app
@@ -173,20 +175,20 @@ class TenantProbeNamesTest inherits QUnit::Test {
         TypeScriptActionInterface::registerAction({"app": App, "action": "never", "display_name": "n",
             "short_desc": "n", "desc": "n", "action_code": DPAT_API,
             "api_function": auto sub () { return {"ok": True}; }}, catalogue_pool);
-        assertTrue(available(App, "never"));
+        assertTrue(unmarked(App, "never"));
     }
 
     repairedTest() {
-        assertFalse(available(App, "repaired"));
+        assertFalse(unmarked(App, "repaired"));
         File f();
         f.open2(dir + "/actions/repaired.action.js", O_CREAT | O_WRONLY | O_TRUNC);
         f.write("exports.definition = {action: \"repaired\", api_function: async () => ({\"ok\": true})};\n");
         f.close();
         hash<auto> probe = TenantActionRunner::probeApps(App){App};
-        assertFalse(exists probe.unavailable_actions.repaired, sprintf("%y", probe));
-        assertTrue(available(App, "repaired"));
+        assertFalse(exists probe.possibly_unavailable.repaired, sprintf("%y", probe));
+        assertTrue(unmarked(App, "repaired"));
         assertEq({"ok": True}, TenantActionRunner::exec(<TsTenantContext>{"tenant": "t"}, App, "repaired", NOTHING));
         # the others are as before
-        map assertFalse(available(App, $1), $1), keys (Refused - "repaired");
+        map assertFalse(unmarked(App, $1), $1), keys (Refused - "repaired");
     }
 }

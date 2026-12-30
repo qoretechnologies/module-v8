@@ -34,9 +34,9 @@ class TenantProbeRootsTest inherits QUnit::Test {
             });
         TenantActionRunner::setCatalogue(script, (dir + "/app", nm_root), pool);
         hash<auto> probe = TenantActionRunner::probeApps("tenant-roots")."tenant-roots";
-        # the catalogue's shared code reaches the package, which requires fs in a function: the app is unavailable
-        assertEq(False, probe.available, sprintf("%y", probe));
-        assertEq("fs", probe.builtin, sprintf("%y", probe));
-        assertEq("roots-dep", probe.package, sprintf("%y", probe));
+        # the catalogue's shared code reaches the package, which requires fs in a function: each action can need it
+        assertEq(True, probe.available, sprintf("%y", probe));
+        assertTrue(exists probe.possibly_unavailable, sprintf("%y", probe));
+        map assertEq({"builtin": "fs", "package": "roots-dep"}, $1), probe.possibly_unavailable.iterator();
     }
 }

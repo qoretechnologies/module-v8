@@ -1,0 +1,395 @@
+# -*- mode: qore; indent-tabs-mode: nil -*-
+#! Qore TypeScriptActionInterface module: the status of the apps for tenants
+
+/*  Copyright (C) 2026 Qore Technologies, s.r.o.
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in
+    all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.
+*/
+
+#! contains all public definitions in the TypeScriptActionInterface module
+public namespace TypeScriptActionInterface {
+#! What an action needs that tenants do not get
+/** Empty while a sandbox governs the code that asks: then only the names of the actions are given
+
+    @since TypeScriptActionInterface 1.5.3
+*/
+public hashdecl TsTenantUnavailableAction {
+    #! the builtin of Node.js
+    *string builtin;
+
+    #! the package that needs it; not set for the app's own code
+    *string package;
+}
+
+#! A refusal of a builtin while a function of an app ran for a tenant
+/** @since TypeScriptActionInterface 1.5.3
+*/
+public hashdecl TsTenantRuntimeRefusal {
+    #! the action; not set for a function that belongs to the app and to no action
+    *string action;
+
+    #! the builtin of Node.js; not set while a sandbox governs the code that asks, or if a file was refused
+    *string builtin;
+
+    #! when it was refused for the first time
+    date time;
+}
+
+#! The status of an app for tenants (see TenantActionRunner::getAppStatus())
+/** @since TypeScriptActionInterface 1.5.3
+*/
+public hashdecl TsTenantAppStatus {
+    #! the name of the app in DataProvider::DataProviderActionCatalog
+    string app;
+
+    #! the directory of the app in the catalogue; not set for an app of a script
+    *string id;
+
+    #! @ref TenantActionRunner::AppUnprobed "AppUnprobed", @ref TenantActionRunner::AppPending "AppPending",
+    #! @ref TenantActionRunner::AppAvailable "AppAvailable" or @ref TenantActionRunner::AppUnavailable "AppUnavailable"
+    string state;
+
+    #! the generation of the last change of this status (see TenantActionRunner::getAppStatusGeneration()); 0 if it
+    #! never changed
+    int generation;
+
+    #! where the status is from: \c "none", \c "probe" (TenantActionRunner::probeApps()) or \c "call" (the app of a
+    #! call did not load)
+    string source;
+
+    #! when the app was probed or refused; set if \c source is \c "probe" or \c "call"
+    *date probed;
+
+    #! why the app is unavailable: \c "builtin" (it needs a builtin that tenants do not get while it loads), \c "load"
+    #! (another error while it loads) or \c "scan" (its files cannot be read); why it is unprobed: \c "unlisted"
+    *string reason;
+
+    #! the builtin that the app needs, if that is the reason; not set while a sandbox governs the code that asks
+    *string builtin;
+
+    #! the package that needs the builtin, if it is known; not set while a sandbox governs the code that asks
+    *string package;
+
+    #! the error for the host, which can have paths of the host; not set while a sandbox governs the code that asks
+    *string error;
+
+    #! reserved for actions that tenants cannot run, by name; always empty in this version
+    hash<string, hash<TsTenantUnavailableAction>> unavailable_actions = {};
+
+    #! the actions whose sources name a builtin that tenants do not get, by name: a hint, no call is refused for it
+    hash<string, hash<TsTenantUnavailableAction>> possibly_unavailable = {};
+
+    #! what was refused while functions of the app ran, since the app was registered or probed: a hint, no later call
+    #! is refused for it
+    list<hash<TsTenantRuntimeRefusal>> refused_at_runtime = ();
+}
+}
+
+#! contains all private definitions in the TypeScriptActionInterface module
+namespace Priv {
+#! A probe of an app that runs: the threads that ask for the same app wait for it
+class TenantAppProbe {
+    public {
+        #! if the probe has ended, with or without a result
+        bool done = False;
+
+        #! what TenantActionRunner::probeApps() returns for the app; not set if the probe failed
+        *hash<auto> result;
+    }
+}
+
+#! The entry of an app
+hashdecl TsAppEntry {
+    #! the status as it is given to host code; while the app is probed, that from before the probe
+    hash<TsTenantAppStatus> status;
+
+    #! the probe that runs; removed by a registration or an invalidation, so that its result is discarded
+    *TenantAppProbe probe;
+}
+
+#! The table of the statuses
+/** Every app that the module knows has its entry from its registration on, so that a read needs nothing else.  The lock
+    is held for the table only: nothing is loaded or read, no other lock is taken and no other code is called under it.
+    So it can be taken while any other lock of the module is held
+*/
+class TenantAppStatuses {
+    private:internal {
+        static Mutex lock();
+
+        #! for the threads that wait for a probe
+        static Condition cond();
+
+        static hash<string, hash<TsAppEntry>> entries = {};
+
+        #! the apps that were removed: a new registration of one of them is a change
+        static hash<string, bool> removed = {};
+
+        #! grows with every change of a status
+        static int generation = 0;
+    }
+
+    #! Makes an app known that is registered from the index or that is completed; an entry that exists stays
+    static note(string app, *string id) {
+        AutoLock al(lock);
+        if (!entries{app}) {
+            TenantAppStatuses::addLocked(app);
+        }
+        if (id) {
+            entries{app}.status.id = id;
+        }
+    }
+
+    #! Records a new registration of an app: what was known of another one with its name is not valid for it
+    static register(string app) {
+        AutoLock al(lock);
+        if (entries{app}) {
+            TenantAppStatuses::resetLocked(app);
+        } else {
+            TenantAppStatuses::addLocked(app);
+        }
+    }
+
+    #! Removes an app
+    static forget(string app) {
+        AutoLock al(lock);
+        if (*hash<TsAppEntry> e = remove entries{app}) {
+            removed{app} = True;
+            ++generation;
+            if (e.probe) {
+                # those that wait for the probe see that the app is gone
+                e.probe.done = True;
+                cond.broadcast();
+            }
+        }
+    }
+
+    #! Forgets the results of apps
+    /** @param apps the apps; names without an entry are ignored
+
+        @return the generation
+    */
+    static int reset(list<string> apps) {
+        AutoLock al(lock);
+        map TenantAppStatuses::resetLocked($1), apps, entries{$1};
+        return generation;
+    }
+
+    static list<string> getNames() {
+        AutoLock al(lock);
+        return keys entries;
+    }
+
+    static int getGeneration() {
+        AutoLock al(lock);
+        return generation;
+    }
+
+    #! Returns the status of an app as host code gets it
+    static *hash<TsTenantAppStatus> get(string app) {
+        AutoLock al(lock);
+        return entries{app} ? TenantAppStatuses::getLocked(entries{app}) : NOTHING;
+    }
+
+    #! Returns the statuses of all apps, all of the same moment
+    static hash<string, hash<TsTenantAppStatus>> getAll() {
+        AutoLock al(lock);
+        hash<string, hash<TsTenantAppStatus>> rv = {};
+        map rv{$1.key} = TenantAppStatuses::getLocked($1.value), entries.pairIterator();
+        return rv;
+    }
+
+    #! Returns the entry by which calls are judged: during a probe, the one from before
+    static *hash<TsTenantAppStatus> getJudged(string app) {
+        AutoLock al(lock);
+        return entries{app}.status;
+    }
+
+    #! Records that the program of a call could not be built, as the app needs a builtin
+    static noteBuild(string app, string builtin) {
+        AutoLock al(lock);
+        *hash<TsTenantAppStatus> old = entries{app}.status;
+        if (!old || (old.state == TenantActionRunner::AppUnavailable && old.builtin == builtin)) {
+            return;
+        }
+        hash<TsTenantAppStatus> status = TenantAppStatuses::newStatus(app, old.id);
+        status.state = TenantActionRunner::AppUnavailable;
+        status.source = "call";
+        status.probed = now_us();
+        status.reason = "builtin";
+        status.builtin = builtin;
+        status.refused_at_runtime = old.refused_at_runtime;
+        entries{app}.status = status;
+        TenantAppStatuses::changedLocked(app);
+    }
+
+    #! Records that something was refused while a function of an app ran; each action and builtin once
+    static noteRefusal(string app, *string action, *string builtin) {
+        AutoLock al(lock);
+        if (!entries{app}
+            || (select entries{app}.status.refused_at_runtime, $1.action == action && $1.builtin == builtin)) {
+            return;
+        }
+        hash<TsTenantRuntimeRefusal> refusal({"time": now_us()});
+        if (action) {
+            refusal.action = action;
+        }
+        if (builtin) {
+            refusal.builtin = builtin;
+        }
+        push entries{app}.status.refused_at_runtime, refusal;
+        TenantAppStatuses::changedLocked(app);
+    }
+
+    #! Begins a probe
+    /** @param app the app
+        @param other set to the probe that another thread makes of the app, if any; see wait()
+
+        @return the probe to end with end(); @ref nothing if another thread probes the app, or if the app is not known:
+        it has no status then
+    */
+    static *TenantAppProbe begin(string app, reference<*TenantAppProbe> other) {
+        AutoLock al(lock);
+        if (!entries{app}) {
+            return;
+        }
+        if (entries{app}.probe) {
+            other = entries{app}.probe;
+            return;
+        }
+        TenantAppProbe probe();
+        entries{app}.probe = probe;
+        TenantAppStatuses::changedLocked(app);
+        return probe;
+    }
+
+    #! Waits for the end of a probe that another thread makes, and returns its result, if it has one
+    static *hash<auto> wait(TenantAppProbe other) {
+        AutoLock al(lock);
+        while (!other.done) {
+            cond.wait(lock);
+        }
+        return other.result;
+    }
+
+    #! Ends a probe
+    /** Called with the cancellation of the thread deferred.  Without a status the one from before is valid again; also
+        if the app was registered again or invalidated meanwhile, as the result is not one of the present app
+
+        @param app the app
+        @param probe the probe
+        @param status the new status; replaces the old one as a whole
+        @param result what the threads get that wait for the probe
+    */
+    static end(string app, TenantAppProbe probe, *hash<TsTenantAppStatus> status, *hash<auto> result) {
+        AutoLock al(lock);
+        if (probe.done) {
+            # the app was removed, registered again or invalidated
+            return;
+        }
+        probe.done = True;
+        probe.result = result;
+        remove entries{app}.probe;
+        if (status) {
+            if (*string id = entries{app}.status.id) {
+                status.id = id;
+            }
+            entries{app}.status = status;
+        }
+        TenantAppStatuses::changedLocked(app);
+        cond.broadcast();
+    }
+
+    #! Returns a status without a result
+    static hash<TsTenantAppStatus> newStatus(string app, *string id) {
+        hash<TsTenantAppStatus> rv({
+            "app": app,
+            "state": TenantActionRunner::AppUnprobed,
+            "generation": 0,
+            "source": "none",
+            "reason": "unlisted",
+        });
+        if (id) {
+            rv.id = id;
+        }
+        return rv;
+    }
+
+    private:internal static addLocked(string app) {
+        entries{app} = <TsAppEntry>{"status": TenantAppStatuses::newStatus(app)};
+        if (remove removed{app}) {
+            TenantAppStatuses::changedLocked(app);
+        }
+    }
+
+    private:internal static resetLocked(string app) {
+        *TenantAppProbe probe = remove entries{app}.probe;
+        if (probe) {
+            probe.done = True;
+            cond.broadcast();
+        }
+        hash<TsTenantAppStatus> old = entries{app}.status;
+        # an app without any result stays as it is
+        if (probe || old.source != "none" || old.refused_at_runtime) {
+            entries{app}.status = TenantAppStatuses::newStatus(app, old.id);
+            TenantAppStatuses::changedLocked(app);
+        }
+    }
+
+    private:internal static changedLocked(string app) {
+        entries{app}.status.generation = ++generation;
+    }
+
+    private:internal static hash<TsTenantAppStatus> getLocked(hash<TsAppEntry> entry) {
+        hash<TsTenantAppStatus> rv = entry.status;
+        if (entry.probe) {
+            rv.state = TenantActionRunner::AppPending;
+            remove rv.reason;
+            remove rv.builtin;
+            remove rv.package;
+            remove rv.error;
+        }
+        return rv;
+    }
+}
+
+#! Marks the time in which the module can have logged in for a call: it has made a client of the connection
+/** A refusal of an app's function does not say then that nothing happened (see TenantActionRunner)
+*/
+class TenantClientScope {
+    private:internal {
+        *bool before = _tenant_client_made;
+    }
+
+    constructor() {
+        _tenant_client_made = True;
+    }
+
+    destructor() {
+        _tenant_client_made = before;
+    }
+
+    #! Returns @ref True if the calling thread is in such a time
+    static bool isActive() {
+        return _tenant_client_made ?? False;
+    }
+}
+}
+
+#! if the module has made a client of the connection for the call that this thread makes (see TenantClientScope)
+thread_local *bool _tenant_client_made;

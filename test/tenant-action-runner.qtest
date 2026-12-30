@@ -590,7 +590,7 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
             hash<auto> rv = run(tenant("a"), "a", c.action, c.req);
             assertEq("TS-TENANT-APP-UNSUPPORTED", rv.err, sprintf("%s: %y", c.action, rv));
             # no builtin and no file while a sandbox governs the call (qoretechnologies/qore#10359)
-            assertEq({"app": App, "action": c.action}, rv.arg, c.action);
+            assertEq({"app": App, "action": c.action, "started": True, "requests_sent": 0}, rv.arg, c.action);
             assertEq(sprintf(Refused, c.action, App, "a function that tenants do not get"), rv.desc, c.action);
             # the host's own call, which no sandbox governs, gets the builtin, but no file
             try {
@@ -598,7 +598,8 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
                 fail(c.action);
             } catch (hash<ExceptionInfo> ex) {
                 assertEq("TS-TENANT-APP-UNSUPPORTED", ex.err, ex.desc);
-                assertEq({"app": App, "action": c.action} + (c.builtin ? {"builtin": c.builtin} : {}), ex.arg);
+                assertEq({"app": App, "action": c.action, "started": True, "requests_sent": 0}
+                    + (c.builtin ? {"builtin": c.builtin} : {}), ex.arg);
                 assertEq(sprintf(Refused, c.action, App, c.builtin ? sprintf("%y", c.builtin)
                     : "a function that tenants do not get"), ex.desc);
             }
