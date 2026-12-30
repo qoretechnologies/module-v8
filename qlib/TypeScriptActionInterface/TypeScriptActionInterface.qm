@@ -374,6 +374,15 @@ TypeScriptActionInterface::setMaxEventSources(40);
     catalogue use one program, which stays, so that the code of a call that reached its limit can go on, and send
     further requests, while a later call runs.
 
+    Code that an app calls runs while the app's program waits for it.  In a direct call, such code cannot wait for
+    another call in the same program, that of its catalogue: an action, and any other function that can change
+    something, is refused with \c JAVASCRIPT-PROGRAM-ERROR before it starts.  A function that only reads or converts
+    data is started, and refused if it gives no result at once.  Make such a call after the code has returned, for
+    example in another thread that gets the data from a queue; the code must not wait for that thread.  The observer of
+    an event can make such calls, as an event function has a program of its own; only one that the catalogue's new
+    programs cannot load runs in the catalogue's program.  In the in-process pool, each such call gets a program of its
+    own, also beyond the maximum size of the pool.
+
     The records of a search in an app's table are read in blocks, 1000 records by default. Each call to the app's
     \c get_records function has this limit: the app's own one, or the one for all apps. An app that fills a block
     itself reads as many pages of the service as a block takes, and all requests for these pages share that call's
@@ -405,13 +414,12 @@ TypeScriptActionInterface::setMaxEventSources(40);
     Without child processes, a slow block keeps the app's JavaScript program busy, so other calls of trusted code that
     use this program wait.
 
-    A call, or a block of a search, returns at once when its thread is cancelled. A request that a call of trusted code
-    makes is not stopped: without child processes it keeps the app's JavaScript program busy until the service answers
-    or the limit is reached. Without a pool of programs in the current process, the next calls of trusted code for the
-    app wait until then; with one (@ref TypeScriptActionInterface::JavaScriptInProcessPool "JavaScriptInProcessPool"),
-    a later call can get this program and wait as well. A tenant's program is ended with its call. The interrupt of a
-    sandbox is seen by the main system's own code only when the call has ended. It ends a request that a tenant's call
-    waits for, but not a wait for anything else, such as a timer.
+    A call, or a block of a search, returns at once when its thread is cancelled. A request that was sent before can
+    still take effect. In the in-process pool
+    (@ref TypeScriptActionInterface::JavaScriptInProcessPool "JavaScriptInProcessPool"), the program of the call is not
+    used again; in a direct call, its code can go on, as after a time limit. A tenant's program is ended with its call.
+    The interrupt of a sandbox is seen by the main system's own code only when the call has ended. It ends a request
+    that a tenant's call waits for, but not a wait for anything else, such as a timer.
 
     When a tenant's call has ended, a request of its app that has not been sent yet is not sent, and no redirect is
     followed. A request that is being sent, or that waits for its answer, ends with the call: its connection is

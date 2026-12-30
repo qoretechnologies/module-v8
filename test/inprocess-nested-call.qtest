@@ -37,6 +37,18 @@ exports.actionsCatalogue = { registerAppActions(api) {
         await new Promise((resolve) => setTimeout(resolve, 1));
         return {number, inner};
     }));
+    api.registerAction(action('after', async (nested) => {
+        await new Promise((resolve) => setTimeout(resolve, 1));
+        const inner = nested();
+        await new Promise((resolve) => setTimeout(resolve, 1));
+        return {number, inner};
+    }));
+    api.registerAction(action('never', (begin) => { begin(); return new Promise(() => {}); }));
+    api.registerAction(action('busy', async (begin) => {
+        await new Promise((resolve) => setTimeout(resolve, 1));
+        begin();
+        while (true) {}
+    }));
     api.registerAction(action('plain', () => number));
     api.registerAction(action('waits', async () => {
         await new Promise((resolve) => setTimeout(resolve, 1));
@@ -55,6 +67,9 @@ exports.actionsCatalogue = { registerAppActions(api) {
         addTestCase("the first call keeps its program", \keptTest());
         addTestCase("a nested call that waits", \waitingTest());
         addTestCase("a nested call in a pool at its maximum size", \maximumTest());
+        addTestCase("a nested call after the first wait, in a pool at its maximum size", \afterTest());
+        addTestCase("the first call is cancelled during the nested one", \cancelTest());
+        addTestCase("a call whose code does not wait is cancelled", \cancelBusyTest());
         set_return_value(main());
     }
 
@@ -137,5 +152,80 @@ exports.actionsCatalogue = { registerAppActions(api) {
         assertEq(1, waits.get(Guard), "another thread waits for the one program");
         ip.release(info);
         assertEq(info.id, q.get(Guard));
+    }
+
+    #! The code then runs in the thread that waits for the call, which has no program of the pool
+    afterTest() {
+        JavaScriptInProcessPool ip(source, 1);
+        foreach string action in (("plain", "waits")) {
+            auto rv = InprocessNestedCallTest::inThread(auto sub () {
+                return InprocessNestedCallTest::call(ip, "after", auto sub () {
+                    return InprocessNestedCallTest::call(ip, action);
+                });
+            });
+            assertEq(NT_HASH, rv.typeCode(), action);
+            assertNeq(rv.number, rv.inner, action);
+        }
+    }
+
+    #! Calls the action without a time limit, as an event function
+    private static auto callUnlimited(JavaScriptInProcessPool ip, string action, *softlist<auto> args) {
+        hash<AsyncCallInfo> api = TypeScriptActionInterface::getCall(sprintf("app-%s-%s-api_function", App, action));
+        api.unlimited = True;
+        return ip.execCall(api, args);
+    }
+
+    cancelTest() {
+        JavaScriptInProcessPool ip(source, 1);
+        Queue begin();
+        Queue nested();
+        Queue tid();
+        Queue q();
+        background sub () {
+            tid.push(gettid());
+            try {
+                q.push(InprocessNestedCallTest::callUnlimited(ip, "after", auto sub () {
+                    try {
+                        InprocessNestedCallTest::callUnlimited(ip, "never", sub () { begin.push(True); });
+                        nested.push("no error");
+                    } catch (hash<ExceptionInfo> ex) {
+                        nested.push(ex.err);
+                    }
+                }));
+            } catch (hash<ExceptionInfo> ex) {
+                q.push(ex.err);
+            }
+        }();
+        int caller = tid.get(Guard);
+        begin.get(Guard);
+        cancel_thread(caller);
+        assertEq("THREAD-CANCELLED", q.get(Guard), "the first call");
+        assertEq("THREAD-CANCELLED", nested.get(Guard), "the nested call");
+        # the pool still serves calls
+        assertEq(NT_STRING, InprocessNestedCallTest::inThread(auto sub () {
+            return InprocessNestedCallTest::call(ip, "waits");
+        }).typeCode());
+    }
+
+    #! The program is terminated, which ends the code
+    cancelBusyTest() {
+        JavaScriptInProcessPool ip(source, 1);
+        string number = InprocessNestedCallTest::call(ip, "plain");
+        Queue begin();
+        Queue tid();
+        Queue q();
+        background sub () {
+            tid.push(gettid());
+            try {
+                q.push(InprocessNestedCallTest::callUnlimited(ip, "busy", sub () { begin.push(True); }));
+            } catch (hash<ExceptionInfo> ex) {
+                q.push(ex.err);
+            }
+        }();
+        int caller = tid.get(Guard);
+        begin.get(Guard);
+        cancel_thread(caller);
+        assertEq("THREAD-CANCELLED", q.get(Guard));
+        assertNeq(number, InprocessNestedCallTest::call(ip, "plain"), "the next call has a new program");
     }
 }

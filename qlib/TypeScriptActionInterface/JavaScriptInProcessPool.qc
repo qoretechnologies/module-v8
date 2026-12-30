@@ -240,16 +240,26 @@ pool.setWaitObserver(sub (int count) { waiting.dec(); });
     }
 
     #! Acquires a program for one call
-    /** A call that a thread makes while it has a program, for example from the observer of an event that an event
-        function raises, gets a program of its own: code of the first one is running, and waits for the call.  As the
-        thread cannot wait for its own program, such a call gets a new one if none is idle, also beyond the maximum
-        size; releaseIntern() does not keep it then
+    /** A call that a thread makes while it has a program or runs code of one, for example from the observer of an event
+        that an event function raises, gets a program of its own: code of the first one is running, and waits for the
+        call.  After the function's first wait, that code runs in another thread than the one that made the call.  As
+        the first program is not released before the nested call has ended, such a call never waits for a program: it
+        gets a new one if none is idle, also beyond the maximum size; releaseIntern() does not keep it then
     */
     private:internal hash<InProcessProgramInfo> acquireForCall() {
         m.lock();
         on_exit m.unlock();
 
-        return acquireIntern(exists tmap{gettid()});
+        bool nested = exists tmap{gettid()};
+        if (!nested) {
+            foreach hash<InProcessProgramInfo> info in (amap.iterator()) {
+                if (info.pgm.isRunningInThread()) {
+                    nested = True;
+                    break;
+                }
+            }
+        }
+        return acquireIntern(nested);
     }
 
     #! Takes a program for the calling thread (must be called with mutex locked)
@@ -379,7 +389,8 @@ pool.setWaitObserver(sub (int count) { waiting.dec(); });
     auto execCall(hash<AsyncCallInfo> api, *softlist<auto> args) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use a TypeScript action in-process pool");
         hash<InProcessProgramInfo> info = acquireForCall();
-        on_exit release(info);
+        # also in a thread that was cancelled: the program would stay in use
+        on_exit defer_thread_cancel(\release(), info);
 
         # a program that was terminated, also after the result of its last call was known, refuses every call
         if (info.pgm.isTerminated()) {

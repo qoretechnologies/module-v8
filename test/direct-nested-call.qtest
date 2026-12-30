@@ -1,0 +1,368 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# Without a process server or an in-process pool, code that an app calls cannot wait for a call in the same program: it
+# gets an error at once (qoretechnologies/qore#10433)
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires Logger
+%requires DataProvider
+%requires TypeScriptActionInterface
+%requires json
+%requires v8
+
+%exec-class DirectNestedCallTest
+
+class DirectNestedCallTest inherits QUnit::Test {
+    public {
+        #! Safety ceiling for each wait: no wait is expected to take it
+        const Guard = 30s;
+
+        const App = "direct-nested-test";
+        const SecondApp = "direct-nested-second";
+        const OtherApp = "direct-nested-other";
+
+        const Err = "JAVASCRIPT-PROGRAM-ERROR";
+
+        #! "before" calls the function in the thread of the call, "after" in the thread that waits for it
+        const Source = "var exports = {};
+async function runWithTimeout(p, d, onLimit) {
+    let timer;
+    try {
+        return await Promise.race([p, new Promise((resolve, reject) => {
+            timer = setTimeout(() => { if (onLimit) { onLimit(); } reject(new Error('time limit')); }, d);
+        })]);
+    } finally {
+        clearTimeout(timer);
+    }
+}
+const wait = () => new Promise((resolve) => setTimeout(resolve, 1));
+let started = 0;
+globalThis.getStarted = () => started;
+globalThis.plain = () => 'plain';
+globalThis.later = async () => { ++started; await wait(); return 'later'; };
+globalThis.fails = async () => { ++started; await wait(); throw new Error('nested'); };
+globalThis.never = () => new Promise(() => {});
+// when the code of busy() ended, as milliseconds since the epoch
+let busyEnd = 0;
+globalThis.getBusyEnd = () => busyEnd;
+globalThis.busy = async (begin) => {
+    await wait();
+    begin();
+    const time = Date.now() + 5000;
+    while (Date.now() < time) {}
+    busyEnd = Date.now();
+};
+globalThis.call = (host) => host();
+const action = (app, name, f) => ({app, action: name, display_name: name, short_desc: name, desc: name,
+    action_code: 2, api_function: f});
+exports.actionsCatalogue = { registerAppActions(api) {
+    for (const app of APPS) {
+        api.registerApp({name: app, display_name: app, short_desc: app, desc: app, groups: ['Other'], logo: 'AA==',
+            logo_file_name: 'test.svg', logo_mime_type: 'image/svg+xml'});
+        api.registerAction(action(app, 'before', async (host) => { const rv = host(); await wait(); return rv; }));
+        api.registerAction(action(app, 'after', async (host) => {
+            await wait();
+            const rv = host();
+            await wait();
+            return rv;
+        }));
+        api.registerAction(action(app, 'catches', async (host) => {
+            await wait();
+            let error = false;
+            try { host(); } catch (e) { error = true; }
+            await wait();
+            return error;
+        }));
+        api.registerAction(action(app, 'waits', async () => { ++started; await wait(); return 'waited'; }));
+    }
+} };
+";
+    }
+
+    private {
+        JavaScriptProgramPool source;
+        JavaScriptProgramPool other;
+        JavaScriptObject g;
+
+        #! True if a call did not end: its threads would keep the process running
+        bool hung = False;
+    }
+
+    constructor() : Test("DirectNestedCall", "1.0", \ARGV) {
+        DataProvider::setGlobalLogger(new Logger("console", LoggerLevel::getLevelFatal()));
+        addTestCase("the thread that runs code of a program", \runningTest());
+        addTestCase("an action is refused before it starts", \actionTest());
+        addTestCase("the first call goes on after the error", \catchTest());
+        addTestCase("a function that has started", \startedTest());
+        addTestCase("a function that gives its result at once", \plainTest());
+        addTestCase("a call without a key", \noKeyTest());
+        addTestCase("an app of another catalogue", \otherTest());
+        addTestCase("an event function", \eventTest());
+        addTestCase("the first call is cancelled", \cancelTest());
+        addTestCase("a call that is not nested is cancelled", \cancelSingleTest());
+        addTestCase("a call whose code does not wait is cancelled", \cancelBusyTest());
+        int rc = main();
+        if (hung) {
+            exit(rc ?: 1);
+        }
+        set_return_value(rc);
+    }
+
+    globalSetUp() {
+        source = DirectNestedCallTest::catalogue("direct-nested.js", (App, SecondApp));
+        other = DirectNestedCallTest::catalogue("direct-other.js", OtherApp);
+        g = source.getProgram().getGlobal();
+        map TypeScriptActionInterface::initApp($1, True), (App, SecondApp, OtherApp);
+    }
+
+    private static JavaScriptProgramPool catalogue(string name, softlist<string> apps) {
+        return new JavaScriptProgramPool("const APPS = " + make_json(apps) + ";\n" + Source, name,
+            sub (JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+    }
+
+    #! Calls an action, or a function as a call that is not registered
+    private static auto call(string app, auto func, *softlist<auto> args, *bool unlimited) {
+        hash<AsyncCallInfo> api = func.typeCode() == NT_STRING
+            ? TypeScriptActionInterface::getCall(sprintf("app-%s-%s-api_function", app, func))
+            : <AsyncCallInfo>{"key": "test", "app": app, "label": "test", "type": "test", "async_call": func};
+        api.to = 1m;
+        if (unlimited) {
+            api.unlimited = True;
+        }
+        return TypeScriptActionDataProviderBase::execAsyncValueDirect(NOTHING, api, args);
+    }
+
+    #! Returns the result or the error of the code
+    private static string result(code c) {
+        try {
+            return c().toString();
+        } catch (hash<ExceptionInfo> ex) {
+            return ex.err + ": " + ex.desc;
+        }
+    }
+
+    #! Returns the result or the error of the code, which runs in a thread of its own
+    private string inThread(code c) {
+        Queue q();
+        background sub () { q.push(DirectNestedCallTest::result(c)); }();
+        try {
+            return q.get(Guard);
+        } catch (hash<ExceptionInfo> ex) {
+            hung = True;
+            return "the call did not end";
+        }
+    }
+
+    runningTest() {
+        JavaScriptProgram pgm = source.getProgram();
+        JavaScriptProgram pgm1 = other.getProgram();
+        assertFalse(pgm.isRunningInThread());
+        list<bool> l = ();
+        g.call(sub () {
+            l += pgm.isRunningInThread();
+            l += pgm1.isRunningInThread();
+            Queue q();
+            background sub () { q.push(pgm.isRunningInThread()); }();
+            l += q.get(Guard);
+        });
+        assertEq((True, False, False), l, "this program, another program, another thread");
+        assertFalse(pgm.isRunningInThread());
+    }
+
+    actionTest() {
+        foreach string outer in ("before", "after") {
+            foreach string app in (App, SecondApp) {
+                foreach bool unlimited in (False, True) {
+                    string label = sprintf("%s, app %s, unlimited: %y", outer, app, unlimited);
+                    int started = g.getStarted();
+                    string rv = inThread(auto sub () {
+                        return DirectNestedCallTest::call(App, outer, string sub () {
+                            return DirectNestedCallTest::result(auto sub () {
+                                return DirectNestedCallTest::call(app, "waits", NOTHING, unlimited);
+                            });
+                        }, unlimited);
+                    });
+                    assertRegex("^" + Err + ": .*The function was not started.*queue", rv, label);
+                    if (hung) {
+                        return;
+                    }
+                    assertEq(started, g.getStarted(), label);
+                }
+            }
+        }
+        assertEq("waited", DirectNestedCallTest::call(App, "waits"), "the action works afterwards");
+    }
+
+    catchTest() {
+        string rv = inThread(auto sub () {
+            return DirectNestedCallTest::call(App, "catches", auto sub () {
+                return DirectNestedCallTest::call(App, "waits");
+            });
+        });
+        assertEq(True.toString(), rv);
+    }
+
+    startedTest() {
+        foreach string name in (("later", "fails")) {
+            code func = g.getProperty(name).toData();
+            int started = g.getStarted();
+            string rv = inThread(auto sub () {
+                return DirectNestedCallTest::call(App, "after", string sub () {
+                    return DirectNestedCallTest::result(auto sub () { return DirectNestedCallTest::call(App, func); });
+                });
+            });
+            assertRegex("^" + Err + ": .*The function was started, and its result is not known", rv, name);
+            if (hung) {
+                return;
+            }
+            assertEq(started + 1, g.getStarted(), name);
+            # an error of the function that nothing waits for is not raised by a later call
+            assertEq("waited", DirectNestedCallTest::call(App, "waits"), name);
+        }
+    }
+
+    plainTest() {
+        code func = g.plain.toData();
+        foreach string outer in ("before", "after") {
+            string rv = inThread(auto sub () {
+                return DirectNestedCallTest::call(App, outer, string sub () {
+                    return DirectNestedCallTest::result(auto sub () { return DirectNestedCallTest::call(App, func); });
+                });
+            });
+            assertEq("plain", rv, outer);
+        }
+    }
+
+    #! A call that is not registered can have no key
+    noKeyTest() {
+        hash<AsyncCallInfo> api = <AsyncCallInfo>{"app": App, "label": "test", "type": "test",
+            "async_call": g.later.toData()};
+        code direct = auto sub () { return TypeScriptActionDataProviderBase::execAsyncValueDirect(NOTHING, api); };
+        assertEq("later", inThread(direct));
+        if (hung) {
+            return;
+        }
+        string rv = inThread(auto sub () {
+            return DirectNestedCallTest::call(App, "after", string sub () {
+                return DirectNestedCallTest::result(direct);
+            });
+        });
+        assertRegex("^" + Err + ": .*The function was started, and its result is not known", rv);
+    }
+
+    otherTest() {
+        foreach string outer in ("before", "after") {
+            string rv = inThread(auto sub () {
+                return DirectNestedCallTest::call(App, outer, string sub () {
+                    return DirectNestedCallTest::result(auto sub () {
+                        return DirectNestedCallTest::call(OtherApp, "waits");
+                    });
+                });
+            });
+            assertEq("waited", rv, outer);
+        }
+    }
+
+    #! An event function has a program of its own: neither it nor a call of its observer waits for the other program
+    eventTest() {
+        code event = auto sub (string func, *softlist<auto> args) {
+            hash<AsyncCallInfo> api = TypeScriptActionInterface::getCall(sprintf("app-%s-%s-api_function", App, func));
+            api.type = "event_function";
+            api.unlimited = True;
+            return TypeScriptActionDataProviderBase::execAsyncValueArgs(NOTHING, api, args);
+        };
+        foreach string outer in ("before", "after") {
+            string rv = inThread(auto sub () {
+                return event(outer, string sub () {
+                    return DirectNestedCallTest::result(auto sub () {
+                        return DirectNestedCallTest::call(App, "waits");
+                    });
+                });
+            });
+            assertEq("waited", rv, outer + ": an action that the observer calls");
+            if (hung) {
+                return;
+            }
+            rv = inThread(auto sub () {
+                return DirectNestedCallTest::call(App, outer, string sub () {
+                    return DirectNestedCallTest::result(auto sub () { return event("waits"); });
+                });
+            });
+            assertEq("waited", rv, outer + ": an event function that the code of an action starts");
+            if (hung) {
+                return;
+            }
+        }
+    }
+
+    cancelTest() {
+        string nested;
+        string rv = inThread(auto sub () {
+            int caller = gettid();
+            return DirectNestedCallTest::call(App, "after", string sub () {
+                nested = DirectNestedCallTest::result(auto sub () { return DirectNestedCallTest::call(App, "waits"); });
+                cancel_thread(caller);
+                return nested;
+            });
+        });
+        assertRegex("^" + Err, nested);
+        assertRegex("^THREAD-CANCELLED", rv);
+        if (!hung) {
+            assertEq("waited", inThread(auto sub () { return DirectNestedCallTest::call(App, "waits"); }));
+        }
+    }
+
+    #! A function without an end and without a time limit, as an event function
+    cancelSingleTest() {
+        code func = g.never.toData();
+        Queue tid();
+        Queue q();
+        background sub () {
+            tid.push(gettid());
+            q.push(DirectNestedCallTest::result(auto sub () {
+                return DirectNestedCallTest::call(App, func, NOTHING, True);
+            }));
+        }();
+        cancel_thread(tid.get(Guard));
+        string rv;
+        try {
+            rv = q.get(Guard);
+        } catch (hash<ExceptionInfo> ex) {
+            hung = True;
+            rv = "the call did not end";
+        }
+        assertRegex("^THREAD-CANCELLED", rv);
+        if (!hung) {
+            # the program is free again
+            assertEq("waited", inThread(auto sub () { return DirectNestedCallTest::call(App, "waits"); }));
+        }
+    }
+
+    #! The cancelled thread does not wait for the one that runs the code
+    cancelBusyTest() {
+        code func = g.busy.toData();
+        Queue begin();
+        Queue tid();
+        Queue q();
+        background sub () {
+            tid.push(gettid());
+            q.push(DirectNestedCallTest::result(auto sub () {
+                return DirectNestedCallTest::call(App, func, sub () { begin.push(True); }, True);
+            }));
+        }();
+        int caller = tid.get(Guard);
+        begin.get(Guard);
+        cancel_thread(caller);
+        assertRegex("^THREAD-CANCELLED", q.get(Guard));
+        int ended = clock_getmillis();
+        # the next call gets the program when the code has ended
+        assertEq("waited", inThread(auto sub () { return DirectNestedCallTest::call(App, "waits"); }));
+        assertGt(ended, g.getBusyEnd(), "the code still ran when the call had ended");
+    }
+}

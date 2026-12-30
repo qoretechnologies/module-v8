@@ -336,6 +336,18 @@ bool JavaScriptProgram::isRestricted() [flags=CONSTANT] {
     return jsp->isRestricted();
 }
 
+//! Returns @ref True if the current thread runs code of the program
+/** This is the case in %Qore code that the program has called, in the thread that it was called in.  Such code cannot
+    wait for work of the program: the program goes on only when the %Qore code has returned.
+
+    @return @ref True if the current thread runs code of the program, @ref False if not, also if another thread does
+
+    @since v8 2.7
+*/
+bool JavaScriptProgram::isRunningInThread() [flags=RET_VALUE_ONLY] {
+    return jsp->isRunningInThread();
+}
+
 //! Destroys the JavaScript program and invalidates the object
 /**
 */
