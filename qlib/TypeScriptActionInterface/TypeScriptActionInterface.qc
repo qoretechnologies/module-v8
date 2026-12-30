@@ -8650,7 +8650,8 @@ class TSAI inherits TypeScriptActionInterface {
     /** Called before an error is raised again without its argument, or with a copy of it: a CancellationScope of the
         caller knows its own cancellation only by the argument itself (CancellationScope::isOwn()).  The pending stop
         raises itself, with its own text; nothing of the given error is in it.  Otherwise the method returns, and the
-        caller raises the error as any other one.
+        caller raises the error as any other one.  With more than one cancelled scope, the outermost one raises itself,
+        which can be another one than that of the given error: its stop ends the inner code as well.
 
         @param ex the error; the code of a stop can also be one that an app gave to an error of its own
     */
