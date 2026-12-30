@@ -4956,7 +4956,7 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
 
     #! Refuses a request of a call that has ended; called immediately before each request is sent
     /** The end of a call unbinds it from its program (see ProgramCallBinding).  The lock is not held while the request
-        is sent: a call that ends at that moment does not call it back
+        is sent: a call that ends at that moment ends it (see cutRequests()), and the service can have carried it out
     */
     private:internal static checkBound(string bridge_key) {
         AutoLock al(bridge_lock);
