@@ -878,9 +878,10 @@ const _qoreR = (() => {
         && !(body instanceof ArrayBuffer) && !ArrayBuffer.isView(body) && !(body instanceof URLSearchParams)
         && !(body instanceof String));
 
-    const toBuffer = (body) => {
+    // encoding: that of a text
+    const toBuffer = (body, encoding) => {
         if (body === undefined || body === null) return undefined;
-        if (typeof body === 'string') return Buffer.from(body, 'utf8');
+        if (typeof body === 'string') return Buffer.from(body, encoding || 'utf8');
         // with its length: a Buffer without one grows with a resizable ArrayBuffer, also after its size was checked
         if (body instanceof ArrayBuffer) return Buffer.from(body, 0, body.byteLength);
         if (ArrayBuffer.isView(body)) return Buffer.from(body.buffer, body.byteOffset, body.byteLength);
@@ -1369,7 +1370,7 @@ const _qoreR = (() => {
         #closed = false;
         #ended = false;
         constructor(url, options, cb) {
-            super({write: (chunk, enc, done) => { this.#keep(toBuffer(chunk)); done(); }});
+            super({write: (chunk, enc, done) => { this.#keep(toBuffer(chunk, enc)); done(); }});
             lostRequests.register(this, this.#held);
             this.url = url;
             this.method = (options.method || 'GET').toUpperCase();
@@ -1392,18 +1393,24 @@ const _qoreR = (() => {
         // the ticks of the streams that the request and its response use (code that the host calls directly, with no
         // callback of the loop, does not run them)
         write(chunk, enc, cb) {
-            if (typeof enc === 'function') { cb = enc; }
+            if (typeof enc === 'function') { cb = enc; enc = undefined; }
             if (this.#closed || this.#ended) {
                 return this.#refuse(cb);
             }
-            if (chunk !== undefined && chunk !== null && !this.#keep(toBuffer(chunk), cb)) {
+            if (chunk !== undefined && chunk !== null && !this.#keep(toBuffer(chunk, enc), cb)) {
                 return false;
             }
             if (cb) setImmediate(cb);
             return true;
         }
         end(chunk, enc, cb) {
-            if (typeof chunk === 'function') { cb = chunk; chunk = undefined; } else if (typeof enc === 'function') { cb = enc; }
+            if (typeof chunk === 'function') {
+                cb = chunk;
+                chunk = undefined;
+            } else if (typeof enc === 'function') {
+                cb = enc;
+                enc = undefined;
+            }
             const has_chunk = chunk !== undefined && chunk !== null;
             if (this.#closed) return this;
             if (this.#ended) {
@@ -1414,7 +1421,7 @@ const _qoreR = (() => {
                 }
                 return this;
             }
-            if (has_chunk && !this.#keep(toBuffer(chunk))) return this;
+            if (has_chunk && !this.#keep(toBuffer(chunk, enc))) return this;
             this.#ended = true;
             setImmediate(() => {
                 if (this.#closed) return;

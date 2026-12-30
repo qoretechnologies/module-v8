@@ -40,6 +40,26 @@ const ways = {
     words: () => post(new Uint16Array([0x0201, 0x0403])),
     shared: () => { const s = new SharedArrayBuffer(4); new Uint8Array(s).fill(9); post(new Uint8Array(s)); },
     changed: () => { const b = new Uint8Array(4).fill(1); post(b); b.fill(2); },
+    // the encoding of a text
+    encoded: () => {
+        const r = open();
+        r.write('YWJj', 'base64');
+        r.write('e9', 'hex', () => {});
+        r.write('\\u00e9');
+        r.write('\\u00e9', 'latin1');
+        r.write(Buffer.from('z'), 'hex');
+        r.end('\\u00e9', 'latin1', () => {});
+    },
+    ended: () => { open().end('YWJj', 'base64'); },
+    unknown: () => {
+        const r = open();
+        for (const f of ['write', 'end']) {
+            try { r[f]('a', 'none'); } catch (e) { errors.push(e.code); }
+        }
+        r.end('b');
+    },
+    // the bytes count, not their text
+    long: (n) => { open().end('00'.repeat(n), 'hex'); },
     // the buffer changes between write() and the request
     grown: () => {
         const b = new ArrayBuffer(2, {maxByteLength: 200000});
@@ -77,6 +97,7 @@ globalThis.run = (way, n) => { ways[way](n); };
 
     constructor() : QUnit::Test("RequestBodyBytes", "1.0", \ARGV) {
         addTestCase("the bytes that the bridge gets", \bytesTest());
+        addTestCase("a text with an encoding", \encodingTest());
         addTestCase("a buffer that changes", \changingTest());
         addTestCase("the limit", \limitTest());
         addTestCase("without the option", \textTest());
@@ -128,6 +149,22 @@ globalThis.run = (way, n) => { ways[way](n); };
         assertEq((0, 0), (map $1.size(), bodies));
         # no text of the body beside the bytes
         assertEq((), (select requests, exists $1.body_b64));
+    }
+
+    encodingTest() {
+        assertEq((), run("encoded"));
+        assertEq(<616263e9c3a9e97ae9>, bodies[0]);
+        assertEq((), run("ended"));
+        assertEq(<616263>, bodies[1]);
+        # an unknown encoding is an error of the caller, and the request can go on
+        assertEq(("ERR_UNKNOWN_ENCODING", "ERR_UNKNOWN_ENCODING"), run("unknown"));
+        assertEq(<62>, bodies[2]);
+        assertEq((), run("long", MaxBody));
+        assertEq(MaxBody, bodies[3].size());
+        assertEq(4, bodies.size());
+        # the bridge that gets the body as text
+        assertEq((), run("ended", NOTHING, {}));
+        assertEq(<616263>, parse_base64_string(requests[4].body_b64));
     }
 
     changingTest() {
