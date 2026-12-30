@@ -3245,7 +3245,11 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         }
         # one line, as everywhere else that a workspace gets the message of an app: the error's own message can have
         # several lines
-        message = TypeScriptAppRestConnection::getFirstTextLine(message) ?? message;
+        # with no text of the error's own (a message of white space that was thrown at once): the class of the error,
+        # as the description names it, or else the code of the exception
+        message = TypeScriptAppRestConnection::getFirstTextLine(message)
+            ?? (ex.desc =~ x/^([A-Za-z0-9_$]*(?:Error|Exception))\b/)[0]
+            ?? ex.err;
         throw option_error ? "CONNECTION-OPTION-ERROR" : "TYPESCRIPT-POST-AUTH-ERROR",
             sprintf("%s: %s", display_name ?? app, message), {
                 "app": app,
