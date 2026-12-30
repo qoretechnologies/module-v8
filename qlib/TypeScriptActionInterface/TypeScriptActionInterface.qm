@@ -899,6 +899,28 @@ rest_modifiers: {
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
     @section TypeScriptActionInterface_v1_5_1 TypeScriptActionInterface v1.5.1
+    - Twilio's actions, value lists and polling triggers run for tenants; before, each request failed with
+      \c TS-TENANT-APP-UNSUPPORTED
+    - Azure DevOps' actions and value lists run for tenants; before, they failed with \c TS-TENANT-APP-UNSUPPORTED
+    - the requests of the Azure DevOps app have the user agent \c qore-azure-devops/1
+    - the actions and the polling triggers of the Amazon apps (CloudFront, CloudWatch, EC2, Lambda, SES, SNS and SQS) run
+      for tenants; before, they failed with \c TS-TENANT-APP-UNSUPPORTED
+    - an app that tenants can't use is always refused with \c TS-TENANT-APP-UNSUPPORTED; before, one whose code could not
+      be loaded, such as Google Ads, was refused with \c TS-TENANT-ACTION-ERROR
+    - the argument of \c TS-TENANT-APP-UNSUPPORTED no longer has \c package, and has \c builtin only for a refusal while
+      a function runs in a call that no sandbox governs; and
+      @ref TypeScriptActionInterface::TenantActionRunner::getActionInfo() "getActionInfo()" gives
+      \c tenant_unsupported_builtin and \c tenant_unsupported_package only to code that no sandbox governs
+    - the context of a tenant's call can name the source of its time limit (\c timeout_source in
+      @ref TypeScriptActionInterface::TsTenantContext "TsTenantContext"); then the shortest of the limits of the
+      context, of the action or the poll, and of the module applies, and the time to build the tenant's program counts
+    - the args of \c TS-TENANT-TIMEOUT also have \c binding (whose limit it was), \c binding_detail (the source) and
+      \c may_have_completed, which is @ref False only if the function of the call has not started; a call whose
+      result is ready after its limit ends with \c TS-TENANT-TIMEOUT; see
+      @ref tenant_time_limits.  A host finds out with
+      @ref TypeScriptActionInterface::TenantActionRunner::Features "TenantActionRunner::Features" if the module has both
+    - the errors of a tenant's call, of a function of an app that runs after the login, and of Magento's login say what
+      went wrong also if the argument of the original error is a typed hash (a \c hashdecl)
     - @b Behaviour @b change: a search in the tables of most apps reads as many pages of the service as a block of
       records takes, where it read one; the requests for all pages of a block share the time limit of the block, and if
       it is reached, the search ends with an error, not with fewer records; see
@@ -914,10 +936,33 @@ rest_modifiers: {
     - a call of an app's function returns at once when its thread is cancelled, also without child processes; see
       @ref typescriptactioninterface_time_limits
       (<a href="https://github.com/qoretechnologies/qore/issues/10433">issue 10433</a>)
+    - @b Behaviour @b change: with the process server, each running trigger has a connection, options and a position of
+      its own, where the running triggers of the same action shared those of the first one; each further running trigger
+      of the same action has a process of its own, which needs memory for as long as the server runs (about 300 MiB with
+      a small app and a data provider index, about twice as much without an index), and makes requests of its own; see
+      @ref typescriptactioninterface_process_server (<a href="https://github.com/qoretechnologies/qore/issues/9908">issue 9908</a>)
+    - @b Behaviour @b change: a call that needs a new \c ts-proxy child process, which does not start, fails with the error
+      of the start, such as \c CHILD-ERROR, and the \c alterr key of its argument is \c SOCKET-CLOSED, for callers that
+      repeat a call after that error; see @ref typescriptactioninterface_time_limits
+    - with the process server, the events and positions of an event source go only to the trigger that it was started
+      for, and the start of a trigger fails with a \c ts-proxy of an older version
+    - @b Behaviour @b change: an action is not repeated after the service has answered: if the function of the app that
+      converts the answer fails after a request that can change something, the action fails with
+      \c RESPONSE-CONVERSION-ERROR, whose description has the HTTP status, and the ID in the answer if it is a number;
+      see @ref typescriptactioninterface_time_limits
+    - an answer that arrives slowly is read within the time limit of the call; a child process sends its answer for up
+      to 15 seconds
     - a function of an app whose promise is fulfilled with an error object fails with this error, as if the promise
-      were rejected; before, the call succeeded without a result
+      were rejected; before, the call succeeded without a result. The call may have been carried out when this error
+      comes
     - an error of an app about a header or the address of a request names the reason in fixed words; see
       @ref typescriptactioninterface_request_errors
+    - @b Behaviour @b change: the client secret of the operator for the six apps that can have one is kept by the
+      module and sent only to the app's own token address, through sealed credentials; the options of the app and of its
+      connections have the word \c "platform" in its place.  A connection with a token address, client ID or grant
+      type of its own, with \c ssl_verify_cert set to @ref False or a pinned certificate, and a workspace's connection
+      with certificate authorities of its own, needs a client secret of its own; the error says so (see
+      @ref typescriptactioninterface_operator_secret)
 
     @section TypeScriptActionInterface_v1_5 TypeScriptActionInterface v1.5
     - a connection that code creates while another thread starts its app for the first time has all of the app's

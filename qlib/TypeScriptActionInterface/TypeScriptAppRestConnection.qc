@@ -2070,7 +2070,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         string app;
         #! Case-sensitive app name for reporting the app name
         string appname;
-        hash<ConnectionSchemeInfo> info;
+        transient hash<ConnectionSchemeInfo> info;
         *hash<string, bool> url_template_options;
 
         transient Mutex m();

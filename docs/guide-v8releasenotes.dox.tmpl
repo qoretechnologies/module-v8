@@ -4,8 +4,13 @@
 
     @tableofcontents
 
-    @section v8_2_4 v8 Module Version 2.4
     @section v8_2_3_1 v8 Module Version 2.3.1
+    - a connection of a TypeScript app that was restored from serialized data can be serialized again; before, the
+      description of the app's connections in its data raised \c OBJECT-INCOMPATIBLE when the restored connection was
+      serialized before its first use.  The description is no part of the data any more, as it is looked up by the app
+      in each process; data that has it is still restored, and the description in it is not used; a connection that this
+      version serialized cannot be used by version 1.4 or older of the TypeScriptActionInterface module
+      (<a href="https://github.com/qoretechnologies/qore/issues/10112">issue 10112</a>)
     - the errors of a tenant's call, of a function of an app that runs after the login, and of Magento's login say what
       went wrong also if the argument of the original error is a typed hash (a \c hashdecl)
     - ActiveCampaign: a search in a table returns all records, where it ended after 100 without an error; contacts come in
@@ -31,7 +36,6 @@
       records match that the service gives for a query, where it ended there without a word; and a search in a Supabase
       table gives every row also if the server gives fewer rows for a request than a block has; the limits of pages by
       number apply to both (see the entry about them below)
-      table gives every row also if the server gives fewer rows for a request than a block has
     - @b Behaviour @b change: a search in a Supabase or NetSuite table that needs more than one page asks for an order
       that decides between the records, as far as the service names a column for it, after the order that the search
       asks for: by the primary key and the other columns of a Supabase table that can be sorted, and by the ID of a
@@ -42,8 +46,24 @@
       give one twice, and for some apps and tables it is not confirmed that the order is the same for each page. They
       are described under "Pages of a Search in a Table" in the documentation of the TypeScriptActionInterface module
       (<a href="https://github.com/qoretechnologies/qore/issues/10000">issue 10000</a>)
+    - @b Behaviour @b change: a search in a table of an app gives the fields of all records of a block, and creating many
+      records gives the fields of all created records, where a field that the first record did not have was left out for
+      the others too, without an error; this concerned services that leave out empty fields, such as Airtable, and own
+      fields in Trello, Shopify and ActiveCampaign; where the answer to a creation lacks a value, the given one is
+      returned, also if the answer has the field for another record
+    - a field of an app's table can have the name of a member that every JavaScript object has, such as "constructor" or
+      "__proto__": records without the field have no value for it, and it is read and written like any other, also in the
+      tables of Google Sheets and Notion
     - in a @ref v8restricted "restricted program", an error of the package \c node-fetch about a header of a request
       names the reason in fixed words
+    - @b Behaviour @b change: the client secret of the operator for DocuSign eSignature, HubSpot, Jira, NetSuite,
+      Pipedrive and Zoom is read only by the host and sent only to the app's own token address; a connection with its
+      own token address, client ID or grant type, with the verification of the server's certificate turned off
+      (\c ssl_verify_cert) or a pinned certificate (\c ssl_pinned_cert), or a workspace's connection with certificate
+      authorities of its own, needs a client secret of its own, and the error says so
+    - @b Behaviour @b change: the error that the schemas of a TypeScript app could not be read or loaded, and the
+      errors of the sources of the discovery inventory, give code other than the host only the error's code and the
+      app; the catalogue's initialization failures keep the same short text, and the full text is in the host's log
 
     @section v8_2_3 v8 Module Version 2.3
     - the entries of version 2.2 that came with version 1.3 of the TypeScriptActionInterface module were added without a new
