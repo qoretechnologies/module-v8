@@ -840,7 +840,8 @@ rest_modifiers: {
       the login of a Magento connection and in a request of HubSpot's CMS; before, it was replaced by an
       \c INVALID-MEMBER error
     - the error of a post-auth function that has an HTTP status but no answer of a service gives its own message;
-      before, only "Error in async request (promise rejected)" was given
+      before, only "Error in async request (promise rejected)" was given; the message of a post-auth function's
+      error, \c CONNECTION-OPTION-ERROR included, is its first line with text
     - the HTTP status of an app's error is also taken from \c statusCode, which the shared client of the apps sets
 
     @section TypeScriptActionInterface_v1_5_1 TypeScriptActionInterface v1.5.1

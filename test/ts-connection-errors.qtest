@@ -157,6 +157,13 @@ class TsConnectionErrorsTest inherits QUnit::Test {
             "    if (mode === 'lines') {\n"
             "        return Promise.reject(new Error('the login was refused\\nsecond line\\nthird line'));\n"
             "    }\n"
+            # a message that starts with line ends, and one of white space only
+            "    if (mode === 'leading-lines') {\n"
+            "        return Promise.reject(new Error('\\n\\n  the grant was refused\\nsecond line'));\n"
+            "    }\n"
+            "    if (mode === 'blank') {\n"
+            "        return Promise.reject(new Error('\\n \\n'));\n"
+            "    }\n"
             "    if (mode === 'status-lines') {\n"
             "        return Promise.reject(Object.assign(new Error('the key was refused\\nsecond line'), {status: 403}));\n"
             "    }\n"
@@ -260,6 +267,9 @@ class TsConnectionErrorsTest inherits QUnit::Test {
             "status-name": "the token was refused",
             "lines": "the login was refused",
             "status-lines": "the key was refused",
+            "leading-lines": "the grant was refused",
+            # no text of its own: the general text
+            "blank": "Error in async request (promise rejected)",
         };
         hash<auto> actual;
         foreach string mode in (keys expected) {

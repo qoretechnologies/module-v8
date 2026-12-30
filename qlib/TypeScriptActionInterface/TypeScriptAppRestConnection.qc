@@ -3201,6 +3201,11 @@ public class TypeScriptAppRestConnection inherits RestConnection {
 
         @since %TypeScriptActionInterface 1.1
     */
+    #! Returns the first line of a text that has more than white space, or @ref nothing "NOTHING" if none has
+    private:internal static *string getFirstTextLine(string text) {
+        return (text =~ x/^[ \t\r\n]*([^\n]*[^ \t\r\n][^\n]*)/)[0];
+    }
+
     static raisePostAuthError(string app, string label, hash<ExceptionInfo> ex) {
         *string display_name = ConnectionSchemeCache::getScheme("tsrest-" + app.lwr()).display_name;
         bool option_error = ex.err == "CONNECTION-OPTION-ERROR"
@@ -3208,8 +3213,11 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         string message;
         # the argument can be of any type, also one that raises an exception for a key that it does not have
         auto arg_message = TSAI::getArgValue(ex.arg, "message");
-        if (!exists TSAI::getArgValue(ex.arg, "status") && arg_message.typeCode() == NT_STRING
-            && arg_message.val()) {
+        # the error's own message, if it has a line with text
+        *string own_line = arg_message.typeCode() == NT_STRING
+            ? TypeScriptAppRestConnection::getFirstTextLine(arg_message)
+            : NOTHING;
+        if (!exists TSAI::getArgValue(ex.arg, "status") && exists own_line) {
             # the message of a rejected promise's error; that of an HTTP client's error does not have the service's
             # answer, which only the description has then
             message = arg_message;
@@ -3231,14 +3239,13 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             # the description has the answer of a service only if the error had one (see processError()); its text
             # then goes on with ": ".  Else it is only the general text, with how the error came ("(promise
             # rejected)", "(returned an error)", ...) and its name, and the error's own message says more
-            if (message =~ /^Error in async request(?!:)/ && arg_message.typeCode() == NT_STRING
-                && arg_message.val()) {
+            if (message =~ /^Error in async request(?!:)/ && exists own_line) {
                 message = arg_message;
             }
         }
         # one line, as everywhere else that a workspace gets the message of an app: the error's own message can have
         # several lines
-        message = (message =~ x/^([^\n]*)/)[0] ?? message;
+        message = TypeScriptAppRestConnection::getFirstTextLine(message) ?? message;
         throw option_error ? "CONNECTION-OPTION-ERROR" : "TYPESCRIPT-POST-AUTH-ERROR",
             sprintf("%s: %s", display_name ?? app, message), {
                 "app": app,
