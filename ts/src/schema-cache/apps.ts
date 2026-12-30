@@ -92,6 +92,29 @@ export function validateDocument(document: unknown): asserts document is JsonObj
   }
 }
 
+/**
+ * Describe a value that is "an ID or any text" as a text: Trello lists both in "oneOf", which refuses a value that fits
+ * two alternatives, and every ID is a text. Alternatives of which only one can fit, as a word or a number, are kept.
+ */
+function readTextAlternativesAsText(document: JsonObject): void {
+  const queue: JsonObject[] = [document];
+  for (let i = 0; i < queue.length; ++i) {
+    const value = queue[i];
+    if (Array.isArray(value.oneOf) && value.oneOf.length > 1) {
+      const alternatives = value.oneOf.map(alternative => (alternative?.$ref
+        ? resolveReference(document, alternative.$ref) : alternative) as JsonObject);
+      const isText = (schema: JsonObject) => schema?.type === 'string';
+      const isAnyText = (schema: JsonObject) => isText(schema)
+        && !['enum', 'format', 'pattern', 'minLength', 'maxLength'].some(key => Object.hasOwn(schema, key));
+      if (alternatives.every(isText) && alternatives.some(isAnyText)) {
+        delete value.oneOf;
+        value.type = 'string';
+      }
+    }
+    queue.push(...Object.values(value).filter(child => child && typeof child === 'object') as JsonObject[]);
+  }
+}
+
 /** Pin supported routes and operation IDs; preserve request/response and security metadata. */
 export function normalizeSchema(id: string, input: unknown): JsonObject {
   const contract = appContract(id);
@@ -141,6 +164,7 @@ export function normalizeSchema(id: string, input: unknown): JsonObject {
     }
   }
   validateDocument(document);
+  if (id === 'trello') readTextAlternativesAsText(document);
   return document;
 }
 

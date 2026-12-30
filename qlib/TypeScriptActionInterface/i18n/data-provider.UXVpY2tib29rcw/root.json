@@ -2340,8 +2340,8 @@
           "message": "Update an existing customer in QuickBooks"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.desc": {
-          "source": "Modify an existing customer record with updated personal information, contact details, and addresses",
-          "message": "Modify an existing customer record with updated personal information, contact details, and addresses"
+          "source": "Modify an existing customer record with updated personal information, contact details, and addresses. Fields that are left empty keep their values.",
+          "message": "Modify an existing customer record with updated personal information, contact details, and addresses. Fields that are left empty keep their values."
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.Y3VzdG9tZXJfaWQ.display_name": {
           "source": "Customer ID",
@@ -2460,8 +2460,8 @@
           "message": "The billing address of the customer"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.YmlsbGluZ19hZGRyZXNz.desc": {
-          "source": "The address where bills should be sent for this customer",
-          "message": "The address where bills should be sent for this customer"
+          "source": "The address where bills should be sent for this customer. It replaces the whole billing address.",
+          "message": "The address where bills should be sent for this customer. It replaces the whole billing address."
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.YmlsbGluZ19hZGRyZXNz.field.Q2l0eQ.display_name": {
           "source": "City",
@@ -2544,8 +2544,8 @@
           "message": "The shipping address of the customer"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.c2hpcHBpbmdfYWRkcmVzcw.desc": {
-          "source": "The address where products should be shipped for this customer",
-          "message": "The address where products should be shipped for this customer"
+          "source": "The address where products should be shipped for this customer. It replaces the whole shipping address.",
+          "message": "The address where products should be shipped for this customer. It replaces the whole shipping address."
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.c2hpcHBpbmdfYWRkcmVzcw.field.Q2l0eQ.display_name": {
           "source": "City",

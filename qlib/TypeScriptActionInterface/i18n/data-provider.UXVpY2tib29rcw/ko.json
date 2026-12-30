@@ -2340,8 +2340,8 @@
           "message": "QuickBooks에서 기존 고객 업데이트"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.desc": {
-          "source": "Modify an existing customer record with updated personal information, contact details, and addresses",
-          "message": "업데이트된 개인 정보, 연락처 세부 정보 및 주소로 기존 고객 레코드 수정"
+          "source": "Modify an existing customer record with updated personal information, contact details, and addresses. Fields that are left empty keep their values.",
+          "message": "업데이트된 개인 정보, 연락처 세부 정보 및 주소로 기존 고객 레코드 수정. 비워 둔 필드는 기존 값을 유지합니다."
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.Y3VzdG9tZXJfaWQ.display_name": {
           "source": "Customer ID",
@@ -2460,8 +2460,8 @@
           "message": "고객의 청구 주소"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.YmlsbGluZ19hZGRyZXNz.desc": {
-          "source": "The address where bills should be sent for this customer",
-          "message": "이 고객에게 청구서를 보낼 주소"
+          "source": "The address where bills should be sent for this customer. It replaces the whole billing address.",
+          "message": "이 고객에게 청구서를 보낼 주소. 전체 청구지 주소를 대체합니다."
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.YmlsbGluZ19hZGRyZXNz.field.Q2l0eQ.display_name": {
           "source": "City",
@@ -2544,8 +2544,8 @@
           "message": "고객의 배송지 주소"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.c2hpcHBpbmdfYWRkcmVzcw.desc": {
-          "source": "The address where products should be shipped for this customer",
-          "message": "이 고객에게 제품을 배송할 주소"
+          "source": "The address where products should be shipped for this customer. It replaces the whole shipping address.",
+          "message": "이 고객에게 제품을 배송할 주소. 전체 배송지 주소를 대체합니다."
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.c2hpcHBpbmdfYWRkcmVzcw.field.Q2l0eQ.display_name": {
           "source": "City",

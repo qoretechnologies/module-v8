@@ -763,7 +763,13 @@ const FrontAppEn = {
           displayName: 'Save as draft',
           shortDesc: 'Save as draft instead of sending',
           longDesc:
-            'If true, the message will be saved as a draft instead of being sent immediately. Default is false.',
+            'If true, the reply is saved as a draft and not sent. All teammates with access to the conversation see the draft in Front. A draft needs a channel, and the connection needs the permission `drafts:write`. Default is false.',
+        },
+        channelId: {
+          displayName: 'Channel',
+          shortDesc: 'The channel that sends the reply',
+          longDesc:
+            'The channel from which the reply is sent. It is required if the reply is saved as a draft. Select it or enter its ID.',
         },
       },
     },

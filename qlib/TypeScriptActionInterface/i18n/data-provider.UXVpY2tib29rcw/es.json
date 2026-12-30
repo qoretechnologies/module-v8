@@ -2340,8 +2340,8 @@
           "message": "Actualizar un cliente existente en QuickBooks"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.desc": {
-          "source": "Modify an existing customer record with updated personal information, contact details, and addresses",
-          "message": "Modificar un registro de cliente existente con información personal, datos de contacto y direcciones actualizados"
+          "source": "Modify an existing customer record with updated personal information, contact details, and addresses. Fields that are left empty keep their values.",
+          "message": "Modificar un registro de cliente existente con información personal, datos de contacto y direcciones actualizados. Los campos que se dejan vacíos conservan sus valores."
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.Y3VzdG9tZXJfaWQ.display_name": {
           "source": "Customer ID",
@@ -2460,8 +2460,8 @@
           "message": "La dirección de facturación del cliente"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.YmlsbGluZ19hZGRyZXNz.desc": {
-          "source": "The address where bills should be sent for this customer",
-          "message": "La dirección a la que se deben enviar las facturas de este cliente"
+          "source": "The address where bills should be sent for this customer. It replaces the whole billing address.",
+          "message": "La dirección a la que se deben enviar las facturas de este cliente. Sustituye toda la dirección de facturación."
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.YmlsbGluZ19hZGRyZXNz.field.Q2l0eQ.display_name": {
           "source": "City",
@@ -2544,8 +2544,8 @@
           "message": "La dirección de envío del cliente"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.c2hpcHBpbmdfYWRkcmVzcw.desc": {
-          "source": "The address where products should be shipped for this customer",
-          "message": "La dirección donde se deben enviar los productos para este cliente"
+          "source": "The address where products should be shipped for this customer. It replaces the whole shipping address.",
+          "message": "La dirección donde se deben enviar los productos para este cliente. Sustituye toda la dirección de envío."
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.c2hpcHBpbmdfYWRkcmVzcw.field.Q2l0eQ.display_name": {
           "source": "City",

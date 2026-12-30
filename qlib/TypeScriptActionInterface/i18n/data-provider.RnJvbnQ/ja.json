@@ -1804,8 +1804,20 @@
           "message": "送信せずに下書きとして保存"
         },
         "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.aXNEcmFmdA.desc": {
-          "source": "If true, the message will be saved as a draft instead of being sent immediately. Default is false.",
-          "message": "true の場合、メッセージはすぐに送信されずに下書きとして保存されます。デフォルトは false です。"
+          "source": "If true, the reply is saved as a draft and not sent. All teammates with access to the conversation see the draft in Front. A draft needs a channel, and the connection needs the permission `drafts:write`. Default is false.",
+          "message": "true の場合、返信は下書きとして保存され、送信されません。会話にアクセスできるすべてのチームメイトが Front で下書きを見ることができます。下書きにはチャネルが必要で、接続には権限 `drafts:write` が必要です。デフォルトは false です。"
+        },
+        "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.Y2hhbm5lbElk.display_name": {
+          "source": "Channel",
+          "message": "チャネル"
+        },
+        "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.Y2hhbm5lbElk.short_desc": {
+          "source": "The channel that sends the reply",
+          "message": "返信を送信するチャネル"
+        },
+        "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.Y2hhbm5lbElk.desc": {
+          "source": "The channel from which the reply is sent. It is required if the reply is saved as a draft. Select it or enter its ID.",
+          "message": "返信の送信元となるチャネル。返信を下書きとして保存する場合は必須です。選択するか、ID を入力してください。"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl9jb21tZW50.display_name": {
           "source": "Add comment to conversation",

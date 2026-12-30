@@ -1804,8 +1804,20 @@
           "message": "Зберегти як чернетку замість надсилання"
         },
         "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.aXNEcmFmdA.desc": {
-          "source": "If true, the message will be saved as a draft instead of being sent immediately. Default is false.",
-          "message": "Якщо true, повідомлення буде збережено як чернетку замість негайного надсилання. За замовчуванням — false."
+          "source": "If true, the reply is saved as a draft and not sent. All teammates with access to the conversation see the draft in Front. A draft needs a channel, and the connection needs the permission `drafts:write`. Default is false.",
+          "message": "Якщо true, відповідь зберігається як чернетка й не надсилається. Чернетку бачать у Front усі учасники команди з доступом до розмови. Для чернетки потрібен канал, а для підключення — дозвіл `drafts:write`. Значення за замовчуванням — false."
+        },
+        "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.Y2hhbm5lbElk.display_name": {
+          "source": "Channel",
+          "message": "Канал"
+        },
+        "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.Y2hhbm5lbElk.short_desc": {
+          "source": "The channel that sends the reply",
+          "message": "Канал, який надсилає відповідь"
+        },
+        "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.Y2hhbm5lbElk.desc": {
+          "source": "The channel from which the reply is sent. It is required if the reply is saved as a draft. Select it or enter its ID.",
+          "message": "Канал, з якого надсилається відповідь. Він обов’язковий, якщо відповідь зберігається як чернетка. Виберіть його або введіть його ID."
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl9jb21tZW50.display_name": {
           "source": "Add comment to conversation",

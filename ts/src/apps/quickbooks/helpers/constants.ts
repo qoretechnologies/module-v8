@@ -85,13 +85,6 @@ export const fetchQuickbooksRecords = async <Item>(
   return items;
 };
 
-/**
- * Returns the day of a date in the form that QuickBooks expects (`YYYY-MM-DD`). Qore passes a date with its time and
- * time zone, and the day is the one in that time zone; another text is returned as it is.
- */
-export const getQuickbooksDay = (date: unknown): string =>
-  String(date).replace(/^(\d{4}-\d{2}-\d{2})T.*$/, '$1');
-
 const ERROR_PATHS = {
   QB_DETAIL: 'errorResponse.Fault.Error[0].Detail',
   QB_MESSAGE: 'errorResponse.Fault.Error[0].Message',

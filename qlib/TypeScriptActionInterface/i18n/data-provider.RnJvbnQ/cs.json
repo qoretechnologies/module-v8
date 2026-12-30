@@ -1804,8 +1804,20 @@
           "message": "Uložit jako koncept místo odeslání"
         },
         "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.aXNEcmFmdA.desc": {
-          "source": "If true, the message will be saved as a draft instead of being sent immediately. Default is false.",
-          "message": "Pokud je nastaveno na true, zpráva se uloží jako koncept, místo aby byla okamžitě odeslána. Výchozí hodnota je false."
+          "source": "If true, the reply is saved as a draft and not sent. All teammates with access to the conversation see the draft in Front. A draft needs a channel, and the connection needs the permission `drafts:write`. Default is false.",
+          "message": "Pokud je true, odpověď se uloží jako koncept a neodešle se. Koncept vidí ve Frontu všichni členové týmu s přístupem ke konverzaci. Koncept potřebuje kanál a připojení potřebuje oprávnění `drafts:write`. Výchozí hodnota je false."
+        },
+        "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.Y2hhbm5lbElk.display_name": {
+          "source": "Channel",
+          "message": "Kanál"
+        },
+        "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.Y2hhbm5lbElk.short_desc": {
+          "source": "The channel that sends the reply",
+          "message": "Kanál, který odpověď odešle"
+        },
+        "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.Y2hhbm5lbElk.desc": {
+          "source": "The channel from which the reply is sent. It is required if the reply is saved as a draft. Select it or enter its ID.",
+          "message": "Kanál, ze kterého se odpověď odešle. Je povinný, pokud se odpověď ukládá jako koncept. Vyberte jej nebo zadejte jeho ID."
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl9jb21tZW50.display_name": {
           "source": "Add comment to conversation",

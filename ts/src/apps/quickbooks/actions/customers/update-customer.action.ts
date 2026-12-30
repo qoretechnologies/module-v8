@@ -106,6 +106,8 @@ const updateCustomer = QoreAppCreator.createLocalizedAction<typeof options>({
       const response = await client.updateCustomer({
         SyncToken: customer.Customer.SyncToken,
         Id: customer_id,
+        // without it, QuickBooks empties every field that is not in the request
+        sparse: true,
         ...(DisplayName && { DisplayName }),
         ...(GivenName && { GivenName }),
         ...(MiddleName && { MiddleName }),

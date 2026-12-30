@@ -396,8 +396,8 @@
           "message": "Створити новий список відтворення YouTube"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.desc": {
-          "source": "Creates a new YouTube playlist with specified title, description, privacy settings, and optional tags",
-          "message": "Створює новий список відтворення YouTube із вказаною назвою, описом, налаштуваннями конфіденційності та необов'язковими тегами"
+          "source": "Creates a new YouTube playlist with specified title, description, and privacy settings",
+          "message": "Створює новий список відтворення YouTube із вказаною назвою, описом і налаштуваннями конфіденційності"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGl0bGU.display_name": {
           "source": "Title",
@@ -448,16 +448,16 @@
           "message": "Не для всіх"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.display_name": {
-          "source": "Tags",
-          "message": "Теги"
+          "source": "Tags (no longer used)",
+          "message": "Теги (більше не використовуються)"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.short_desc": {
-          "source": "List of tags for the playlist",
-          "message": "Список тегів для списку відтворення"
+          "source": "YouTube no longer supports tags for playlists",
+          "message": "YouTube більше не підтримує теги для списків відтворення"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.desc": {
-          "source": "Optional list of tags/keywords to help categorize and make the playlist discoverable",
-          "message": "Необов'язковий список тегів/ключових слів для категоризації та полегшення пошуку списку відтворення"
+          "source": "YouTube no longer supports tags for playlists, so this value is not sent. The option is there only for actions that were saved with it.",
+          "message": "YouTube більше не підтримує теги для списків відтворення, тому це значення не надсилається. Параметр залишено лише для дій, які було збережено з ним."
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.ZGVmYXVsdExhbmd1YWdl.display_name": {
           "source": "Default language",

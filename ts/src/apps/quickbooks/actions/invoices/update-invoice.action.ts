@@ -1,11 +1,8 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../../global/helpers';
+import { findDay } from '../../../../global/helpers/day';
 import { QUICKBOOKS_APP_NAME, QuickbooksError } from '../../constants';
-import {
-  createQuickbooksClient,
-  getQuickbooksDay,
-  getQuickbooksErrorMessage,
-} from '../../helpers/constants';
+import { createQuickbooksClient, getQuickbooksErrorMessage } from '../../helpers/constants';
 import { getQuickbooksCustomerIdAllowedValues } from '../../helpers/get-customer-id-allowed-values';
 import { getQuickbooksItemIdAllowedValues } from '../../helpers/get-item-id-allowed-values';
 import { getQuickbooksTaxCodeIdAllowedValues } from '../../helpers/get-tax-code-id-allowed-values';
@@ -96,7 +93,9 @@ const updateInvoice = QoreAppCreator.createLocalizedAction<typeof options>({
                 ...(line.unit_price != null && { UnitPrice: line.unit_price }),
                 ...(line.tax_code_id && { TaxCodeRef: { value: line.tax_code_id } }),
                 ...(line.class_id && { ClassRef: { value: line.class_id } }),
-                ...(line.service_date && { ServiceDate: getQuickbooksDay(line.service_date) }),
+                ...(line.service_date && {
+                  ServiceDate: findDay(line.service_date) ?? String(line.service_date),
+                }),
               },
             })),
           }),
