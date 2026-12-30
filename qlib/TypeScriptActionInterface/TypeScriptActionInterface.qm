@@ -480,6 +480,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     - a response with a body of more than 64 MiB is refused with \c TS-TENANT-LIMIT at the limit: while it is received,
       and a compressed one while it is unpacked (see
       @ref TypeScriptActionInterface::TenantActionRunner::MaxResponseBytes "TenantActionRunner::MaxResponseBytes")
+    - the body of a request has a limit (@ref TypeScriptActionInterface::TsTenantLimits::max_request_body
+      "max_request_body", by default 64 MiB): a larger body is refused while the app's code collects it.  The URL and
+      the headers of a request can have 1 MiB together, and so can the body of a request that is made while the app is
+      loaded.  The error names the limit and the option; if the app fails with an error of its own after that, the error
+      of the call is \c TS-TENANT-LIMIT and has the app's text as well
     - every request of a call is made with the call's own context (its sandbox, the host's egress policy and meter,
       and its stop), on whichever thread the program's code makes it: code that an \c await, a timer or a promise
       resumes runs on other threads than the call's own; a request of a program that serves no call is refused
@@ -899,6 +904,11 @@ rest_modifiers: {
 */
 
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
+
+    @section TypeScriptActionInterface_v1_5_2 TypeScriptActionInterface v1.5.2
+    - @b Behaviour @b change: the body of a request of a tenant's call has a limit that the host sets (@ref
+      TypeScriptActionInterface::TsTenantLimits::max_request_body "max_request_body"); a request whose body, or whose
+      URL and headers, are over their limit is refused with \c TS-TENANT-LIMIT
 
     @section TypeScriptActionInterface_v1_5_1 TypeScriptActionInterface v1.5.1
     - the module requires version 2.4 or newer of the v8 module

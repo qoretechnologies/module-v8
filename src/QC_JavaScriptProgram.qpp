@@ -95,6 +95,15 @@ JavaScriptProgram::constructor(string source_code, string source_label) [flags=N
       after that
     - \c roots: for a restricted program, the directories whose files its code may load (a list of strings)
     - \c bridge: for a restricted program, the code that makes its network requests for it
+    - \c body_account: for a restricted program, code that is asked before the program keeps more bytes of the body of a
+      request, so that a body that is too large is refused while it is collected.  It takes and returns a JSON string:
+      \c body is the size in bytes that the body would have; the answer has \c max, the greatest size of one body, or
+      \c code and \c message of the error that the program's code gets.  A program without it takes 64 MiB of a form, a
+      \c Blob or a stream, and any other body up to the limit of one conversion (see setConversionLimit()).  The size
+      comes from the program: the bridge checks the body that it gets (since v8 2.4.1)
+    - \c max_request_size: for a restricted program, the greatest length in bytes of the text that it gives \c bridge or
+      \c body_account in a call; a longer one is an error in the program before it is copied, and the program goes on.
+      An integer greater than 0 (since v8 2.4.1)
 
     @throw JAVASCRIPT-PROGRAM-ERROR an option is invalid, or the program cannot be created
 

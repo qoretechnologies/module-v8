@@ -443,6 +443,16 @@ public:
         return restricted_bridge;
     }
 
+    //! Returns the host's account of the request bodies of a restricted program, or nullptr
+    DLLLOCAL const ResolvedCallReferenceNode* getRestrictedBodyAccount() const {
+        return restricted_body_account;
+    }
+
+    //! Returns the greatest length of the text of a request of a restricted program, or 0 for no limit of its own
+    DLLLOCAL int64 getRestrictedMaxRequestSize() const {
+        return restricted_max_request_size;
+    }
+
     DLLLOCAL QoreV8Program(const QoreV8Program& old, QoreProgram* qpgm);
 
     DLLLOCAL QoreV8Program(ExceptionSink* xsink, const QoreV8Program& old, QoreObject* self);
@@ -1089,8 +1099,8 @@ protected:
     QoreReferenceCounter weakRefs;
     QoreThreadLock m;
     //! leaf lock protecting the Qore values and tables read by getValuesForCheck() (self, save_ref_callback,
-    //! restricted_bridge, objectRefs, ownedFunctionDataRefs, to_destroy); never held across Qore code,
-    //! deref(), or the V8 isolate lock (qore#9853)
+    //! restricted_bridge, restricted_body_account, objectRefs, ownedFunctionDataRefs, to_destroy); never held across
+    //! Qore code, deref(), or the V8 isolate lock (qore#9853)
     mutable std::mutex values_m;
 
     // call reference for saving Qore references
@@ -1146,6 +1156,10 @@ protected:
     std::vector<std::string> restricted_roots;
     //! the host bridge of a restricted program's network requests (referenced), or nullptr
     ResolvedCallReferenceNode* restricted_bridge = nullptr;
+    //! the host's account of the request bodies that a restricted program holds (referenced), or nullptr
+    ResolvedCallReferenceNode* restricted_body_account = nullptr;
+    //! the greatest length of the text of a request that a restricted program gives its bridge, or 0
+    int64 restricted_max_request_size = 0;
     //! set when the program's code is terminated, from another thread (qoretechnologies/qore#6845)
     std::atomic<bool> terminated{false};
     //! the end mark of the program: no foreground task of its isolate is run once it is set (see QoreV8Platform)

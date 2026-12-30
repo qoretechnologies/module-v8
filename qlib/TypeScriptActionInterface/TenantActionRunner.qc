@@ -150,6 +150,18 @@ public hashdecl TsTenantLimits {
         stopped does not count (see TenantActionRunner::stopEvents())
     */
     int max_unfetched_polls = 20;
+
+    #! the greatest size of the body of one request of an app, in bytes
+    /** The bytes that are sent count: a file that an app sends as base64 text has a third more.  A larger body is refused
+        while the app's code collects it, before anything is sent, with \c TS-TENANT-LIMIT if the app does not handle the
+        error; the same body can never be sent with this limit.  The call can go on with other requests.  A refusal is
+        logged as a warning, once for a call.
+
+        A change needs no restart: it applies at the latest from the next call on
+
+        @since TypeScriptActionInterface 1.5.2
+    */
+    int max_request_body = 64 * 1024 * 1024;
 }
 
 #! The options of a single poll of a trigger (see TenantActionRunner::startPoll())
@@ -489,6 +501,23 @@ public class TenantActionRunner {
         #! a part of the error of a redirect that would repeat the body of a request at another server
         const RedirectBodyError = "its body is not sent there";
 
+        #! the greatest size of a request without its body, in bytes, as the program gives it to the bridge: its URL and
+        #! its headers
+        const MaxRequestRest = 1024 * 1024;
+
+        #! the greatest size of the body of a request that an app's code makes while its program is built, in bytes
+        /** The app's code is loaded then, for no call and no tenant
+        */
+        const MaxBuildBody = 1024 * 1024;
+
+        #! the limits of request bodies, as the errors name them, and the options that set them (see TsTenantLimits)
+        const BodyLimitOptions = {
+            "request_body": "max_request_body",
+        };
+
+        #! how long a refusal of a body is not logged again for the same call and limit
+        const RefusalLogInterval = 1h;
+
         #! the error of a redirect to a URL with user information
         const RedirectUserInfoError = "the server redirected the request to a URL with user information, or with a URL "
             "with user information in it";
@@ -537,6 +566,7 @@ public class TenantActionRunner {
             "runnerMapError": \TenantActionRunner::mapErrorInternal(),
             "runnerPositionCopy": \TenantActionRunner::positionCopy(),
             "runnerSetProgramCall": \TenantActionRunner::setProgramCall(),
+            "runnerRaiseRefusedBody": \TenantActionRunner::raiseRefusedBody(),
             "runnerIsHostCode": \TenantActionRunner::isHostCode(),
             "runnerIsHostCaller": \TenantActionRunner::isHostCaller(),
             "runnerDispatchHost": \TenantActionRunner::dispatchHost(),
@@ -3635,6 +3665,7 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             if (rv.error.err == ErrorLimit) {
                 throw rv.error.err, rv.error.desc, rv.error.arg;
             }
+            TenantActionRunner::raiseRefusedBody(app, pgm.bridge_key, rv.error);
             TenantActionRunner::rethrowMapped(app, rv.error, TenantActionRunner::wasRedirected(pgm.bridge_key), action,
                 capture.isSandboxed());
         }
@@ -4365,7 +4396,12 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         V8::JavaScriptProgram pgm(source, script, {
             "restricted": True,
             "roots": src.roots ?? TenantActionRunner::getScriptRoots(dir),
-            "bridge": string sub (string json) { return TenantActionRunner::bridge(json, bridge_key); },
+            "bridge": string sub (string json) { return TenantActionRunner::bridge(json, bridge_key, app); },
+            "body_account": string sub (string json) {
+                return TenantActionRunner::accountBody(json, bridge_key, app);
+            },
+            # the base64 text of the greatest body, and the rest of its request
+            "max_request_size": (TenantActionRunner::getMaxRequestBody() + 2) / 3 * 4 + MaxRequestRest,
         });
         # the apps that the program registers are mapped to the pool that registered the catalogue
         TsaiProcessState::Internal.poolMapProgram(pool, pgm);
@@ -4427,16 +4463,9 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         on other threads than the call's.  A sealed program that serves no call (code that runs after its call ended,
         in a timer or a promise that it left) makes no request: it is refused, never made as trusted code.
     */
-    static private:internal string bridge(string json, string bridge_key) {
-        *hash<auto> call;
-        {
-            AutoLock al(bridge_lock);
-            call = program_calls{bridge_key};
-            if (!call && !building{bridge_key}) {
-                throw ErrorEgress, ErrorNoCall;
-            }
-        }
+    static private:internal string bridge(string json, string bridge_key, string app) {
         hash<auto> req = parse_json(json);
+        *hash<auto> call = TenantActionRunner::takeRequest(bridge_key, app, req, json.size());
         # the thread that makes the request (often not the call's own) serves the tenant while it does: the module's
         # log marks and bounds what it logs for it (TSAI::forTenant())
         *hash<auto> old_call = _tenant_call;
@@ -4454,6 +4483,171 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             return call.capture.call(\TenantActionRunner::doRequest(), req, call, bridge_key);
         }
         return TenantActionRunner::doRequest(req, call, bridge_key);
+    }
+
+    #! Returns the greatest size of the body of a request in bytes
+    private:internal static int getMaxRequestBody() {
+        AutoLock al(lock);
+        return limits.max_request_body;
+    }
+
+    #! Checks a request that a program gives to its bridge, and returns the call that the program serves, if any
+    /** The size of the body is that of the data that came here, whatever the program told accountBody()
+
+        @param bridge_key the key of the program's bridge
+        @param app the app of the program
+        @param req the request
+        @param size the size in bytes of its text
+
+        @return the call; @ref nothing while the program is built
+
+        @throw TS-TENANT-EGRESS-DENIED the program serves no call
+        @throw TS-TENANT-LIMIT the body or the rest of the request is too large
+    */
+    private:internal static *hash<auto> takeRequest(string bridge_key, string app, hash<auto> req, int size) {
+        int body = TenantActionRunner::getBodySize(req.body_b64);
+        int max = TenantActionRunner::getMaxRequestBody();
+        *hash<auto> call;
+        *hash<auto> refused;
+        {
+            AutoLock al(bridge_lock);
+            call = program_calls{bridge_key};
+            if (!call && !building{bridge_key}) {
+                throw ErrorEgress, ErrorNoCall;
+            }
+            size -= req.body_b64 ? req.body_b64.size() : 0;
+            if (size > MaxRequestRest) {
+                throw ErrorLimit, sprintf("the URL and the headers of the request have more than %d bytes",
+                    MaxRequestRest), {"limit": "request_headers", "max": MaxRequestRest};
+            }
+            refused = TenantActionRunner::checkBodyLocked(bridge_key, body, max);
+            # an error of the call that comes later has another reason
+            if (!refused && call.refused_body) {
+                remove program_calls{bridge_key}.refused_body;
+            }
+        }
+        if (refused) {
+            TenantActionRunner::logRefused(app, refused);
+            throw ErrorLimit, refused.desc, refused.arg;
+        }
+        return call;
+    }
+
+    #! Returns the size of the data of a base64 text without line breaks
+    private:internal static int getBodySize(*string b64) {
+        if (!b64) {
+            return 0;
+        }
+        return b64.size() / 4 * 3 - (b64 =~ /==$/ ? 2 : (b64 =~ /=$/ ? 1 : 0));
+    }
+
+    #! Answers a program that asks before it keeps more bytes of the body of a request (JSON in and out)
+    /** The answer to the program is an error's code and message, not an exception, so that the code of the app gets an
+        error with a code of its own
+    */
+    private:internal static string accountBody(string json, string bridge_key, string app) {
+        hash<auto> req = parse_json(json);
+        int max = TenantActionRunner::getMaxRequestBody();
+        *hash<auto> refused;
+        {
+            AutoLock al(bridge_lock);
+            if (!program_calls{bridge_key} && !building{bridge_key}) {
+                return make_json({
+                    "code": "ERR_REQUEST_BODY_NO_CALL",
+                    "message": ErrorNoCall,
+                });
+            }
+            refused = TenantActionRunner::checkBodyLocked(bridge_key, req.body, max);
+            if (!program_calls{bridge_key}) {
+                max = min(max, MaxBuildBody);
+            }
+        }
+        if (refused) {
+            TenantActionRunner::logRefused(app, refused);
+            return make_json({"code": refused.code, "message": refused.desc});
+        }
+        return make_json({"max": max});
+    }
+
+    #! Records the refusal of a body for the call that a program serves, if any; called with bridge_lock held
+    /** @return the refusal, with \c log (the tenant) if it must be logged now (see logRefused()): once for a call and a
+        limit, so that an app that tries again and again does not fill the log, and again after a time for an event
+        source, which can run for days
+    */
+    private:internal static hash<auto> recordRefusedLocked(string bridge_key, hash<auto> refused) {
+        *hash<auto> call = program_calls{bridge_key};
+        if (!call) {
+            return refused;
+        }
+        program_calls{bridge_key}.refused_body = refused;
+        string limit = refused.arg.limit;
+        date now = now_us();
+        if (call.refused_logged{limit} && now - call.refused_logged{limit} < RefusalLogInterval) {
+            return refused;
+        }
+        program_calls{bridge_key}.refused_logged{limit} = now;
+        return refused + {"log": call.tenant};
+    }
+
+    #! Logs the refusal of a body for the operator of the server, who can change the limit
+    /** The app can handle the error, and the call can end with another one, such as that of its time limit.  Called
+        without a lock, as the host's logger can take long, or call the runner.  The option and its value come first and
+        are arguments of their own: a long argument is cut in the log of a tenant's call (see TSAI::writeMessage())
+    */
+    private:internal static logRefused(string app, hash<auto> refused) {
+        if (refused.log) {
+            TSAI::warn("option %y, %d bytes: the body of a request was refused: tenant %y, app %y",
+                BodyLimitOptions{refused.arg.limit}, refused.arg.max, refused.log, app);
+        }
+    }
+
+    #! Checks the size of the body of a request of a program; called with bridge_lock held
+    /** A refusal is recorded for the call that the program serves (see raiseRefusedBody())
+
+        @return for a body that is refused, a hash with \c code (for the program's code), \c desc and \c arg
+    */
+    private:internal static *hash<auto> checkBodyLocked(string bridge_key, int size, int max) {
+        if (!program_calls{bridge_key} && max > MaxBuildBody) {
+            max = MaxBuildBody;
+        }
+        if (size <= max) {
+            return;
+        }
+        hash<auto> refused = {
+            "code": "ERR_REQUEST_BODY_TOO_LARGE",
+            "desc": program_calls{bridge_key}
+                ? sprintf("the body of the request has more than %d bytes, the limit of the server's option "
+                    "\"max_request_body\"; it cannot be sent, also not later", max)
+                : sprintf("the body of a request that is made while the app is loaded has more than %d bytes", max),
+            "arg": {"limit": "request_body", "max": max},
+        };
+        return TenantActionRunner::recordRefusedLocked(bridge_key, refused);
+    }
+
+    #! Raises the refusal of a body as the error of the call that a program serves, if it can be the reason of its error
+    /** It can be if the program made no request that was accepted after the refusal.  The mark is on the call, as the
+        libraries of an app put other texts in place of the error's own.  The app can have handled the refusal and failed
+        for another reason: the error has its text as well, as the caller would get it without the refusal
+
+        @param app the app
+        @param bridge_key the key of the program's bridge
+        @param ex the error of the call
+    */
+    private:internal static raiseRefusedBody(string app, string bridge_key, hash<ExceptionInfo> ex) {
+        *hash<auto> refused;
+        {
+            AutoLock al(bridge_lock);
+            refused = program_calls{bridge_key}.refused_body;
+        }
+        if (!refused) {
+            return;
+        }
+        string app_error = TenantActionRunner::mapErrorInternal(app, ex).desc;
+        if (app_error.contains(refused.desc)) {
+            throw ErrorLimit, refused.desc, refused.arg;
+        }
+        throw ErrorLimit, sprintf("%s; the error of the app: %s", refused.desc, app_error),
+            refused.arg + {"app_error": app_error};
     }
 
     #! Records the call that a program serves, or removes it with no \a call (see ProgramCallBinding)
@@ -5152,7 +5346,7 @@ class TenantEventSource {
         ProgramCallBinding binding(pgm.bridge_key, call + {"src": self});
         # the binding ends with the function, before the program is released (see cleanup())
         on_exit delete binding;
-        {
+        try {
             TsaiProcessState::Internal.execAsyncValueDirect(NOTHING, api, (dctx,
                 sub (auto o) {
                     emit(o);
@@ -5175,6 +5369,9 @@ class TenantEventSource {
                     },
                 },
             ));
+        } catch (hash<ExceptionInfo> ex) {
+            TsaiProcessState::Internal.runnerRaiseRefusedBody(app, pgm.bridge_key, ex);
+            rethrow;
         }
     }
 
@@ -5376,23 +5573,28 @@ class TenantPoll inherits TenantEventSource {
         _tenant_call = call;
         on_exit _tenant_call = old_call;
         cast<V8::JavaScriptProgram>(pgm.pgm).setConversionLimit(heap_limit);
-        TsaiProcessState::Internal.execAsyncValueDirect(NOTHING, api, (dctx,
-            sub (auto o) {
-                emit(o);
-            },
-            bool sub () {
-                return stop_flag || ended;
-            },
-            {
-                "get": auto sub () {
-                    return checkpoint;
+        try {
+            TsaiProcessState::Internal.execAsyncValueDirect(NOTHING, api, (dctx,
+                sub (auto o) {
+                    emit(o);
                 },
-                "set": sub (auto state, auto more) {
-                    setPosition(state, more);
+                bool sub () {
+                    return stop_flag || ended;
                 },
-                "poll": {"max_events": max_events, "since": since},
-            },
-        ));
+                {
+                    "get": auto sub () {
+                        return checkpoint;
+                    },
+                    "set": sub (auto state, auto more) {
+                        setPosition(state, more);
+                    },
+                    "poll": {"max_events": max_events, "since": since},
+                },
+            ));
+        } catch (hash<ExceptionInfo> ex) {
+            TsaiProcessState::Internal.runnerRaiseRefusedBody(app, pgm.bridge_key, ex);
+            rethrow;
+        }
     }
 
     #! Ends the function's part: from here on nothing of it is taken, and nothing touches its program
