@@ -193,15 +193,17 @@ class TenantTimeLimitsTest inherits QUnit::Test {
     /** @param call makes the call; its argument is the limit in milliseconds
         @param binding whose limit it is
         @param detail the source of the limit
+        @param first the first limit in milliseconds
     */
-    private checkSent(code call, string binding, *string detail) {
-        for (int ms = 500; True; ms *= 2) {
+    private checkSent(code call, string binding, *string detail, int first = 500) {
+        for (int ms = first; True; ms *= 2) {
             int before = requests.getCurrent();
             hash<auto> rv = call(ms);
             bool sent = requests.getCurrent() > before;
             # a call that sent something never tells that it did not
             checkTimeout(rv, ms, binding, detail, sent ? True : NOTHING);
             if (sent) {
+                assertEq(before + 1, requests.getCurrent(), "one request was sent");
                 break;
             }
         }
@@ -407,13 +409,17 @@ class TenantTimeLimitsTest inherits QUnit::Test {
     */
     conversionTest() {
         hash<auto> request = {"url": "http://127.0.0.1:1/"};
+        # with a source the build counts: the limit gets longer until the request is sent before it is over
+        foreach string source in ("workspace", "enclosing") {
+            checkSent(hash<auto> sub (int ms) {
+                return TenantTimeLimitsTest::exec("convert", TenantTimeLimitsTest::tctx(ms, source), request);
+            }, "caller", source);
+        }
+        checkSent(hash<auto> sub (int ms) {
+            return TenantTimeLimitsTest::exec(sprintf("convert-%ds", ms / 1000),
+                TenantTimeLimitsTest::tctx(Long, "workspace"), request);
+        }, "app", NOTHING, 1000);
         foreach hash<auto> i in ((
-            # with a source the build counts: the limit is longer than a build, so that the request is sent
-            {"action": "convert", "ctx": tctx(2s, "workspace"), "ms": 2000, "binding": "caller",
-                "detail": "workspace"},
-            {"action": "convert", "ctx": tctx(2s, "enclosing"), "ms": 2000, "binding": "caller",
-                "detail": "enclosing"},
-            {"action": "convert-1s", "ctx": tctx(Long, "workspace"), "ms": 1000, "binding": "app"},
             {"action": "convert", "ctx": tctx(500ms), "ms": 500, "binding": "caller"},
             {"action": "convert-1s", "ctx": tctx(), "ms": 1000, "binding": "app"},
         )) {
@@ -422,16 +428,16 @@ class TenantTimeLimitsTest inherits QUnit::Test {
             checkTimeout(rv, i.ms, i.binding, i.detail, True, sprintf("%d: %s", $#, i.action));
             assertEq(before + 1, requests.getCurrent(), sprintf("%d: the request was sent", $#));
         }
-        setMaximum(2s);
-        int before = requests.getCurrent();
-        checkTimeout(exec("convert", tctx(Long, "workspace"), request), 2000, "module", NOTHING, True, "maximum");
-        assertEq(before + 1, requests.getCurrent(), "maximum: the request was sent");
+        checkSent(hash<auto> sub (int ms) {
+            setMaximum(ms);
+            return TenantTimeLimitsTest::exec("convert", TenantTimeLimitsTest::tctx(Long, "workspace"), request);
+        }, "module");
         setMaximum(Long);
         checkFree("after conversions that took too long");
 
         # the control: the time ends before the request
         needHook();
-        before = requests.getCurrent();
+        int before = requests.getCurrent();
         holdBuild(500);
         checkTimeout(exec("convert", tctx(500ms, "workspace"), request), 500, "caller", "workspace", False,
             "before the request");

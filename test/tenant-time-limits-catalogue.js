@@ -63,6 +63,11 @@ exports.actionsCatalogue = {
             api.registerAction(action(name + '-1s', 2, {'api_function': behaviour[name], options,
                 'io_timeout_secs': 1}));
         }
+        // for a limit of the app that is longer than the build of its program, however long that takes
+        for (let s = 2; s <= 64; s *= 2) {
+            api.registerAction(action(`convert-${s}s`, 2, {'api_function': behaviour['convert'], options,
+                'io_timeout_secs': s}));
+        }
         api.registerAction(action('echo-3s', 2, {'api_function': behaviour['echo'], options, 'io_timeout_secs': 3}));
         const event_info = {'desc': 'an event', 'type': {'type': 'hash', 'fields': {}}};
         api.registerAction(action('poll-spin', 1, {event_info, 'single_poll': true,
