@@ -82,6 +82,8 @@ class TsProxy inherits TypeScriptProxy {
 
         # we have to make sure that no further servers are started by the TypeScriptActionInterface module
         TypeScriptActionInterface::disableServerOnDemand();
+        # the parent ends this process after a call has reached its time limit; see makeSend()
+        TypeScriptActionDataProviderBase::setProxyChild();
 
         info("Connecting to server at %y (logdir %y)", opts.socket, opts.logdir);
         @debug {
@@ -362,6 +364,20 @@ class TsProxy inherits TypeScriptProxy {
 
         info("Child process PID %d terminating", getpid());
         exit(0);
+    }
+
+    #! Creates the text of a message; a reply says if a call in this process has reached its time limit
+    /** The parent ends this process then.  An error is the end of the command's work; the process stays while it has a
+        search, whose next records the parent asks it for, and while it runs an event function: the first reply
+        after that says so
+    */
+    private string makeSend(string cmd, *hash<auto> info) {
+        if ((cmd == CC_ERR || (cmd == CC_OK && !search)) && !event
+            && TypeScriptActionDataProviderBase::isCallLimitReached()) {
+            # a new hash: the given one can take only values of the type that it has
+            info = {"call_limit_reached": True} + info;
+        }
+        return TypeScriptProxy::makeSend(cmd, info);
     }
 
     private searchRecords(string app, string conn_name, hash<auto> conn_opts, int block_size, *binary where_cond_data,

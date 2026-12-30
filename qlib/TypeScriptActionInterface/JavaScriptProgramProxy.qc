@@ -3409,6 +3409,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             bool answered = False;
             # True when the complete command has been sent
             bool sent = False;
+            # True when the reply says that a call in the child has reached its time limit
+            bool limit_reached = False;
             try {
                 command_in_progress = {
                     "cmd": cmd,
@@ -3452,9 +3454,17 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 sendString(cmd_sock, yaml);
                 sent = True;
                 on_exit remove command_in_progress;
-                h = waitForResponse(response_timeout, deadline, no, \pending, \answered);
+                h = waitForResponse(response_timeout, deadline, no, \pending, \answered, \limit_reached);
+                if (limit_reached) {
+                    endUnansweredChild(cmd, cmd_proc, cmd_sock, True);
+                }
             } catch (hash<ExceptionInfo> ex) {
                 out_reply_started = reply_started;
+                # the code of the call can still be waiting in the child and must not go on during the next command,
+                # which starts a new child
+                if (limit_reached) {
+                    endUnansweredChild(cmd, cmd_proc, cmd_sock, True);
+                }
                 on_error if (pending) {
                     endUnansweredChild(cmd, cmd_proc, cmd_sock);
                 }
@@ -3536,8 +3546,13 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         search that the child ran is lost.  For an event source, its listener sees the end of the child and restarts
         it, as when a child ends by itself; when the child ends before it has a listener, as in the setup of the event
         after a restart, the thread that restarts it tries again (see startRestartThread())
+
+        @param cmd the command
+        @param target the child process that got the command
+        @param sock its command socket
+        @param limit_reached True if the child has replied and is ended because a call in it reached its time limit
     */
-    private:internal endUnansweredChild(string cmd, *Process target, *Socket sock) {
+    private:internal endUnansweredChild(string cmd, *Process target, *Socket sock, *bool limit_reached) {
         defer_thread_cancel(sub () {
             try {
                 remove search_id;
@@ -3546,8 +3561,13 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 }
                 # its end is waited for, so that nothing runs any more when the command fails
                 terminateAndWait(target);
-                error("Command %y ended without its complete reply; child process PID %d has been ended", cmd,
-                    target ? target.id() : -1);
+                if (limit_reached) {
+                    info("A call reached its time limit during command %y; child process PID %d has been ended", cmd,
+                        target ? target.id() : -1);
+                } else {
+                    error("Command %y ended without its complete reply; child process PID %d has been ended", cmd,
+                        target ? target.id() : -1);
+                }
             } catch (hash<ExceptionInfo> ex) {
                 error("Error ending the child process after command %y: %s", cmd, TSAI::getErrorLine(ex));
             }
@@ -3575,7 +3595,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         the calls of trusted code in a child process with the host's catalogues
     */
     hash<auto> waitForResponse(date to = DefaultIoTimeout, *bool deadline, *int no, *reference<bool> pending,
-            *reference<bool> answered) [dom=PROCESS_CONTROL] {
+            *reference<bool> answered, *reference<bool> limit_reached) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use a TypeScript action program proxy");
         int pid = proc.id();
         auto v;
@@ -3663,6 +3683,9 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             }
             pending = False;
             answered = True;
+            if (v.call_limit_reached) {
+                limit_reached = True;
+            }
         }
         if (v.cmd == CC_ERR) {
             logChildOutput();

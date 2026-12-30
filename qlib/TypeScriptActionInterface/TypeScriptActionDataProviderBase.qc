@@ -112,6 +112,12 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         #! The declared functions, if the provider has functions of an answer; see keepDeclaredFunctions()
         *hash<string, *hash<string, hash<AsyncCallInfo>>> declared_functions;
 
+        #! True in a \c ts-proxy child process; see setProxyChild()
+        static bool proxy_child = False;
+
+        #! True if a call in this \c ts-proxy child process has reached its time limit; see isCallLimitReached()
+        static bool call_limit_reached = False;
+
         #! Gives the unchecked implementations of the checked methods to the module's own code
         static bool internal_set = TsaiProcessState::setInternal({
             "execAsyncValueDirect": \TypeScriptActionDataProviderBase::execAsyncValueDirectUnchecked(),
@@ -832,6 +838,48 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         return TypeScriptActionDataProviderBase::execAsyncValueDirectUnchecked(logger, api, args);
     }
 
+    #! Tells the module that this process is a \c ts-proxy child process, which its parent replaces
+    /** @see isCallLimitReached()
+
+        @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the setting is
+        process-wide
+    */
+    static setProxyChild() [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("declare the process a TypeScript action child process");
+        proxy_child = True;
+    }
+
+    #! Returns @ref True if a call in this \c ts-proxy child process has reached its time limit
+    /** The child tells its parent with its reply, and the parent ends the child: the code of the call can still be
+        waiting in the program of its app, and must not go on during a later call
+
+        @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the setting is
+        process-wide
+    */
+    static bool isCallLimitReached() [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("read the state of a TypeScript action child process");
+        return call_limit_reached;
+    }
+
+    #! Takes the program of a call that has reached its time limit out of use
+    /** The code of the call can still be waiting there, and goes on when the program runs again.  A program of an
+        in-process pool is terminated, and the pool replaces it; a \c ts-proxy child process is replaced by its
+        parent.  In any other process, the program serves every call of its catalogue, and stays in use
+
+        @param js the program of the call
+
+        @return @ref True if the program must not run again
+    */
+    private:internal static bool retireProgram(JavaScriptProgram js) {
+        if (TsaiProcessState::Internal.retirePoolProgram(js)) {
+            return True;
+        }
+        if (proxy_child) {
+            call_limit_reached = True;
+        }
+        return proxy_child;
+    }
+
     #! Runs the callbacks that are ready in a program after a call has ended
     /** An error here is not an error of the call, which has its result or its error already: it comes from work that is
         left in the program.  It is not raised, and one message without its details is logged.  A thread with too little
@@ -938,6 +986,12 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             # nothing of the app's program is read here
         } else if (v instanceof JavaScriptPromise) {
             JavaScriptProgram js = v.getProgram();
+            # set by the timer of the call's time limit: an app can give an error of its own the same text
+            bool limit_reached = False;
+            # the program references it weakly: this variable keeps it until the call has ended
+            code on_limit = sub () { limit_reached = True; };
+            # True when the program has been taken out of use after the call reached its limit
+            bool retired = False;
             # an unlimited call (an event function) runs until its events are stopped
             if (!api.unlimited) {
                 try {
@@ -945,8 +999,15 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                     code run = js.getGlobal().runWithTimeout.toData();
                     int ms = (api.to ?? TsaiProcessState::Internal.getCallTimeout()).durationMilliseconds();
                     TSAI::debug("%y: running Promise with async timeout: %dms", api.label, ms);
-                    v = run(v, ms);
+                    # a tenant's program is not told about the function: the program ends with its call
+                    v = js.isRestricted()
+                        ? run(v, ms)
+                        : run(v, ms, on_limit);
                 } catch (hash<ExceptionInfo> ex) {
+                    if (ex.err == "JAVASCRIPT-PROGRAM-BUSY") {
+                        # the app's function was called, and its code is left in the program
+                        TypeScriptActionDataProviderBase::retireProgram(js);
+                    }
                     TypeScriptActionDataProviderBase::checkBusyAfterCall(ex, api.label);
                     bool had_update = TypeScriptActionDataProviderBase::takeThrownUpdate(\ex, take_update, api,
                         args, "error running async JavaScript request");
@@ -1014,10 +1075,15 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             # an exception of work that is left in the program does not turn a call that has its result into an error,
             # and a stop of the program does so only during this pass; see spinAfterCall()
             # the thread that waits for the I/O holds the program for as long as it waits: a caller that leaves the wait
-            # for the result early must not enter the program, or it would stay until the call's time limit
+            # for the result early must not enter the program, or it would stay until the call's time limit; nor is a
+            # program entered that is taken out of use after the time limit of the call: its code would go on
             *int wait_tid;
-            on_exit if (!wait_tid && !js.isTerminated()) {
+            on_exit if (!wait_tid && !retired && !js.isTerminated()) {
                 TypeScriptActionDataProviderBase::spinAfterCall(js, api.label);
+            }
+            # before the pass above: the error of the call has been read from the program, which can be terminated here
+            on_exit if (limit_reached) {
+                retired = TypeScriptActionDataProviderBase::retireProgram(js);
             }
 
             try {
@@ -1077,6 +1143,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                     throw rv.ex.err, rv.ex.desc, rv.ex.arg;
                 }
                 if (rv.busy) {
+                    # the call's time limit has ended the wait for the program
+                    limit_reached = True;
                     TypeScriptActionDataProviderBase::throwBusyAfterCall(api.label);
                 }
                 if (rv.call_err) {
@@ -1091,6 +1159,9 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 # also the error of a conversion of the result (rv.ex above)
                 bool had_update = TypeScriptActionDataProviderBase::takeThrownUpdate(\ex, take_update, api, args,
                     "error waiting for async JavaScript request");
+                if (ex.err == "JAVASCRIPT-PROGRAM-BUSY") {
+                    limit_reached = True;
+                }
                 TypeScriptActionDataProviderBase::checkBusyAfterCall(ex, api.label);
                 if (ex.err == "JAVASCRIPT-EXCEPTION") {
                     rethrow ex.err, TypeScriptActionDataProviderBase::getThrownErrorText(ex, had_update),

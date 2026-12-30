@@ -706,8 +706,10 @@ public class TsProxyTest inherits QUnit::Test {
     api.registerAction({ app: '%s', action: 'never-answers', display_name: 'Never Answers',
         short_desc: 'Never answers', desc: 'An API function whose promise is never settled.', action_code: 2,
         api_function: () => new Promise(() => {}) });
+    api.registerAction({ app: '%s', action: 'answers', display_name: 'Answers', short_desc: 'Answers',
+        desc: 'An API function that answers at once.', action_code: 2, api_function: () => 'answer' });
 }};
-", app, app, app));
+", app, app, app, app));
         }
 
         # The process that sends the call, and its child, load the script and take the call time limit from the
@@ -745,9 +747,12 @@ try {
     rv.err = ex.err;
     rv.desc = ex.desc;
 }
+api.key = \"app-%s-answers-api_function\";
+api.action = \"answers\";
+rv.next = proxy.getAsyncValue(api);
 rv.same_child = proxy.getInfo().\"proxy-pid\" == pid;
 printf(\"RESULT: %%s\\n\", make_json(rv));
-", get_duration_milliseconds(HangGuard), app, app);
+", get_duration_milliseconds(HangGuard), app, app, app);
 
         *hash<auto> result;
         *hash<ExceptionInfo> err = callGuarded(sub () {
@@ -763,7 +768,8 @@ printf(\"RESULT: %%s\\n\", make_json(rv));
         assertEq(2, data.limit, "the call time limit is taken from QORE_TYPESCRIPT_CALL_TIMEOUT_SECS");
         assertEq("JAVASCRIPT-ASYNC-ERROR", data.err, "the call fails");
         assertRegex("timed out after 2000 ms", data.desc, "the child ended the call at the call time limit");
-        assertTrue(data.same_child, "the child ended the call itself and keeps running");
+        assertEq("answer", data.next, "the next call is made");
+        assertFalse(data.same_child, "in a new child: the code of the first call does not go on in it");
     }
 
     #! A child gets the process environment as it is when the child is started, with the changes made since the

@@ -45,6 +45,15 @@ public hashdecl InProcessProgramInfo {
     int ecount = 0;
 }
 
+#! The state of a program of an in-process pool; module-internal
+hashdecl InProcessProgramState {
+    #! True while a thread has the program
+    bool in_use = False;
+
+    #! True after a call in the program has reached its time limit
+    bool retired = False;
+}
+
 #! In-process pool of JavaScriptProgram instances for concurrent access
 /** This class manages a pool of identical JavaScriptProgram instances that allows concurrent thread access
     without IPC overhead. Programs are created on demand when all existing programs are busy, up to an
@@ -90,6 +99,17 @@ public class JavaScriptInProcessPool {
 
         #! Shutdown flag
         bool shutdown_flag = False;
+
+        #! The programs of all in-process pools by their unique ID; protected by \c programs_lock
+        static hash<string, hash<InProcessProgramState>> programs = {};
+
+        #! Protects \c programs; it can be acquired with the lock of a pool held, not the other way around
+        static Mutex programs_lock();
+
+        #! Gives the method to the module's own code
+        static bool internal_set = TsaiProcessState::setInternal({
+            "retirePoolProgram": \JavaScriptInProcessPool::retireProgram(),
+        });
     }
 
     #! Creates the pool with at least MinPrograms pre-allocated
@@ -151,6 +171,8 @@ public class JavaScriptInProcessPool {
         if (active) {
             TSAI::error("JavaScriptInProcessPool: shutting down with %d active program(s)", active.size());
         }
+        JavaScriptInProcessPool::forget(keys idle);
+        JavaScriptInProcessPool::forget(keys active);
         # the programs are deleted here, without the lock
     }
 
@@ -275,6 +297,7 @@ pool.setWaitObserver(sub (int count) { waiting.dec(); });
         info.tid = tid;
         amap{pkey} = info;
         tmap{tid} = pkey;
+        JavaScriptInProcessPool::setInUse(info, True);
         return info;
     }
 
@@ -309,6 +332,7 @@ pool.setWaitObserver(sub (int count) { waiting.dec(); });
         remove info.tid;
         info.atime = now_us();
         imap{pkey} = info;
+        JavaScriptInProcessPool::setInUse(info, False);
 
         if (waiting) {
             cond.signal();
@@ -401,7 +425,59 @@ pool.setWaitObserver(sub (int count) { waiting.dec(); });
         remove amap{info.id};
         amap{new_info.id} = new_info;
         tmap{new_info.tid} = new_info.id;
+        JavaScriptInProcessPool::forget((info.id,));
+        JavaScriptInProcessPool::setInUse(new_info, True);
         return new_info;
+    }
+
+    #! Sets if a thread has the program; one that was taken out of use meanwhile is terminated when it is released
+    /** Also in a cancelled thread: the program would be lost to all other threads otherwise
+    */
+    private:internal static setInUse(hash<InProcessProgramInfo> info, bool in_use) {
+        defer_thread_cancel(sub () {
+            AutoLock al(programs_lock);
+            # a program is known from its first use until its pool replaces it or is shut down
+            if (!programs{info.id}) {
+                programs{info.id} = <InProcessProgramState>{};
+            }
+            programs{info.id}.in_use = in_use;
+            if (!in_use && programs{info.id}.retired) {
+                info.pgm.terminate();
+            }
+        });
+    }
+
+    #! Removes the state of programs that no pool has any more
+    private:internal static forget(*softlist<string> ids) {
+        defer_thread_cancel(sub () {
+            AutoLock al(programs_lock);
+            map remove programs{$1}, ids;
+        });
+    }
+
+    #! Takes a program of a pool out of use after a call in it has reached its time limit
+    /** The program is terminated, so that no code that the call left in it goes on, at once or, if a thread has it,
+        when that thread releases it; the next call that gets it replaces it (see execCall()).  A search whose records
+        come from the program ends with an error
+
+        @param pgm the program of the call
+
+        @return @ref False if the program is not that of a pool
+    */
+    private:internal static bool retireProgram(JavaScriptProgram pgm) {
+        string id = pgm.uniqueHash();
+        # also in a cancelled thread: the program would be used again otherwise
+        return defer_thread_cancel(bool sub () {
+            AutoLock al(programs_lock);
+            if (!programs{id}) {
+                return False;
+            }
+            programs{id}.retired = True;
+            if (!programs{id}.in_use) {
+                pgm.terminate();
+            }
+            return True;
+        });
     }
 
     #! Creates a new program with closures captured via clone mode

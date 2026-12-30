@@ -117,8 +117,10 @@ function promiseState(promise) {
 // calls an async function with a timeout
 /* @param promise any value; a function will be called, and then any promise will be called with a timeout
    @param delay a timeout in milliseconds
+   @param onLimit called when the timeout is reached, if given; an error of it is ignored: when the caller has left the
+     call before, the function does not exist any more, and the program can be in use by another call
 */
-async function runWithTimeout(promise, delay) {
+async function runWithTimeout(promise, delay, onLimit) {
   if (typeof promise === 'function') {
     promise = promise();
   }
@@ -133,8 +135,14 @@ async function runWithTimeout(promise, delay) {
   // timeout variable to cancel the timeout in case the async function is faster
   let timeout;
   // get a promise to a cancelable timeout
-  let top = new Promise((_, reject) => (timeout = setTimeout(() => reject(new Error('Request timed out after ' +
-    delay + ' ms (the call time limit)')), delay)));
+  let top = new Promise((_, reject) => (timeout = setTimeout(() => {
+    try {
+      if (onLimit) onLimit();
+    } catch (e) {
+      // the caller has left the call
+    }
+    reject(new Error('Request timed out after ' + delay + ' ms (the call time limit)'));
+  }, delay)));
   // run the promise and cancel the timeout
   return Promise.race([
     promise,

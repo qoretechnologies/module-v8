@@ -1,0 +1,388 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# The program of a call that has reached its time limit is not used again: its child process, or its program in the
+# in-process pool, is replaced, so that the code of the call does not go on during a later one.  A direct call uses the
+# one program of its catalogue, which stays
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires HttpServer
+%requires Mime
+%requires Logger
+%requires DataProvider
+%requires TypeScriptActionInterface
+%requires v8
+
+%exec-class CallLimitProgramTest
+
+#! "/hold" is answered when the test opens the gate; "/ping" tells if a "/second" has arrived
+class LimitHandler inherits AbstractHttpRequestHandler {
+    private {
+        Mutex m();
+        Counter gate(1);
+        list<string> second = ();
+    }
+
+    public {
+        #! gets a value for each "/hold" that arrives
+        Queue held();
+    }
+
+    #! closes the gate and forgets the requests
+    reset() {
+        AutoLock al(m);
+        gate = new Counter(1);
+        second = ();
+        held.clear();
+    }
+
+    #! answers the held requests, and each later one at once
+    open() {
+        AutoLock al(m);
+        if (gate.getCount()) {
+            gate.dec();
+        }
+    }
+
+    #! returns the names of the calls whose second request has arrived
+    list<string> getSecond() {
+        AutoLock al(m);
+        return second;
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        string rv = "ok";
+        # the path without its first "/"
+        switch (hdr.path) {
+            case "hold": {
+                Counter c;
+                {
+                    AutoLock al(m);
+                    c = gate;
+                }
+                held.push(True);
+                c.waitForZero(CallLimitProgramTest::Guard);
+                break;
+            }
+            case "second": {
+                AutoLock al(m);
+                second += hdr."x-name";
+                break;
+            }
+            case "ping": {
+                AutoLock al(m);
+                if (second) {
+                    rv = "second";
+                }
+                break;
+            }
+        }
+        hash<HttpResponseInfo> h = makeResponse(200, rv, {"Content-Type": MimeTypeText});
+        # a program must not reuse a connection that the server closes when it is idle
+        h.close = True;
+        return h;
+    }
+}
+
+class CallLimitProgramTest inherits QUnit::Test {
+    public {
+        #! Safety ceiling for each wait: no wait is expected to take it
+        const Guard = 2m;
+
+        const App = "call-limit-test";
+    }
+
+    private {
+        HttpServer server;
+        LimitHandler handler();
+        int port;
+        JavaScriptProgramPool pool;
+        date old_limit = TypeScriptActionInterface::getCallTimeout();
+    }
+
+    constructor() : Test("CallLimitProgram", "1.0", \ARGV) {
+        DataProvider::setGlobalLogger(new Logger("console", LoggerLevel::getLevelFatal()));
+        addTestCase("process server: a call after one that reached its limit", \serverTest());
+        addTestCase("process server: the child of a call that reached its limit is replaced", \childTest());
+        addTestCase("process server: a search that reaches the limit", \serverSearchTest());
+        addTestCase("in-process pool: a call after one that reached its limit", \poolTest());
+        addTestCase("in-process pool: a search that reaches the limit", \poolSearchTest());
+        addTestCase("a direct call keeps the program", \directTest());
+        addTestCase("a direct call whose thread is cancelled before the limit", \directCancelTest());
+        addTestCase("in-process pool: another thread has the program until the limit of a call", \poolBusyTest());
+        addTestCase("a direct call: another thread has the program until the limit", \directBusyTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string script = get_script_dir() + "/call-limit-program-catalogue.js";
+        # the child processes load the app, and the module of this source tree
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        setenv("PATH", get_script_dir() + "/../bin:" + getenv("PATH"));
+        setenv("QORE_MODULE_DIR", get_script_dir() + "/../qlib"
+            + ((*string md = getenv("QORE_MODULE_DIR")).val() ? ":" + md : ""));
+        JavaScriptProgramProxy::setStartupTimeout(Guard);
+        pool = new JavaScriptProgramPool("var exports = {};\n" + getHelpers() + ReadOnlyFile::readTextFile(script),
+            script, sub (JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TypeScriptActionInterface::initApp(App, True);
+        server = new HttpServer(<HttpServerOptionInfo>{});
+        server.setDefaultHandler("limit", handler);
+        port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port;
+    }
+
+    globalTearDown() {
+        handler.open();
+        if (server) {
+            server.stop();
+        }
+    }
+
+    setUp() {
+        handler.reset();
+    }
+
+    tearDown() {
+        TypeScriptActionInterface::setCallTimeout(old_limit);
+        # the requests that are still held
+        handler.open();
+    }
+
+    #! Returns the module's own functions for the time limit from its source: a program of the module starts with them
+    private static string getHelpers() {
+        string src = ReadOnlyFile::readTextFile(get_script_dir()
+            + "/../qlib/TypeScriptActionInterface/TypeScriptActionInterfacePriv.qc");
+        *string state = (src =~ x/\n((?:async )?function promiseState\([\s\S]*?\n\}\n)/)[0];
+        *string limit = (src =~ x/\n(async function runWithTimeout\([\s\S]*?\n\}\n)/)[0];
+        if (!state.val() || !limit.val()) {
+            throw "TEST-ERROR", "the module's functions for the time limit are not in its source";
+        }
+        return state + limit;
+    }
+
+    private hash<auto> getOptions(string name) {
+        return {"token": name, "addr": sprintf("http://127.0.0.1:%d", port)};
+    }
+
+    private AbstractDataProvider getProvider(string name, string path) {
+        TypeScriptAppRestConnection conn({"name": name, "url": "tsrest-call-limit-test://conn.example.com",
+            "opts": getOptions(name)});
+        return conn.getDataProvider().getChildProviderPath(path);
+    }
+
+    private auto call(string name, string what) {
+        return getProvider(name, "call").doRequest({"what": what});
+    }
+
+    private static *hash<ExceptionInfo> getError(code c) {
+        try {
+            c();
+        } catch (hash<ExceptionInfo> ex) {
+            return ex;
+        }
+    }
+
+    #! The call "one" reaches its limit; its answer comes afterwards
+    private slowCall(*code c) {
+        *hash<ExceptionInfo> ex = getError(c ?? sub () { getProvider("one", "slow").doRequest(); });
+        assertEq("JAVASCRIPT-ASYNC-ERROR", ex.err);
+        assertRegex("timed out after 2000 ms \\(the call time limit\\)", ex.desc);
+        assertEq((), handler.getSecond());
+        handler.open();
+    }
+
+    serverTest() {
+        assertTrue(TypeScriptActionInterface::startServer());
+        on_exit TypeScriptActionInterface::shutdownServer();
+        slowCall();
+        # valid calls of the same app; the server can have more than one child
+        foreach string name in (("two", "three", "four")) {
+            assertTrue(call(name, "some").calls > 0, name);
+            assertEq((), handler.getSecond(), "the call that reached its limit does not go on");
+        }
+    }
+
+    childTest() {
+        JavaScriptProgramProxy proxy();
+        code send = auto sub (string action, *hash<auto> obj) {
+            hash<AsyncCallInfo> api = <AsyncCallInfo>{
+                "app": App,
+                "action": action,
+                "type": "api_function",
+                "label": "test",
+                "key": sprintf("app-%s-%s-api_function", App, action),
+            };
+            return proxy.getAsyncValue(api, (obj, NOTHING, {"conn_name": "x", "conn_opts": getOptions("one")}));
+        };
+        int pid = proxy.getInfo()."proxy-pid";
+        assertEq(pid, send("call", {"what": "some"}).pid);
+        # an error of the app is not the limit, whatever its text is
+        *hash<ExceptionInfo> ex = getError(sub () { send("call", {"what": "error"}); });
+        assertEq("JAVASCRIPT-ASYNC-ERROR", ex.err);
+        assertRegex("the call time limit", ex.desc);
+        assertEq(pid, send("call", {"what": "some"}).pid, "the child stays after an error of the app");
+        slowCall(sub () { send("slow"); });
+        assertNeq(0, kill(pid, 0), "the child has ended when the call returns");
+        hash<auto> rv = send("call", {"what": "some"});
+        assertNeq(pid, rv.pid);
+        assertEq(1, rv.calls);
+        assertEq(rv.pid, proxy.getInfo()."proxy-pid");
+        assertEq((), handler.getSecond());
+    }
+
+    #! Reads a block of a new search, and the block that reaches the limit
+    private AbstractDataProviderBulkRecordInterface startSearch(string name) {
+        AbstractDataProviderBulkRecordInterface i = getProvider(name, "tables/items").searchRecordsBulk(1);
+        assertEq((1,), i.getValue().id);
+        return i;
+    }
+
+    serverSearchTest() {
+        # the children apply the limit that is set when they are started
+        TypeScriptActionInterface::setCallTimeout(10s);
+        assertTrue(TypeScriptActionInterface::startServer());
+        on_exit TypeScriptActionInterface::shutdownServer();
+        {
+            AbstractDataProviderBulkRecordInterface i = startSearch("one");
+            TypeScriptActionInterface::setCallTimeout(old_limit);
+            *hash<ExceptionInfo> ex = getError(sub () { i.getValue(); });
+            assertRegex("timed out after 10000 ms", ex.desc);
+            handler.open();
+        }
+        assertEq(1, call("two", "some").calls);
+        assertEq((), handler.getSecond(), "the search does not go on");
+        startSearch("three");
+    }
+
+    private startPool() {
+        TypeScriptActionInterface::startInProcessServerOnDemand(pool);
+    }
+
+    private stopPool() {
+        TypeScriptActionInterface::shutdownInProcessServer();
+        TypeScriptActionInterface::disableInProcessServerOnDemand();
+    }
+
+    poolTest() {
+        startPool();
+        on_exit stopPool();
+        assertEq(1, call("zero", "some").calls);
+        assertThrows("JAVASCRIPT-ASYNC-ERROR", "the call time limit", \call(), ("zero", "error"));
+        assertEq(3, call("zero", "some").calls, "the program stays after an error of the app");
+        slowCall();
+        assertEq(1, call("two", "some").calls, "a valid call of the same app, in a new program");
+        assertEq((), handler.getSecond(), "the call that reached its limit does not go on");
+        assertEq(2, call("three", "some").calls, "the new program stays");
+        assertEq((), handler.getSecond());
+    }
+
+    #! The records of a search come from the program of its first call, which no thread has between the blocks
+    poolSearchTest() {
+        startPool();
+        on_exit stopPool();
+        AbstractDataProviderBulkRecordInterface i = startSearch("one");
+        TypeScriptActionInterface::setCallTimeout(2s);
+        *hash<ExceptionInfo> ex = getError(sub () { i.getValue(); });
+        TypeScriptActionInterface::setCallTimeout(old_limit);
+        assertRegex("timed out after 2000 ms", ex.desc);
+        handler.open();
+        assertEq(1, call("two", "some").calls);
+        assertEq((), handler.getSecond(), "the search does not go on");
+        startSearch("three");
+    }
+
+    #! A documented limit: the one program of the catalogue serves all direct calls, and the code of the call goes on
+    directTest() {
+        int calls = call("zero", "some").calls;
+        slowCall();
+        assertEq(calls + 2, call("two", "all").calls, "the same program");
+        assertEq(("one",), handler.getSecond());
+    }
+
+    #! Another thread gets the program as soon as the app's function has returned, and keeps it beyond the limit
+    /** The call then waits for the program until its limit ends
+
+        @param check called when the other thread has left the program
+    */
+    private busyCall(code check) {
+        # only a debug build tells when a thread waits for a program
+        if (!existsFunction("V8::dbg_gate_wait_hook")) {
+            testSkip("the v8 module is not a debug build");
+        }
+        Queue waiting();
+        Queue inside();
+        Queue done();
+        Counter release(1);
+        on_exit {
+            if (release.getCount()) {
+                release.dec();
+            }
+        }
+        call_function("V8::dbg_gate_wait_hook", sub () { waiting.push(gettid()); });
+        on_exit call_function("V8::dbg_gate_wait_hook");
+
+        # called by the app's function; returns when the other thread is the next one to get the program
+        code take = sub (JavaScriptObject func) {
+            code f = func.toData();
+            int tid = background sub () {
+                on_exit done.push(True);
+                try {
+                    f(sub () {
+                        inside.push(True);
+                        release.waitForZero();
+                    });
+                } catch (hash<ExceptionInfo> ex) {
+                    # the program was terminated while this thread was in it
+                }
+            }();
+            while (waiting.get(Guard) != tid) {
+            }
+        };
+        hash<AsyncCallInfo> api = TypeScriptActionInterface::getCall(sprintf("app-%s-give-api_function", App));
+        api.to = 2s;
+        *hash<ExceptionInfo> ex = getError(sub () {
+            TypeScriptActionDataProviderBase::execAsyncValueArgs(NOTHING, api, take);
+        });
+        assertEq("JAVASCRIPT-CALL-BUSY", ex.err);
+        assertTrue(inside.get(Guard), "the other thread had the program");
+        release.dec();
+        assertTrue(done.get(Guard));
+        check();
+    }
+
+    poolBusyTest() {
+        startPool();
+        on_exit stopPool();
+        assertEq(1, call("zero", "some").calls);
+        busyCall(sub () {
+            assertEq(1, call("two", "some").calls, "a new program");
+            assertEq(2, call("three", "some").calls, "the new program stays");
+        });
+    }
+
+    directBusyTest() {
+        int calls = call("zero", "some").calls;
+        busyCall(sub () {
+            assertEq(calls + 2, call("two", "some").calls, "the same program");
+        });
+    }
+
+    #! The timer of the limit is still in the program when the caller has left, and does not disturb the next call
+    directCancelTest() {
+        int calls = call("zero", "some").calls;
+        Queue q();
+        int tid = background sub () {
+            *hash<ExceptionInfo> ex = getError(sub () { getProvider("one", "slow").doRequest(); });
+            # the thread is cancelled
+            defer_thread_cancel(sub () { q.push(ex.err ?? "no error"); });
+        }();
+        handler.held.get(Guard);
+        cancel_thread(tid);
+        assertEq("THREAD-CANCELLED", q.get(Guard));
+        assertEq(calls + 2, call("two", "timer").calls, "the same program");
+    }
+}

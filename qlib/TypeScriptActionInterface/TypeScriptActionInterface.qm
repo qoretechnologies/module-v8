@@ -360,6 +360,20 @@ TypeScriptActionInterface::setMaxEventSources(40);
     limit in seconds with \c io_timeout_secs. Event functions have no limit; they run until their events are
     stopped.
 
+    A request that the app sent before the limit can still take effect: check in the service before you repeat a step
+    that ended with this error.
+
+    After a call has reached its limit, the code of the app that it left waiting does not go on during a later call:
+    the \c ts-proxy child process of the call is ended, and the next call starts a new one; a program of the
+    in-process pool is terminated, and the next call that gets it creates a new one.  The first call after that takes
+    longer, by the time that a new child or program takes to start, and all that the apps kept in the memory of the
+    old one, such as cached values, is lost.  A search whose records come from a program of the in-process pool that
+    is terminated ends with an error, also if it was another call that reached its limit there.
+
+    A direct call, without a process server or an in-process pool, has no such protection: all direct calls of a
+    catalogue use one program, which stays, so that the code of a call that reached its limit can go on, and send
+    further requests, while a later call runs.
+
     The records of a search in an app's table are read in blocks, 1000 records by default. Each call to the app's
     \c get_records function has this limit: the app's own one, or the one for all apps. An app that fills a block
     itself reads as many pages of the service as a block takes, and all requests for these pages share that call's
