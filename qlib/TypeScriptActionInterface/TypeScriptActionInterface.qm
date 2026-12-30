@@ -914,6 +914,8 @@ rest_modifiers: {
     - a call of an app's function returns at once when its thread is cancelled, also without child processes; see
       @ref typescriptactioninterface_time_limits
       (<a href="https://github.com/qoretechnologies/qore/issues/10433">issue 10433</a>)
+    - a function of an app whose promise is fulfilled with an error object fails with this error, as if the promise
+      were rejected; before, the call succeeded without a result
     - an error of an app about a header or the address of a request names the reason in fixed words; see
       @ref typescriptactioninterface_request_errors
 
