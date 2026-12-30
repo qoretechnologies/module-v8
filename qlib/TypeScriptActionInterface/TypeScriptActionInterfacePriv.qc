@@ -756,7 +756,8 @@ function setenv(vr, value) {
         @param register the function that registers the app with the interface of the catalogue; it raises the error
         of an app that could not be loaded
 
-        @throw THREAD-CANCELLED or PROGRAM-INTERRUPTED the registration was stopped; this is no error of the app
+        @throw THREAD-CANCELLED PROGRAM-INTERRUPTED SANDBOX-TIMEOUT SANDBOX-MEMORY-LIMIT STACK-LIMIT-EXCEEDED the
+        registration was stopped, also by a limit of the caller (see isStopped()); this is no error of the app
     */
     static registerOrSkipApp(string folder, JavaScriptObject register) {
         string key = TypeScriptActionInterfacePriv::getSkippedKey(folder, register);
@@ -796,7 +797,8 @@ function setenv(vr, value) {
         @param name the name of the app
         @param register the function that registers the app with the interface of the catalogue
 
-        @throw THREAD-CANCELLED or PROGRAM-INTERRUPTED the registration was stopped; this is no error of the app
+        @throw THREAD-CANCELLED PROGRAM-INTERRUPTED SANDBOX-TIMEOUT SANDBOX-MEMORY-LIMIT STACK-LIMIT-EXCEEDED the
+        registration was stopped, also by a limit of the caller (see isStopped()); this is no error of the app
     */
     static registerOrSkipExistingApp(string name, JavaScriptObject register) {
         string key = TypeScriptActionInterfacePriv::getSkippedKey("existing:" + name, register);
@@ -912,12 +914,19 @@ function setenv(vr, value) {
         }
     }
 
-    #! Returns @ref True if the error means that the thread or its program was stopped
-    /** The text of the error does not count, as the app chooses it.  An app cannot choose the code: an error out of
+    #! Returns @ref True if the error means that the registration was stopped, so that it is no error of the app
+    /** A stop is a cancelled thread, an interrupted program, or a limit of a sandbox: any code of
+        TsaiProcessState::StopErrors.  A limit is that of the caller, whose call ends with it; the app is not left out
+        for the callers after it, as an app that is left out is never tried again.  This differs from the start of a
+        lazy app, where a limit counts as a failure of the app, as a failed app is tried again.  The stack limit is
+        Qore's limit of the caller's thread: the app's own JavaScript recursion ends with a JavaScript error.  Whose
+        stack used up the rest cannot be told, so it counts as the caller's, too.
+
+        The text of the error does not count, as the app chooses it.  An app cannot choose the code: an error out of
         JavaScript has the code \c JAVASCRIPT-EXCEPTION
     */
     private static bool isStopped(hash<ExceptionInfo> ex) {
-        return thread_cancelled() || ex.err == "THREAD-CANCELLED" || ex.err == "PROGRAM-INTERRUPTED";
+        return thread_cancelled() || inlist(ex.err, TsaiProcessState::StopErrors);
     }
 
     #! Returns the code and the first line of an app's error for the log, without the source text of the app

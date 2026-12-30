@@ -68,7 +68,9 @@ its pending closure fires.
   registered is undone as a whole, logged and left out; the others are registered. An app that is registered in one of
   these two ways can register only its own actions, as the undo removes no others. Every later program of the same pool
   leaves out the same apps, as a refused duplicate would otherwise give its functions to the app that has the name. A
-  skipped app is not a failed one (see below): nothing is kept for it, and it is not started again.
+  skipped app is not a failed one (see below): nothing is kept for it, and it is not started again. So a stop of the
+  registration, which includes a limit of the caller's sandbox (`TsaiProcessState::StopErrors`), is raised and never
+  leaves an app out: unlike the start of a lazy app below, where a limit is a failure of the app that is tried again.
   Tests: `test/ts-custom-app-skip.qtest`, `test/ts-existing-app-skip.qtest`, `ts/src/tests/actions-catalogue.test.ts`.
 
 Result: the master is now lightweight (it is loaded only to provide

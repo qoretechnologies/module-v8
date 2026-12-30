@@ -120,6 +120,27 @@ exports.actionsCatalogue = {
 };
 ";
 
+        #! a master catalogue with a custom app that waits for the test and is then registered
+        const LimitMaster = "
+exports.actionsCatalogue = {
+    registerAppActions: function(api) {
+        api.registerOrSkipApp('slow', () => {
+            require('fs').readFileSync(process.env.QORE_V8_TEST_CUSTOM_APP_PIPE);
+            api.registerDiscoveryInventory([{ app: 'custom-slow' }]);
+            api.registerApp({ name: 'custom-slow', display_name: 'custom-slow', desc: 'custom-slow',
+                short_desc: 'custom-slow', groups: ['Other'],
+                logo: 'PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4=', logo_file_name: 'fixture.svg',
+                logo_mime_type: 'image/svg+xml' });
+        });
+    },
+    getNewAppDirs: function() { return []; },
+};
+";
+
+        #! the codes of the errors that stop a registration: a cancellation, an interruption, a limit of the caller
+        const StopCodes = ("THREAD-CANCELLED", "PROGRAM-INTERRUPTED", "SANDBOX-TIMEOUT", "SANDBOX-MEMORY-LIMIT",
+            "STACK-LIMIT-EXCEEDED");
+
         #! the ways in which the loading or the registration of an app can fail; see StopTextMaster
         const Ways = ("error", "string", "nested", "object", "callback", "top", "syntax", "rejected", "async", "timer",
             "tick", "passed", "again", "getter");
@@ -174,7 +195,8 @@ exports.actionsCatalogue = {
     registerAppActions: function(api) {
         api.registerOrSkipApp('first', () => registerOne(api, 'custom-first'));
         const way = process.env.QORE_V8_TEST_CUSTOM_APP_WAY;
-        for (const code of ['THREAD-CANCELLED', 'PROGRAM-INTERRUPTED']) {
+        for (const code of ['THREAD-CANCELLED', 'PROGRAM-INTERRUPTED', 'SANDBOX-TIMEOUT', 'SANDBOX-MEMORY-LIMIT',
+                'STACK-LIMIT-EXCEEDED']) {
             api.registerOrSkipApp(way + '@' + code, () => {
                 const { name } = ways[way](code, api);
                 registerOne(api, name);
@@ -265,11 +287,11 @@ exports.actionsCatalogue = {
 
     stopped() {
         string mode = (select QORE_ARGV, $1 =~ /^--exec-mode=/)[0] ?? "--exec-mode=ir";
-        foreach string how in ("continue", "cancel") {
+        foreach string how in ("continue", "cancel", "limit") {
             TmpDir cat();
             string pipe = cat.path + "/pipe";
             mkfifo(pipe, 0600);
-            hash<auto> env = getEnv(cat, WaitingMaster);
+            hash<auto> env = getEnv(cat, how == "limit" ? LimitMaster : WaitingMaster);
             env.QORE_V8_TEST_CUSTOM_APP_PIPE = pipe;
             hash<auto> result = Process::run(Process::getExecutablePath(),
                 (mode, "-b", get_script_dir() + "/ts-custom-app-skip-child.q", pipe, how),
@@ -277,6 +299,15 @@ exports.actionsCatalogue = {
             string text = result.stdout + result.stderr;
             bool stopped = how != "continue";
             assertEq(stopped ? 0 : 1, (select text.split("\n"), $1.find("is skipped, as") >= 0).size(), text);
+            if (how == "limit") {
+                # the limit is the caller's: its call ends with it, and the app is not left out for the next caller.
+                # Qore that holds a stop back while a module is initialized raises it after the load; before, the
+                # load raises it
+                assertRegex("^first: SANDBOX-TIMEOUT: .*; second: loaded; apps: \\[\"custom-slow\"\\]$",
+                    (text =~ x/LOAD-RESULT: ([^\n]*)/)[0] ?? "", text);
+                assertEq(0, result.exit_code);
+                continue;
+            }
             # Qore with the change for qoretechnologies/qore#10144 loads the module to its end, and the thread is
             # cancelled after it; before, the load raises the error.  Only the first result is to be accepted when this
             # module requires such a Qore
@@ -302,7 +333,7 @@ exports.actionsCatalogue = {
             assertEq(0, result.exit_code, way);
             assertEq("loaded catalogue-own custom-first custom-last", (text =~ x/LOAD-RESULT: ([^\n]*)/)[0],
                 sprintf("%s: %s", way, text));
-            foreach string code in ("THREAD-CANCELLED", "PROGRAM-INTERRUPTED") {
+            foreach string code in (StopCodes) {
                 string line = sprintf("\"%s@%s\" is skipped, as", way, code);
                 assertEq(1, (select text.split("\n"), $1.find(line) >= 0).size(), way + " " + code);
             }
