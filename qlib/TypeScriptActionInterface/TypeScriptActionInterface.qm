@@ -902,6 +902,7 @@ rest_modifiers: {
 
     @section TypeScriptActionInterface_v1_5_1 TypeScriptActionInterface v1.5.1
     - the module requires version 2.4 or newer of the v8 module
+    - tenants can use the actions of Google Ads, as in version 1.5, whose documentation said that they cannot
     - Twilio's actions, value lists and polling triggers run for tenants; before, each request failed with
       \c TS-TENANT-APP-UNSUPPORTED
     - Azure DevOps' actions and value lists run for tenants; before, they failed with \c TS-TENANT-APP-UNSUPPORTED
