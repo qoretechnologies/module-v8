@@ -150,6 +150,53 @@ public hashdecl TsTenantLimits {
         stopped does not count (see TenantActionRunner::stopEvents())
     */
     int max_unfetched_polls = 20;
+
+    #! the greatest size of the body of one request of an app, in bytes
+    /** The bytes that are sent count: a file that an app sends as base64 text has a third more.  A larger body is refused
+        while the app's code collects it, before anything is sent, with \c TS-TENANT-LIMIT if the app does not handle the
+        error; the same body can never be sent with this limit.  The call can go on with other requests.  A refusal is
+        logged as a warning, once for a call.
+
+        A change needs no restart: it applies at the latest from the next call on.  A greater limit applies to an event
+        source from its next start on: until then, a body over the earlier limit is refused with the error
+        \c JAVASCRIPT-PROGRAM-ERROR
+
+        @since TypeScriptActionInterface 1.5.2
+    */
+    int max_request_body = 64 * 1024 * 1024;
+
+    #! the greatest size of all request bodies that the calls of a tenant hold at a time, in bytes
+    /** A body counts from its first byte that the app gives until the answer to the request has arrived, also if the
+        call has ended meanwhile.  Without room, a request is refused at once with \c TS-TENANT-LIMIT, if the app does
+        not handle the error; nothing waits, and a later try can work.  Not less than \c max_request_body
+
+        The memory that a body uses is a multiple of its size, as it is copied on its way to the server.  The body of a
+        request that the app's code never ends counts until the program's garbage collector finds it, which has no fixed
+        time, or until the call or the event source ends.  Up to 1 MiB of a request that an app's code prepares while it
+        is loaded counts from the next time that the program asks for room
+
+        A change needs no restart: it applies to the next request; what is held already stays
+
+        @since TypeScriptActionInterface 1.5.2
+    */
+    int max_request_bodies = 128 * 1024 * 1024;
+
+    #! the greatest size of the request bodies that the calls of all tenants of the process hold at a time, in bytes
+    /** As \c max_request_bodies.  The first MiB of each tenant does not count here, so that the large bodies of others
+        never refuse a small request.  The limit is per process: each server process counts for itself, so that a server
+        with several processes can hold as many times this size.  Not less than \c max_request_bodies
+
+        The process needs more memory than this size, as the program and the host have copies of a body that is sent.
+        Measured with Node.js 24 and four bodies of 64 MiB, and rounded up: at the peak about 3.3 times the size of the
+        bodies (0.9 GiB for the default of 256 MiB), and about 5.7 times (1.5 GiB) if the apps read the bodies from
+        files.  Smaller bodies, and a body that is given in parts, needed up to 4.8 times their size, and a single body
+        from a file 6 times.  This is no upper limit: other versions and other apps can need more
+
+        A change needs no restart: it applies to the next request; what is held already stays
+
+        @since TypeScriptActionInterface 1.5.2
+    */
+    int max_process_request_bodies = 256 * 1024 * 1024;
 }
 
 #! The options of a single poll of a trigger (see TenantActionRunner::startPoll())
@@ -489,6 +536,34 @@ public class TenantActionRunner {
         #! a part of the error of a redirect that would repeat the body of a request at another server
         const RedirectBodyError = "its body is not sent there";
 
+        #! the greatest size of a request without its body, in bytes, as the program gives it to the bridge: its URL and
+        #! its headers
+        const MaxRequestRest = 1024 * 1024;
+
+        #! the greatest size of the body of a request that an app's code makes while its program is built, in bytes
+        /** The app's code is loaded then, for no call and no tenant
+        */
+        const MaxBuildBody = 1024 * 1024;
+
+        #! the limits of request bodies, as the errors name them, and the options that set them (see TsTenantLimits)
+        const BodyLimitOptions = {
+            "request_body": "max_request_body",
+            "request_bodies": "max_request_bodies",
+            "process_request_bodies": "max_process_request_bodies",
+        };
+
+        #! how long a refusal of a body is not logged again for the same call and limit
+        const RefusalLogInterval = 1h;
+
+        #! room for request bodies is kept in steps of this size, so that a program does not ask for each part
+        const BodyStep = 1024 * 1024;
+
+        #! the greatest number of bytes that a program can name: JavaScript has every whole number up to it exactly
+        const MaxCount = (1 << 53) - 1;
+
+        #! the size of a tenant's request bodies that does not count for the process
+        const FreeTenantBodies = 1024 * 1024;
+
         #! the error of a redirect to a URL with user information
         const RedirectUserInfoError = "the server redirected the request to a URL with user information, or with a URL "
             "with user information in it";
@@ -537,6 +612,8 @@ public class TenantActionRunner {
             "runnerMapError": \TenantActionRunner::mapErrorInternal(),
             "runnerPositionCopy": \TenantActionRunner::positionCopy(),
             "runnerSetProgramCall": \TenantActionRunner::setProgramCall(),
+            "runnerRaiseRefusedBody": \TenantActionRunner::raiseRefusedBody(),
+            "runnerCutRequests": \TenantActionRunner::cutRequests(),
             "runnerIsHostCode": \TenantActionRunner::isHostCode(),
             "runnerIsHostCaller": \TenantActionRunner::isHostCaller(),
             "runnerDispatchHost": \TenantActionRunner::dispatchHost(),
@@ -561,9 +638,14 @@ public class TenantActionRunner {
         #! created when the module is initialized
         static code stop_call;
 
-        #! ends a request of a tenant's event source as trusted code (it clears the cancellation of the stop); created
-        #! when the module is initialized
+        #! ends a request of a tenant's event source as trusted code; created when the module is initialized
         static code leave_call;
+
+        #! cancels the requests of a program as trusted code; created when the module is initialized
+        static code cut_call;
+
+        #! takes a request from the ones that can be cut as trusted code; created when the module is initialized
+        static code leave_request_call;
 
         #! runs a call of the main system's own code as trusted code; created when the module is initialized
         static code host_call;
@@ -608,6 +690,20 @@ public class TenantActionRunner {
         #! the keys of the programs that are being built (trusted, before the seal); under bridge_lock
         static hash<string, bool> building = {};
         static Mutex bridge_lock();
+
+        #! the request bodies of the programs, by the key of the bridge; under bridge_lock
+        /** a hash with \c tenant, \c held (the bytes that the program says it holds), \c sending (the bytes of the
+            requests that run, as the bridge counted them) and \c kept (the room kept for them).  A request can outlive
+            its call, so an entry stays until both are 0
+        */
+        static hash<string, hash<auto>> bodies = {};
+        #! the room kept per tenant, and the part of all of it that counts for the process; under bridge_lock
+        static hash<string, int> tenant_bodies = {};
+        static int process_bodies = 0;
+        #! the requests that run, by the key of the bridge and their ID: a hash with \c tid (the thread, 0 when it has
+        #! left the request), \c end (the latest time) and \c scope (what cutRequests() cancels); under bridge_lock
+        static hash<string, hash<string, hash<auto>>> requests = {};
+        static int request_seq = 0;
 
         #! the number of programs per tenant and app (each serves a call or an event source)
         static hash<string, hash<string, int>> count;
@@ -704,9 +800,11 @@ public class TenantActionRunner {
         # an event source's thread is started as trusted code too, so that it inherits no sandbox of the caller
         events_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::startEventThread());
         stop_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::stopSource());
-        # a request runs under the caller's sandbox, where the thread cannot clear the cancellation of the stop, which
-        # is a request of trusted code
+        # a request runs under the caller's sandbox, which has no part in the runner's own record of the request
         leave_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::leaveSourceRequest());
+        # the same for a request that is cut (see cutRequests())
+        cut_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::cutRequests());
+        leave_request_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::leaveRequest());
         # the threads of a single poll, for the same reason
         poll_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::startPollThreads());
         # the calls of the main system's own code are those of trusted code; the functions take no code of the caller
@@ -831,16 +929,25 @@ public class TenantActionRunner {
         }
     }
 
-    #! Refuses a limit that is not greater than 0
+    #! Refuses a limit that is not greater than 0, and limits of request bodies that do not fit together
     /** A limit of 0 or less would remove a cap (a heap cap of 0 is none) or refuse every call; a host that wants a
         limit's default leaves it out
 
-        @throw TS-TENANT-ERROR a limit is not greater than 0
+        @throw TS-TENANT-ERROR a limit is not greater than 0, or a limit of request bodies is greater than the limit
+        that includes it
     */
     private:internal static checkLimits(hash<TsTenantLimits> lim) {
         foreach hash<auto> i in (lim.pairIterator()) {
             if (i.value <= 0) {
                 throw ErrorContext, sprintf("tenant limit %y must be greater than 0; got %y", i.key, i.value);
+            }
+        }
+        # one that could never be used: refused here, not by a call later
+        foreach list<string> l in (("max_request_body", "max_request_bodies"),
+                ("max_request_bodies", "max_process_request_bodies")) {
+            if (lim{l[0]} > lim{l[1]}) {
+                throw ErrorContext, sprintf("tenant limit %y (%d) must not be greater than %y (%d)", l[0],
+                    lim{l[0]}, l[1], lim{l[1]});
             }
         }
     }
@@ -2905,8 +3012,9 @@ public class TenantActionRunner {
 
     #! Runs a single poll; the thread of the poll
     private:internal static runPoll(TenantPoll p, string key, hash<DataContextInfo> dctx, hash<auto> call) {
-        # the program and the call are given back before the end is announced: the tenant's next poll finds both
-        on_exit p.finish();
+        # the program and the call are given back before the end is announced: the tenant's next poll finds both.  It is
+        # announced also if this thread is cancelled, as the caller waits for it
+        on_exit defer_thread_cancel(\p.finish());
         on_exit TenantActionRunner::releaseConcurrencyInternal(p.tenant);
         try {
             hash<auto> pgm = TenantActionRunner::getProgram(p.tenant, p.app);
@@ -2932,9 +3040,16 @@ public class TenantActionRunner {
             p.runFunction(api, dctx, call);
             p.end();
         } catch (hash<ExceptionInfo> ex) {
-            p.end(TenantActionRunner::mapErrorInternal(p.app, ex, TsaiProcessState::acmap{key}.action,
-                call.capture.isSandboxed()));
+            defer_thread_cancel(\TenantActionRunner::endFailedPoll(), p, key, ex, call.capture.isSandboxed());
         }
+    }
+
+    #! Ends a poll with the error of its function; called with the cancellation of the thread deferred
+    /** The error is mapped here, not in the argument of the call that defers the cancellation: the arguments are
+        calculated before that begins
+    */
+    private:internal static endFailedPoll(TenantPoll p, string key, hash<ExceptionInfo> ex, bool governed) {
+        p.end(TenantActionRunner::mapErrorInternal(p.app, ex, TsaiProcessState::acmap{key}.action, governed));
     }
 
     #! Starts an event source and lists it; called with the cancellation of the thread deferred
@@ -3617,7 +3732,8 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         *hash<auto> old_call = _tenant_call;
         _tenant_call = call + {"data_context_error": vals.data_context_error};
         on_exit _tenant_call = old_call;
-        hash<auto> rv = call_function(exec_call, pgm.pgm, work, to_ms, limit.end, lim.heap_limit);
+        hash<auto> rv = call_function(exec_call, pgm.pgm, work + {"bridge_key": pgm.bridge_key}, to_ms,
+            limit.end, lim.heap_limit);
         if (rv.not_started) {
             TenantActionRunner::throwTimeout(limit, False);
         }
@@ -3635,10 +3751,49 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             if (rv.error.err == ErrorLimit) {
                 throw rv.error.err, rv.error.desc, rv.error.arg;
             }
-            TenantActionRunner::rethrowMapped(app, rv.error, TenantActionRunner::wasRedirected(pgm.bridge_key), action,
+            # a cancellation that ended the call: the wait for the function's result checks for one before it takes a
+            # result, so that the error of a request that it ended does not come here in its place
+            TenantActionRunner::raiseCallerStop(StopErrors{rv.error.err} ?? False);
+            # the function ended with an error of its own: a cancellation that came later does not replace it, and stays
+            # pending
+            defer_thread_cancel(\TenantActionRunner::raiseCallError(), app, pgm.bridge_key, rv.error, action,
                 capture.isSandboxed());
         }
         return rv.result;
+    }
+
+    #! Raises the stop of the caller, if there is one: its %Program was interrupted or has reached a limit, or, if
+    #! wanted, its thread was cancelled
+    /** The stop that is still there raises itself, with its own code, text and argument: a CancellationScope of the
+        caller knows its cancellation only by the argument itself, not by a copy (CancellationScope::isOwn()).  The
+        trusted call that waits for the function's result does not see an interrupt or a limit of the caller's
+        %Program (see execCall()), so they are always raised here
+
+        @param cancelled raise also a cancellation of the thread; otherwise it stays pending
+    */
+    private:internal static raiseCallerStop(bool cancelled) {
+        # taking a lock checks for each kind of stop (see TSAI::isStopped())
+        Mutex m();
+        try {
+            AutoLock al(m);
+        } catch (hash<ExceptionInfo> ex) {
+            if (cancelled || ex.err != "THREAD-CANCELLED") {
+                rethrow;
+            }
+        }
+    }
+
+    #! Raises the defined error of a call whose function failed; called with the cancellation of the thread deferred
+    /** @param app the app
+        @param bridge_key the key of the program's bridge
+        @param ex the error of the function
+        @param action the action, if the function of the call belongs to one
+        @param governed @ref False only if no sandbox governs the call
+    */
+    private:internal static raiseCallError(string app, string bridge_key, hash<ExceptionInfo> ex, *string action,
+            bool governed) {
+        TenantActionRunner::raiseRefusedBody(app, bridge_key, ex);
+        TenantActionRunner::rethrowMapped(app, ex, TenantActionRunner::wasRedirected(bridge_key), action, governed);
     }
 
     #! Runs a call in a tenant's program, with the time limit and the heap cap; runs as trusted code (see init())
@@ -3670,12 +3825,15 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         if (end && now_us() >= end) {
             return {"not_started": True};
         }
+        string bridge_key = remove work.bridge_key;
         Counter done(1);
         date deadline = end ?? (now_us() + milliseconds(to_ms));
         background sub () {
             while (done.waitForZero(100ms)) {
                 if (now_us() > deadline) {
                     js.terminate();
+                    # a request ends with its call, also if its server sends for longer
+                    call_function(cut_call, bridge_key);
                     break;
                 }
                 js.requestHeapCheck(heap_limit);
@@ -4365,7 +4523,15 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         V8::JavaScriptProgram pgm(source, script, {
             "restricted": True,
             "roots": src.roots ?? TenantActionRunner::getScriptRoots(dir),
-            "bridge": string sub (string json) { return TenantActionRunner::bridge(json, bridge_key); },
+            "bridge": string sub (string json, *binary body) {
+                return TenantActionRunner::bridge(json, body, bridge_key, app);
+            },
+            "body_account": string sub (string json) {
+                return TenantActionRunner::accountBody(json, bridge_key, app);
+            },
+            # checked before anything is copied; takeRequest() makes the exact check, with an error that names the limit
+            "max_request_size": 2 * MaxRequestRest,
+            "max_body_size": TenantActionRunner::getLimits().max_request_body,
         });
         # the apps that the program registers are mapped to the pool that registered the catalogue
         TsaiProcessState::Internal.poolMapProgram(pool, pgm);
@@ -4420,23 +4586,19 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         remove building{bridge_key};
     }
 
-    #! The host bridge of the restricted programs: makes a request for the program (JSON in and out)
+    #! The host bridge of the restricted programs: makes a request for the program (JSON in and out, the body as bytes)
     /** On a tenant's call, the request is made under the calling code's sandbox; while a program is built (a trusted
         build, with no tenant), as trusted code.  The call is the one that the program serves (see
         ProgramCallBinding), whatever thread the program's code runs on: code that an \c await or a timer resumes runs
         on other threads than the call's.  A sealed program that serves no call (code that runs after its call ended,
         in a timer or a promise that it left) makes no request: it is refused, never made as trusted code.
     */
-    static private:internal string bridge(string json, string bridge_key) {
-        *hash<auto> call;
-        {
-            AutoLock al(bridge_lock);
-            call = program_calls{bridge_key};
-            if (!call && !building{bridge_key}) {
-                throw ErrorEgress, ErrorNoCall;
-            }
-        }
+    static private:internal string bridge(string json, *binary body, string bridge_key, string app) {
         hash<auto> req = parse_json(json);
+        hash<auto> place = TenantActionRunner::takeRequest(bridge_key, app, body.size(), json.size());
+        # also in a cancelled thread: what is not given back here would be kept as long as the process runs
+        on_exit defer_thread_cancel(\TenantActionRunner::endRequest(), bridge_key, place.id);
+        *hash<auto> call = place.call;
         # the thread that makes the request (often not the call's own) serves the tenant while it does: the module's
         # log marks and bounds what it logs for it (TSAI::forTenant())
         *hash<auto> old_call = _tenant_call;
@@ -4450,28 +4612,440 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
                 remove _tenant_call;
             }
         }
-        if (call && call.capture.isSandboxed()) {
-            return call.capture.call(\TenantActionRunner::doRequest(), req, call, bridge_key);
+        try {
+            if (call && call.capture.isSandboxed()) {
+                return call.capture.call(\TenantActionRunner::doRequest(), req, body, call, bridge_key, place.id);
+            }
+            return TenantActionRunner::doRequest(req, body, call, bridge_key, place.id);
+        } catch (hash<ExceptionInfo> ex) {
+            # only the cut of this request; a cancellation by other code stays what it is
+            if (place.scope.isOwn(ex)) {
+                throw ErrorTimeout, "the request was ended: it ran until the end of its call or for the longest time "
+                    "of a call";
+            }
+            rethrow;
         }
-        return TenantActionRunner::doRequest(req, call, bridge_key);
+    }
+
+    #! Returns the limits of the tenants' calls, for the module's own code
+    private:internal static hash<TsTenantLimits> getLimits() {
+        AutoLock al(lock);
+        return limits;
+    }
+
+    #! Returns the room that is kept for request bodies now, in bytes
+    /** For the host's monitoring, and for tests: all of it is given back when no request runs and no call does
+
+        @return a hash with \c tenants (a hash of the room by tenant, without those that have none) and \c process (the
+        part that counts for the limit of the process, see @ref TsTenantLimits::max_process_request_bodies)
+
+        @throw TS-TENANT-ERROR the calling code is sandboxed
+
+        @since TypeScriptActionInterface 1.5.2
+    */
+    static hash<auto> getRequestBodyUsage() [dom=PROCESS_CONTROL] {
+        TenantActionRunner::checkTrusted("getRequestBodyUsage");
+        AutoLock al(bridge_lock);
+        return {"tenants": tenant_bodies, "process": process_bodies};
+    }
+
+    #! Takes a request that a program gives to its bridge: checks it, and keeps the room for its body
+    /** The size of the body is that of the data that came here, whatever the program told accountBody()
+
+        @param bridge_key the key of the program's bridge
+        @param app the app of the program
+        @param body the size in bytes of the body
+        @param size the size in bytes of the rest of the request, its URL and its headers
+
+        @return a hash with \c id (the ID of the request, for endRequest()), \c scope (the scope of the request on this
+        thread, see cutRequests()) and \c call, the call that the program serves; there is no call while the program is
+        built
+
+        @throw TS-TENANT-EGRESS-DENIED the program serves no call
+        @throw TS-TENANT-LIMIT the body or the rest of the request is too large, or there is no room for the body
+    */
+    private:internal static hash<auto> takeRequest(string bridge_key, string app, int body, int size) {
+        hash<TsTenantLimits> lim = TenantActionRunner::getLimits();
+        # before anything is taken, as this can fail; it ends with the request, or here if the request is refused
+        CancellationScope scope();
+        # also in a cancelled thread: what is taken and its record are one step
+        hash<auto> rv = defer_thread_cancel(\TenantActionRunner::takeRequestIntern(), bridge_key, body, size, lim,
+            scope);
+        if (*hash<auto> refused = rv.refused) {
+            # not deferred, as the host's logger can take long
+            TenantActionRunner::logRefused(app, refused);
+            throw ErrorLimit, refused.desc, refused.arg;
+        }
+        return rv;
+    }
+
+    #! Takes a request (see takeRequest()); called with the cancellation of the thread deferred
+    /** @return as takeRequest(), or a hash with \c refused, the refusal of the body
+    */
+    private:internal static hash<auto> takeRequestIntern(string bridge_key, int body, int size,
+            hash<TsTenantLimits> lim, CancellationScope scope) {
+        *hash<auto> refused;
+        {
+            AutoLock al(bridge_lock);
+            *hash<auto> call = program_calls{bridge_key};
+            if (!call && !building{bridge_key}) {
+                throw ErrorEgress, ErrorNoCall;
+            }
+            if (size > MaxRequestRest) {
+                throw ErrorLimit, sprintf("the URL and the headers of the request have more than %d bytes",
+                    MaxRequestRest), {"limit": "request_headers", "max": MaxRequestRest};
+            }
+            refused = TenantActionRunner::checkBodyLocked(bridge_key, body, lim.max_request_body);
+            if (!refused && call && body) {
+                refused = TenantActionRunner::keepBodyLocked(bridge_key, bodies{bridge_key}.held ?? 0,
+                    (bodies{bridge_key}.sending ?? 0) + body, lim);
+            }
+            if (!refused) {
+                string id = (++request_seq).toString();
+                requests{bridge_key}{id} = {
+                    "tid": gettid(),
+                    "body": call ? body : 0,
+                    "end": call.deadline ?? (now_us() + lim.max_timeout),
+                    "scope": scope,
+                };
+                # an error of the call that comes later has another reason
+                if (call.refused_body) {
+                    remove program_calls{bridge_key}.refused_body;
+                }
+                return {"id": id, "scope": scope, "call": call};
+            }
+        }
+        return {"refused": refused};
+    }
+
+    #! Ends a request that takeRequest() took, and gives back the room for its body
+    /** Called with the cancellation of the thread deferred
+    */
+    private:internal static endRequest(string bridge_key, string id) {
+        call_function(leave_request_call, bridge_key, id);
+        AutoLock al(bridge_lock);
+        int body = requests{bridge_key}{id}.body;
+        remove requests{bridge_key}{id};
+        if (!requests{bridge_key}) {
+            remove requests{bridge_key};
+        }
+        if (body) {
+            bodies{bridge_key}.sending -= body;
+            TenantActionRunner::giveBackLocked(bridge_key);
+        }
+    }
+
+    #! Takes a request from the ones that can be cut; runs as trusted code (see init())
+    /** Called on the thread of the request, with its cancellation deferred.  The scope of the request ends here, and
+        with it a cut that was made: none can reach the thread later, in its next request or in other code.  A
+        cancellation of the thread by other code, such as the host's, stays pending
+    */
+    private:internal static leaveRequest(string bridge_key, string id) {
+        AutoLock al(bridge_lock);
+        if (requests{bridge_key}{id}.tid) {
+            requests{bridge_key}{id}.tid = 0;
+            CancellationScope scope = requests{bridge_key}{id}.scope;
+            scope.release();
+        }
+    }
+
+    #! Cancels the requests of a program that run; for trusted code
+    /** Only the request is cancelled (see CancellationScope), not what its thread does after it.  Called by the
+        watchdog of a call or an event source, and when a call has ended: no request needs a thread or a timer of its
+        own for its end
+
+        @param bridge_key the key of the program's bridge
+        @param now cancel only the requests whose latest time is before this time; if not given, all
+    */
+    private:internal static cutRequests(string bridge_key, *date now) {
+        AutoLock al(bridge_lock);
+        foreach hash<auto> i in (requests{bridge_key}.pairIterator()) {
+            hash<auto> req = i.value;
+            if (!req.tid || req.tid == gettid() || (now && now <= req.end)) {
+                continue;
+            }
+            CancellationScope scope = req.scope;
+            # nothing happens if it was cancelled before
+            scope.cancel("the request reached the end of its time");
+        }
+    }
+
+    #! Keeps the room for the request bodies of a program that serves a call; called with bridge_lock held
+    /** The program's number and the bridge's are for the same bytes while a request runs, so the greater one counts: a
+        body is counted once, also if the request is redirected.  No number is greater than \c MaxCount, so that no sum
+        here can overflow
+
+        @param bridge_key the key of the program's bridge
+        @param held the bytes that the program holds, as it says; checked with isCount()
+        @param sending the bytes of its requests that run
+        @param lim the limits
+
+        @return if there is no room, a hash with \c code (for the program's code), \c desc and \c arg; nothing is
+        changed then
+    */
+    private:internal static *hash<auto> keepBodyLocked(string bridge_key, int held, int sending,
+            hash<TsTenantLimits> lim) {
+        @assert(held >= 0 && sending >= 0);
+        string tenant = program_calls{bridge_key}.tenant;
+        int old = bodies{bridge_key}.kept ?? 0;
+        int need = max(held, sending);
+        int kept = old;
+        if (need > old) {
+            int others = (tenant_bodies{tenant} ?? 0) - old;
+            int process = process_bodies - max(0, others + old - FreeTenantBodies);
+            # a whole step, or if there is no room for it, what is needed
+            *string limit;
+            foreach int size in ((need + BodyStep - 1) / BodyStep * BodyStep, need) {
+                int counted = max(0, others + size - FreeTenantBodies);
+                limit = others + size > lim.max_request_bodies ? "max_request_bodies"
+                    : (counted && process + counted > lim.max_process_request_bodies ? "max_process_request_bodies"
+                    : NOTHING);
+                if (!limit) {
+                    kept = size;
+                    break;
+                }
+            }
+            if (limit) {
+                hash<auto> refused = {
+                    "code": "ERR_REQUEST_BODY_NO_ROOM",
+                    "desc": sprintf("there is no room for the body of the request now: the requests that %s have at "
+                        "the same time can have %d bytes together, the limit of the server's option %y; a later try "
+                        "can work",
+                        limit == "max_request_bodies" ? "the workspace's calls" : "all calls of the server process",
+                        lim{limit}, limit),
+                    "arg": {"limit": limit.substr(4), "max": lim{limit}},
+                };
+                return TenantActionRunner::recordRefusedLocked(bridge_key, refused);
+            }
+        }
+        bodies{bridge_key} = {"tenant": tenant, "held": held, "sending": sending, "kept": old};
+        TenantActionRunner::setKeptLocked(bridge_key, kept);
+    }
+
+    #! Gives back the room that the request bodies of a program do not need any more; called with bridge_lock held
+    private:internal static giveBackLocked(string bridge_key) {
+        hash<auto> b = bodies{bridge_key};
+        int need = max(b.held, b.sending);
+        TenantActionRunner::setKeptLocked(bridge_key, min(b.kept, (need + BodyStep - 1) / BodyStep * BodyStep));
+        if (!need) {
+            remove bodies{bridge_key};
+        }
+    }
+
+    #! Sets the room that is kept for a program, and the totals with it; called with bridge_lock held
+    private:internal static setKeptLocked(string bridge_key, int kept) {
+        hash<auto> b = bodies{bridge_key};
+        int old_total = tenant_bodies{b.tenant} ?? 0;
+        int total = old_total - b.kept + kept;
+        @assert(total >= 0);
+        # a total below 0 would lift the limit for all that comes later
+        total = max(0, total);
+        bodies{bridge_key}.kept = kept;
+        process_bodies += max(0, total - FreeTenantBodies) - max(0, old_total - FreeTenantBodies);
+        @assert(process_bodies >= 0);
+        process_bodies = max(0, process_bodies);
+        if (total) {
+            tenant_bodies{b.tenant} = total;
+        } else {
+            remove tenant_bodies{b.tenant};
+        }
+    }
+
+    #! Answers a program that asks before it keeps more bytes of the body of a request (JSON in and out)
+    /** The answer to the program is an error's code and message, not an exception, so that the code of the app gets an
+        error with a code of its own
+    */
+    private:internal static string accountBody(string json, string bridge_key, string app) {
+        # also in a cancelled thread: the program tells with it what it does not hold any more
+        hash<auto> rv = defer_thread_cancel(\TenantActionRunner::accountBodyIntern(), parse_json(json), bridge_key);
+        if (*hash<auto> refused = remove rv.refused) {
+            TenantActionRunner::logRefused(app, refused);
+        }
+        return make_json(rv);
+    }
+
+    #! Returns if a value that a program gave is a number of bytes: a whole number from 0 to \c MaxCount
+    private:internal static bool isCount(auto v) {
+        return v.typeCode() == NT_INT && v >= 0 && v <= MaxCount;
+    }
+
+    #! Answers a program that asks for room, or that gives it back (without \c body)
+    /** The numbers are the program's own, so they are checked before anything is calculated with them or changed.  What
+        the program says can only refuse it room, or keep room for it within the limits: takeRequest() counts the bytes
+        that are sent by itself
+
+        @return \c max (the greatest size of a body) and \c held (the bytes that the program can hold before it asks
+        again), or \c code and \c message of an error; with \c refused, the refusal, if it must be logged
+    */
+    private:internal static hash<auto> accountBodyIntern(auto req, string bridge_key) {
+        if (req.typeCode() != NT_HASH || !TenantActionRunner::isCount(req.held)
+            || (req.hasKey("body") && !TenantActionRunner::isCount(req.body))) {
+            return {
+                "code": "ERR_REQUEST_BODY_COUNT",
+                "message": "the size of the body of the request is not a whole number of bytes: the request is refused",
+            };
+        }
+        hash<TsTenantLimits> lim = TenantActionRunner::getLimits();
+        AutoLock al(bridge_lock);
+        if (!program_calls{bridge_key}) {
+            if (!exists req.body) {
+                return {"held": 0};
+            }
+            if (!building{bridge_key}) {
+                return {
+                    "code": "ERR_REQUEST_BODY_NO_CALL",
+                    "message": ErrorNoCall,
+                };
+            }
+        }
+        *hash<auto> refused;
+        if (exists req.body) {
+            # no call and no tenant while a program is built: all its bodies together have the limit of one
+            refused = TenantActionRunner::checkBodyLocked(bridge_key, program_calls{bridge_key} ? req.body : req.held,
+                lim.max_request_body);
+        }
+        if (!program_calls{bridge_key}) {
+            return refused ? {"code": refused.code, "message": refused.desc}
+                : {"max": min(lim.max_request_body, MaxBuildBody), "held": min(lim.max_request_body, MaxBuildBody)};
+        }
+        if (!refused) {
+            if (!exists req.body) {
+                if (bodies{bridge_key}) {
+                    bodies{bridge_key}.held = min(bodies{bridge_key}.held, req.held);
+                    TenantActionRunner::giveBackLocked(bridge_key);
+                }
+            } else {
+                refused = TenantActionRunner::keepBodyLocked(bridge_key, req.held, bodies{bridge_key}.sending ?? 0,
+                    lim);
+            }
+        }
+        if (refused) {
+            return {"code": refused.code, "message": refused.desc, "refused": refused};
+        }
+        return {
+            "max": lim.max_request_body,
+            "held": min(bodies{bridge_key}.kept ?? 0, (req.held + BodyStep - 1) / BodyStep * BodyStep),
+        };
+    }
+
+    #! Records the refusal of a body for the call that a program serves, if any; called with bridge_lock held
+    /** @return the refusal, with \c log (the tenant) if it must be logged now (see logRefused()): once for a call and a
+        limit, so that an app that tries again and again does not fill the log, and again after a time for an event
+        source, which can run for days
+    */
+    private:internal static hash<auto> recordRefusedLocked(string bridge_key, hash<auto> refused) {
+        *hash<auto> call = program_calls{bridge_key};
+        if (!call) {
+            return refused;
+        }
+        program_calls{bridge_key}.refused_body = refused;
+        string limit = refused.arg.limit;
+        date now = now_us();
+        if (call.refused_logged{limit} && now - call.refused_logged{limit} < RefusalLogInterval) {
+            return refused;
+        }
+        program_calls{bridge_key}.refused_logged{limit} = now;
+        return refused + {"log": call.tenant};
+    }
+
+    #! Logs the refusal of a body for the operator of the server, who can change the limit
+    /** The app can handle the error, and the call can end with another one, such as that of its time limit.  Called
+        without a lock, as the host's logger can take long, or call the runner.  The option and its value come first and
+        are arguments of their own: a long argument is cut in the log of a tenant's call (see TSAI::writeMessage())
+    */
+    private:internal static logRefused(string app, hash<auto> refused) {
+        if (refused.log) {
+            TSAI::warn("option %y, %d bytes: the body of a request was refused: tenant %y, app %y",
+                BodyLimitOptions{refused.arg.limit}, refused.arg.max, refused.log, app);
+        }
+    }
+
+    #! Checks the size of the body of a request of a program; called with bridge_lock held
+    /** A refusal is recorded for the call that the program serves (see raiseRefusedBody())
+
+        @return for a body that is refused, a hash with \c code (for the program's code), \c desc and \c arg
+    */
+    private:internal static *hash<auto> checkBodyLocked(string bridge_key, int size, int max) {
+        if (!program_calls{bridge_key} && max > MaxBuildBody) {
+            max = MaxBuildBody;
+        }
+        if (size <= max) {
+            return;
+        }
+        hash<auto> refused = {
+            "code": "ERR_REQUEST_BODY_TOO_LARGE",
+            "desc": program_calls{bridge_key}
+                ? sprintf("the body of the request has more than %d bytes, the limit of the server's option "
+                    "\"max_request_body\"; it cannot be sent, also not later", max)
+                : sprintf("the body of a request that is made while the app is loaded has more than %d bytes", max),
+            "arg": {"limit": "request_body", "max": max},
+        };
+        return TenantActionRunner::recordRefusedLocked(bridge_key, refused);
+    }
+
+    #! Raises the refusal of a body as the error of the call that a program serves, if it can be the reason of its error
+    /** It can be if the program made no request that was accepted after the refusal.  The mark is on the call, as the
+        libraries of an app put other texts in place of the error's own.  The app can have handled the refusal and
+        failed for another reason: the error has its text as well, as the caller would get it without the refusal
+
+        The error of the function is kept also if the thread is cancelled: the cancellation stays pending
+
+        @param app the app
+        @param bridge_key the key of the program's bridge
+        @param ex the error of the call
+    */
+    private:internal static raiseRefusedBody(string app, string bridge_key, hash<ExceptionInfo> ex) {
+        defer_thread_cancel(\TenantActionRunner::raiseRefusedBodyIntern(), app, bridge_key, ex);
+    }
+
+    #! Raises the refusal of a body (see raiseRefusedBody()); called with the cancellation of the thread deferred
+    private:internal static raiseRefusedBodyIntern(string app, string bridge_key, hash<ExceptionInfo> ex) {
+        *hash<auto> refused;
+        {
+            AutoLock al(bridge_lock);
+            refused = program_calls{bridge_key}.refused_body;
+        }
+        if (!refused) {
+            return;
+        }
+        string app_error = TenantActionRunner::mapErrorInternal(app, ex).desc;
+        if (app_error.contains(refused.desc)) {
+            throw ErrorLimit, refused.desc, refused.arg;
+        }
+        throw ErrorLimit, sprintf("%s; the error of the app: %s", refused.desc, app_error),
+            refused.arg + {"app_error": app_error};
     }
 
     #! Records the call that a program serves, or removes it with no \a call (see ProgramCallBinding)
+    /** The end of the call and the hand-over of a request (see takeRequest()) are each one step under the lock: a
+        request that is taken before the end keeps its own room, and one that comes after it is refused
+    */
     private:internal static setProgramCall(string bridge_key, *hash<auto> call) {
-        AutoLock al(bridge_lock);
-        if (call) {
-            if (program_calls{bridge_key}) {
-                throw ErrorContext, "the program already serves a call";
+        {
+            AutoLock al(bridge_lock);
+            if (call) {
+                if (program_calls{bridge_key}) {
+                    throw ErrorContext, "the program already serves a call";
+                }
+                program_calls{bridge_key} = call;
+                return;
             }
-            program_calls{bridge_key} = call;
-        } else {
             remove program_calls{bridge_key};
+            if (bodies{bridge_key}) {
+                bodies{bridge_key}.held = 0;
+                TenantActionRunner::giveBackLocked(bridge_key);
+            }
+            if (!requests{bridge_key}) {
+                return;
+            }
         }
+        # a request on another thread that the call left
+        call_function(cut_call, bridge_key);
     }
 
     #! Refuses a request of a call that has ended; called immediately before each request is sent
     /** The end of a call unbinds it from its program (see ProgramCallBinding).  The lock is not held while the request
-        is sent: a call that ends at that moment does not call it back
+        is sent: a call that ends at that moment ends it (see cutRequests()), and the service can have carried it out
     */
     private:internal static checkBound(string bridge_key) {
         AutoLock al(bridge_lock);
@@ -4497,18 +5071,27 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
     }
 
     #! Makes a request of the bridge, following redirects itself so that each hop is checked
-    static private:internal string doRequest(hash<auto> req, *hash<auto> call, *string bridge_key) {
+    /** @param id the ID of the request (see takeRequest())
+    */
+    static private:internal string doRequest(hash<auto> req, *binary body, *hash<auto> call, string bridge_key,
+            string id) {
         string url = req.url;
         string method = req.method ?? "GET";
-        *binary body = req.body_b64 ? parse_base64_string(req.body_b64) : NOTHING;
+        if (!body.size()) {
+            body = NOTHING;
+        }
         hash<auto> headers = req.headers ?? {};
         # the bytes sent (the body of each request whose connection was opened) and received (the body of the
         # response returned); both start at 0, as the meter is called with integers also when the request is refused
         # before either is counted (qore#7359)
         int bytes_out = 0;
         int bytes_in = 0;
-        on_exit if (call && egress_meter) {
-            call_function(egress_meter, call.tenant, call.connection, bytes_out, bytes_in);
+        on_exit {
+            # nothing cancels the thread for this request any more, and the meter runs without a cut's cancellation
+            defer_thread_cancel(leave_request_call, bridge_key, id);
+            if (call && egress_meter) {
+                call_function(egress_meter, call.tenant, call.connection, bytes_out, bytes_in);
+            }
         }
         # an event source's request can be cancelled by its stop (see TenantEventSource::stop())
         *TenantEventSource src = call.src;
@@ -4569,7 +5152,9 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             if (src) {
                 TenantActionRunner::checkStack();
             }
-            if (src && !src.enterRequest()) {
+            # what a stop of the event source cancels
+            *CancellationScope stop;
+            if (src && !(stop = src.enterRequest())) {
                 throw ErrorContext, "the event source was stopped";
             }
             try {
@@ -4586,11 +5171,11 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
                 }
             } catch (hash<ExceptionInfo> ex) {
                 if (src) {
-                    # the stop's cancellation request is cleared at once, before any other wait of the thread.  The
-                    # call is deferred so that the request is left also if the tenant's sandbox is interrupted: a later
-                    # stop would cancel this thread otherwise
+                    # the stop's cancellation ends at once, before any other wait of the thread.  The call is deferred
+                    # so that the request is left also if the tenant's sandbox is interrupted
                     defer_thread_cancel(leave_call, src);
-                    if (ex.err == "THREAD-CANCELLED") {
+                    # any other cancellation, of the request (see cutRequests()) or by other code, goes on
+                    if (stop.isOwn(ex)) {
                         throw ErrorContext, "the event source was stopped";
                     }
                 }
@@ -4995,9 +5580,8 @@ class TenantEventSource {
         int queued_size = 0;
         bool running = False;
         bool stop_flag = False;
-        bool in_request = False;
-        #! the thread that makes the function's request now, while in_request
-        int request_tid = 0;
+        #! what a stop cancels: the request that the function makes now, if any
+        *CancellationScope request_scope;
         *hash<ExceptionInfo> error;
         Counter done();
         int tid;
@@ -5035,6 +5619,8 @@ class TenantEventSource {
         # the heap cap: there is no time limit
         background sub () {
             while (done.waitForZero(100ms)) {
+                # a request that reached the longest time of a call
+                TsaiProcessState::Internal.runnerCutRequests(pgm.bridge_key, now_us());
                 js.requestHeapCheck(heap_limit);
                 if (js.isOverHeap()) {
                     m.lock();
@@ -5104,40 +5690,37 @@ class TenantEventSource {
         TsaiProcessState::Internal.runnerNoteRejections(app, pgm.action, pgm);
     }
 
-    #! Called by the bridge before a request of the function: returns False if the source is stopped
-    bool enterRequest() {
+    #! Called by the bridge before a request of the function, on the thread that makes it
+    /** This can be another thread than the function's own (code that an await resumed)
+
+        @return the scope of the request on this thread, which a stop cancels, or @ref nothing if the source is stopped
+    */
+    *CancellationScope enterRequest() {
+        CancellationScope scope();
         m.lock();
         on_exit m.unlock();
-        if (stop_flag) {
-            return False;
-        }
-        in_request = True;
-        # the request can be made on another thread than the function's own (code that an await resumed)
-        request_tid = gettid();
-        return True;
+        return mayRequestLocked() ? (request_scope = scope) : NOTHING;
     }
 
-    #! Called by the bridge after a request of the function, as trusted code: clears the cancellation of a stop
-    /** A stop cancels the thread at most once, and only as long as it is in a request.  The cancellation can come at
-        any time before the lock is taken here, also when the request has just ended by itself; one that stays pending
-        would fail the next wait of the thread, and so its cleanup, which gives back the program and the call of the
-        tenant
+    #! Returns if the function can make a request; the caller holds the lock
+    private:internal bool mayRequestLocked() {
+        return !stop_flag;
+    }
+
+    #! Called by the bridge after a request of the function, on the thread that made it, as trusted code
+    /** A stop cancels only the request.  Its cancellation can come at any time until here, also when the request has
+        just ended by itself, and ends with the scope, before the lock is waited for; a cancellation of the thread by
+        other code, such as the host's, stays pending
     */
     leaveRequest() {
-        clear_thread_cancel();
-        try {
-            m.lock();
-        } catch (hash<ExceptionInfo> ex) {
-            if (ex.err != "THREAD-CANCELLED") {
-                rethrow;
-            }
-            clear_thread_cancel();
-            m.lock();
+        # set and removed only by the thread that makes the request
+        *CancellationScope scope = request_scope;
+        if (scope) {
+            scope.release();
         }
+        m.lock();
         on_exit m.unlock();
-        in_request = False;
-        request_tid = 0;
-        clear_thread_cancel();
+        remove request_scope;
     }
 
     #! Called by the bridge with the status of an answer that is an error, or with none if a request got no answer
@@ -5152,7 +5735,7 @@ class TenantEventSource {
         ProgramCallBinding binding(pgm.bridge_key, call + {"src": self});
         # the binding ends with the function, before the program is released (see cleanup())
         on_exit delete binding;
-        {
+        try {
             TsaiProcessState::Internal.execAsyncValueDirect(NOTHING, api, (dctx,
                 sub (auto o) {
                     emit(o);
@@ -5175,6 +5758,9 @@ class TenantEventSource {
                     },
                 },
             ));
+        } catch (hash<ExceptionInfo> ex) {
+            TsaiProcessState::Internal.runnerRaiseRefusedBody(app, pgm.bridge_key, ex);
+            rethrow;
         }
     }
 
@@ -5270,8 +5856,8 @@ class TenantEventSource {
             stop_flag = True;
             V8::JavaScriptProgram js = pgm.pgm;
             js.terminate();
-            if (in_request && request_tid) {
-                cancel_thread(request_tid, "the tenant's event source was stopped");
+            if (request_scope) {
+                request_scope.cancel("the tenant's event source was stopped");
             }
         }
         cond.broadcast();
@@ -5351,19 +5937,11 @@ class TenantPoll inherits TenantEventSource {
         return True;
     }
 
-    #! Called by the bridge before a request of the function: returns False if the poll is ended
-    /** As for an event source, a stop cancels the thread that makes the request (see leaveRequest()); a poll that has
-        ended makes no request
+    #! Returns if the function can make a request; the caller holds the lock
+    /** A poll that has ended makes no request
     */
-    bool enterRequest() {
-        m.lock();
-        on_exit m.unlock();
-        if (stop_flag || ended) {
-            return False;
-        }
-        in_request = True;
-        request_tid = gettid();
-        return True;
+    private:internal bool mayRequestLocked() {
+        return !stop_flag && !ended;
     }
 
     #! Runs the event function; called in the thread's trusted call
@@ -5376,23 +5954,28 @@ class TenantPoll inherits TenantEventSource {
         _tenant_call = call;
         on_exit _tenant_call = old_call;
         cast<V8::JavaScriptProgram>(pgm.pgm).setConversionLimit(heap_limit);
-        TsaiProcessState::Internal.execAsyncValueDirect(NOTHING, api, (dctx,
-            sub (auto o) {
-                emit(o);
-            },
-            bool sub () {
-                return stop_flag || ended;
-            },
-            {
-                "get": auto sub () {
-                    return checkpoint;
+        try {
+            TsaiProcessState::Internal.execAsyncValueDirect(NOTHING, api, (dctx,
+                sub (auto o) {
+                    emit(o);
                 },
-                "set": sub (auto state, auto more) {
-                    setPosition(state, more);
+                bool sub () {
+                    return stop_flag || ended;
                 },
-                "poll": {"max_events": max_events, "since": since},
-            },
-        ));
+                {
+                    "get": auto sub () {
+                        return checkpoint;
+                    },
+                    "set": sub (auto state, auto more) {
+                        setPosition(state, more);
+                    },
+                    "poll": {"max_events": max_events, "since": since},
+                },
+            ));
+        } catch (hash<ExceptionInfo> ex) {
+            TsaiProcessState::Internal.runnerRaiseRefusedBody(app, pgm.bridge_key, ex);
+            rethrow;
+        }
     }
 
     #! Ends the function's part: from here on nothing of it is taken, and nothing touches its program
@@ -5677,8 +6260,8 @@ class TenantPoll inherits TenantEventSource {
         stop_flag = True;
         if (*V8::JavaScriptProgram js = pgm.pgm) {
             js.terminate();
-            if (in_request && request_tid) {
-                cancel_thread(request_tid, "the poll was ended");
+            if (request_scope) {
+                request_scope.cancel("the poll was ended");
             }
         }
         cond.broadcast();

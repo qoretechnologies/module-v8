@@ -80,6 +80,8 @@ class HoldingAppender inherits LoggerAppenderWithLayout {
     public {
         Queue arrived();
         Counter release(1);
+        #! the thread that writes the message
+        int tid;
     }
 
     private {
@@ -93,8 +95,10 @@ class HoldingAppender inherits LoggerAppenderWithLayout {
 
     processEventImpl(int type, auto params) {
         if (type == EVENT_LOG && params.find(text) >= 0) {
+            tid = gettid();
             arrived.push(True);
-            release.waitForZero();
+            # also if the test cancels the thread
+            defer_thread_cancel(\release.waitForZero());
         }
     }
 }
@@ -243,6 +247,13 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         addTestCase("the memory limit ends the poll", \heapTest());
         addTestCase("a poll that the host's logger holds up does not hold up other calls", \loggerTest());
         addTestCase("a poll whose end cannot be recorded has failed", \unknownEndTest());
+        addTestCase("the thread of a poll is cancelled before its error is recorded", \cancelledErrorTest());
+        foreach string kind in ("poll", "event source", "call") {
+            addTestCase("the thread of a function is cancelled after its error: " + kind, \cancelledAfterErrorTest(),
+                kind);
+        }
+        addTestCase("the program of a caller is interrupted after the function's error", \interruptedAfterErrorTest());
+        addTestCase("a poll whose wait a CancellationScope of its caller cancels", \scopeTest());
         addTestCase("a stop ends the poll whatever it does", \stopTest());
         addTestCase("a stop directly after the start", \stopAtOnceTest());
         addTestCase("the thread that waits for the poll is cancelled", \waiterTest());
@@ -776,6 +787,145 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         assertEq(sprintf("the poll of app %y ended unexpectedly", App), rv.desc);
         assertNothing(rv.result);
         checkFree(t, "after the unknown end");
+    }
+
+    #! The caller gets the error of the function also if the poll's thread is cancelled before the error is mapped
+    /** The thread writes a line about the rejected promise when it gives back the program, which is before that; its
+        cancellation is deferred then, and is pending when the error is mapped, which takes a lock for this error
+    */
+    cancelledErrorTest() {
+        string t = newTenant();
+        # the line is written also if there was one for this action before
+        TenantActionRunner::setTestRejectionLogTime(0);
+        on_exit TenantActionRunner::setTestRejectionLogTime();
+        HoldingAppender appender("promise rejection");
+        Logger logger("test", LoggerLevel::getLevelWarn());
+        logger.addAppender(appender);
+        *LoggerInterface old = DataProvider::getGlobalLogger();
+        DataProvider::setGlobalLogger(logger);
+        on_exit DataProvider::setGlobalLogger(old);
+        string id;
+        {
+            # whatever happens, the logger goes on before the case ends
+            on_exit appender.release.dec();
+            id = start(t, (("reject",),
+                ("throw", "QORE_TENANT_DENIED_BUILTIN: any is not available in a restricted program")));
+            assertTrue(appender.arrived.get(HangGuard));
+            assertTrue(cancel_thread(appender.tid, "cancelled by the test"));
+        }
+        hash<auto> rv = call("wait", t, (id,));
+        assertEq("TS-TENANT-APP-UNSUPPORTED", rv.err, sprintf("%y", rv));
+        assertEq({"app": App, "action": "steps"}, rv.arg);
+        checkFree(t, "after the thread was cancelled");
+    }
+
+    #! The error of a function that has ended is not replaced by a cancellation that comes then
+    /** The thread writes a line about the error before the runner takes it: it is cancelled there
+    */
+    cancelledAfterErrorTest(string kind) {
+        string t = newTenant();
+        hash<TsTenantContext> ctx = <TsTenantContext>{"tenant": t};
+        hash<auto> opts = {"steps": (("throw", "boom"),)};
+        code run = sub () {
+            switch (kind) {
+                case "poll":
+                    TenantActionRunner::waitPoll(ctx, TenantActionRunner::startPoll(ctx, App, "steps", opts, NOTHING,
+                        <TsTenantPollOptions>{}));
+                    break;
+                case "event source": {
+                    string id = TenantActionRunner::startEvents(ctx, App, "steps", opts);
+                    on_exit TenantActionRunner::stopEvents(ctx, id);
+                    TenantActionRunner::pollEvents(ctx, id, 1, HangGuard);
+                    break;
+                }
+                case "call":
+                    TenantActionRunner::exec(ctx, App, "call", {"fail": "boom"});
+                    break;
+            }
+        };
+        HoldingAppender appender("JAVASCRIPT-ASYNC-ERROR");
+        Logger logger("test", LoggerLevel::getLevelError());
+        logger.addAppender(appender);
+        *LoggerInterface old = DataProvider::getGlobalLogger();
+        DataProvider::setGlobalLogger(logger);
+        on_exit DataProvider::setGlobalLogger(old);
+        Queue result();
+        {
+            # whatever happens, the logger goes on before the case ends
+            on_exit appender.release.dec();
+            background sub () {
+                hash<auto> rv = {};
+                try {
+                    run();
+                } catch (hash<ExceptionInfo> ex) {
+                    rv.err = ex.err;
+                    rv.desc = ex.desc;
+                }
+                rv.cancelled = thread_cancelled();
+                defer_thread_cancel(sub () { result.push(rv); });
+            }();
+            assertTrue(appender.arrived.get(HangGuard));
+            assertTrue(cancel_thread(appender.tid, "cancelled by the test"));
+        }
+        # only the call runs on the thread of its caller, where the cancellation stays pending
+        assertEq({"err": "TS-TENANT-ACTION-ERROR", "desc": "boom", "cancelled": kind == "call"},
+            result.get(HangGuard));
+        checkFree(t, kind);
+    }
+
+    #! A call whose caller's program was interrupted has the error of the interrupt, also after the function's error
+    interruptedAfterErrorTest() {
+        string t = newTenant();
+        # makes the program and its sandbox
+        assertNothing(call("exec", t, (App, "call")).err);
+        HoldingAppender appender("JAVASCRIPT-ASYNC-ERROR");
+        Logger logger("test", LoggerLevel::getLevelError());
+        logger.addAppender(appender);
+        *LoggerInterface old = DataProvider::getGlobalLogger();
+        DataProvider::setGlobalLogger(logger);
+        on_exit DataProvider::setGlobalLogger(old);
+        Queue result();
+        {
+            # whatever happens, the logger goes on before the case ends
+            on_exit appender.release.dec();
+            background sub () {
+                try {
+                    result.push(call("exec", t, (App, "call", {"fail": "boom"})).err);
+                } catch (hash<ExceptionInfo> ex) {
+                    result.push(ex.err);
+                }
+            }();
+            assertTrue(appender.arrived.get(HangGuard));
+            tenant_sandboxes{t}.requestInterrupt();
+        }
+        assertEq("PROGRAM-INTERRUPTED", result.get(HangGuard));
+        # the interrupted program stays so: the tenant's next call comes from another one
+        remove tenant_programs{t};
+        checkFree(t, "after the interrupt");
+    }
+
+    #! The caller of a poll knows its own cancellation: the error has the argument that its CancellationScope gave it
+    scopeTest() {
+        string t = newTenant();
+        hash<TsTenantContext> ctx = <TsTenantContext>{"tenant": t};
+        string id = TenantActionRunner::startPoll(ctx, App, "steps", {"steps": (("forever",),)}, NOTHING,
+            <TsTenantPollOptions>{});
+        CancellationScope scope();
+        # before the wait or in it: the result is the same
+        background scope.cancel("the caller has no more time");
+        hash<auto> rv = {};
+        try {
+            rv.result = TenantActionRunner::waitPoll(ctx, id);
+        } catch (hash<ExceptionInfo> ex) {
+            rv.err = ex.err;
+            rv.own = scope.isOwn(ex);
+        }
+        scope.release();
+        assertEq({"err": "THREAD-CANCELLED", "own": True}, rv);
+        # a cancellation before the wait leaves the poll in the runner
+        TenantActionRunner::shutdown();
+        waitUntilFree(t);
+        checkFree(t, "after the scope");
     }
 
     #! What a poll does under its lock, or the host's logger for it, delays no other call of the runner

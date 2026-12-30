@@ -8599,7 +8599,10 @@ class TSAI inherits TypeScriptActionInterface {
     #! Returns True if the thread was stopped: cancelled, or its program was interrupted or has reached a limit
     /** The error of the stop is not hidden by this: the next operation that checks for it raises it again.  The message
         of a log is not written with defer_thread_cancel(), as a logger can wait without a limit, for example for a
-        reader of the standard output, and nothing could then end the thread
+        reader of the standard output, and nothing could then end the thread.
+
+        The few lines that belong to the end of a tenant's function are the exception, as its error or its count would
+        be lost: its rejections, a refused builtin (once for each action) and the memory limit
     */
     static bool isStopped() {
         # taking a lock checks for each kind of stop; this one is made for the check, so no thread waits for another

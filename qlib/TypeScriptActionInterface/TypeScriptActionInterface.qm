@@ -345,17 +345,18 @@ set_signal_handler(SIGTERM, sub (int sig) {
     Without child processes, a slow block keeps the app's JavaScript program busy, so other calls of trusted code that
     use this program wait.
 
-    A call, or a block of a search, returns at once when its thread is cancelled. The request of the app is not
-    stopped: without child processes it keeps the app's JavaScript program busy until the service answers or the limit
-    is reached. Without a pool of programs in the current process, the next calls of trusted code for the app wait
-    until then; with one (@ref TypeScriptActionInterface::JavaScriptInProcessPool "JavaScriptInProcessPool"), a later
-    call can get this program and wait as well. A tenant's program is ended with its call. The interrupt of a sandbox
-    is seen by the main system's own code only when the call has ended. It ends a request that a tenant's call waits
-    for, but not a wait for anything else, such as a timer.
+    A call, or a block of a search, returns at once when its thread is cancelled. A request that a call of trusted code
+    makes is not stopped: without child processes it keeps the app's JavaScript program busy until the service answers
+    or the limit is reached. Without a pool of programs in the current process, the next calls of trusted code for the
+    app wait until then; with one (@ref TypeScriptActionInterface::JavaScriptInProcessPool "JavaScriptInProcessPool"),
+    a later call can get this program and wait as well. A tenant's program is ended with its call. The interrupt of a
+    sandbox is seen by the main system's own code only when the call has ended. It ends a request that a tenant's call
+    waits for, but not a wait for anything else, such as a timer.
 
     When a tenant's call has ended, a request of its app that has not been sent yet is not sent, and no redirect is
-    followed. A request that is being sent when the call is cancelled cannot be called back: the service can have
-    carried it out although the caller gets the error of the cancellation.
+    followed. A request that is being sent, or that waits for its answer, ends with the call: its connection is
+    closed. The service can still have carried it out, although the caller gets the error of the cancellation or
+    of the time limit.
 
     When apps run in \c ts-proxy child processes, each child applies the limit that is set when it is started. A
     new child has 60 seconds to start; a child that has not started by then is terminated, and the action fails
@@ -516,6 +517,19 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     - a response with a body of more than 64 MiB is refused with \c TS-TENANT-LIMIT at the limit: while it is received,
       and a compressed one while it is unpacked (see
       @ref TypeScriptActionInterface::TenantActionRunner::MaxResponseBytes "TenantActionRunner::MaxResponseBytes")
+    - the body of a request has a limit (@ref TypeScriptActionInterface::TsTenantLimits::max_request_body
+      "max_request_body", by default 64 MiB): a larger body is refused while the app's code collects it.  The URL and
+      the headers of a request can have 1 MiB together, and so can the body of a request that is made while the app is
+      loaded.  The error names the limit and the option; if the app fails with an error of its own after that, the error
+      of the call is \c TS-TENANT-LIMIT and has the app's text as well
+    - the bodies of all requests that the calls of a tenant hold at a time have a limit together (@ref
+      TypeScriptActionInterface::TsTenantLimits::max_request_bodies "max_request_bodies", by default 128 MiB), and so
+      have those of all tenants (@ref TypeScriptActionInterface::TsTenantLimits::max_process_request_bodies
+      "max_process_request_bodies", by default 256 MiB per process: each server process counts for itself).  A request
+      without room is refused at once, and a later try can work; a small request of a tenant that has no large body is
+      never refused for the bodies of others
+    - a request ends with its call at the latest, also if its server goes on sending; a request of an event source ends
+      after the longest time of a call (@ref TypeScriptActionInterface::TsTenantLimits::max_timeout "max_timeout")
     - every request of a call is made with the call's own context (its sandbox, the host's egress policy and meter,
       and its stop), on whichever thread the program's code makes it: code that an \c await, a timer or a promise
       resumes runs on other threads than the call's own; a request of a program that serves no call is refused
@@ -980,6 +994,18 @@ rest_modifiers: {
       have a value for \c tags run as before
     - the warning for a polling trigger that fails names the HTTP status of the service's last answer, for example
       "HTTP 401"; before, it did so only for a few apps, and only for answers in a form that Qorus uses
+    - @b Behaviour @b change: the body of a request of a tenant's call has a limit that the host sets (@ref
+      TypeScriptActionInterface::TsTenantLimits::max_request_body "max_request_body"); a request whose body, or whose
+      URL and headers, are over their limit is refused with \c TS-TENANT-LIMIT
+    - @b Behaviour @b change: the request bodies that the calls of a tenant, and of all tenants of the process, hold at a
+      time have limits (@ref TypeScriptActionInterface::TsTenantLimits::max_request_bodies "max_request_bodies" and
+      @ref TypeScriptActionInterface::TsTenantLimits::max_process_request_bodies "max_process_request_bodies")
+    - @b Behaviour @b change: a request of a tenant ends with its call at the latest, and one of an event source after the
+      longest time of a call
+    - when the host cancels a thread that makes a request of a tenant, the cancellation stays pending after the request,
+      also if the request has reached the end of its time or its event source is stopped at the same time
+    - the host can read the room that is kept for request bodies with
+      @ref TypeScriptActionInterface::TenantActionRunner::getRequestBodyUsage() "getRequestBodyUsage()"
 
     @section TypeScriptActionInterface_v1_5_1 TypeScriptActionInterface v1.5.1
     - the module requires version 2.4 or newer of the v8 module

@@ -12,6 +12,17 @@
     - a program can use \c process.nextTick(), streams and requests again after
       @ref V8::JavaScriptProgram::spinEventLoop() "JavaScriptProgram::spinEventLoop()", and the warnings of %Node.js are
       written then
+    - the host of a @ref v8restricted "restricted program" can limit the bodies of its requests with the options
+      \c body_account and \c max_request_size of the program (see @ref V8::JavaScriptProgram "JavaScriptProgram")
+    - the option \c max_body_size of a restricted program gives its host the body of a request as bytes, which needs
+      less memory than the base64 text
+    - @b Behaviour @b change: \c destroy() of a request of \c http or \c https in a restricted program before the answer
+      ends the request, which is not sent if it was not yet, with the error \c ECONNRESET, and \c write() after
+      \c end(), \c abort() or \c destroy() is refused, as in Node.js
+    - @b Behaviour @b change: a request of a restricted program is not sent if the memory of a part of its body was
+      detached or made smaller after the part was given to it; before, the part was cut or missing
+    - @b Behaviour @b change: the body of a request that an app makes for a tenant has limits, and a request over them
+      is refused with \c TS-TENANT-LIMIT (see the release notes of the TypeScriptActionInterface module)
 
     @section v8_2_4 v8 Module Version 2.4
     - the host reads the promise rejections of a @ref v8restricted "restricted program" that nothing handled with

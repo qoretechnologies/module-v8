@@ -47,7 +47,8 @@ const _qoreR = (() => {
     const { Error, Promise, Proxy, TypeError } = globalThis;
     const { reject } = Promise;
     const { then } = Promise.prototype;
-    const { parse: parseJson } = JSON;
+    const { parse: parseJson, stringify: stringifyJson } = JSON;
+    const { ceil } = Math;
     // an object with the names as its own properties, used as a set
     const table = (names) => names.reduce((o, n) => { o[n] = true; return o; }, create(null));
 
@@ -151,6 +152,8 @@ const _qoreR = (() => {
     const mainFilename = boot.filename;
     // the host bridge for network requests: function(hash) -> hash
     const bridge = boot.bridge;
+    // the host's account of the request bodies: function(json) -> json (see openBody())
+    const bodyAccount = boot.bodyAccount;
 
     let sealed = false;
 
@@ -800,13 +803,14 @@ const _qoreR = (() => {
     // the host's request: {method, url, headers, body_b64, timeout_ms} -> {status, status_text, headers, body_b64,
     // url}, as JSON both ways, so that only plain data crosses into the host; the host raises an exception when the
     // request is refused or fails, which is given to the program as an Error whose code is the Qore error code
-    const hostRequest = (req) => {
+    // body: the bytes of the body, if the host takes them beside the JSON text; the host copies them once
+    const hostRequest = (req, body) => {
         if (typeof bridge !== 'function') {
             throw denied('the network');
         }
         let out;
         try {
-            out = bridge(JSON.stringify(req));
+            out = body ? bridge(stringifyJson(req), body) : bridge(stringifyJson(req));
         } catch (e) {
             if (e instanceof Error) {
                 throw e;
@@ -819,7 +823,7 @@ const _qoreR = (() => {
             }
             throw err;
         }
-        return JSON.parse(out);
+        return parseJson(out);
     };
 
     // the URL that Node.js requests for a URL given as a string or a URL object (WHATWG URL Standard): the host sends its
@@ -874,10 +878,12 @@ const _qoreR = (() => {
         && !(body instanceof ArrayBuffer) && !ArrayBuffer.isView(body) && !(body instanceof URLSearchParams)
         && !(body instanceof String));
 
-    const toBuffer = (body) => {
+    // encoding: that of a text
+    const toBuffer = (body, encoding) => {
         if (body === undefined || body === null) return undefined;
-        if (typeof body === 'string') return Buffer.from(body, 'utf8');
-        if (body instanceof ArrayBuffer) return Buffer.from(body);
+        if (typeof body === 'string') return Buffer.from(body, encoding || 'utf8');
+        // with its length: a Buffer without one grows with a resizable ArrayBuffer, also after its size was checked
+        if (body instanceof ArrayBuffer) return Buffer.from(body, 0, body.byteLength);
         if (ArrayBuffer.isView(body)) return Buffer.from(body.buffer, body.byteOffset, body.byteLength);
         if (body instanceof URLSearchParams) return Buffer.from(body.toString(), 'utf8');
         if (isOtherObject(body)) throw bodyTypeError(body);
@@ -970,19 +976,79 @@ const _qoreR = (() => {
     const formEntries = FormData.entriesOf;
     delete FormData.entriesOf;
 
-    // the most bytes of a form or of a stream as the body of a request, as many as the host takes of a response
+    // the most bytes of a form or of a stream as the body of a request, if the host keeps no account
     const maxReadBody = 64 * 1024 * 1024;
 
-    const checkBodySize = (size) => {
-        if (size > maxReadBody) {
-            const e = new Error('the body of the request is larger than ' + maxReadBody + ' bytes');
-            e.code = 'ERR_REQUEST_BODY_TOO_LARGE';
-            throw e;
+    const codedError = (code, message) => {
+        const e = new Error(message);
+        e.code = code;
+        return e;
+    };
+
+    // a part of a body that is a view of the program's own memory loses its bytes if that memory is detached or made
+    // smaller before the request is made.  The rest would be a cut body that the server takes for the whole one
+    const checkKept = (b, size) => {
+        if (b.length !== size) {
+            throw codedError('ERR_REQUEST_BODY_CHANGED', 'the request was not sent: the memory of a part of its body '
+                + 'was detached or made smaller after the part was given to the request; give the request a copy of its '
+                + 'own');
         }
     };
 
+    // the greatest size of a body, as the host gave it last
+    let maxBody = 0;
+    // the bytes that all open bodies hold, and how many the host has kept room for
+    let heldBytes = 0;
+    let grantedBytes = 0;
+    // the host keeps room in steps of this size, so that it is not asked for each part
+    const HeldStep = 1024 * 1024;
+
+    // the objects have no prototype: they are written as they are, whatever the program has changed
+    const askAccount = (req) => parseJson(bodyAccount(stringifyJson({__proto__: null, ...req})));
+
+    // the bytes that this file holds for the body of one request.  add() is called with their number before they are
+    // kept: a body that is too large is refused while it is collected.  This check is the early one: the code of the
+    // program can change what it uses, so the host counts the body that it gets by itself
+    const openBody = () => {
+        let size = 0;
+        return {
+            // read: a body that fetch() reads first, which has a limit without the host's account as well
+            add(n, read) {
+                const total = size + n;
+                if (typeof bodyAccount !== 'function') {
+                    if (read && total > maxReadBody) {
+                        throw codedError('ERR_REQUEST_BODY_TOO_LARGE', 'the body of the request is larger than '
+                            + maxReadBody + ' bytes');
+                    }
+                } else if (total > maxBody || heldBytes + n > grantedBytes) {
+                    const r = askAccount({body: total, held: heldBytes + n});
+                    if (r.code) {
+                        throw codedError(r.code, r.message);
+                    }
+                    maxBody = r.max;
+                    grantedBytes = r.held;
+                }
+                size = total;
+                heldBytes += n;
+            },
+            release() {
+                if (!size) return;
+                heldBytes -= size;
+                size = 0;
+                if (typeof bodyAccount === 'function'
+                    && ceil(heldBytes / HeldStep) < ceil(grantedBytes / HeldStep)) {
+                    // with no answer in bytes, the host is asked again before the next part
+                    grantedBytes = askAccount({held: heldBytes}).held || 0;
+                }
+            },
+        };
+    };
+
+    // gives back the body of a request that the program has lost without an end; nobody knows when
+    const lostRequests = new FinalizationRegistry((held) => held.release());
+
     // a form as multipart/form-data, as the Fetch Standard encodes it: {bytes, type}
-    const encodeForm = async (form) => {
+    const encodeForm = async (form, held) => {
         const boundary = '----formdata-' + require('crypto').randomBytes(16).toString('hex');
         const lines = (v) => v.replace(/\r?\n|\r/g, '\r\n');
         // the characters that would end a name or its line
@@ -990,8 +1056,8 @@ const _qoreR = (() => {
         const parts = [];
         let size = 0;
         const add = (part, n) => {
+            held.add(n, true);
             size += n;
-            checkBodySize(size);
             parts.push(part);
         };
         for (const [name, value] of formEntries(form)) {
@@ -1024,28 +1090,27 @@ const _qoreR = (() => {
     // the host makes a request with its whole body: a stream is read to its end first, but not further than the limit,
     // as a stream can be endless.  Leaving the loop closes the stream.  The bytes are copied into blocks as they come:
     // the stream can use its memory again, and many small chunks need no more memory than their bytes
-    const readChunks = async (chunks, checkAborted) => {
-        const blocks = [];
-        let block, used = 0, size = 0;
-        const endBlock = () => { if (used) blocks.push(block.subarray(0, used)); };
+    const readChunks = async (chunks, checkAborted, held, state) => {
+        const endBlock = () => { if (state.used) state.blocks.push(state.block.subarray(0, state.used)); };
+        let size = 0;
         for await (const chunk of chunks) {
             checkAborted();
             if (typeof chunk !== 'string' && !(chunk instanceof ArrayBuffer) && !ArrayBuffer.isView(chunk)) {
                 throw bodyTypeError(chunk, 'a chunk of the body of a request');
             }
             const b = toBuffer(chunk);
+            held.add(b.length, true);
             size += b.length;
-            checkBodySize(size);
-            if (!block || b.length > block.length - used) {
+            if (!state.block || b.length > state.block.length - state.used) {
                 endBlock();
-                block = Buffer.alloc(Math.max(b.length, 65536));
-                used = 0;
+                state.block = Buffer.alloc(Math.max(b.length, 65536));
+                state.used = 0;
             }
-            block.set(b, used);
-            used += b.length;
+            state.block.set(b, state.used);
+            state.used += b.length;
         }
         endBlock();
-        return {bytes: Buffer.concat(blocks, size)};
+        return {bytes: Buffer.concat(state.blocks, size)};
     };
 
     // the chunks of a web stream; the caller keeps the reader, as only the reader can close a stream that is being read
@@ -1062,14 +1127,15 @@ const _qoreR = (() => {
     };
 
     // an abort ends the reading at once, also while the stream has no data, and closes the stream
-    const readStream = async (body, signal, checkAborted) => {
+    const readStream = async (body, signal, checkAborted, held) => {
         // as in Node.js: what was read already would be missing in the request
         if (stream.isDisturbed(body) || body.locked) {
             throw new TypeError('the stream given as the body of a request was already read or closed: give a new stream '
                 + 'for each request');
         }
         const reader = typeof body.getReader === 'function' ? body.getReader() : undefined;
-        const read = () => readChunks(reader ? readerChunks(reader) : body, checkAborted);
+        const state = {blocks: [], block: undefined, used: 0};
+        const read = () => readChunks(reader ? readerChunks(reader) : body, checkAborted, held, state);
         if (!signal || typeof signal.addEventListener !== 'function') {
             return read();
         }
@@ -1081,6 +1147,11 @@ const _qoreR = (() => {
                 } catch (e) {
                     reject(e);
                 }
+                // the reading can wait for its next chunk for long, and ends with it: its bytes go now
+                state.blocks = [];
+                state.block = undefined;
+                state.used = 0;
+                held.release();
                 // a generator is closed with its next chunk
                 if (reader) {
                     reader.cancel().catch(() => {});
@@ -1100,18 +1171,18 @@ const _qoreR = (() => {
 
     // returns a promise of the bytes of a body that has to be read first and of the content type that it implies, or
     // undefined for any other body
-    const readBody = (body, signal, checkAborted) => {
+    const readBody = (body, signal, checkAborted, held) => {
         if (body instanceof FormData) {
-            return encodeForm(body);
+            return encodeForm(body, held);
         }
         if (body instanceof Blob) {
             return (async () => {
-                checkBodySize(blobSize.call(body));
+                held.add(blobSize.call(body), true);
                 return {bytes: Buffer.from(await blobBytes.call(body)), type: blobType.call(body) || undefined};
             })();
         }
         if (body && typeof body === 'object' && typeof body[Symbol.asyncIterator] === 'function') {
-            return readStream(body, signal, checkAborted);
+            return readStream(body, signal, checkAborted, held);
         }
         return undefined;
     };
@@ -1179,27 +1250,44 @@ const _qoreR = (() => {
     }
 
     class Request {
+        // {body, b, size}: a body that is memory of the program, and its bytes when the request object was made
+        #part;
         constructor(input, init = {}) {
             const base = input instanceof Request ? input : null;
             this.url = base ? base.url : toRequestUrl(input);
             this.method = (init.method || (base && base.method) || 'GET').toUpperCase();
             this.headers = new Headers(init.headers || (base && base.headers));
             this.body = init.body !== undefined ? init.body : (base ? base.body : undefined);
+            if (base && base.#part && this.body === base.#part.body) {
+                this.#part = base.#part;
+            } else if (this.body instanceof ArrayBuffer || ArrayBuffer.isView(this.body)) {
+                const b = toBuffer(this.body);
+                this.#part = {body: this.body, b, size: b.length};
+            }
             this.signal = init.signal || (base && base.signal);
             this.redirect = init.redirect || (base && base.redirect) || 'follow';
         }
+        static bytesOf(req) {
+            const part = req.#part;
+            if (!part || req.body !== part.body) return toBuffer(req.body);
+            checkKept(part.b, part.size);
+            return part.b;
+        }
     }
+    const requestBytes = Request.bytesOf;
+    delete Request.bytesOf;
 
-    const doRequest = (method, url, headers, body, timeout_ms, redirect) => {
-        const b = toBuffer(body);
+    // b: the bytes of the body, which the caller has counted
+    const doRequest = (method, url, headers, b, timeout_ms, redirect) => {
         const r = hostRequest({
+            __proto__: null,
             method,
             url,
             headers: normHeaders(headers),
-            body_b64: b ? b.toString('base64') : undefined,
+            body_b64: b && !boot.bodyBytes ? b.toString('base64') : undefined,
             timeout_ms,
             redirect,
-        });
+        }, boot.bodyBytes ? b : undefined);
         return {
             status: r.status,
             statusText: r.status_text || '',
@@ -1223,18 +1311,28 @@ const _qoreR = (() => {
             }
         };
         checkAborted();
-        let body = req.body;
-        const reading = readBody(body, req.signal, checkAborted);
-        // any other body is sent at once, before fetch() returns
-        if (reading) {
-            const read = await reading;
-            checkAborted();
-            body = read.bytes;
-            if (read.type && !req.headers.has('content-type')) {
-                req.headers.set('content-type', read.type);
+        const held = openBody();
+        let r;
+        // whatever ends the reading or the request, the body is given back
+        try {
+            const reading = readBody(req.body, req.signal, checkAborted, held);
+            let bytes;
+            // any other body is sent at once, before fetch() returns
+            if (reading) {
+                const read = await reading;
+                checkAborted();
+                bytes = read.bytes;
+                if (read.type && !req.headers.has('content-type')) {
+                    req.headers.set('content-type', read.type);
+                }
+            } else {
+                bytes = requestBytes(req);
+                if (bytes) held.add(bytes.length);
             }
+            r = doRequest(req.method, req.url, req.headers, bytes, undefined, req.redirect);
+        } finally {
+            held.release();
         }
-        const r = doRequest(req.method, req.url, req.headers, body, undefined, req.redirect);
         return new Response(r.body, {status: r.status, statusText: r.statusText, headers: r.headers, url: r.url,
             redirected: r.url !== req.url});
     };
@@ -1265,12 +1363,17 @@ const _qoreR = (() => {
 
     class ClientRequest extends stream.Writable {
         #chunks = [];
+        #held = openBody();
         #headers = Object.create(null);
         #timeout;
-        #aborted = false;
+        // no part is taken any more: the request was ended by abort(), by destroy() or by an error
+        #closed = false;
         #ended = false;
+        // the event loop has run since the request was made: a request of Node.js has its socket then
+        #started = false;
         constructor(url, options, cb) {
-            super({write: (chunk, enc, done) => { this.#chunks.push(toBuffer(chunk)); done(); }});
+            super({write: (chunk, enc, done) => { this.#keep(toBuffer(chunk, enc)); done(); }});
+            lostRequests.register(this, this.#held);
             this.url = url;
             this.method = (options.method || 'GET').toUpperCase();
             const h = options.headers || {};
@@ -1280,6 +1383,8 @@ const _qoreR = (() => {
             this.host = new URL(url).hostname;
             this.reusedSocket = false;
             this.socket = null;
+            this.aborted = false;
+            setImmediate(() => { this.#started = true; }).unref();
             if (cb) this.once('response', cb);
         }
         setHeader(k, v) { this.#headers[String(k).toLowerCase()] = v; return this; }
@@ -1292,36 +1397,115 @@ const _qoreR = (() => {
         // the ticks of the streams that the request and its response use (code that the host calls directly, with no
         // callback of the loop, does not run them)
         write(chunk, enc, cb) {
-            if (typeof enc === 'function') { cb = enc; }
-            if (chunk !== undefined && chunk !== null) this.#chunks.push(toBuffer(chunk));
+            if (typeof enc === 'function') { cb = enc; enc = undefined; }
+            if (this.#closed || this.#ended) {
+                return this.#refuse(cb);
+            }
+            if (chunk !== undefined && chunk !== null && !this.#keep(toBuffer(chunk, enc), cb)) {
+                return false;
+            }
             if (cb) setImmediate(cb);
             return true;
         }
         end(chunk, enc, cb) {
-            if (typeof chunk === 'function') { cb = chunk; chunk = undefined; } else if (typeof enc === 'function') { cb = enc; }
-            if (chunk !== undefined && chunk !== null) this.#chunks.push(toBuffer(chunk));
-            if (this.#ended) return this;
+            if (typeof chunk === 'function') {
+                cb = chunk;
+                chunk = undefined;
+            } else if (typeof enc === 'function') {
+                cb = enc;
+                enc = undefined;
+            }
+            const has_chunk = chunk !== undefined && chunk !== null;
+            if (this.#closed) return this;
+            if (this.#ended) {
+                if (has_chunk) {
+                    this.#refuse(cb);
+                } else if (cb) {
+                    setImmediate(cb);
+                }
+                return this;
+            }
+            if (has_chunk && !this.#keep(toBuffer(chunk, enc), cb)) return this;
             this.#ended = true;
             setImmediate(() => {
+                if (this.#closed) return;
                 this.emit('finish');
                 if (cb) cb();
                 this.#send();
             });
             return this;
         }
+        // keeps a part of the body; a body that is refused ends the request, and its parts go at once
+        #keep(b, cb) {
+            try {
+                this.#held.add(b.length);
+            } catch (e) {
+                this.#close();
+                setImmediate(() => {
+                    if (cb) cb(e);
+                    this.emit('error', e);
+                });
+                return false;
+            }
+            this.#chunks.push({b, size: b.length});
+            return true;
+        }
+        // a part that comes after the end is an error, and one after abort() or destroy() is for its callback only, as
+        // in Node.js
+        #refuse(cb) {
+            const e = this.#closed ? codedError('ERR_STREAM_DESTROYED', 'Cannot call write after a stream was destroyed')
+                : codedError('ERR_STREAM_WRITE_AFTER_END', 'write after end');
+            const emit = !this.#closed;
+            setImmediate(() => {
+                if (cb) cb(e);
+                if (emit) this.emit('error', e);
+            });
+            return false;
+        }
+        #close() {
+            this.#closed = true;
+            this.#chunks = [];
+            this.#held.release();
+        }
+        // destroy(), also by abort(): nothing is sent any more.  As in Node.js, the end of a request that has no answer yet
+        // is an error, except by an abort() before the request had a socket
+        _destroy(err, cb) {
+            const unanswered = !this.#closed && !this.res && (!this.aborted || this.#started);
+            this.#close();
+            cb(err || (unanswered ? codedError('ECONNRESET', 'socket hang up') : null));
+        }
         setTimeout(ms, cb) { this.#timeout = ms; if (cb) this.once('timeout', cb); return this; }
         setNoDelay() {}
         setSocketKeepAlive() {}
         flushHeaders() {}
-        abort() { this.#aborted = true; this.emit('abort'); this.destroy(); }
+        abort() {
+            if (this.aborted) return;
+            this.aborted = true;
+            this.destroy();
+            this.emit('abort');
+        }
         #send() {
-            if (this.#aborted || this.destroyed && this.#aborted) return;
-            let r;
+            if (this.#closed) return;
+            let r, error;
             try {
-                r = doRequest(this.method, this.url, this.#headers, this.#chunks.length ? Buffer.concat(this.#chunks)
-                    : undefined, this.#timeout, 'follow');
+                let body;
+                if (this.#chunks.length) {
+                    // the parts go as soon as they are joined
+                    const chunks = this.#chunks;
+                    this.#chunks = [];
+                    for (const c of chunks) checkKept(c.b, c.size);
+                    body = Buffer.concat(chunks.map((c) => c.b));
+                    chunks.length = 0;
+                }
+                r = doRequest(this.method, this.url, this.#headers, body, this.#timeout, 'follow');
             } catch (e) {
-                this.emit('error', e);
+                error = e;
+            } finally {
+                this.#held.release();
+            }
+            if (error) {
+                this.#close();
+                this.emit('error', error);
                 return;
             }
             this.res = new IncomingMessage(r);
@@ -1418,6 +1602,8 @@ const _qoreR = (() => {
         seal() {
             if (!sealed) {
                 sealed = true;
+                // what the program holds from its load is counted when a call asks for room
+                grantedBytes = 0;
                 closeFiles();
                 endLoading();
             }

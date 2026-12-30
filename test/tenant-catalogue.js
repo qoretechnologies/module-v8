@@ -562,6 +562,8 @@ exports.actionsCatalogue = {
         api.registerAction(eventAction("spin-events", async (ctx, emit) => { emit({"n": 0}); for (;;) {} }));
         // waits in a request of the bridge that is never answered
         api.registerAction(eventAction("blocked-events", async (ctx, emit) => { emit({"n": 0}); await fetch(ctx.opts.url); }));
+        // waits in a request whose own limit is longer than any wait of a test
+        api.registerAction(eventAction("held-events", async (ctx, emit) => { emit({"n": 0}); await new Promise((resolve, reject) => { require('http').request(ctx.opts.url, {"timeout": 10 * 60 * 1000}, resolve).on('error', reject).end(); }); }));
         // keeps growing its live data
         api.registerAction(eventAction("hog-events", async (ctx, emit) => { emit({"n": 0}); const a = []; for (;;) { a.push(new Array(100000).fill(1)); } }));
         // fails after one event

@@ -69,6 +69,11 @@ const steps = {
         emit({"known": ids.map((id) => delivered.has(id))});
     },
     "throw": (_, message) => { throw new Error(message); },
+    // a promise whose rejection nothing handles, which the host's log counts
+    "reject": async () => {
+        Promise.reject(new Error('rejected'));
+        await new Promise((r) => setTimeout(r, 5));
+    },
     "fetch": async (_, url) => { const r = await fetch(url); if (!r.ok) { throw new Error('refused'); } },
     // requests that are sent together, before the function waits for any of them
     "fetch-all": async (_, ...urls) => {
@@ -197,7 +202,10 @@ exports.actionsCatalogue = {
             "short_desc": 'call',
             "desc": 'call',
             "action_code": 2,
-            "api_function": async () => ({"program": programId}),
+            "api_function": async (obj) => {
+                if (obj && obj.fail) { throw new Error(obj.fail); }
+                return {"program": programId};
+            },
         });
         // the module refuses these
         api.registerAction(event('poll-bad-value', 'steps', {"event_function": runSteps, "single_poll": 'yes'}));
