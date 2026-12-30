@@ -4019,7 +4019,8 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             # result, so that the error of a request that it ended does not come here in its place.  This holds for each
             # function: the program gets the error of a request only by the promise of fetch() or by an event of http,
             # and never raised by the call that makes the request
-            TenantActionRunner::raiseCallerStop(StopErrors{rv.error.err} ?? False);
+            # the error of a limit is no request that stays pending (see TSAI::raiseStop()): it counts as the function's
+            TenantActionRunner::raiseCallerStop(TSAI::isStopRequest(rv.error.err));
             # the function ended with an error of its own: a cancellation that came later does not replace it, and stays
             # pending
             defer_thread_cancel(\TenantActionRunner::raiseCallError(), app, pgm.bridge_key, rv.error, action,

@@ -334,7 +334,7 @@ class AppInitializationTest inherits QUnit::Test {
             try {
                 DataProviderActionCatalog::getAppEx(app);
             } catch (hash<ExceptionInfo> ex) {
-                rv = {"err": ex.err, "desc": ex.desc, "arg": ex.arg};
+                rv = {"err": ex.err, "desc": ex.desc, "arg": ex.arg, "raised": scope.isOwn(ex)};
             }
             bool own = False;
             if (kind != "the app's own error") {
@@ -347,9 +347,16 @@ class AppInitializationTest inherits QUnit::Test {
             }
             scope.release();
             assertEq("THREAD-CANCELLED", rv.err, kind);
-            if (kind == "the app's own error") {
+            # with the scope, the catalogue can itself reach a check while the cancellation is pending, which then comes
+            # to this thread directly from there; that is the caller's own error, with the caller's own reason, and none
+            # that the catalogue got.  Which check is the first is not fixed.  Any other error has neither text nor
+            # argument of the first one
+            if (!rv.raised) {
                 assertNothing(rv.arg, kind);
                 assertEq(-1, rv.desc.find("made-up"), rv.desc);
+            }
+            if (kind == "the app's own error") {
+                assertFalse(rv.raised, kind);
             } else {
                 assertTrue(own, kind);
             }
@@ -380,6 +387,35 @@ class AppInitializationTest inherits QUnit::Test {
         }
         scope.release();
         assertEq({"err": "THREAD-CANCELLED", "own": True}, rv);
+        # the error of a limit is no request that is still pending: a cancellation that comes then does not replace it
+        foreach string err in ("STACK-LIMIT-EXCEEDED", "SANDBOX-TIMEOUT", "SANDBOX-MEMORY-LIMIT") {
+            CancellationScope later();
+            StoppingType limited(sub () {
+                Counter done(1);
+                background sub () {
+                    on_exit done.dec();
+                    later.cancel("the caller has no more time");
+                }();
+                defer_thread_cancel(sub () {
+                    done.waitForZero();
+                    throw err, "a limit was reached";
+                });
+            });
+            rv = {};
+            try {
+                TypeScriptActionInterface::getFieldHash("path", "field", limited, \h);
+            } catch (hash<ExceptionInfo> ex) {
+                rv.err = ex.err;
+            }
+            try {
+                Mutex m();
+                AutoLock al(m);
+            } catch (hash<ExceptionInfo> ex) {
+                rv.own = later.isOwn(ex);
+            }
+            later.release();
+            assertEq({"err": err, "own": True}, rv, err);
+        }
         # an error with a value in its text
         try {
             TypeScriptActionInterface::getFieldHash("path", "field", new StoppingType(sub () {

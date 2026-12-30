@@ -8646,8 +8646,18 @@ class TSAI inherits TypeScriptActionInterface {
         return False;
     }
 
+    #! Returns True for the error code of a stop that was requested, and stays pending until its code has ended
+    static bool isStopRequest(string err) {
+        return err == "THREAD-CANCELLED" || err == "PROGRAM-INTERRUPTED";
+    }
+
     #! Raises the stop that ended the caller's code, if the error is that of a stop and the stop is still pending
-    /** Called before an error is raised again without its argument, or with a copy of it: a CancellationScope of the
+    /** Only a cancellation and an interrupt are requests, which stay pending.  The error of a limit is not always
+        raised again by the next check: that of the stack never is, that of the memory only while too much is in use,
+        and that of the time only in the call that has the limit.  So it stays the caller's error, and a cancellation
+        that came after it is raised by the next check of the caller.
+
+        Called before an error is raised again without its argument, or with a copy of it: a CancellationScope of the
         caller knows its own cancellation only by the argument itself (CancellationScope::isOwn()).  The pending stop
         raises itself, with its own text; nothing of the given error is in it.  Otherwise the method returns, and the
         caller raises the error as any other one.  With more than one cancelled scope, the outermost one raises itself,
@@ -8656,7 +8666,7 @@ class TSAI inherits TypeScriptActionInterface {
         @param ex the error; the code of a stop can also be one that an app gave to an error of its own
     */
     static raiseStop(hash<ExceptionInfo> ex) {
-        if (inlist(ex.err, TsaiProcessState::StopErrors)) {
+        if (TSAI::isStopRequest(ex.err)) {
             # taking a lock checks for each kind of stop (see isStopped())
             Mutex m();
             AutoLock al(m);
