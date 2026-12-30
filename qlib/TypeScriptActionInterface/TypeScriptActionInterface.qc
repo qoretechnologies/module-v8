@@ -2331,7 +2331,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         CatalogueRegistrationHelper crh();
         TypeScriptActionInterface::initAppUnchecked(app);
         app = appcasemap{app} ?? app;
-        TypeScriptActionInterface::checkAppSchemaError(app);
+        TypeScriptActionInterface::checkAppSchemaError(app, from_catalogue);
         if (!from_catalogue && exists actionmap{app}{action}.owner) {
             return False;
         }
@@ -3217,10 +3217,14 @@ TypeScriptActionInterface::registerDiscoveryInventory((
 
     #! Raises the retained resource error only at an action boundary
     /** A caller other than the host gets the error without its text (see getPublicSchemaError())
+
+        @param app the app
+        @param from_catalogue the catalogue makes the call, which keeps the error and gives it to any caller: it gets
+        the error without its text too
     */
-    private:internal static checkAppSchemaError(string app) {
+    private:internal static checkAppSchemaError(string app, *bool from_catalogue) {
         if (*hash<ExceptionInfo> ex = app_schema_error_map{app}) {
-            if (!SandboxManager::isProcessWideRegistrationAllowed()) {
+            if (from_catalogue || !SandboxManager::isProcessWideRegistrationAllowed()) {
                 ex = TypeScriptActionInterface::getPublicSchemaError(app, ex);
             }
             throw ex.err, ex.desc;

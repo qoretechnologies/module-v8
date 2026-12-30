@@ -365,6 +365,8 @@ class AppInitializationTest inherits QUnit::Test {
         assertEq("tsrest-hubspot://api.hubapi.com", TypeScriptActionInterface::getConnection(connection).getUrl());
         assertEq(error.err, TypeScriptActionInterface::getAppSchemaError(name).err);
         assertEq(error.desc, TypeScriptActionInterface::getAppSchemaError(name).desc);
+        # the catalogue gives its failures to any caller: they have the app, and not the text of the error
+        string text = sprintf("the schemas of app %y could not be read; the reason is in the server's log", name);
         auto failures = DataProviderActionCatalog::getInitializationFailures((name, later));
         assertEq(actions.size(), failures.size());
         assertEq(sort(actions), sort(map $1.action, failures));
@@ -372,7 +374,7 @@ class AppInitializationTest inherits QUnit::Test {
             assertEq("action", failure.kind);
             assertEq(name, failure.app);
             assertEq(error.err, failure.error);
-            assertEq(error.desc, failure.description);
+            assertEq(text, failure.description);
         }
         assertThrows(error.err, "QORE_HUBSPOT_SCHEMA_SNAPSHOT", sub () {
             TypeScriptActionInterface::initAppAction(name, actions[0]);
@@ -386,7 +388,7 @@ class AppInitializationTest inherits QUnit::Test {
         foreach auto failure in (retried) {
             assertEq("action", failure.kind);
             assertEq(error.err, failure.error);
-            assertEq(error.desc, failure.description);
+            assertEq(text, failure.description);
         }
         assertEq(scheme, ConnectionSchemeCache::getSchemeEx("tsrest-hubspot"));
     }
