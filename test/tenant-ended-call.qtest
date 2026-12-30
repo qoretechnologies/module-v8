@@ -247,13 +247,26 @@ hash<auto> sub run(hash<auto> ctx, string action, auto req) {
         # only the check directly before a request is sent comes between the connection and the first byte
         *Socket s = listener.accept(60s);
         assertTrue(exists s, "the request has its connection");
-        assertEq("", s.isDataAvailable(5s) ? s.recv(0, 5s) : "", "what the server got");
+        assertEq("", TenantEndedCallTest::getReceived(s), "what the server got");
         assertEq(name, ended.get(60s), "the request has ended");
         has_ended = True;
         cut.dec();
         released = True;
         assertEq(0, h.done.waitForZero(60s), "the call returned");
         assertFalse(held_too_long, "the call was held until the request had ended");
+    }
+
+    #! returns what a client has sent when it has closed its connection or 5 seconds are over
+    private static string getReceived(Socket s) {
+        try {
+            return s.isDataAvailable(5s) ? s.recv(0, 5s) : "";
+        } catch (hash<ExceptionInfo> ex) {
+            # the end of the connection without any data is an exception
+            if (ex.err != "SOCKET-CLOSED") {
+                rethrow;
+            }
+            return "";
+        }
     }
 
     timeLimitTest() {
