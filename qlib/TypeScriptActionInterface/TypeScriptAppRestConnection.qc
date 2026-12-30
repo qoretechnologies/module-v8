@@ -1406,6 +1406,11 @@ hash<auto> metadata = client.introspectOAuth2Token(
     hash<auto> introspectOAuth2Token(string introspection_url, string token) {
         hash<auto> oauth = getOAuth2Options();
         bool delegated = oauth.oauth2_alt_token_url.val();
+        if (!delegated && introspection_url.val()) {
+            # the client secret of the operator goes only to the app's own introspection address
+            oauth.oauth2_client_secret = TsaiProcessState::Internal.getIntrospectionSecret(conn, introspection_url,
+                oauth.oauth2_client_secret);
+        }
         if (!introspection_url.val() || !token.val() || !oauth.oauth2_client_id.val()
                 || (delegated ? (!alt_token_signer || !alt_token_signer_header.val())
                     : !oauth.oauth2_client_secret.val())) {
@@ -1443,8 +1448,9 @@ hash<auto> metadata = client.introspectOAuth2Token(
             if (refusal) {
                 throw "OAUTH2-INTROSPECTION-ERROR";
             }
-            # this client uses no proxy
-            RestClient inspector({
+            # this client uses no proxy; it trusts the CA certificates of the connection, if any
+            *SSLTrustStore trust = TsaiProcessState::Internal.getIntrospectionTrust(conn);
+            RestClient inspector((trust ? {"ssl_trust_store": trust} : {}) + {
                 "url": delegated ? oauth.oauth2_alt_token_url : introspection_url,
                 "data": "url",
                 "ssl_verify_cert": True,
@@ -2127,6 +2133,8 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             "isMadeByRestrictedCode": \TypeScriptAppRestConnection::isMadeByRestrictedCode(),
             "hasGroupKey": \TypeScriptAppRestConnection::hasGroupKey(),
             "warnMissingOwner": \TypeScriptAppRestConnection::warnMissingOwner(),
+            "getIntrospectionSecret": \TypeScriptAppRestConnection::getIntrospectionSecret(),
+            "getIntrospectionTrust": \TypeScriptAppRestConnection::getIntrospectionTrust(),
         });
 
         #! the names of the connections that warnMissingOwner() has logged; under missing_owner_lock
@@ -2816,7 +2824,46 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             hash<auto> opts = getConnectionOptions();
             map rv{$1} = opts{$1}, ("oauth2_auth_url", "oauth2_token_url"), rv{$1}.val() && opts{$1}.val();
         }
+        # the host's code exchange gets the operator's client secret for a connection that can use it
+        if (TypeScriptOperatorOAuth2::isWord(rv)) {
+            if (*string secret = TypeScriptOperatorOAuth2::getForHost(app, orig_opts ?? {}, isWorkspaceConnection(),
+                    getUrlTemplateOptions())) {
+                rv.oauth2_client_secret = secret;
+            }
+        }
         return rv;
+    }
+
+    #! Returns @ref True if restricted code (a workspace) owns the connection, or if its owner is not known
+    private:internal bool isWorkspaceConnection() {
+        *hash<auto> owner = TypeScriptAppRestConnection::getOwner(self);
+        return owner.unknown || owner.restricted || internal_info.sandboxed.toBool()
+            || TypeScriptAppRestConnection::isTenantOwner(owner);
+    }
+
+    #! Returns the trust store of the CA certificates of a connection's options, if any
+    private:internal static *SSLTrustStore getIntrospectionTrust(TypeScriptAppRestConnection conn) {
+        return AbstractConnection::getCaTrustStore(conn.orig_opts);
+    }
+
+    #! Returns the client secret for an introspection request to the given address
+    /** @param conn the connection
+        @param introspection_url the address of the request
+        @param secret the client secret of the connection's OAuth2 options
+
+        @return the client secret to send: for a connection that stands for the client secret of the operator, the
+        operator's secret if the address is the app's own introspection address
+
+        @throw TYPESCRIPT-REST-CONNECTION-ERROR the connection stands for the operator's client secret, and the address
+        is not the app's own or the connection has a setting that the secret cannot be used with
+    */
+    private:internal static *string getIntrospectionSecret(TypeScriptAppRestConnection conn, string introspection_url,
+            *string secret) {
+        if (!TypeScriptOperatorOAuth2::isWord(conn.orig_opts) && secret !== TypeScriptOperatorOAuth2::Word) {
+            return secret;
+        }
+        return TypeScriptOperatorOAuth2::getForIntrospection(conn.app, conn.name, introspection_url,
+            conn.orig_opts ?? {}, conn.isWorkspaceConnection(), conn.getUrlTemplateOptions());
     }
 
     #! Returns the ping path from the \c ping_path option
@@ -3107,12 +3154,21 @@ public class TypeScriptAppRestConnection inherits RestConnection {
 
         @param rtopts the runtime options of the client
 
+        The word that stands for the client secret of the operator (see @ref typescriptactioninterface_operator_secret)
+        is replaced by sealed credentials that send it only to the app's own token address.
+
         @return the options of a client of the connection
 
         @throw CONNECTION-OPTION-ERROR the CA certificate options are invalid or cannot be read
+        @throw TYPESCRIPT-REST-CONNECTION-ERROR the connection stands for the operator's client secret and has a setting
+        that the secret cannot be used with; the description names the setting and what to do
     */
     private:hierarchy hash<auto> getClientCreationOptions(*hash<auto> rtopts) {
-        hash<auto> rv = getCaTrustClientOptions(RestConnection::getClientCreationOptions(rtopts));
+        hash<auto> rv = RestConnection::getClientCreationOptions(rtopts);
+        # the operator's client secret goes only into sealed credentials for the app's own token address; checked with
+        # the connection's own CA options, before they become a trust store
+        TypeScriptOperatorOAuth2::seal(app, name, \rv, isWorkspaceConnection(), getUrlTemplateOptions());
+        rv = getCaTrustClientOptions(rv);
         if (*list<string> names = getPrivateHeaderNames(rv)) {
             rv.sensitive_headers = RestClient::RestDiagnostics::mergeSensitiveHeaders(rv.sensitive_headers, names);
         }
@@ -3456,6 +3512,8 @@ public class TypeScriptAppRestConnection inherits RestConnection {
                 TypeScriptSecretUrlScrubber::maskSafeUrl(get_masked_url(url), True));
         }
         hash<auto> rv = config + TypeScriptActionInterface::getRestConfig(config.opts.app, config);
+        # a connection stored with today's client secret of the operator itself gets the word in its place
+        TypeScriptOperatorOAuth2::replaceValue(config.opts.app, \rv.opts);
         if (*string opt = TypeScriptActionInterface::getUrlOptionForApp(config.opts.app)) {
             *string val = config.opts{opt};
             if (!val) {

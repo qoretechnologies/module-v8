@@ -748,9 +748,48 @@ rest_modifiers: {
     always has the connection's own options.  An app whose provider names such a value, as the location of the account,
     reads it with \c getOAuth2AnswerValue() or \c getOAuth2AnswerId() (\c ts/src/global/helpers/oauth2-answer.ts) and
     checks its form before it is used in a URL.
+
+    @section typescriptactioninterface_operator_secret The Client Secret of the Operator
+
+    Six apps of the shipped catalogue (DocuSign eSignature, HubSpot, Jira, NetSuite, Pipedrive and Zoom) can use a
+    client secret that the operator sets for the process in a setting of its own.  Only the host's catalogue reads
+    it, when it registers the app; code that runs in a restricted program gets \c "auto" for every name.  The module
+    keeps the value itself: the app's REST options, the default value of the option \c oauth2_client_secret of its
+    connection scheme and the options of its connections have the word \c "platform" in its place, and so does
+    everything that is made of them (getConnectionOptions(), getRealOptions(), the configuration of a connection and
+    the options that are given to the app's functions).
+
+    A client of such a connection gets the secret in sealed credentials
+    (@ref RestClient::SealedOAuth2Credentials "SealedOAuth2Credentials"): they send it only to the app's own token
+    address, with the server's certificate verified, without redirects, and only for the app's declared grant type and
+    its renewal.  A proxy of the connection is used as a tunnel only.  HubSpot's introspection gets it only at HubSpot's
+    own introspection address.  @ref TypeScriptActionInterface::TypeScriptAppRestConnection::getOAuth2Options()
+    "getOAuth2Options()" gives the secret to the host's code (for the exchange of an authorization code) and the word
+    to any other code.
+
+    The secret is not used for a connection with any of these settings; such a connection needs a client secret of its
+    own in \c oauth2_client_secret, and an error of type \c TYPESCRIPT-REST-CONNECTION-ERROR names the setting:
+    - a token address (\c oauth2_token_url) other than the app's, an \c oauth2_alt_token_url, another
+      \c oauth2_client_id or another \c oauth2_grant_type
+    - no verification of the server's certificate (\c ssl_verify_cert set to @ref False, \c accept_all_certs, an
+      \c ssl_verify_mode without \c SSL_VERIFY_PEER) or a pinned certificate (\c ssl_pinned_cert)
+    - for a connection that a workspace (restricted code) owns, or whose owner is not known: certificate authorities of
+      its own (\c ssl_ca_cert_data, \c ssl_ca_file, \c ssl_ca_path); a connection of the main system may give them,
+      and the sealed credentials trust them in place of the system's
+
+    A connection that was stored with the operator's value itself and the app's client ID gets the word in its place
+    when it is created; the stored copy changes with its next save.
 */
 
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
+
+    @section TypeScriptActionInterface_v1_5_1 TypeScriptActionInterface v1.5.1
+    - @b Behaviour @b change: the client secret of the operator for the six apps that can have one is kept by the
+      module and sent only to the app's own token address, through sealed credentials; the options of the app and of its
+      connections have the word \c "platform" in its place.  A connection with a token address, client ID or grant
+      type of its own, with \c ssl_verify_cert set to @ref False or a pinned certificate, and a workspace's connection
+      with certificate authorities of its own, needs a client secret of its own; the error says so (see
+      @ref typescriptactioninterface_operator_secret)
 
     @section TypeScriptActionInterface_v1_5 TypeScriptActionInterface v1.5
     - a connection that code creates while another thread starts its app for the first time has all of the app's

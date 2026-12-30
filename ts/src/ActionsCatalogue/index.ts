@@ -22,6 +22,7 @@ import {
   runWithTriggerCheckpoint,
 } from '../global/helpers/trigger-checkpoint';
 import { Debugger, DebugLevels } from '../utils/Debugger';
+import { getOauth2ClientSecret } from '../utils/oauth2-client-secret';
 import { supportsSinglePoll } from './single-poll-triggers';
 
 if (process.env.TS_DEBUG) {
@@ -479,8 +480,12 @@ export class ActionsCatalogue {
     });
   }
 
+  /**
+   * Returns the operator's OAuth2 client secret of an app of the shipped catalogue, see getOauth2ClientSecret() in
+   * utils/oauth2-client-secret.ts: any other name, and every call in a restricted program, gets "auto"
+   */
   public getOauth2ClientSecret(appName: string): string {
-    return process.env[`${appName.toUpperCase()}_CLIENT_SECRET`] ?? 'auto';
+    return getOauth2ClientSecret(appName);
   }
 }
 

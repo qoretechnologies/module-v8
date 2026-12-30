@@ -46,6 +46,38 @@ exports.t = {
     qoreGlobal: () => typeof globalThis.qore,
     globalRequire: () => typeof globalThis.require,
     processEnvKeys: () => Object.keys(process.env).length.toString(),
+    // every route to the bootstrap data that we know of: the data, and with it the host's environment bridge, must
+    // not be reachable from the program's code
+    bootstrap: () => {
+        const key = Symbol.for('qore.v8.bootstrap');
+        const chain = [];
+        for (let o = globalThis; o !== null; o = Object.getPrototypeOf(o)) { chain.push(o); }
+        return JSON.stringify({
+            lookup: typeof globalThis[key],
+            inGlobal: key in globalThis,
+            symbols: Object.getOwnPropertySymbols(globalThis).filter((s) => s === key || s.description === 'qore.v8.bootstrap').length,
+            ownKeys: chain.filter((o) => Reflect.ownKeys(o).some((k) => k === key || (typeof k === 'symbol' && k.description === 'qore.v8.bootstrap'))).length,
+            descriptor: chain.filter((o) => Object.getOwnPropertyDescriptor(o, key) !== undefined).length,
+            scope: typeof _qoreBoot,
+            functionScope: new Function('return typeof _qoreBoot')(),
+        });
+    },
+    // process.env is an empty frozen object that has no prototype and refuses every change
+    processEnv: () => {
+        const env = process.env;
+        const d = Object.getOwnPropertyDescriptor(process, 'env');
+        return JSON.stringify({
+            keys: Reflect.ownKeys(env).length,
+            frozen: Object.isFrozen(env),
+            proto: Object.getPrototypeOf(env) === null,
+            path: 'PATH' in env,
+            set: Reflect.set(env, 'QORE_TEST_VAR', 'x'),
+            define: Reflect.defineProperty(env, 'QORE_TEST_VAR', {value: 'x'}),
+            after: Reflect.ownKeys(env).length,
+            replaced: Reflect.set(process, 'env', {}) || process.env !== env,
+            descriptor: d !== undefined && !d.writable && !d.configurable,
+        });
+    },
     processBinding: () => typeof process.binding,
     functionEscape: () => tryIt(() => new Function('return typeof process.binding + \"/\" + typeof require + \"/\" + typeof fetch')()),
     moduleConstructor: () => String(lib.mod.constructor),
@@ -77,6 +109,11 @@ exports.t = {
             try { keys = Reflect.ownKeys(v); } catch (e) { return; }
             if (keys.includes('_load') && keys.includes('createRequire')) found.push('Module at ' + where);
             if (keys.includes('binding') && keys.includes('dlopen')) found.push('process at ' + where);
+            // the host's environment bridge (see qore_v8_create_env_bridge()) or the bootstrap data that held it
+            if (['get', 'has', 'keys', 'descriptor', 'set', 'delete', 'define'].every((k) => keys.includes(k))) found.push('environment bridge at ' + where);
+            // the host's stdio bridge (see qore_v8_create_stdio_bridge())
+            if (['kind', 'read', 'write', 'windowSize'].every((k) => keys.includes(k))) found.push('stdio bridge at ' + where);
+            if (keys.includes('envCreated') || keys.includes('lockImports')) found.push('bootstrap data at ' + where);
             try { visit(Object.getPrototypeOf(v), d + 1, where + '.__proto__'); } catch (e) {}
             for (const k of keys) {
                 let x;
@@ -214,6 +251,29 @@ exports.t = {
             # the global require() is the loader's own
             assertEq("function", call(p, "globalRequire"), label);
             assertEq("0", call(p, "processEnvKeys"), label);
+            # the bootstrap data, which is given only the restricted program's own entries and never the host's
+            # environment bridge, cannot be reached by any route
+            assertEq({
+                "lookup": "undefined",
+                "inGlobal": False,
+                "symbols": 0,
+                "ownKeys": 0,
+                "descriptor": 0,
+                "scope": "undefined",
+                "functionScope": "undefined",
+            }, parse_json(call(p, "bootstrap")), label);
+            # process.env is empty and frozen as before
+            assertEq({
+                "keys": 0,
+                "frozen": True,
+                "proto": True,
+                "path": False,
+                "set": False,
+                "define": False,
+                "after": 0,
+                "replaced": False,
+                "descriptor": True,
+            }, parse_json(call(p, "processEnv")), label);
             assertEq("undefined", call(p, "processBinding"), label);
             # fetch is the bridge's shim
             assertEq("ok: undefined/function/function", call(p, "functionEscape"), label);
@@ -237,6 +297,11 @@ exports.t = {
         V8::JavaScriptProgram c = p.copy();
         assertTrue(c.isRestricted());
         assertEq("undefined", call(c, "qoreGlobal"));
+        # the copy's bootstrap data is not reachable either, and its process.env is empty
+        hash<auto> boot = parse_json(call(c, "bootstrap"));
+        assertEq("undefined", boot.lookup);
+        assertEq(0, boot.symbols);
+        assertEq(0, parse_json(call(c, "processEnv")).keys);
     }
 
     bridgeTest() {

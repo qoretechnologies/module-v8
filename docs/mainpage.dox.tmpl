@@ -68,6 +68,9 @@
       loaded, and a \c package.json outside of the roots is not read
     - it gets no access to %Qore's namespaces (no \c qore global) or to the host's environment (an empty
       \c process.env), \c console is silent, and \c import() is refused
+    - it has the host's time zone and locale, as its dates and \c Intl show them (and \c navigator.language): they
+      are set for the whole process, so code that needs another time zone or language for a caller passes it to
+      \c Intl and to its own formatting itself
     - while the program loads, its code is given the builtins of Node.js that it uses then (its schema cache reads
       files): the code that runs while a program loads must be trusted by the host.  When the program is sealed
       (@ref V8::JavaScriptProgram::seal() "seal()"), the builtins that reach files, processes or the network are
