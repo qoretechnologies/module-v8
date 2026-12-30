@@ -270,6 +270,8 @@ map printf("%s: %s: %s\n", $1.app, $1.error, $1.description),
 
     Unlike an app that cannot be started (see @ref typescriptactioninterface_failed_apps), an app that was left out is
     not tried again: install the module or correct the custom app, and then restart the program.
+    A registration that is stopped leaves no app out: a cancelled thread, an interrupted program, or a limit of the
+    caller's sandbox (time, memory or stack) ends the caller's load with its error, and is not recorded for the app.
 
     @section typescriptactioninterface_process_server The Process Server and Signals
 
