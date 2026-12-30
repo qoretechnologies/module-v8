@@ -1,0 +1,69 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# TenantActionRunner::probeApps() over all shipped apps: which apps it marks as unavailable for tenants, and why.  An
+# app that it doesn't mark makes its request (see tenant-app-calls.qc); one that it marks is refused, although it would
+# make its request too.  The marks are in tenant-app-calls.yaml, so that each change of them is seen.
+# Run with QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT set to the built catalogue (ts/dist/index.js).
+
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires QUnit
+%requires Util
+%requires yaml
+%requires v8
+%requires DataProvider
+%requires TypeScriptActionInterface
+
+%exec-class TenantAppProbeTest
+
+class TenantAppProbeTest inherits QUnit::Test {
+    private {
+        #! name -> row
+        hash<auto> rows = parse_yaml(ReadOnlyFile::readTextFile(get_script_dir() + "/tenant-app-calls.yaml"));
+    }
+
+    constructor() : QUnit::Test("tenant-app-probe", "1.0", \ARGV) {
+        addTestCase("the marks of the probe", \probeTest());
+        set_return_value(main());
+    }
+
+    probeTest() {
+        *string script = ENV.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT;
+        if (!script || !is_file(dirname(script) + "/ts-app-dirs.yaml")) {
+            testSkip("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT does not name a built catalogue");
+        }
+        list<string> apps = parse_yaml(ReadOnlyFile::readTextFile(dirname(script) + "/ts-app-dirs.yaml")).values();
+        # the probe finds the names of the actions only in an app that is started; the schemas of some apps are missing
+        map TypeScriptActionInterface::initApp($1, True), apps;
+
+        hash<string, string> found = {};
+        foreach hash<auto> i in (TenantActionRunner::probeApps(apps).pairIterator()) {
+            assertNothing(i.value.error, i.key);
+            assertTrue(i.value.available, i.key);
+            list<string> reasons = keys map {$1.builtin + " in " + $1.package: True},
+                (i.value.unavailable_actions ?? {}).iterator();
+            if (reasons) {
+                found{i.key} = reasons.join(", ");
+            }
+        }
+        hash<string, string> expected = map {$1.key: $1.value.probe}, rows.pairIterator(), $1.value.probe;
+        assertEq(expected, found);
+
+        hash<TsTenantContext> ctx({"tenant": "a", "connection": "workspace", "conn_opts": {"token": "invented"}});
+        # a marked app is refused before anything is sent
+        foreach string app in (keys expected) {
+            assertFalse(TenantActionRunner::getActionInfo(ctx, app, rows{app}.action).tenant_available, app);
+            assertThrows("TS-TENANT-APP-UNSUPPORTED", \TenantActionRunner::exec(),
+                (ctx, app, rows{app}.action, rows{app}.request ?? {}));
+        }
+        # an app without a mark is not
+        foreach hash<auto> i in (rows.pairIterator()) {
+            if (i.value.action && !i.value.probe) {
+                assertTrue(TenantActionRunner::getActionInfo(ctx, i.key, i.value.action).tenant_available, i.key);
+            }
+        }
+    }
+}

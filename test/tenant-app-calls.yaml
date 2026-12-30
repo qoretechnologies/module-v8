@@ -1,0 +1,79 @@
+ActiveCampaign: {"action": "list_accounts", "sent": ["GET tenant.example.com/api/3/accounts"]}
+Airtable: {"action": "list_bases", "sent": ["GET api.airtable.com/v0/meta/bases"]}
+AmazonCloudFront: {"action": "list_distributions", "login": {"region": "us-east-1", "service": "cloudfront"}, "probe": "import() in @aws/lambda-invoke-store", "sent": ["GET cloudfront.amazonaws.com/2020-05-31/distribution"]}
+AmazonCloudWatch: {"action": "list_alarms", "login": {"region": "us-east-1", "service": "monitoring"}, "probe": "import() in @aws/lambda-invoke-store", "sent": ["POST monitoring.us-east-1.amazonaws.com/"]}
+AmazonEC2: {"action": "describe_instances", "login": {"region": "us-east-1", "service": "ec2"}, "probe": "import() in @aws/lambda-invoke-store", "sent": ["POST ec2.us-east-1.amazonaws.com/"]}
+AmazonLambda: {"action": "invoke_function", "request": {"function_name": "7"}, "login": {"region": "us-east-1", "service": "lambda"}, "probe": "import() in @aws/lambda-invoke-store", "sent": ["POST lambda.us-east-1.amazonaws.com/2015-03-31/functions/7/invocations"]}
+AmazonSES: {"action": "get_send_statistics", "login": {"region": "us-east-1", "service": "email"}, "probe": "import() in @aws/lambda-invoke-store", "sent": ["POST email.us-east-1.amazonaws.com/"]}
+AmazonSNS: {"action": "list_topics", "login": {"region": "us-east-1", "service": "sns"}, "probe": "import() in @aws/lambda-invoke-store", "sent": ["POST sns.us-east-1.amazonaws.com/"]}
+AmazonSQS: {"action": "list_queues", "login": {"region": "us-east-1", "service": "sqs"}, "probe": "import() in @aws/lambda-invoke-store", "sent": ["POST sqs.us-east-1.amazonaws.com/"]}
+Asana: {"action": "search", "request": {"table": "n1|n1", "where": {}, "options": {}}, "answer": {"data": [{"gid": "7", "name": "n1"}]}, "sent": ["GET app.asana.com/api/1.0/workspaces", "GET app.asana.com/api/1.0/workspaces/7/projects", "GET app.asana.com/api/1.0/workspaces/7/custom_fields", "GET app.asana.com/api/1.0/workspaces/7/tasks/search"]}
+Attio: {"action": "get_tasks", "sent": ["GET api.attio.com/v2/tasks"]}
+AzureActiveDirectory: {"action": "list_users", "sent": ["GET graph.microsoft.com/v1.0/users"]}
+AzureDevOps: {"action": "list_projects", "login": {"organization": "org1"}, "probe": "fs in typed-rest-client", "sent": ["OPTIONS dev.azure.com/org1/_apis/Location"], "error": "TS-TENANT-ACTION-ERROR: Failed to List Projects: TypeError: Cannot read properties of undefined (reading 'toLowerCase')"}
+BambooHR: {"action": "get_all_company_files", "sent": ["GET api.bamboohr.com/api/gateway.php/tenant/v1/files/view"]}
+Baserow: {"action": "list_tables", "sent": ["GET tenant.example.com/api/database/tables/all-tables/"]}
+BigMl: {"action": "list_anomaly_detectors", "sent": ["GET bigml.io/andromeda/anomaly"]}
+Brevo: {"action": "list_contacts", "sent": ["GET api.brevo.com/v3/contacts"]}
+BrowseAi: {"action": "list_robots", "sent": ["GET api.browse.ai/v2/robots"]}
+Calendly: {"action": "list_event_invitees", "request": {"event_id": "7"}, "sent": ["GET api.calendly.com/scheduled_events/7/invitees"]}
+Canva: {"action": "list_designs", "sent": ["GET api.canva.com/rest/v1/designs"]}
+ClickUp: {"action": "list_workspaces", "sent": ["GET api.clickup.com/api/v2/team"]}
+Contentful: {"action": "delete_asset", "request": {"space_id": "7", "asset_id": "7"}, "probe": "fs in contentful-management", "sent": ["GET api.contentful.com/spaces/7/environments/master/assets/7", "DELETE api.contentful.com/spaces/7/environments/master/assets/7"]}
+CopperCrm: {"action": "get_lead", "request": {"lead_id": 7}, "sent": ["GET api.copper.com/developer_api/v1/leads/7"]}
+Craft: {"action": "get_blocks", "sent": ["GET tenant.example.com/blocks"]}
+DocusignESignature: {"login": {"accounts": [{"account_id": "7", "account_name": "n", "base_uri": "https://demo.docusign.net", "is_default": true}], "account_id": "7", "base_uri": "demo.docusign.net", "environment": "account-d"}}
+FacebookPages: {"action": "get_page", "request": {"page_id": "7"}, "sent": ["GET graph.facebook.com/v24.0/7", "GET graph.facebook.com/v24.0/7"]}
+Figma: {"action": "list_projects", "request": {"team": "7"}, "sent": ["GET api.figma.com/v1/teams/7/projects"]}
+Firebase: {"action": "list_users", "request": {"project_id": "7"}, "sent": ["GET identitytoolkit.googleapis.com/v1/projects/7/accounts:batchGet"]}
+Firestore: {"action": "list_projects", "sent": ["GET cloudresourcemanager.googleapis.com/v1/projects"]}
+Freshdesk: {"login": {"subdomain": "tenant", "apiKey": "k"}}
+Front: {"action": "get_account", "request": {"accountId": "7"}, "sent": ["GET api2.frontapp.com/accounts/7"]}
+GoogleAds: {"action": "get_customer_info", "request": {"customer_id": "7"}, "login": {"login_customer_id": "7"}, "sent": ["POST googleads.googleapis.com/v26/customers/7/googleAds:search"]}
+GoogleAnalytics: {"action": "get_metadata", "request": {"property_id": "properties/7"}, "sent": ["GET analyticsdata.googleapis.com/v1beta/properties/7/metadata"]}
+GoogleChat: {"action": "list_spaces", "sent": ["GET chat.googleapis.com/v1/spaces"]}
+GoogleContacts: {"action": "search_contacts", "sent": ["GET people.googleapis.com/v1/people/me/connections"]}
+GoogleDocs: {"action": "search_documents", "sent": ["GET www.googleapis.com/drive/v3/files"]}
+GoogleForms: {"action": "search_forms", "sent": ["GET www.googleapis.com/drive/v3/files"]}
+GoogleMeet: {"action": "list_conferences", "sent": ["GET meet.googleapis.com/v2/conferenceRecords"]}
+GoogleSheets: {"action": "search_spreadsheets", "sent": ["GET www.googleapis.com/drive/v3/files"]}
+GoogleTasks: {"action": "list_tasks_lists", "sent": ["GET tasks.googleapis.com/tasks/v1/users/@me/lists"]}
+HelpScout: {"action": "list_conversations", "sent": ["GET api.helpscout.net/v2/conversations"]}
+Hubspot: {}
+Jira: {}
+Magento: {"login": {"access_token": "7", "access_token_secret": "7", "consumer_key": "7", "consumer_secret": "7"}}
+Mailchimp: {"login": {"datacenter": "7"}}
+Mautic: {"action": "get_many_contacts", "sent": ["GET tenant.example.com/api/contacts"]}
+Messenger360: {"action": "send_text_message", "request": {"phonenumber": "7", "text": "7"}, "sent": ["POST api.360messenger.com/v2/sendMessage"]}
+Monday: {"action": "custom_action", "request": {"actionName": "7"}, "sent": ["POST api.monday.com/v2"]}
+NetSuite: {"login": {"company": "7"}}
+NocoDB: {"action": "trigger_button", "request": {"workspaceId": "7", "baseId": "7", "table": "7", "buttonField": "7", "recordIds": ["x1"]}, "sent": ["POST tenant.example.com/api/v3/data/7/7/actions/7"]}
+Notion: {"action": "list_pages", "sent": ["POST api.notion.com/v1/search"]}
+Odoo: {"action": "list_companies", "login": {"base_url": "https://files.example.com/a.txt", "database": "7"}, "sent": ["POST files.example.com/a.txt/json/2/res.company/search_read"]}
+OpenRouter: {"action": "list_models", "sent": ["GET openrouter.ai/api/v1/models"]}
+OpenWeatherMap: {"action": "get_current_weather", "request": {"city": "London", "location_type": "city_name"}, "sent": ["GET api.openweathermap.org/data/2.5/weather"]}
+Outlook: {"action": "list-contacts", "sent": ["GET graph.microsoft.com/v1.0/me/contacts"]}
+Patreon: {"action": "list_campaigns", "sent": ["GET patreon.com/api/oauth2/v2/campaigns"]}
+PayPal: {"action": "list_invoices", "login": {"environment": "api-m"}, "sent": ["GET api-m.paypal.com/v2/invoicing/invoices"]}
+Pipedrive: {}
+Pushover: {"action": "validate_user", "login": {"user": "7"}, "answer": {"status": 1}, "sent": ["POST api.pushover.net/1/users/validate.json"]}
+Quickbooks: {"action": "get_account", "request": {"id": "7"}, "login": {"instance_type": "quickbooks"}, "sent": ["GET quickbooks.api.intuit.com/v3/company/1/account/7"]}
+SeaTable: {"action": "create", "request": {"table": "7", "records": [{"name": "x"}], "set": {"name": "x"}, "where": {}, "options": {}}, "answer": {"dtable_uuid": "7"}, "sent": ["GET tenant.example.com/api/v2.1/dtable/app-access-token/", "POST tenant.example.com/api-gateway/api/v2/dtables/7/rows/"]}
+SendGrid: {"action": "list_blocks", "sent": ["GET api.sendgrid.com/v3/suppression/blocks"]}
+Sentry: {"action": "list_projects", "login": {"organization": "org1"}, "sent": ["GET sentry.io/api/0/organizations/org1/projects/"]}
+Serenity: {"action": "create-conversation", "request": {"agentCode": "7"}, "sent": ["POST api.serenitystar.ai/api/v2/agent/7/conversation"]}
+Shopify: {"action": "find-variant", "answer": {"data": {"productVariants": {"edges": [], "nodes": [], "pageInfo": {"hasNextPage": false}}}}, "sent": ["POST tenant.myshopify.com/admin/api/2026-07/graphql.json"]}
+Slack: {"action": "find_user_by_email", "request": {"email": "a@example.com"}, "login": {"authed_user": "7"}, "sent": ["POST slack.com/api/users.lookupByEmail"]}
+Supabase: {"action": "search", "request": {"table": "7", "records": [{"name": "x"}], "set": {"name": "x"}, "where": {}, "options": {}}, "login": {"projectId": "7"}, "sent": ["GET 7.supabase.co/rest/v1/", "GET 7.supabase.co/rest/v1/7"]}
+SurveyMonkey: {"action": "list_contacts", "sent": ["GET api.surveymonkey.com/v3/contacts"]}
+Teams: {"action": "delete-meeting", "request": {"meetingId": "7"}, "sent": ["DELETE graph.microsoft.com/v1.0/me/events/7"]}
+Telegram: {"action": "unpin_chat_message", "request": {"chat": 7}, "sent": ["POST api.telegram.org/botinvented/unpinAllChatMessages"]}
+Todoist: {"action": "list_labels", "sent": ["GET api.todoist.com/api/v1/labels"]}
+Trello: {"login": {"key": "7"}}
+Twilio: {"action": "list_recordings", "login": {"username": "AC00000000000000000000000000000000", "account_sid": "AC00000000000000000000000000000000"}, "sent": ["GET api.twilio.com/2010-04-01/Accounts/AC00000000000000000000000000000000/Recordings.json"]}
+Typeform: {"action": "list_forms", "sent": ["GET api.typeform.com/forms"]}
+Webflow: {"action": "list_sites", "sent": ["GET api.webflow.com/v2/sites"]}
+YouTube: {"action": "list_categories", "sent": ["GET youtube.googleapis.com/youtube/v3/videoCategories"]}
+Zendesk: {}
+ZohoCRM: {"action": "search", "request": {"table": "7", "records": [{"name": "x"}], "set": {"name": "x"}, "where": {}, "options": {}}, "login": {"accounts-server": "7", "location": "7"}, "sent": ["GET tenant.example.com/crm/v8/settings/fields", "POST tenant.example.com/crm/v8/coql"]}
+Zoom: {}

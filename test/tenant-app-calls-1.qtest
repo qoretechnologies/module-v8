@@ -1,0 +1,17 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%include tenant-app-calls.qc
+
+%exec-class TenantAppCallsPart1
+
+#! runs part 1 of the cases (see tenant-app-calls.qc)
+class TenantAppCallsPart1 inherits TenantAppCallsTest {
+    constructor() : TenantAppCallsTest(1) {
+    }
+}
