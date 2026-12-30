@@ -23,6 +23,12 @@ const ways = {
     // the request goes to the server
     "send": (url, n) => post(url, bytes(n)),
     "send, held": (url, n) => open(url, (r) => { r.end(bytes(n)); }, Held),
+    // the request is not made on the thread of the call: it is sent after an await, or when its body has been read
+    "send, held, after an await": async (url, n) => {
+        await new Promise((resolve) => setImmediate(resolve));
+        return ways["send, held"](url, n);
+    },
+    "send a stream": (url, n) => post(url, Readable.from((async function* () { yield bytes(n); })())),
     "send in parts": (url, n) => open(url, (r) => {
         for (let i = 0; i < n; i += 64 * KiB) { r.write(bytes(Math.min(n - i, 64 * KiB))); }
         r.end();

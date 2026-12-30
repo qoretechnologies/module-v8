@@ -65,6 +65,8 @@ class HoldingServer {
         int bytes = 0;
         #! the number of clients that closed their connection before the answer
         int gone = 0;
+        #! the same for the paths that newWatchedPath() has given
+        hash<string, int> gone_from;
     }
 
     constructor() {
@@ -88,6 +90,22 @@ class HoldingServer {
     string newPath() {
         AutoLock al(lck);
         return sprintf("/hold-%d", ++paths);
+    }
+
+    #! as newPath(); the server also sees that a client closes its connection while the answer waits: waitGoneFrom()
+    string newWatchedPath() {
+        AutoLock al(lck);
+        return sprintf("/watch-%d", ++paths);
+    }
+
+    #! waits until the client of a path has closed its connection
+    waitGoneFrom(string path, timeout to) {
+        AutoLock al(lck);
+        while (!gone_from{path}) {
+            if (cond.wait(lck, to)) {
+                throw "TEST-TIMEOUT", "the client has not closed its connection";
+            }
+        }
     }
 
     #! waits until a number of requests of a path have arrived with their bodies
@@ -158,7 +176,11 @@ class HoldingServer {
                 drip(s);
                 return;
             }
-            if (h.path != "/now") {
+            if (h.path =~ /^\/watch-/) {
+                if (!watch(s, h.path)) {
+                    return;
+                }
+            } else if (h.path != "/now") {
                 AutoLock al(lck);
                 ++arrived{h.path};
                 cond.broadcast();
@@ -170,6 +192,29 @@ class HoldingServer {
             s.send("HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
         } catch (hash<ExceptionInfo> ex) {
             # the client is gone
+        }
+    }
+
+    #! waits until the answer of a path can be sent, or until its client is gone: returns False then
+    private bool watch(Socket s, string path) {
+        {
+            AutoLock al(lck);
+            ++arrived{path};
+            cond.broadcast();
+        }
+        while (True) {
+            # the client sends nothing more: data to read is the end of its connection
+            bool closed = s.isDataAvailable(50ms);
+            AutoLock al(lck);
+            if (closed) {
+                ++gone_from{path};
+                cond.broadcast();
+                return False;
+            }
+            if (allowed{path} || stopped) {
+                --allowed{path};
+                return True;
+            }
         }
     }
 
@@ -227,6 +272,21 @@ class BackgroundCall {
     }
 }
 
+#! Tells when the thread that has it in its thread-local data has ended, and so everything that the thread did
+class ThreadEnd {
+    private {
+        Counter ended;
+    }
+
+    constructor(Counter ended) {
+        self.ended = ended;
+    }
+
+    destructor() {
+        ended.dec();
+    }
+}
+
 #! The request bodies of all calls of a tenant, and of all tenants, have limits, and each way out gives them back
 /** Every size is made from the limits that the test sets
 */
@@ -276,6 +336,11 @@ public class RequestBodyTotalsTest inherits QUnit::Test {
         #! it was called and waits
         static *Counter meter_called;
         static *Counter meter_wait;
+        #! by path: is counted down when the thread that makes the request has ended
+        static hash<string, Counter> thread_ends;
+        #! by path: the thread that makes the request
+        static hash<string, int> request_tids;
+        static Mutex thread_ends_lock();
         #! if the thread of a request was cancelled when it had left the requests that can be cut
         static bool meter_cancelled = False;
         HoldingServer server();
@@ -301,6 +366,15 @@ public class RequestBodyTotalsTest inherits QUnit::Test {
         addTestCase("a request that outlives its time limit counts until it has ended", \timeoutTest());
         addTestCase("a request ends with its call, however long the server sends", \dripTest());
         addTestCase("a cancelled thread gives the body back", \cancelTest());
+        # the time that a request may take to end is far below its own limit: 10 minutes for http, 60 seconds for
+        # fetch()
+        addTestCase("a cancelled call ends its request: http, after an await", \stoppedCallTest(),
+            ("send, held, after an await", "THREAD-CANCELLED", 60s));
+        addTestCase("a cancelled call ends its request: fetch(), after its body was read", \stoppedCallTest(),
+            ("send a stream", "THREAD-CANCELLED", 30s));
+        addTestCase("a call whose program is interrupted ends its request", \stoppedCallTest(),
+            ("send, held, after an await", "PROGRAM-INTERRUPTED", 60s));
+        addTestCase("a cancelled call leaves another call of its tenant alone", \otherCallTest());
         addTestCase("the end of a call never reaches a request that has just ended", \leftRequestTest());
         addTestCase("the end of a request never reaches the next one", \nextRequestTest());
         foreach string end in (Ends) {
@@ -342,7 +416,39 @@ public class RequestBodyTotalsTest inherits QUnit::Test {
     }
 
     static bool allow(string tenant, *string connection, hash<UrlInfo> url, list<string> ips) {
+        # called on the thread that makes the request
+        if (*Counter ended = RequestBodyTotalsTest::takeThreadEnd(url.path)) {
+            save_thread_data("request-body-totals", new ThreadEnd(ended));
+        }
         return True;
+    }
+
+    #! returns the counter for the end of the thread that makes the request of a path, once
+    static *Counter takeThreadEnd(*string path) {
+        AutoLock al(thread_ends_lock);
+        *Counter rv = remove thread_ends{path ?? ""};
+        if (rv) {
+            request_tids{path} = gettid();
+        }
+        return rv;
+    }
+
+    #! checks that the request of a path is made on another thread than its call, and that the end of the thread is seen
+    private checkOtherThread(BackgroundCall c, string path) {
+        *int tid;
+        {
+            AutoLock al(thread_ends_lock);
+            tid = remove request_tids{path};
+        }
+        assertTrue(exists tid, "the thread of the request is known");
+        # a cancellation of the call's own thread would end the request directly
+        assertNeq(c.tid, tid);
+    }
+
+    #! returns a counter that is counted down when the thread that makes the request of a path has ended
+    static Counter watchThread(string path) {
+        AutoLock al(thread_ends_lock);
+        return thread_ends{path} = new Counter(1);
     }
 
     #! waits for another thread; the limit is only for a test that has failed
@@ -560,6 +666,81 @@ public class RequestBodyTotalsTest inherits QUnit::Test {
         hash<auto> r = c.wait();
         assertLt(30s, now_us() - start);
         assertRegex("THREAD-CANCELLED", r.err + ": " + r.desc);
+        assertEq(NoUsage, TenantActionRunner::getRequestBodyUsage());
+    }
+
+    #! Checks that a call that was stopped ends its request, and that the body of the request does not count any more
+    /** The caller can be back before the request has ended, so each is waited for.  The connection and the count come
+        first: they show if a request goes on, whatever the caller does
+    */
+    private checkStopped(BackgroundCall c, string path, Counter ended, string err, timeout to) {
+        server.waitGoneFrom(path, to);
+        if (ended.waitForZero(to)) {
+            throw "TEST-TIMEOUT", "the thread of the request has not ended";
+        }
+        hash<auto> r = c.wait();
+        assertEq(err, r.err, r.desc);
+    }
+
+    #! The thread or the program of a call is stopped while another thread waits for the answer to its request
+    stoppedCallTest(string way, string err, timeout to) {
+        string path = server.newWatchedPath();
+        Counter ended = RequestBodyTotalsTest::watchThread(path);
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            call_object_method(sm, "setIsolationDomain", "a");
+        }
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.setSandboxManager(sm);
+        # the call's own limit is far above the waits too
+        code call = auto sub () { return send("a", way, path, Body, 10m); };
+        BackgroundCall c(err == "PROGRAM-INTERRUPTED"
+            ? auto sub () { return SandboxManager::callGoverned(call, p); }
+            : call);
+        # if the case fails: the request ends, and with it the call
+        on_error {
+            RequestBodyTotalsTest::takeThreadEnd(path);
+            server.answer(1, path);
+            c.wait();
+        }
+        server.waitBodies(1, path);
+        checkOtherThread(c, path);
+        assertEq(Body, getUsage("a"));
+        if (err == "PROGRAM-INTERRUPTED") {
+            sm.requestInterrupt();
+        } else {
+            cancel_thread(c.tid, "test");
+        }
+        checkStopped(c, path, ended, err, to);
+        assertEq(NoUsage, TenantActionRunner::getRequestBodyUsage());
+        # the room is there again
+        assertEq(200, send("a", "send", "/now", Body));
+    }
+
+    otherCallTest() {
+        string way = "send, held, after an await";
+        string path = server.newWatchedPath();
+        string other_path = server.newWatchedPath();
+        Counter ended = RequestBodyTotalsTest::watchThread(path);
+        BackgroundCall other = start("a", way, other_path, Body, 10m);
+        BackgroundCall c = start("a", way, path, Body, 10m);
+        on_error {
+            RequestBodyTotalsTest::takeThreadEnd(path);
+            server.answer(1, path);
+            server.answer(1, other_path);
+            c.wait();
+            other.wait();
+        }
+        server.waitBodies(1, path);
+        server.waitBodies(1, other_path);
+        checkOtherThread(c, path);
+        assertEq(Body * 2, getUsage("a"));
+        cancel_thread(c.tid, "test");
+        checkStopped(c, path, ended, "THREAD-CANCELLED", 60s);
+        assertEq(Body, getUsage("a"));
+        server.answer(1, other_path);
+        assertEq(200, other.wait().result);
         assertEq(NoUsage, TenantActionRunner::getRequestBodyUsage());
     }
 
