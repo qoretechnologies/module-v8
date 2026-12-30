@@ -36,7 +36,10 @@ A file starts with the default actions of the signals, also if this script was s
 background command of a shell is with SIGINT.
 
 A CI job has a time limit too. The run ends RESERVED_TIME before it: the files that run are ended and fail, and the ones
-that did not run are named. Without a CI job the run ends after RUN_TIME.
+that did not run are named. Without a CI job the run ends after RUN_TIME. GitHub Actions does not tell a job its time
+limit: the run ends after GITHUB_RUN_TIME there, which is less than timeout-minutes of the job in the workflow.
+
+The files that took the longest are named at the end.
 
 Every file is a QUnit test: it passes only if it ends with the exit status 0 and its output has QUnit's summary of a
 complete run ("Ran 3 test cases, 2 succeeded, 1 skipped (9 assertions)"), without failed test cases or errors. A file
@@ -110,6 +113,10 @@ LEFT_TIME = 5
 RESERVED_TIME = 600
 # the time of a run outside a CI job
 RUN_TIME = 7200
+# the time of a run in a job of GitHub Actions; less than timeout-minutes of the job in pull_request.yml
+GITHUB_RUN_TIME = 14400
+# the number of the longest files that are named at the end of a run
+LONGEST_FILES = 10
 
 PR_SET_PDEATHSIG = 1
 PR_SET_CHILD_SUBREAPER = 36
@@ -214,10 +221,12 @@ def job_count(value, cpus):
 
 
 def run_time(environ, now):
-    """Return the seconds until the end of the run: before the time limit of the CI job, or RUN_TIME without a job."""
+    """Return the seconds until the end of the run: before the time limit of the CI job, or the time for a run if the
+    job does not tell its limit or there is no job.
+    """
     started, limit = environ.get("CI_JOB_STARTED_AT"), environ.get("CI_JOB_TIMEOUT")
     if not started or not limit:
-        return RUN_TIME
+        return GITHUB_RUN_TIME if environ.get("GITHUB_ACTIONS") == "true" else RUN_TIME
     try:
         end = datetime.fromisoformat(started.replace("Z", "+00:00")).timestamp() + int(limit)
     except ValueError as error:
@@ -608,6 +617,10 @@ def main():
             f"{time.monotonic() - begun:.0f} s")
     if run.out_of_time:
         print(f"The time of the run is over: {seconds / 60:.0f} minutes")
+    if run.durations:
+        print("Tests that took the longest:")
+        for test, taken in sorted(run.durations.items(), key=lambda item: (-item[1], item[0]))[:LONGEST_FILES]:
+            print(f"  {test}: {taken:.0f} s")
     print_list("Tests with skipped test cases:", [f"{test}: {count}" for test, count in run.skipped.items()])
     print_list("Tests that left processes running:", run.left)
     print_list("Tests that did not run:", missing)
