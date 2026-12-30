@@ -19,10 +19,14 @@ type TZohoCrmDuplicateDetails = {
 };
 
 const ZOHO_CRM_ERROR_CODES = {
-  EXPECTED_FIELD_MISSING: (details: TZohoCrmMissingFieldsDetails) =>
-    details.expected_fields
-      ? `Expected field(s) missing: ${details.expected_fields.map((f) => f.api_name).join(', ')}`
-      : 'Expected fields are missing',
+  EXPECTED_FIELD_MISSING: (details: TZohoCrmMissingFieldsDetails) => {
+    const fields = Array.isArray(details.expected_fields)
+      ? details.expected_fields.map((field) => field?.api_name).filter(Boolean)
+      : [];
+    return fields.length
+      ? `Expected field(s) missing: ${fields.join(', ')}`
+      : 'Expected fields are missing';
+  },
   MANDATORY_NOT_FOUND: (_details: TZohoCrmMissingFieldsDetails) =>
     'Required field not found. Please provide all mandatory fields.',
   INVALID_DATA: (details: TZohoCrmMissingFieldsDetails) =>
@@ -52,6 +56,20 @@ const ZOHO_CRM_ERROR_CODES = {
   DUPLICATE_ASSOCIATION: () => 'Record already has an association with the specified record',
 } as const;
 
+/** Returns the text of one entry of an answer, or nothing if the entry has neither a code nor a message */
+const getEntryText = (entry: any): string | undefined => {
+  // the code comes from the service: a name such as "constructor" is no code of the table
+  if (typeof entry?.code === 'string' && Object.hasOwn(ZOHO_CRM_ERROR_CODES, entry.code)) {
+    return ZOHO_CRM_ERROR_CODES[entry.code as keyof typeof ZOHO_CRM_ERROR_CODES](
+      entry.details ?? {}
+    );
+  }
+  return [entry?.message, entry?.code]
+    .filter((value) => ['string', 'number'].includes(typeof value))
+    .map(String)
+    .find((value) => value);
+};
+
 export const extractZohoCrmErrorMessage = (error: TZohoCrmError): string => {
   let parsedError = error;
 
@@ -65,20 +83,12 @@ export const extractZohoCrmErrorMessage = (error: TZohoCrmError): string => {
   }
 
   if (parsedError.data && Array.isArray(parsedError.data)) {
-    const messages: string[] = [];
-
-    for (const err of parsedError.data) {
-      const codeHandler = ZOHO_CRM_ERROR_CODES[err.code];
-      if (codeHandler) {
-        messages.push(codeHandler(err.details));
-      } else {
-        const message = err.message || err.code;
-        messages.push(message);
-      }
+    const messages = parsedError.data.map(getEntryText).filter(Boolean);
+    if (messages.length) {
+      return messages.join('\n - ');
     }
-
-    return messages.join('\n - ');
   }
 
-  return error.message || JSON.stringify(error);
+  // the error itself can have the data of the request, such as its headers: they are never part of the text
+  return error.message || 'The request failed';
 };
