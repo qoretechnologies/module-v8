@@ -1,0 +1,164 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# A promise of an app that is fulfilled with an error is an error of the app, as a rejected one is
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires v8
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires ConnectionProvider
+%requires DataProvider
+%requires TypeScriptActionInterface
+%endif
+
+%exec-class AppFulfilledErrorTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+public class AppFulfilledErrorTest inherits QUnit::Test {
+    public {
+        const App = "app-fulfilled-error";
+
+        #! the message of the app's error
+        const Own = "the app's own message";
+    }
+
+    private {
+        #! "host", "process" or "workspace"
+        string caller = "host";
+        Program workspace;
+    }
+
+    constructor() : Test("AppFulfilledError", "1.0") {
+        foreach string c in ("host", "workspace", "process") {
+            addTestCase(c + ": a promise that is fulfilled with an error", \errorTest(), c);
+            addTestCase(c + ": a promise that is fulfilled with a value", \resultTest(), c);
+        }
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string script = get_script_dir() + "/app-fulfilled-error-catalogue.js";
+        # the child process loads the app, and the module of this source tree
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        setenv("QORE_MODULE_DIR", get_script_dir() + "/../qlib"
+            + ((*string md = getenv("QORE_MODULE_DIR")).val() ? ":" + md : ""));
+        JavaScriptProgramPool pool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(
+                    TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), pool);
+        TypeScriptActionInterface::initApp(App, True);
+        TenantActionRunner::setTenantContextResolver(AppFulfilledErrorTest::getResolver());
+        workspace = new Program(PO_MODERN | PO_NO_CHILD_PO_RESTRICTIONS);
+        SandboxManager sm();
+        sm.setEnforcementLevel(QSEL_TENANT_ISOLATION);
+        sm.setIsolationDomain("a");
+        workspace.setSandboxManager(sm);
+        workspace.loadModule("TypeScriptActionInterface");
+        workspace.disableParseOptions(PO_NO_CHILD_PO_RESTRICTIONS);
+        workspace.parse("
+            auto sub create(object prov, hash<auto> recs) { return prov.createRecordsBulk(recs); }", "workspace");
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+    }
+
+    #! An error that a promise is fulfilled with fails the call as a rejected one does; its text says how it came
+    errorTest(string c) {
+        start(c);
+        hash<string, string> places = {
+            "fulfilled-error": "fulfilled with an error",
+            "rejected": "rejected",
+        };
+        # the programs of tenants have no module vm
+        if (c != "workspace") {
+            places."fulfilled-other-realm" = "fulfilled with an error";
+        }
+        foreach hash<auto> i in (places.pairIterator()) {
+            hash<ExceptionInfo> ex = fail(i.key);
+            if (c == "workspace") {
+                assertEq("TS-TENANT-ACTION-ERROR", ex.err, i.key + ": " + ex.desc);
+                assertTrue(ex.desc.equalPartial(Own + " (context: "), i.key + ": " + ex.desc);
+                continue;
+            }
+            assertEq("JAVASCRIPT-ASYNC-ERROR", ex.err, i.key + ": " + ex.desc);
+            assertTrue(ex.desc.find(sprintf("Error in async request (promise %s) detail: Error: %s", i.value, Own)) >= 0,
+                i.key + ": " + ex.desc);
+        }
+    }
+
+    #! A value without an error, and an error in a field of a value, are results
+    resultTest(string c) {
+        start(c);
+        hash<auto> recs = {"name": ("a", "b")};
+        assertEq(recs, create("fulfilled-undefined", recs));
+        assertEq(recs, create("fulfilled-null", recs));
+        hash<auto> rv = create("fulfilled-error-field", recs);
+        assertEq(1, rv.id);
+        assertEq(NT_HASH, rv.failure.typeCode());
+    }
+
+    #! Returns the error of the app that a call raises
+    private hash<ExceptionInfo> fail(string table) {
+        try {
+            create(table, {"name": ("a", "b")});
+        } catch (hash<ExceptionInfo> ex) {
+            assertEq("CREATE-RECORD-ERROR", ex.err, table + ": " + ex.desc);
+            return ex.arg.ex;
+        }
+        throw "TEST-ERROR", sprintf("%s: %s: no error", caller, table);
+    }
+
+    private start(string c) {
+        if (c == "process" && caller != "process") {
+            assertTrue(TypeScriptActionInterface::startServer());
+        }
+        caller = c;
+    }
+
+    private AbstractDataProvider getProvider(string table) {
+        TypeScriptAppRestConnection conn({"name": caller == "workspace" ? "own" : "hosts",
+            "url": "tsrest-app-fulfilled-error://",
+            "opts": {"token": "made-up-login-31"}});
+        return conn.getDataProvider().getChildProviderEx("tables").getChildProviderEx(table);
+    }
+
+    private *hash<auto> create(string table, hash<auto> recs) {
+        AbstractDataProvider prov = getProvider(table);
+        return caller == "workspace"
+            ? workspace.callFunction("create", prov, recs)
+            : prov.createRecordsBulk(recs);
+    }
+
+    #! In a static method: the closure holds nothing of the test
+    private static code getResolver() {
+        return *hash<auto> sub (AbstractConnection conn) {
+            if (conn.name == "own") {
+                return {"tenant": "a", "connection": "own", "conn_opts": {"token": "made-up-login-31"}};
+            }
+        };
+    }
+}
+%else
+class AppFulfilledErrorTest inherits QUnit::Test {
+    constructor() : Test("AppFulfilledError", "1.0") {
+        addTestCase("skip", sub () { testSkip("json, process or uuid module is not available"); });
+        set_return_value(main());
+    }
+}
+%endif

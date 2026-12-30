@@ -797,6 +797,9 @@ rest_modifiers: {
     - an error of an app's library is given with its class, message and status: the argument of the exception has only
       \c name, \c message, \c status, \c err and \c option, each one if the error has it, and the records that a call
       created, also if the process server runs: a refused connection option then has its own error code there as well
+    @section TypeScriptActionInterface_v1_5_1 TypeScriptActionInterface v1.5.1
+    - a function of an app whose promise is fulfilled with an error object fails with this error, as if the promise
+      were rejected; before, the call succeeded without a result
 
     @section TypeScriptActionInterface_v1_5 TypeScriptActionInterface v1.5
     - a connection that code creates while another thread starts its app for the first time has all of the app's
