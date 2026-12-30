@@ -3922,8 +3922,9 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         app_catalogue_entries{app} = {};
         on_error remove app_catalogue_entries{app};
         DataProviderActionCatalog::registerPendingApp(app, sub () {
-            # the catalogue keeps the error.  Its code stays, also that of a stopped caller, but never its text: an app
-            # can give its own error any code
+            # the catalogue keeps the error.  Its code stays, also that of a stopped caller, but never its text or its
+            # argument: an app can give its own error any code.  So a CancellationScope of the caller does not know its
+            # cancellation by this error, but by the one that the next check of the thread raises
             on_error {
                 hash<ExceptionInfo> ex = TypeScriptActionInterface::getPublicStartError(app, $1);
                 rethrow ex.err, ex.desc, NOTHING;
@@ -8519,7 +8520,13 @@ class TSAI inherits TypeScriptActionInterface {
     #! Raises the error of a search that has ended with one; if the calling thread is cancelled, that comes first
     static throwSearchFailure(hash<auto> failure) {
         if (thread_cancelled()) {
-            throw "THREAD-CANCELLED", "the thread was cancelled while it read the records of a search";
+            hash<ExceptionInfo> ex = <ExceptionInfo>{
+                "err": "THREAD-CANCELLED",
+                "desc": "the thread was cancelled while it read the records of a search",
+            };
+            TSAI::raiseStop(ex);
+            # the cancellation is deferred
+            throw ex.err, ex.desc;
         }
         throw failure.err, failure.desc;
     }
@@ -8539,6 +8546,7 @@ class TSAI inherits TypeScriptActionInterface {
         not in an "on_error" statement, where this exception would be added to the original one
     */
     static rethrowTypeError(hash<ExceptionInfo> ex) {
+        TSAI::raiseStop(ex);
         if (TypeErrorsKept{ex.err}) {
             throw ex.err, ex.desc;
         }
@@ -8636,6 +8644,22 @@ class TSAI inherits TypeScriptActionInterface {
         }
         m.unlock();
         return False;
+    }
+
+    #! Raises the stop that ended the caller's code, if the error is that of a stop and the stop is still pending
+    /** Called before an error is raised again without its argument, or with a copy of it: a CancellationScope of the
+        caller knows its own cancellation only by the argument itself (CancellationScope::isOwn()).  The pending stop
+        raises itself, with its own text; nothing of the given error is in it.  Otherwise the method returns, and the
+        caller raises the error as any other one.
+
+        @param ex the error; the code of a stop can also be one that an app gave to an error of its own
+    */
+    static raiseStop(hash<ExceptionInfo> ex) {
+        if (inlist(ex.err, TsaiProcessState::StopErrors)) {
+            # taking a lock checks for each kind of stop (see isStopped())
+            Mutex m();
+            AutoLock al(m);
+        }
     }
 
     #! Writes a message with the module's logger; see logIntern()

@@ -1446,7 +1446,8 @@ public class TenantActionRunner {
         return call_function(host_call, src, call, call_args);
     }
 
-    #! Raises an error without the ones that came with it, if there are any; otherwise the caller raises it again
+    #! Raises an error without the ones that came with it, if there are any, and a stop that is still pending as it is;
+    #! otherwise the caller raises the error again
     /** An error that is raised while another one is handled, for example in an \c on_error statement, comes with that
         one.  @c rethrow keeps such errors with their arguments, which can have live objects.  The log has the code and
         the place of each; not the texts, as an app can write a login in one
@@ -1462,6 +1463,10 @@ public class TenantActionRunner {
             } catch () {
                 # an error of the host's logger, which can be the reason for a further error, is not the caller's
             }
+        }
+        # the argument of a stop is plain data already, and must not be a copy
+        TSAI::raiseStop(ex);
+        if (ex.next) {
             throw ex.err, ex.desc, TenantActionRunner::plainData(ex.arg);
         }
     }
@@ -4011,7 +4016,9 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
                 throw rv.error.err, rv.error.desc, rv.error.arg;
             }
             # a cancellation that ended the call: the wait for the function's result checks for one before it takes a
-            # result, so that the error of a request that it ended does not come here in its place
+            # result, so that the error of a request that it ended does not come here in its place.  This holds for each
+            # function: the program gets the error of a request only by the promise of fetch() or by an event of http,
+            # and never raised by the call that makes the request
             TenantActionRunner::raiseCallerStop(StopErrors{rv.error.err} ?? False);
             # the function ended with an error of its own: a cancellation that came later does not replace it, and stays
             # pending

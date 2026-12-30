@@ -1363,6 +1363,7 @@ public class TypeScriptAppRestClient inherits RestClient {
                 no_auth_retry, max_response_bytes);
         } catch (hash<ExceptionInfo> ex) {
             if (conn && conn.hasSecretUrlPath()) {
+                TSAI::raiseStop(ex);
                 rethrow ex.err, conn.scrubSecretUrlText(ex.desc), conn.scrubSecretUrlValue(ex.arg);
             }
             rethrow;
@@ -1983,6 +1984,7 @@ public class TypeScriptAppRestClientIo inherits RestClientIo::RestClientIo {
         } catch (hash<ExceptionInfo> ex) {
             *hash<auto> scrubbed = scrubException(ex);
             if (scrubbed) {
+                TSAI::raiseStop(ex);
                 rethrow ex.err, scrubbed.desc, scrubbed.arg;
             }
             rethrow;
@@ -2000,6 +2002,7 @@ public class TypeScriptAppRestClientIo inherits RestClientIo::RestClientIo {
         } catch (hash<ExceptionInfo> ex) {
             *hash<auto> scrubbed = scrubException(ex);
             if (scrubbed) {
+                TSAI::raiseStop(ex);
                 rethrow ex.err, scrubbed.desc, scrubbed.arg;
             }
             rethrow;
@@ -2730,6 +2733,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             return scrubPingInfo(RestConnection::ping(ping_flags));
         } catch (hash<ExceptionInfo> ex) {
             if (getSecretUrlPath()) {
+                TSAI::raiseStop(ex);
                 rethrow ex.err, scrubSecretUrlText(ex.desc), scrubSecretUrlValue(ex.arg);
             }
             rethrow;

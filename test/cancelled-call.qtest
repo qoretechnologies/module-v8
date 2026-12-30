@@ -83,6 +83,8 @@ async function runWithTimeout(promise, delay) {
         foreach string mode in ("direct", "server", "in-process") {
             addTestCase(mode + ": start", \startModeTest(), mode);
             map addTestCase(sprintf("%s: %s: a cancelled call", mode, $1), \cancelledTest(), $1), Callers;
+            map addTestCase(sprintf("%s: %s: a call that a CancellationScope of its caller cancels", mode, $1),
+                \scopeTest(), $1), Callers;
             if (mode == "direct") {
                 # a workspace's call runs in a program of its own in each mode
                 addTestCase("workspace: a cancelled call whose request is made after an await", \cancelledTest(),
@@ -220,6 +222,37 @@ async function runWithTimeout(promise, delay) {
         }
 
         # the next call has a program that works
+        checkQuick(who);
+    }
+
+    #! The caller knows its own cancellation by the argument of the error, which must not be a copy
+    scopeTest(string who) {
+        checkQuick(who);
+
+        Queue scopes();
+        Queue result();
+        handler.hold();
+        {
+            on_exit handler.release();
+            background sub () {
+                CancellationScope scope();
+                scopes.push(scope);
+                hash<auto> rv = {};
+                try {
+                    rv.result = call(who, "held");
+                } catch (hash<ExceptionInfo> ex) {
+                    rv.err = ex.err;
+                    rv.own = scope.isOwn(ex);
+                }
+                scope.release();
+                result.push(rv);
+            }();
+            CancellationScope scope = scopes.get(HangGuard);
+            assertEq("held", handler.waitArrived(HangGuard));
+            scope.cancel("the caller has no more time");
+            assertEq({"err": "THREAD-CANCELLED", "own": True}, result.get(HangGuard));
+        }
+
         checkQuick(who);
     }
 }
