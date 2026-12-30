@@ -1734,6 +1734,18 @@ int QoreV8Program::setBootstrapData(ExceptionSink* xsink, const v8::TryCatch& tr
         return -1;
     }
 
+    // before any code of the program runs, which can replace the global
+    v8::Local<v8::Value> process_val;
+    if (!context->Global()->Get(context, v8::String::NewFromUtf8Literal(isolate, "process")).ToLocal(&process_val)
+            || !process_val->IsObject()) {
+        if (!checkException(xsink, tryCatch)) {
+            xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "cannot get the process object of the JavaScript "
+                "program");
+        }
+        return -1;
+    }
+    node_process.Reset(isolate, process_val.As<v8::Object>());
+
     v8::Local<v8::Object> data = v8::Object::New(isolate);
     v8::Local<v8::Symbol> key = v8::Symbol::For(isolate,
         v8::String::NewFromUtf8Literal(isolate, QORE_V8_BOOTSTRAP_KEY));
@@ -2320,6 +2332,7 @@ void QoreV8Program::abandonInForkedChild() {
     forgetHandle(global);
     forgetHandle(env_object);
     forgetHandle(uncaught_error);
+    forgetHandle(node_process);
     for (RejectionPromise& i : rejection_promises) {
         forgetHandle(i.promise);
     }
@@ -2559,6 +2572,7 @@ void QoreV8Program::deleteHandles(std::vector<QoreObject*>& qobjs) {
     global.Reset();
     env_object.Reset();
     uncaught_error.Reset();
+    node_process.Reset();
     for (RejectionPromise& i : rejection_promises) {
         i.promise.Reset();
     }
@@ -3259,6 +3273,13 @@ int QoreV8Program::spinEventLoop(ExceptionSink* xsink) {
             tryCatch.SetVerbose(true);
 
             rv = node::SpinEventLoop(env).FromMaybe(1);
+            // Node sets this mark when the loop has ended, as its process ends then: process.nextTick() ignores every
+            // function from then on, and so do streams and requests.  This program can be used again
+            if (!terminated.load()) {
+                v8::TryCatch mark_catch(isolate);
+                [[maybe_unused]] auto ok = node_process.Get(isolate)->Set(ctx.Get(isolate),
+                    v8::String::NewFromUtf8Literal(isolate, "_exiting"), v8::False(isolate));
+            }
 
             // the uncaughtException listeners got any other exception that left a callback
             if (xsink && tryCatch.HasTerminated()) {

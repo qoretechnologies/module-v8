@@ -408,7 +408,8 @@ static bool JavaScriptProgram::spinFunctionOnce(code function) {
 }
 
 //! Spins the event loop until all pending work for the program completes
-/**
+/** The listeners of the \c beforeExit and \c exit events of the \c process object are called then, as when a %Node.js
+    process ends.  The program can be used again after the call.
 */
 int JavaScriptProgram::spinEventLoop() {
     return jsp->spinEventLoop(xsink);

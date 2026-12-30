@@ -1029,6 +1029,8 @@ protected:
     //! the first exception thrown and not caught in a callback of the program's event loop, until the Qore code that runs
     //! the loop gets it (qoretechnologies/qore#7332)
     v8::Global<v8::Value> uncaught_error;
+    //! the process object of Node.js, also in a restricted program, whose code gets another one; see spinEventLoop()
+    v8::Global<v8::Object> node_process;
 
     //! A rejection that nothing handled: copied data only, no handle to a value of the program
     struct Rejection {

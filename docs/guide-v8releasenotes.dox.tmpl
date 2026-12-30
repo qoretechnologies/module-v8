@@ -9,6 +9,9 @@
       left that are kept open for the next request
     - @ref V8::JavaScriptProgram::spinFunctionOnce() "JavaScriptProgram::spinFunctionOnce()" makes such a pass in the
       program of a function, for use before a call
+    - a program can use \c process.nextTick(), streams and requests again after
+      @ref V8::JavaScriptProgram::spinEventLoop() "JavaScriptProgram::spinEventLoop()", and the warnings of %Node.js are
+      written then
 
     @section v8_2_4 v8 Module Version 2.4
     - the host reads the promise rejections of a @ref v8restricted "restricted program" that nothing handled with

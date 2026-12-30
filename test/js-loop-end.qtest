@@ -1,0 +1,78 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# A program can be used again after its event loop has run to its end
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%exec-class JsLoopEndTest
+
+class JsLoopEndTest inherits QUnit::Test {
+    constructor() : QUnit::Test("JsLoopEnd", "1.0", \ARGV) {
+        addTestCase("scheduled functions run after the end of the loop", \tickTest());
+        addTestCase("a stream works after the end of the loop", \streamTest());
+        addTestCase("the listeners of the exit event", \exitTest());
+        addTestCase("a listener of the exit event that throws", \exitErrorTest());
+        addTestCase("negative: a terminated program", \terminatedTest());
+        set_return_value(main());
+    }
+
+    tickTest() {
+        JavaScriptProgram js("var ticks = 0; function tick() { process.nextTick(() => ++ticks); }"
+            "function exiting() { return Boolean(process._exiting); }", "tick.js");
+        code tick = js.getGlobal().tick.toData();
+        code exiting = js.getGlobal().exiting.toData();
+        for (int i = 1; i <= 3; ++i) {
+            tick();
+            js.spinEventLoop();
+            assertEq(i, js.getGlobal().ticks, "round " + i);
+            assertFalse(exiting(), "round " + i);
+        }
+    }
+
+    streamTest() {
+        JavaScriptProgram js("const { Readable } = require('stream');"
+            "function read(text) { return new Promise((resolve, reject) => { let rv = '';"
+            "  Readable.from([text, '!']).on('data', (d) => { rv += d; }).on('error', reject)"
+            "    .on('end', () => resolve(rv)); }); }", "stream.js");
+        code read = js.getGlobal().read.toData();
+        auto p = read("one");
+        p.wait();
+        assertEq("one!", p.getResult());
+        js.spinEventLoop();
+        # the loop runs until nothing is left to do: the promise has its result then
+        p = read("two");
+        js.spinEventLoop();
+        assertEq("two!", p.getResult());
+    }
+
+    exitTest() {
+        JavaScriptProgram js("var marks = []; process.on('exit', () => marks.push(Boolean(process._exiting)));",
+            "exit.js");
+        js.spinEventLoop();
+        assertEq((True,), js.getGlobal().marks, "the listener sees the end");
+        js.spinEventLoop();
+        assertEq((True, True), js.getGlobal().marks);
+    }
+
+    exitErrorTest() {
+        JavaScriptProgram js("var ticks = 0; function tick() { process.nextTick(() => ++ticks); }"
+            "process.once('exit', () => { throw new Error('at the end'); });", "exit-error.js");
+        assertThrows("JAVASCRIPT-EXCEPTION", "at the end", \js.spinEventLoop());
+        code tick = js.getGlobal().tick.toData();
+        tick();
+        js.spinEventLoop();
+        assertEq(1, js.getGlobal().ticks);
+    }
+
+    terminatedTest() {
+        JavaScriptProgram js("var x = 1;", "terminated.js");
+        js.spinEventLoop();
+        js.terminate();
+        assertThrows("JAVASCRIPT-PROGRAM-ERROR", \js.spinEventLoop());
+    }
+}
