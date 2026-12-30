@@ -1465,6 +1465,219 @@ int QoreV8Program::raiseUncaughtError(ExceptionSink* xsink) {
     return -1;
 }
 
+//! rejection([promise[, reason]]): records a rejection that nothing handled, or with no reason, that it was handled
+//! later; with no argument, the first turn of the event loop after the seal has ended
+static void qore_v8_rejection(const v8::FunctionCallbackInfo<v8::Value>& info) {
+    if (!info.Data()->IsExternal()) {
+        return;
+    }
+    QoreV8Program* pgm = static_cast<QoreV8Program*>(info.Data().As<v8::External>()->Value());
+    if (!info.Length()) {
+        pgm->endRejectionStart();
+    } else if (info[0]->IsPromise()) {
+        pgm->recordRejection(info[0].As<v8::Promise>(), info.Length() > 1 ? info[1] : v8::Local<v8::Value>());
+    }
+}
+
+//! Returns the name of the built-in class of an error; no other name, as the name of a class can be any text
+static const char* qore_v8_error_class(v8::Isolate* isolate, v8::Local<v8::Value> val) {
+    static const char* const names[] = {"Error", "TypeError", "RangeError", "SyntaxError", "ReferenceError",
+        "EvalError", "URIError", "AggregateError"};
+    if (val->IsObject() && !val->IsProxy()) {
+        // reads no property that has a getter
+        v8::Local<v8::String> name = val.As<v8::Object>()->GetConstructorName();
+        if (name->Length() < 20) {
+            v8::String::Utf8Value str(isolate, name);
+            for (const char* i : names) {
+                if (*str && !strcmp(*str, i)) {
+                    return i;
+                }
+            }
+        }
+    }
+    return val->IsNativeError() ? "Error" : "other";
+}
+
+//! Sets the text of the reason of a rejection: its first characters, as one line; returns false if it is not complete
+static bool qore_v8_rejection_text(v8::Isolate* isolate, v8::Local<v8::Context> context, v8::Local<v8::Value> val,
+        std::string& text) {
+    // a longer text is not read: V8 copies the whole of a text that is made of parts before it gives any of it
+    constexpr int max_read = 1024 * 1024;
+    v8::Local<v8::String> str;
+    // made without running code of the program: no getter, no toString() and no trap of a Proxy
+    if (!val->ToDetailString(context).ToLocal(&str) || str->Length() > max_read) {
+        text = "(no text)";
+        return false;
+    }
+    if (!str->Length()) {
+        text = "(no text)";
+        return true;
+    }
+    uint16_t buf[QoreV8Program::MaxRejectionText + 1];
+    const bool all = str->Length() <= static_cast<int>(QoreV8Program::MaxRejectionText);
+    unsigned len = all ? static_cast<unsigned>(str->Length()) : QoreV8Program::MaxRejectionText + 1;
+#if V8_MAJOR_VERSION > 13 || (V8_MAJOR_VERSION == 13 && V8_MINOR_VERSION >= 6)
+    str->WriteV2(isolate, 0, len, buf);
+#else
+    len = static_cast<unsigned>(str->Write(isolate, buf, 0, static_cast<int>(len),
+        v8::String::NO_NULL_TERMINATION));
+#endif
+    // the character after the last one is read only to see a pair that would be cut
+    unsigned end = all ? len : QoreV8Program::MaxRejectionText;
+    if (!all && (buf[end - 1] & 0xfc00) == 0xd800 && (buf[end] & 0xfc00) == 0xdc00) {
+        --end;
+    }
+    text.reserve(end);
+    for (unsigned i = 0; i < end; ++i) {
+        uint32_t c = buf[i];
+        if ((c & 0xf800) == 0xd800) {
+            if (c < 0xdc00 && i + 1 < end && (buf[i + 1] & 0xfc00) == 0xdc00) {
+                c = 0x10000 + ((c - 0xd800) << 10) + (buf[++i] - 0xdc00);
+            } else {
+                c = 0xfffd;
+            }
+        } else if (c < 0x20 || (c >= 0x7f && c < 0xa0) || c == 0x2028 || c == 0x2029) {
+            // no character that ends a line or controls a terminal
+            c = ' ';
+        }
+        if (c < 0x80) {
+            text += static_cast<char>(c);
+        } else if (c < 0x800) {
+            text += static_cast<char>(0xc0 | (c >> 6));
+            text += static_cast<char>(0x80 | (c & 0x3f));
+        } else if (c < 0x10000) {
+            text += static_cast<char>(0xe0 | (c >> 12));
+            text += static_cast<char>(0x80 | ((c >> 6) & 0x3f));
+            text += static_cast<char>(0x80 | (c & 0x3f));
+        } else {
+            text += static_cast<char>(0xf0 | (c >> 18));
+            text += static_cast<char>(0x80 | ((c >> 12) & 0x3f));
+            text += static_cast<char>(0x80 | ((c >> 6) & 0x3f));
+            text += static_cast<char>(0x80 | (c & 0x3f));
+        }
+    }
+    return all;
+}
+
+void QoreV8Program::recordRejection(v8::Local<v8::Promise> promise, v8::Local<v8::Value> reason) noexcept {
+    if (reason.IsEmpty()) {
+        for (RejectionPromise& i : rejection_promises) {
+            if (i.id && i.promise == promise) {
+                std::lock_guard<std::mutex> guard(rejections_m);
+                for (unsigned j = 0; j < rejections_kept; ++j) {
+                    if (rejections[j].id == i.id) {
+                        rejections[j].handled_later = true;
+                        break;
+                    }
+                }
+                i.promise.Reset();
+                i.id = 0;
+                break;
+            }
+        }
+        return;
+    }
+
+    // no program lock is needed: the isolate lock is held
+    const bool at_start = rejections_start;
+    ++rejection_count;
+    if (at_start) {
+        ++rejection_start_count;
+    }
+    // only this thread adds a rejection, as it holds the isolate lock
+    {
+        std::lock_guard<std::mutex> guard(rejections_m);
+        if (rejections_kept == MaxRejections) {
+            return;
+        }
+    }
+    try {
+        v8::HandleScope handle_scope(isolate);
+        v8::TryCatch tryCatch(isolate);
+        Rejection r;
+        r.error_class = qore_v8_error_class(isolate, reason);
+        r.truncated = !qore_v8_rejection_text(isolate, isolate->GetCurrentContext(), reason, r.text);
+        r.at_start = at_start;
+        int us;
+        r.us = q_epoch_us(us) * 1000000 + us;
+        r.id = ++last_rejection_id;
+
+        std::lock_guard<std::mutex> guard(rejections_m);
+        // the promises of rejections that were taken are not needed any more, so one place at least is free
+        RejectionPromise* place = nullptr;
+        for (RejectionPromise& i : rejection_promises) {
+            bool kept = false;
+            for (unsigned j = 0; i.id && j < rejections_kept; ++j) {
+                if (rejections[j].id == i.id) {
+                    kept = true;
+                    break;
+                }
+            }
+            if (!kept) {
+                place = &i;
+                break;
+            }
+        }
+        assert(place);
+        place->promise.Reset(isolate, promise);
+        place->promise.SetWeak();
+        place->id = r.id;
+        rejections[rejections_kept++] = std::move(r);
+    } catch (const std::exception&) {
+        // no memory for the text: the rejection is counted
+    }
+}
+
+static int qore_v8_check_restricted(ExceptionSink* xsink, bool restricted) {
+    if (!restricted) {
+        xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "only a restricted program records the promise rejections "
+            "that nothing handles; any other program reports them on standard error");
+        return -1;
+    }
+    return 0;
+}
+
+QoreListNode* QoreV8Program::takeUnhandledRejections(ExceptionSink* xsink) {
+    // another thread of the parent could have held the lock of the records when the child was created
+    if (qore_v8_forked_child()) {
+        xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "the promise rejections of a JavaScript program cannot be "
+            "read in a child process created with fork()");
+        return nullptr;
+    }
+    if (qore_v8_check_restricted(xsink, restricted)) {
+        return nullptr;
+    }
+    Rejection taken[MaxRejections];
+    unsigned size;
+    {
+        std::lock_guard<std::mutex> guard(rejections_m);
+        size = rejections_kept;
+        std::move(rejections, rejections + size, taken);
+        rejections_kept = 0;
+    }
+    ReferenceHolder<QoreListNode> rv(new QoreListNode(hashdeclJavaScriptRejectionInfo->getTypeInfo()), xsink);
+    for (unsigned i = 0; i < size; ++i) {
+        const Rejection& r = taken[i];
+        ReferenceHolder<QoreHashNode> h(new QoreHashNode(hashdeclJavaScriptRejectionInfo, xsink), xsink);
+        h->setKeyValue("error_class", new QoreStringNode(r.error_class, QCS_UTF8), xsink);
+        h->setKeyValue("text", new QoreStringNode(r.text, QCS_UTF8), xsink);
+        h->setKeyValue("truncated", r.truncated, xsink);
+        h->setKeyValue("handled_later", r.handled_later, xsink);
+        h->setKeyValue("at_start", r.at_start, xsink);
+        h->setKeyValue("time", DateTimeNode::makeAbsolute(currentTZ(), r.us / 1000000,
+            static_cast<int>(r.us % 1000000)), xsink);
+        rv->push(h.release(), xsink);
+    }
+    return *xsink ? nullptr : rv.release();
+}
+
+int64 QoreV8Program::getUnhandledRejectionCount(ExceptionSink* xsink, bool at_start) const {
+    if (qore_v8_check_restricted(xsink, restricted)) {
+        return 0;
+    }
+    return at_start ? rejection_start_count : rejection_count;
+}
+
 static void qore_v8_env_created(const v8::FunctionCallbackInfo<v8::Value>& info) {
     if (info.Length() < 1 || !info[0]->IsObject() || !info.Data()->IsExternal()) {
         return;
@@ -1649,6 +1862,13 @@ int QoreV8Program::setRestrictedBootstrapData(ExceptionSink* xsink, v8::Local<v8
     v8::Local<v8::Function> lock_imports;
     if (!v8::Function::New(context, qore_v8_restricted_lock_imports).ToLocal(&lock_imports)
         || !data->CreateDataProperty(context, v8::String::NewFromUtf8Literal(isolate, "lockImports"), lock_imports)
+            .FromMaybe(false)) {
+        return -1;
+    }
+    // the function with which the program's listeners record the rejections that nothing handles
+    v8::Local<v8::Function> rejection;
+    if (!v8::Function::New(context, qore_v8_rejection, v8::External::New(isolate, this)).ToLocal(&rejection)
+        || !data->CreateDataProperty(context, v8::String::NewFromUtf8Literal(isolate, "rejection"), rejection)
             .FromMaybe(false)) {
         return -1;
     }
@@ -2100,6 +2320,9 @@ void QoreV8Program::abandonInForkedChild() {
     forgetHandle(global);
     forgetHandle(env_object);
     forgetHandle(uncaught_error);
+    for (RejectionPromise& i : rejection_promises) {
+        forgetHandle(i.promise);
+    }
     forgetHandle(heap_check_drain);
     for (auto& i : classTemplateCache) {
         forgetHandle(i.second);
@@ -2336,6 +2559,9 @@ void QoreV8Program::deleteHandles(std::vector<QoreObject*>& qobjs) {
     global.Reset();
     env_object.Reset();
     uncaught_error.Reset();
+    for (RejectionPromise& i : rejection_promises) {
+        i.promise.Reset();
+    }
 }
 
 int QoreV8Program::saveQoreReference(const QoreValue& rv, ExceptionSink& xsink) {

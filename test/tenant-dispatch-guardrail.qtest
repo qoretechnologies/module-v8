@@ -83,8 +83,10 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                 "call_function(handler, conn, update);": "the host's connection update handler",
                 "*hash<auto> ctx = call_function(resolver, conn);": "the host's tenant context resolver",
                 "return call_function(resolver, conn);": "the host's tenant context resolver",
-                "hash<auto> rv = call_function(exec_call, pgm.pgm, work, to_ms, lim.heap_limit);": "the trusted call",
+                "hash<auto> rv = call_function(exec_call, pgm.pgm, work, to_ms, limit.end, lim.heap_limit);": "the trusted call",
                 "return call_function(build, app);": "the trusted build",
+                # an app name, an action name and the program; no code of the program is called
+                "call_function(rejections_call, app, action, pgm.pgm, pgm.id);": "the trusted read of the promise rejections",
                 "hash<auto> pgm = call_function(build, app);": "the trusted build of the compatibility probe",
                 "hash<auto> h = parse_json(scanner.getGlobal().getProperty(\"qoreTenantScan\").callAsFunctionArgs(NOTHING,":
                     "the probe's own scanner of the app's sources, which runs no code of the app",

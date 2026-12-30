@@ -1,0 +1,247 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+# test-platform: macos - the native types of Node.js for files, sockets and processes
+
+%requires v8
+%requires QUnit
+%requires Util
+%requires FsUtil
+%requires json
+
+%exec-class RestrictedReachTest
+
+class RestrictedReachTest inherits QUnit::Test {
+    public {
+        #! looks at everything that is reachable from a list of values: properties, results of getters and prototypes
+        /** Returns the paths of the functions with the name of a native type of Node.js for sockets, files, processes and
+            threads that are native code. No function is called except getters.
+        */
+        const Walk = "
+const walk = (roots) => {
+    const names = new Set(['TCP', 'Pipe', 'UDP', 'TTY', 'TCPConnectWrap', 'PipeConnectWrap', 'SendWrap', 'ChannelWrap',
+        'GetAddrInfoReqWrap', 'GetNameInfoReqWrap', 'QueryReqWrap', 'FSEvent', 'StatWatcher', 'FileHandle',
+        'DirHandle', 'Process', 'Worker', 'LibuvStreamWrap', 'JSStream', 'TLSWrap', 'Http2Session', 'HTTPParser', 'Signal']);
+    const seen = new Set(), found = new Set(), closed = new Set(), queue = Object.entries(roots);
+    const text = Function.prototype.toString;
+    // a type is closed if the methods that open or start something are functions of the bootstrap
+    const openers = ['open', 'bind', 'bind6', 'connect', 'connect6', 'listen', 'send', 'send6', 'spawn', 'start', 'fchmod'];
+    const isClosed = (prototype) => {
+        const functions = openers.map((n) => Reflect.getOwnPropertyDescriptor(prototype, n)?.value).filter(Boolean);
+        return functions.length > 0 && functions.every((f) => !/\\[native code\\]/.test(text.call(f)));
+    };
+    const add = (value, path) => {
+        if (value !== null && (typeof value === 'object' || typeof value === 'function') && !seen.has(value)) {
+            seen.add(value);
+            queue.push([path, value]);
+        }
+    };
+    for (let i = 0; i < queue.length; ++i) {
+        const [path, value] = queue[i];
+        if (typeof value === 'function') {
+            let name = '', native = false;
+            try { name = String(value.name); native = /\\{\\s*\\[native code\\]\\s*\\}$/.test(text.call(value)); } catch (e) {}
+            if (native && names.has(name)) { (isClosed(value.prototype) ? closed : found).add(name + ' at ' + path); }
+        }
+        try { add(Object.getPrototypeOf(value), path + '.__proto__'); } catch (e) {}
+        let keys = [];
+        try { keys = Reflect.ownKeys(value); } catch (e) {}
+        if (ArrayBuffer.isView(value) && keys.length > 1000) { continue; }
+        for (const key of keys) {
+            const next = path + '.' + String(key);
+            let d;
+            try { d = Reflect.getOwnPropertyDescriptor(value, key); } catch (e) {}
+            if (d) { add(d.value, next); add(d.get, next + '<get>'); add(d.set, next + '<set>'); }
+            try { add(value[key], next); } catch (e) {}
+        }
+    }
+    return {count: seen.size, found: [...found], closed: [...closed]};
+};
+";
+
+        #! the values to start from: the globals, the modules, and objects that these modules make
+        const Roots = "
+const modules = %MODULES%;
+const make = () => {
+    const roots = {globalThis, AsyncFunction: async () => {}, Generator: function* () {}, AsyncGenerator: async function* () {}};
+    const errors = [];
+    for (const name of modules) {
+        try { roots[name] = require(name); } catch (e) { errors.push(name + ': ' + (e.code || e.message)); }
+    }
+    const add = (name, f) => { try { roots['object ' + name] = f(); } catch (e) { errors.push(name + ': ' + (e.code || e.message)); } };
+    add('stream', () => new (require('stream').PassThrough)());
+    add('zlib', () => require('zlib').createGzip());
+    add('hash', () => require('crypto').createHash('sha256'));
+    add('timer', () => { const t = setTimeout(() => {}, 0); clearTimeout(t); return t; });
+    add('channel', () => require('diagnostics_channel').channel('x'));
+    add('error', () => new Error('x'));
+    %OBJECTS%
+    return {roots, errors};
+};
+";
+
+        #! what a program can keep of the objects that Node.js makes while it loads, by hooks, channels and options
+        const Kept = "
+const kept = roots.kept = [];
+const quiet = (f) => { try { return f(); } catch (e) { return undefined; } };
+// an ordinary program has createHook(); a restricted one of Node.js 22 gets the objects by a method of a storage
+quiet(() => require('async_hooks').createHook({init: (id, type, trigger, resource) => { kept.push(resource); }}).enable());
+quiet(() => {
+    const storage = new (require('async_hooks').AsyncLocalStorage)();
+    storage._propagate = (resource) => { kept.push(resource); };
+    storage.enterWith(1);
+});
+quiet(() => require('fs').opendirSync('/').closeSync());
+for (const name of ['child_process', 'net.client.socket', 'net.server.socket', 'net.server.listen:asyncStart', 'udp.socket', 'worker_threads',
+    'http.client.request.created', 'child_process.spawn:start']) {
+    quiet(() => require('diagnostics_channel').subscribe(name, (message) => { kept.push(message); }));
+}
+quiet(() => new (require('fs').ReadStream)(%FILE%, {construct(cb) { kept.push(this); cb(); }}).on('error', () => {}));
+quiet(() => new (require('fs').WriteStream)(%FILE% + '.new', {construct(cb) { kept.push(this); cb(); }}).on('error', () => {}));
+quiet(() => new (require('net').Socket)({construct(cb) { kept.push(this); cb(); }}).on('error', () => {}).destroy());
+quiet(() => kept.push(require('child_process').spawn('/nonexistent').on('error', () => {})));
+quiet(() => kept.push(new (require('child_process').ChildProcess)()));
+quiet(() => kept.push(require('fs').watch(%FILE%, () => {}).unref()));
+quiet(() => { require('fs').watchFile(%FILE%, () => {}); require('fs').unwatchFile(%FILE%); });
+quiet(() => require('fs').readFile(%FILE%, () => {}));
+quiet(() => kept.push(require('net').createServer().unref()));
+quiet(() => kept.push(require('zlib').createGzip()));
+";
+
+        #! objects of an ordinary program that have native types, by the type
+        const Control = {
+            "TCP": "add('TCP', () => new (process.binding('tcp_wrap').TCP)(0));",
+            "Pipe": "add('Pipe', () => new (process.binding('pipe_wrap').Pipe)(0));",
+            "UDP": "add('UDP', () => { const s = require('dgram').createSocket('udp4'); const r = s[Object.getOwnPropertySymbols(s).find((x) => x.description === 'state symbol')].handle; s.close(); return r; });",
+            "Process": "add('Process', () => new (require('child_process').ChildProcess)());",
+            "FSEvent": "add('FSEvent', () => process.binding('fs_event_wrap'));",
+            "StatWatcher": "add('StatWatcher', () => process.binding('fs'));",
+            "TTY": "add('TTY', () => process.binding('tty_wrap'));",
+            "ChannelWrap": "add('ChannelWrap', () => new (require('dns').Resolver)());",
+        };
+    }
+
+    constructor() : Test("restricted-reach", "1.0") {
+        addTestCase("the walk finds the native types in an ordinary program", \controlTest());
+        addTestCase("the native types that a program can keep are closed", \keptTest());
+        addTestCase("a restricted program has no method that sends an object to another thread", \transferTest());
+        addTestCase("a restricted program reaches no native type of sockets, files and processes", \restrictedTest());
+
+        set_return_value(main());
+    }
+
+    private {
+        string dir;
+    }
+
+    globalSetUp() {
+        dir = make_tmp_dir("v8-reach-");
+    }
+
+    globalTearDown() {
+        if (dir) {
+            remove_tree(dir);
+        }
+    }
+
+    private string getSource(softlist<string> modules, string objects = "") {
+        return Walk + replace(replace(Roots, "%MODULES%", make_json(modules)), "%OBJECTS%", objects)
+            + "const {roots, errors} = make(); globalThis.tested = () => { const r = walk(roots); "
+            "return JSON.stringify({...r, errors}); };";
+    }
+
+    private auto run(V8::JavaScriptProgram p) {
+        return parse_json(p.getGlobal().getProperty("tested").callAsFunctionArgs(NOTHING, ()));
+    }
+
+    controlTest() {
+        foreach hash<auto> i in (Control.pairIterator()) {
+            hash<auto> r = run(new V8::JavaScriptProgram(getSource("fs", "delete globalThis.qore; " + i.value), "control.js"));
+            assertEq((), r.errors, i.key);
+            assertTrue((map True, r.found, $1.equalPartial(i.key + " at ")).size() > 0, sprintf("%s: %y", i.key, r.found));
+        }
+    }
+
+    #! the program keeps objects with native types; the seal leaves none of them that opens or starts something
+    keptTest() {
+        string file = dir + "/file";
+        File f();
+        f.open2(file, O_CREAT | O_WRONLY | O_TRUNC);
+        f.write("content");
+        f.close();
+        string source = getSource(("fs", "child_process", "net", "zlib", "async_hooks", "diagnostics_channel"),
+            "delete globalThis.qore; " + replace(Kept, "%FILE%", make_json(file)));
+        # an ordinary program keeps the same objects, with types that are open
+        hash<auto> r = run(new V8::JavaScriptProgram(source, "kept.js"));
+        assertEq((), r.errors);
+        foreach string name in ("Process", "FSEvent", "Pipe") {
+            assertTrue((map True, r.found, $1.equalPartial(name + " at ")).size() > 0, sprintf("%s: %y", name, r.found));
+        }
+
+        V8::JavaScriptProgram p(source, dir + "/kept.js", {"restricted": True, "roots": (dir,)});
+        p.seal();
+        r = run(p);
+        # the base type of streams, which Node.js 22 gives with the type of a pipe, has no method that opens something
+        assertEq((), (select r.found, $1 !~ /^LibuvStreamWrap at /));
+        # the walk did reach the types of processes, so the empty list is a result
+        assertTrue((map True, r.closed, $1.equalPartial("Process at ")).size() > 0, sprintf("%y", r.closed));
+    }
+
+    #! the methods are properties with symbols of Node.js as names
+    transferTest() {
+        const list<string> Classes = ("AbortSignal", "ReadableStream", "WritableStream", "TransformStream");
+        string source = "globalThis.tested = () => { const out = []; const seen = new Set(); const look = (v) => { for (; v; v = "
+            "Object.getPrototypeOf(v)) { if (seen.has(v)) { return; } seen.add(v); for (const k of Reflect.ownKeys(v)) { if (typeof k === "
+            "'symbol' && /^messaging_(transfer|transfer_list)_symbol$/.test(k.description)) { out.push(v.constructor.name); } } } }; for (const "
+            "k of Object.getOwnPropertyNames(globalThis)) { const v = globalThis[k]; if (typeof v === 'function') { look(v); "
+            "look(v.prototype); } } return JSON.stringify(out); };";
+        hash<string, bool> h = map {$1: True}, run(new V8::JavaScriptProgram(source, "transfer.js"));
+        map assertTrue(h{$1} ?? False, $1), Classes;
+        V8::JavaScriptProgram p(source, dir + "/main.js", {"restricted": True, "roots": (dir,)});
+        assertEq((), run(p));
+        # streams work without them
+        p = new V8::JavaScriptProgram("globalThis.tested = async () => { const t = new TransformStream(); const w = "
+            "t.writable.getWriter(); w.write('a'); w.close(); let s = ''; for await (const c of t.readable) { s += c; } const a = new "
+            "AbortController(); a.abort(); return s + a.signal.aborted; };", dir + "/main.js", {"restricted": True, "roots": (dir,)});
+        p.seal();
+        V8::JavaScriptPromise v = p.getGlobal().getProperty("tested").callAsFunctionArgs(NOTHING, ());
+        v.wait();
+        assertEq("atrue", v.getResult());
+
+        # a version of Node.js with other names for the methods: a restricted program does not start
+        string boot = File::readTextFile(get_script_dir() + "/../src/restricted-bootstrap.js");
+        int start = boot.find("    {\n        const names = ['messaging_transfer_symbol'");
+        assertGt(0, start);
+        string text = boot.substr(start);
+        text = "const { deleteProperty, ownKeys } = Reflect;\n" + text.substr(0, text.find("\n    }\n") + 7);
+        assertEq((), run(new V8::JavaScriptProgram(text + source, "changed.js")));
+        foreach string cls in (Classes) {
+            assertThrows("JAVASCRIPT-EXCEPTION", "cannot prepare a restricted program: " + cls,
+                sub () {
+                    new V8::JavaScriptProgram(sprintf("{ const p = %s.prototype; delete p[Reflect.ownKeys(p).find((k) => "
+                        "typeof k === 'symbol' && k.description === 'messaging_deserialize_symbol')]; }\n", cls) + text,
+                        "changed.js");
+                }, NOTHING, cls);
+        }
+    }
+
+    restrictedTest() {
+        softlist<string> modules = map $1, keys parse_json(File::readTextFile(get_script_dir()
+            + "/restricted-globals-names.json")).common, $1 != "globals";
+        # the modules that a program gets only while it loads, and keeps
+        modules += ("fs", "fs/promises", "child_process", "net", "tls", "dns", "dns/promises");
+        V8::JavaScriptProgram p(getSource(modules), dir + "/main.js", {"restricted": True, "roots": (dir,)});
+        foreach string when in ("loading", "sealed") {
+            if (when == "sealed") {
+                p.seal();
+            }
+            hash<auto> r = run(p);
+            assertEq((), r.errors, when);
+            assertGt(1000, r.count, when);
+            assertEq((), r.found, when);
+        }
+    }
+}

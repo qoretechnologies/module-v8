@@ -135,6 +135,12 @@ if (mode =~ /^compile/) {
     }
 }
 
+*JavaScriptProgram restricted;
+if (mode == \"use\") {
+    restricted = new JavaScriptProgram(\"1\", get_script_dir() + \"/restricted.js\", {\"restricted\": True,
+        \"roots\": (get_script_dir(),)});
+}
+
 int pid = fork();
 if (!pid) {
     switch (mode) {
@@ -175,6 +181,11 @@ if (!pid) {
             rc = check(sub () { js.spinEventLoop(); });
             if (rc) {
                 exit(30 + rc);
+            }
+            # the records of the rejections have a lock that another thread of the parent could have held
+            rc = check(sub () { restricted.takeUnhandledRejections(); });
+            if (rc) {
+                exit(60 + rc);
             }
             rc = check(sub () { JavaScriptProgram js2(\"1\", \"fork-child.js\"); });
             if (rc) {

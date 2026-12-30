@@ -433,15 +433,8 @@ class TenantRequestUrlsTest inherits QUnit::Test {
         # the limit holds also while the body of a request is read
         foreach string kind in ("waiting", "empty") {
             # two timers with the same limit run here, one in the program and one of the host, and either can end the call
-            # first: the program's gives TS-TENANT-ACTION-ERROR, the host's TS-TENANT-TIMEOUT.  Both are accepted only
-            # until a call past its limit always gives TS-TENANT-TIMEOUT; then this is an assertThrows() for that error
-            try {
-                run(kind, 1s);
-                fail(kind);
-            } catch (hash<ExceptionInfo> ex) {
-                assertTrue(inlist(ex.err, ("TS-TENANT-TIMEOUT", "TS-TENANT-ACTION-ERROR")), kind + ": " + ex.err);
-                assertRegex("time limit", ex.desc, kind);
-            }
+            # first: the error is that of the limit in both cases
+            assertThrows("TS-TENANT-TIMEOUT", "time limit", \run(), (kind, 1s), kind);
             assertEq((), server.take(), kind);
         }
     }

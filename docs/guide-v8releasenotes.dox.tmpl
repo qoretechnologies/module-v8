@@ -31,6 +31,10 @@
     - Outlook: "manage email" deletes or moves the message that the call names, also one that is not in the list of
       the newest messages, and refuses a move without a target folder before anything is sent
     - Google Sheets: "create worksheet" and "copy worksheet" also succeed if the new worksheet has the ID 0
+    - the host reads the promise rejections of a @ref v8restricted "restricted program" that nothing handled with
+      @ref V8::JavaScriptProgram::takeUnhandledRejections() "JavaScriptProgram::takeUnhandledRejections()"; the
+      TypeScriptActionInterface module logs their number for the apps that it runs for tenants (see
+      @ref TypeScriptActionInterface::TenantActionRunner::setRejectionTextLogging() "setRejectionTextLogging()")
     - in a @ref v8restricted "restricted program", \c blob() of an answer, and of a \c Response made from a stream,
       gives the data
     - @b Behaviour @b change: \c fetch() in a @ref v8restricted "restricted program" sends a form, a \c Blob or a
@@ -747,7 +751,8 @@
     - the Pipedrive app requests only the OAuth2 scopes its actions, record operations and triggers use;
       \c mail:full, \c recents:read, \c phone-integration and \c goals:read are no longer requested
     - an unhandled promise rejection no longer ends a JavaScript program: it is reported as a Node.js
-      \c UnhandledPromiseRejectionWarning, with the rejection's stack, on standard error, and the program stays
+      \c UnhandledPromiseRejectionWarning, with the rejection's stack, on standard error (not in a restricted program;
+      see @ref v8javascript_exceptionsguide), and the program stays
       usable.  Before, Node's default raised it as an uncaught exception, which ended the program's environment and
       left the program unusable for good ("has been destroyed") until the host process was restarted; a single
       background request that failed with nobody waiting for it (for example a network write that timed out) disabled

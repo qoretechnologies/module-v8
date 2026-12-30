@@ -59,6 +59,8 @@ extern "C" DLLEXPORT void v8_qore_module_desc(QoreModuleInfo& mod_info);
 //    const char* symbol);
 
 DLLLOCAL extern QoreNamespace* V8NS;
+DLLLOCAL extern const TypedHashDecl* hashdeclJavaScriptRejectionInfo;
+DLLLOCAL TypedHashDecl* init_hashdecl_JavaScriptRejectionInfo(QoreNamespace& ns);
 
 class QoreV8Platform;
 

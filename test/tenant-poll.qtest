@@ -714,7 +714,7 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
             assertTrue(reached, i.key);
             # a function that looks if it is stopped ends without a position, and the reason is still the time limit
             assertEq("TS-TENANT-TIMEOUT", rv.err, sprintf("%s: %y", i.key, rv));
-            assertEq({"timeout_ms": limit}, rv.arg, i.key);
+            assertEq({"timeout_ms": limit, "binding": "poll", "may_have_completed": True}, rv.arg, i.key);
             assertTrue(took >= milliseconds(limit) && took < milliseconds(limit) + Soon,
                 sprintf("%s: %y", i.key, took));
             if (i.key == "blocked") {
@@ -731,7 +731,7 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         TenantActionRunner::setTenantLimits(<TsTenantLimits>{"max_timeout": 500ms});
         on_exit TenantActionRunner::setTenantLimits(<TsTenantLimits>{});
         rv = poll(t, (("forever",),), {"timeout": 1h});
-        assertEq({"timeout_ms": 500}, rv.arg, sprintf("%y", rv));
+        assertEq({"timeout_ms": 500, "binding": "module", "may_have_completed": True}, rv.arg, sprintf("%y", rv));
     }
 
     heapTest() {
@@ -1680,6 +1680,8 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         hash<auto> id = call("start", t, ("poll-refused", "steps", {"steps": (("need-vm",),)}, NOTHING, {}));
         hash<auto> rv = call("wait", t, (id.result,));
         assertEq("TS-TENANT-APP-UNSUPPORTED", rv.err, sprintf("%y", rv));
+        assertRegex("it needs a function that tenants do not get; requests may have been sent already", rv.desc);
+        assertEq({"app": "poll-refused", "action": "steps"}, rv.arg);
         assertEq(True, supports("poll-refused", "steps"));
         id = call("start", t, ("poll-refused", "steps", {"steps": (("set", {}),)}, NOTHING, {}));
         rv = call("wait", t, (id.result,));

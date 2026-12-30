@@ -310,6 +310,31 @@ public:
         return restricted;
     }
 
+    //! The most rejections that are kept between two calls of takeUnhandledRejections()
+    static constexpr unsigned MaxRejections = 10;
+
+    //! The most characters of the text of a rejection
+    static constexpr unsigned MaxRejectionText = 500;
+
+    //! Records a promise rejection that nothing handled, or that one was handled later; the isolate lock is held
+    /** Runs no code of the program and raises no exception, also no C++ exception
+
+        @param promise the promise
+        @param reason the reason of the rejection, or an empty handle if the rejection was handled later
+    */
+    DLLLOCAL void recordRejection(v8::Local<v8::Promise> promise, v8::Local<v8::Value> reason) noexcept;
+
+    //! Returns the rejections that are kept, and keeps none of them any more; from any thread
+    DLLLOCAL QoreListNode* takeUnhandledRejections(ExceptionSink* xsink);
+
+    //! Returns the number of rejections that nothing handled since the program was created; from any thread
+    DLLLOCAL int64 getUnhandledRejectionCount(ExceptionSink* xsink, bool at_start) const;
+
+    //! Called once, when the rejections of the loading have all been reported; the isolate lock is held
+    DLLLOCAL void endRejectionStart() {
+        rejections_start = false;
+    }
+
     //! Terminates the JavaScript code that runs in the program, from any thread; the program cannot be used any more
     DLLLOCAL void terminate();
 
@@ -995,6 +1020,37 @@ protected:
     //! the first exception thrown and not caught in a callback of the program's event loop, until the Qore code that runs
     //! the loop gets it (qoretechnologies/qore#7332)
     v8::Global<v8::Value> uncaught_error;
+
+    //! A rejection that nothing handled: copied data only, no handle to a value of the program
+    struct Rejection {
+        //! one of the names of the built-in error classes, or "other"
+        const char* error_class = "other";
+        std::string text;
+        bool truncated = false;
+        bool handled_later = false;
+        bool at_start = false;
+        int64 us = 0;
+        uint64_t id = 0;
+    };
+
+    //! The promise of a kept rejection, to see if it is handled later; the handle is weak
+    /** Used only with the isolate lock held; there are never more handles than kept rejections can be
+    */
+    struct RejectionPromise {
+        v8::Global<v8::Promise> promise;
+        uint64_t id = 0;
+    };
+
+    //! protects the kept rejections: they are read while the program's code can run
+    mutable std::mutex rejections_m;
+    Rejection rejections[MaxRejections];
+    unsigned rejections_kept = 0;
+    RejectionPromise rejection_promises[MaxRejections];
+    uint64_t last_rejection_id = 0;
+    std::atomic<int64> rejection_count = 0;
+    std::atomic<int64> rejection_start_count = 0;
+    //! true until endRejectionStart() is called; used only with the isolate lock held
+    bool rejections_start = true;
     //! the number of JavaScript exceptions being converted to Qore values (all in the thread holding the isolate)
     mutable int exception_conversions = 0;
     //! the memory that the data of one conversion can use, in bytes, or 0 for no limit

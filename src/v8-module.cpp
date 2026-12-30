@@ -106,6 +106,7 @@ extern "C" DLLEXPORT void v8_qore_module_desc(QoreModuleInfo& mod_info) {
 }
 
 QoreNamespace* V8NS = nullptr;
+const TypedHashDecl* hashdeclJavaScriptRejectionInfo = nullptr;
 
 /*
 struct qore_v8_cmd_info_t {
@@ -534,6 +535,8 @@ static QoreStringNode* v8_module_init_intern(bool repeat) {
     if (!V8NS) {
         V8NS = new QoreNamespace("V8");
         preinitJavaScriptObjectClass();
+        // before the class whose methods return it
+        hashdeclJavaScriptRejectionInfo = init_hashdecl_JavaScriptRejectionInfo(*V8NS);
         V8NS->addSystemClass(initJavaScriptProgramClass(*V8NS));
         V8NS->addSystemClass(initTypeScriptProgramClass(*V8NS));
         V8NS->addSystemClass(initJavaScriptObjectClass(*V8NS));
