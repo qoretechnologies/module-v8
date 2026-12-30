@@ -4026,7 +4026,8 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
     /** The stop that is still there raises itself, with its own code, text and argument: a CancellationScope of the
         caller knows its cancellation only by the argument itself, not by a copy (CancellationScope::isOwn()).  The
         trusted call that waits for the function's result does not see an interrupt or a limit of the caller's
-        %Program (see execCall()), so they are always raised here
+        %Program (see execCall()), so they are raised here, unless a cancellation that stays pending comes first: the
+        caller's next check then raises them
 
         @param cancelled raise also a cancellation of the thread; otherwise it stays pending
     */
