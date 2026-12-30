@@ -248,7 +248,18 @@ public:
     */
     DLLLOCAL void releaseFunction() {
         persistent.Reset();
+        // set before the V8 side's owner is released: the Qore side, which still owns the data, can read it in any
+        // thread (qoretechnologies/qore#10405)
+        function_released.store(true, std::memory_order_release);
         releaseOwner();
+    }
+
+    //! Returns true if the V8 side has released the data: the function was collected, or its program has ended
+    /** Can be called in any thread by the Qore side while it owns the data; the function cannot be called anymore
+        then, so its Qore side is needed for nothing (qoretechnologies/qore#10405)
+    */
+    DLLLOCAL bool isFunctionReleased() const {
+        return function_released.load(std::memory_order_acquire);
     }
 
     //! Returns a strong reference to the Qore call reference held by this function data for registration checks, or
@@ -272,6 +283,8 @@ private:
     v8::Global<v8::Function> persistent;
     //! the owners that have not released the data: the Qore side and the V8 side
     std::atomic<int> owners{2};
+    //! true once the V8 side has released the data
+    std::atomic<bool> function_released{false};
 
     //! The weak callback of the function: the function was collected
     DLLLOCAL static void weakCallback(const v8::WeakCallbackInfo<QoreV8OwnedFunctionData>& data);
@@ -1348,6 +1361,13 @@ protected:
 
     DLLLOCAL int saveQoreReferenceDefault(const QoreValue& rv, ExceptionSink& xsink);
 
+    //! Removes the dereferencers of values that are not needed anymore from a list of saved values, keeping the order
+    /** The list is not shared; the removed dereferencers are released in \a xsink (qoretechnologies/qore#10405)
+
+        @return the list, or a new list without them
+    */
+    DLLLOCAL static QoreListNode* pruneSavedValues(QoreListNode* list, ExceptionSink& xsink);
+
     DLLLOCAL static void escapeSingle(QoreString& str);
 
     DLLLOCAL static size_t heapLimitCallback(void* ptr, size_t current_heap_limit,
@@ -1674,6 +1694,14 @@ public:
 
     virtual void destroy() = 0;
 
+    //! Returns true if the value is not needed anymore, so that its dereferencer can be dropped before the thread data
+    //! that holds it is released (qoretechnologies/qore#10405)
+    /** Called in the thread that holds the dereferencer, before destroy()
+    */
+    DLLLOCAL virtual bool isReleased() const {
+        return false;
+    }
+
     DLLLOCAL void setDereferencer(QoreV8Dereferencer* d) {
         assert(!this->d);
         this->d = d;
@@ -1699,6 +1727,11 @@ public:
 
     DLLLOCAL void remove() {
         i = nullptr;
+    }
+
+    //! Returns true if the value is not needed anymore; see QoreV8Dereferencable::isReleased()
+    DLLLOCAL bool isReleased() const {
+        return !i || i->isReleased();
     }
 
     DLLLOCAL bool derefImpl(ExceptionSink* xsink) {

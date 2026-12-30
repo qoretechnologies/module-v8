@@ -2670,6 +2670,20 @@ void QoreV8Program::deleteHandles(std::vector<QoreObject*>& qobjs) {
     }
 }
 
+//! The fewest saved values with which a thread checks its list for values that are not needed anymore
+static constexpr size_t QoreV8SavePruneMinSize = 8;
+
+//! The number of saved values with which the current thread checks its list next (qoretechnologies/qore#10405)
+static thread_local size_t qore_v8_save_prune_size = QoreV8SavePruneMinSize;
+
+//! Returns the dereferencer if a saved value is one, otherwise nullptr
+static const QoreV8Dereferencer* getSavedDereferencer(const QoreValue& v) {
+    if (v.getType() != NT_BINARY) {
+        return nullptr;
+    }
+    return dynamic_cast<const QoreV8Dereferencer*>(v.getInternalNode());
+}
+
 int QoreV8Program::saveQoreReference(const QoreValue& rv, ExceptionSink& xsink) {
     {
         qore_type_t t = rv.getType();
@@ -2719,6 +2733,32 @@ int QoreV8Program::saveQoreReference(const QoreValue& rv, ExceptionSink& xsink) 
     return saveQoreReferenceDefault(rv, xsink);
 }
 
+QoreListNode* QoreV8Program::pruneSavedValues(QoreListNode* list, ExceptionSink& xsink) {
+    assert(list->is_unique());
+    ReferenceHolder<QoreListNode> holder(list, &xsink);
+    size_t size = list->size();
+    size_t released = 0;
+    for (size_t i = 0; i < size; ++i) {
+        const QoreV8Dereferencer* d = getSavedDereferencer(list->retrieveEntry(i));
+        if (d && d->isReleased()) {
+            ++released;
+        }
+    }
+    if (!released) {
+        return holder.release();
+    }
+    ReferenceHolder<QoreListNode> rv(new QoreListNode(autoTypeInfo), &xsink);
+    for (size_t i = 0; i < size; ++i) {
+        QoreValue v = list->retrieveEntry(i);
+        const QoreV8Dereferencer* d = getSavedDereferencer(v);
+        if (!d || !d->isReleased()) {
+            rv->push(v.refSelf(), &xsink);
+        }
+    }
+    // the old list releases the dereferencers that were dropped, and its references to the others
+    return rv.release();
+}
+
 int QoreV8Program::saveQoreReferenceDefault(const QoreValue& rv, ExceptionSink& xsink) {
     QoreHashNode* data = qpgm->getThreadData();
     assert(data);
@@ -2747,6 +2787,13 @@ int QoreV8Program::saveQoreReferenceDefault(const QoreValue& rv, ExceptionSink& 
         } else if (!list->is_unique()) {
             previous = list.release();
             list = previous->copy();
+        }
+        // the dereferencers of functions whose programs have ended are dropped, so that a thread that makes many
+        // programs does not keep their data until it ends (qoretechnologies/qore#10405); the next check comes at twice
+        // the entries kept, so that the check takes constant time per entry on average
+        if (!xsink && list->size() >= qore_v8_save_prune_size) {
+            list = pruneSavedValues(list.release(), xsink);
+            qore_v8_save_prune_size = std::max(QoreV8SavePruneMinSize, list->size() * 2);
         }
         // Prepend for FILO destruction order and republish even if the prepend failed.
         list->splice(0, 0, rv, &xsink);
@@ -3528,6 +3575,11 @@ public:
             return nullptr;
         }
         return ref;
+    }
+
+    //! The Qore side is needed for nothing once the function cannot be called anymore (qoretechnologies/qore#10405)
+    DLLLOCAL bool isReleased() const override {
+        return isFunctionReleased();
     }
 
     DLLLOCAL ResolvedCallReferenceNode* getCallForCheck() override {
