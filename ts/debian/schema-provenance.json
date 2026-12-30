@@ -95,7 +95,7 @@
       "app": "NetSuite",
       "distributed": false,
       "repository_qualification_input": "ts/src/schemas/netsuite.swagger.json",
-      "qualification_input_sha256": "f347dd36d6f79a0e32b38d05be84c10f89f4d3be3d239bf0f1b25764bd4665b6",
+      "qualification_input_sha256": "aa87f0de411b5d49baf7720a936ae230fc859285070c57a3a3210928eb57e031",
       "primary_source": "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/chapter_1540810168.html",
       "finding": "Excluded by Debian export and build/payload checks. Runtime uses explicitly imported/downloaded, compatible private snapshots. Existing repository input is retained for CI qualification; its previous redistribution assessment is not a package license grant.",
       "previous_assessment": {
