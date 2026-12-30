@@ -1586,13 +1586,13 @@ hash<auto> sub type_in_context(auto data, object conn, string label) {
         assertTooDeep(rv, "checkpoint[0]", "a checkpoint of 1001 levels");
 
         # record actions: the request is a hash with the table and the condition, the values to set or the records; the
-        # value in the condition has one list only, as DataProvider has a limit of its own for lists inside each other
-        auto value = (nestedHash(997),);
+        # value in the condition has fewer levels, as DataProvider has a limit of its own for them (224)
+        auto value = (nestedHash(200),);
         hash<auto> req = {"table": "items", "where": {"id": 1, "v": value}};
         rv = p.callFunction("run", c, DeepApp, "search", req);
         if (ran(rv, "a search condition")) {
             assertNothing(rv.err, sprintf("%y", rv.err ? rv - "arg" : NOTHING));
-            assertEq(1003, rv.result[0].depth, "the expression puts five levels around the value of a column");
+            assertEq(206, rv.result[0].depth, "the expression puts five levels around the value of a column");
             assertEq(value, rv.result[0].where.args[1].args[1].value);
             rv = p.callFunction("run", c, DeepApp, "delete", req);
             # the request is taken; a delete and an update are refused then
