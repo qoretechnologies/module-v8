@@ -202,7 +202,10 @@ exports.actionsCatalogue = {
             "short_desc": 'call',
             "desc": 'call',
             "action_code": 2,
-            "api_function": async () => ({"program": programId}),
+            "api_function": async (obj) => {
+                if (obj && obj.fail) { throw new Error(obj.fail); }
+                return {"program": programId};
+            },
         });
         // the module refuses these
         api.registerAction(event('poll-bad-value', 'steps', {"event_function": runSteps, "single_poll": 'yes'}));

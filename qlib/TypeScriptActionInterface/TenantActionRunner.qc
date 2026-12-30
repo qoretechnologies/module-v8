@@ -3751,11 +3751,28 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             if (rv.error.err == ErrorLimit) {
                 throw rv.error.err, rv.error.desc, rv.error.arg;
             }
-            TenantActionRunner::raiseRefusedBody(app, pgm.bridge_key, rv.error);
-            TenantActionRunner::rethrowMapped(app, rv.error, TenantActionRunner::wasRedirected(pgm.bridge_key), action,
+            # a stop that ended the call is raised as it is
+            if (StopErrors{rv.error.err} && TSAI::isStopped()) {
+                throw rv.error.err, rv.error.desc;
+            }
+            # the function ended with an error of its own: a stop that came later does not replace it, and stays pending
+            defer_thread_cancel(\TenantActionRunner::raiseCallError(), app, pgm.bridge_key, rv.error, action,
                 capture.isSandboxed());
         }
         return rv.result;
+    }
+
+    #! Raises the defined error of a call whose function failed; called with the cancellation of the thread deferred
+    /** @param app the app
+        @param bridge_key the key of the program's bridge
+        @param ex the error of the function
+        @param action the action, if the function of the call belongs to one
+        @param governed @ref False only if no sandbox governs the call
+    */
+    private:internal static raiseCallError(string app, string bridge_key, hash<ExceptionInfo> ex, *string action,
+            bool governed) {
+        TenantActionRunner::raiseRefusedBody(app, bridge_key, ex);
+        TenantActionRunner::rethrowMapped(app, ex, TenantActionRunner::wasRedirected(bridge_key), action, governed);
     }
 
     #! Runs a call in a tenant's program, with the time limit and the heap cap; runs as trusted code (see init())
@@ -4950,11 +4967,18 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         libraries of an app put other texts in place of the error's own.  The app can have handled the refusal and
         failed for another reason: the error has its text as well, as the caller would get it without the refusal
 
+        The error of the function is kept also if the thread is cancelled: the cancellation stays pending
+
         @param app the app
         @param bridge_key the key of the program's bridge
         @param ex the error of the call
     */
     private:internal static raiseRefusedBody(string app, string bridge_key, hash<ExceptionInfo> ex) {
+        defer_thread_cancel(\TenantActionRunner::raiseRefusedBodyIntern(), app, bridge_key, ex);
+    }
+
+    #! Raises the refusal of a body (see raiseRefusedBody()); called with the cancellation of the thread deferred
+    private:internal static raiseRefusedBodyIntern(string app, string bridge_key, hash<ExceptionInfo> ex) {
         *hash<auto> refused;
         {
             AutoLock al(bridge_lock);
