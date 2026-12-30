@@ -121,6 +121,11 @@ class MockMagentoHandler inherits AbstractHttpRequestHandler {
     }
 }
 
+#! The argument of an exception without any of the members that the module looks for
+hashdecl OtherErrorInfo {
+    string detail;
+}
+
 class MagentoAuthTest inherits QUnit::Test {
     private {
         HttpServer server;
@@ -156,6 +161,7 @@ class MagentoAuthTest inherits QUnit::Test {
         addTestCase("PHP 8 ksort() order of the signed parameters (qore#8681)", \phpKsortTest());
         addTestCase("OAuth 1.0a signature_method validation, credential type checks, and no secret leakage (qore#8738)",
             \oauth1ValidationAndSignatureMethodTest());
+        addTestCase("the error of the token request is kept whatever its argument is", \tokenErrorTest());
         if (hasMagentoAuthCatalogue()) {
             addTestCase("Connection-level: integration access token (sync + async + masking)", \connBearerTest());
             addTestCase("Connection-level: OAuth 1.0a HMAC-SHA256 (sync + async + raw + masking)", \connOAuth1Test());
@@ -1184,6 +1190,55 @@ class MagentoAuthTest inherits QUnit::Test {
         assertOAuth1ErrorNoSecret(sub () {
             new TypeScriptAppRestClientIo(bad_client_opts, NOTHING, "Magento");
         }, conn_secrets, "async client with unsupported oauth1_signature_method");
+    }
+
+    #! An error whose argument does not have what the module looks for is not replaced, and is not described anew
+    tokenErrorTest() {
+        string path = "/rest/V1/integration/admin/token";
+        hash<string, auto> args = {
+            "a hash with a declared type": <OtherErrorInfo>{"detail": "x"},
+            "another hash": {"detail": "x"},
+            "an empty hash": {},
+            "a body with a declared type": {"status_code": 401, "body": <OtherErrorInfo>{"detail": "x"},
+                "deserialized_body": <OtherErrorInfo>{"detail": "x"}},
+            "a text": "x",
+            "a number": 401,
+            "a list": (1, 2),
+            "none": NOTHING,
+        };
+        foreach hash<auto> i in (args.pairIterator()) {
+            assertNothing(getTokenError("the request failed", i.value, path), i.key);
+            # the refusal is found in the text of the error alone, and the code and the argument stay
+            *hash<ExceptionInfo> ex = getTokenError("Two-Factor Authentication is needed", i.value, path);
+            assertEq("FIXTURE-TOKEN-ERROR", ex.err, i.key);
+            assertRegex("2FA\\) is enabled on this store \\(Two-Factor Authentication is needed\\)", ex.desc, i.key);
+            assertEq(i.value, ex.arg, i.key);
+            # assertEq() compares the values only
+            assertEq(i.value.fullType(), ex.arg.fullType(), i.key);
+        }
+        # the message of the service is still found in each place
+        foreach hash<auto> arg in ({"status_code": 401, "deserialized_body": {"message": "wrong login"}},
+                {"status_code": 401, "body": {"message": "wrong login"}},
+                {"status_code": 401, "body": "{\"message\": \"wrong login\"}"},
+                {"status_code": 401, "body": "wrong login"}) {
+            assertEq("Magento refused admin username/password login (HTTP 401: wrong login)",
+                getTokenError("the request failed", arg, path).desc);
+        }
+    }
+
+    #! Returns the error that the module raises in place of the given one; nothing if the given one is kept
+    private *hash<ExceptionInfo> getTokenError(string desc, auto arg, string path) {
+        hash<ExceptionInfo> given;
+        try {
+            throw "FIXTURE-TOKEN-ERROR", desc, arg;
+        } catch (hash<ExceptionInfo> ex) {
+            given = ex;
+        }
+        try {
+            TypeScriptAppRestClient::rethrowMappedCustomTokenError(given, path);
+        } catch (hash<ExceptionInfo> ex) {
+            return ex;
+        }
     }
 
     connPasswordTest() {
