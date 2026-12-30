@@ -121,7 +121,8 @@ LONGEST_FILES = 10
 PR_SET_PDEATHSIG = 1
 PR_SET_CHILD_SUBREAPER = 36
 # the signals that each file starts with the default action of (see start_file())
-DEFAULT_SIGNALS = (signal.SIGHUP, signal.SIGINT, signal.SIGQUIT, signal.SIGTERM, signal.SIGUSR2)
+DEFAULT_SIGNALS = (signal.SIGHUP, signal.SIGINT, signal.SIGQUIT, signal.SIGTERM, signal.SIGUSR2, signal.SIGTSTP,
+                   signal.SIGTTIN, signal.SIGTTOU)
 
 
 class UsageError(Exception):

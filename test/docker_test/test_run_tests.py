@@ -592,8 +592,11 @@ class RunTestsTest(unittest.TestCase):
         # files that set the action themselves
         self.script("ignores", "trap '' INT; kill -INT $$; echo ignores goes on")
         self.script("handles", "trap 'echo handled' INT; kill -INT $$; echo handles goes on")
-        # a shell starts a background command with SIGINT and SIGQUIT ignored, and nohup one with SIGHUP ignored
-        for ignored in ((), (signal.SIGINT, signal.SIGQUIT), (*run_tests.DEFAULT_SIGNALS, signal.SIGPIPE)):
+        # a shell starts a background command with SIGINT and SIGQUIT ignored, and nohup one with SIGHUP ignored; an
+        # interactive shell ignores the signals of job control, and a program that it runs may pass that on
+        job_control = (signal.SIGTSTP, signal.SIGTTIN, signal.SIGTTOU)
+        for ignored in ((), (signal.SIGINT, signal.SIGQUIT), job_control,
+                        (*run_tests.DEFAULT_SIGNALS, signal.SIGPIPE)):
             with self.subTest(ignored=ignored):
                 output = self.run_all(status=1, ignored=ignored).stdout
                 self.assertIn(f"SigBlk:\t{0:016x}\nSigIgn:\t{0:016x}\n{SUMMARY}\n-- passed: test/state.qtest, ",
