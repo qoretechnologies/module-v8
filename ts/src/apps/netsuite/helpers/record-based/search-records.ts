@@ -7,11 +7,21 @@
  * Copyright 2026 Qore Technologies, s.r.o.
  */
 
-import { TQoreSearchRecordsFunction, TQoreSearchRecordsIterator } from '@qoretechnologies/ts-toolkit';
+import {
+  TQoreSearchRecordsFunction,
+  TQoreSearchRecordsIterator,
+} from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, mapObjectToColumnFormat } from '../../../../global/helpers';
+import { createBlockReader } from '../../../../global/helpers/record-blocks';
 import { fetchSuiteQlData } from '../constants';
 import { buildSuiteQlWhereClause } from './apply-where-condition';
-import { escapeSqlIdentifier, MAX_PAGE_SIZE, NetsuiteRecordError } from './constants';
+import {
+  escapeSqlIdentifier,
+  hasRecordId,
+  MAX_PAGE_SIZE,
+  MAX_QUERY_RECORDS,
+  NetsuiteRecordError,
+} from './constants';
 
 /**
  * Search NetSuite records using SuiteQL with pagination.
@@ -42,74 +52,57 @@ export const searchNetsuiteRecords: TQoreSearchRecordsFunction = async (ctx, whe
     orderByClause = ` ORDER BY ${safeField} ${direction}`;
   }
 
-  const totalLimit = (opts?.limit as number) || 100000;
-  let totalFetched = 0;
-  let exhausted = false;
-
-  // Internal buffer: SuiteQL requires offset % limit == 0, so we fetch in
-  // fixed-size pages and serve from the buffer to honour variable blockSize.
-  let buffer: Record<string, unknown>[] = [];
-  let suiteQlOffset = 0;
-  let suiteQlPageSize = 0; // set on first call
-
   const baseQuery = `SELECT * FROM ${safeRecordType}${
     whereClause ? ` WHERE ${whereClause}` : ''
   }${orderByClause}`;
 
-  const fillBuffer = async (minPageSize: number): Promise<void> => {
-    if (exhausted) {
-      return;
+  const limit = (opts?.limit as number | undefined) ?? Infinity;
+  // the query of all pages, once it is known
+  let query = limit <= MAX_PAGE_SIZE ? baseQuery : undefined;
+
+  /** Returns the query with an order that decides between all records, as each page is a query of its own */
+  const getPagedQuery = async (): Promise<string> =>
+    orderBy?.field?.toLowerCase() !== 'id' &&
+    (await hasRecordId({ token, accountId: account_id, recordType }))
+      ? `${baseQuery}${orderByClause ? ',' : ' ORDER BY'} id ASC`
+      : baseQuery;
+  // the same for all pages: the service takes only an offset that is a multiple of it
+  const pageSize = Math.min(limit, MAX_PAGE_SIZE);
+  let offset = 0;
+
+  const readBlock = createBlockReader<Record<string, unknown>>(
+    NetsuiteRecordError,
+    limit,
+    async () => {
+      if (offset >= MAX_QUERY_RECORDS) {
+        throw new NetsuiteRecordError(
+          `The list is incomplete: NetSuite gives only ${MAX_QUERY_RECORDS} records of a query, and more can follow; use a condition or a limit`
+        );
+      }
+      query ??= await getPagedQuery();
+      const { items, hasMore } = await fetchSuiteQlData({
+        accountId: account_id,
+        token,
+        q: query,
+        limit: pageSize,
+        offset,
+      });
+      const records = (items ?? []) as Record<string, unknown>[];
+      if (hasMore && !records.length) {
+        throw new NetsuiteRecordError(
+          'The list is incomplete: NetSuite says that more records follow, but gives none'
+        );
+      }
+      offset += records.length;
+      // the service does not say that it leaves out the records after its greatest number
+      return { records, hasMore: !!hasMore || offset >= MAX_QUERY_RECORDS };
     }
-
-    // Set page size on first fetch and keep it constant so offset stays aligned
-    if (suiteQlPageSize === 0) {
-      suiteQlPageSize = Math.min(minPageSize, MAX_PAGE_SIZE);
-    }
-
-    const result = await fetchSuiteQlData({
-      accountId: account_id,
-      token,
-      q: baseQuery,
-      limit: suiteQlPageSize,
-      offset: suiteQlOffset,
-    });
-
-    if (!result.items || result.items.length === 0) {
-      exhausted = true;
-      return;
-    }
-
-    buffer.push(...(result.items as Record<string, unknown>[]));
-    suiteQlOffset += result.items.length;
-
-    if (!result.hasMore) {
-      exhausted = true;
-    }
-  };
+  );
 
   const get_records: TQoreSearchRecordsIterator = async (_ctx, blockSize) => {
-    if (totalFetched >= totalLimit) {
-      return null;
-    }
-
-    const remaining = totalLimit - totalFetched;
-    const needed = Math.min(blockSize, remaining);
-
     try {
-      // Fill buffer until we have enough items or data is exhausted
-      while (buffer.length < needed && !exhausted) {
-        await fillBuffer(needed);
-      }
-
-      if (buffer.length === 0) {
-        return null;
-      }
-
-      // Take the requested number of items from the buffer
-      const batch = buffer.splice(0, needed);
-      totalFetched += batch.length;
-
-      return mapObjectToColumnFormat(batch);
+      const block = await readBlock(blockSize);
+      return block && mapObjectToColumnFormat(block);
     } catch (error) {
       if (error instanceof NetsuiteRecordError) {
         throw error;

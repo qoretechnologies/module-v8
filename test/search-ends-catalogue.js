@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: MIT
 //
 // The apps of the tests of searches that do not end normally: a search that counts its pages, and one that follows the
-// cursor of the last answer.  Both keep their place between the calls, and move it on when an answer has arrived
+// cursor of the last answer; the others are such searches of apps with a time limit of their own.  All keep
+// their place between the calls, and move it on when an answer has arrived
 
-const opt = (name, extra) => Object.assign({"type": "string", "display_name": name, "short_desc": name, "desc": name}, extra);
+const opt = (name, extra) => Object.assign({"type": "string", "display_name": name, "short_desc": name, "desc": name},
+    extra);
 
 const get = async (url) => {
     const res = await fetch(url);
@@ -17,26 +19,39 @@ const get = async (url) => {
     return res.json();
 };
 
+const countPages = (name) => (url) => {
+    let page = 1;
+    return async () => {
+        const answer = await get(url + "/" + name + "/" + page);
+        ++page;
+        return answer.ids.length ? {"id": answer.ids} : null;
+    };
+};
+
+// in seconds
+const limits = {"short": 5, "long": 12, "held": 600, "held-cursor": 600, "timer": 2};
+
+const followCursor = (name) => (url) => {
+    let cursor = "1";
+    return async () => {
+        if (!cursor) {
+            return null;
+        }
+        const answer = await get(url + "/" + name + "/" + cursor);
+        cursor = answer.next;
+        return answer.ids.length ? {"id": answer.ids} : null;
+    };
+};
+
 const searches = {
-    "pages": (url) => {
-        let page = 1;
-        return async () => {
-            const answer = await get(url + "/pages/" + page);
-            ++page;
-            return answer.ids.length ? {"id": answer.ids} : null;
-        };
-    },
-    "cursor": (url) => {
-        let cursor = "1";
-        return async () => {
-            if (!cursor) {
-                return null;
-            }
-            const answer = await get(url + "/cursor/" + cursor);
-            cursor = answer.next;
-            return answer.ids.length ? {"id": answer.ids} : null;
-        };
-    },
+    "pages": countPages("pages"),
+    "short": countPages("short"),
+    "long": countPages("long"),
+    "held": countPages("held"),
+    "cursor": followCursor("cursor"),
+    "held-cursor": followCursor("held-cursor"),
+    // makes no request
+    "timer": () => () => new Promise((resolve) => setTimeout(() => resolve(null), 600000)),
 };
 
 exports.actionsCatalogue = {
@@ -49,6 +64,7 @@ exports.actionsCatalogue = {
                 "short_desc": name,
                 "desc": name,
                 "groups": ["Other"],
+                ...(limits[kind] && {"io_timeout_secs": limits[kind]}),
                 "logo": "PHN2Zy8+",
                 "logo_file_name": "test.svg",
                 "logo_mime_type": "image/svg+xml",

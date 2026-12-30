@@ -1,8 +1,8 @@
 /**
  * ActiveCampaign Search Records
  *
- * Implements iterator-based search with hybrid filtering (server-side + client-side)
- * and offset-based pagination.
+ * Implements iterator-based search with hybrid filtering (server-side + client-side).  Contacts are paged by their ID,
+ * the other tables and sorted searches by offset.
  *
  * Copyright 2026 Qore Technologies, s.r.o.
  */
@@ -141,6 +141,11 @@ const whereReferencesCustomFields = (where?: { exp: string; args?: unknown[] } |
   return false;
 };
 
+/** Returns true if the IDs of contacts order the pages: no other order was asked for */
+const canPageById = (tableName: TActiveCampaignRecordType, orderBy?: { field?: string; direction?: string }): boolean =>
+  tableName === 'Contacts' &&
+  (!orderBy?.field || (orderBy.field === 'id' && (orderBy.direction ?? 'asc').toLowerCase() === 'asc'));
+
 /**
  * Search for ActiveCampaign records with filtering and pagination.
  * Returns an iterator function that yields batches of records in column format.
@@ -153,7 +158,8 @@ export const searchActiveCampaignRecords: TQoreSearchRecordsFunction = async (ct
   });
 
   const tableName = opts?.table as TActiveCampaignRecordType | undefined;
-  const limit = (opts?.limit as number) || 10000;
+  // without a limit, all records are returned
+  const limit = (opts?.limit as number | undefined) ?? Number.POSITIVE_INFINITY;
 
   if (!tableName) {
     throw new ActiveCampaignRecordError('Table name is required in opts.table');
@@ -181,28 +187,41 @@ export const searchActiveCampaignRecords: TQoreSearchRecordsFunction = async (ct
   // Track whether we need to fetch custom fields
   const needsCustomFields = whereReferencesCustomFields(remainingWhere);
 
+  // the service sorts contacts by e-mail address by default, so a changed one could move over the end of a page
+  const pageById = canPageById(tableName, orderBy);
+  if (pageById) {
+    serverParams['orders[id]'] = 'ASC';
+  }
+
   // Iterator state
+  let lastId: number | undefined;
   let offset = 0;
+  // for pages by offset: the last number of records, and the IDs that were read already
+  let lastTotal: number | undefined;
+  const seen = new Set<string>();
   let hasMore = true;
   let totalReturned = 0;
   let leftover: Record<string, unknown>[] = [];
 
   const getRecords: TQoreSearchRecordsIterator = async (_ctx, blockSize) => {
-    if (leftover.length === 0 && (!hasMore || totalReturned >= limit)) {
+    if (totalReturned >= limit || (leftover.length === 0 && !hasMore)) {
       return null;
     }
 
-    const pageSize = Math.min(blockSize || MAX_PAGE_SIZE, MAX_PAGE_SIZE);
+    // a block with fewer records than its size ends the search, so it is filled from as many pages as it takes
+    const pageSize = Math.min(blockSize || MAX_PAGE_SIZE, limit - totalReturned);
     let filteredBatch: Record<string, unknown>[] = [...leftover];
     leftover = [];
 
     // Keep fetching pages until we have enough filtered records or run out
     while (
       filteredBatch.length < pageSize &&
-      hasMore &&
-      totalReturned + filteredBatch.length < limit
+      hasMore
     ) {
-      const fetchLimit = Math.min(MAX_PAGE_SIZE, limit - totalReturned - filteredBatch.length);
+      // records that are compared here can be left out, so a small limit says nothing about the page then
+      const fetchLimit = remainingWhere
+        ? MAX_PAGE_SIZE
+        : Math.min(MAX_PAGE_SIZE, limit - totalReturned - filteredBatch.length);
 
       const response = await activeCampaignClient.get<Record<string, unknown>>(
         entityConfig.apiPath,
@@ -212,16 +231,44 @@ export const searchActiveCampaignRecords: TQoreSearchRecordsFunction = async (ct
           params: {
             ...serverParams,
             limit: fetchLimit,
-            offset,
+            ...(pageById ? lastId !== undefined && { id_greater: lastId } : { offset }),
           },
         }
       );
 
-      const items = (response[entityConfig.itemsKey] || []) as Record<string, unknown>[];
+      const page = (response[entityConfig.itemsKey] || []) as Record<string, unknown>[];
+      const answeredTotal = (response?.meta as Record<string, unknown>)?.total;
+      const total = answeredTotal === undefined ? undefined : Number(answeredTotal);
+      let items = page;
+
+      if (pageById) {
+        // the number of all records or of the ones after the last ID: both show if this page is the last one
+        hasMore = page.length > 0 && (total === undefined || total > page.length);
+        for (const item of page) {
+          const id = Number(item.id);
+          if (!(id > (lastId ?? -1))) {
+            throw new ActiveCampaignRecordError(
+              `The service did not return the contacts in the order of their IDs: ${item.id} after ${lastId}`
+            );
+          }
+          lastId = id;
+        }
+      } else {
+        items = page.filter((item) => !seen.has(String(item.id)));
+        items.forEach((item) => seen.add(String(item.id)));
+        if (total !== undefined && lastTotal !== undefined && total < lastTotal) {
+          // records are gone since the last page: the ones after them moved forward, over the place that was read
+          offset = Math.max(0, offset - (lastTotal - total));
+          hasMore = true;
+        } else {
+          offset += page.length;
+          hasMore = page.length > 0 && (total === undefined ? page.length >= fetchLimit : offset < total);
+        }
+        lastTotal = total;
+      }
 
       if (items.length === 0) {
-        hasMore = false;
-        break;
+        continue;
       }
 
       // Transform items to records, enriching with custom field values if needed
@@ -259,16 +306,6 @@ export const searchActiveCampaignRecords: TQoreSearchRecordsFunction = async (ct
       // Apply client-side WHERE filtering
       const filtered = filterRecords(records, remainingWhere);
       filteredBatch.push(...filtered);
-
-      offset += items.length;
-
-      // Check if more data available
-      const total = (response?.meta as Record<string, unknown>)?.total;
-      if (total !== undefined) {
-        hasMore = offset < Number(total);
-      } else {
-        hasMore = items.length >= fetchLimit;
-      }
     }
 
     if (filteredBatch.length === 0) {

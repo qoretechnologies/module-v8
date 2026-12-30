@@ -1,6 +1,7 @@
 import { withRequestStatus } from '../../../global/helpers/poll-report';
 import { IQoreAllowedValue, QorusRequest } from '@qoretechnologies/ts-toolkit';
 import { get } from 'lodash';
+import { createPageCheck, getPageKey } from '../../../global/helpers/record-blocks';
 import { MailchimpError } from '../error';
 
 interface IFetchMailchimpDataOptions {
@@ -14,6 +15,8 @@ interface IFetchMailchimpDataOptions {
 interface IMailchimpPaginationOptions {
   count?: number;
   offset?: number;
+  /** an answer without items before the total is reached is an error, not the end */
+  isCompleteRequired?: boolean;
 }
 
 interface IPaginatedResponse<T> {
@@ -67,6 +70,7 @@ export const fetchMailchimpPaginatedData = async <DataType = unknown>(
   const { token, datacenter, path, params = {}, count = 1000, offset = 0 } = options;
 
   const allItems: DataType[] = [];
+  const checkPage = createPageCheck(MailchimpError);
   let currentOffset = offset;
   let totalItems = 0;
 
@@ -91,6 +95,20 @@ export const fetchMailchimpPaginatedData = async <DataType = unknown>(
         throw new MailchimpError('Could not find items in the response');
       }
 
+      if (
+        options.isCompleteRequired &&
+        items.length === 0 &&
+        typeof data.total_items === 'number' &&
+        currentOffset < data.total_items
+      ) {
+        throw new MailchimpError(
+          `the service has ${data.total_items} records, but gives only ${currentOffset} of them`
+        );
+      }
+
+      if (options.isCompleteRequired && items.length > 0) {
+        checkPage(getPageKey(items));
+      }
       allItems.push(...items);
       totalItems = data.total_items;
       currentOffset += count;

@@ -13,10 +13,13 @@ import {
   TQoreSearchRecordsIterator,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, mapObjectToColumnFormat } from '../../../../global/helpers';
+import { nextListPosition } from '../../../../global/helpers/list-position';
+import { createBlockReader } from '../../../../global/helpers/record-blocks';
 import { buildJqlFromWhere } from './apply-where-condition';
 import {
   buildJiraAuthHeader,
   fetchCustomFields,
+  JiraIssue,
   JiraRecordError,
   JiraSearchResponse,
   MAX_PAGE_SIZE,
@@ -44,7 +47,7 @@ export const searchJiraRecords: TQoreSearchRecordsFunction = async (ctx, where, 
   const authHeader = buildJiraAuthHeader(auth);
 
   const projectKey = opts?.table;
-  const limit = (opts?.limit as number) || MAX_PAGE_SIZE;
+  const limit = (opts?.limit as number | undefined) ?? Infinity;
 
   if (!projectKey) {
     throw new JiraRecordError('Table path (project key) is required in opts.table');
@@ -66,55 +69,59 @@ export const searchJiraRecords: TQoreSearchRecordsFunction = async (ctx, where, 
       jql += ' ORDER BY created DESC';
     }
 
-    let startAt = 0;
-    let hasMore = true;
-    let totalFetched = 0;
+    // the same for all pages of a search
+    const pageSize = Math.min(limit, MAX_PAGE_SIZE);
+    let nextPageToken: string | undefined;
+    const positions = new Set<string>();
+
+    const readBlock = createBlockReader<JiraIssue>(JiraRecordError, limit, async () => {
+      const { data } = await QorusRequest.get<any>(
+        {
+          headers: {
+            Authorization: authHeader,
+          },
+          path: `/ex/jira/${cloud_id}/rest/api/3/search/jql`,
+          params: {
+            jql,
+            ...(nextPageToken && { nextPageToken }),
+            maxResults: pageSize,
+            fields: '*all',
+          },
+        },
+        { url: 'https://api.atlassian.com', endpointId: 'Jira' }
+      );
+
+      const response = data as JiraSearchResponse;
+      const records = response?.issues;
+      if (!Array.isArray(records)) {
+        throw new JiraRecordError('The answer has no list of issues');
+      }
+
+      // the service knows no start position and gives no total: it names the next page, also after one with fewer
+      // issues than asked for
+      const hasMore =
+        !response.isLast &&
+        (response.isLast === false || !!response.nextPageToken || records.length >= pageSize);
+      if (hasMore) {
+        nextPageToken = nextListPosition(response.nextPageToken, positions);
+      }
+
+      return { records, hasMore };
+    });
 
     /**
      * Iterator function that returns batches of records
      */
     const getRecords: TQoreSearchRecordsIterator = async (_ctx, blockSize) => {
-      if (!hasMore || totalFetched >= limit) {
-        return null;
-      }
-
       try {
-        const pageSize = Math.min(blockSize || MAX_PAGE_SIZE, MAX_PAGE_SIZE, limit - totalFetched);
+        const issues = await readBlock(blockSize || MAX_PAGE_SIZE);
 
-        const { data } = await QorusRequest.get<any>(
-          {
-            headers: {
-              Authorization: authHeader,
-            },
-            path: `/ex/jira/${cloud_id}/rest/api/3/search/jql`,
-            params: {
-              jql,
-              startAt,
-              maxResults: pageSize,
-              fields: '*all',
-            },
-          },
-          { url: 'https://api.atlassian.com', endpointId: 'Jira' }
+        return (
+          issues &&
+          mapObjectToColumnFormat(
+            issues.map((issue) => transformIssueToRecord(issue, customFieldMap))
+          )
         );
-
-        const response = data as JiraSearchResponse;
-        const issues = response?.issues ?? [];
-
-        if (issues.length === 0) {
-          hasMore = false;
-          return null;
-        }
-
-        totalFetched += issues.length;
-        startAt += issues.length;
-        hasMore = startAt < (response?.total ?? 0) && totalFetched < limit;
-
-        // Transform issues to flat records
-        const records = issues.map((issue: JiraSearchResponse['issues'][0]) =>
-          transformIssueToRecord(issue, customFieldMap)
-        );
-
-        return mapObjectToColumnFormat(records);
       } catch (error) {
         if (error instanceof JiraRecordError) {
           throw error;

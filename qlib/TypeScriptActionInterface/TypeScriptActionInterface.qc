@@ -590,7 +590,8 @@ public class TypeScriptActionInterface {
     #! Sets the time limit for calls of app and action functions
     /** The limit applies to each call of an app's or action's function, such as an action's API function, a
         record operation, or a webhook registration, unless the app or action sets its own limit with
-        \c io_timeout_secs.  A call that has not completed when the limit is reached fails with an error.  Event
+        \c io_timeout_secs.  A call that has not completed when the limit is reached fails with an error.  Each call
+        for a block of the records of a search has the limit; see @ref typescriptactioninterface_time_limits.  Event
         functions have no limit; they run until their events are stopped.
 
         The limit applies to calls made after it is set, including calls run in \c ts-proxy child processes that

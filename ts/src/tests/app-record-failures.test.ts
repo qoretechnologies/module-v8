@@ -164,7 +164,7 @@ it.each(['Contacts', 'Deals'])(
     const key = table.toLowerCase();
     const get = jest
       .spyOn(activeCampaignClient, 'get')
-      .mockResolvedValueOnce({ [key]: [{ id: 'one' }], meta: { total: 1 } })
+      .mockResolvedValueOnce({ [key]: [{ id: '1' }], meta: { total: 1 } })
       .mockRejectedValueOnce(failure);
     const iterator = await searchActiveCampaignRecords(
       context,

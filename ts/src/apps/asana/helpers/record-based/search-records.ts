@@ -12,7 +12,9 @@ import {
   TQoreSearchRecordsIterator,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, mapObjectToColumnFormat } from '../../../../global/helpers';
+import { createBlockReader } from '../../../../global/helpers/record-blocks';
 import { asanaClient } from '../../client';
+import { AsanaTaskPager } from './task-pager';
 import { buildAsanaFilter, filterParamsToQueryParams } from './apply-where-condition';
 import {
   AsanaError,
@@ -35,7 +37,8 @@ export const searchAsanaRecords: TQoreSearchRecordsFunction = async (ctx, where,
   });
 
   const tablePath = opts?.table;
-  const limit = (opts?.limit as number) || MAX_PAGE_SIZE;
+  // without a limit, all matching tasks are returned
+  const limit = (opts?.limit as number | undefined) ?? Infinity;
 
   if (!tablePath) {
     throw new AsanaError('Table path is required in opts.table');
@@ -110,58 +113,49 @@ export const searchAsanaRecords: TQoreSearchRecordsFunction = async (ctx, where,
       'custom_fields.date_value',
     ].join(',');
 
-    let offset: string | null = null;
-    let hasMore = true;
-    let totalFetched = 0;
+    const fetchTasks = async (params: Record<string, string>): Promise<TAsanaTask[]> => {
+      const response = await asanaClient.get<{ data: TAsanaTask[] }>(
+        `workspaces/${workspaceGid}/tasks/search`,
+        { token, params: { ...baseQueryParams, opt_fields: optFields, ...params } }
+      );
+      if (!Array.isArray(response?.data)) {
+        throw new AsanaError('The answer has no list of tasks');
+      }
+      return response.data;
+    };
+
+    // Only the order by the creation time can be read in more than one page: see AsanaTaskPager
+    const onePage =
+      limit <= MAX_PAGE_SIZE || (orderBy?.field !== undefined && orderBy.field !== 'created_at');
+    const pager = new AsanaTaskPager(
+      fetchTasks,
+      orderBy?.field === 'created_at' && orderBy.direction !== 'desc'
+    );
+
+    const readBlock = createBlockReader<TAsanaTask>(AsanaError, limit, async () => {
+      if (!onePage) {
+        const records = await pager.next();
+        return { records, hasMore: !pager.done };
+      }
+      const records = await fetchTasks({ limit: String(Math.min(MAX_PAGE_SIZE, limit)) });
+      // a full page can be all of the tasks, or only the first of them
+      if (
+        limit > MAX_PAGE_SIZE &&
+        records.length >= MAX_PAGE_SIZE &&
+        (await new AsanaTaskPager(fetchTasks, true).hasMoreThan(MAX_PAGE_SIZE))
+      ) {
+        throw new AsanaError(
+          `Asana gives at most ${MAX_PAGE_SIZE} tasks sorted by "${orderBy?.field}", and more match: ` +
+            `sort by "created_at", use a narrower filter, or set a limit of at most ${MAX_PAGE_SIZE}`
+        );
+      }
+      return { records, hasMore: false };
+    });
 
     const get_records: TQoreSearchRecordsIterator = async (_ctx, blockSize) => {
-      if (!hasMore || totalFetched >= limit) {
-        return null;
-      }
-
       try {
-        const pageSize = Math.min(blockSize, MAX_PAGE_SIZE, limit - totalFetched);
-
-        // Build query params for this page
-        const queryParams: Record<string, string> = {
-          ...baseQueryParams,
-          limit: String(pageSize),
-          opt_fields: optFields,
-        };
-
-        if (offset) {
-          queryParams.offset = offset;
-        }
-
-        // Fetch tasks from Asana using workspace search endpoint
-        const response = await asanaClient.get<{
-          data: TAsanaTask[];
-          next_page?: { offset: string } | null;
-        }>(`workspaces/${workspaceGid}/tasks/search`, {
-          token,
-          params: queryParams,
-        });
-
-        const tasks = response?.data || [];
-
-        if (tasks.length === 0) {
-          hasMore = false;
-          return null;
-        }
-
-        totalFetched += tasks.length;
-
-        // Check if there are more pages
-        if (response.next_page?.offset) {
-          offset = response.next_page.offset;
-        } else {
-          hasMore = false;
-        }
-
-        // Transform tasks to flat record format
-        const records = tasks.map(transformTaskToRecord);
-
-        return mapObjectToColumnFormat(records);
+        const tasks = await readBlock(blockSize);
+        return tasks && mapObjectToColumnFormat(tasks.map(transformTaskToRecord));
       } catch (error) {
         if (error instanceof AsanaError) {
           throw error;

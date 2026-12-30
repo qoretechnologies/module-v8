@@ -44,8 +44,20 @@ public class TypeScriptBulkRecordInterface inherits AbstractDataProviderBulkReco
     }
 
     #! Creates the object from the arguments
+    /** @param block_size the number of records in a block
+        @param prov the data provider of the table
+        @param get_records the function of the app that returns the next block
+        @param cctx the context of the search
+        @param where_exp the search criteria, if the app does not apply them itself
+        @param search_options the search options
+        @param call_limit the time limit of the app's calls, which applies to each call for a block; if not given, the
+        module's call time limit applies when a block is read; see
+        @ref TypeScriptActionInterface::TypeScriptActionInterface::setCallTimeout()
+        "TypeScriptActionInterface::setCallTimeout()"
+    */
     constructor(int block_size, TypeScriptActionRecordBasedDataProvider prov, *code get_records,
-            *hash<DataContextInfo> cctx, *hash<DataProviderExpression> where_exp, *hash<auto> search_options)
+            *hash<DataContextInfo> cctx, *hash<DataProviderExpression> where_exp, *hash<auto> search_options,
+            *date call_limit)
             : AbstractDataProviderBulkRecordInterface(block_size, search_options.requires_result,
                 search_options.max_records, search_options.limit) {
         self.prov = prov;
@@ -58,7 +70,7 @@ public class TypeScriptBulkRecordInterface inherits AbstractDataProviderBulkReco
                 "type": "get_records",
                 "label": sprintf("get_records() for @%s/%s", prov.app, prov.action),
                 "async_call": get_records_code,
-                "to": seconds(TypeScriptActionInterface::DefaultIoTimeoutSecs),
+                "to": call_limit,
             };
         }
         self.cctx = cctx;

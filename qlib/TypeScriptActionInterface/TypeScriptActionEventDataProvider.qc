@@ -561,7 +561,8 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         @param in_listener True if called by the event listener thread of the proxy, when the event function has
         ended in the child
         @param release_timeout the time to wait for an event function in a \c ts-proxy child process to return; if
-        not given, the time that a proxy waits for the reply to any command other than a call (90 seconds); see
+        not given, the time that a proxy waits for the reply to any command other than a call or a search (90
+        seconds); see
         @ref JavaScriptProgramProxy::getReleaseTimeout().  @ref stopEvents() and the destructor use the default; the
         destructor logs the error
         @param expected the proxy of the run to stop (terminated()): a run with another proxy is not stopped; with

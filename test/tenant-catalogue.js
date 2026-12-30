@@ -54,6 +54,22 @@ exports.actionsCatalogue = {
         api.registerAction(action("fetch-urls", async (obj) => { const rv = []; for (const url of obj.urls) { const r = await fetch(url); rv.push(r.status); } return {"statuses": rv}; }));
         // leaves a timer that requests obj.url in obj.ms milliseconds (0: in the call itself, whose event loop runs it)
         api.registerAction(action("late-fetch", async (obj) => { setTimeout(() => { fetch(obj.url).catch(() => {}); }, obj.ms ?? 0); return {"left": true}; }));
+        // leaves work that requests obj.url as soon as the file obj.flag exists; with obj.wait, the call waits for the
+        // answer.  A file is all that a program sees of what its host does after the call, without a request of its own
+        api.registerAction(action("flag-fetch", async (obj) => {
+            const done = new Promise((resolve) => {
+                const timer = setInterval(() => {
+                    try {
+                        require.resolve(obj.flag);
+                    } catch (e) {
+                        return;
+                    }
+                    clearInterval(timer);
+                    fetch(obj.url).then((r) => resolve(r.status), () => resolve(0));
+                }, 1);
+            });
+            return obj.wait ? {"status": await done} : {"left": true};
+        }));
         // requests obj.url after a timer of obj.ms milliseconds (default 1), then returns its status
         api.registerAction(action("timer-fetch", async (obj) => { await new Promise((r) => setTimeout(r, obj.ms ?? 1)); const r = await fetch(obj.url); return {"status": r.status}; }));
         // requests obj.url with the http module (its shim sends from setImmediate(), with no await of the action)

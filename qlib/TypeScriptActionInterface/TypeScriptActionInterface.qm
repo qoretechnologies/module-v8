@@ -275,6 +275,44 @@ set_signal_handler(SIGTERM, sub (int sig) {
     limit in seconds with \c io_timeout_secs. Event functions have no limit; they run until their events are
     stopped.
 
+    The records of a search in an app's table are read in blocks, 1000 records by default. Each block is a call with
+    this limit: the app's own one, or the one for all apps. An app reads as many pages of the service as a block takes,
+    and all requests for these pages share the limit. If the app does not apply the search's condition itself, the
+    module does: it calls the app again until a block has a matching record, and each of these calls has the full
+    limit; with child processes, the parent waits for all of them together no longer than the limit and 90 seconds, or
+    twice the limit and 90 seconds for the first block. When a limit is reached, the search ends with an error,
+    \c JAVASCRIPT-ASYNC-ERROR if it is the limit of a call, and every further call for its records raises an error too:
+    a search never ends as if it had given all records. The blocks that were returned before are complete. A smaller
+    block size makes fewer requests for each block.
+
+    In a tenant's call, the limits of the call apply as well. A search through a tenant's connection reads all of its
+    blocks in one call, so \c io_timeout_secs limits the whole search there, not each block, unless the host sets a
+    limit for the call: that limit applies instead, also if it is longer.
+
+    The code of an app waits for each request that it makes in a tenant's call, so neither the app's own limit nor the
+    limits of the call end a running request; they take effect when it has ended. A request has a limit of its own for
+    each wait for data, 60 seconds unless the app sets another one, and none for the whole request: a service that
+    keeps sending a little data keeps the request, and the call, running longer.
+
+    A search in ActiveCampaign's contacts or deals with a condition on a custom field is slow: it makes one more
+    request for each record that it compares, so more than 1000 for a block of 1000 records, and more still if few
+    records match.
+
+    Without child processes, a slow block keeps the app's JavaScript program busy, so other calls of trusted code that
+    use this program wait.
+
+    A call, or a block of a search, returns at once when its thread is cancelled. The request of the app is not
+    stopped: without child processes it keeps the app's JavaScript program busy until the service answers or the limit
+    is reached. Without a pool of programs in the current process, the next calls of trusted code for the app wait
+    until then; with one (@ref TypeScriptActionInterface::JavaScriptInProcessPool "JavaScriptInProcessPool"), a later
+    call can get this program and wait as well. A tenant's program is ended with its call. The interrupt of a sandbox
+    is seen by the main system's own code only when the call has ended. It ends a request that a tenant's call waits
+    for, but not a wait for anything else, such as a timer.
+
+    When a tenant's call has ended, a request of its app that has not been sent yet is not sent, and no redirect is
+    followed. A request that is being sent when the call is cancelled cannot be called back: the service can have
+    carried it out although the caller gets the error of the cancellation.
+
     When apps run in \c ts-proxy child processes, each child applies the limit that is set when it is started. A
     new child has 60 seconds to start; a child that has not started by then is terminated, and the action fails
     with \c CHILD-ERROR. Change this with @ref TypeScriptActionInterface::JavaScriptProgramProxy::setStartupTimeout()
@@ -291,6 +329,44 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     @anchor TypeScriptActionInterface_relnotes
 
     @subpage typescriptactioninterfacereleasenotes
+
+    @section typescriptactioninterface_search_pages Pages of a Search in a Table
+
+    A search in the table of an app reads the records in pages.  Some services name the place where the next page
+    starts.  Others give a page by its number, or by the number of the records before it: ActiveCampaign (except for
+    contacts without an order that is asked for), Attio, Baserow, ClickUp, Mailchimp, NetSuite, NocoDB, Pipedrive (leads
+    and notes), QuickBooks, SeaTable, Supabase, Zendesk (except for custom objects) and Zoho CRM, for example.
+
+    If records are added, deleted or changed during a search, an app whose service has only pages by number can leave
+    out a record or give one twice, without an error.
+
+    Pages by number also need an order that decides between all records, as each page is a request of its own:
+    - @b Supabase: a search that needs more than one page (1000 rows, or the project's own maximum if it is lower) asks
+      for the order that it was given, then for the columns of the primary key, then for the other columns of a type
+      that the app knows as one that can be sorted. The columns are read from the description of the table with one
+      more request. In a table or a view without a primary key, or in a view of more than one table, rows can come
+      twice or be missing if they are equal in all these columns and differ only in one that cannot be sorted, such as
+      a \c json column, or whose type the app does not know. This also holds if the columns that decide do not fit into
+      the address of the request: about 4000 characters, or fewer with a long condition; the primary key is always
+      sent. To sort a large table or view can take long, above all without a primary key, and the service can end the
+      request with an error
+    - @b NetSuite: a search without a limit, or with one above 1000, asks for the order that it was given, then for the
+      ID. The fields are read from the first record of the type for this, and kept for 5 minutes. If the record type
+      has no field \c id, only the order that the search was given is used
+    - If Supabase or NetSuite refuses this additional request for good, for example because the login may not read the
+      description, or if its answer does not describe the table, the search goes on, but only in the order that it was
+      given. If the request fails for a reason that can pass, such as a time limit, too many requests or an error of
+      the server, the block of records ends with an error, as the records could be incomplete otherwise; the next call
+      for the block tries again. The search also ends with an error if the host's own rules for requests refuse this
+      request
+    - @b Zoho @b CRM documents the order of the IDs for a search without an order.  An order that the search was given
+      does not decide between records with equal values
+    - @b Baserow and @b NocoDB: the server itself adds the row's ID or primary key after the order that it was given; an
+      older NocoDB server may not do so
+    - for ActiveCampaign (deals, accounts, and contacts in an order that the search was given), Attio, ClickUp,
+      Mailchimp, Pipedrive (leads and notes), QuickBooks, SeaTable and Zendesk, it is not confirmed that the order
+      decides between all records.  If it does not, a search of more than one page can leave out a record or give one
+      twice
 
     @section typescriptactioninterface_redirects Redirects
 
@@ -784,12 +860,21 @@ rest_modifiers: {
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
     @section TypeScriptActionInterface_v1_5_1 TypeScriptActionInterface v1.5.1
-    - @b Behaviour @b change: the client secret of the operator for the six apps that can have one is kept by the
-      module and sent only to the app's own token address, through sealed credentials; the options of the app and of its
-      connections have the word \c "platform" in its place.  A connection with a token address, client ID or grant
-      type of its own, with \c ssl_verify_cert set to @ref False or a pinned certificate, and a workspace's connection
-      with certificate authorities of its own, needs a client secret of its own; the error says so (see
-      @ref typescriptactioninterface_operator_secret)
+    - @b Behaviour @b change: a search in the tables of most apps reads as many pages of the service as a block of
+      records takes, where it read one; the requests for all pages of a block share the time limit of the block, and if
+      it is reached, the search ends with an error, not with fewer records; see
+      @ref typescriptactioninterface_time_limits; for the limits of pages by number, see
+      @ref typescriptactioninterface_search_pages
+      (<a href="https://github.com/qoretechnologies/qore/issues/10000">issue 10000</a>)
+    - the in-process pool keeps its programs, and its waiting threads are woken, also when the thread of a call is
+      cancelled or a program cannot be created
+    - a block of records of a search has the time limit of the app's other calls: \c io_timeout_secs of the app, or the
+      limit for all apps (30 minutes by default); before, it was always 30 seconds.  If no limit is set, a search whose
+      service does not answer can therefore end with an error only after 30 minutes instead of 30 seconds
+      (<a href="https://github.com/qoretechnologies/qore/issues/10000">issue 10000</a>)
+    - a call of an app's function returns at once when its thread is cancelled, also without child processes; see
+      @ref typescriptactioninterface_time_limits
+      (<a href="https://github.com/qoretechnologies/qore/issues/10433">issue 10433</a>)
 
     @section TypeScriptActionInterface_v1_5 TypeScriptActionInterface v1.5
     - a connection that code creates while another thread starts its app for the first time has all of the app's

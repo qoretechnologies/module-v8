@@ -25,6 +25,7 @@ export type TSupabaseTablesResponse = {
             format?: string;
             description?: string;
             default?: any;
+            enum?: unknown[];
             items?: {
               type?: string;
             };

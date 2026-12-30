@@ -3,7 +3,9 @@ import {
   TQoreSearchRecordsIterator,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, mapObjectToColumnFormat } from '../../../../global/helpers';
-import { MondayError } from '../../constants';
+import { nextListPosition } from '../../../../global/helpers/list-position';
+import { createBlockReader } from '../../../../global/helpers/record-blocks';
+import { MONDAY_ITEMS_PAGE_SIZE, MondayError } from '../../constants';
 import {
   buildMondayFilter,
   formatMondayQueryFieldValues,
@@ -26,6 +28,7 @@ export const searchMondayRecords: TQoreSearchRecordsFunction<typeof MondaySearch
   });
 
   const tableName = opts?.table;
+  const limit = (opts?.limit as number | undefined) ?? Infinity;
   const groupId = opts?.group_id as string | undefined;
 
   if (!tableName) {
@@ -64,11 +67,11 @@ export const searchMondayRecords: TQoreSearchRecordsFunction<typeof MondaySearch
     }
 
     let cursor: string | null = null;
-    let hasMore = true;
+    const positions = new Set<string>();
 
-    const buildItemsPageQuery = (limit: number, cursorValue: string | null): string => {
+    const buildItemsPageQuery = (pageSize: number, cursorValue: string | null): string => {
       const itemsPageParams = [
-        `limit: ${limit}`,
+        `limit: ${pageSize}`,
         cursorValue ? `cursor: "${cursorValue}"` : null,
         !cursorValue && queryParams
           ? `query_params: ${serializeMondayQueryParams(queryParams)}`
@@ -119,35 +122,31 @@ export const searchMondayRecords: TQoreSearchRecordsFunction<typeof MondaySearch
           `;
     };
 
-    const get_records: TQoreSearchRecordsIterator = async (_ctx, blockSize) => {
-      if (!hasMore) {
-        return null;
+    const readBlock = createBlockReader(MondayError, limit, async () => {
+      const response = await callMondayAPI<TMondayItemsPageResponse>({
+        query: buildItemsPageQuery(Math.min(limit, MONDAY_ITEMS_PAGE_SIZE), cursor),
+        token,
+      });
+
+      const itemsPage = groupId
+        ? response.data?.boards?.[0]?.groups?.[0]?.items_page
+        : response.data?.boards?.[0]?.items_page;
+
+      if (!Array.isArray(itemsPage?.items)) {
+        throw new MondayError('The answer has no list of items');
       }
 
+      // the service names the next page, also after one with fewer items than asked for
+      cursor = itemsPage.cursor ? nextListPosition(itemsPage.cursor, positions) : null;
+
+      return { records: itemsPage.items, hasMore: !!cursor };
+    });
+
+    const get_records: TQoreSearchRecordsIterator = async (_ctx, blockSize) => {
       try {
-        const limit = Math.min(blockSize, 500);
-        const query = buildItemsPageQuery(limit, cursor);
+        const items = await readBlock(blockSize);
 
-        const response = await callMondayAPI<TMondayItemsPageResponse>({
-          query,
-          token,
-        });
-
-        const itemsPage = groupId
-          ? response.data?.boards?.[0]?.groups?.[0]?.items_page
-          : response.data?.boards?.[0]?.items_page;
-
-        if (!itemsPage || !itemsPage.items || itemsPage.items.length === 0) {
-          hasMore = false;
-          return null;
-        }
-
-        cursor = itemsPage.cursor;
-        hasMore = cursor !== null;
-
-        const formattedData = formatMondayRecordResponse(itemsPage.items);
-
-        return mapObjectToColumnFormat(formattedData);
+        return items && mapObjectToColumnFormat(formatMondayRecordResponse(items));
       } catch (error) {
         if (error instanceof MondayError) {
           throw error;

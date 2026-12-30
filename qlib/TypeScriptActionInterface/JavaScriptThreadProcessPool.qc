@@ -137,8 +137,8 @@ public class JavaScriptThreadProcessPool {
     /** @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code
     */
     *hash<auto> searchRecords(string app, string id, string conn_name, hash<auto> conn_opts, int block_size,
-            *hash<DataProviderExpression> where_cond, hash<auto> search_options, *hash<DataContextInfo> options)
-            [dom=PROCESS_CONTROL] {
+            *hash<DataProviderExpression> where_cond, hash<auto> search_options, *hash<DataContextInfo> options,
+            *date call_limit) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use the TypeScript action process pool");
         JavaScriptProgramProxy proxy;
         {
@@ -165,7 +165,7 @@ public class JavaScriptThreadProcessPool {
         }
         on_error giveBack(proxy);
         *hash<auto> rv = proxy.searchRecords(app, id, conn_name, conn_opts, block_size, where_cond, search_options,
-            options);
+            options, call_limit);
         if (!rv.firstValue().lsize()) {
             m.lock();
             on_exit m.unlock();
@@ -258,7 +258,7 @@ public class JavaScriptThreadProcessPool {
         @param key the key of the event
         @param in_listener True if called by the event listener thread of the proxy
         @param release_timeout the time to wait for the event function to return; if not given, the time that a
-        proxy waits for the reply to any command other than a call (90 seconds); see
+        proxy waits for the reply to any command other than a call or a search (90 seconds); see
         @ref JavaScriptProgramProxy::getReleaseTimeout()
 
         @throw EVENT-RELEASE-TIMEOUT the event function did not return within \a release_timeout; the child process
