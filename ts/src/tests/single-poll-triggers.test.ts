@@ -22,6 +22,8 @@ const OWN_LOOPS = [
   'mailchimp/triggers/new-unsubscriber.trigger.ts',
   'open-weather-map/triggers/temperature-threshold.trigger.ts',
   'open-weather-map/triggers/weather-condition-change.trigger.ts',
+  'slack/triggers/app-mention.trigger.ts',
+  'slack/triggers/new-message.trigger.ts',
 ];
 
 const HELPER_CALL = /\bpoll(Created|Updated)ItemsForTrigger\s*(<|\()/;
