@@ -199,7 +199,7 @@ hash<auto> sub run(hash<auto> ctx, string action, auto req) {
         go_on.inc();
         Counter unbound(1);
         Counter cut(1);
-        bool held_too_long;
+        bool held_too_long = False;
         # the runner calls this when the call is unbound: it waits here until the request has ended by itself
         StaticMember m = Class::forName("TypeScriptActionInterface::TenantActionRunner").getStaticMember("cut_call");
         code trusted = m.getValue();
