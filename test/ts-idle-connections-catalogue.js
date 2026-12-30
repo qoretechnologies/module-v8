@@ -4,13 +4,14 @@
 // An app whose requests use a connection again that an earlier call has left open
 
 const http = require("http");
+const https = require("https");
 
 const text = (name) => ({"display_name": name, "short_desc": name, "desc": name});
 const opt = (name) => ({"type": "string", ...text(name)});
 const App = "idle-connections";
 
 const request = (service, onSocket) => new Promise((resolve, reject) => {
-    const req = http.request(service, {"method": "POST"}, (res) => {
+    const req = (service.startsWith("https:") ? https : http).request(service, {"method": "POST"}, (res) => {
         res.resume();
         res.on("end", () => resolve({"reused": String(req.reusedSocket)}));
     });

@@ -2171,7 +2171,8 @@ class TsaiProcessState {
         } catch (hash<ExceptionInfo> ex) {
             if (ex.err != "STACK-LIMIT-EXCEEDED") {
                 try {
-                    TSAI::error("%y: ignored an exception raised before the call by work left in the program", label);
+                    TSAI::error("%y: ignored an exception raised before the call by work left in the program: %s",
+                        label, ex.err);
                 } catch () {
                     # the call is made also when the message cannot be logged
                 }

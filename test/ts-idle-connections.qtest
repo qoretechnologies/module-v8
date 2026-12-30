@@ -30,9 +30,23 @@ class IdleService {
         int connections = 0;
         #! the number of threads
         Counter threads();
+        #! True if the connections use TLS
+        bool tls;
+        #! if given, the next connection has one request, and its thread then waits for this to end it with a message
+        *Counter tls_end;
+        #! the thread has ended the connection
+        *Counter tls_ended;
     }
 
-    constructor() {
+    #! @param pem the certificate and the key of a service that uses TLS
+    constructor(*string pem) {
+        tls = exists pem;
+        if (pem) {
+            listener.setPrivateKey(new SSLPrivateKey((pem =~
+                x/(-----BEGIN PRIVATE KEY-----[\s\S]+?-----END PRIVATE KEY-----)/)[0]));
+            listener.setCertificate(new SSLCertificate((pem =~
+                x/(-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----)/)[0]));
+        }
         listener.bindINET("127.0.0.1", "0", True);
         listener.listen();
         threads.inc();
@@ -47,7 +61,7 @@ class IdleService {
     }
 
     string getUrl() {
-        return sprintf("http://127.0.0.1:%d/", listener.getSocketInfo().port);
+        return sprintf("%s://127.0.0.1:%d/", tls ? "https" : "http", listener.getSocketInfo().port);
     }
 
     int getConnections() {
@@ -63,8 +77,21 @@ class IdleService {
             l = open;
             open = ();
         }
+        if (tls_end) {
+            # only the thread that reads the connection can send the message
+            tls_end.dec();
+            tls_ended.waitForZero();
+            remove tls_end;
+            remove tls_ended;
+        }
         map $1.shutdown(), l;
         return l.lsize();
+    }
+
+    #! The next connection is for one request, and is ended with the message that TLS has for it
+    endWithMessage() {
+        tls_end = new Counter(1);
+        tls_ended = new Counter(1);
     }
 
     private acceptThread() {
@@ -72,7 +99,7 @@ class IdleService {
         while (True) {
             Socket s;
             try {
-                s = listener.accept();
+                s = tls ? listener.acceptSSL() : listener.accept();
             } catch (hash<ExceptionInfo> ex) {
                 # the listener was closed
                 return;
@@ -100,6 +127,12 @@ class IdleService {
                 }
                 s.send("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\n"
                     "Connection: keep-alive\r\n\r\n{}");
+                if (*Counter ended = tls_ended) {
+                    on_exit ended.dec();
+                    tls_end.waitForZero();
+                    s.shutdownSSL();
+                    return;
+                }
             }
         } catch (hash<ExceptionInfo> ex) {
             # the connection was closed
@@ -124,15 +157,25 @@ async function runWithTimeout(promise, delay) {
 
     private {
         JavaScriptProgramPool pool;
-        IdleService service();
+        IdleService http_service();
+        IdleService https_service;
+        #! the one that the test case uses
+        IdleService service;
     }
 
     constructor() : QUnit::Test("IdleConnections", "1.0", \ARGV) {
-        addTestCase("a pass of the event loop sees the end of an idle connection", \passTest());
+        addTestCase("a pass of the event loop sees the end of an idle connection", \passTest(), ("http",));
+        foreach bool tls_end in ((True, False)) {
+            addTestCase(sprintf("a pass of the event loop sees the end of an idle TLS connection, %s its last message",
+                tls_end ? "with" : "without"), \passTest(), ("https", tls_end));
+        }
         addTestCase("the function of which a program makes a pass", \functionTest());
         addTestCase("an error in the pass", \passErrorTest());
         foreach string mode in ("direct", "server", "in-process") {
-            addTestCase(mode + ": calls after the end of an idle connection", \callTest(), mode);
+            foreach string scheme in ("http", "https") {
+                addTestCase(sprintf("%s, %s: calls after the end of an idle connection", mode, scheme), \callTest(),
+                    (mode, scheme));
+            }
         }
         set_return_value(main());
     }
@@ -141,6 +184,13 @@ async function runWithTimeout(promise, delay) {
         string script = get_script_dir() + "/ts-idle-connections-catalogue.js";
         # the server's child processes load the app from the script
         setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        # the certificate exists only in this process, and nobody has signed it
+        setenv("NODE_TLS_REJECT_UNAUTHORIZED", "0");
+        string pem = backquote("openssl req -config /dev/null -x509 -newkey rsa:2048 -keyout /dev/stdout "
+            "-out /dev/stdout -days 1 -nodes -subj /CN=localhost 2>/dev/null");
+        assertTrue(pem.val(), "the openssl program");
+        https_service = new IdleService(pem);
+        service = http_service;
         setenv("PATH", get_script_dir() + "/../bin:" + getenv("PATH"));
         pool = new JavaScriptProgramPool(DefaultCode + ReadOnlyFile::readTextFile(script), script,
             sub (V8::JavaScriptProgram pgm) {
@@ -152,12 +202,15 @@ async function runWithTimeout(promise, delay) {
     globalTearDown() {
         TypeScriptActionInterface::shutdownServer();
         TypeScriptActionInterface::shutdownInProcessServer();
-        delete service;
+        remove service;
+        delete http_service;
+        delete https_service;
     }
 
     #! Returns a program with a connection to the service that is kept open
     private JavaScriptProgram getIdleProgram(string at_end = "") {
-        JavaScriptProgram js("const http = require('http'); var ended = 0; var answers = 0;"
+        JavaScriptProgram js("const http = require('" + (service.getUrl() =~ x/^(\w+)/)[0] + "');"
+            "var ended = 0; var answers = 0;"
             "function send(url) {"
             "  return new Promise((resolve, reject) => {"
             "    http.get(url, (res) => { res.resume(); res.on('end', () => resolve(++answers)); })"
@@ -173,7 +226,12 @@ async function runWithTimeout(promise, delay) {
         return js;
     }
 
-    passTest() {
+    passTest(string scheme, bool tls_end = False) {
+        service = scheme == "https" ? https_service : http_service;
+        on_exit service = http_service;
+        if (tls_end) {
+            service.endWithMessage();
+        }
         JavaScriptProgram js = getIdleProgram();
         js.spinOnce();
         assertEq(0, js.getGlobal().ended, "the connection is open");
@@ -232,7 +290,9 @@ async function runWithTimeout(promise, delay) {
         return conn.getDataProvider().getChildProviderEx(action).doRequest({"label": action});
     }
 
-    callTest(string mode) {
+    callTest(string mode, string scheme) {
+        service = scheme == "https" ? https_service : http_service;
+        on_exit service = http_service;
         switch (mode) {
             case "server":
                 JavaScriptProgramProxy::setStartupTimeout(IdleService::HangGuard);
