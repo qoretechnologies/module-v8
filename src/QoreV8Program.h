@@ -302,6 +302,7 @@ class QoreV8Program : public AbstractQoreProgramExternalData {
     friend class QoreV8ProgramHelper;
     friend class QoreV8ProgramOperationHelper;
     friend class QoreV8Object;
+    friend class QoreV8Promise;
 public:
     DLLLOCAL QoreV8Program(const QoreString& source_code, const QoreString& source_label, ExceptionSink* xsink);
 

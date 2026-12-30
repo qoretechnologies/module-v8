@@ -403,6 +403,9 @@ void QoreV8Program::terminate() {
             // environment that is not stopping then finds the async-context stack corrupted and exits the process
             // (qoretechnologies/qore#7284), while one of a stopping environment closes without the check.
             // node::Stop() may be called from any thread
+            if (loop_wakeup) {
+                uv_async_send(loop_wakeup);
+            }
             node::Stop(env);
             // the isolate exists while the environment does; the interrupt requests itself again while code runs, so
             // that one is enough for a program that is terminated more than once
@@ -2496,6 +2499,10 @@ bool QoreV8Program::deleteIntern(ExceptionSink* xsink, bool wait_done) {
             self = nullptr;
             if (opcount) {
                 to_destroy = true;
+                // The last operation can be blocked in a promise wait. The handle lives until opcount is zero.
+                if (loop_wakeup) {
+                    uv_async_send(loop_wakeup);
+                }
             }
         }
         if (opcount) {
@@ -3432,10 +3439,19 @@ int QoreV8Program::spinOnce(ExceptionSink* xsink, bool wait) {
             // I/O without blocking (best-effort pump that must never re-introduce the keep-alive stall).
             ran_loop = true;
             running_loop = true;
-            if (!wait) {
+            // Node unrefs AbortSignal.timeout() timers. Even if nothing else is referenced, block for the
+            // next event, including a request to stop the program. A plain spinOnce() never blocks, and it makes
+            // its pass also if no handle is active
+            auto wake = reinterpret_cast<uv_handle_t*>(loop_wakeup);
+            if (wait) {
+                uv_ref(wake);
+            } else {
                 requestPass(loop);
             }
             uv_run(loop, wait ? UV_RUN_ONCE : UV_RUN_NOWAIT);
+            if (wait) {
+                uv_unref(wake);
+            }
             running_loop = false;
 
             rv = 0;

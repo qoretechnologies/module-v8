@@ -1,0 +1,192 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+%modern
+%no-child-restrictions
+%requires QUnit
+%requires v8
+%exec-class PromiseWakeTest
+
+class PromiseWakeTest inherits QUnit::Test {
+    private {
+        const Src = "
+let complete;
+function pending(ready) {
+    return new Promise(resolve => {
+        complete = resolve;
+        setImmediate(ready);
+    });
+}
+function serialized(ready) {
+    return new Promise(resolve => {
+        complete = resolve;
+        setImmediate(ready);
+        setTimeout(() => resolve('timer first'), 100).unref();
+    });
+}
+function settle() { complete('done'); }
+async function nested(host) { await new Promise(resolve => setTimeout(resolve, 10)); return host(); }
+let calls = 0;
+function count() { return calls; }
+function syncValue() { return 'sync'; }
+function settled() { return Promise.resolve('settled'); }
+function job() { return Promise.resolve().then(() => 'job'); }
+function inner() { return new Promise(resolve => setTimeout(() => { ++calls; resolve('inner result'); }, 10)); }
+function fromTimer(host) { return new Promise(resolve => setTimeout(() => resolve(host()), 10)); }
+async function run(kind, url) {
+    if (kind === 'timer') return new Promise(resolve => setTimeout(() => resolve('timer'), 100).unref());
+    const controller = new AbortController();
+    const signal = kind === 'any' ? AbortSignal.any([controller.signal, AbortSignal.timeout(100)])
+        : kind === 'aborted' || kind === 'abort' ? controller.signal : AbortSignal.timeout(kind === 'alone' ? 500 : 100);
+    if (kind === 'aborted') controller.abort();
+    if (kind === 'abort') setTimeout(() => controller.abort(), 100);
+    if (kind === 'other') setTimeout(() => {}, 10000);
+    if (!url) return new Promise(resolve => signal.addEventListener('abort', () => resolve(signal.reason.name)));
+    try {
+        const options = {signal};
+        if (kind === 'body') Object.assign(options, {method: 'POST', body: new ReadableStream(), duplex: 'half'});
+        await fetch(url, options);
+        return 'unexpected reply';
+    } catch (e) { return e.name; }
+}
+";
+    }
+
+    constructor() : QUnit::Test("promise-wake", "1.0", \ARGV) {
+        foreach string kind in (("alone", "timer", "other", "any", "fetch", "body", "aborted", "abort")) {
+            addTestCase(kind, \timerTest(), (kind,));
+        }
+        foreach string how in (("terminate", "delete", "cancel")) {
+            addTestCase(how, \wakeTest(), (how,));
+        }
+        addTestCase("another thread enters only after the wait", \serializedTest());
+        addTestCase("wait inside a loop callback", \nestedTest());
+        set_return_value(main());
+    }
+
+    timerTest(string kind) {
+        JavaScriptProgram js(Src, "timer.js");
+        # A TCP handshake can finish, but no HTTP reply can arrive.
+        Socket s();
+        on_exit s.close();
+        s.bindINET("127.0.0.1", "0");
+        s.listen();
+        *string url;
+        if (kind =~ /^(fetch|body|aborted|abort)$/) {
+            url = sprintf("http://127.0.0.1:%d/", s.getSocketInfo().port);
+        }
+        JavaScriptPromise p = js.getGlobal().run(kind, url);
+        int start = get_thread_cpu_time_ns();
+        p.wait();
+        int cpu = get_thread_cpu_time_ns() - start;
+        assertEq(kind == "timer" ? kind : kind =~ /^abort/ ? "AbortError" : "TimeoutError", p.getResult());
+        if (kind == "alone") {
+            assertTrue(cpu < 250000000, sprintf("CPU during a 500 ms wait: %d ns", cpu));
+        }
+    }
+
+    wakeTest(string how) {
+        JavaScriptProgram js(Src, "pending.js");
+        Counter entered(1);
+        code ready = sub () { entered.dec(); };
+        JavaScriptPromise p = js.getGlobal().pending(ready);
+        Queue q();
+        int tid = background sub () {
+            try {
+                p.wait();
+                q.push("returned");
+            } catch (hash<ExceptionInfo> ex) {
+                q.push(ex.err);
+            }
+        }();
+        entered.waitForZero();
+        if (how == "cancel") {
+            assertTrue(cancel_thread(tid, "stop wait"));
+            assertEq("THREAD-CANCELLED", q.get());
+            js.getGlobal().settle();
+            p.wait();
+            assertEq("done", p.getResult());
+        } else {
+            if (how == "delete") {
+                delete js;
+            } else {
+                js.terminate();
+            }
+            assertRegex("^JAVASCRIPT-", q.get());
+        }
+    }
+
+    serializedTest() {
+        JavaScriptProgram js(Src, "serialized.js");
+        JavaScriptObject g = js.getGlobal();
+        Counter entered(1);
+        code ready = sub () { entered.dec(); };
+        JavaScriptPromise p = g.serialized(ready);
+        Counter done(1);
+        background sub () {
+            on_exit done.dec();
+            entered.waitForZero();
+            g.settle();
+        }();
+        p.wait();
+        done.waitForZero();
+        assertEq("timer first", p.getResult());
+    }
+
+    nestedTest() {
+        JavaScriptProgram js(Src, "nested.js");
+        JavaScriptObject g = js.getGlobal();
+        *JavaScriptPromise pending;
+        code host = string sub () {
+            pending = g.inner();
+            try {
+                pending.wait();
+            } catch (hash<ExceptionInfo> ex) {
+                return ex.err + ": " + ex.desc;
+            }
+            return "returned";
+        };
+        JavaScriptPromise outer = g.nested(host);
+        outer.wait();
+        assertRegex("^JAVASCRIPT-PROGRAM-ERROR: .*Return the promise", outer.getResult());
+        pending.wait();
+        assertEq("inner result", pending.getResult());
+        assertEq(1, g.count());
+
+        code forward = auto sub () { return g.inner(); };
+        outer = g.nested(forward);
+        outer.wait();
+        assertEq("inner result", outer.getResult());
+        assertEq(2, g.count());
+
+        code immediate = string sub () {
+            JavaScriptPromise p = g.settled();
+            p.wait();
+            return g.syncValue() + " " + p.getResult();
+        };
+        outer = g.nested(immediate);
+        outer.wait();
+        assertEq("sync settled", outer.getResult());
+
+        # A timer callback can drain jobs before deciding whether the promise still needs a turn.
+        code jobs = string sub () {
+            JavaScriptPromise p = g.job();
+            p.wait();
+            return p.getResult();
+        };
+        outer = g.fromTimer(jobs);
+        outer.wait();
+        assertEq("job", outer.getResult());
+
+        JavaScriptProgram other(Src, "other.js");
+        code different = string sub () {
+            JavaScriptPromise p = other.getGlobal().inner();
+            p.wait();
+            return p.getResult();
+        };
+        outer = g.nested(different);
+        outer.wait();
+        assertEq("inner result", outer.getResult());
+    }
+}
