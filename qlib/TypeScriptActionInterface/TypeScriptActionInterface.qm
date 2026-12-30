@@ -702,10 +702,11 @@ billing: { model: 'metered', unit: 'page', source: 'https://vendor.example.com/t
     kind, as the JavaScript engine made it: an \c Error of any subclass, also of another realm and without a message
     (@ref V8::JavaScriptObject::isNativeError() "JavaScriptObject::isNativeError()"); a plain
     object with the properties \c name, \c message and \c stack, such as an entry of an error tracker, is data, and so
-    is an error in a property of a result.
+    are an object whose prototype is \c Error.prototype, a \c Proxy (also around an error) and an error in a property
+    of a result.
 
     An abort is an error as well: the reason of an aborted signal is a \c DOMException, which the engine makes as an
-    error.
+    error with every version of Node.js that the v8 module supports (22.20 or a newer 22.x, and 24.3 or newer).
 
     The exception that the call raises:
     - a function that throws before it returns a promise: \c JAVASCRIPT-EXCEPTION, whose text is the error's own

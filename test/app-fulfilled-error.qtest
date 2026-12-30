@@ -45,6 +45,7 @@ public class AppFulfilledErrorTest inherits QUnit::Test {
             "returned-other-realm": "(returned an error) detail: Error: " + Own,
             "fulfilled-abort": "(promise fulfilled with an error) detail: AbortError: ",
             "replaced-error-test": "(promise fulfilled with an error) detail: Error: " + Own,
+            "restore-error-test": "(promise fulfilled with an error) detail: Error: " + Own,
         };
 
         #! the tables whose call gives a result

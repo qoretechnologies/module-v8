@@ -23,6 +23,22 @@ if (NOT _node_ver_line MATCHES "NODE_MODULE_VERSION[ \t]+([0-9]+)")
     message(FATAL_ERROR "Cannot determine NODE_MODULE_VERSION from ${_node_include_dir}/node_version.h")
 endif()
 set(_node_abi "${CMAKE_MATCH_1}")
+# The lowest supported versions: 22.20 and 24.3 are the first in which V8 tells a DOMException (such as the reason
+# of an abort) as a native error (nodejs/node#58691), which the module relies on to tell an app's error from its data
+foreach (_part MAJOR MINOR PATCH)
+    file(STRINGS "${_node_include_dir}/node_version.h" _node_ver_line
+        REGEX "^#[ \t]*define[ \t]+NODE_${_part}_VERSION[ \t]+[0-9]+")
+    if (NOT _node_ver_line MATCHES "NODE_${_part}_VERSION[ \t]+([0-9]+)")
+        message(FATAL_ERROR "Cannot determine NODE_${_part}_VERSION from ${_node_include_dir}/node_version.h")
+    endif()
+    set(_node_${_part} "${CMAKE_MATCH_1}")
+endforeach()
+set(_node_version "${_node_MAJOR}.${_node_MINOR}.${_node_PATCH}")
+if (_node_version VERSION_LESS 22.20 OR (_node_MAJOR EQUAL 23)
+        OR (_node_MAJOR EQUAL 24 AND _node_version VERSION_LESS 24.3))
+    message(FATAL_ERROR "Node ${_node_version} (${_node_include_dir}) is not supported: Node 22.20 or a newer 22.x, "
+        "or Node 24.3 or newer is required. Set NODE_INCLUDE_DIR to the headers of a supported Node.")
+endif()
 set(_node_names "libnode.so.${_node_abi}" "libnode.${_node_abi}.dylib" node)
 if (DEFINED ENV{NODE_LIB_DIR})
     # Never silently fall back to a different installation.
@@ -48,4 +64,4 @@ endif()
 if (_node_override AND NOT DEFINED ENV{NODE_LIB_DIR})
     set(LIBNODE "${LIBNODE}" CACHE FILEPATH "libnode location")
 endif()
-message(STATUS "Using libnode: ${LIBNODE} (Node module ABI version: ${_node_abi})")
+message(STATUS "Using libnode: ${LIBNODE} (Node ${_node_version}, module ABI version: ${_node_abi})")

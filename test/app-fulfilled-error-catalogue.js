@@ -1,6 +1,8 @@
 // The app of app-fulfilled-error.qtest: the name of the table gives what create_records() returns; the login is made up
 const field = (name, type) => ({"type": type, "display_name": name, "short_desc": name, "desc": name});
 const own = () => Object.assign(new Error("the app's own message"), {status: 401});
+// what "replaced-error-test" replaced, until "restore-error-test" puts it back
+let saved;
 class AppError extends Error {
     constructor(message) { super(message); this.name = "AppError"; }
 }
@@ -33,26 +35,31 @@ const results = {
         c.abort();
         return Promise.resolve(c.signal.reason);
     },
-    // the app's code replaces what a test in JavaScript would use: the module's answer stays the same
+    // the app's code replaces what a test in JavaScript would use: the module's answer stays the same; the
+    // replacements stay while the module checks the value; "restore-error-test", which the test runs next,
+    // undoes them (a workspace's program is discarded after each call)
     "replaced-error-test": () => {
-        const isError = Error.isError;
-        const tag = Object.getOwnPropertyDescriptor(Object.prototype, Symbol.toStringTag);
+        saved = {isError: Error.isError,
+            tag: Object.getOwnPropertyDescriptor(Object.prototype, Symbol.toStringTag)};
         Error.isError = () => false;
         Object.defineProperty(Object.prototype, Symbol.toStringTag, {get() { return "Error"; }, configurable: true});
-        return Promise.resolve().then(() => {
-            const rv = own();
-            if (isError === undefined) {
+        return Promise.resolve(own());
+    },
+    "restore-error-test": () => {
+        if (saved) {
+            if (saved.isError === undefined) {
                 delete Error.isError;
             } else {
-                Error.isError = isError;
+                Error.isError = saved.isError;
             }
-            if (tag === undefined) {
+            if (saved.tag === undefined) {
                 delete Object.prototype[Symbol.toStringTag];
             } else {
-                Object.defineProperty(Object.prototype, Symbol.toStringTag, tag);
+                Object.defineProperty(Object.prototype, Symbol.toStringTag, saved.tag);
             }
-            return rv;
-        });
+            saved = undefined;
+        }
+        return Promise.resolve(own());
     },
 };
 exports.actionsCatalogue = {

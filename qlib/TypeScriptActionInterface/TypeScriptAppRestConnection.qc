@@ -3228,13 +3228,17 @@ public class TypeScriptAppRestConnection inherits RestConnection {
                 # a JavaScript exception's description starts with the error's class name ("TypeError: ...")
                 message =~ s/^[A-Za-z0-9_$]*(Error|Exception): //;
             }
-            # the description has the answer of a service only if the error had one (see processError()); else it
-            # is only the general text, and the error's own message says more
-            if (message =~ /^Error in async request( \(promise [^)]*\))?$/ && arg_message.typeCode() == NT_STRING
+            # the description has the answer of a service only if the error had one (see processError()); its text
+            # then goes on with ": ".  Else it is only the general text, with how the error came ("(promise
+            # rejected)", "(returned an error)", ...) and its name, and the error's own message says more
+            if (message =~ /^Error in async request(?!:)/ && arg_message.typeCode() == NT_STRING
                 && arg_message.val()) {
                 message = arg_message;
             }
         }
+        # one line, as everywhere else that a workspace gets the message of an app: the error's own message can have
+        # several lines
+        message = (message =~ x/^([^\n]*)/)[0] ?? message;
         throw option_error ? "CONNECTION-OPTION-ERROR" : "TYPESCRIPT-POST-AUTH-ERROR",
             sprintf("%s: %s", display_name ?? app, message), {
                 "app": app,

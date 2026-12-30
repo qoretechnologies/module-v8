@@ -19,9 +19,8 @@ class LibnodeTest(unittest.TestCase):
         self.lib.mkdir()
         inc = self.root / "include" / "node"
         inc.mkdir(parents=True)
-        (inc / "node_version.h").write_text(
-            "#define NODE_MODULE_VERSION NODE_EMBEDDER_MODULE_VERSION\n#define NODE_MODULE_VERSION 137\n"
-        )
+        self.inc = inc
+        self.write_version(24, 12, 0)
         self.env = dict(os.environ, NODE_INCLUDE_DIR=str(inc), NODE_LIB_DIR=str(self.lib))
         module = Path(__file__).resolve().parents[1] / "cmake" / "FindQoreLibnode.cmake"
         (self.root / "CMakeLists.txt").write_text(
@@ -34,6 +33,13 @@ class LibnodeTest(unittest.TestCase):
         self.old.touch()
         (self.lib / "libnode.so").symlink_to(self.old)
         self.match = self.lib / "libnode.so.137"
+
+    def write_version(self, major, minor, patch, abi=137):
+        (self.inc / "node_version.h").write_text(
+            f"#define NODE_MAJOR_VERSION {major}\n#define NODE_MINOR_VERSION {minor}\n"
+            f"#define NODE_PATCH_VERSION {patch}\n"
+            f"#define NODE_MODULE_VERSION NODE_EMBEDDER_MODULE_VERSION\n#define NODE_MODULE_VERSION {abi}\n"
+        )
 
     def configure(self, *args):
         return subprocess.run(
@@ -50,6 +56,40 @@ class LibnodeTest(unittest.TestCase):
         result = self.configure()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.build / "selected").read_text(), str(self.match))
+
+    def test_supported_versions(self):
+        self.match.touch()
+        (self.lib / "libnode.so.127").touch()
+        for major, minor, patch, abi in ((22, 20, 0, 127), (22, 22, 1, 127), (24, 3, 0, 137), (24, 12, 0, 137),
+                                         (25, 0, 0, 141)):
+            with self.subTest(version=f"{major}.{minor}.{patch}"):
+                (self.lib / f"libnode.so.{abi}").touch()
+                self.write_version(major, minor, patch, abi)
+                result = self.configure()
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(f"Node {major}.{minor}.{patch}, module ABI version: {abi}", result.stdout)
+
+    def test_unsupported_versions(self):
+        self.match.touch()
+        for major, minor, patch, abi in ((20, 19, 0, 115), (22, 13, 0, 127), (22, 19, 0, 127), (23, 11, 0, 131),
+                                         (24, 2, 0, 137), (24, 0, 0, 137)):
+            with self.subTest(version=f"{major}.{minor}.{patch}"):
+                (self.lib / f"libnode.so.{abi}").touch()
+                self.write_version(major, minor, patch, abi)
+                result = self.configure()
+                self.assertNotEqual(result.returncode, 0)
+                # CMake wraps the message across lines
+                error = " ".join(result.stderr.split())
+                self.assertIn(f"Node {major}.{minor}.{patch} (", error)
+                self.assertIn("Node 22.20 or a newer 22.x, or Node 24.3 or newer is required", error)
+                self.assertFalse((self.build / "selected").exists())
+
+    def test_version_missing(self):
+        self.match.touch()
+        (self.inc / "node_version.h").write_text("#define NODE_MODULE_VERSION 137\n")
+        result = self.configure()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Cannot determine NODE_MAJOR_VERSION", result.stderr)
 
     def test_library_directory_selects_its_headers(self):
         del self.env["NODE_INCLUDE_DIR"]

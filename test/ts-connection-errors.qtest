@@ -140,6 +140,26 @@ class TsConnectionErrorsTest inherits QUnit::Test {
             "    if (mode === 'status') {\n"
             "        return Promise.reject(Object.assign(new Error('the client secret was refused'), {status: 401}));\n"
             "    }\n"
+            # an error with a status that is returned, not rejected; with statusCode as the shared client sets it
+            "    if (mode === 'status-returned') {\n"
+            "        return Object.assign(new Error('the returned secret was refused'), {status: 401});\n"
+            "    }\n"
+            "    if (mode === 'status-code-returned') {\n"
+            "        return Object.defineProperty(new Error('the secret was refused by the client'), 'statusCode',\n"
+            "            {value: 401});\n"
+            "    }\n"
+            # an error with a status, without a stack and without a text of its own: the description has its name
+            "    if (mode === 'status-name') {\n"
+            "        var n = Object.assign(new Error('the token was refused'), {status: 401});\n"
+            "        delete n.stack; n.toString = function() { throw new Error('no text'); };\n"
+            "        return Promise.reject(n);\n"
+            "    }\n"
+            "    if (mode === 'lines') {\n"
+            "        return Promise.reject(new Error('the login was refused\\nsecond line\\nthird line'));\n"
+            "    }\n"
+            "    if (mode === 'status-lines') {\n"
+            "        return Promise.reject(Object.assign(new Error('the key was refused\\nsecond line'), {status: 403}));\n"
+            "    }\n"
             # the error of an HTTP client: its response, and a stack that names the bundle's files
             "    if (mode === 'http') {\n"
             "        var h = new Error('Request failed with status code 401');\n"
@@ -230,6 +250,24 @@ class TsConnectionErrorsTest inherits QUnit::Test {
         ex = raised(sub () { connection(HookApp, {"mode": "status"}); });
         assertEq("TYPESCRIPT-POST-AUTH-ERROR", ex.err);
         assertEq(HookDisplay + ": the client secret was refused", ex.desc);
+
+        # the same for an error that the function returns, with status or statusCode, for one whose description
+        # has only its name, and the first line of a message of several lines, with and without a status; all in one
+        # assertion, so that each one that differs is shown
+        hash<string, string> expected = {
+            "status-returned": "the returned secret was refused",
+            "status-code-returned": "the secret was refused by the client",
+            "status-name": "the token was refused",
+            "lines": "the login was refused",
+            "status-lines": "the key was refused",
+        };
+        hash<auto> actual;
+        foreach string mode in (keys expected) {
+            ex = raised(sub () { connection(HookApp, {"mode": mode}); });
+            assertEq("TYPESCRIPT-POST-AUTH-ERROR", ex.err, mode);
+            actual{mode} = ex.desc;
+        }
+        assertEq((map {$1.key: HookDisplay + ": " + $1.value}, expected.pairIterator()), actual);
 
         # the error of an HTTP client: the message and the service's answer, on one line, without the stack
         ex = raised(sub () { connection(HookApp, {"mode": "http"}); });

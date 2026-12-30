@@ -107,13 +107,19 @@ bool JavaScriptObject::isConstructor() {
 //! Returns @ref True if the object is an error of JavaScript by its kind
 /** An object is a native error if the engine made it as an error: an \c Error or an object of one of its subclasses
     (also a class of the program's own code that extends \c Error), also of another realm (\c vm) and also without a
-    message.  A plain object with the properties \c name, \c message and \c stack is no native error.
+    message, and a \c DOMException, such as the reason of an abort (Node.js 22.20 and 24.3 or newer, which the module
+    requires).  A plain object with the properties \c name, \c message and \c stack, an object whose prototype is
+    \c Error.prototype and a \c Proxy, also around an error, are no native errors.
 
     No property of the object is read and no code of the program runs, so the program's code cannot change the answer.
     This is the test of \c util.types.isNativeError() of Node.js; unlike \c Error.isError() it is there with every
     version of Node.js that the module supports.
 
     @return @ref True if the object is a native error
+
+    @note As for the other methods of this class, a property of the JavaScript object with the same name is not called
+    by <tt>obj.isNativeError()</tt>; use @ref V8::JavaScriptObject::getProperty() "getProperty()" and
+    @ref V8::JavaScriptObject::callAsFunction() "callAsFunction()" for it
 
     @throw JAVASCRIPT-PROGRAM-ERROR the program of the object has been deleted
 

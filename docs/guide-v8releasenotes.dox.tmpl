@@ -9,6 +9,13 @@
       JavaScript by its kind, as the engine made it, also of another realm and without a message; no property is read
       and no code of the program runs, and it is there with every supported version of Node.js (\c Error.isError() is
       not there with Node.js 22)
+    - @b Behaviour @b change: <tt>obj.isNativeError()</tt> on a JavaScript object calls the new method; before, it
+      called the object's own JavaScript function of that name, such as \c util.types.isNativeError() of Node.js
+      (use @ref V8::JavaScriptObject::getProperty() "getProperty()" and
+      @ref V8::JavaScriptObject::callAsFunction() "callAsFunction()" for it)
+    - @b Behaviour @b change: the module needs Node.js 22.20 or a newer 22.x, or Node.js 24.3 or newer; configuration
+      stops with an error for other versions.  From these versions on, V8 tells a \c DOMException, such as the
+      reason of an abort, as a native error
 
     @section v8_2_3 v8 Module Version 2.3
     - the entries of version 2.2 that came with version 1.3 of the TypeScriptActionInterface module were added without a new
