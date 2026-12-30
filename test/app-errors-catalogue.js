@@ -83,6 +83,9 @@ const forms = {
         {err: {login: token}, option: [token], status: "401"}),
     // an integer that is no HTTP status
     "status-range": () => Object.assign(new Error("the app's own message"), {status: 600}),
+    // the status as the shared client of the apps gives it: statusCode, which is not enumerable
+    "status-code": () => Object.defineProperty(new Error("the app's own message"), "statusCode",
+        {value: 401, configurable: true}),
     "option": () => Object.assign(new Error('connection option "shop" is refused'),
         {err: "CONNECTION-OPTION-ERROR", option: "shop"}),
     "long": () => new Error("m".repeat(20000)),

@@ -5,7 +5,6 @@ class AppError extends Error {
     constructor(message) { super(message); this.name = "AppError"; }
 }
 const errorLike = () => ({"name": "Error", "message": "an entry of a tracker", "stack": "Error: an entry\n    at x"});
-let savedIsError;
 const results = {
     // an error that the promise is fulfilled with
     "fulfilled-error": () => Promise.resolve(own()),
@@ -28,16 +27,32 @@ const results = {
     // a plain object with the properties of an error (an entry of an error tracker) is data
     "fulfilled-error-like": () => Promise.resolve(errorLike()),
     "returned-error-like": () => errorLike(),
-    // a program whose own code has removed Error.isError(), and the call that puts it back: the module takes the
-    // function after the synchronous part of a call
-    "removed-is-error": () => {
-        savedIsError = savedIsError ?? Error.isError;
-        delete Error.isError;
-        return Promise.resolve({"id": 2});
+    // an abort: the reason of an aborted signal, a DOMException, is an error as well
+    "fulfilled-abort": () => {
+        const c = new AbortController();
+        c.abort();
+        return Promise.resolve(c.signal.reason);
     },
-    "restore-is-error": () => {
-        Error.isError = savedIsError ?? Error.isError;
-        return Promise.resolve({"id": 3});
+    // the app's code replaces what a test in JavaScript would use: the module's answer stays the same
+    "replaced-error-test": () => {
+        const isError = Error.isError;
+        const tag = Object.getOwnPropertyDescriptor(Object.prototype, Symbol.toStringTag);
+        Error.isError = () => false;
+        Object.defineProperty(Object.prototype, Symbol.toStringTag, {get() { return "Error"; }, configurable: true});
+        return Promise.resolve().then(() => {
+            const rv = own();
+            if (isError === undefined) {
+                delete Error.isError;
+            } else {
+                Error.isError = isError;
+            }
+            if (tag === undefined) {
+                delete Object.prototype[Symbol.toStringTag];
+            } else {
+                Object.defineProperty(Object.prototype, Symbol.toStringTag, tag);
+            }
+            return rv;
+        });
     },
 };
 exports.actionsCatalogue = {

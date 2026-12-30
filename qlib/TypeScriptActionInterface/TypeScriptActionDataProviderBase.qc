@@ -785,10 +785,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 v = run(v, ms);
             }
             Queue q();
-            # taken before the promise is waited for: a value is an error by its kind, see isErrorValue()
-            JavaScriptObject is_error = TypeScriptActionDataProviderBase::getErrorKind(js);
             code push_val = sub (string w, auto v) {
-                if (w != "then" || TypeScriptActionDataProviderBase::isErrorValue(is_error, v)) {
+                if (w != "then" || TypeScriptActionDataProviderBase::isErrorValue(v)) {
                     q.push({
                         "where": w,
                         "err": TypeScriptActionDataProviderBase::getQueuedError(js, v),
@@ -852,8 +850,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 TSAI::error("Error waiting for async JavaScript request %y: %s", api.label, TSAI::getExceptionText(ex));
                 rethrow;
             }
-        } else if (v instanceof JavaScriptObject && TypeScriptActionDataProviderBase::isErrorValue(
-                TypeScriptActionDataProviderBase::getErrorKind(v.getProgram()), v)) {
+        } else if (TypeScriptActionDataProviderBase::isErrorValue(v)) {
             # an error that a function returns without a promise is an error of the app as well
             errloc = "returned an error";
             err = TypeScriptActionDataProviderBase::getQueuedError(v.getProgram(), v);
@@ -1168,27 +1165,16 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         }
     }
 
-    #! Returns the function \c Error.isError() of a program, for isErrorValue()
-    /** It is taken before the program runs the app's code again, which cannot replace it then; a program whose code has
-        removed it raises an exception here, before the result of the call is read
-    */
-    private:internal static JavaScriptObject getErrorKind(JavaScriptProgram js) {
-        auto f = js.getGlobal().Error.isError;
-        if (!(f instanceof JavaScriptObject) || !f.isCallable()) {
-            throw "JAVASCRIPT-ASYNC-ERROR", "the program of the app has no function Error.isError()";
-        }
-        return f;
-    }
-
     #! Returns True if a value of an app is an error of JavaScript
-    /** A value is an error by its kind: an \c Error, of any subclass and of any realm (\c Error.isError()), also
-        with an empty message; a plain object with the properties \c name, \c message and \c stack is data
+    /** A value is an error by its kind, as the engine made it (@ref V8::JavaScriptObject::isNativeError()
+        "JavaScriptObject::isNativeError()"): an \c Error, of any subclass and of any realm, also with an empty
+        message; a plain object with the properties \c name, \c message and \c stack is data.  No property is read
+        and no code of the app runs, so the app's code cannot change the answer.
 
-        @param is_error the function of getErrorKind()
         @param v the value
     */
-    private:internal static bool isErrorValue(JavaScriptObject is_error, auto v) {
-        return v instanceof JavaScriptObject && is_error.callAsFunction(NOTHING, v);
+    private:internal static bool isErrorValue(auto v) {
+        return v instanceof JavaScriptObject && v.isNativeError();
     }
 
     #! Returns the parts of an error of an app for processError()
@@ -1302,11 +1288,17 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     }
 
     #! Returns the HTTP status of an error, if it has one
+    /** The status is \c status of the error or of its \c response, or \c statusCode, which the shared client of the
+        apps sets (\c withRequestStatus() in \c ts/src/global/helpers/poll-report.ts); only an integer from 100 to 599
+        counts
+    */
     private:internal static *int getErrorStatus(auto err) {
         foreach auto v in (err, TypeScriptActionDataProviderBase::getErrorProperty(err, "response")) {
-            auto status = TypeScriptActionDataProviderBase::getErrorProperty(v, "status");
-            if (status.typeCode() == NT_INT && status >= 100 && status <= 599) {
-                return status;
+            foreach string key in (("status", "statusCode")) {
+                auto status = TypeScriptActionDataProviderBase::getErrorProperty(v, key);
+                if (status.typeCode() == NT_INT && status >= 100 && status <= 599) {
+                    return status;
+                }
             }
         }
     }

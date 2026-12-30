@@ -108,6 +108,8 @@ public class AppErrorsTest inherits QUnit::Test {
             "code-long": (" (promise rejected) detail: Error: " + Own, {"name": "Error", "message": Own}, Own),
             "code-object": (" (promise rejected) detail: Error: " + Own, {"name": "Error", "message": Own}, Own),
             "status-range": (" (promise rejected) detail: Error: " + Own, {"name": "Error", "message": Own}, Own),
+            "status-code": (" (promise rejected) detail: Error: " + Own, {"name": "Error", "message": Own,
+                "status": 401}, Own),
             "text": (" (promise rejected) detail: a thrown text", {"message": "a thrown text"}, "a thrown text"),
             "number": (" (promise rejected) detail: 42", {"message": "42"}, "42"),
             "null": (" (promise rejected)", NOTHING, "Error in async request (promise rejected)"),
@@ -139,6 +141,8 @@ public class AppErrorsTest inherits QUnit::Test {
             "code-long": ("Error: " + Own, NOTHING),
             "code-object": ("Error: " + Own, NOTHING),
             "status-range": ("Error: " + Own, NOTHING),
+            # a thrown error arrives with its own enumerable properties only: statusCode is not one
+            "status-code": ("Error: " + Own, NOTHING),
             "text": ("a thrown text", NOTHING),
             "number": ("42", NOTHING),
             "null": ("null", NOTHING),

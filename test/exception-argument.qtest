@@ -197,9 +197,15 @@ public class ExceptionArgumentTest inherits QUnit::Test {
             "arg": {"message": "the app's own message"}});
         assertEq("TYPESCRIPT-POST-AUTH-ERROR", ex.err);
         assertEq(App + ": the app's own message", ex.desc);
+        # with a status, the description is used if it has the answer of a service; else the error's message
         ex = post(<ExceptionInfo>{"err": "JAVASCRIPT-ASYNC-ERROR", "desc": desc,
             "arg": {"message": "the app's own message", "status": 401}});
-        assertEq(App + ": Error in async request (promise rejected)", ex.desc);
+        assertEq(App + ": the app's own message", ex.desc);
+        ex = post(<ExceptionInfo>{"err": "JAVASCRIPT-ASYNC-ERROR",
+            "desc": "Error in async request: Request failed with status code 401: invalid key detail: Error: x\n"
+                + sprintf(" (context: %s)", Label),
+            "arg": {"message": "Request failed with status code 401", "status": 401}});
+        assertEq(App + ": Error in async request: Request failed with status code 401: invalid key", ex.desc);
         ex = post(<ExceptionInfo>{"err": "JAVASCRIPT-ASYNC-ERROR", "desc": desc,
             "arg": {"err": "CONNECTION-OPTION-ERROR", "message": "enter the address"}});
         assertEq("CONNECTION-OPTION-ERROR", ex.err);

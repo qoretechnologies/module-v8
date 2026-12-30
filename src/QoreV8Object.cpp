@@ -503,6 +503,11 @@ bool QoreV8Object::isConstructor(QoreV8ProgramHelper& v8h) const {
     return get()->IsConstructor();
 }
 
+bool QoreV8Object::isNativeError(QoreV8ProgramHelper& v8h) const {
+    // the kind of the object as the engine made it: no property is read and no code of the program runs
+    return get()->IsNativeError();
+}
+
 v8::Local<v8::Object> QoreV8Object::get() const {
     return obj.Get(pgm->getIsolate());
 }

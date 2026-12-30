@@ -137,6 +137,9 @@ class TsConnectionErrorsTest inherits QUnit::Test {
             "    }\n"
             "    if (mode === 'fail') { throw new TypeError('the account lookup failed: HTTP 503'); }\n"
             "    if (mode === 'reject') { return Promise.reject(new Error('the account lookup was rejected')); }\n"
+            "    if (mode === 'status') {\n"
+            "        return Promise.reject(Object.assign(new Error('the client secret was refused'), {status: 401}));\n"
+            "    }\n"
             # the error of an HTTP client: its response, and a stack that names the bundle's files
             "    if (mode === 'http') {\n"
             "        var h = new Error('Request failed with status code 401');\n"
@@ -222,6 +225,11 @@ class TsConnectionErrorsTest inherits QUnit::Test {
         ex = raised(sub () { connection(HookApp, {"mode": "reject"}); });
         assertEq("TYPESCRIPT-POST-AUTH-ERROR", ex.err);
         assertEq(HookDisplay + ": the account lookup was rejected", ex.desc);
+
+        # the app's own error with a status: its message, as the description has no answer of a service
+        ex = raised(sub () { connection(HookApp, {"mode": "status"}); });
+        assertEq("TYPESCRIPT-POST-AUTH-ERROR", ex.err);
+        assertEq(HookDisplay + ": the client secret was refused", ex.desc);
 
         # the error of an HTTP client: the message and the service's answer, on one line, without the stack
         ex = raised(sub () { connection(HookApp, {"mode": "http"}); });

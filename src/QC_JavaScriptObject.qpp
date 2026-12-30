@@ -104,6 +104,37 @@ bool JavaScriptObject::isConstructor() {
     return o->isConstructor(v8h);
 }
 
+//! Returns @ref True if the object is an error of JavaScript by its kind
+/** An object is a native error if the engine made it as an error: an \c Error or an object of one of its subclasses
+    (also a class of the program's own code that extends \c Error), also of another realm (\c vm) and also without a
+    message.  A plain object with the properties \c name, \c message and \c stack is no native error.
+
+    No property of the object is read and no code of the program runs, so the program's code cannot change the answer.
+    This is the test of \c util.types.isNativeError() of Node.js; unlike \c Error.isError() it is there with every
+    version of Node.js that the module supports.
+
+    @return @ref True if the object is a native error
+
+    @throw JAVASCRIPT-PROGRAM-ERROR the program of the object has been deleted
+
+    @par Example:
+    @code{.py}
+auto v = pgm.getGlobal().getError();
+if (v instanceof JavaScriptObject && v.isNativeError()) {
+    throw "APP-ERROR", v.getProperty("message");
+}
+    @endcode
+
+    @since v8 2.4
+*/
+bool JavaScriptObject::isNativeError() {
+    QoreV8ProgramHelper v8h(xsink, o->getProgram());
+    if (*xsink) {
+        return QoreValue();
+    }
+    return o->isNativeError(v8h);
+}
+
 //! Returns the string representation of the object
 /** @return the string representation of the object
 */

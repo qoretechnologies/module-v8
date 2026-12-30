@@ -28,7 +28,6 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                 # the one call of an app's function, after the dispatch of sandboxed code
                 "v = call_function_args(api.async_call, args);": "the call of execAsyncValueDirect()",
                 "code run = js.getGlobal().runWithTimeout.toData();": "the time limit of that call",
-                "auto f = js.getGlobal().Error.isError;": "the kind of the values of that call (getErrorKind())",
                 "v = v.then(sub (auto val) {": "the result of that call",
             },
             "TypeScriptActionInterfacePriv.qc": {

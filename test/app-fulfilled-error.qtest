@@ -43,6 +43,8 @@ public class AppFulfilledErrorTest inherits QUnit::Test {
             "rejected": "(promise rejected) detail: Error: " + Own,
             "returned-error": "(returned an error) detail: Error: " + Own,
             "returned-other-realm": "(returned an error) detail: Error: " + Own,
+            "fulfilled-abort": "(promise fulfilled with an error) detail: AbortError: ",
+            "replaced-error-test": "(promise fulfilled with an error) detail: Error: " + Own,
         };
 
         #! the tables whose call gives a result
@@ -71,7 +73,6 @@ public class AppFulfilledErrorTest inherits QUnit::Test {
             foreach string t in (ResultTables) {
                 addTestCase(sprintf("%s: %s is a result", c, t), \resultTest(), (c, t));
             }
-            addTestCase(c + ": a program without Error.isError() fails the call", \removedTest(), c);
         }
         set_return_value(main());
     }
@@ -114,7 +115,7 @@ public class AppFulfilledErrorTest inherits QUnit::Test {
         if (c == "workspace") {
             assertEq("TS-TENANT-ACTION-ERROR", ex.err, ex.desc);
             # the message of the app, if it has one, is the start of the text that a workspace gets
-            if (table != "fulfilled-empty-message") {
+            if (table != "fulfilled-empty-message" && table != "fulfilled-abort") {
                 assertTrue(ex.desc.equalPartial(Own + " (context: "), ex.desc);
             }
             return;
@@ -125,6 +126,9 @@ public class AppFulfilledErrorTest inherits QUnit::Test {
             # name and message are given only with a message (getErrorArgument()); the process server sends no empty
             # argument
             assertEq(0, ex.arg.size());
+        } else if (table == "fulfilled-abort") {
+            assertEq("AbortError", ex.arg.name);
+            assertEq(NT_STRING, ex.arg.message.typeCode());
         } else {
             assertEq(table == "fulfilled-subclass" ? "AppError" : "Error", ex.arg.name);
             assertEq(Own, ex.arg.message);
@@ -150,28 +154,6 @@ public class AppFulfilledErrorTest inherits QUnit::Test {
             default:
                 assertEq(ErrorLike, rv);
         }
-    }
-
-    #! A program whose own code has removed Error.isError() cannot tell an error from data: the call fails, also the
-    #! next one in the same program, until the program has the function again; a workspace's call has a program of
-    #! its own, which is discarded after the call
-    removedTest(string c) {
-        start(c);
-        on_exit {
-            assertEq({"id": 3}, create("restore-is-error", {}));
-        }
-        hash<ExceptionInfo> ex = fail("removed-is-error");
-        assertEq(c == "workspace" ? "TS-TENANT-ACTION-ERROR" : "JAVASCRIPT-ASYNC-ERROR", ex.err, ex.desc);
-        assertTrue(ex.desc =~ /has no function Error.isError\(\)/, ex.desc);
-        hash<auto> recs = {"name": ("a", "b")};
-        if (c == "workspace") {
-            assertEq(recs, create("fulfilled-undefined", recs));
-            return;
-        }
-        ex = fail("fulfilled-undefined");
-        assertTrue(ex.desc =~ /has no function Error.isError\(\)/, ex.desc);
-        assertEq({"id": 3}, create("restore-is-error", {}));
-        assertEq(recs, create("fulfilled-undefined", recs));
     }
 
     #! Returns the error of the app that a call raises

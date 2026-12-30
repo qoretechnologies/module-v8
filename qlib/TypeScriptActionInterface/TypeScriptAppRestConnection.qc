@@ -3211,7 +3211,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         if (!exists TSAI::getArgValue(ex.arg, "status") && arg_message.typeCode() == NT_STRING
             && arg_message.val()) {
             # the message of a rejected promise's error; that of an HTTP client's error does not have the service's
-            # answer, which only the description has
+            # answer, which only the description has then
             message = arg_message;
         } else {
             message = ex.desc;
@@ -3227,6 +3227,12 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             if (ex.err == "JAVASCRIPT-EXCEPTION") {
                 # a JavaScript exception's description starts with the error's class name ("TypeError: ...")
                 message =~ s/^[A-Za-z0-9_$]*(Error|Exception): //;
+            }
+            # the description has the answer of a service only if the error had one (see processError()); else it
+            # is only the general text, and the error's own message says more
+            if (message =~ /^Error in async request( \(promise [^)]*\))?$/ && arg_message.typeCode() == NT_STRING
+                && arg_message.val()) {
+                message = arg_message;
             }
         }
         throw option_error ? "CONNECTION-OPTION-ERROR" : "TYPESCRIPT-POST-AUTH-ERROR",
