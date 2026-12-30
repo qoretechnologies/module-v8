@@ -32,6 +32,7 @@ const YouTubeNewVideoBySearchTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'youtube_new_video_by_search',
+      listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
       uniqueField: 'id',
       getItems,
       update,

@@ -376,18 +376,18 @@ describe('Google Sheets new_spreadsheet_row', () => {
     });
   };
 
-  it('gives every column of a new row', async () => {
+  it('gives every column of the newest row', async () => {
     expect(await exampleEvent(plainRows, 7, 4)).toEqual({
-      row_index: 2,
-      Order: 'PO-1',
-      Supplier: 'Acme',
-      Qty: 5,
-      Total: 50,
+      row_index: 5,
+      Order: 'PO-4',
+      Supplier: 'Initech',
+      Qty: 2,
+      Total: 20,
     });
   });
 
   it('gives the columns of a sheet with one column', async () => {
-    expect(await exampleEvent([['Order'], ['PO-1'], ['PO-2']], 3, 1)).toEqual({ row_index: 2, Order: 'PO-1' });
+    expect(await exampleEvent([['Order'], ['PO-1'], ['PO-2']], 3, 1)).toEqual({ row_index: 3, Order: 'PO-2' });
   });
 
   it('gives the columns past Z', async () => {
@@ -399,6 +399,6 @@ describe('Google Sheets new_spreadsheet_row', () => {
   });
 
   it('reads a sheet whose title has spaces and quotes', async () => {
-    expect((await exampleEvent(plainRows, 7, 4, "Supplier's Orders")).Total).toBe(50);
+    expect((await exampleEvent(plainRows, 7, 4, "Supplier's Orders")).Total).toBe(20);
   });
 });

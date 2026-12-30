@@ -1236,8 +1236,8 @@
           "message": "Spécifier la méthode de tri des documents"
         },
         "app.RmlyZXN0b3Jl.action.bmV3X2RvY3VtZW50.option.b3JkZXJfYnk.desc": {
-          "source": "Define the ordering criteria for documents. The trigger will activate for documents that appear at the top of the ordered list. If not specified, documents are ordered by creation time in descending order (newest first).",
-          "message": "Définissez les critères de tri des documents. Le déclencheur s'activera pour les documents apparaissant en tête de liste ordonnée. S'ils ne sont pas spécifiés, les documents sont triés par date de création par ordre décroissant (les plus récents en premier)."
+          "source": "Define the ordering criteria for documents. The trigger will activate for documents that appear at the top of the ordered list. If not specified, documents are ordered by ID in descending order; if there are more than 50 in total, this trigger can then miss some of them.",
+          "message": "Définissez les critères de tri des documents. Le déclencheur s'activera pour les documents apparaissant en tête de liste ordonnée. S'ils ne sont pas spécifiés, les documents sont triés par ID par ordre décroissant ; s'il y en a plus de 50 au total, ce déclencheur peut alors en manquer certains."
         },
         "app.RmlyZXN0b3Jl.action.bmV3X2RvY3VtZW50.option.b3JkZXJfYnk.field.ZGlyZWN0aW9u.display_name": {
           "source": "Direction",

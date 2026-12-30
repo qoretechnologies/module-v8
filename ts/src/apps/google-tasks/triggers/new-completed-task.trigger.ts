@@ -1,11 +1,11 @@
 import { tasks_v1 } from '@googleapis/tasks';
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
-import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import { listItemsForTrigger } from '../../../global/helpers/list-for-trigger';
 import { GOOGLE_TASKS_APP_NAME } from '../constants';
 import { GoogleTasksError } from '../constants';
-import { createGoogleTasksClient } from '../helpers/constants';
+import { createGoogleTasksClient, GOOGLE_TASKS_MAX_PAGE_SIZE } from '../helpers/constants';
 import { getGoogleTasksListAllowedValues } from '../helpers/get-list-allowed-values';
 
 const action = 'new_completed_task';
@@ -48,6 +48,9 @@ const NewCompletedTask = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: `google_tasks_${action}`,
+      // all tasks that were completed in the last 24 hours are read; before, only one page of them was
+      listLimit: Infinity,
+      listVersion: 2,
       uniqueField: 'id',
       getItems,
       update,
@@ -108,7 +111,6 @@ const fetchLatestTasks = async (options: {
   taskList: string;
   includeAssigned: boolean;
 }): Promise<tasks_v1.Schema$Task[]> => {
-  const maxResults = DEFAULT_TRIGGER_POLL_ITEM_LIMIT;
   const { token, taskList, includeAssigned } = options;
 
   const COMPLETED_TASKS_LOOKBACK_HOURS = 24;
@@ -121,16 +123,19 @@ const fetchLatestTasks = async (options: {
   try {
     const client = createGoogleTasksClient(token);
 
-    const tasksResponse = await client.tasks.list({
-      tasklist: taskList,
-      maxResults,
-      showCompleted: true,
-      showHidden: true,
-      completedMin,
-      showAssigned: includeAssigned,
-    });
+    return await listItemsForTrigger(async (pageToken) => {
+      const { data } = await client.tasks.list({
+        tasklist: taskList,
+        maxResults: GOOGLE_TASKS_MAX_PAGE_SIZE,
+        showCompleted: true,
+        showHidden: true,
+        completedMin,
+        showAssigned: includeAssigned,
+        ...(pageToken && { pageToken }),
+      });
 
-    return tasksResponse.data.items || [];
+      return { items: data.items, next: data.nextPageToken };
+    }, Infinity);
   } catch (error) {
     throw new GoogleTasksError(`Failed to fetch latest tasks: ${error.message || error}`);
   }

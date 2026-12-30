@@ -1,4 +1,5 @@
 import { EQoreAppActionCode, QoreAppCreator } from '@qoretechnologies/ts-toolkit';
+import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { SHOPIFY_APP_NAME, TShopifyContextWithConn } from '../constants';
 import { executeShopifyGraphQL, transformShopifyResponse } from '../helpers/constants';
@@ -18,6 +19,7 @@ const shopifyCustomerCreatedTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: triggerName,
+      listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
       uniqueField: 'id',
       getItems: () => getRecentlyCreatedCustomers(context as TShopifyContextWithConn),
       update,

@@ -1,7 +1,8 @@
 import { people_v1 } from '@googleapis/people';
 import { EQoreAppActionCode, QoreAppCreator } from '@qoretechnologies/ts-toolkit';
-import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
+import { DEFAULT_TRIGGER_LIST_LIMIT } from '../../../global/constants';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import { listItemsForTrigger } from '../../../global/helpers/list-for-trigger';
 import { GOOGLE_CONTACTS_APP_NAME, GoogleContactsError } from '../constants';
 import { createGooglePeopleClient } from '../helpers/constants';
 import { pick } from 'lodash';
@@ -25,6 +26,9 @@ const googleContactsNewContactTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'google_contacts_new_contact',
+      // Google lists the contacts by their last change: a changed old one can be on any page
+      listLimit: DEFAULT_TRIGGER_LIST_LIMIT,
+      listVersion: 2,
       uniqueField: 'resourceName',
       getItems,
       update,
@@ -193,15 +197,21 @@ const getLatestGoogleContacts = async (token: string): Promise<people_v1.Schema$
   const client = createGooglePeopleClient(token);
 
   try {
-    const response = await client.people.connections.list({
-      resourceName: 'people/me',
-      personFields:
-        'names,emailAddresses,phoneNumbers,addresses,organizations,birthdays,urls,metadata',
-      pageSize: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
-      sortOrder: 'LAST_MODIFIED_DESCENDING',
+    const contacts = await listItemsForTrigger(async (pageToken) => {
+      const { data } = await client.people.connections.list({
+        resourceName: 'people/me',
+        personFields:
+          'names,emailAddresses,phoneNumbers,addresses,organizations,birthdays,urls,metadata',
+        // the largest page
+        pageSize: DEFAULT_TRIGGER_LIST_LIMIT,
+        sortOrder: 'LAST_MODIFIED_DESCENDING',
+        ...(pageToken && { pageToken }),
+      });
+
+      return { items: data.connections, next: data.nextPageToken };
     });
 
-    return (response.data.connections || []).map((contact) => ({
+    return contacts.map((contact) => ({
       resourceName: contact.resourceName,
       etag: contact.etag,
       names:

@@ -1828,8 +1828,8 @@
           "message": "Se activa cuando se crea un nuevo contacto en Outlook."
         },
         "app.T3V0bG9vaw.action.bmV3LWNvbnRhY3Q.desc": {
-          "source": "This trigger is activated whenever a new contact is added to your Microsoft Outlook contacts.",
-          "message": "Este disparador se activa cada vez que se añade un nuevo contacto a sus contactos de Microsoft Outlook."
+          "source": "This trigger is activated whenever a new contact is added to your Microsoft Outlook contacts. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Este disparador se activa cada vez que se añade un nuevo contacto a sus contactos de Microsoft Outlook. Si hay más de 1000 en total, este disparador puede pasar por alto algunos."
         },
         "app.T3V0bG9vaw.action.bmV3LWV2ZW50.display_name": {
           "source": "New event",

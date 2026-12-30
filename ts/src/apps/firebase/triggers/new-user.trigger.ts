@@ -1,5 +1,4 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
-import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { FIREBASE_APP_NAME, FirebaseError, getFirebaseErrorMessage } from '../constants';
@@ -37,6 +36,9 @@ const FirebaseNewUserTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'firebase_new_user',
+      // the newest accounts are listed first; before, the first 50 in the order of the service were
+      listLimit: FIREBASE_MAX_QUERY_SIZE,
+      listVersion: 2,
       uniqueField: 'localId',
       getItems,
       update,
@@ -54,6 +56,7 @@ const FirebaseNewUserTrigger = QoreAppCreator.createLocalizedTrigger({
     const users = await fetchLatestUsers({
       token,
       project_id,
+      limit: 1,
     });
 
     return users?.length > 0 ? users[0] : null;
@@ -94,30 +97,29 @@ const FirebaseNewUserTrigger = QoreAppCreator.createLocalizedTrigger({
 
 export default FirebaseNewUserTrigger;
 
-const fetchLatestUsers = async (options: { token: string; project_id: string }) => {
-  const { token, project_id } = options;
-  const limit = DEFAULT_TRIGGER_POLL_ITEM_LIMIT;
+/** The most accounts that a query returns. */
+const FIREBASE_MAX_QUERY_SIZE = 500;
+
+const fetchLatestUsers = async (options: { token: string; project_id: string; limit?: number }) => {
+  const { token, project_id, limit = FIREBASE_MAX_QUERY_SIZE } = options;
 
   try {
     const response = await firebaseApiClient<{
-      users: any[];
+      userInfo?: Record<string, any>[];
     }>({
       token,
-      path: `/v1/projects/${project_id}/accounts:batchGet`,
-      method: 'GET',
-      params: {
-        maxResults: limit.toString(),
+      path: `/v1/projects/${project_id}/accounts:query`,
+      method: 'POST',
+      body: {
+        returnUserInfo: true,
+        limit: limit.toString(),
+        sortBy: 'CREATED_AT',
+        order: 'DESC',
       },
       baseUrl: FIREBASE_IDENTITY_TOOLKIT_URL,
     });
 
-    const users = response.users || [];
-
-    return users.sort((a, b) => {
-      const dateA = new Date(a.createdAt || 0).getTime();
-      const dateB = new Date(b.createdAt || 0).getTime();
-      return dateB - dateA;
-    });
+    return response.userInfo || [];
   } catch (error) {
     throw new FirebaseError(`Failed to fetch latest users: ${getFirebaseErrorMessage(error)}`);
   }

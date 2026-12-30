@@ -1,10 +1,9 @@
 import { EQoreAppActionCode, QoreAppCreator } from '@qoretechnologies/ts-toolkit';
 import { omit } from 'lodash';
-import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { AIRTABLE_APP_NAME, AirtableError } from '../constants';
-import { createAirtableClient } from '../helpers/constants';
+import { AIRTABLE_MAX_PAGE_SIZE, createAirtableClient } from '../helpers/constants';
 import { getAirtableBaseIdAllowedValues } from '../helpers/get-base-id-allowed-values';
 import { getAirtableRecordResponseType } from '../helpers/get-record-type';
 import { getAirtableTableIdAllowedValues } from '../helpers/get-table-id-allowed-values';
@@ -62,6 +61,8 @@ const AirtableNewRecordTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'airtable_new_record',
+      // all records created since the last poll are read
+      listLimit: Infinity,
       uniqueField: 'id',
       getItems,
       updateLastPollTime,
@@ -83,6 +84,7 @@ const AirtableNewRecordTrigger = QoreAppCreator.createLocalizedTrigger({
       baseId: base_id,
       tableId: table_id,
       view,
+      limit: 1,
     });
 
     return records?.length ? records[0] : null;
@@ -127,9 +129,9 @@ const fetchLatestRecords = async (
     tableId: string;
     view?: string;
     lastPollTime?: string;
+    limit?: number;
   }
 ) => {
-  const pageSize = DEFAULT_TRIGGER_POLL_ITEM_LIMIT;
   try {
     const client = createAirtableClient(token).base(options.baseId).table(options.tableId);
 
@@ -141,8 +143,9 @@ const fetchLatestRecords = async (
         ...(options.lastPollTime && {
           filterByFormula: `CREATED_TIME() > "${options.lastPollTime}"`,
         }),
-        maxRecords: pageSize,
-        pageSize,
+        // without a limit all pages are read: the next poll asks from the time of this one on
+        ...(options.limit && { maxRecords: options.limit }),
+        pageSize: AIRTABLE_MAX_PAGE_SIZE,
       })
       .eachPage((pageRecords, fetchNextPage) => {
         records.push(...pageRecords.map((record) => omit(record, ['_table', '_rawJson'])));

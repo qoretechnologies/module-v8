@@ -88,6 +88,8 @@ const TrelloNewBoardTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'trello_new_board',
+      // all boards are read
+      listLimit: Infinity,
       uniqueField: 'id',
       getItems,
       update,

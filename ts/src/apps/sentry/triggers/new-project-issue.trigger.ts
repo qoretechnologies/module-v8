@@ -2,7 +2,7 @@ import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnolog
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { SENTRY_APP_NAME, SentryError } from '../constants';
-import { sentryApiClient } from '../helpers/constants';
+import { SENTRY_MAX_PAGE_SIZE, sentryApiClient } from '../helpers/constants';
 import { getSentryProjectAllowedValues } from '../helpers/get-project-allowed-values';
 import { SentryIssueEventType } from './constants';
 
@@ -57,6 +57,10 @@ const NewProjectIssue = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: `sentry_${action}`,
+      // the newest issues are listed first; before, the trigger asked for no order
+      listLimit: SENTRY_MAX_PAGE_SIZE,
+      listVersion: 2,
+      previousListLimit: 0,
       uniqueField: 'id',
       getItems,
       update,
@@ -111,6 +115,8 @@ const fetchLatestIssues = async (options: {
       params: {
         ...(query && { query }),
         ...(statsPeriod && { statsPeriod }),
+        sort: 'new',
+        limit: SENTRY_MAX_PAGE_SIZE.toString(),
       },
       token,
     });

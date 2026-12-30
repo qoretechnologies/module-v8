@@ -44,6 +44,8 @@ const AmazonSESNewVerifiedIdentityTrigger = QoreAppCreator.createLocalizedTrigge
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'amazon_ses_new_verified_identity',
+      // all addresses are read
+      listLimit: Infinity,
       uniqueField: 'email_address',
       getItems,
       update,

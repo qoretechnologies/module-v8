@@ -41,6 +41,7 @@ const newFileComment = QoreAppCreator.createLocalizedTrigger<typeof options>({
     const { token, key } = getQoreContextRequiredValues({
       context,
       connectionFields: ['token'],
+      optionFields: ['key'],
       ErrorClass: FigmaError,
     });
 
@@ -53,6 +54,8 @@ const newFileComment = QoreAppCreator.createLocalizedTrigger<typeof options>({
 
     await pollCreatedItemsForTrigger({
       trigger_name: `figma_${trigger}`,
+      // all comments are read
+      listLimit: Infinity,
       uniqueField: 'id',
       getItems,
       update,

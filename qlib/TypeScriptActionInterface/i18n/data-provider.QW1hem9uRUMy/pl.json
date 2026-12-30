@@ -552,8 +552,8 @@
           "message": "Uruchamia, gdy nowa instancja EC2 zostanie utworzona lub zmieni stan"
         },
         "app.QW1hem9uRUMy.action.bmV3X2luc3RhbmNl.desc": {
-          "source": "This trigger monitors for newly created EC2 instances or instances that have transitioned to specific states like pending or running. It provides comprehensive instance information including networking details, tags, and configuration.",
-          "message": "Ten wyzwalacz monitoruje nowo utworzone instancje EC2 lub instancje, które przeszły do określonych stanów, takich jak pending lub running. Zapewnia kompleksowe informacje o instancji, w tym szczegóły sieciowe, tagi i konfigurację."
+          "source": "This trigger monitors for newly created EC2 instances or instances that have transitioned to specific states like pending or running. It provides comprehensive instance information including networking details, tags, and configuration. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Ten wyzwalacz monitoruje nowo utworzone instancje EC2 lub instancje, które przeszły do określonych stanów, takich jak pending lub running. Zapewnia kompleksowe informacje o instancji, w tym szczegóły sieciowe, tagi i konfigurację. Jeśli łącznie jest ich więcej niż 1000, ten wyzwalacz może niektóre pominąć."
         },
         "app.QW1hem9uRUMy.action.bmV3X2luc3RhbmNl.option.cmVnaW9u.display_name": {
           "source": "Region",
@@ -612,8 +612,8 @@
           "message": "Uruchamia po wykryciu zaplanowanego zdarzenia konserwacji instancji EC2"
         },
         "app.QW1hem9uRUMy.action.bmV3X3NjaGVkdWxlZF9ldmVudA.desc": {
-          "source": "This trigger monitors for new scheduled events on EC2 instances such as system reboots, maintenance windows, or instance retirements. It helps you stay informed about upcoming AWS-initiated actions on your infrastructure.",
-          "message": "Ten wyzwalacz monitoruje nowe zaplanowane zdarzenia w instancjach EC2, takie jak ponowne uruchomienia systemu, okna konserwacyjne lub wycofanie instancji. Pomaga być na bieżąco z nadchodzącymi działaniami inicjowanymi przez AWS w Twojej infrastrukturze."
+          "source": "This trigger monitors for new scheduled events on EC2 instances such as system reboots, maintenance windows, or instance retirements. It helps you stay informed about upcoming AWS-initiated actions on your infrastructure. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Ten wyzwalacz monitoruje nowe zaplanowane zdarzenia w instancjach EC2, takie jak ponowne uruchomienia systemu, okna konserwacyjne lub wycofanie instancji. Pomaga być na bieżąco z nadchodzącymi działaniami inicjowanymi przez AWS w Twojej infrastrukturze. Jeśli łącznie jest ich więcej niż 1000, ten wyzwalacz może niektóre pominąć."
         },
         "app.QW1hem9uRUMy.action.bmV3X3NjaGVkdWxlZF9ldmVudA.option.cmVnaW9u.display_name": {
           "source": "Region",

@@ -1020,8 +1020,8 @@
           "message": "Se activa cuando se crea una nueva cola de SQS"
         },
         "app.QW1hem9uU1FT.action.bmV3X3F1ZXVl.desc": {
-          "source": "Monitors for newly created Amazon SQS queues in the specified region and triggers when new queues are detected.",
-          "message": "Supervisa las colas de Amazon SQS recién creadas en la región especificada y se activa cuando se detectan nuevas colas."
+          "source": "Monitors for newly created Amazon SQS queues in the specified region and triggers when new queues are detected. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Supervisa las colas de Amazon SQS recién creadas en la región especificada y se activa cuando se detectan nuevas colas. Si hay más de 1000 en total, este disparador puede pasar por alto algunos."
         },
         "app.QW1hem9uU1FT.action.bmV3X3F1ZXVl.option.cmVnaW9u.display_name": {
           "source": "AWS region",

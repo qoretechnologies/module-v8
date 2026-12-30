@@ -25,6 +25,8 @@ const CalendlyEventCanceledTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'calendly_event_canceled',
+      // Calendly lists the events by their start: a newly canceled one can be the last one
+      listLimit: Infinity,
       uniqueField: 'uri',
       getItems,
       update,

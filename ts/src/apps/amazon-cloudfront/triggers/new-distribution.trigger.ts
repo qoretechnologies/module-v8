@@ -1,7 +1,9 @@
 import { ListDistributionsCommand } from '@aws-sdk/client-cloudfront';
 import { EQoreAppActionCode, QoreAppCreator } from '@qoretechnologies/ts-toolkit';
+import { DEFAULT_TRIGGER_LIST_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import { listItemsForTrigger } from '../../../global/helpers/list-for-trigger';
 
 import { AMAZON_CLOUDFRONT_APP_NAME, AmazonCloudFrontError } from '../constants';
 import {
@@ -30,7 +32,13 @@ const AmazonCloudFrontNewDistributionTrigger = QoreAppCreator.createLocalizedTri
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'amazon_cloudfront_new_distribution',
+      // all pages are read; before, only the first one was
+      listLimit: DEFAULT_TRIGGER_LIST_LIMIT,
+      listVersion: 2,
+      // AWS does not say how many distributions a page has
+      previousListLimit: 0,
       uniqueField: 'distribution_id',
+      orderKey: ({ last_modified_time }) => new Date(last_modified_time || 0).getTime(),
       getItems,
       update,
       should_stop,
@@ -85,36 +93,34 @@ const fetchLatestDistributions = async (options: {
       region: 'us-east-1',
     });
 
-    const command = new ListDistributionsCommand({});
-    const response = await cloudFrontClient.send(command);
+    const listed = await listItemsForTrigger(async (next) => {
+      const { DistributionList } = await cloudFrontClient.send(
+        new ListDistributionsCommand({ Marker: next })
+      );
+
+      return { items: DistributionList?.Items, next: DistributionList?.NextMarker };
+    });
 
     const distributions: any[] = [];
 
-    if (response.DistributionList && response.DistributionList.Items) {
-      for (const distribution of response.DistributionList.Items) {
-        if (distribution.Id && distribution.DomainName) {
-          distributions.push({
-            distribution_id: distribution.Id,
-            domain_name: distribution.DomainName,
-            comment: distribution.Comment || '',
-            status: formatCloudFrontStatus(distribution.Status || ''),
-            enabled: distribution.Enabled || false,
-            last_modified_time: formatCloudFrontDate(distribution.LastModifiedTime),
-            price_class: distribution.PriceClass || 'PriceClass_All',
-            origins_count: distribution.Origins?.Items?.length || 0,
-            cloudfront_url: `https://${distribution.DomainName}`,
-            console_url: `https://console.aws.amazon.com/cloudfront/v3/home#/distributions/${distribution.Id}`,
-          });
-        }
+    for (const distribution of listed) {
+      if (distribution.Id && distribution.DomainName) {
+        distributions.push({
+          distribution_id: distribution.Id,
+          domain_name: distribution.DomainName,
+          comment: distribution.Comment || '',
+          status: formatCloudFrontStatus(distribution.Status || ''),
+          enabled: distribution.Enabled || false,
+          last_modified_time: formatCloudFrontDate(distribution.LastModifiedTime),
+          price_class: distribution.PriceClass || 'PriceClass_All',
+          origins_count: distribution.Origins?.Items?.length || 0,
+          cloudfront_url: `https://${distribution.DomainName}`,
+          console_url: `https://console.aws.amazon.com/cloudfront/v3/home#/distributions/${distribution.Id}`,
+        });
       }
     }
 
-    return distributions.sort((a, b) => {
-      const dateA = new Date(a.last_modified_time || 0);
-      const dateB = new Date(b.last_modified_time || 0);
-
-      return dateB.getTime() - dateA.getTime();
-    });
+    return distributions;
   } catch (error) {
     throw new AmazonCloudFrontError(
       `Failed to fetch latest distributions: ${error.message || error}`

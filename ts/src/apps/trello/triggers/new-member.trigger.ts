@@ -66,6 +66,8 @@ const TrelloNewMemberTrigger = QoreAppCreator.createLocalizedTrigger<typeof opti
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'trello_new_member',
+      // all members are read
+      listLimit: Infinity,
       uniqueField: 'id',
       getItems,
       update,

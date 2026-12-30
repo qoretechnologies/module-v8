@@ -1548,8 +1548,8 @@
           "message": "S'active lorsqu'un nouveau canal est créé"
         },
         "app.U2xhY2s.action.Y2hhbm5lbF9jcmVhdGVk.desc": {
-          "source": "This trigger fires whenever a new public or private channel is created in the workspace.",
-          "message": "Ce déclencheur s'active chaque fois qu'un nouveau canal public ou privé est créé dans l'espace de travail."
+          "source": "This trigger fires whenever a new public or private channel is created in the workspace. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Ce déclencheur s'active chaque fois qu'un nouveau canal public ou privé est créé dans l'espace de travail. S'il y en a plus de 1 000 au total, ce déclencheur peut en manquer certains."
         },
         "app.U2xhY2s.action.bmV3X21lc3NhZ2U.display_name": {
           "source": "New message",

@@ -22,6 +22,8 @@ const GoogleMeetConferenceEndedTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'google_meet_conference_ended',
+      // Google lists the conferences by their start: one that has just ended can be the last one
+      listLimit: Infinity,
       uniqueField: 'name',
       getItems,
       update,

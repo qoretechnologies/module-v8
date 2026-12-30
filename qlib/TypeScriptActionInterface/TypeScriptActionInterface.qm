@@ -752,6 +752,74 @@ rest_modifiers: {
 
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
+    @section TypeScriptActionInterface_v1_5_3 TypeScriptActionInterface v1.5.3
+    - Shopify "Shopify blog created" and "Shopify new blog article", BambooHR "New time off" and "New time off request",
+      and Google Tasks "New task" report new items also if there are 50 or more; before, they looked at the first 50
+      items that the service listed, so that a new item behind them was not reported, and an old one was reported as new
+      when one of the first 50 was removed
+      - Shopify's two triggers ask for the newest items first, BambooHR's compare all entries, and Google Tasks' reads
+        up to 1,000 tasks of the list
+      - <b>At the update:</b> if there are 50 or more items, the ones that exist at the first poll after the update are
+        not reported, also those that were created while the trigger was not running
+    - the saved positions of polling triggers are stored in a shorter form, so that 1,000 items always fit into the 64
+      KB that are stored; before, a trigger for updated items could exceed them from about 380 to 480 items on, and one
+      for new items if its IDs have more than 60 characters, such as the ones of Outlook.  The position was not stored
+      then, and after a restart the trigger went on from an older one and reported items again.  A position that was
+      stored before is still read
+    - Slack "Channel created" reports each new channel; before, it reported at most one after it had been started for
+      the first time, since it took all channels for the same one.  <b>At the update:</b> the channels that exist at
+      the first poll are not reported
+    - these triggers look at up to 1,000 items of the service's list, or at all items of the time that they ask for;
+      before, they looked at the first page only, so that a new item on a later page was not reported, and most of them
+      reported an old one as new when an item of the first page was removed:
+      - Amazon CloudFront "New distribution", CloudWatch "New alarm" and "Alarm state change", EC2 "New instance" and
+        "New scheduled event", Lambda "New function" and "New layer version", SNS "New topic" and SQS "New queue"
+      - Canva "New design" and "New thread reply", Front "New contact note", Outlook "New contact", Slack "Channel
+        created", Teams "New channel message", Trello "New label", YouTube "New playlist video", and Zoom "New
+        meeting", "New webinar" and "New meeting summary"
+      - Airtable "New record" and "Updated record", Google Forms "New form response", Google Meet "Recording created"
+        and "Transcript created", and Twilio "New message", "New recording" and "New transcription"
+    - Active Directory "New user", Firebase "New user", Sentry "New organization issue" and "New project issue",
+      Shopify "Shopify new abandoned cart" and Teams "New chat message" ask for the newest items first; before, they
+      looked at the first ones in the order of the service, so that a new item behind the first page was not reported
+    - <b>At the update:</b> the items that exist at the first poll after the update are not reported by a trigger of
+      these two groups if it may not have seen all of them before, also those that were created while the trigger was
+      not running.  A list with many items takes several requests in each poll
+    - the descriptions of these triggers for Amazon's services, Firestore, Google Tasks, Outlook, Slack, YouTube and
+      Zoom say from how many items on they can miss one
+    - Todoist "New completed task" reports completed tasks; before, it never reported one, since it looked for them in
+      another part of the answer
+    - Shopify "Shopify new order" works when a status is chosen; before, it did not ask for any orders then
+    - the other polling triggers that look at the newest items only, such as the ones of Copper, HubSpot, QuickBooks
+      and Zendesk, do not report an old item anymore when newer ones are deleted
+    - SeaTable "New row" looks at up to 1,000 rows, Google Contacts "New contact" at the 1,000 contacts that were
+      changed last, Google Tasks "New completed task" at all tasks that were completed in the last 24 hours, Slack
+      "New reaction" at up to 1,000 messages with a reaction, and Baserow "New row" at the last 100 rows; before, they
+      looked at one page.  Shopify "Shopify new order" without a status asks for the orders that were created last,
+      and SeaTable for the rows that were created last; before, a change of an old one could be reported as a new
+      one.  Outlook asks for the newest messages also with a choice about attachments
+    - Google Sheets "New row" and Serenity "New conversation message" report several new items in the order in which
+      they were added; before, the last one came first
+    - <b>At the update:</b> the items that exist at the first poll after the update are not reported by Baserow "New
+      row", SeaTable "New row", Slack "New reaction", Shopify "Shopify new order" without a status, and Outlook "New
+      email with attachment" and "New email" with a choice about attachments.  The same applies to Google Contacts
+      "New contact" and Google Tasks "New completed task" if there were more than 50 items before
+    - the triggers that ask a service for the items after a time also report the ones that are created while the
+      trigger reports others, or while it is stopped; before, it missed them: Airtable "New record" and "Updated
+      record", Google Forms "New form response", Todoist "New completed task", Twilio "New message" and "New
+      recording", and Zoom "New meeting" and "New meeting summary".  After a longer stop, the trigger reports
+      everything since then at once; Todoist lists the last three months at the most.  The items that are created
+      during the update itself are still missed
+    - Business Central "Updated record" reports each change of a record; before, it reported a record only once.  The
+      changes that are made during the update itself are not reported
+    - Airtable "Updated record" reports each change of a record; before, it reported a record only once.  Airtable
+      does not say when a record was changed, so the trigger compares the values: a change that is undone before the
+      next poll is not reported
+    - Figma "New file version" and "New file comment" report new versions and comments; before, they did not ask for
+      the file of the trigger, and every request failed
+    - Amazon EC2 "Describe regions" also lists the regions that are not enabled for the account if "All regions" is
+      set; before, the option had no effect
+
     @section TypeScriptActionInterface_v1_5_2 TypeScriptActionInterface v1.5.2
     - the triggers "New organization issue" and "New project issue" of Sentry, "New user" of Active Directory and "New
       spreadsheet row" of Google Sheets declare the fields of the one item that they deliver; before, they declared a

@@ -81,6 +81,9 @@ const shopifyBlogTrigger = QoreAppCreator.createLocalizedTrigger({
       getItems: () => getBlogs(context as TShopifyContextWithConn),
       update,
       should_stop,
+      listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
+      // the blogs were not listed newest first before
+      listVersion: 2,
     });
   },
   get_example_event_data: async (context) => {
@@ -95,7 +98,7 @@ const shopifyBlogTrigger = QoreAppCreator.createLocalizedTrigger({
     return blogs?.length > 0 ? blogs[0] : null;
   },
   event_info: {
-    desc: 'Triggers when a Shopify blog is created or updated within a specified timeframe',
+    desc: 'Triggers when a Shopify blog is created',
     type: shopifyBlogType,
   },
 });
@@ -103,7 +106,7 @@ const shopifyBlogTrigger = QoreAppCreator.createLocalizedTrigger({
 const getBlogs = async (context: TShopifyContextWithConn) => {
   const query = `
     query BlogList {
-      blogs(first: ${DEFAULT_TRIGGER_POLL_ITEM_LIMIT}) {
+      blogs(first: ${DEFAULT_TRIGGER_POLL_ITEM_LIMIT}, sortKey: CREATED_AT, reverse: true) {
         nodes {
           id
           handle

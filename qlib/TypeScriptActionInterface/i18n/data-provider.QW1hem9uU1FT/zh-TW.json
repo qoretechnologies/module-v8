@@ -1020,8 +1020,8 @@
           "message": "當建立新的 SQS 佇列時觸發"
         },
         "app.QW1hem9uU1FT.action.bmV3X3F1ZXVl.desc": {
-          "source": "Monitors for newly created Amazon SQS queues in the specified region and triggers when new queues are detected.",
-          "message": "監視指定區域中新建立的 Amazon SQS 佇列，並在偵測到新佇列時觸發。"
+          "source": "Monitors for newly created Amazon SQS queues in the specified region and triggers when new queues are detected. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "監視指定區域中新建立的 Amazon SQS 佇列，並在偵測到新佇列時觸發。如果總數超過 1,000 個，此觸發程序可能會遺漏其中一些。"
         },
         "app.QW1hem9uU1FT.action.bmV3X3F1ZXVl.option.cmVnaW9u.display_name": {
           "source": "AWS region",

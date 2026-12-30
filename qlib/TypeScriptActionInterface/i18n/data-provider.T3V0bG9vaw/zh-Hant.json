@@ -1828,8 +1828,8 @@
           "message": "在 Outlook 中建立新聯絡人時觸發。"
         },
         "app.T3V0bG9vaw.action.bmV3LWNvbnRhY3Q.desc": {
-          "source": "This trigger is activated whenever a new contact is added to your Microsoft Outlook contacts.",
-          "message": "每當有新聯絡人新增至您的 Microsoft Outlook 聯絡人時，即會啟動此觸發程序。"
+          "source": "This trigger is activated whenever a new contact is added to your Microsoft Outlook contacts. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "每當有新聯絡人新增至您的 Microsoft Outlook 聯絡人時，即會啟動此觸發程序。如果總數超過 1,000 個，此觸發程序可能會遺漏其中一些。"
         },
         "app.T3V0bG9vaw.action.bmV3LWV2ZW50.display_name": {
           "source": "New event",

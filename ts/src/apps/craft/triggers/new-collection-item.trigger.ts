@@ -56,6 +56,8 @@ const NewCollectionItem = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: `craft_${action}`,
+      // all items are read
+      listLimit: Infinity,
       uniqueField: 'id',
       getItems,
       update,

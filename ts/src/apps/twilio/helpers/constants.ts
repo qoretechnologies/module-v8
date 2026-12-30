@@ -1,5 +1,8 @@
 import Twilio, { Twilio as TwilioType } from 'twilio';
 
+/** The most resources on a page of a listing. */
+export const TWILIO_MAX_PAGE_SIZE = 1000;
+
 const formatResponse = (response: any) => {
   return JSON.parse(JSON.stringify(response));
 };

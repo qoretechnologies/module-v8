@@ -1640,8 +1640,8 @@
           "message": "當新影片加入播放清單時觸發"
         },
         "app.WW91VHViZQ.action.bmV3X3BsYXlsaXN0X3ZpZGVv.desc": {
-          "source": "Monitors a specific YouTube playlist for new videos being added and triggers when a new video is detected.",
-          "message": "監控特定 YouTube 播放清單是否有新增影片，並在偵測到新影片時觸發。"
+          "source": "Monitors a specific YouTube playlist for new videos being added and triggers when a new video is detected. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "監控特定 YouTube 播放清單是否有新增影片，並在偵測到新影片時觸發。如果總數超過 1,000 個，此觸發程序可能會遺漏其中一些。"
         },
         "app.WW91VHViZQ.action.bmV3X3BsYXlsaXN0X3ZpZGVv.option.cGxheWxpc3Q.display_name": {
           "source": "Playlist ID",

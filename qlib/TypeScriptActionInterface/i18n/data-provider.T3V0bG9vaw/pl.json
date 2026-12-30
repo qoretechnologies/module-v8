@@ -1828,8 +1828,8 @@
           "message": "Uruchamiane po utworzeniu nowego kontaktu w programie Outlook."
         },
         "app.T3V0bG9vaw.action.bmV3LWNvbnRhY3Q.desc": {
-          "source": "This trigger is activated whenever a new contact is added to your Microsoft Outlook contacts.",
-          "message": "Ten wyzwalacz jest aktywowany za każdym razem, gdy nowy kontakt zostanie dodany do kontaktów Microsoft Outlook."
+          "source": "This trigger is activated whenever a new contact is added to your Microsoft Outlook contacts. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Ten wyzwalacz jest aktywowany za każdym razem, gdy nowy kontakt zostanie dodany do kontaktów Microsoft Outlook. Jeśli łącznie jest ich więcej niż 1000, ten wyzwalacz może niektóre pominąć."
         },
         "app.T3V0bG9vaw.action.bmV3LWV2ZW50.display_name": {
           "source": "New event",

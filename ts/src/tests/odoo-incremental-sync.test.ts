@@ -1294,12 +1294,14 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
 
     let saveCount = 0;
     let maxSavedSize = 0;
+    let maxSavedLength = 0;
     let stop = false;
     const checkpoint = {
       get: () => undefined as any,
       set: (state: any) => {
         saveCount += 1;
-        maxSavedSize = Math.max(maxSavedSize, Array.isArray(state?.edits) ? state.edits.length : 0);
+        maxSavedSize = Math.max(maxSavedSize, state.seen.length);
+        maxSavedLength = Math.max(maxSavedLength, JSON.stringify(state).length);
         if (saveCount > 50) {
           stop = true;
         }
@@ -1343,6 +1345,9 @@ describe('Odoo update_partner action and updated_partner trigger', () => {
       // Checkpoint size is capped at <= 10,000 and saved once per poll (41 total: 1 baseline + 40 burst polls), not 20,001
       expect(saveCount).toBeLessThanOrEqual(42);
       expect(maxSavedSize).toBeLessThanOrEqual(ODOO_FETCH_ALL_MAX_RECORDS);
+      // The host stores up to 64 KB
+      expect(maxSavedSize).toBeGreaterThan(2000);
+      expect(maxSavedLength).toBeLessThan(64 * 1024);
       expect(delivered).toHaveLength(20_000);
       expect(new Set(delivered).size).toBe(20_000);
 

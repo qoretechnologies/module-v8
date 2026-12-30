@@ -1,6 +1,9 @@
 import { meet } from '@googleapis/meet';
 import { createGoogleClient } from '../../../global/google-client';
 
+/** The most recordings or transcripts on a page of a listing. */
+export const GOOGLE_MEET_MAX_PAGE_SIZE = 100;
+
 export const createGoogleMeetClient = (token: string) => {
   const auth = createGoogleClient(token);
 

@@ -1236,8 +1236,8 @@
           "message": "Určit způsob řazení dokumentů"
         },
         "app.RmlyZXN0b3Jl.action.bmV3X2RvY3VtZW50.option.b3JkZXJfYnk.desc": {
-          "source": "Define the ordering criteria for documents. The trigger will activate for documents that appear at the top of the ordered list. If not specified, documents are ordered by creation time in descending order (newest first).",
-          "message": "Definujte kritéria řazení dokumentů. Trigger se aktivuje pro dokumenty, které se objeví na začátku seřazeného seznamu. Pokud není zadáno, dokumenty se řadí podle času vytvoření sestupně (od nejnovějších)."
+          "source": "Define the ordering criteria for documents. The trigger will activate for documents that appear at the top of the ordered list. If not specified, documents are ordered by ID in descending order; if there are more than 50 in total, this trigger can then miss some of them.",
+          "message": "Definujte kritéria řazení dokumentů. Trigger se aktivuje pro dokumenty, které se objeví na začátku seřazeného seznamu. Pokud není zadáno, dokumenty se řadí sestupně podle ID; je-li jich celkem více než 50, může pak tento trigger některé přehlédnout."
         },
         "app.RmlyZXN0b3Jl.action.bmV3X2RvY3VtZW50.option.b3JkZXJfYnk.field.ZGlyZWN0aW9u.display_name": {
           "source": "Direction",

@@ -1,5 +1,6 @@
 import { GetQueueAttributesCommand, ListQueuesCommand } from '@aws-sdk/client-sqs';
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
+import { DEFAULT_TRIGGER_LIST_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import {
@@ -45,7 +46,10 @@ const AmazonSQSNewQueueTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'amazon_sqs_new_queue',
+      // AWS lists up to 1,000 queues in one answer
+      listLimit: DEFAULT_TRIGGER_LIST_LIMIT,
       uniqueField: 'queue_url',
+      orderKey: ({ created_timestamp }) => new Date(created_timestamp || 0).getTime(),
       getItems,
       update,
       should_stop,
@@ -114,7 +118,7 @@ const fetchLatestQueues = async (options: {
     });
 
     const listCommand = new ListQueuesCommand({
-      MaxResults: 1000,
+      MaxResults: DEFAULT_TRIGGER_LIST_LIMIT,
     });
 
     const listResponse = await sqsClient.send(listCommand);
@@ -174,12 +178,7 @@ const fetchLatestQueues = async (options: {
       }
     }
 
-    return queues.sort((a, b) => {
-      const dateA = new Date(a.created_timestamp || 0);
-      const dateB = new Date(b.created_timestamp || 0);
-
-      return dateB.getTime() - dateA.getTime();
-    });
+    return queues;
   } catch (error) {
     throw new AmazonSQSError(`Failed to fetch latest queues: ${error.message || error}`);
   }

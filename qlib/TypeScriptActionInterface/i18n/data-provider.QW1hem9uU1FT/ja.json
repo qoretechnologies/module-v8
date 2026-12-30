@@ -1020,8 +1020,8 @@
           "message": "新しい SQS キューが作成されたときにトリガーします"
         },
         "app.QW1hem9uU1FT.action.bmV3X3F1ZXVl.desc": {
-          "source": "Monitors for newly created Amazon SQS queues in the specified region and triggers when new queues are detected.",
-          "message": "指定したリージョンで新規作成された Amazon SQS キューを監視し、新しいキューが検出されたときにトリガーします。"
+          "source": "Monitors for newly created Amazon SQS queues in the specified region and triggers when new queues are detected. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "指定したリージョンで新規作成された Amazon SQS キューを監視し、新しいキューが検出されたときにトリガーします。全部で1,000件を超える場合、このトリガーは一部を見逃すことがあります。"
         },
         "app.QW1hem9uU1FT.action.bmV3X3F1ZXVl.option.cmVnaW9u.display_name": {
           "source": "AWS region",

@@ -134,13 +134,12 @@ const hubspotFormSubmittedTrigger = QoreAppCreator.createLocalizedTrigger({
     const formId = context.opts?.formId;
 
     if (!token || !formId) {
-      throw new Error(
-        `The token and formId are required to start the Hubspot ${triggerName}`
-      );
+      throw new Error(`The token and formId are required to start the Hubspot ${triggerName}`);
     }
 
     await pollCreatedItemsForTrigger({
       trigger_name: triggerName,
+      listLimit: FORM_SUBMISSIONS_POLL_MAX_ITEMS,
       uniqueField: 'conversionId',
       getItems: async () => {
         const subs = await fetchLatestSubmissions(token, formId);

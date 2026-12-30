@@ -1548,8 +1548,8 @@
           "message": "Si attiva quando viene creato un nuovo canale"
         },
         "app.U2xhY2s.action.Y2hhbm5lbF9jcmVhdGVk.desc": {
-          "source": "This trigger fires whenever a new public or private channel is created in the workspace.",
-          "message": "Questo trigger si attiva ogni volta che viene creato un nuovo canale pubblico o privato nello workspace."
+          "source": "This trigger fires whenever a new public or private channel is created in the workspace. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Questo trigger si attiva ogni volta che viene creato un nuovo canale pubblico o privato nello workspace. Se in totale sono più di 1000, questo trigger può non rilevarne alcuni."
         },
         "app.U2xhY2s.action.bmV3X21lc3NhZ2U.display_name": {
           "source": "New message",
