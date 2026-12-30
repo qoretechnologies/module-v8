@@ -81,6 +81,8 @@ const forms = {
         {err: "MADE-UP-" + "A".repeat(200), option: "a".repeat(201)}),
     "code-object": (token) => Object.assign(new Error("the app's own message"),
         {err: {login: token}, option: [token], status: "401"}),
+    // an integer that is no HTTP status
+    "status-range": () => Object.assign(new Error("the app's own message"), {status: 600}),
     "option": () => Object.assign(new Error('connection option "shop" is refused'),
         {err: "CONNECTION-OPTION-ERROR", option: "shop"}),
     "long": () => new Error("m".repeat(20000)),
