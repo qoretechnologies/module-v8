@@ -1,0 +1,190 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+#
+# An exception can have a hashdecl as its argument.  Reading a member that the hashdecl does not have raises an
+# exception, which must not replace the one that is handled.  The client of HubSpot has its row in hubspot-oauth.qtest.
+%modern
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%requires TypeScriptActionInterface
+%exec-class ExceptionArgumentMembersTest
+
+#! An argument with none of the members that the module reads
+hashdecl OtherErrorInfo {
+    string private_text = "private-text";
+}
+
+#! An argument with one of the members that the module reads: the code of a refused option, but not the option
+hashdecl OptionErrorInfo {
+    string err = "CONNECTION-OPTION-ERROR";
+    string private_text = "private-text";
+}
+
+#! An argument with one of the members that the module reads: the message
+hashdecl MessageErrorInfo {
+    string message = "the message of the argument\nprivate-text";
+}
+
+#! An argument with one of the members that the module reads: the status of a response, but not its body
+hashdecl StatusErrorInfo {
+    int status_code = 401;
+}
+
+#! An entry of the created records with one of the members that the module reads: the ID, but not the place
+hashdecl CreatedRecordInfo {
+    string id = "id-1";
+}
+
+class ExceptionArgumentMembersTest inherits QUnit::Test {
+    public {
+        const Err = "FIXTURE-ERROR";
+        const Desc = "original failure";
+        const OptionErr = "CONNECTION-OPTION-ERROR";
+        const TokenPath = "/rest/V1/integration/admin/token";
+    }
+
+    constructor() : Test("members of the argument of an exception", "1.0", \ARGV) {
+        addTestCase("an error of a tenant's call", \tenantError());
+        addTestCase("a tenant does not get the argument of another error", \tenantArgument());
+        addTestCase("an error of a tenant's call that created records", \creationError());
+        addTestCase("an error of a function that runs after the login", \postAuthError());
+        addTestCase("an error of Magento's login", \tokenError());
+        addTestCase("an error of Magento's login whose body is a hashdecl", \tokenBodyError());
+        set_return_value(main());
+    }
+
+    #! Returns an exception as it is caught
+    private static hash<ExceptionInfo> caught(string err, string desc, auto arg) {
+        try {
+            throw err, desc, arg;
+        } catch (hash<ExceptionInfo> ex) {
+            return ex;
+        }
+    }
+
+    #! Calls code that must raise an exception, and returns it
+    private hash<ExceptionInfo> raised(code<nothing()> call) {
+        *hash<ExceptionInfo> rv;
+        try {
+            call();
+        } catch (hash<ExceptionInfo> ex) {
+            rv = ex;
+        }
+        assertTrue(exists rv, "an exception is raised");
+        return rv ?? caught("NONE", "no exception", NOTHING);
+    }
+
+    tenantError() {
+        hash<ExceptionInfo> ex = TenantActionRunner::mapError("fixture", caught(Err, Desc, <OtherErrorInfo>{}));
+        assertEq(("TS-TENANT-ACTION-ERROR", Desc), (ex.err, ex.desc), "no known member");
+        ex = TenantActionRunner::mapError("fixture", caught(Err, Desc, <MessageErrorInfo>{}));
+        assertEq(("TS-TENANT-ACTION-ERROR", "the message of the argument"), (ex.err, ex.desc), "only the message");
+        ex = TenantActionRunner::mapError("fixture", caught(OptionErr, Desc, <OtherErrorInfo>{}));
+        assertEq((OptionErr, Desc), (ex.err, ex.desc), "a refused option without its name");
+        ex = TenantActionRunner::mapError("fixture", caught(Err, Desc, <OptionErrorInfo>{}));
+        assertEq((OptionErr, Desc), (ex.err, ex.desc), "only the code of a refused option");
+        # a plain hash as before
+        ex = TenantActionRunner::mapError("fixture", caught(Err, Desc, {"err": OptionErr, "message": "refused",
+            "option": "site", "other": 1}));
+        assertEq((OptionErr, "refused", {"option": "site"}), (ex.err, ex.desc, ex.arg), "a plain hash");
+    }
+
+    tenantArgument() {
+        foreach auto arg in (<OtherErrorInfo>{}, <OptionErrorInfo>{}, <MessageErrorInfo>{},
+                {"private_text": "private-text"}, "private-text", ("private-text",)) {
+            foreach string err in ((Err, OptionErr)) {
+                hash<ExceptionInfo> ex = TenantActionRunner::mapError("fixture", caught(err, Desc, arg));
+                string label = sprintf("%s: %s", err, arg.fullType());
+                assertNothing(ex.arg, label);
+                assertFalse(ex.desc.contains("private-text"), label);
+            }
+        }
+    }
+
+    creationError() {
+        code<hash<ExceptionInfo>(auto)> map_created = hash<ExceptionInfo> sub (auto entry) {
+            return TenantActionRunner::mapError("fixture", caught(Err, Desc, {"created": (entry,),
+                "not_created": (2,)}));
+        };
+        hash<ExceptionInfo> ex = map_created(<CreatedRecordInfo>{});
+        assertEq(("TS-TENANT-ACTION-ERROR", Desc), (ex.err, ex.desc), "an entry without the place of the record");
+        assertEq({"created": ({"id": "id-1"},), "not_created": (2,)}, ex.arg);
+        # an entry that is not as described: the argument is left out
+        ex = map_created(<OtherErrorInfo>{});
+        assertEq(("TS-TENANT-ACTION-ERROR", Desc), (ex.err, ex.desc), "an entry with no known member");
+        assertNothing(ex.arg);
+        # a plain hash as before
+        ex = map_created({"record": 1, "id": 7, "private_text": "private-text"});
+        assertEq({"created": ({"record": 1, "id": 7},), "not_created": (2,)}, ex.arg, "a plain hash");
+    }
+
+    postAuthError() {
+        code<hash<ExceptionInfo>(string, auto)> raise = hash<ExceptionInfo> sub (string err, auto arg) {
+            return raised(sub () {
+                TypeScriptAppRestConnection::raisePostAuthError("fixture", "the function", caught(err, Desc, arg));
+            });
+        };
+        hash<ExceptionInfo> ex = raise(Err, <OtherErrorInfo>{});
+        assertEq(("TYPESCRIPT-POST-AUTH-ERROR", "fixture: " + Desc), (ex.err, ex.desc), "no known member");
+        assertEq({"app": "fixture", "function": "the function", "cause": Err}, ex.arg);
+        ex = raise(OptionErr, <OtherErrorInfo>{});
+        assertEq((OptionErr, "fixture: " + Desc), (ex.err, ex.desc), "a refused option without a message");
+        ex = raise(Err, <OptionErrorInfo>{});
+        assertEq((OptionErr, "fixture: " + Desc), (ex.err, ex.desc), "only the code of a refused option");
+        # a plain hash as before
+        ex = raise(Err, {"err": OptionErr, "message": "refused"});
+        assertEq((OptionErr, "fixture: refused"), (ex.err, ex.desc), "a plain hash");
+    }
+
+    tokenError() {
+        # nothing to add: the caller raises the original error again
+        foreach auto arg in (<OtherErrorInfo>{}, <StatusErrorInfo>{}) {
+            *string replaced;
+            try {
+                TypeScriptAppRestClient::rethrowMappedCustomTokenError(caught(Err, Desc, arg), TokenPath);
+            } catch (hash<ExceptionInfo> ex) {
+                replaced = sprintf("%s: %s", ex.err, ex.desc);
+            }
+            assertNothing(replaced, arg.fullType());
+        }
+        # the text of the error says what to do; the code and the argument stay
+        hash<ExceptionInfo> ex = raised(sub () {
+            TypeScriptAppRestClient::rethrowMappedCustomTokenError(caught(Err, "2FA is required", <OtherErrorInfo>{}),
+                TokenPath);
+        });
+        assertEq(Err, ex.err);
+        assertRegex("integration access token", ex.desc);
+        assertEq(<OtherErrorInfo>{}, ex.arg);
+        # a plain hash as before
+        ex = raised(sub () {
+            TypeScriptAppRestClient::rethrowMappedCustomTokenError(caught(Err, Desc, {"status_code": 401,
+                "body": {"message": "wrong password"}}), TokenPath);
+        });
+        assertEq(Err, ex.err);
+        assertRegex("HTTP 401: wrong password", ex.desc);
+    }
+
+    tokenBodyError() {
+        # a body without a message has nothing to add; each of the two bodies is checked alone
+        foreach string key in (("deserialized_body", "body")) {
+            hash<auto!> arg = {"status_code": 401};
+            arg{key} = <OtherErrorInfo>{};
+            *string replaced;
+            try {
+                TypeScriptAppRestClient::rethrowMappedCustomTokenError(caught(Err, Desc, arg), TokenPath);
+            } catch (hash<ExceptionInfo> ex) {
+                replaced = sprintf("%s: %s", ex.err, ex.desc);
+            }
+            assertNothing(replaced, key);
+            # the message of a body that has one is used
+            arg{key} = <MessageErrorInfo>{};
+            hash<ExceptionInfo> ex = raised(sub () {
+                TypeScriptAppRestClient::rethrowMappedCustomTokenError(caught(Err, Desc, arg), TokenPath);
+            });
+            assertEq(Err, ex.err, key);
+            assertRegex("HTTP 401: the message of the argument", ex.desc, key);
+        }
+    }
+}
