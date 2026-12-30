@@ -55,6 +55,14 @@ JavaScriptObject::constructor(JavaScriptProgram[QoreV8ProgramData] program) [fla
 
     @return the return value of the JavaScript function converted to Qore as per @ref v8javascript_javascript_to_qoreguide
 
+    @note Before an outer function call in an unrestricted program whose event loop has run, the module checks
+    idle TCP sockets for input or closure. If one is ready, Node gets up to two nonblocking turns to retire closed
+    connections. The second starts only within one millisecond of the first. A callback can take longer. Other ready
+    callbacks run on the calling thread with its thread-local state and limits, in the same JavaScript program.
+    Their uncaught exceptions are discarded after delivery to the program's listeners. Unhandled rejections follow
+    Node's usual warning and listener policy. Keep separate programs for separate tenants. A connection closed after
+    the check can still fail during the request. The module never repeats the call.
+
     @see @ref v8javascript_exceptionsguide
 */
 auto JavaScriptObject::callAsFunction(auto js_this, ...) {

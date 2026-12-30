@@ -39,6 +39,8 @@
 #include <cassert>
 #include <limits>
 
+struct uv_async_s;
+
 //! the part of a thread's stack below the limit of JavaScript that V8 takes for its own frames
 /** V8's wasm::StackMemory::kJSLimitOffsetKB: V8 takes the frames of a thread to lie between the limit of JavaScript
     less this margin and the start of the thread's stack; QoreV8Program::setStackLimit() puts the limit this much above
@@ -1075,6 +1077,15 @@ public:
 
 protected:
     qore_v8_setup_t setup;
+    //! Keeps a turn alive even if Node has unreferenced every socket. Closed before setup is released.
+    uv_async_s* loop_wakeup = nullptr;
+    //! Accessed under the isolate lock only
+    bool ran_loop = false;
+    bool running_loop = false;
+
+    //! Gives Node a chance to remove an idle socket whose peer has closed it before it selects a socket again
+    DLLLOCAL int drainIdleSockets(ExceptionSink* xsink);
+
     v8::Isolate* isolate = nullptr;
     node::Environment* env = nullptr;
 

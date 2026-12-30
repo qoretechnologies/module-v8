@@ -38,6 +38,7 @@
 #pragma GCC visibility pop
 
 #include <uv.h>
+#include <poll.h>
 #include <v8-cppgc.h>
 #include <cppgc/heap-statistics.h>
 #ifdef DEBUG
@@ -251,6 +252,14 @@ QoreV8Program::QoreV8Program() : save_ref_callback(nullptr) {
     assert(isolate);
     env = setup->env();
     assert(env);
+
+    auto handle = std::make_unique<uv_async_t>();
+    if (uv_async_init(setup->event_loop(), handle.get(), [](uv_async_t*) {})) {
+        valid = false;
+        return;
+    }
+    uv_unref(reinterpret_cast<uv_handle_t*>(handle.get()));
+    loop_wakeup = handle.release();
 }
 
 QoreV8Program::QoreV8Program(const QoreString& source_code, const QoreString& source_label, ExceptionSink* xsink)
@@ -2562,6 +2571,12 @@ bool QoreV8Program::deleteIntern(ExceptionSink* xsink, bool wait_done) {
         node::Environment* stop_env;
         {
             std::lock_guard<std::mutex> guard(env_lock);
+            if (loop_wakeup) {
+                uv_close(reinterpret_cast<uv_handle_t*>(loop_wakeup), [](uv_handle_t* h) {
+                    delete reinterpret_cast<uv_async_t*>(h);
+                });
+                loop_wakeup = nullptr;
+            }
             stop_env = env;
             env = nullptr;
         }
@@ -3317,6 +3332,54 @@ static void requestPass(uv_loop_t* loop) {
     });
 }
 
+// A keep-alive agent unrefs a socket while it is idle. No callback runs between calls to the program. Only
+// enter the loop if one of these sockets has input or a hangup, so an unrelated timer alone never starts a turn.
+static void checkIdleSocket(uv_handle_t* handle, void* data) {
+    bool& ready = *static_cast<bool*>(data);
+    if (!ready && handle->type == UV_TCP && !uv_has_ref(handle) && !uv_is_closing(handle)) {
+        uv_os_fd_t fd;
+        if (!uv_fileno(handle, &fd)) {
+            pollfd pfd{fd, POLLIN, 0};
+            ready = poll(&pfd, 1, 0) > 0;
+        }
+    }
+}
+
+int QoreV8Program::drainIdleSockets(ExceptionSink* xsink) {
+    assert(v8::Locker::IsLocked(isolate));
+    if (running_loop) {
+        return 0;
+    }
+    uv_loop_t* loop = setup->event_loop();
+    bool ready = false;
+    uv_walk(loop, checkIdleSocket, &ready);
+    if (!ready) {
+        return 0;
+    }
+    if (qore_v8_check_stack(xsink, QORE_V8_LOOP_STACK_MARGIN) || checkUsable(xsink)) {
+        return -1;
+    }
+    // With only unreferenced handles even UV_RUN_NOWAIT returns without polling. Keep the loop alive for
+    // the read and close callbacks. Never wait for new work or retry a request.
+    auto wake = reinterpret_cast<uv_handle_t*>(loop_wakeup);
+    uv_ref(wake);
+    running_loop = true;
+    const uint64_t start = uv_hrtime();
+    for (int i = 0; i < 2; ++i) {
+        v8::TryCatch caught(isolate);
+        caught.SetVerbose(true);
+        uv_run(loop, UV_RUN_NOWAIT);
+        // An exception of work left by a previous call does not belong to the function about to be called.
+        raiseUncaughtError(nullptr);
+        if (terminated.load() || caught.HasTerminated() || uv_hrtime() - start >= 1000000) {
+            break;
+        }
+    }
+    running_loop = false;
+    uv_unref(wake);
+    return checkUsable(xsink);
+}
+
 int QoreV8Program::spinOnce(ExceptionSink* xsink, bool wait) {
     // the event loop needs more stack than a call (see QORE_V8_LOOP_STACK_MARGIN); checked before checkSpinValid(),
     // which counts the program's use when it succeeds
@@ -3342,6 +3405,12 @@ int QoreV8Program::spinOnce(ExceptionSink* xsink, bool wait) {
             // the heap checks of the program cannot be run: it was terminated, and no code is run
             raiseHeapCheckFailedError(xsink);
             rv = -1;
+        } else if (running_loop) {
+            // libuv does not permit uv_run() from one of its callbacks
+            if (xsink) {
+                xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "Cannot enter the running event loop again");
+            }
+            rv = -1;
         } else if (checkUsable(xsink)) {
             // the program ended while this thread waited for the isolate lock: no code is run
             rv = -1;
@@ -3361,10 +3430,13 @@ int QoreV8Program::spinOnce(ExceptionSink* xsink, bool wait) {
             // contexts use UV_RUN_ONCE, which blocks until at least one event is processed and then returns so the
             // caller can re-check Promise state and flush microtasks; otherwise use UV_RUN_NOWAIT to drain any ready
             // I/O without blocking (best-effort pump that must never re-introduce the keep-alive stall).
+            ran_loop = true;
+            running_loop = true;
             if (!wait) {
                 requestPass(loop);
             }
             uv_run(loop, wait ? UV_RUN_ONCE : UV_RUN_NOWAIT);
+            running_loop = false;
 
             rv = 0;
             // the uncaughtException listeners got any other exception that left a callback
@@ -3407,6 +3479,12 @@ int QoreV8Program::spinEventLoop(ExceptionSink* xsink) {
             // the heap checks of the program cannot be run: it was terminated, and no code is run
             raiseHeapCheckFailedError(xsink);
             rv = -1;
+        } else if (running_loop) {
+            // libuv does not permit uv_run() from one of its callbacks
+            if (xsink) {
+                xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "Cannot enter the running event loop again");
+            }
+            rv = -1;
         } else if (checkUsable(xsink)) {
             // the program ended while this thread waited for the isolate lock: no code is run
             rv = -1;
@@ -3416,7 +3494,10 @@ int QoreV8Program::spinEventLoop(ExceptionSink* xsink) {
             // see spinOnce()
             tryCatch.SetVerbose(true);
 
+            ran_loop = true;
+            running_loop = true;
             rv = node::SpinEventLoop(env).FromMaybe(1);
+            running_loop = false;
             // Node sets this mark when the loop has ended, as its process ends then: process.nextTick() ignores every
             // function from then on, and so do streams and requests.  This program can be used again
             if (!terminated.load()) {

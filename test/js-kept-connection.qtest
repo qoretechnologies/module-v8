@@ -1,0 +1,336 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# The connections that a JavaScript program keeps for its next request, when the service closes them
+%modern
+%no-child-restrictions
+
+%requires QUnit
+%requires v8
+
+%exec-class JsKeptConnectionTest
+
+#! A service that answers each request and does with its connections what the test says
+class KeptConnectionService {
+    public {
+        string url;
+    }
+
+    private {
+        Socket listener();
+        Mutex m();
+        #! the connections that wait after an answer; each takes True to close, False to read the next request
+        list<Queue> idle = ();
+        #! the methods of the requests that arrived
+        list<string> requests = ();
+        #! the number of connections
+        int connections = 0;
+        #! counts the connections that have to follow the test's word
+        Counter busy();
+        #! counts the threads
+        Counter threads();
+        #! the header lines of each answer
+        string announced;
+        *SSLCertificate certificate;
+        *SSLPrivateKey private_key;
+        #! True: the next request gets no answer, its connection is closed
+        bool refuse = False;
+
+        #! no wait of the test should take that long
+        const HangGuard = 60s;
+    }
+
+    constructor(string announced = "", *string cert, *string key) {
+        if (cert && key) {
+            certificate = new SSLCertificate(cert);
+            private_key = new SSLPrivateKey(key);
+        }
+        self.announced = announced;
+        listener.bindINET("127.0.0.1", "0");
+        listener.listen();
+        url = sprintf("%s://127.0.0.1:%d/", cert ? "https" : "http", listener.getSocketInfo().port);
+        threads.inc();
+        on_error threads.dec();
+        background serve();
+    }
+
+    #! Ends each connection and thread
+    stop() {
+        settle(True);
+        listener.shutdown();
+        listener.close();
+        settle(True);
+        threads.waitForZero(HangGuard);
+    }
+
+    #! Closes the idle connections, or lets them read their next request; returns when that has happened
+    settle(bool close) {
+        list<Queue> l;
+        {
+            AutoLock al(m);
+            l = idle;
+            idle = ();
+        }
+        foreach Queue q in (l) {
+            busy.inc();
+            q.push(close);
+        }
+        busy.waitForZero(HangGuard);
+    }
+
+    #! The next request is taken, and its connection is closed without an answer
+    refuseNext() {
+        AutoLock al(m);
+        refuse = True;
+    }
+
+    #! Returns the requests and the number of connections since the last call
+    hash<auto> take() {
+        AutoLock al(m);
+        hash<auto> rv = {"requests": requests, "connections": connections};
+        requests = ();
+        connections = 0;
+        return rv;
+    }
+
+    private serve() {
+        on_exit threads.dec();
+        try {
+            while (True) {
+                Socket s = listener.accept();
+                {
+                    AutoLock al(m);
+                    ++connections;
+                }
+                threads.inc();
+                on_error threads.dec();
+                background serveConnection(s);
+            }
+        } catch (hash<ExceptionInfo> ex) {
+            # the listener was closed
+        }
+    }
+
+    private serveConnection(Socket s) {
+        on_exit threads.dec();
+        try {
+            if (certificate) {
+                s.setCertificate(certificate);
+                s.setPrivateKey(private_key);
+                s.upgradeServerToSSL(HangGuard);
+            }
+            while (True) {
+                hash<auto> hdr = s.readHTTPHeader();
+                if (int len = hdr."content-length".toInt()) {
+                    s.recv(len, HangGuard);
+                }
+                Queue q();
+                bool answer;
+                {
+                    AutoLock al(m);
+                    requests += hdr.method;
+                    answer = !refuse;
+                    refuse = False;
+                    if (answer) {
+                        idle += q;
+                    }
+                }
+                if (!answer) {
+                    s.shutdown();
+                    s.close();
+                    return;
+                }
+                s.send("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 2\r\nConnection: keep-alive\r\n"
+                    + announced + "\r\nok");
+                bool close = q.get();
+                on_exit busy.dec();
+                if (close) {
+                    s.shutdown();
+                    s.close();
+                    return;
+                }
+            }
+        } catch (hash<ExceptionInfo> ex) {
+            # the client closed the connection
+        }
+    }
+}
+
+class JsKeptConnectionTest inherits QUnit::Test {
+    private {
+        #! the directory of the packages, if there is one with axios
+        *string modules;
+
+        const Clients = ("fetch", "http", "axios");
+        const Methods = ("GET", "POST");
+
+        const Source = "
+const http = require('http');
+const agent = new http.Agent({keepAlive: true});
+const https = require('https');
+let secure;
+var trust = ca => { secure = new https.Agent({keepAlive: true, ca}); };
+const axios = MODULES ? require(MODULES + '/axios') : undefined;
+const body = (method) => method === 'POST' ? '{}' : undefined;
+const viaHttp = (url, method) => new Promise((resolve, reject) => {
+    const r = (secure ? https : http).request(url, {method, agent: secure || agent}, (answer) => {
+        let text = '';
+        answer.on('data', (d) => text += d).on('error', reject).on('end', () => resolve(text));
+    });
+    r.on('error', reject).end(body(method));
+});
+const clients = {
+    fetch: async (url, method) => (await fetch(url, {method, body: body(method)})).text(),
+    http: viaHttp,
+    axios: async (url, method) => (await axios({url, method, data: body(method), httpAgent: agent, responseType: 'text'})).data,
+};
+var prior = '';
+var arm = reject => {
+    process.once('unhandledRejection', e => { prior = e.message; });
+    setImmediate(() => {
+        if (reject) return Promise.reject(new Error('old rejection'));
+        prior = 'old exception';
+        throw new Error(prior);
+    });
+};
+var send = (client, url, method) => clients[client](url, method).catch((e) => 'error: ' + (e.cause?.message ?? e.message));
+";
+    }
+
+    constructor() : QUnit::Test("js-kept-connection", "1.0", \ARGV) {
+        *string dir = ENV.QORE_V8_TEST_NODE_MODULES;
+        if (dir.val() && is_dir(dir + "/axios")) {
+            modules = dir;
+        }
+        foreach string client in (Clients) {
+            foreach string method in (Methods) {
+                string info = sprintf("%s, %s: ", client, method);
+                addTestCase(info + "an open connection is used again", \openTest(), (client, method));
+                addTestCase(info + "closed between two calls", \closedTest(), (client, method, ""));
+                addTestCase(info + "closed between two calls, keep-alive announced", \closedTest(),
+                    (client, method, "Keep-Alive: timeout=30\r\n"));
+                addTestCase(info + "closed several times", \severalTest(), (client, method));
+                addTestCase(info + "closed while another call runs", \otherCallTest(), (client, method));
+                addTestCase(info + "closed after the request arrived", \arrivedTest(), (client, method));
+            }
+        }
+        addTestCase("exception left by an earlier call", \priorTest(), (False,));
+        addTestCase("rejection left by an earlier call", \priorTest(), (True,));
+        addTestCase("TLS connection closed between posts", \tlsTest());
+        set_return_value(main());
+    }
+
+    private JavaScriptProgram getProgram(string client) {
+        if (client == "axios" && !modules) {
+            testSkip("axios is not available (QORE_V8_TEST_NODE_MODULES)");
+        }
+        return new JavaScriptProgram(sprintf("const MODULES = '%s';\n", modules ?? "") + Source, "kept-connection.js");
+    }
+
+    private JavaScriptPromise start(JavaScriptProgram js, string client, string url, string method) {
+        return js.getGlobal().getProperty("send").callAsFunction(NOTHING, client, url, method);
+    }
+
+    private string send(JavaScriptProgram js, string client, string url, string method) {
+        JavaScriptPromise p = start(js, client, url, method);
+        p.wait();
+        return p.getResult();
+    }
+
+    priorTest(bool reject) {
+        JavaScriptProgram js = getProgram("http");
+        KeptConnectionService service();
+        on_exit service.stop();
+        assertEq("ok", send(js, "http", service.url, "POST"));
+        js.getGlobal().arm(reject);
+        service.settle(True);
+        assertEq("ok", send(js, "http", service.url, "POST"));
+        assertEq(reject ? "old rejection" : "old exception", js.getGlobal().getProperty("prior"));
+    }
+
+    tlsTest() {
+        string pem = backquote("openssl req -config /dev/null -x509 -newkey rsa:2048 -keyout /dev/stdout "
+            "-out /dev/stdout -days 1 -nodes -subj /CN=127.0.0.1 "
+            "-addext subjectAltName=IP:127.0.0.1 2>/dev/null");
+        *string cert = (pem =~ x/(-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----)/)[0];
+        *string key = (pem =~ x/(-----BEGIN PRIVATE KEY-----[\s\S]+?-----END PRIVATE KEY-----)/)[0];
+        if (!cert || !key) {
+            testSkip("openssl could not make the local certificate");
+        }
+        JavaScriptProgram js = getProgram("http");
+        js.getGlobal().trust(cert);
+        KeptConnectionService service("", cert, key);
+        on_exit service.stop();
+        assertEq("ok", send(js, "http", service.url, "POST"));
+        service.settle(True);
+        assertEq("ok", send(js, "http", service.url, "POST"));
+        assertEq({"requests": ("POST", "POST"), "connections": 2}, service.take());
+    }
+
+    openTest(string client, string method) {
+        JavaScriptProgram js = getProgram(client);
+        KeptConnectionService service();
+        on_exit service.stop();
+        assertEq("ok", send(js, client, service.url, method));
+        service.settle(False);
+        assertEq("ok", send(js, client, service.url, method));
+        assertEq({"requests": (method, method), "connections": 1}, service.take());
+    }
+
+    closedTest(string client, string method, string announced) {
+        JavaScriptProgram js = getProgram(client);
+        KeptConnectionService service(announced);
+        on_exit service.stop();
+        assertEq("ok", send(js, client, service.url, method));
+        service.settle(True);
+        assertEq("ok", send(js, client, service.url, method));
+        # each request arrived once
+        assertEq({"requests": (method, method), "connections": 2}, service.take());
+    }
+
+    severalTest(string client, string method) {
+        JavaScriptProgram js = getProgram(client);
+        KeptConnectionService service();
+        on_exit service.stop();
+        for (int i = 0; i < 5; ++i) {
+            assertEq("ok", send(js, client, service.url, method), sprintf("call %d", i));
+            service.settle(True);
+        }
+        assertEq({"requests": (map method, xrange(5)), "connections": 5}, service.take());
+    }
+
+    #! The program's event loop runs for a call to another service when the connection is closed
+    otherCallTest(string client, string method) {
+        JavaScriptProgram js = getProgram(client);
+        KeptConnectionService service();
+        on_exit service.stop();
+        KeptConnectionService other();
+        on_exit other.stop();
+        assertEq("ok", send(js, client, service.url, method));
+        service.settle(True);
+        assertEq("ok", send(js, client, other.url, method));
+        assertEq("ok", send(js, client, service.url, method));
+        assertEq({"requests": (method, method), "connections": 2}, service.take());
+    }
+
+    #! The service has the request: only one that changes nothing may be sent again
+    arrivedTest(string client, string method) {
+        JavaScriptProgram js = getProgram(client);
+        KeptConnectionService service();
+        on_exit service.stop();
+        assertEq("ok", send(js, client, service.url, method));
+        service.settle(False);
+        service.take();
+        service.refuseNext();
+        string rv = send(js, client, service.url, method);
+        list<string> requests = service.take().requests;
+        if (method == "GET" && requests.size() == 2) {
+            assertEq("ok", rv);
+            return;
+        }
+        assertRegex("^error: ", rv);
+        assertEq((method,), requests);
+    }
+}

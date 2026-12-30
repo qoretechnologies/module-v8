@@ -254,7 +254,10 @@ async function runWithTimeout(promise, delay) {
         assertFalse(JavaScriptProgram::spinFunctionOnce(sub () {}), "a closure");
         assertFalse(JavaScriptProgram::spinFunctionOnce(\get_script_dir()), "a function of Qore");
         assertEq(0, js.getGlobal().ended);
-        # the thread is running code of the program: no pass is made in it
+        assertTrue(JavaScriptProgram::spinFunctionOnce(send), "a function of the program");
+        assertEq(1, js.getGlobal().ended);
+        # the thread is running code of the program: no pass is made in it (the call itself retires a closed
+        # connection before it runs, qoretechnologies/qore#10396, so this comes after the pass above)
         bool nested = True;
         # the program does not keep it
         code pass = sub () {
@@ -264,8 +267,6 @@ async function runWithTimeout(promise, delay) {
         code run = js.getGlobal().nested.toData();
         run();
         assertFalse(nested, "in a call");
-        assertEq(0, js.getGlobal().ended);
-        assertTrue(JavaScriptProgram::spinFunctionOnce(send), "a function of the program");
         assertEq(1, js.getGlobal().ended);
 
         js.terminate();
