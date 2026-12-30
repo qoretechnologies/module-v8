@@ -668,7 +668,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 # a get_records() function is returned by the tenant's own search function
                 throw "TS-TENANT-ERROR", sprintf("the tenant's program has no function %y", api.key);
             }
-            return execAsyncValueDirectUnchecked(logger, api, args);
+            return execAsyncValueDirectUnchecked(logger, api, args, _tenant_call.take_update);
         }
 
         # the records function that a search returned, and a function of an answer, exist only in this process
@@ -754,7 +754,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
 
     #! The unchecked implementation of execAsyncValueDirect(), for the module's own code
     private:internal static auto execAsyncValueDirectUnchecked(*LoggerInterface logger, hash<AsyncCallInfo> api,
-            *softlist<auto> args) {
+            *softlist<auto> args, *code take_update = NOTHING) {
         if (_ts_no_io) {
             return;
         }
@@ -769,6 +769,13 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             TsaiProcessState::spinBeforeCall(api.async_call, api.label);
             v = call_function_args(api.async_call, args);
         } catch (hash<ExceptionInfo> ex) {
+            if (take_update && ex.err == "JAVASCRIPT-EXCEPTION" && ex.arg.typeCode() == NT_HASH
+                    && ex.arg.hasKey("connection_update")) {
+                take_update(remove ex.arg.connection_update);
+                TSAI::error("%y: error making async JavaScript request: %s", api.label, ex.err);
+                # V8 appends the source line, which can include the update itself.
+                throw ex.err, (ex.desc =~ x/^([^\n]*)/)[0], ex.arg;
+            }
             TSAI::error("%y: error making async JavaScript request: %s", api.label,
                 TypeScriptActionDataProviderBase::getLoggedException(ex, args, api.app));
             rethrow;
@@ -873,7 +880,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             if (exists err) {
                 string desc;
                 hash<auto> arg;
-                TypeScriptActionDataProviderBase::processError(\desc, \arg, errloc, err);
+                TypeScriptActionDataProviderBase::processCallError(\desc, \arg, errloc, err,
+                    errloc == "rejected" ? take_update : NOTHING);
                 # not the data of the error, which can have the request with its credentials
                 TSAI::error("JAVASCRIPT-ASYNC-ERROR: Async JavaScript request returned an error %y (%s): %s", api.label,
                     errloc,
@@ -1088,12 +1096,18 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     }
 
     static processError(reference<string> desc, reference<hash<auto>> arg, *string errloc, auto err) {
+        TypeScriptActionDataProviderBase::processCallError(\desc, \arg, errloc, err, NOTHING);
+    }
+
+    private:internal static processCallError(reference<string> desc, reference<hash<auto>> arg, *string errloc,
+            auto err, *code take_update) {
         *string name;
         *string message;
         *string errstr;
         *string stack;
-        if (err.typeCode() == NT_HASH && err.size() == 5 && err.name && err.message && err.stack && err.errstr
-            && err.err) {
+        # push_val wraps every rejection, also an error whose message or stack is empty.
+        if (take_update || (err.typeCode() == NT_HASH && err.size() == 5 && err.name
+                && err.message && err.stack && err.errstr && err.err)) {
             name = err.name;
             message = err.message;
             stack = err.stack;
@@ -1115,6 +1129,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
 
         if (exists stack) {
             stack =~ s/\n+/\n/g;
+        }
+
+        if (take_update && err.typeCode() == NT_HASH && err.hasKey("connection_update")) {
+            take_update(remove err.connection_update);
         }
 
         # strip non-serializable data from err

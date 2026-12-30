@@ -983,6 +983,13 @@ rest_modifiers: {
     - a search that a short page given again ends writes a warning with the provider's logger, also in the process
       server; see TypeScriptBulkRecordInterface::keepRepeatedPage() and TypeScriptBulkRecordInterface::takeRepeatedPage()
       (<a href="https://github.com/qoretechnologies/qore/issues/10000">issue 10000</a>)
+    - a tenant's action that fails can give the changed options of its connection to
+      @ref TypeScriptActionInterface::TenantActionRunner::setConnectionUpdateHandler() "the host's handler" with the
+      property \c connection_update of its error; a call with
+      @ref TypeScriptActionInterface::TenantActionRunner::exec() "exec()" has no connection and drops them
+      (<a href="https://github.com/qoretechnologies/qore/issues/10394">issue 10394</a>)
+    - the error of a tenant's action has the text of a promise that was rejected with a string
+      (<a href="https://github.com/qoretechnologies/qore/issues/10394">issue 10394</a>)
     - if the registration of a webhook fails, also if the service has it all the same, the address of the webhook is
       removed before the error is raised, so that a second try does not give each event twice
       (<a href="https://github.com/qoretechnologies/qore/issues/10472">issue 10472</a>)

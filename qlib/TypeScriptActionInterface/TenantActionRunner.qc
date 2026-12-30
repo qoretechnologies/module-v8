@@ -1293,8 +1293,13 @@ public class TenantActionRunner {
     /** When the response of an app's call for sandboxed code has the key \c connection_update (token fields that
         the app refreshed), the module calls the handler on the calling thread as
         <tt>handler(AbstractConnection conn, hash<auto> update)</tt> with the plain update, and removes the key from
-        the response; if no handler is set, the call fails with \c TS-TENANT-ERROR.  The options are taken only from a
-        call that ends without an error.
+        the response. If no handler is set, a call that returned an update fails with \c TS-TENANT-ERROR.
+
+        An app can also set \c connection_update on an error it throws or rejects a promise with. The same handler
+        receives the plain options, without TLS options, and the caller receives the original action error without
+        the update. If storage fails, the module logs only option names. A call terminated by its time or memory
+        limit supplies no update. A call through exec() has no connection object and cannot hand over the update
+        on failure.
 
         @throw TS-TENANT-ERROR the handler is set already, or the calling code is sandboxed
     */
@@ -1310,7 +1315,8 @@ public class TenantActionRunner {
     #! Makes a call of the module into an app's code for sandboxed code: the module's single entry for it
     /** Called by TypeScriptActionDataProviderBase::execAsyncValueArgs() for every call when the calling code is
         sandboxed; the call is made by the runner in the tenant's own program, with the tenant context that the host's
-        resolver returns for the connection of the call, or refused (\c TS-TENANT-ERROR)
+        resolver returns for the connection of the call, or refused (\c TS-TENANT-ERROR). An update on failure,
+        including one from a search or a later block, goes to the handler set by setConnectionUpdateHandler().
 
         @param src the object that makes the call: a data provider or a connection of the module, or its REST client
         @param api the call
@@ -1980,7 +1986,7 @@ public class TenantActionRunner {
                 "args": call_function(get_args),
                 "drain": search,
             };
-        }, capture, api.action);
+        }, capture, api.action, conn);
         if (search) {
             # the records were read in the call; the bulk interface reads them from this closure
             list<auto> blocks = rv ?? ();
@@ -2196,6 +2202,25 @@ public class TenantActionRunner {
         return _thread_conn;
     }
 
+    #! A failure of the handler or its logger must leave the app's original error in place
+    private:internal static applyErrorUpdate(*AbstractConnection conn, hash<auto> update) {
+        if (conn) {
+            try {
+                TenantActionRunner::applyConnectionUpdate(conn, update);
+                return;
+            } catch () {
+                # The handler's exception can include the options themselves.
+            }
+        }
+        try {
+            # Bound the names as for TLS options and escape line breaks.
+            list<string> names = map $1.substr(0, MaxLoggedTlsOption), (keys update)[0..(MaxLoggedTlsOptions - 1)];
+            TSAI::error("%s connection update for options %s", conn ? "could not store" : "dropped", make_json(names));
+        } catch () {
+            # Keep the action error even when logging fails.
+        }
+    }
+
     #! Gives a connection update to the host's handler, or refuses it if no handler is set
     private:internal static applyConnectionUpdate(AbstractConnection conn, auto update) {
         *code handler;
@@ -2280,7 +2305,10 @@ public class TenantActionRunner {
     }
 
     #! Runs an API or record action for a tenant and returns its response as plain data
-    /** @param ctx the context of the call
+    /** Unlike dispatch(), this method has no connection object. If an API or record action fails with a
+        \c connection_update, the module drops it and logs only the option names. The error carries no update.
+
+        @param ctx the context of the call
         @param app the app
         @param action the action
         @param request the request of the action; for a record action, a hash with:
@@ -3919,9 +3947,15 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         has its place among the tenant's concurrent calls, so that the calls of a tenant that are refused hold no copies
         @param call_capture the sandbox of the requests, if it is not that of the calling code
         @param action the action, if the function of the call belongs to one
+        @param conn the connection that accepts updates, if the call has one
     */
     private:internal static auto run(hash<TsTenantContext> caller, string app, date start, *string key, code get_work,
-            *V8::SandboxCapture call_capture, *string action) {
+            *V8::SandboxCapture call_capture, *string action, *AbstractConnection conn) {
+        # As for a successful response, call the host after releasing the program and restoring the caller's context.
+        *hash<auto> update;
+        on_error if (update) {
+            TenantActionRunner::applyErrorUpdate(conn, update);
+        }
         string tenant = caller.tenant;
         # the sandbox that governs the requests that the program makes for the call: the calling code's own, or, for
         # a call of trusted code for a tenant's connection, the one dispatchTrusted() took (the host chose the tenant
@@ -4039,6 +4073,9 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             if (rv.error.err == ErrorLimit) {
                 throw rv.error.err, rv.error.desc, rv.error.arg;
             }
+            # taken before the check for a stop of the caller: also then the update goes to the handler, or its names
+            # to the log
+            update = rv.update;
             # a cancellation that ended the call: the wait for the function's result checks for one before it takes a
             # result, so that the error of a request that it ended does not come here in its place.  This holds for each
             # function: the program gets the error of a request only by the promise of fetch() or by an event of http,
@@ -4135,12 +4172,23 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             }
         }();
         on_exit done.dec();
+        *hash<auto> update;
+        code take_update = sub (auto value) {
+            if (value.typeCode() == NT_HASH) {
+                # Do not let an invalid update replace the action error. Termination is checked below.
+                try {
+                    update = js.toData(value, True);
+                } catch () {
+                    # No data from a failed conversion leaves the program.
+                }
+            }
+        };
         try {
             auto rv = work.record
-                ? TenantActionRunner::execRecord(work)
-                : TsaiProcessState::Internal.execAsyncValueDirect(NOTHING, work.api, work.args);
+                ? TenantActionRunner::execRecord(work, take_update)
+                : TsaiProcessState::Internal.execAsyncValueDirect(NOTHING, work.api, work.args, take_update);
             if (work.drain) {
-                rv = TenantActionRunner::drainRecords(work, rv);
+                rv = TenantActionRunner::drainRecords(work, rv, take_update);
             }
             # an array is a list of JavaScript objects: they are converted together, in the limit of one conversion; the
             # conversion ends with the program
@@ -4160,7 +4208,7 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             if (now_us() >= deadline && ex.err != ErrorLimit && !StopErrors{ex.err} && !TSAI::isStopped()) {
                 return {"terminated": True};
             }
-            return {"error": ex};
+            return {"error": ex, "update": update};
         }
     }
 
@@ -4175,7 +4223,7 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
     }
 
     #! Runs a record action with the provider code; every call of the app is made in the tenant's own program
-    private:internal static auto execRecord(hash<auto> work) {
+    private:internal static auto execRecord(hash<auto> work, code take_update) {
         # the app's record functions as the catalogue registered them; no call of the app is made here
         TsaiProcessState::Internal.initApp(work.app);
         hash<AppInfo> appinfo = TsaiProcessState::Internal.getInitializedRecordBasedAppInfo(work.app);
@@ -4187,6 +4235,10 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         *hash<string, code> old_calls = _ts_tenant_calls;
         _ts_tenant_calls = work.calls;
         on_exit _ts_tenant_calls = old_calls;
+        # run() set a fresh thread context for this call. The record provider also uses it for later blocks.
+        *code old_update = _tenant_call.take_update;
+        _tenant_call.take_update = take_update;
+        on_exit _tenant_call.take_update = old_update;
 
         hash<string, hash<string, hash<auto>>> ofmap;
         hash<DataProviderInfo> info = TypeScriptActionRecordBasedDataProvider::getDataProviderInfo(appinfo, \ofmap);
@@ -4252,7 +4304,7 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         tenant's limits of records and memory, and by the time limit of its call, which TenantSearchCount checks for
         each block as it arrives, as for a record action.
     */
-    private:internal static list<auto> drainRecords(hash<auto> work, auto get_records) {
+    private:internal static list<auto> drainRecords(hash<auto> work, auto get_records, code take_update) {
         list<auto> blocks = ();
         if (!get_records.callp()) {
             return blocks;
@@ -4265,7 +4317,7 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         TenantSearchCount counter(work);
         while (True) {
             auto block = TsaiProcessState::Internal.execAsyncValueDirect(NOTHING, api,
-                (work.args[0], DrainBlockSize));
+                (work.args[0], DrainBlockSize), take_update);
             if (block.typeCode() != NT_HASH || !block.firstValue().lsize()) {
                 break;
             }
