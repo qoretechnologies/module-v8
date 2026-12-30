@@ -1060,34 +1060,33 @@ public class TypeScriptAppRestClient inherits RestClient {
         }
         *string server_msg;
         *int status_code;
-        if (ex.arg.typeCode() == NT_HASH) {
-            if (ex.arg.status_code.typeCode() == NT_INT) {
-                status_code = ex.arg.status_code;
-            }
-            if (ex.arg.deserialized_body.typeCode() == NT_HASH
-                    && ex.arg.deserialized_body.message.typeCode() == NT_STRING
-                    && ex.arg.deserialized_body.message.val()) {
-                server_msg = ex.arg.deserialized_body.message;
-            } else if (ex.arg.body.typeCode() == NT_HASH
-                    && ex.arg.body.message.typeCode() == NT_STRING
-                    && ex.arg.body.message.val()) {
-                server_msg = ex.arg.body.message;
-            } else if (ex.arg.body.typeCode() == NT_STRING && ex.arg.body.val()) {
-                string raw_body = trim(ex.arg.body);
-                if (raw_body =~ /^\{/) {
-                    try {
-                        auto parsed = parse_json(raw_body);
-                        if (parsed.typeCode() == NT_HASH && parsed.message.typeCode() == NT_STRING
-                                && parsed.message.val()) {
-                            server_msg = parsed.message;
-                        }
-                    } catch () {
-                        # keep raw body below
+        # the argument can be of any type, also one that raises an exception for a key that it does not have
+        auto status = TSAI::getArgValue(ex.arg, "status_code");
+        if (status.typeCode() == NT_INT) {
+            status_code = status;
+        }
+        auto deserialized_body = TSAI::getArgValue(ex.arg, "deserialized_body");
+        auto body = TSAI::getArgValue(ex.arg, "body");
+        auto msg = TSAI::getArgValue(deserialized_body, "message");
+        if (msg.typeCode() == NT_STRING && msg.val()) {
+            server_msg = msg;
+        } else if ((msg = TSAI::getArgValue(body, "message")).typeCode() == NT_STRING && msg.val()) {
+            server_msg = msg;
+        } else if (body.typeCode() == NT_STRING && body.val()) {
+            string raw_body = trim(body);
+            if (raw_body =~ /^\{/) {
+                try {
+                    auto parsed = parse_json(raw_body);
+                    if (parsed.typeCode() == NT_HASH && parsed.message.typeCode() == NT_STRING
+                            && parsed.message.val()) {
+                        server_msg = parsed.message;
                     }
+                } catch () {
+                    # keep raw body below
                 }
-                if (!server_msg.val()) {
-                    server_msg = raw_body;
-                }
+            }
+            if (!server_msg.val()) {
+                server_msg = raw_body;
             }
         }
         string detail = server_msg ?? desc;
@@ -3205,13 +3204,15 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     static raisePostAuthError(string app, string label, hash<ExceptionInfo> ex) {
         *string display_name = ConnectionSchemeCache::getScheme("tsrest-" + app.lwr()).display_name;
         bool option_error = ex.err == "CONNECTION-OPTION-ERROR"
-            || (ex.arg.typeCode() == NT_HASH && ex.arg.err === "CONNECTION-OPTION-ERROR");
+            || TSAI::getArgValue(ex.arg, "err") === "CONNECTION-OPTION-ERROR";
         string message;
-        if (ex.arg.typeCode() == NT_HASH && !exists ex.arg.status && ex.arg.message.typeCode() == NT_STRING
-            && ex.arg.message.val()) {
+        # the argument can be of any type, also one that raises an exception for a key that it does not have
+        auto arg_message = TSAI::getArgValue(ex.arg, "message");
+        if (!exists TSAI::getArgValue(ex.arg, "status") && arg_message.typeCode() == NT_STRING
+            && arg_message.val()) {
             # the message of a rejected promise's error; that of an HTTP client's error does not have the service's
             # answer, which only the description has
-            message = ex.arg.message;
+            message = arg_message;
         } else {
             message = ex.desc;
             # the call adds the function's description, which the error's arg gives

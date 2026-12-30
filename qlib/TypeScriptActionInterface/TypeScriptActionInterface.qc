@@ -8298,6 +8298,20 @@ hashdecl AppStartInfo {
 namespace TSAI {
 # private class with convenience methods
 class TSAI inherits TypeScriptActionInterface {
+    #! Returns the value of a key of an exception's argument, which can be of any type
+    /** Only a hash that has the key gives a value: a typed hash (such as the argument of a runtime error of %Qore) and
+        an object raise an exception for a member that they do not have, which must not replace the original error;
+        nothing is read of an object
+
+        @param arg the argument of an exception, or a value in it
+        @param key the key
+
+        @return the value of the key, or @ref nothing "NOTHING" if \a arg is no hash or does not have the key
+    */
+    static auto getArgValue(auto arg, string key) {
+        return arg.typeCode() == NT_HASH && arg.hasKey(key) ? arg{key} : NOTHING;
+    }
+
     #! Returns the in-process server for the module's own code, which also serves sandboxed callers
     /** The public TypeScriptActionInterface::checkInProcessServer() refuses sandboxed code
     */

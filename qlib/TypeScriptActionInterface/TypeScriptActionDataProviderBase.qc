@@ -1042,14 +1042,16 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             return;
         }
         list<hash<auto>> created = ();
-        foreach auto record in (err.created) {
-            if (record.typeCode() != NT_HASH
-                || (exists record.record && !TypeScriptActionDataProviderBase::isRecordPlace(record.record))
-                || !(record.id.typeCode() == NT_INT
-                    || (record.id.typeCode() == NT_STRING && record.id.length() <= MaxCreationIdSize))) {
+        foreach auto entry in (err.created) {
+            # an entry can be a hashdecl as well
+            auto record = TSAI::getArgValue(entry, "record");
+            auto id = TSAI::getArgValue(entry, "id");
+            if (entry.typeCode() != NT_HASH
+                || (exists record && !TypeScriptActionDataProviderBase::isRecordPlace(record))
+                || !(id.typeCode() == NT_INT || (id.typeCode() == NT_STRING && id.length() <= MaxCreationIdSize))) {
                 return;
             }
-            push created, (exists record.record ? {"record": record.record} : {}) + {"id": record.id};
+            push created, (exists record ? {"record": record} : {}) + {"id": id};
         }
         list<int> not_created = ();
         foreach auto place in (err.not_created) {

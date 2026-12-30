@@ -105,7 +105,8 @@ string scope = TypeScriptHubspotRestClient::getCmsScope("GET", "/cms/v3/domains"
             response = RestClient::sendAndDecodeResponse(body, method, path, hdr, \info, decode_errors,
                 assume_content_type, shdr, signer, no_auth_retry, max_response_bytes);
         } catch (hash<ExceptionInfo> ex) {
-            if (getCmsScope(method, path) && ex.arg.status_code == 403) {
+            # the argument can be of any type, also one that raises an exception for a key that it does not have
+            if (getCmsScope(method, path) && TSAI::getArgValue(ex.arg, "status_code") == 403) {
                 throwCmsForbidden();
             }
             rethrow;

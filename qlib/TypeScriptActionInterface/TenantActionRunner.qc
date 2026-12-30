@@ -3471,8 +3471,10 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         # the message of the action only: no stack with host paths, no request data; the dispatch wraps the error of
         # the action, whose message follows the last "Error: " of the first line
         string message;
-        if (ex.arg.typeCode() == NT_HASH && ex.arg.message.typeCode() == NT_STRING && ex.arg.message.val()) {
-            message = (ex.arg.message =~ x/^([^\n]*)/)[0] ?? "";
+        # the argument can be of any type, also one that raises an exception for a key that it does not have
+        auto arg_message = TSAI::getArgValue(ex.arg, "message");
+        if (arg_message.typeCode() == NT_STRING && arg_message.val()) {
+            message = (arg_message =~ x/^([^\n]*)/)[0] ?? "";
         } else {
             string line = (desc =~ x/^([^\n]*)/)[0] ?? "";
             int i = line.rfind("Error: ");
@@ -3481,9 +3483,10 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         # an option that an app's function refuses (the TypeScript ConnectionOptionError) keeps its code, which the
         # connection raises (qoretechnologies/qore#8493)
         if (ex.err == "CONNECTION-OPTION-ERROR"
-            || (ex.arg.typeCode() == NT_HASH && ex.arg.err === "CONNECTION-OPTION-ERROR")) {
+            || TSAI::getArgValue(ex.arg, "err") === "CONNECTION-OPTION-ERROR") {
+            auto option = TSAI::getArgValue(ex.arg, "option");
             throw "CONNECTION-OPTION-ERROR", message ?: "a connection option was refused",
-                ex.arg.option.typeCode() == NT_STRING ? {"option": ex.arg.option} : NOTHING;
+                option.typeCode() == NT_STRING ? {"option": option} : NOTHING;
         }
         # which records a call created before its error: numbers and IDs only, all other args of the app are left out
         throw ErrorAction, message ?: "the action failed", TypeScriptActionDataProviderBase::getCreationArg(ex.arg);
@@ -4066,7 +4069,7 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
                     throw ErrorLimit, "the response exceeds the size limit", {"limit": "response", "max":
                         MaxResponseBytes};
                 }
-                if (ex.err == "HTTP-CLIENT-RECEIVE-ERROR" && ex.arg.status_code) {
+                if (ex.err == "HTTP-CLIENT-RECEIVE-ERROR" && TSAI::getArgValue(ex.arg, "status_code")) {
                     resp = ex.arg;
                 } else {
                     rethrow;

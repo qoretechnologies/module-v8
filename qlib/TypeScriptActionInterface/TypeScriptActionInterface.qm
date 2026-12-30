@@ -818,6 +818,10 @@ rest_modifiers: {
       an error is one by its kind (\c Error.isError()), also without a message; a plain object with the properties
       \c name, \c message and \c stack is data; before, a returned error and one without a message were taken as
       data, and such an object was taken as an error; see @ref typescriptactioninterface_app_errors
+    - an error whose argument is a typed hash or an object without the values that the module reads (such as the
+      argument of a runtime error of %Qore) keeps its code and text in a workspace's call, in a post-auth function, in
+      the login of a Magento connection and in a request of HubSpot's CMS; before, it was replaced by an
+      \c INVALID-MEMBER error
 
     @section TypeScriptActionInterface_v1_5_1 TypeScriptActionInterface v1.5.1
     - a function of an app whose promise is fulfilled with an error object fails with this error, as if the promise
