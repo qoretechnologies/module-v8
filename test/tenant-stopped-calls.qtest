@@ -125,6 +125,7 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         addTestCase("a call that ends by itself or by its time limit", \endedTest());
         addTestCase("a call whose caller's sandbox is interrupted", \stoppedTest(), ("interrupt",));
         addTestCase("a call whose thread is cancelled", \stoppedTest(), ("cancel",));
+        addTestCase("a call that a CancellationScope of its caller cancels", \scopeTest());
         addTestCase("a program that cannot be built", \buildTest(), ("none",));
         addTestCase("a program that cannot be built, for an interrupted caller", \buildTest(), ("interrupt",));
         addTestCase("a program that cannot be built, in a cancelled thread", \buildTest(), ("cancel",));
@@ -332,6 +333,32 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
                 }
             }
         }
+    }
+
+    #! The caller knows its own cancellation: the error has the argument that the scope gave it
+    scopeTest() {
+        string tenant = "scope";
+        hash<auto> c = caller(tenant);
+        CancellationScope scope();
+        background sub () {
+            # the server has the request: the call waits for its answer
+            handler.arrived.get(HangGuard);
+            scope.cancel("the caller has no more time");
+        }();
+        hash<auto> rv = {};
+        try {
+            rv.result = TenantActionRunner::exec(tenantContext(tenant), App, "fetch-url", {"url": url + "/block"});
+        } catch (hash<ExceptionInfo> ex) {
+            rv.err = ex.err;
+            rv.own = scope.isOwn(ex);
+        }
+        rv.cancelled = thread_cancelled();
+        # nothing of the cancellation is left for the checks
+        scope.release();
+        assertEq({"err": "THREAD-CANCELLED", "own": True, "cancelled": True}, rv);
+        assertFalse(thread_cancelled());
+        checkFree(tenant, "after the scope");
+        assertNothing(call(c, "echo", {"x": 1}).err);
     }
 
     buildTest(string how) {

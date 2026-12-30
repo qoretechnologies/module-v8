@@ -3751,16 +3751,36 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             if (rv.error.err == ErrorLimit) {
                 throw rv.error.err, rv.error.desc, rv.error.arg;
             }
-            # a stop that ended the call is raised as it is: the wait for the function's result checks for a stop before
-            # it takes a result, so that the error of a request that the stop ended does not come here in its place
-            if (StopErrors{rv.error.err} && TSAI::isStopped()) {
-                throw rv.error.err, rv.error.desc;
-            }
-            # the function ended with an error of its own: a stop that came later does not replace it, and stays pending
+            # a cancellation that ended the call: the wait for the function's result checks for one before it takes a
+            # result, so that the error of a request that it ended does not come here in its place
+            TenantActionRunner::raiseCallerStop(StopErrors{rv.error.err} ?? False);
+            # the function ended with an error of its own: a cancellation that came later does not replace it, and stays
+            # pending
             defer_thread_cancel(\TenantActionRunner::raiseCallError(), app, pgm.bridge_key, rv.error, action,
                 capture.isSandboxed());
         }
         return rv.result;
+    }
+
+    #! Raises the stop of the caller, if there is one: its %Program was interrupted or has reached a limit, or, if
+    #! wanted, its thread was cancelled
+    /** The stop that is still there raises itself, with its own code, text and argument: a CancellationScope of the
+        caller knows its cancellation only by the argument itself, not by a copy (CancellationScope::isOwn()).  The
+        trusted call that waits for the function's result does not see an interrupt or a limit of the caller's
+        %Program (see execCall()), so they are always raised here
+
+        @param cancelled raise also a cancellation of the thread; otherwise it stays pending
+    */
+    private:internal static raiseCallerStop(bool cancelled) {
+        # taking a lock checks for each kind of stop (see TSAI::isStopped())
+        Mutex m();
+        try {
+            AutoLock al(m);
+        } catch (hash<ExceptionInfo> ex) {
+            if (cancelled || ex.err != "THREAD-CANCELLED") {
+                rethrow;
+            }
+        }
     }
 
     #! Raises the defined error of a call whose function failed; called with the cancellation of the thread deferred
