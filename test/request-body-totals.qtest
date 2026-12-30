@@ -203,8 +203,16 @@ class HoldingServer {
             cond.broadcast();
         }
         while (True) {
-            # the client sends nothing more: data to read is the end of its connection
-            bool closed = s.isDataAvailable(50ms);
+            # the client sends nothing more: only the end of its connection can come, which is an exception here
+            bool closed;
+            try {
+                closed = s.isDataAvailable(50ms);
+            } catch (hash<ExceptionInfo> ex) {
+                if (ex.err != "SOCKET-CLOSED" && ex.err != "SOCKET-RECV-ERROR") {
+                    rethrow;
+                }
+                closed = True;
+            }
             AutoLock al(lck);
             if (closed) {
                 ++gone_from{path};
@@ -813,8 +821,10 @@ public class RequestBodyTotalsTest inherits QUnit::Test {
     countTest() {
         string key = "a program of the test";
         string other = "another program of the test";
-        RequestBodyTotalsTest::runner("setProgramCall", key, {"tenant": "a"});
-        RequestBodyTotalsTest::runner("setProgramCall", other, {"tenant": "a"});
+        # the runner adds keys of other types
+        hash<auto!> call = {"tenant": "a"};
+        RequestBodyTotalsTest::runner("setProgramCall", key, call);
+        RequestBodyTotalsTest::runner("setProgramCall", other, call);
         bool ended;
         code end = sub () {
             if (!ended) {
