@@ -209,6 +209,9 @@ api.registerApp({ ...myApp, external_io: true });
     \c QORE_TYPESCRIPT_APP_RETRY_SECS environment variable to a positive number of seconds before the module is loaded
     to change the time.  Any other value, also 0, is reported on stderr, and the 10 minutes apply.
 
+    A tenant's call of an app that could not be started is refused, and the error does not have the reason: it is the
+    error for an app that does not exist, \c TS-TENANT-ERROR with "unknown app".
+
     A start prepares the app first and registers it in one last step, so an app is registered completely or not at all,
     also if the thread of the start is stopped; only if the catalog refuses an action of an app that is not a dynamic
     one, the app itself stays in the catalog, and the next start registers the rest.  A stop that comes in the last step
@@ -1427,8 +1430,9 @@ rest_modifiers: {
     - other actions that change an item send its ID as one name in the address too, and refuse empty or unknown values
       where they would change more than the caller named, such as the operation of the Mautic contact actions
     - the Help Scout action to add tags keeps the tags that the conversation has; it reads them first
-    - a tenant's call raises \c TS-TENANT-ERROR with "unknown app" only if there is no such app or action; before, any
-      other error while the action was looked up, such as \c STACK-LIMIT-EXCEEDED, was reported like this
+    - a tenant's call raises \c TS-TENANT-ERROR with "unknown app" only if the catalogue does not have the app or the
+      action, which is also so for an app that could not be started; before, any other error while the action was
+      looked up, such as \c STACK-LIMIT-EXCEEDED, was reported like this
 
     @section TypeScriptActionInterface_v1_4_1 TypeScriptActionInterface v1.4.1
     - a response of more than 64 MiB to a tenant's request is refused at the limit: while it is received, and a
