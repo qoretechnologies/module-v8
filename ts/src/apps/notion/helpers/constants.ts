@@ -547,7 +547,8 @@ export const mapNotionPropertiesToSimpleObject = (
   properties: Record<string, any>,
   mapPeopleIntoSingleField?: 'id' | 'name' | 'email'
 ): Record<string, any> => {
-  const result: Record<string, any> = {};
+  // without a prototype, every name makes a field, also "__proto__"
+  const result: Record<string, any> = Object.create(null);
 
   for (const [key, property] of Object.entries(properties)) {
     if (!property || !property.type) {
@@ -667,7 +668,7 @@ export const mapNotionPropertiesToSimpleObject = (
     }
   }
 
-  return result;
+  return { ...result };
 };
 
 const extractFormulaValue = (formula: any): any => {

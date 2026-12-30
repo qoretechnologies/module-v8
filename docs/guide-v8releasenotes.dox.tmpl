@@ -31,6 +31,7 @@
       records match that the service gives for a query, where it ended there without a word; and a search in a Supabase
       table gives every row also if the server gives fewer rows for a request than a block has; the limits of pages by
       number apply to both (see the entry about them below)
+      table gives every row also if the server gives fewer rows for a request than a block has
     - @b Behaviour @b change: a search in a Supabase or NetSuite table that needs more than one page asks for an order
       that decides between the records, as far as the service names a column for it, after the order that the search
       asks for: by the primary key and the other columns of a Supabase table that can be sorted, and by the ID of a
@@ -41,6 +42,14 @@
       give one twice, and for some apps and tables it is not confirmed that the order is the same for each page. They
       are described under "Pages of a Search in a Table" in the documentation of the TypeScriptActionInterface module
       (<a href="https://github.com/qoretechnologies/qore/issues/10000">issue 10000</a>)
+    - @b Behaviour @b change: a search in a table of an app gives the fields of all records of a block, and creating many
+      records gives the fields of all created records, where a field that the first record did not have was left out for
+      the others too, without an error; this concerned services that leave out empty fields, such as Airtable, and own
+      fields in Trello, Shopify and ActiveCampaign; where the answer to a creation lacks a value, the given one is
+      returned, also if the answer has the field for another record
+    - a field of an app's table can have the name of a member that every JavaScript object has, such as "constructor" or
+      "__proto__": records without the field have no value for it, and it is read and written like any other, also in the
+      tables of Google Sheets and Notion
     - @b Behaviour @b change: the client secret of the operator for DocuSign eSignature, HubSpot, Jira, NetSuite,
       Pipedrive and Zoom is read only by the host and sent only to the app's own token address; a connection with its
       own token address, client ID or grant type, with the verification of the server's certificate turned off

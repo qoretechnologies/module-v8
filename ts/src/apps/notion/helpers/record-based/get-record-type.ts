@@ -15,7 +15,8 @@ export const getNotionRecordType: TQoreGetRecordTypeFunction = async (context, t
     ErrorClass: NotionError,
   });
 
-  const fields: Record<string, TQoreAppActionOption> = {};
+  // without a prototype, every name makes a field, also "__proto__"
+  const fields: Record<string, TQoreAppActionOption> = Object.create(null);
   const client = createNotionClient(token);
 
   try {
