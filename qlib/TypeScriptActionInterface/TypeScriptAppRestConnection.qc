@@ -3178,6 +3178,11 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         return url;
     }
 
+    #! Returns the first line of a text that has more than white space, or @ref nothing "NOTHING" if none has
+    private:internal static *string getFirstTextLine(string text) {
+        return (text =~ x/^[ \t\r\n]*([^\n]*[^ \t\r\n][^\n]*)/)[0];
+    }
+
     #! Raises the error that a post-auth function of an app reported, for the user
     /** An app's \c set_options_post_auth or \c set_options_post_auth_code function derives connection options
         (its URL, headers, ping) from the connection's own; when it fails, the connection cannot work as configured.
@@ -3201,11 +3206,6 @@ public class TypeScriptAppRestConnection inherits RestConnection {
 
         @since %TypeScriptActionInterface 1.1
     */
-    #! Returns the first line of a text that has more than white space, or @ref nothing "NOTHING" if none has
-    private:internal static *string getFirstTextLine(string text) {
-        return (text =~ x/^[ \t\r\n]*([^\n]*[^ \t\r\n][^\n]*)/)[0];
-    }
-
     static raisePostAuthError(string app, string label, hash<ExceptionInfo> ex) {
         *string display_name = ConnectionSchemeCache::getScheme("tsrest-" + app.lwr()).display_name;
         bool option_error = ex.err == "CONNECTION-OPTION-ERROR"
