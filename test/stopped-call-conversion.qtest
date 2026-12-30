@@ -160,6 +160,7 @@ globalThis.getter = () => Promise.resolve({get a() { Promise.resolve().then(resu
         addTestCase("a program that is stopped and released in its own callback", \releaseTest());
         addTestCase("a stop in a member that a callback of a promise reads", \memberTest());
         addTestCase("a stop in the conversion of data that runs no code", \dataTest());
+        addTestCase("stops at different times of the conversion of data", \dataTimesTest());
         foreach string name in ("result", "error", "string", "list", "nested", "object", "failure", "getter", "timer",
             "tick", "microtask") {
             addTestCase("the time limit of an action whose value runs code: " + name, \limitTest(), name);
@@ -254,6 +255,44 @@ globalThis.getter = () => Promise.resolve({get a() { Promise.resolve().then(resu
         usleep(100ms);
         pgm.terminate();
         assertEq("JAVASCRIPT-PROGRAM-ERROR", ended.get());
+    }
+
+    #! The error is the same wherever in the conversion the stop comes
+    dataTimesTest() {
+        # the time of a whole conversion on this machine
+        int us;
+        {
+            JavaScriptProgram pgm(Src, "data.js");
+            JavaScriptObject value = pgm.getGlobal().shared(21);
+            date start = now_us();
+            value.toData();
+            us = (now_us() - start).durationMicroseconds();
+        }
+        hash<string, int> errors;
+        for (int i = 0; i < 40; ++i) {
+            JavaScriptProgram pgm(Src, "data.js");
+            JavaScriptObject value = pgm.getGlobal().shared(21);
+            Queue started();
+            Queue ended();
+            background sub () {
+                string err = "no error";
+                try {
+                    started.push(True);
+                    value.toData();
+                } catch (hash<ExceptionInfo> ex) {
+                    err = sprintf("%s: %s", ex.err, ex.desc);
+                }
+                ended.push(err);
+            }();
+            started.get();
+            # the stops are spread over the first quarter of the conversion, and at most 200 ms: a conversion that
+            # is faster than the measured one has not ended either
+            usleep(min(us / 4, 200000) * i / 40);
+            pgm.terminate();
+            ++errors{ended.get()};
+        }
+        assertEq({"JAVASCRIPT-PROGRAM-ERROR: The JavaScriptProgram was terminated and can no longer be used": 40},
+            errors);
     }
 
     #! The bridge of a restricted program converts a value of the program

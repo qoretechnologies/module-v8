@@ -111,6 +111,14 @@ static bool is_negative_index(v8::Isolate* isolate, v8::Local<v8::Value> key) {
     return true;
 }
 
+//! Raises the exception of a step of a conversion; returns -1 if there was one
+/** A stop of the program can end V8's own code in each step, also if the value runs no JavaScript code: the caught
+    termination has no value, and the conversion ends with the error of a terminated program
+*/
+static int check_conversion(QoreV8ProgramHelper& v8h) {
+    return v8h.getProgram()->raiseTerminated(v8h.getExceptionSink()) ? -1 : v8h.checkException();
+}
+
 // Convert own enumerable array indices. Named properties are not Qore list entries;
 // in particular, do not run getters on names that will be ignored.
 template <typename Convert>
@@ -129,7 +137,7 @@ static QoreListNode* toList(QoreV8ProgramHelper& v8h, v8::Local<v8::Array> array
     v8::Local<v8::Array> props;
     if (!array->GetOwnPropertyNames(context, static_cast<v8::PropertyFilter>(v8::ONLY_ENUMERABLE | v8::SKIP_SYMBOLS),
             v8::KeyConversionMode::kKeepNumbers).ToLocal(&props)) {
-        v8h.checkException();
+        check_conversion(v8h);
         return nullptr;
     }
     if (!pgm->chargeConversion(xsink, QORE_V8_CONTAINER_SIZE)) {
@@ -141,7 +149,7 @@ static QoreListNode* toList(QoreV8ProgramHelper& v8h, v8::Local<v8::Array> array
     for (uint32_t i = 0, n = props->Length(); i < n; ++i) {
         v8::Local<v8::Value> key;
         if (!props->Get(context, i).ToLocal(&key)) {
-            v8h.checkException();
+            check_conversion(v8h);
             return nullptr;
         }
         if (!key->IsUint32()) {
@@ -174,7 +182,7 @@ static QoreListNode* toList(QoreV8ProgramHelper& v8h, v8::Local<v8::Array> array
         }
         v8::Local<v8::Value> value;
         if (!array->Get(context, key).ToLocal(&value)) {
-            v8h.checkException();
+            check_conversion(v8h);
             return nullptr;
         }
         ValueHolder item(convert(value), xsink);
@@ -221,7 +229,7 @@ AbstractQoreNode* QoreV8Object::toData(QoreV8ProgramHelper& v8h, v8::Local<v8::V
     {
         v8::Maybe<bool> b = objset.Has(v8h.getContext(), obj);
         if (b.IsNothing()) {
-            v8h.checkException();
+            check_conversion(v8h);
             return nullptr;
         }
         if (b.ToChecked()) {
@@ -256,7 +264,7 @@ AbstractQoreNode* QoreV8Object::toData(QoreV8ProgramHelper& v8h, v8::Local<v8::V
     {
         v8::MaybeLocal<v8::Set> v = objset.Add(v8h.getContext(), obj);
         if (v.IsEmpty()) {
-            v8h.checkException();
+            check_conversion(v8h);
             return nullptr;
         }
     }
@@ -279,7 +287,7 @@ AbstractQoreNode* QoreV8Object::toData(QoreV8ProgramHelper& v8h, v8::Local<v8::V
         } else if (*v8h.getExceptionSink()) {
             // over the limit
             return nullptr;
-        } else if (!v8h.checkException()) {
+        } else if (!check_conversion(v8h)) {
             rv = new QoreHashNode(autoTypeInfo);
         }
     }
@@ -287,7 +295,7 @@ AbstractQoreNode* QoreV8Object::toData(QoreV8ProgramHelper& v8h, v8::Local<v8::V
     {
         v8::Maybe<bool> v = objset.Delete(v8h.getContext(), obj);
         if (v.IsNothing()) {
-            v8h.checkException();
+            check_conversion(v8h);
             return nullptr;
         }
     }
@@ -431,7 +439,7 @@ QoreHashNode* QoreV8Object::toHash(QoreV8ProgramHelper& v8h, v8::Local<v8::Value
     for (uint32_t i = 0, e = len; i < e; ++i) {
         v8::MaybeLocal<v8::Value> key = props->Get(v8h.getContext(), i);
         if (key.IsEmpty()) {
-            if (v8h.checkException()) {
+            if (check_conversion(v8h)) {
                 return nullptr;
             }
             continue;
@@ -444,7 +452,7 @@ QoreHashNode* QoreV8Object::toHash(QoreV8ProgramHelper& v8h, v8::Local<v8::Value
             ? QoreValue(pgm->getQoreString(xsink, k.As<v8::String>(), 0))
             : pgm->getQoreValue(xsink, k), xsink);
         if (*xsink) {
-            if (pgm->isTerminated() || v8h.checkException()) {
+            if (pgm->isTerminated() || check_conversion(v8h)) {
                 return nullptr;
             }
             continue;
@@ -460,7 +468,7 @@ QoreHashNode* QoreV8Object::toHash(QoreV8ProgramHelper& v8h, v8::Local<v8::Value
         }
         v8::MaybeLocal<v8::Value> value = obj->Get(v8h.getContext(), k);
         if (value.IsEmpty()) {
-            if (v8h.checkException()) {
+            if (check_conversion(v8h)) {
                 return nullptr;
             }
             h->setKeyValue(kstr->c_str(), QoreValue(), xsink);
@@ -471,7 +479,7 @@ QoreHashNode* QoreV8Object::toHash(QoreV8ProgramHelper& v8h, v8::Local<v8::Value
         if (v->IsObject()) {
             v8::MaybeLocal<v8::Object> o = v->ToObject(v8h.getContext());
             if (o.IsEmpty()) {
-                if (v8h.checkException()) {
+                if (check_conversion(v8h)) {
                     return nullptr;
                 }
                 continue;
