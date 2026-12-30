@@ -80,9 +80,11 @@ class IdleService {
         if (tls_end) {
             # only the thread that reads the connection can send the message
             tls_end.dec();
-            tls_ended.waitForZero();
+            Counter ended = remove tls_ended;
             remove tls_end;
-            remove tls_ended;
+            if (ended.waitForZero(HangGuard)) {
+                throw "TEST-TIMEOUT", "the service has not ended the TLS connection";
+            }
         }
         map $1.shutdown(), l;
         return l.lsize();
@@ -127,9 +129,10 @@ class IdleService {
                 }
                 s.send("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\n"
                     "Connection: keep-alive\r\n\r\n{}");
+                *Counter end = tls_end;
                 if (*Counter ended = tls_ended) {
                     on_exit ended.dec();
-                    tls_end.waitForZero();
+                    end.waitForZero();
                     s.shutdownSSL();
                     return;
                 }
