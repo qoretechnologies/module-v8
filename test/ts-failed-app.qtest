@@ -90,9 +90,18 @@ exports.actionsCatalogue = {
         while (fs.existsSync(tmp + 'hold-' + app)) {
             Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
         }
-        const broken = fs.existsSync(path + '/broken');
+        // read once: the test can remove the file at any time
+        let content;
+        try {
+            content = fs.readFileSync(path + '/broken', 'utf8');
+        } catch (e) {
+            if (e.code !== 'ENOENT') {
+                throw e;
+            }
+        }
+        const broken = content !== undefined;
         if (broken && app === 'Broken') {
-            const cause = fs.readFileSync(path + '/broken', 'utf8') || `Cannot find module '${path}/schema.json'`;
+            const cause = content || `Cannot find module '${path}/schema.json'`;
             if (fs.existsSync(tmp + 'once-' + app)) {
                 // only this start fails, and the next one lasts as long as the test wants
                 fs.unlinkSync(path + '/broken');
