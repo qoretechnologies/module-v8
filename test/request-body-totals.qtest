@@ -353,6 +353,7 @@ public class RequestBodyTotalsTest inherits QUnit::Test {
 
     constructor() : QUnit::Test("RequestBodyTotals", "1.0", \ARGV) {
         addTestCase("limits that do not fit together are refused when they are set", \configTest());
+        addTestCase("a number of a program that is no number of bytes changes nothing", \countTest());
         foreach hash<auto> i in (WaysOut.pairIterator()) {
             addTestCase("given back: " + i.key, \wayOutTest(), (i.key, i.value));
         }
@@ -797,6 +798,66 @@ public class RequestBodyTotalsTest inherits QUnit::Test {
             assertFalse(thread_cancelled());
             assertEq(200, send("a", "send", "/now", 1000));
         }
+    }
+
+    #! Calls a function of the runner that is its own
+    private static auto runner(string name, ...) {
+        return Class::forName("TypeScriptActionInterface::TenantActionRunner").getStaticMethod(name).callArgs(argv);
+    }
+
+    #! Asks for room as a program does; returns the code of the error, if any
+    private static *string account(string key, string json) {
+        return parse_json(RequestBodyTotalsTest::runner("accountBody", json, key, App)).code;
+    }
+
+    countTest() {
+        string key = "a program of the test";
+        string other = "another program of the test";
+        RequestBodyTotalsTest::runner("setProgramCall", key, {"tenant": "a"});
+        RequestBodyTotalsTest::runner("setProgramCall", other, {"tenant": "a"});
+        bool ended;
+        code end = sub () {
+            if (!ended) {
+                ended = True;
+                RequestBodyTotalsTest::runner("setProgramCall", key);
+                RequestBodyTotalsTest::runner("setProgramCall", other);
+            }
+        };
+        on_exit end();
+        assertNothing(RequestBodyTotalsTest::account(key, sprintf("{\"held\": %d, \"body\": %d}", Body, Body)));
+        hash<auto> usage = TenantActionRunner::getRequestBodyUsage();
+        assertEq({"tenants": {"a": Body}, "process": Body - FreeBodies}, usage);
+
+        list<string> messages = ("[]", "1", "\"x\"", "null", "{}", "{\"body\": 1}");
+        list<string> values = ("9223372036854775807", "9223372036854775806", "9223372036854775808",
+            "-9223372036854775808", "9007199254740992", "-1", "0.5", "\"x\"", "\"1\"", "null", "true", "[1]", "{}");
+        foreach string v in (values) {
+            messages += (sprintf("{\"held\": %s}", v), sprintf("{\"held\": %s, \"body\": 1}", v),
+                sprintf("{\"held\": 1, \"body\": %s}", v));
+        }
+        foreach string message in (messages) {
+            foreach string k in (key, other) {
+                assertEq("ERR_REQUEST_BODY_COUNT", RequestBodyTotalsTest::account(k, message), message);
+                assertEq(usage, TenantActionRunner::getRequestBodyUsage(), message);
+            }
+        }
+        # numbers of bytes: more than the limits allow is refused as usual, and more than the program has keeps nothing
+        # when it is given back
+        foreach int n in (Limits.max_request_bodies + 1, (1 << 53) - 1) {
+            assertEq("ERR_REQUEST_BODY_NO_ROOM", RequestBodyTotalsTest::account(key,
+                sprintf("{\"held\": %d, \"body\": 1}", n)));
+            assertEq("ERR_REQUEST_BODY_TOO_LARGE", RequestBodyTotalsTest::account(key,
+                sprintf("{\"held\": 1, \"body\": %d}", n)));
+            assertNothing(RequestBodyTotalsTest::account(key, sprintf("{\"held\": %d}", n)));
+            assertEq(usage, TenantActionRunner::getRequestBodyUsage());
+        }
+        # the limit of the workspace holds as before
+        assertNothing(RequestBodyTotalsTest::account(other, sprintf("{\"held\": %d, \"body\": %d}", Body, Body)));
+        assertEq("ERR_REQUEST_BODY_NO_ROOM", RequestBodyTotalsTest::account(other,
+            sprintf("{\"held\": %d, \"body\": 1}", Body + 1)));
+        end();
+        assertEq(NoUsage, TenantActionRunner::getRequestBodyUsage());
+        capture.takeRefusals();
     }
 
     #! Replaces a call of the runner with one that waits until the host has cancelled the thread

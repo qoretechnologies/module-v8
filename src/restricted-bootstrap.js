@@ -47,7 +47,8 @@ const _qoreR = (() => {
     const { Error, Promise, Proxy, TypeError } = globalThis;
     const { reject } = Promise;
     const { then } = Promise.prototype;
-    const { parse: parseJson } = JSON;
+    const { parse: parseJson, stringify: stringifyJson } = JSON;
+    const { ceil } = Math;
     // an object with the names as its own properties, used as a set
     const table = (names) => names.reduce((o, n) => { o[n] = true; return o; }, create(null));
 
@@ -809,7 +810,7 @@ const _qoreR = (() => {
         }
         let out;
         try {
-            out = body ? bridge(JSON.stringify(req), body) : bridge(JSON.stringify(req));
+            out = body ? bridge(stringifyJson(req), body) : bridge(stringifyJson(req));
         } catch (e) {
             if (e instanceof Error) {
                 throw e;
@@ -822,7 +823,7 @@ const _qoreR = (() => {
             }
             throw err;
         }
-        return JSON.parse(out);
+        return parseJson(out);
     };
 
     // the URL that Node.js requests for a URL given as a string or a URL object (WHATWG URL Standard): the host sends its
@@ -1001,7 +1002,8 @@ const _qoreR = (() => {
     // the host keeps room in steps of this size, so that it is not asked for each part
     const HeldStep = 1024 * 1024;
 
-    const askAccount = (req) => JSON.parse(bodyAccount(JSON.stringify(req)));
+    // the objects have no prototype: they are written as they are, whatever the program has changed
+    const askAccount = (req) => parseJson(bodyAccount(stringifyJson({__proto__: null, ...req})));
 
     // the bytes that this file holds for the body of one request.  add() is called with their number before they are
     // kept: a body that is too large is refused while it is collected.  This check is the early one: the code of the
@@ -1033,8 +1035,9 @@ const _qoreR = (() => {
                 heldBytes -= size;
                 size = 0;
                 if (typeof bodyAccount === 'function'
-                    && Math.ceil(heldBytes / HeldStep) < Math.ceil(grantedBytes / HeldStep)) {
-                    grantedBytes = askAccount({held: heldBytes}).held;
+                    && ceil(heldBytes / HeldStep) < ceil(grantedBytes / HeldStep)) {
+                    // with no answer in bytes, the host is asked again before the next part
+                    grantedBytes = askAccount({held: heldBytes}).held || 0;
                 }
             },
         };
@@ -1276,6 +1279,7 @@ const _qoreR = (() => {
     // b: the bytes of the body, which the caller has counted
     const doRequest = (method, url, headers, b, timeout_ms, redirect) => {
         const r = hostRequest({
+            __proto__: null,
             method,
             url,
             headers: normHeaders(headers),

@@ -556,6 +556,9 @@ public class TenantActionRunner {
         #! room for request bodies is kept in steps of this size, so that a program does not ask for each part
         const BodyStep = 1024 * 1024;
 
+        #! the greatest number of bytes that a program can name: JavaScript has every whole number up to it exactly
+        const MaxCount = (1 << 53) - 1;
+
         #! the size of a tenant's request bodies that does not count for the process
         const FreeTenantBodies = 1024 * 1024;
 
@@ -4706,10 +4709,11 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
 
     #! Keeps the room for the request bodies of a program that serves a call; called with bridge_lock held
     /** The program's number and the bridge's are for the same bytes while a request runs, so the greater one counts: a
-        body is counted once, also if the request is redirected
+        body is counted once, also if the request is redirected.  No number is greater than \c MaxCount, so that no sum
+        here can overflow
 
         @param bridge_key the key of the program's bridge
-        @param held the bytes that the program holds, as it says
+        @param held the bytes that the program holds, as it says; checked with isCount()
         @param sending the bytes of its requests that run
         @param lim the limits
 
@@ -4718,6 +4722,7 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
     */
     private:internal static *hash<auto> keepBodyLocked(string bridge_key, int held, int sending,
             hash<TsTenantLimits> lim) {
+        @assert(held >= 0 && sending >= 0);
         string tenant = program_calls{bridge_key}.tenant;
         int old = bodies{bridge_key}.kept ?? 0;
         int need = max(held, sending);
@@ -4770,9 +4775,12 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         int old_total = tenant_bodies{b.tenant} ?? 0;
         int total = old_total - b.kept + kept;
         @assert(total >= 0);
+        # a total below 0 would lift the limit for all that comes later
+        total = max(0, total);
         bodies{bridge_key}.kept = kept;
         process_bodies += max(0, total - FreeTenantBodies) - max(0, old_total - FreeTenantBodies);
         @assert(process_bodies >= 0);
+        process_bodies = max(0, process_bodies);
         if (total) {
             tenant_bodies{b.tenant} = total;
         } else {
@@ -4793,11 +4801,27 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         return make_json(rv);
     }
 
+    #! Returns if a value that a program gave is a number of bytes: a whole number from 0 to \c MaxCount
+    private:internal static bool isCount(auto v) {
+        return v.typeCode() == NT_INT && v >= 0 && v <= MaxCount;
+    }
+
     #! Answers a program that asks for room, or that gives it back (without \c body)
-    /** @return \c max (the greatest size of a body) and \c held (the bytes that the program can hold before it asks
+    /** The numbers are the program's own, so they are checked before anything is calculated with them or changed.  What
+        the program says can only refuse it room, or keep room for it within the limits: takeRequest() counts the bytes
+        that are sent by itself
+
+        @return \c max (the greatest size of a body) and \c held (the bytes that the program can hold before it asks
         again), or \c code and \c message of an error; with \c refused, the refusal, if it must be logged
     */
-    private:internal static hash<auto> accountBodyIntern(hash<auto> req, string bridge_key) {
+    private:internal static hash<auto> accountBodyIntern(auto req, string bridge_key) {
+        if (req.typeCode() != NT_HASH || !TenantActionRunner::isCount(req.held)
+            || (req.hasKey("body") && !TenantActionRunner::isCount(req.body))) {
+            return {
+                "code": "ERR_REQUEST_BODY_COUNT",
+                "message": "the size of the body of the request is not a whole number of bytes: the request is refused",
+            };
+        }
         hash<TsTenantLimits> lim = TenantActionRunner::getLimits();
         AutoLock al(bridge_lock);
         if (!program_calls{bridge_key}) {
