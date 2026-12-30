@@ -588,8 +588,8 @@
           "message": "要傳回的最大訊息數量"
         },
         "app.U2xhY2s.action.Z2V0X2NoYW5uZWxfaGlzdG9yeQ.option.bGltaXQ.desc": {
-          "source": "The maximum number of messages to retrieve. Default is 200.",
-          "message": "要取得的訊息最大數量。預設為 200。"
+          "source": "Return up to this many messages (default 200). A true has_more flag means more messages are available.",
+          "message": "最多傳回此數量的訊息（預設為 200）。has_more 為 true 表示還有更多訊息。"
         },
         "app.U2xhY2s.action.Z2V0X3VzZXJfaW5mbw.display_name": {
           "source": "Get user info",
@@ -660,8 +660,8 @@
           "message": "要傳回的最大頻道數量"
         },
         "app.U2xhY2s.action.bGlzdF9jaGFubmVscw.option.bGltaXQ.desc": {
-          "source": "The maximum number of channels to retrieve. Default is 200.",
-          "message": "要取得的頻道最大數量。預設為 200。"
+          "source": "Return up to this many channels (default 200). A true has_more flag means more channels are available.",
+          "message": "最多傳回此數量的頻道（預設為 200）。has_more 為 true 表示還有更多頻道。"
         },
         "app.U2xhY2s.action.bGlzdF91c2Vycw.display_name": {
           "source": "List users",
@@ -684,8 +684,8 @@
           "message": "要傳回的最大使用者數量"
         },
         "app.U2xhY2s.action.bGlzdF91c2Vycw.option.bGltaXQ.desc": {
-          "source": "The maximum number of users to retrieve. Default is 200.",
-          "message": "要取得的使用者最大數量。預設為 200。"
+          "source": "Return up to this many users (default 200). A true has_more flag means more users are available.",
+          "message": "最多傳回此數量的使用者（預設為 200）。has_more 為 true 表示還有更多使用者。"
         },
         "app.U2xhY2s.action.cGluX21lc3NhZ2U.display_name": {
           "source": "Pin message",
@@ -944,12 +944,12 @@
           "message": "數量"
         },
         "app.U2xhY2s.action.c2VhcmNoX21lc3NhZ2Vz.option.Y291bnQ.short_desc": {
-          "source": "Results per page",
-          "message": "每頁結果數"
+          "source": "Maximum results across all pages",
+          "message": "所有頁面的結果數量上限"
         },
         "app.U2xhY2s.action.c2VhcmNoX21lc3NhZ2Vz.option.Y291bnQ.desc": {
-          "source": "Number of results to return per page. Default is 100.",
-          "message": "每頁傳回的結果數量。預設值為 100。"
+          "source": "Return up to this many matches across all pages (default 100). A true has_more flag means more matches are available.",
+          "message": "在所有頁面中最多傳回此數量的相符結果（預設為 100）。has_more 為 true 表示還有更多相符結果。"
         },
         "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.display_name": {
           "source": "Send direct message",

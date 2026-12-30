@@ -588,8 +588,8 @@
           "message": "반환할 최대 메시지 수"
         },
         "app.U2xhY2s.action.Z2V0X2NoYW5uZWxfaGlzdG9yeQ.option.bGltaXQ.desc": {
-          "source": "The maximum number of messages to retrieve. Default is 200.",
-          "message": "조회할 메시지의 최대 개수입니다. 기본값은 200입니다."
+          "source": "Return up to this many messages (default 200). A true has_more flag means more messages are available.",
+          "message": "최대 이 개수만큼 메시지를 반환합니다(기본값은 200). has_more가 true이면 메시지가 더 있습니다."
         },
         "app.U2xhY2s.action.Z2V0X3VzZXJfaW5mbw.display_name": {
           "source": "Get user info",
@@ -660,8 +660,8 @@
           "message": "반환할 최대 채널 수"
         },
         "app.U2xhY2s.action.bGlzdF9jaGFubmVscw.option.bGltaXQ.desc": {
-          "source": "The maximum number of channels to retrieve. Default is 200.",
-          "message": "조회할 채널의 최대 개수입니다. 기본값은 200입니다."
+          "source": "Return up to this many channels (default 200). A true has_more flag means more channels are available.",
+          "message": "최대 이 개수만큼 채널을 반환합니다(기본값은 200). has_more가 true이면 채널이 더 있습니다."
         },
         "app.U2xhY2s.action.bGlzdF91c2Vycw.display_name": {
           "source": "List users",
@@ -684,8 +684,8 @@
           "message": "반환할 최대 사용자 수"
         },
         "app.U2xhY2s.action.bGlzdF91c2Vycw.option.bGltaXQ.desc": {
-          "source": "The maximum number of users to retrieve. Default is 200.",
-          "message": "조회할 사용자의 최대 수입니다. 기본값은 200입니다."
+          "source": "Return up to this many users (default 200). A true has_more flag means more users are available.",
+          "message": "최대 이 수만큼 사용자를 반환합니다(기본값은 200). has_more가 true이면 사용자가 더 있습니다."
         },
         "app.U2xhY2s.action.cGluX21lc3NhZ2U.display_name": {
           "source": "Pin message",
@@ -944,12 +944,12 @@
           "message": "개수"
         },
         "app.U2xhY2s.action.c2VhcmNoX21lc3NhZ2Vz.option.Y291bnQ.short_desc": {
-          "source": "Results per page",
-          "message": "페이지당 결과 수"
+          "source": "Maximum results across all pages",
+          "message": "모든 페이지의 최대 결과 수"
         },
         "app.U2xhY2s.action.c2VhcmNoX21lc3NhZ2Vz.option.Y291bnQ.desc": {
-          "source": "Number of results to return per page. Default is 100.",
-          "message": "페이지당 반환할 결과 수입니다. 기본값은 100입니다."
+          "source": "Return up to this many matches across all pages (default 100). A true has_more flag means more matches are available.",
+          "message": "모든 페이지에서 최대 이 개수만큼 일치하는 결과를 반환합니다(기본값은 100). has_more가 true이면 일치하는 결과가 더 있습니다."
         },
         "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.display_name": {
           "source": "Send direct message",

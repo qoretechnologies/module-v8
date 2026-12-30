@@ -588,8 +588,8 @@
           "message": "Numero massimo di messaggi da restituire"
         },
         "app.U2xhY2s.action.Z2V0X2NoYW5uZWxfaGlzdG9yeQ.option.bGltaXQ.desc": {
-          "source": "The maximum number of messages to retrieve. Default is 200.",
-          "message": "Il numero massimo di messaggi da recuperare. Il valore predefinito è 200."
+          "source": "Return up to this many messages (default 200). A true has_more flag means more messages are available.",
+          "message": "Restituisce al massimo questo numero di messaggi (il valore predefinito è 200). Il valore true in has_more indica che sono disponibili altri messaggi."
         },
         "app.U2xhY2s.action.Z2V0X3VzZXJfaW5mbw.display_name": {
           "source": "Get user info",
@@ -660,8 +660,8 @@
           "message": "Numero massimo di canali da restituire"
         },
         "app.U2xhY2s.action.bGlzdF9jaGFubmVscw.option.bGltaXQ.desc": {
-          "source": "The maximum number of channels to retrieve. Default is 200.",
-          "message": "Il numero massimo di canali da recuperare. Il valore predefinito è 200."
+          "source": "Return up to this many channels (default 200). A true has_more flag means more channels are available.",
+          "message": "Restituisce al massimo questo numero di canali (il valore predefinito è 200). Il valore true in has_more indica che sono disponibili altri canali."
         },
         "app.U2xhY2s.action.bGlzdF91c2Vycw.display_name": {
           "source": "List users",
@@ -684,8 +684,8 @@
           "message": "Numero massimo di utenti da restituire"
         },
         "app.U2xhY2s.action.bGlzdF91c2Vycw.option.bGltaXQ.desc": {
-          "source": "The maximum number of users to retrieve. Default is 200.",
-          "message": "Il numero massimo di utenti da recuperare. Il valore predefinito è 200."
+          "source": "Return up to this many users (default 200). A true has_more flag means more users are available.",
+          "message": "Restituisce al massimo questo numero di utenti (il valore predefinito è 200). Il valore true in has_more indica che sono disponibili altri utenti."
         },
         "app.U2xhY2s.action.cGluX21lc3NhZ2U.display_name": {
           "source": "Pin message",
@@ -944,12 +944,12 @@
           "message": "Conteggio"
         },
         "app.U2xhY2s.action.c2VhcmNoX21lc3NhZ2Vz.option.Y291bnQ.short_desc": {
-          "source": "Results per page",
-          "message": "Risultati per pagina"
+          "source": "Maximum results across all pages",
+          "message": "Numero massimo di risultati in tutte le pagine"
         },
         "app.U2xhY2s.action.c2VhcmNoX21lc3NhZ2Vz.option.Y291bnQ.desc": {
-          "source": "Number of results to return per page. Default is 100.",
-          "message": "Numero di risultati da restituire per pagina. Il valore predefinito è 100."
+          "source": "Return up to this many matches across all pages (default 100). A true has_more flag means more matches are available.",
+          "message": "Restituisce al massimo questo numero di corrispondenze in tutte le pagine (il valore predefinito è 100). Il valore true in has_more indica che sono disponibili altre corrispondenze."
         },
         "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.display_name": {
           "source": "Send direct message",
