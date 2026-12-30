@@ -3062,24 +3062,21 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         }
     }
 
-    #! Returns @ref True if the app is registered in this process without a post-auth function
-    /** The functions are read first: the deregistration of an app takes its name out before its functions
-        (TypeScriptActionInterface::deregisterDynamicAppIntern()), so an app that is registered after they were read had
-        none.  An app that was taken out meanwhile can have had one: @ref False then
+    #! Returns @ref True if the app has started in this process without a post-auth function
+    /** The app's state is read before and after its functions: if it had started both times, and no removal began in
+        between, the functions read were those of the started app, which stored them before it counted as started.  An
+        app that is taken out, replaced or still starting meanwhile can have had one: @ref False then, also if its name
+        was registered again before its functions were stored
     */
     private:internal static bool hadNoPostAuthCalls(string app) {
+        *int removals = TsaiProcessState::Internal.getStartedAppRemovals(app);
+        if (!exists removals) {
+            return False;
+        }
         if (exists TsaiProcessState::getPostAuthCall(app) || exists TsaiProcessState::getPostAuthCodeCall(app)) {
             return False;
         }
-        try {
-            TypeScriptActionInterface::getCamelCaseAppName(app.lwr());
-        } catch (hash<ExceptionInfo> ex) {
-            if (ex.err != "APP-ERROR") {
-                rethrow;
-            }
-            return False;
-        }
-        return True;
+        return TsaiProcessState::Internal.getStartedAppRemovals(app) === removals;
     }
 
     #! Calls the app's post-auth functions for the last login if they are due (option \c post_auth_due)

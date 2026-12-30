@@ -189,6 +189,7 @@ public class TypeScriptActionInterface {
             "getPendingAppSummaryInfo": \TypeScriptActionInterface::getPendingAppSummaryInfoUnchecked(),
             "getDiscoveryInventory": \TypeScriptActionInterface::getDiscoveryInventoryUnchecked(),
             "initApp": \TypeScriptActionInterface::initAppUnchecked(),
+            "getStartedAppRemovals": \TypeScriptActionInterface::getStartedAppRemovals(),
             "beginAppChange": \TypeScriptActionInterface::beginAppChange(),
             "endAppChange": \TypeScriptActionInterface::endAppChange(),
             "beginActionStore": \TypeScriptActionInterface::beginActionStore(),
@@ -2890,6 +2891,27 @@ TypeScriptActionInterface::registerDiscoveryInventory((
     */
     private:internal static bool isStopError(hash<ExceptionInfo> ex) {
         return thread_cancelled() || ex.err == "THREAD-CANCELLED" || ex.err == "PROGRAM-INTERRUPTED";
+    }
+
+    #! Returns the number of removals of an app that has started, if no thread starts, changes or removes it now
+    /** An app stores the entries of its connections (setConnectionMaps()) before it counts as started, and its removal
+        is counted before they are taken out: a caller that reads them between two calls that return the same number
+        reads those of the started app (qoretechnologies/qore#9891)
+
+        @param app the name of the app, in any case
+
+        @return the number of removals of the app so far, or @ref nothing if no app of the name has started, or if a
+        thread starts, changes or removes it
+    */
+    private:internal static *int getStartedAppRemovals(string app) {
+        app_init_lock.lock();
+        on_exit app_init_lock.unlock();
+        *string name = appcasemap{app.lwr()};
+        if (!name || !initmap{name} || app_init_inprogress{name} || app_removals{name} || app_changes{name}
+            || exists app_start_failures{name}) {
+            return;
+        }
+        return app_removal_counts{name} ?? 0;
     }
 
     #! Returns True if the app was registered; an app without its action schemas is registered, too

@@ -211,6 +211,7 @@ class TsPostAuthStateTest inherits QUnit::Test {
         addTestCase("the options of the due functions for the clients and the actions", \dueOptionsTest());
         addTestCase("poll operations while the functions are due", \duePollTest());
         addTestCase("an app taken out while a connection is made", \removedWhileMadeTest());
+        addTestCase("an app replaced while a connection is made", \replacedWhileMadeTest());
         addTestCase("connections when the scheme of a starting app gets visible", \startOrderTest());
         addTestCase("a connection created while its app starts", \duringStartTest());
         addTestCase("a mark of the caller", \callerMarkTest());
@@ -519,6 +520,66 @@ class TsPostAuthStateTest inherits QUnit::Test {
         assertEq(("new", Answer - ("access_token",)), (rv.token, rv.post_auth_due));
         assertEq(1, updates.size());
         # registered again, the connection that the host makes from the stored options calls it before its first client
+        TypeScriptActionInterface::registerDynamicAppsFromJavaScript(dir, src);
+        registered = True;
+        TypeScriptAppRestConnection made = new TypeScriptAppRestConnection(config + {"opts": config.opts + updates[0]});
+        made.get(False);
+        assertEq(("https://site.example.com", False), (made.opts.second, made.opts.hasKey("post_auth_due")));
+    }
+
+    #! An app that is replaced while a connection is made, between the reads of its functions and of its name
+    /** The replacement has registered the name, but its start has not stored its functions yet: the connection cannot
+        tell whether it has one, and counts it as one with a function
+    */
+    replacedWhileMadeTest() {
+        const hash<auto> Answer = {"access_token": "new", "token_type": "bearer", "instance_url": "https://site.example.com"};
+        string app = "state-rep-" + get_random_string(8).lwr();
+        string dir = tmp_location() + DirSep + "ts-post-auth-rep-" + get_random_string(8);
+        mkdir(dir, 0700);
+        on_exit rmdir(dir);
+        string src = sprintf("module.exports.default = {
+  name: '%s', display_name: 'rep', short_desc: 'rep', desc: 'rep', groups: ['Other'],
+  logo: 'PHN2Zy8+', logo_file_name: 'test.svg', logo_mime_type: 'image/svg+xml',
+  rest: {data: 'json', url: 'https://rest.example.com', oauth2_grant_type: 'authorization_code',
+    oauth2_auth_url: 'https://auth.example.com/authorize', oauth2_token_url: 'https://auth.example.com/token'},
+  rest_modifiers: {
+    options: {second: {type: 'string', display_name: 'second', short_desc: 'second', desc: 'second'}},
+    set_options_post_auth: async (ctx) => ({second: String(ctx.oauth2_answer.instance_url)}),
+  },
+  actions: [],
+};
+", app);
+        TypeScriptActionInterface::registerDynamicAppsFromJavaScript(dir, src);
+        bool registered = True;
+        on_exit if (registered) {
+            TypeScriptActionInterface::deregisterDynamicApp(app);
+        }
+        assertTrue(exists TypeScriptActionInterface::getPostAuthCall(app));
+        hash<auto> config = {"name": "own", "url": "tsrest-" + app + "://conn.example.com", "opts": {"token": "x"}
+            + OAuth2Options};
+        # the app's functions are gone, and the name is registered again, as by a replacement whose start has not
+        # stored the functions yet
+        Class cls = Class::forName("TypeScriptActionInterface::TypeScriptActionInterface");
+        StaticMember names = cls.getStaticMember("appcasemap");
+        RemovingConnection::take = sub () {
+            TypeScriptActionInterface::deregisterDynamicApp(app);
+            registered = False;
+            names.setValue(names.getValue() + {app.lwr(): app});
+        };
+        TypeScriptAppRestConnection c;
+        {
+            on_exit names.setValue(names.getValue() - app.lwr());
+            c = new RemovingConnection(config);
+        }
+        assertEq((NOTHING, False), (RemovingConnection::take, registered));
+        # the app can have had a function: a login keeps the token, and the function is due
+        list<hash<auto>> updates = ();
+        c.setUpdateOptionsCode(sub (hash<auto> h) { push updates, h; });
+        hash<auto> rv = c.processOAuth2TokenResponse(Answer);
+        assertEq(("new", Answer - ("access_token",)), (rv.token, rv.post_auth_due));
+        assertEq(1, updates.size());
+        # the replacement that has started calls it before the first client of the connection made from the stored
+        # options
         TypeScriptActionInterface::registerDynamicAppsFromJavaScript(dir, src);
         registered = True;
         TypeScriptAppRestConnection made = new TypeScriptAppRestConnection(config + {"opts": config.opts + updates[0]});
