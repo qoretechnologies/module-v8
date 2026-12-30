@@ -375,7 +375,9 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn, string
         };
         assertEq("end", TenantRequestCallersTest::call("go", {"url": hop(302, "http://" + other_authority + "/end"),
             "init": {"headers": credentials + others}}).text);
-        assertEq((credentials + others,), (map got($1), server.take()));
+        # Qore's clients send the credentials for a proxy only to a proxy, its older versions also to a server
+        assertEq((credentials - "Proxy-Authorization" + others,),
+            (map got($1) - "Proxy-Authorization", server.take()));
         list<hash<auto>> l = other.take();
         assertEq((others,), (map got($1), l));
         # the server gets its own name

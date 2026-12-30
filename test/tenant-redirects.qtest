@@ -75,8 +75,11 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
             "api-key": "secret-brevo",
             "X-API-KEY": "secret-x-api-key",
         };
-        const Names = ("authorization", "cookie", "proxy-authorization", "x-shopify-access-token", "api-token",
-            "xc-token", "apikey", "api-key", "x-api-key");
+        const Names = ("authorization", "cookie", "x-shopify-access-token", "api-token", "xc-token", "apikey",
+            "api-key", "x-api-key");
+
+        #! the credentials for a proxy: Qore's clients send them only to a proxy, its older versions also to a server
+        const ProxyName = "proxy-authorization";
     }
 
     private {
@@ -234,7 +237,7 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
             assertEq(e[1] ? Names : (), credentials(request), request_label);
             # none is sent with another value either
             if (!e[1]) {
-                assertEq((), (select Names, exists request.hdr{$1}), request_label);
+                assertEq((), (select Names + ProxyName, exists request.hdr{$1}), request_label);
             }
         }
         return got;
@@ -328,7 +331,7 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         hash<auto> second = result.get(30s);
         assertEq(NOTHING, second.error);
         assertEq("/end", second.path);
-        assertEq((), (select Names, exists second{$1}));
+        assertEq((), (select Names + ProxyName, exists second{$1}));
         assertEq("end", r.text);
         listener.close();
     }
