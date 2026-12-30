@@ -1,0 +1,141 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# A call that is made while the same thread runs another one in the in-process pool, as from an observer of an event,
+# has a program of its own, and the first call keeps its program to its end
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires Logger
+%requires DataProvider
+%requires TypeScriptActionInterface
+%requires v8
+
+%exec-class InprocessNestedCallTest
+
+class InprocessNestedCallTest inherits QUnit::Test {
+    public {
+        #! Safety ceiling for each wait: no wait is expected to take it
+        const Guard = 2m;
+
+        const App = "nested-call-test";
+
+        #! "outer" calls the given functions before it first waits, in the thread of the call; the program has a number
+        const Source = "var exports = {};
+async function runWithTimeout(p, d) { return await (typeof p === 'function' ? p() : p); }
+const number = Math.random().toString();
+const action = (name, f) => ({app: 'nested-call-test', action: name, display_name: name, short_desc: name, desc: name,
+    action_code: 2, api_function: f});
+exports.actionsCatalogue = { registerAppActions(api) {
+    api.registerApp({name: 'nested-call-test', display_name: 'Nested', short_desc: 'Nested', desc: 'Nested',
+        groups: ['Other'], logo: 'AA==', logo_file_name: 'test.svg', logo_mime_type: 'image/svg+xml'});
+    api.registerAction(action('outer', async (nested, during) => {
+        const inner = nested();
+        during();
+        await new Promise((resolve) => setTimeout(resolve, 1));
+        return {number, inner};
+    }));
+    api.registerAction(action('plain', () => number));
+    api.registerAction(action('waits', async () => {
+        await new Promise((resolve) => setTimeout(resolve, 1));
+        return number;
+    }));
+} };
+";
+    }
+
+    private {
+        JavaScriptProgramPool source;
+    }
+
+    constructor() : Test("InprocessNestedCall", "1.0", \ARGV) {
+        DataProvider::setGlobalLogger(new Logger("console", LoggerLevel::getLevelFatal()));
+        addTestCase("the first call keeps its program", \keptTest());
+        addTestCase("a nested call that waits", \waitingTest());
+        addTestCase("a nested call in a pool at its maximum size", \maximumTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        source = new JavaScriptProgramPool(Source, "nested-call.js", sub (JavaScriptProgram pgm) {
+            pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+        });
+        # the app is in the catalogue when its functions are looked up
+        source.getProgram();
+        TypeScriptActionInterface::initApp(App, True);
+    }
+
+    private static auto call(JavaScriptInProcessPool ip, string action, *softlist<auto> args) {
+        return ip.execCall(TypeScriptActionInterface::getCall(sprintf("app-%s-%s-api_function", App, action)), args);
+    }
+
+    #! Runs the code in another thread and returns its result
+    private static auto inThread(code c) {
+        Queue q();
+        background sub () {
+            try {
+                q.push(c());
+            } catch (hash<ExceptionInfo> ex) {
+                q.push(ex.err + ": " + ex.desc);
+            }
+        }();
+        return q.get(Guard);
+    }
+
+    keptTest() {
+        JavaScriptInProcessPool ip(source);
+        string other;
+        hash<auto> rv = InprocessNestedCallTest::call(ip, "outer", (auto sub () {
+            return InprocessNestedCallTest::call(ip, "plain");
+        }, sub () {
+            # the first call still runs: another thread does not get its program
+            other = InprocessNestedCallTest::inThread(auto sub () {
+                hash<InProcessProgramInfo> info = ip.get();
+                on_exit ip.release(info);
+                return info.id;
+            });
+            assertNeq(ip.get().id, other, "the program of the first call is not given to another thread");
+        }));
+        assertTrue(other.val());
+        assertNeq(rv.number, rv.inner, "the nested call has a program of its own");
+        # all programs are idle again: the thread has none
+        assertTrue(inlist(InprocessNestedCallTest::call(ip, "plain"), (rv.number, rv.inner)));
+    }
+
+    #! The program of the first call cannot run anything while its thread waits for the nested call
+    waitingTest() {
+        JavaScriptInProcessPool ip(source);
+        hash<auto> rv = InprocessNestedCallTest::call(ip, "outer", (auto sub () {
+            return InprocessNestedCallTest::call(ip, "waits");
+        }, sub () {}));
+        assertNeq(rv.number, rv.inner);
+    }
+
+    maximumTest() {
+        JavaScriptInProcessPool ip(source, 1);
+        hash<auto> rv = InprocessNestedCallTest::call(ip, "outer", (auto sub () {
+            return InprocessNestedCallTest::call(ip, "plain");
+        }, sub () {}));
+        assertNeq(rv.number, rv.inner, "a program beyond the maximum size");
+        # it is not kept: the pool has the first program only
+        hash<InProcessProgramInfo> info = ip.get();
+        on_exit ip.release(info);
+        Queue waits();
+        ip.setWaitObserver(sub (int count) { waits.push(count); });
+        Queue q();
+        background sub () {
+            try {
+                hash<InProcessProgramInfo> i = ip.get();
+                ip.release(i);
+                q.push(i.id);
+            } catch (hash<ExceptionInfo> ex) {
+                q.push(ex.err);
+            }
+        }();
+        assertEq(1, waits.get(Guard), "another thread waits for the one program");
+        ip.release(info);
+        assertEq(info.id, q.get(Guard));
+    }
+}

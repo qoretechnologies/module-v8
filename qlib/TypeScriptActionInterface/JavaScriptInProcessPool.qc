@@ -58,6 +58,9 @@ hashdecl InProcessProgramState {
 /** This class manages a pool of identical JavaScriptProgram instances that allows concurrent thread access
     without IPC overhead. Programs are created on demand when all existing programs are busy, up to an
     optional maximum size. When the maximum is reached, threads wait for a program to become available.
+
+    A call that a thread makes while it runs another call of the pool has a program of its own; it does not wait, as the
+    first call would not end, and so it can get a program beyond the maximum size, which is not kept.
 */
 public class JavaScriptInProcessPool {
     public {
@@ -226,21 +229,38 @@ pool.setWaitObserver(sub (int count) { waiting.dec(); });
     */
     hash<InProcessProgramInfo> get() [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use a TypeScript action in-process pool");
-        int tid = gettid();
-
         m.lock();
         on_exit m.unlock();
 
+        # check if this thread already has a program
+        if (!shutdown_flag && (*string pkey = tmap{gettid()})) {
+            return amap{pkey};
+        }
+        return acquireIntern(False);
+    }
+
+    #! Acquires a program for one call
+    /** A call that a thread makes while it has a program, for example from the observer of an event that an event
+        function raises, gets a program of its own: code of the first one is running, and waits for the call.  As the
+        thread cannot wait for its own program, such a call gets a new one if none is idle, also beyond the maximum
+        size; releaseIntern() does not keep it then
+    */
+    private:internal hash<InProcessProgramInfo> acquireForCall() {
+        m.lock();
+        on_exit m.unlock();
+
+        return acquireIntern(exists tmap{gettid()});
+    }
+
+    #! Takes a program for the calling thread (must be called with mutex locked)
+    /** @param nested True if the thread has a program already, which stays the one that get() returns
+    */
+    private:internal hash<InProcessProgramInfo> acquireIntern(bool nested) {
         if (shutdown_flag) {
             throw "POOL-SHUTDOWN", "In-process pool is shutting down";
         }
 
-        # check if this thread already has a program
-        if (*string pkey = tmap{tid}) {
-            return amap{pkey};
-        }
-
-        if (!imap && !hasRoom()) {
+        if (!nested && !imap && !hasRoom()) {
             # at max size (including in-flight creations); wait until a program is released, or until there is room
             # for a new one because a creation failed
             ++waiting;
@@ -294,9 +314,11 @@ pool.setWaitObserver(sub (int count) { waiting.dec(); });
             pkey = info.id;
         }
 
-        info.tid = tid;
+        if (!nested) {
+            info.tid = gettid();
+            tmap{info.tid} = pkey;
+        }
         amap{pkey} = info;
-        tmap{tid} = pkey;
         JavaScriptInProcessPool::setInUse(info, True);
         return info;
     }
@@ -330,9 +352,15 @@ pool.setWaitObserver(sub (int count) { waiting.dec(); });
             remove tmap{info.tid};
         }
         remove info.tid;
+        # also ends a program that was taken out of use, if it is not kept
+        JavaScriptInProcessPool::setInUse(info, False);
+        # the program of a nested call can be beyond the maximum size
+        if (exists max_size && (amap.size() + imap.size() + creating >= max_size)) {
+            JavaScriptInProcessPool::forget((pkey,));
+            return;
+        }
         info.atime = now_us();
         imap{pkey} = info;
-        JavaScriptInProcessPool::setInUse(info, False);
 
         if (waiting) {
             cond.signal();
@@ -350,7 +378,7 @@ pool.setWaitObserver(sub (int count) { waiting.dec(); });
     */
     auto execCall(hash<AsyncCallInfo> api, *softlist<auto> args) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use a TypeScript action in-process pool");
-        hash<InProcessProgramInfo> info = get();
+        hash<InProcessProgramInfo> info = acquireForCall();
         on_exit release(info);
 
         # a program that was terminated, also after the result of its last call was known, refuses every call
@@ -414,7 +442,9 @@ pool.setWaitObserver(sub (int count) { waiting.dec(); });
     private:internal hash<InProcessProgramInfo> replaceProgram(hash<InProcessProgramInfo> info) {
         TSAI::info("JavaScriptInProcessPool: replacing a program that was terminated");
         hash<InProcessProgramInfo> new_info = createProgramIntern();
-        new_info.tid = info.tid;
+        if (info.tid) {
+            new_info.tid = info.tid;
+        }
 
         m.lock();
         on_exit m.unlock();
@@ -424,7 +454,9 @@ pool.setWaitObserver(sub (int count) { waiting.dec(); });
         }
         remove amap{info.id};
         amap{new_info.id} = new_info;
-        tmap{new_info.tid} = new_info.id;
+        if (new_info.tid) {
+            tmap{new_info.tid} = new_info.id;
+        }
         JavaScriptInProcessPool::forget((info.id,));
         JavaScriptInProcessPool::setInUse(new_info, True);
         return new_info;
