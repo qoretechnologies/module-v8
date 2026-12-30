@@ -52,8 +52,8 @@
 %requires json
 # 2.3.0: the streams of a process are ended by one thread at a time
 %requires process >= 2.3.0
-# 2.4.0: JavaScriptProgram::takeUnhandledRejections()
-%requires v8 >= 2.4.0
+# 2.4.1: JavaScriptProgram::spinFunctionOnce()
+%requires v8 >= 2.4.1
 %requires yaml
 %requires uuid
 
@@ -937,6 +937,8 @@ rest_modifiers: {
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
     @section TypeScriptActionInterface_v1_5_2 TypeScriptActionInterface v1.5.2
+    - version 2.4.1 of the v8 module is needed
+    - a call after an idle time makes a new connection if the server has closed the one that was kept open
     - a custom app (\c CUSTOM_APPS_DIR) that cannot be loaded or registered is skipped with an error in the log; before,
       no app of the catalogue was available; see @ref typescriptactioninterface_left_out_apps
     - an app that another module provides (Business Central) and that cannot be registered, as its module is missing or

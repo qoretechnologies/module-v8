@@ -3130,6 +3130,35 @@ int QoreV8Program::runPromiseJobs(ExceptionSink* xsink) {
     return raiseUncaughtError(xsink) ? -1 : 0;
 }
 
+bool QoreV8Program::spinBeforeCall(ExceptionSink* xsink) {
+    {
+        AutoLocker al(m);
+        // the call that follows raises the error of a program that cannot be used; a thread that runs code of the
+        // program is in a pass of the event loop or in a call already, and libuv does not allow a pass in a pass
+        if (!isolate || qore_v8_forked_child() || checkUsableLocked(nullptr) || v8::Locker::IsLocked(isolate)) {
+            return false;
+        }
+    }
+    spinOnce(xsink);
+    return true;
+}
+
+// Makes the next pass of the event loop a complete one, also if no active handle or request is left.  libuv makes no
+// pass at all then, and Node does not count a connection that is kept open for the next request: its end would not be
+// seen
+static void requestPass(uv_loop_t* loop) {
+    std::unique_ptr<uv_idle_t> idle(new uv_idle_t);
+    if (uv_idle_init(loop, idle.get())) {
+        return;
+    }
+    // the handle ends in the pass: its callback runs before the I/O of the pass, and the closing callbacks after it
+    uv_idle_start(idle.release(), [](uv_idle_t* handle) {
+        uv_close(reinterpret_cast<uv_handle_t*>(handle), [](uv_handle_t* handle) {
+            delete reinterpret_cast<uv_idle_t*>(handle);
+        });
+    });
+}
+
 int QoreV8Program::spinOnce(ExceptionSink* xsink, bool wait) {
     // the event loop needs more stack than a call (see QORE_V8_LOOP_STACK_MARGIN); checked before checkSpinValid(),
     // which counts the program's use when it succeeds
@@ -3174,6 +3203,9 @@ int QoreV8Program::spinOnce(ExceptionSink* xsink, bool wait) {
             // contexts use UV_RUN_ONCE, which blocks until at least one event is processed and then returns so the
             // caller can re-check Promise state and flush microtasks; otherwise use UV_RUN_NOWAIT to drain any ready
             // I/O without blocking (best-effort pump that must never re-introduce the keep-alive stall).
+            if (!wait) {
+                requestPass(loop);
+            }
             uv_run(loop, wait ? UV_RUN_ONCE : UV_RUN_NOWAIT);
 
             rv = 0;

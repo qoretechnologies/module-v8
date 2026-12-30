@@ -25,6 +25,7 @@
 #include "QC_JavaScriptProgram.h"
 #include "QC_JavaScriptObject.h"
 #include "QoreV8Environment.h"
+#include "QoreV8CallReference.h"
 
 //! A promise rejection of a restricted program that nothing handled
 /** @see @ref V8::JavaScriptProgram::takeUnhandledRejections() "JavaScriptProgram::takeUnhandledRejections()"
@@ -375,13 +376,35 @@ JavaScriptProgram::setSaveReferenceCallback(*code save_reference_callback) [dom=
 
 //! Pumps the event loop once, draining any ready I/O without blocking
 /** This performs a single non-blocking pass of the embedded Node/libuv event loop (UV_RUN_NOWAIT): any I/O that
-    is already complete is delivered, but the call does not wait for pending operations.  It deliberately does
+    is already complete is delivered, but the call does not wait for pending operations; the end of a
+    connection that is kept open for the next request is seen too.  It deliberately does
     \b not run the loop to completion, as that would over-run and stall for the keep-alive idle timeout (~15s)
     when an upstream leaves its connection open after the response.  To run the loop until all pending work
     completes, use @ref spinEventLoop() instead.
 */
 int JavaScriptProgram::spinOnce() {
     return jsp->spinOnce(xsink);
+}
+
+//! Makes one non-blocking pass of the event loop of a function's program, as spinOnce() does; for use before a call
+/** Between two calls nothing runs the event loop, so %Node.js does not see that a server has closed a connection that
+    is kept open for the next request, and a call that uses the connection fails.  The pass before the call lets
+    %Node.js see it.  The callbacks that are ready run in the calling thread.
+
+    @param function a function of a JavaScript program; nothing is done for any other function
+
+    @return @ref True if a pass was made; @ref False if \a function is no function of a JavaScript program, if the
+    program can't be used any more, or if the calling thread is running code of the program already
+
+    @throw JAVASCRIPT-PROGRAM-ERROR the program was terminated in the pass
+
+    @note an exception of a callback that ran in the pass is raised here
+
+    @since v8 2.4.1
+*/
+static bool JavaScriptProgram::spinFunctionOnce(code function) {
+    const QoreV8CallReference* ref = dynamic_cast<const QoreV8CallReference*>(function);
+    return ref && ref->spinBeforeCall(xsink);
 }
 
 //! Spins the event loop until all pending work for the program completes

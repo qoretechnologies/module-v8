@@ -1,0 +1,273 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# A call of an app's function works after the service has closed the connection that an earlier call has left open
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%requires TypeScriptActionInterface
+%requires ConnectionProvider
+%requires DataProvider
+%exec-class IdleConnectionsTest
+
+#! A service that keeps each connection open after its answer until the test closes it
+class IdleService {
+    public {
+        #! only ends a hanging test
+        const HangGuard = 5m;
+    }
+
+    private {
+        Socket listener();
+        Mutex lck();
+        #! the connections that are open
+        list<Socket> open = ();
+        #! the number of connections that were made
+        int connections = 0;
+        #! the number of threads
+        Counter threads();
+    }
+
+    constructor() {
+        listener.bindINET("127.0.0.1", "0", True);
+        listener.listen();
+        threads.inc();
+        on_error threads.dec();
+        background acceptThread();
+    }
+
+    destructor() {
+        listener.shutdown();
+        closeAll();
+        threads.waitForZero();
+    }
+
+    string getUrl() {
+        return sprintf("http://127.0.0.1:%d/", listener.getSocketInfo().port);
+    }
+
+    int getConnections() {
+        AutoLock al(lck);
+        return connections;
+    }
+
+    #! Closes every connection; the ends have arrived at the clients, on the loopback interface, when this returns
+    int closeAll() {
+        list<Socket> l;
+        {
+            AutoLock al(lck);
+            l = open;
+            open = ();
+        }
+        map $1.shutdown(), l;
+        return l.lsize();
+    }
+
+    private acceptThread() {
+        on_exit threads.dec();
+        while (True) {
+            Socket s;
+            try {
+                s = listener.accept();
+            } catch (hash<ExceptionInfo> ex) {
+                # the listener was closed
+                return;
+            }
+            {
+                AutoLock al(lck);
+                open += s;
+                ++connections;
+            }
+            threads.inc();
+            on_error threads.dec();
+            background serveThread(s);
+        }
+    }
+
+    private serveThread(Socket s) {
+        on_exit threads.dec();
+        try {
+            while (True) {
+                hash<auto> hdr = s.readHTTPHeader(HangGuard);
+                if (hdr."transfer-encoding" == "chunked") {
+                    s.readHTTPChunkedBody(HangGuard);
+                } else if (int size = hdr."content-length".toInt()) {
+                    s.recv(size, HangGuard);
+                }
+                s.send("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\n"
+                    "Connection: keep-alive\r\n\r\n{}");
+            }
+        } catch (hash<ExceptionInfo> ex) {
+            # the connection was closed
+        }
+    }
+}
+
+class IdleConnectionsTest inherits QUnit::Test {
+    public {
+        const App = "idle-connections";
+
+        #! The time limit of a call, as in the module's own programs
+        const DefaultCode = "var exports = {};
+async function runWithTimeout(promise, delay) {
+  let timeout;
+  const top = new Promise((_, reject) => (timeout = setTimeout(() => reject(new Error('Request timed out after ' +
+    delay + ' ms')), delay)));
+  return Promise.race([promise, top]).finally(() => clearTimeout(timeout));
+}
+";
+    }
+
+    private {
+        JavaScriptProgramPool pool;
+        IdleService service();
+    }
+
+    constructor() : QUnit::Test("IdleConnections", "1.0", \ARGV) {
+        addTestCase("a pass of the event loop sees the end of an idle connection", \passTest());
+        addTestCase("the function of which a program makes a pass", \functionTest());
+        addTestCase("an error in the pass", \passErrorTest());
+        foreach string mode in ("direct", "server", "in-process") {
+            addTestCase(mode + ": calls after the end of an idle connection", \callTest(), mode);
+        }
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string script = get_script_dir() + "/ts-idle-connections-catalogue.js";
+        # the server's child processes load the app from the script
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        setenv("PATH", get_script_dir() + "/../bin:" + getenv("PATH"));
+        pool = new JavaScriptProgramPool(DefaultCode + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TypeScriptActionInterface::initApp(App, True);
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+        TypeScriptActionInterface::shutdownInProcessServer();
+        delete service;
+    }
+
+    #! Returns a program with a connection to the service that is kept open
+    private JavaScriptProgram getIdleProgram(string at_end = "") {
+        JavaScriptProgram js("const http = require('http'); var ended = 0; var answers = 0;"
+            "function send(url) {"
+            "  return new Promise((resolve, reject) => {"
+            "    http.get(url, (res) => { res.resume(); res.on('end', () => resolve(++answers)); })"
+            "      .on('error', reject).on('socket', (s) => s.on('close', () => { ++ended; " + at_end + " }));"
+            "  });"
+            "}", "idle.js");
+        code send = js.getGlobal().send.toData();
+        send(service.getUrl()).wait();
+        # the connection is free for the next request
+        js.spinOnce();
+        assertEq(1, js.getGlobal().answers);
+        assertEq(0, js.getGlobal().ended);
+        return js;
+    }
+
+    passTest() {
+        JavaScriptProgram js = getIdleProgram();
+        js.spinOnce();
+        assertEq(0, js.getGlobal().ended, "the connection is open");
+        assertEq(1, service.closeAll());
+        assertEq(0, js.getGlobal().ended, "without a pass");
+        js.spinOnce();
+        assertEq(1, js.getGlobal().ended, "after a pass");
+        # nothing is left
+        map js.spinOnce(), xrange(0, 100);
+        assertEq(1, js.getGlobal().ended);
+    }
+
+    functionTest() {
+        JavaScriptProgram js = getIdleProgram();
+        code send = js.getGlobal().send.toData();
+        assertEq(1, service.closeAll());
+        assertFalse(JavaScriptProgram::spinFunctionOnce(sub () {}), "a closure");
+        assertFalse(JavaScriptProgram::spinFunctionOnce(\get_script_dir()), "a function of Qore");
+        assertEq(0, js.getGlobal().ended);
+        # the thread is running code of the program: no pass is made in it
+        bool nested = True;
+        # the program does not keep it
+        code pass = sub () {
+            nested = JavaScriptProgram::spinFunctionOnce(send);
+        };
+        js.getGlobal().setProperty("nested", pass);
+        code run = js.getGlobal().nested.toData();
+        run();
+        assertFalse(nested, "in a call");
+        assertEq(0, js.getGlobal().ended);
+        assertTrue(JavaScriptProgram::spinFunctionOnce(send), "a function of the program");
+        assertEq(1, js.getGlobal().ended);
+
+        js.terminate();
+        assertFalse(JavaScriptProgram::spinFunctionOnce(send), "a terminated program");
+        assertThrows("JAVASCRIPT-PROGRAM-ERROR", send, service.getUrl());
+        delete js;
+        assertFalse(JavaScriptProgram::spinFunctionOnce(send), "a deleted program");
+    }
+
+    passErrorTest() {
+        JavaScriptProgram js = getIdleProgram("throw new Error('in the pass');");
+        code send = js.getGlobal().send.toData();
+        assertEq(1, service.closeAll());
+        assertThrows("JAVASCRIPT-EXCEPTION", "in the pass", \JavaScriptProgram::spinFunctionOnce(), send);
+        # the program works
+        assertTrue(JavaScriptProgram::spinFunctionOnce(send));
+        send(service.getUrl()).wait();
+        assertEq(2, js.getGlobal().answers);
+        assertEq(1, service.closeAll());
+    }
+
+    private hash<auto> call(string action) {
+        TypeScriptAppRestConnection conn({"name": "host", "url": sprintf("tsrest-%s://conn.example.com", App),
+            "opts": {"service": service.getUrl()}});
+        return conn.getDataProvider().getChildProviderEx(action).doRequest({"label": action});
+    }
+
+    callTest(string mode) {
+        switch (mode) {
+            case "server":
+                JavaScriptProgramProxy::setStartupTimeout(IdleService::HangGuard);
+                # calls one after the other use the same process
+                assertTrue(TypeScriptActionInterface::startServer());
+                break;
+            case "in-process":
+                TypeScriptActionInterface::setInProcessServer(new JavaScriptInProcessPool(pool, 1));
+                break;
+        }
+        on_exit {
+            TypeScriptActionInterface::shutdownServer();
+            TypeScriptActionInterface::shutdownInProcessServer();
+        }
+        assertEq(mode == "server", TypeScriptActionInterface::checkServer());
+        assertEq(mode == "in-process", exists TypeScriptActionInterface::checkInProcessServer());
+
+        int connections = service.getConnections();
+        assertEq({"reused": "false"}, call("node"));
+        assertEq({"reused": "true"}, call("node"), "an open connection is used again");
+        assertEq(connections + 1, service.getConnections());
+        assertEq(1, service.closeAll());
+        assertEq({"reused": "false"}, call("node"), "after the end of the connection");
+        assertEq(connections + 2, service.getConnections());
+        assertEq(1, service.closeAll());
+
+        assertEq({"status": "200"}, call("fetch"));
+        assertEq(1, service.closeAll());
+        assertEq({"status": "200"}, call("fetch"), "fetch() after the end of the connection");
+        assertEq(1, service.closeAll());
+
+        # the error of the earlier call's work is not the error of the next call
+        assertEq({"reused": "false"}, call("throws-later"));
+        assertEq(1, service.closeAll());
+        assertEq({"reused": "false"}, call("node"), "after an error between the calls");
+        assertEq(1, service.closeAll());
+    }
+}

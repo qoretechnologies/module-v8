@@ -732,6 +732,15 @@ public:
     */
     DLLLOCAL int spinOnce(ExceptionSink* xsink = nullptr, bool wait = false);
 
+    //! Makes one pass of the event loop before a call, without blocking; for the owner of the program's code
+    /** So the call sees what happened since the last one, ex: that a server has closed an idle connection.
+
+        @param xsink for %Qore-side exceptions
+
+        @return @ref true if the pass was made
+    */
+    DLLLOCAL bool spinBeforeCall(ExceptionSink* xsink);
+
     DLLLOCAL int spinEventLoop(ExceptionSink* xsink = nullptr);
 
     DLLLOCAL void setObject(QoreObject* self) {

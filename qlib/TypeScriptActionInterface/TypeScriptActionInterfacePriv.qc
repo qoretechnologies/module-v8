@@ -2078,14 +2078,14 @@ class TsaiProcessState {
             # only by trusted code (qoretechnologies/qore#7185)
             if (!TsaiProcessState::canChangeProcessState()) {
                 call.key = key;
-                call.async_call = TsaiProcessState::guardCall(TsaiProcessState::guardTableChange(call));
+                call.async_call = TsaiProcessState::guardCall(TsaiProcessState::guardTableChange(call), call.label);
                 return key;
             }
             # a function of an answer belongs to the provider that got the answer; its key is never in the call map
             if (AnswerFunctionsHelper::get()) {
                 key = AnswerFunctionsHelper::KeyPrefix + key;
                 call.key = key;
-                call.async_call = TsaiProcessState::guardCall(TsaiProcessState::guardTableChange(call));
+                call.async_call = TsaiProcessState::guardCall(TsaiProcessState::guardTableChange(call), call.label);
                 return key;
             }
             AutoLock al(acm);
@@ -2099,7 +2099,7 @@ class TsaiProcessState {
             # function is being replaced
             call.key = key;
             acmap_raw{key} = call.async_call;
-            call.async_call = TsaiProcessState::guardCall(TsaiProcessState::guardTableChange(call));
+            call.async_call = TsaiProcessState::guardCall(TsaiProcessState::guardTableChange(call), call.label);
             acmap{key} = call;
         } catch (hash<ExceptionInfo> ex) {
             if (!ignore_dup || (ex.err != "ASYNC-CALL-ERROR")) {
@@ -2143,12 +2143,40 @@ class TsaiProcessState {
             return c;
         }
         string app = call.app;
+        string label = call.label;
         # the arguments: the context, the values to set (only for an update), the condition, and the options
         int cond = call.type == "update_records" ? 2 : 1;
         return auto sub (...) {
             TsaiProcessState::checkTableChange(app, argv[cond + 1].table, argv[cond]);
+            TsaiProcessState::spinBeforeCall(c, label);
             return call_function_args(c, argv);
         };
+    }
+
+    #! Runs the callbacks that are ready in the program of an app's function before the function is called
+    /** Between two calls nothing runs the program's event loop, so %Node.js does not see that a service has closed a
+        connection that was kept open for the next request, and a request on it fails.  It is one pass, which does not
+        wait.
+
+        An error here is not an error of the call: it comes from work that an earlier call left in the program.  A
+        program that can't be used any more, and a cancellation of the thread, are reported by the call itself.
+
+        @param c the function; nothing is done if it is no function of a JavaScript program, and if the thread is
+        running code of its program already
+        @param label the label of the call for the log message
+    */
+    static spinBeforeCall(code c, string label) {
+        try {
+            JavaScriptProgram::spinFunctionOnce(c);
+        } catch (hash<ExceptionInfo> ex) {
+            if (ex.err != "STACK-LIMIT-EXCEEDED") {
+                try {
+                    TSAI::error("%y: ignored an exception raised before the call by work left in the program", label);
+                } catch () {
+                    # the call is made also when the message cannot be logged
+                }
+            }
+        }
     }
 
     #! Returns the function of an app's call as the module keeps it: it refuses code that is sandboxed
@@ -2157,9 +2185,10 @@ class TsaiProcessState {
         function that sandboxed code gets hold of, from a call hash of a provider for example, cannot run the app's code
         for it (qoretechnologies/qore#6749)
     */
-    static code guardCall(code c) {
+    static code guardCall(code c, string label) {
         return auto sub (...) {
             TenantActionRunner::refuseSandboxed("the function of an app's call");
+            TsaiProcessState::spinBeforeCall(c, label);
             return call_function_args(c, argv);
         };
     }

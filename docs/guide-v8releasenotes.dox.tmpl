@@ -4,6 +4,12 @@
 
     @tableofcontents
 
+    @section v8_2_4_1 v8 Module Version 2.4.1
+    - @ref V8::JavaScriptProgram::spinOnce() "JavaScriptProgram::spinOnce()" also makes its pass if only connections are
+      left that are kept open for the next request
+    - @ref V8::JavaScriptProgram::spinFunctionOnce() "JavaScriptProgram::spinFunctionOnce()" makes such a pass in the
+      program of a function, for use before a call
+
     @section v8_2_4 v8 Module Version 2.4
     - the host reads the promise rejections of a @ref v8restricted "restricted program" that nothing handled with
       @ref V8::JavaScriptProgram::takeUnhandledRejections() "JavaScriptProgram::takeUnhandledRejections()"; the
