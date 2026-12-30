@@ -1481,8 +1481,12 @@ const _qoreR = (() => {
         abort() {
             if (this.aborted) return;
             this.aborted = true;
+            // the event comes after the running code, as in Node.js, so that a listener can still be added, and before
+            // the events of destroy(), which come with later ticks.  The immediate only makes the event loop run, also
+            // when nothing else is left for it (see write())
+            realProcess.nextTick(() => { this.emit('abort'); });
+            setImmediate(() => {});
             this.destroy();
-            this.emit('abort');
         }
         #send() {
             if (this.#closed) return;
