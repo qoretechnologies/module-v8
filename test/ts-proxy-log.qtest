@@ -44,12 +44,16 @@ class TsProxyLogTest inherits QUnit::Test {
         setenv("PATH", get_script_dir() + "/../bin:" + getenv("PATH"));
         setenv("TS_PROXY_LOGDIR", dir + "/server");
         setenv("TS_PROXY_LOG_TEST_LOGIN", token);
+        # on a loaded host a server process can need minutes for its start
+        if (!getenv("QORE_TYPESCRIPT_PROXY_STARTUP_TIMEOUT_SECS")) {
+            setenv("QORE_TYPESCRIPT_PROXY_STARTUP_TIMEOUT_SECS", "600");
+        }
         # the interpreter: this one, unless this test runs as an executable that qcc compiled
         string qore = ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY
             ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
         int rc = system(sprintf("%s -b --enable-debug %s/ts-proxy-log-child.q %s/parent.log %s > %s/stdout "
             "2> %s/stderr", qore, get_script_dir(), dir, arg, dir, dir));
-        assertEq(0, rc);
+        assertEq(0, rc, File::readTextFile(dir + "/stderr").substr(0, 2000));
 
         hash<string, string> written = map {$1: File::readTextFile(dir + "/" + $1)},
             ("parent.log", "stdout", "stderr");

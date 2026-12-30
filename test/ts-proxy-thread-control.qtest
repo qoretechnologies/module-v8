@@ -54,6 +54,9 @@ hash<auto> sub create(string url) {
         Program caller(PO_MODERN | PO_NO_THREAD_CONTROL | PO_NO_PROCESS_CONTROL);
         #! for writing as well, so that opening it does not wait
         File pipe();
+
+        #! Safety ceiling for each wait: no wait is expected to take it
+        const Guard = 10m;
     }
 
     constructor() : Test("TsProxyThreadControlTest", "1.0", \ARGV) {
@@ -64,6 +67,8 @@ hash<auto> sub create(string url) {
     }
 
     globalSetUp() {
+        # on a loaded host a server process can need minutes for its start
+        JavaScriptProgramProxy::setStartupTimeout(Guard);
         map mkfifo(dir.path + "/" + $1), ("in", "out");
         pipe.open2(dir.path + "/in", O_RDWR);
         string source = "exports.actionsCatalogue = {registerAppActions: (api) => {
@@ -133,13 +138,13 @@ hash<auto> sub create(string url) {
                 held.push(ex);
             }
         }();
-        assertEq("x", pipe.read(1, 1m), "the held call has ended early");
+        assertEq("x", pipe.read(1, Guard), "the held call has ended early");
         on_exit {
             File out();
             out.open2(dir.path + "/out", O_WRONLY);
             out.write("x");
             out.close();
-            assertEq(Type::Int, held.get(1m).pid.type());
+            assertEq(Type::Int, held.get(Guard).pid.type());
         }
         return c();
     }
