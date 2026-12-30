@@ -79,8 +79,6 @@ class TsConnectionPostLoginTest inherits QUnit::Test {
             "oauth2_redirect_url": "https://host.example.com"}) + {"sandboxed": False});
     }
 
-    #! Returns the class data of the connection in its serialized data
-
     #! Returns the data of a connection as an earlier version wrote it: with the description of the app's connections
     /** The description is no part of the data of a connection any more (qoretechnologies/qore#10112)
     */
@@ -96,6 +94,8 @@ class TsConnectionPostLoginTest inherits QUnit::Test {
         data._index{items[0]._index}._class_data{cls}.info = items[1];
         return data;
     }
+
+    #! Returns the class data of the connection in its serialized data
     private hash<auto> getClassData(hash<SerializationInfo> data) {
         hash<auto> h = data._index{data._data._index}._class_data;
         list<string> cls = select keys h, $1 =~ /::TypeScriptAppRestConnection$/;

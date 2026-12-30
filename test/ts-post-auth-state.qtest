@@ -875,7 +875,6 @@ class TsPostAuthStateTest inherits QUnit::Test {
         assertFalse(other.isPostAuthDone());
     }
 
-
     #! Returns the data of a connection as an earlier version wrote it: with the description of the app's connections
     /** The description is no part of the data of a connection any more (qoretechnologies/qore#10112)
     */
@@ -891,6 +890,7 @@ class TsPostAuthStateTest inherits QUnit::Test {
         data._index{items[0]._index}._class_data{cls}.info = items[1];
         return data;
     }
+
     #! Returns a connection restored from data in which the description of the app's connections is changed
     private TypeScriptAppRestConnection restoreChanged(TypeScriptAppRestConnection c) {
         hash<SerializationInfo> data = TsPostAuthStateTest::withDescription(c, c.getConnectionSchemeInfo());
