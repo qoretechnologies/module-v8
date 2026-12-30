@@ -994,6 +994,13 @@ const _qoreR = (() => {
 
     // the greatest size of a body, as the host gave it last
     let maxBody = 0;
+    // the bytes that all open bodies hold, and how many the host has kept room for
+    let heldBytes = 0;
+    let grantedBytes = 0;
+    // the host keeps room in steps of this size, so that it is not asked for each part
+    const HeldStep = 1024 * 1024;
+
+    const askAccount = (req) => JSON.parse(bodyAccount(JSON.stringify(req)));
 
     // the bytes that this file holds for the body of one request.  add() is called with their number before they are
     // kept: a body that is too large is refused while it is collected.  This check is the early one: the code of the
@@ -1009,20 +1016,31 @@ const _qoreR = (() => {
                         throw codedError('ERR_REQUEST_BODY_TOO_LARGE', 'the body of the request is larger than '
                             + maxReadBody + ' bytes');
                     }
-                } else if (total > maxBody) {
-                    const r = JSON.parse(bodyAccount(JSON.stringify({body: total})));
+                } else if (total > maxBody || heldBytes + n > grantedBytes) {
+                    const r = askAccount({body: total, held: heldBytes + n});
                     if (r.code) {
                         throw codedError(r.code, r.message);
                     }
                     maxBody = r.max;
+                    grantedBytes = r.held;
                 }
                 size = total;
+                heldBytes += n;
             },
             release() {
+                if (!size) return;
+                heldBytes -= size;
                 size = 0;
+                if (typeof bodyAccount === 'function'
+                    && Math.ceil(heldBytes / HeldStep) < Math.ceil(grantedBytes / HeldStep)) {
+                    grantedBytes = askAccount({held: heldBytes}).held;
+                }
             },
         };
     };
+
+    // gives back the body of a request that the program has lost without an end; nobody knows when
+    const lostRequests = new FinalizationRegistry((held) => held.release());
 
     // a form as multipart/form-data, as the Fetch Standard encodes it: {bytes, type}
     const encodeForm = async (form, held) => {
@@ -1347,6 +1365,7 @@ const _qoreR = (() => {
         #ended = false;
         constructor(url, options, cb) {
             super({write: (chunk, enc, done) => { this.#keep(toBuffer(chunk)); done(); }});
+            lostRequests.register(this, this.#held);
             this.url = url;
             this.method = (options.method || 'GET').toUpperCase();
             const h = options.headers || {};
@@ -1562,6 +1581,8 @@ const _qoreR = (() => {
         seal() {
             if (!sealed) {
                 sealed = true;
+                // what the program holds from its load is counted when a call asks for room
+                grantedBytes = 0;
                 closeFiles();
                 endLoading();
             }

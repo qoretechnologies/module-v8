@@ -1,0 +1,753 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%no-child-restrictions
+
+%requires QUnit
+%requires json
+%requires v8
+%requires ConnectionProvider
+%requires DataProvider
+%requires Logger
+%requires TypeScriptActionInterface
+%requires reflection
+
+%exec-class RequestBodyTotalsTest
+
+#! Keeps the lines of the host's log
+class CaptureAppender inherits LoggerAppenderWithLayout {
+    private {
+        list<string> lines = ();
+        Mutex m();
+    }
+
+    constructor() : LoggerAppenderWithLayout("capture", new LoggerLayoutPattern("%m")) {
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG) {
+            AutoLock al(m);
+            lines += params;
+        }
+    }
+
+    #! returns the lines that name a refused request, and forgets all
+    list<string> takeRefusals() {
+        AutoLock al(m);
+        list<string> rv = select lines, $1.contains(" was refused");
+        lines = ();
+        return rv;
+    }
+}
+
+#! A server that holds the answer to each request until the test lets it go
+class HoldingServer {
+    public {
+        int port;
+    }
+
+    private {
+        Socket listener();
+        Counter running();
+        Mutex lck();
+        Condition cond();
+        bool stopped = False;
+        #! the number of bodies that have arrived and were not taken with waitBodies(), by path
+        hash<string, int> arrived;
+        #! the number of answers that can be sent, by path
+        hash<string, int> allowed;
+        #! the number of paths that newPath() has given
+        int paths = 0;
+        #! the bytes of the bodies
+        int bytes = 0;
+        #! the number of clients that closed their connection before the answer
+        int gone = 0;
+    }
+
+    constructor() {
+        listener.bindINET("127.0.0.1", 0, True);
+        listener.listen();
+        port = listener.getSocketInfo().port;
+        running.inc();
+        background serve();
+    }
+
+    stop() {
+        lck.lock();
+        stopped = True;
+        cond.broadcast();
+        lck.unlock();
+        running.waitForZero();
+        listener.close();
+    }
+
+    #! returns a path whose answers wait for answer(); no other test has it, so nothing of an earlier one counts
+    string newPath() {
+        AutoLock al(lck);
+        return sprintf("/hold-%d", ++paths);
+    }
+
+    #! waits until a number of requests of a path have arrived with their bodies
+    waitBodies(int n, string path) {
+        AutoLock al(lck);
+        while (arrived{path} < n) {
+            if (cond.wait(lck, 60s)) {
+                throw "TEST-TIMEOUT", sprintf("%d of %d requests arrived", arrived{path}, n);
+            }
+        }
+        arrived{path} -= n;
+    }
+
+    #! lets a number of requests of a path have their answers
+    answer(int n, string path) {
+        AutoLock al(lck);
+        allowed{path} += n;
+        cond.broadcast();
+    }
+
+    #! waits until a client has closed its connection
+    waitGone() {
+        AutoLock al(lck);
+        while (!gone) {
+            if (cond.wait(lck, 60s)) {
+                throw "TEST-TIMEOUT", "no client is gone";
+            }
+        }
+        --gone;
+    }
+
+    int takeBytes() {
+        AutoLock al(lck);
+        int rv = bytes;
+        bytes = 0;
+        return rv;
+    }
+
+    private serve() {
+        on_exit running.dec();
+        while (!stopped) {
+            if (*Socket s = listener.accept(100ms)) {
+                running.inc();
+                background serveOne(s);
+            }
+        }
+    }
+
+    private serveOne(Socket s) {
+        on_exit running.dec();
+        on_exit s.close();
+        try {
+            hash<auto> h = s.readHTTPHeader(10s);
+            int size = h."content-length".toInt();
+            for (int left = size; left > 0; ) {
+                left -= s.recvBinary(min(left, 65536), 10s).size();
+            }
+            {
+                AutoLock al(lck);
+                bytes += size;
+            }
+            if (*string to = (h.path =~ x/^\/redirect(\/.*)$/)[0]) {
+                s.send(sprintf("HTTP/1.1 307 Temporary Redirect\r\nLocation: %s\r\nContent-Length: 0\r\n"
+                    "Connection: close\r\n\r\n", to));
+                return;
+            }
+            if (h.path == "/drip") {
+                drip(s);
+                return;
+            }
+            if (h.path != "/now") {
+                AutoLock al(lck);
+                ++arrived{h.path};
+                cond.broadcast();
+                while (!allowed{h.path} && !stopped) {
+                    cond.wait(lck);
+                }
+                --allowed{h.path};
+            }
+            s.send("HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        } catch (hash<ExceptionInfo> ex) {
+            # the client is gone
+        }
+    }
+
+    #! an answer that never ends: each byte comes long before the client's limit for a quiet connection
+    private drip(Socket s) {
+        try {
+            s.send("HTTP/1.1 200 OK\r\nContent-Length: 1000000\r\nConnection: close\r\n\r\n");
+            while (!stopped) {
+                s.send("x");
+                # the client sends nothing more: data to read is the end of its connection
+                if (s.isDataAvailable(50ms)) {
+                    break;
+                }
+            }
+        } catch (hash<ExceptionInfo> ex) {
+            # the client is gone
+        }
+        AutoLock al(lck);
+        ++gone;
+        cond.broadcast();
+    }
+}
+
+#! A call of a tenant on a thread of its own
+class BackgroundCall {
+    public {
+        int tid;
+    }
+
+    private {
+        Counter done(1);
+        auto result;
+        *hash<ExceptionInfo> error;
+    }
+
+    constructor(code call) {
+        tid = background run(call);
+    }
+
+    private run(code call) {
+        on_exit done.dec();
+        try {
+            result = call();
+        } catch (hash<ExceptionInfo> ex) {
+            error = ex;
+        }
+    }
+
+    #! waits for the end of the call and returns its result or its error
+    hash<auto> wait() {
+        if (done.waitForZero(120s)) {
+            throw "TEST-TIMEOUT", "the call has not ended";
+        }
+        return {"result": result, "err": error.err, "desc": error.desc, "arg": error.arg};
+    }
+}
+
+#! The request bodies of all calls of a tenant, and of all tenants, have limits, and each way out gives them back
+/** Every size is made from the limits that the test sets
+*/
+public class RequestBodyTotalsTest inherits QUnit::Test {
+    public {
+        const App = "request-body-totals";
+        const MiB = 1024 * 1024;
+
+        #! the limits in this test
+        const Limits = <TsTenantLimits>{
+            "max_request_body": 3 * MiB,
+            "max_request_bodies": 6 * MiB,
+            # two tenants at their limit: the first MiB of each does not count
+            "max_process_request_bodies": 10 * MiB,
+            "max_concurrent": 8,
+            "max_programs": 8,
+        };
+        const Body = Limits.max_request_body;
+        const PerTenant = Limits.max_request_bodies / Body;
+        #! the first bytes of each tenant do not count for the process, as TsTenantLimits documents
+        const FreeBodies = MiB;
+
+        const NoUsage = {"tenants": {}, "process": 0};
+
+        #! the ways that give the body back in the program, with the result of the call
+        const WaysOut = {
+            "abort": "aborted",
+            "destroy": "ECONNRESET",
+            "a failing stream": "the stream failed",
+            "a wrong chunk": "ERR_INVALID_ARG_TYPE",
+            "an aborted stream": "the app aborted",
+            "a failing header": "no text",
+            "a shrunk ArrayBuffer": "ERR_REQUEST_BODY_CHANGED",
+            "a detached ArrayBuffer": "ERR_REQUEST_BODY_CHANGED",
+            "a detached view": "ERR_REQUEST_BODY_CHANGED",
+            "never ended": NOTHING,
+        };
+
+        #! what ends a trigger while one body is sent and another one is collected
+        const Ends = ("stop", "shutdown", "time limit");
+    }
+
+    private {
+        # static: the host's code that the module keeps must not hold the test object
+        static JavaScriptProgramPool pool;
+        #! if given, the host's meter, which is called when a request ends and before its room is given back, tells that
+        #! it was called and waits
+        static *Counter meter_called;
+        static *Counter meter_wait;
+        #! if the thread of a request was cancelled when it had left the requests that can be cut
+        static bool meter_cancelled = False;
+        HoldingServer server();
+        CaptureAppender capture();
+        string script = get_script_dir() + "/request-body-totals.js";
+        string source = "var exports = {};\n" + ReadOnlyFile::readTextFile(script);
+    }
+
+    constructor() : QUnit::Test("RequestBodyTotals", "1.0", \ARGV) {
+        addTestCase("limits that do not fit together are refused when they are set", \configTest());
+        foreach hash<auto> i in (WaysOut.pairIterator()) {
+            addTestCase("given back: " + i.key, \wayOutTest(), (i.key, i.value));
+        }
+        foreach string way in (keys (WaysOut - "never ended")) {
+            addTestCase("given back before the call ends: " + way, \sameCallTest(), way);
+        }
+        addTestCase("given back: a request that was answered", \answeredTest());
+        addTestCase("given back: an error of the action", \errorTest());
+        addTestCase("given back: the time limit while the body is collected", \collectingTimeoutTest());
+        addTestCase("a body is counted once when the request is redirected", \redirectTest());
+        addTestCase("a buffer that grows later counts and is sent as it was", \growingTest());
+        addTestCase("the limits of a tenant and of the process", \totalsTest());
+        addTestCase("a request that outlives its time limit counts until it has ended", \timeoutTest());
+        addTestCase("a request ends with its call, however long the server sends", \dripTest());
+        addTestCase("a cancelled thread gives the body back", \cancelTest());
+        addTestCase("the end of a call never reaches a request that has just ended", \leftRequestTest());
+        addTestCase("the end of a request never reaches the next one", \nextRequestTest());
+        foreach string end in (Ends) {
+            addTestCase("given back: an event source, " + end, \sourceTest(), end);
+            addTestCase("given back: a single poll, " + end, \pollTest(), end);
+        }
+        addTestCase("a trigger that ends by itself", \triggerTest());
+        addTestCase("only the host reads what is kept", \accessTest());
+        addTestCase("the error of a call after a refusal", \refusalTest());
+        addTestCase("the log has each refusal, whatever the end of the call", \refusalLogTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        capture.open();
+        Logger logger("request-body-totals", LoggerLevel::LevelInfo);
+        logger.addAppender(capture);
+        DataProvider::setGlobalLogger(logger);
+        pool = new JavaScriptProgramPool(source, script, sub (JavaScriptProgram pgm) {
+            pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+        });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), pool);
+        TenantActionRunner::setEgressPolicy(\RequestBodyTotalsTest::allow());
+        TenantActionRunner::setEgressMeter(\RequestBodyTotalsTest::meter());
+    }
+
+    setUp() {
+        TenantActionRunner::setTenantLimits(Limits);
+        server.takeBytes();
+    }
+
+    tearDown() {
+        # whatever a test did
+        assertEq(NoUsage, TenantActionRunner::getRequestBodyUsage(), "nothing is kept after the test");
+    }
+
+    globalTearDown() {
+        server.stop();
+    }
+
+    static bool allow(string tenant, *string connection, hash<UrlInfo> url, list<string> ips) {
+        return True;
+    }
+
+    #! waits for another thread; the limit is only for a test that has failed
+    static waitFor(Counter c, string what) {
+        if (c.waitForZero(60s)) {
+            throw "TEST-TIMEOUT", "no sign of " + what;
+        }
+    }
+
+    static meter(string tenant, *string connection, int bytes_out, int bytes_in) {
+        if (meter_called) {
+            meter_called.dec();
+            try {
+                RequestBodyTotalsTest::waitFor(meter_wait, "the test");
+            } catch (hash<ExceptionInfo> ex) {
+                meter_cancelled = True;
+                rethrow;
+            }
+        }
+    }
+
+    private auto send(string tenant, string way, string path, int size, *timeout to) {
+        hash<TsTenantContext> ctx = <TsTenantContext>{"tenant": tenant};
+        if (to) {
+            ctx.timeout = to;
+        }
+        return TenantActionRunner::exec(ctx, App, "send",
+            {"url": sprintf("http://127.0.0.1:%d%s", server.port, path), "way": way, "size": size});
+    }
+
+    private BackgroundCall start(string tenant, string way, string path, int size, *timeout to) {
+        return new BackgroundCall(auto sub () { return send(tenant, way, path, size, to); });
+    }
+
+    #! returns the room that a tenant's bodies have now
+    private int getUsage(string tenant) {
+        return TenantActionRunner::getRequestBodyUsage().tenants{tenant} ?? 0;
+    }
+
+    private checkRefused(hash<auto> result, string limit, bool later) {
+        assertEq("TS-TENANT-LIMIT", result.err, result.desc);
+        assertEq({"limit": limit, "max": Limits{"max_" + limit}}, result.arg - "app_error");
+        # the option, and if a later try can work
+        assertTrue(result.desc.contains("\"max_" + limit + "\""), result.desc);
+        assertEq(later, result.desc.contains("a later try can work"), result.desc);
+        assertEq(!later, result.desc.contains("also not later"), result.desc);
+    }
+
+    #! Checks the error of a call that reached its time limit
+    private checkTimeout(*hash<auto> ex) {
+        assertEq("TS-TENANT-TIMEOUT", ex.err, ex.desc);
+    }
+
+    #! Checks that the host's log has one line for a refusal, with the tenant, the app and the option
+    private checkLog(string tenant, string option) {
+        list<string> log = capture.takeRefusals();
+        assertEq(1, log.size(), sprintf("%y", log));
+        # the whole line: the option's name is not cut, and nothing of the body is there; the log marks a tenant's call
+        assertEq(sprintf("option %y, %d bytes: the body of a request was refused: tenant %y, app %y", option,
+            Limits{option}, tenant, App), regex_subst(log[0], "^tenant call: ", ""));
+    }
+
+    configTest() {
+        hash<TsTenantLimits> defaults();
+        TenantActionRunner::setTenantLimits(defaults);
+        assertEq(defaults, TenantActionRunner::getTenantLimits());
+        foreach list<string> l in (("max_request_body", "max_request_bodies"),
+                ("max_request_bodies", "max_process_request_bodies")) {
+            hash<TsTenantLimits> lim = defaults;
+            lim{l[0]} = lim{l[1]};
+            TenantActionRunner::setTenantLimits(lim);
+            ++lim{l[0]};
+            try {
+                TenantActionRunner::setTenantLimits(lim);
+                fail("limits that do not fit together were set");
+            } catch (hash<ExceptionInfo> ex) {
+                assertEq("TS-TENANT-ERROR", ex.err);
+                assertTrue(ex.desc.contains(l[0]) && ex.desc.contains(l[1]), ex.desc);
+            }
+            # the limits set before still apply
+            --lim{l[0]};
+            assertEq(lim, TenantActionRunner::getTenantLimits());
+        }
+        foreach string key in ("max_request_body", "max_request_bodies", "max_process_request_bodies") {
+            hash<TsTenantLimits> lim = defaults;
+            lim{key} = 0;
+            assertThrows("TS-TENANT-ERROR", \TenantActionRunner::setTenantLimits(), lim);
+        }
+    }
+
+    wayOutTest(string way, *string expected) {
+        # more often than there is room for
+        for (int i = 0; i < PerTenant * 2; ++i) {
+            assertEq(expected, send("a", way, "/now", Body - 65536));
+            assertEq(NoUsage, TenantActionRunner::getRequestBodyUsage());
+        }
+        assertEq(0, server.takeBytes());
+    }
+
+    #! The end of a call gives back everything, so what a way gives back shows only in the same call
+    sameCallTest(string way) {
+        assertEq(200, send("a", "twice, then a request: " + way, "/now", Body));
+        assertEq(Body, server.takeBytes());
+    }
+
+    answeredTest() {
+        foreach string way in ("send", "send in parts") {
+            string path = server.newPath();
+            BackgroundCall c = start("a", way, path, Body);
+            server.waitBodies(1, path);
+            assertEq({"tenants": {"a": Body}, "process": Body - FreeBodies},
+                TenantActionRunner::getRequestBodyUsage());
+            server.answer(1, path);
+            assertEq(200, c.wait().result);
+            assertEq(NoUsage, TenantActionRunner::getRequestBodyUsage());
+            assertEq(Body, server.takeBytes());
+        }
+    }
+
+    errorTest() {
+        for (int i = 0; i < PerTenant * 2; ++i) {
+            assertThrows("TS-TENANT-ACTION-ERROR", "the action failed", \send(),
+                ("a", "an error with an open request", "/now", Body));
+            assertEq(NoUsage, TenantActionRunner::getRequestBodyUsage());
+        }
+    }
+
+    collectingTimeoutTest() {
+        checkTimeout(start("a", "without an end", "/now", Body, 1s).wait());
+        assertEq(NoUsage, TenantActionRunner::getRequestBodyUsage());
+    }
+
+    redirectTest() {
+        string path = server.newPath();
+        BackgroundCall c = start("a", "send", "/redirect" + path, Body);
+        server.waitBodies(1, path);
+        assertEq(Body, getUsage("a"));
+        # it was sent twice
+        assertEq(2 * Body, server.takeBytes());
+        server.answer(1, path);
+        assertEq(200, c.wait().result);
+    }
+
+    growingTest() {
+        assertEq(200, send("a", "a growing buffer", "/now", Body));
+        assertEq(1, server.takeBytes());
+    }
+
+    totalsTest() {
+        # the first one has an answer of its own
+        string first = server.newPath();
+        string path = server.newPath();
+        list<BackgroundCall> calls = map start($1 % 2 ? "a" : "b", "send", $1 ? path : first, Body),
+            xrange(PerTenant * 2);
+        server.waitBodies(1, first);
+        server.waitBodies(PerTenant * 2 - 1, path);
+        assertEq({"tenants": {"a": Limits.max_request_bodies, "b": Limits.max_request_bodies},
+            "process": Limits.max_process_request_bodies},
+            TenantActionRunner::getRequestBodyUsage());
+
+        # a tenant at its limit; nothing waits: no answer is sent before the calls have ended
+        capture.takeRefusals();
+        checkRefused(start("a", "send", "/now", Body).wait(), "request_bodies", True);
+        checkLog("a", "max_request_bodies");
+        # a third tenant: a large body has no room in the process, and a small one always has
+        checkRefused(start("c", "send", "/now", Body).wait(), "process_request_bodies", True);
+        checkLog("c", "max_process_request_bodies");
+        assertEq(200, send("c", "send", "/now", 1000));
+        assertEq(200, send("c", "send", "/now", FreeBodies));
+        # one that never has room says so
+        checkRefused(start("c", "send", "/now", Body + 1).wait(), "request_body", False);
+
+        # the later try
+        server.answer(1, first);
+        assertEq(200, calls[0].wait().result);
+        assertEq(200, send("c", "send", "/now", Body));
+        server.answer(PerTenant * 2 - 1, path);
+        map assertEq(200, $1.wait().result), calls[1..];
+    }
+
+    timeoutTest() {
+        meter_called = new Counter(1);
+        meter_wait = new Counter(1);
+        on_exit {
+            meter_called = NOTHING;
+            meter_wait = NOTHING;
+        }
+        string path = server.newPath();
+        BackgroundCall c = start("a", "send, held", path, Body, 1s);
+        server.waitBodies(1, path);
+        # the call has reached its time limit, which ends the request; the request itself has not returned
+        RequestBodyTotalsTest::waitFor(meter_called, "the end of the request");
+        assertEq(Body, getUsage("a"));
+        meter_wait.dec();
+        checkTimeout(c.wait());
+        assertEq(NoUsage, TenantActionRunner::getRequestBodyUsage());
+    }
+
+    dripTest() {
+        checkTimeout(start("a", "send, held", "/drip", Body, 1s).wait());
+        # the runner closes the connection: neither the server nor the request's own limit ends it before this wait does
+        server.waitGone();
+        assertEq(NoUsage, TenantActionRunner::getRequestBodyUsage());
+    }
+
+    cancelTest() {
+        string path = server.newPath();
+        # fetch() makes the request on the thread of the call; its own limit is 60 seconds, and the checks of the
+        # time and of the error show that the cancellation ended it, not this limit
+        BackgroundCall c = start("a", "send", path, Body);
+        server.waitBodies(1, path);
+        assertEq(Body, getUsage("a"));
+        date start = now_us();
+        cancel_thread(c.tid, "test");
+        hash<auto> r = c.wait();
+        assertLt(30s, now_us() - start);
+        assertRegex("THREAD-CANCELLED", r.err + ": " + r.desc);
+        assertEq(NoUsage, TenantActionRunner::getRequestBodyUsage());
+    }
+
+    #! The request has its answer and has left the list, and its room is not given back yet, when the call is ended
+    leftRequestTest() {
+        meter_called = new Counter(1);
+        meter_wait = new Counter(1);
+        meter_cancelled = False;
+        Counter cut(1);
+        # the runner calls this at the end of a call's time
+        StaticMember m = Class::forName("TypeScriptActionInterface::TenantActionRunner").getStaticMember("cut_call");
+        code trusted = m.getValue();
+        m.setValue(auto sub () {
+            on_exit cut.dec();
+            return call_function_args(trusted, argv);
+        });
+        on_exit {
+            m.setValue(trusted);
+            meter_called = NOTHING;
+            meter_wait = NOTHING;
+        }
+        BackgroundCall c = start("a", "send", "/now", Body, 1s);
+        RequestBodyTotalsTest::waitFor(meter_called, "the end of the request");
+        RequestBodyTotalsTest::waitFor(cut, "the end of the call");
+        # the request's thread waits in the host's code: a cancellation would end the wait
+        meter_wait.dec();
+        checkTimeout(c.wait());
+        assertFalse(meter_cancelled, "the thread was cancelled after its request");
+    }
+
+    nextRequestTest() {
+        # the answer and the end of the call come at about the same time: either is right, and what follows on this
+        # thread is not touched by it
+        for (int i = 0; i < 20; ++i) {
+            string path = server.newPath();
+            server.answer(1, path);
+            try {
+                assertEq(200, send("a", "send", path, 1000, milliseconds(20 + i * 10)));
+            } catch (hash<ExceptionInfo> ex) {
+                checkTimeout(ex);
+            }
+            assertFalse(thread_cancelled());
+            assertEq(200, send("a", "send", "/now", 1000));
+        }
+    }
+
+    private hash<auto> getTriggerOptions(string way, string path, int size) {
+        return {"url": sprintf("http://127.0.0.1:%d%s", server.port, path), "way": way, "size": size};
+    }
+
+    #! Makes a call that returns when a request has ended, on a thread of its own
+    /** If nothing ends the request, the wait for the call raises an error long before the request's own limit
+    */
+    private hash<auto> inTime(code call) {
+        return new BackgroundCall(call).wait();
+    }
+
+    #! Ends a trigger that has one body in a request and another one that it collects
+    private endTrigger(string end, string id, hash<TsTenantContext> ctx, string path) {
+        # nothing of a failed test goes on in the next one; the answer first, as the stop can be what failed
+        on_error {
+            server.answer(1, path);
+            inTime(\TenantActionRunner::shutdown());
+        }
+        *hash<auto> r;
+        # the bodies are there until the end
+        server.waitBodies(1, path);
+        assertGe(Body, getUsage("a"));
+        switch (end) {
+            case "stop":
+                r = inTime(sub () { TenantActionRunner::stopEvents(ctx, id); });
+                break;
+            case "shutdown":
+                r = inTime(\TenantActionRunner::shutdown());
+                break;
+        }
+        assertNothing(r.err, r.desc);
+    }
+
+    sourceTest(string end) {
+        if (end == "time limit") {
+            # each request of a source ends at the longest time of a call
+            TenantActionRunner::setTenantLimits(cast<hash<TsTenantLimits>>(Limits + {"max_timeout": 1s}));
+        }
+        hash<TsTenantContext> ctx = <TsTenantContext>{"tenant": "a"};
+        string path = server.newPath();
+        string id = TenantActionRunner::startEvents(ctx, App, "watch", getTriggerOptions("one open, one sent",
+            end == "time limit" ? "/drip" : path, Body));
+        if (end == "time limit") {
+            on_exit inTime(sub () { TenantActionRunner::stopEvents(ctx, id); });
+            # the function gets the error of its request, and has ended with it
+            assertThrows("TS-TENANT-ACTION-ERROR", "the request was ended", \TenantActionRunner::pollEvents(),
+                (ctx, id, 1, 60s));
+            server.waitGone();
+        } else {
+            endTrigger(end, id, ctx, path);
+        }
+        assertEq(NoUsage, TenantActionRunner::getRequestBodyUsage());
+    }
+
+    pollTest(string end) {
+        hash<TsTenantContext> ctx = <TsTenantContext>{"tenant": "a"};
+        string path = server.newPath();
+        string id = TenantActionRunner::startPoll(ctx, App, "watch", getTriggerOptions("one open, one sent", path,
+            Body), NOTHING, <TsTenantPollOptions>{"timeout": end == "time limit" ? 10s : 10m});
+        # a request that the end of the poll left ends with its answer
+        on_error server.answer(1, path);
+        endTrigger(end, id, ctx, path);
+        if (end != "shutdown") {
+            assertEq(end == "stop" ? "TS-TENANT-CANCELLED" : "TS-TENANT-TIMEOUT",
+                inTime(auto sub () { return TenantActionRunner::waitPoll(ctx, id); }).err);
+        }
+        assertEq(NoUsage, TenantActionRunner::getRequestBodyUsage());
+    }
+
+    triggerTest() {
+        hash<TsTenantContext> ctx = <TsTenantContext>{"tenant": "a"};
+        foreach string way in ("send", "a detached view", "never ended") {
+            string id = TenantActionRunner::startPoll(ctx, App, "watch", getTriggerOptions(way, "/now", Body), NOTHING,
+                <TsTenantPollOptions>{});
+            hash<TsTenantPollResult> r = TenantActionRunner::waitPoll(ctx, id);
+            assertEq(way == "send" ? 200 : WaysOut{way}, r.events[0].result, way);
+            assertEq(NoUsage, TenantActionRunner::getRequestBodyUsage(), way);
+        }
+        # a body over the limit is the error of the poll
+        string id = TenantActionRunner::startPoll(ctx, App, "watch", getTriggerOptions("send", "/now", Body + 1),
+            NOTHING, <TsTenantPollOptions>{});
+        assertThrows("TS-TENANT-LIMIT", "max_request_body", \TenantActionRunner::waitPoll(), (ctx, id));
+    }
+
+    accessTest() {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse("%modern
+%requires TypeScriptActionInterface
+auto sub usage() { return TypeScriptActionInterface::TenantActionRunner::getRequestBodyUsage(); }
+", "tenant");
+        p.setSandboxManager(new SandboxManager());
+        assertThrows("TS-TENANT-ERROR", sub () { p.callFunction("usage"); });
+        # the calls that end requests are the runner's own: other code cannot make, read or replace them
+        code parse = sub (string statement) {
+            Program other(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+            other.parse("%modern\n%requires TypeScriptActionInterface\nsub t() { " + replace(statement, "@",
+                "TypeScriptActionInterface::TenantActionRunner::") + "; }\n", "tenant");
+        };
+        # the controls: what is public can be used
+        parse("auto v = @getRequestBodyUsage()");
+        parse("auto v = @ErrorLimit");
+        foreach string statement in ("auto v = @cutRequests(\"key\")", "auto v = @leaveRequest(\"key\", \"1\")",
+                "auto v = @cut_call", "@cut_call = sub () {}", "auto v = @leave_request_call",
+                "@leave_request_call = sub () {}") {
+            assertThrows("PARSE-EXCEPTION", (statement =~ x/@(\w+)/)[0], parse, statement, statement);
+        }
+    }
+
+    refusalTest() {
+        # the app's own error stays in the text, as the refusal can have been handled
+        hash<auto> r = start("a", "refused, handled, another error", "/now", Body + 1).wait();
+        checkRefused(r, "request_body", False);
+        assertEq("the item does not exist", r.arg.app_error);
+        assertRegex("the item does not exist", r.desc);
+        r = start("a", "refused, with another text", "/now", Body + 1).wait();
+        checkRefused(r, "request_body", False);
+        assertEq("Connection error.", r.arg.app_error);
+        # a request that was accepted after it: the refusal is not the reason
+        assertThrows("TS-TENANT-ACTION-ERROR", "^the item does not exist$", \send(),
+            ("a", "refused, a small request, another error", "/now", Body + 1));
+        assertEq("ERR_REQUEST_BODY_TOO_LARGE", send("a", "refused, handled", "/now", Body + 1));
+    }
+
+    refusalLogTest() {
+        capture.takeRefusals();
+        # the call ends with the error of its time limit, which does not tell about the refusal
+        checkTimeout(start("a", "refused, without an end", "/now", Body + 1, 1s).wait());
+        checkLog("a", "max_request_body");
+        # the app handles the error, and the call succeeds
+        assertEq("ERR_REQUEST_BODY_TOO_LARGE", send("a", "refused, handled", "/now", Body + 1));
+        checkLog("a", "max_request_body");
+        # an app that tries again and again does not fill the log
+        assertEq("ERR_REQUEST_BODY_TOO_LARGE", send("a", "refused again and again", "/now", Body + 1));
+        checkLog("a", "max_request_body");
+        # nothing without a refusal
+        assertEq(200, send("a", "send", "/now", Body));
+        assertEq((), capture.takeRefusals());
+        # a trigger
+        hash<TsTenantContext> ctx = <TsTenantContext>{"tenant": "a"};
+        string id = TenantActionRunner::startPoll(ctx, App, "watch",
+            getTriggerOptions("refused, handled", "/now", Body + 1), NOTHING, <TsTenantPollOptions>{});
+        assertEq("ERR_REQUEST_BODY_TOO_LARGE", TenantActionRunner::waitPoll(ctx, id).events[0].result);
+        checkLog("a", "max_request_body");
+    }
+}
