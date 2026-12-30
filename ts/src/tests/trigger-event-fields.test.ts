@@ -26,7 +26,12 @@ const OWN_LOOPS = [
   'Mailchimp.new_unsubscriber',
   'OpenWeatherMap.temperature_threshold',
   'OpenWeatherMap.weather_condition_change',
+  'Slack.app_mention',
+  'Slack.new_message',
 ];
+
+/** The keys of items that have the event beside the key: the helper reads the key, and the event does not have it */
+const OUTSIDE_OF_EVENT = ['Slack.channel_created: uniqueField id'];
 
 /** The triggers whose fields depend on their options, or whose declaration names no fields */
 const WITHOUT_FIELDS = [
@@ -51,6 +56,8 @@ beforeAll(() => {
     registerDiscoveryInventory: () => undefined,
     registerApp: () => undefined,
     registerExistingApp: () => undefined,
+    registerOrSkipApp: (_folder: string, register: () => void) => register(),
+    registerOrSkipExistingApp: (_name: string, register: () => void) => register(),
     registerAction: (action: TValues) => {
       if (action.event_function) {
         triggers.push(action);
@@ -166,7 +173,11 @@ describe('fields of the events of polling triggers', () => {
         for (const key of ['uniqueField', 'createdDateField', 'updatedDateField']) {
           const field = poll[key];
           // the helpers take a path for the date
-          if (typeof field === 'string' && !(field.split('.')[0] in fields)) {
+          if (
+            typeof field === 'string' &&
+            !(field.split('.')[0] in fields) &&
+            !OUTSIDE_OF_EVENT.includes(`${name}: ${key} ${field}`)
+          ) {
             faults.push(`${name}: ${key} ${field} is not declared`);
           }
         }
