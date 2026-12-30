@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, IQoreAllowedValue, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { apiPath, encodePathId } from '../../../global/helpers/path-id';
 import { QUICKBOOKS_APP_NAME, QuickbooksError } from '../constants';
 import { createQuickbooksClient, getQuickbooksErrorMessage } from '../helpers/constants';
 
@@ -45,47 +46,73 @@ const voidTransaction = QoreAppCreator.createLocalizedAction<typeof options>({
       );
     }
 
+    // the transaction is read by this address and voided as it was read
+    const pathId = encodePathId(transaction_id, 'transaction_id', QuickbooksError);
     const client = createQuickbooksClient({
       token,
       realm_id,
       instance_type,
     });
 
-    try {
-      let response: Record<string, unknown>;
+    let response: Record<string, unknown> | null | undefined;
 
+    try {
       switch (transaction_type) {
         case 'Invoice': {
-          const result = await client.voidInvoice(transaction_id);
-          response = result.Invoice as unknown as Record<string, unknown>;
+          const result = await client.voidInvoice(pathId);
+          response = result?.Invoice as unknown as Record<string, unknown>;
           break;
         }
-        case 'Payment': {
-          const payment = await client.getPayment(transaction_id);
-          const result = await client.voidPayment({
-            Id: transaction_id,
-            SyncToken: payment.Payment.SyncToken,
-          });
-          response = result.Payment as unknown as Record<string, unknown>;
+        case 'Payment':
+        case 'SalesReceipt': {
+          type TRecord = Record<string, unknown>;
+          const url = apiPath`/${transaction_type.toLowerCase()}`;
+          const read = await client.request<Record<string, TRecord>>(
+            'get',
+            { url: apiPath`/${transaction_type.toLowerCase()}/${pathId}` },
+            null
+          );
+          const { Id, SyncToken } = read?.[transaction_type] ?? {};
+
+          if (!Id || SyncToken === undefined || SyncToken === null) {
+            throw new QuickbooksError(
+              'the service answered without the ID and the version of the transaction'
+            );
+          }
+
+          // these types are voided by an update with "include=void"; the client's own functions send other requests
+          const result = await client.request<Record<string, TRecord>>(
+            'post',
+            { url, qs: { operation: 'update', include: 'void' } },
+            { Id, SyncToken, sparse: true }
+          );
+          response = result?.[transaction_type];
           break;
         }
         default: {
-          const entityName = transaction_type as 'SalesReceipt' | 'BillPayment';
+          const entityName = transaction_type as 'BillPayment';
           const result = await (client as unknown as Record<string, Function>).void(
             entityName,
-            transaction_id
+            pathId
           );
-          response = result[entityName] as Record<string, unknown>;
+          response = result?.[entityName] as Record<string, unknown>;
           break;
         }
       }
-
-      return response;
     } catch (error) {
       throw new QuickbooksError(
         `Failed to void ${transaction_type}: ${getQuickbooksErrorMessage(error)}`
       );
     }
+
+    // the request was sent, so the transaction may be voided
+    if (!response) {
+      throw new QuickbooksError(
+        `QuickBooks did not confirm that the ${transaction_type} was voided; check it in QuickBooks before you try again`
+      );
+    }
+
+    return response;
   },
   response_type: {
     type: 'hash',

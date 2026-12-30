@@ -6,12 +6,13 @@
 %enable-all-warnings
 %modern
 
-%requires TypeScriptProxy >= 1.1
+%requires TypeScriptProxy >= 1.2
 %requires TypeScriptActionInterface
 %requires RestClient
 %requires Logger
 %requires yaml
-%requires v8
+%requires uuid
+%requires v8 >= 2.3.0
 
 %exec-class TsProxy
 
@@ -64,6 +65,9 @@ class TsProxy inherits TypeScriptProxy {
         bool test_send_error_used;
         bool test_hold_reply_used;
         bool startup_complete;
+
+        #! TEST: the FIFO that the child keeps open until it ends (see TS_PROXY_TEST_LIFETIME_FIFO)
+        *File test_lifetime;
     }
 
     constructor() : TypeScriptProxy(False) {
@@ -81,6 +85,15 @@ class TsProxy inherits TypeScriptProxy {
 
         info("Connecting to server at %y (logdir %y)", opts.socket, opts.logdir);
         @debug {
+            # TEST: the child writes its PID to the FIFO and keeps it open until it ends, so that a test sees the end
+            # of every child that its host started, which are not its own children, by the end of the FIFO's data:
+            # the file is never closed here, as the process always ends with exit(), which closes no file, or by a
+            # signal; the kernel closes it when it ends the process (the child starts no processes of its own)
+            if ((*string lifetime_fifo = getenv("TS_PROXY_TEST_LIFETIME_FIFO")).val()) {
+                test_lifetime = new File();
+                test_lifetime.open2(lifetime_fifo, O_WRONLY);
+                test_lifetime.write(sprintf("%d\n", getpid()));
+            }
             # TEST: a child that runs but never starts: it waits until it is terminated
             if (getenv("TS_PROXY_TEST_STARTUP_HANG")) {
                 Queue never_started();
@@ -132,10 +145,7 @@ class TsProxy inherits TypeScriptProxy {
                 i.value;
         }
         # first add stack traces to log file
-        File f();
-        string fn = sprintf("/tmp/ts-proxy-%d.log", getpid());
-        f.open2(fn, O_CREAT | O_APPEND | O_WRONLY);
-        f.printf("%s: %Y\n", now_us().format("IF"), info);
+        writeStacks(sprintf("%s: %Y\n", now_us().format("IF"), info));
         # now send status message to parent, once the child has started: before the command socket is connected, the
         # send would fail and the parent would be taken as closed, and the parent reads the first message as the
         # startup message
@@ -158,6 +168,23 @@ class TsProxy inherits TypeScriptProxy {
             if ((*string ready_fifo = getenv("TS_PROXY_TEST_SIGNAL_SEND_READY")).val()) {
                 testNotify(ready_fifo, "s");
             }
+        }
+    }
+
+    #! Writes the stacks of the threads to a new file
+    /** Each signal has a file of its own, with a name that did not exist, also not as a link, and only its user can
+        read it, as the directory can be shared with other users.  An error here does not keep the status message from
+        the parent
+    */
+    private writeStacks(string text) {
+        try {
+            string path = sprintf("%s/ts-proxy-%d-%s.log", tmp_location(), getpid(), UUID::get());
+            File f();
+            f.open2(path, O_CREAT | O_EXCL | O_WRONLY, 0600);
+            f.write(text);
+            info("The stacks of the threads are in %y", path);
+        } catch (hash<ExceptionInfo> ex) {
+            error("Cannot write the stacks of the threads: %s", TypeScriptProxy::exceptionText(ex));
         }
     }
 
@@ -266,9 +293,14 @@ class TsProxy inherits TypeScriptProxy {
             debug("Got msg from server: %y", TypeScriptProxy::valueNames(h));
             try {
                 switch (h.cmd) {
-                    case PC_CALL:
-                        doAsyncCall(h.args[0], h.args[1], h.args[2], h.args[3]);
+                    case PC_APP_CALL:
+                        doAsyncCall(h.args[0], h.args[1], h.args[2], h.args[3], h.args[4]);
                         break;
+
+                    case PC_CALL:
+                        throw "PROTOCOL-ERROR", sprintf("the command %y has no directory of the app; the parent must "
+                            "load version 1.2 or newer of the TypeScriptProxy module and send %y", PC_CALL,
+                            PC_APP_CALL);
 
                     case PC_SETUP_EVENT:
                         setupEvent(h.args[0], h.args[1], h.args[2], h.args[3], h.args[4]);
@@ -317,6 +349,8 @@ class TsProxy inherits TypeScriptProxy {
                         "desc": get_exception_string(ex),
                         # for the log of the parent (see exceptionText())
                         "text": TypeScriptProxy::exceptionText(ex),
+                        # which records a call created before its error; no other args are sent
+                        "arg": TypeScriptActionDataProviderBase::getCreationArg(ex.arg),
                     }
                 });
                 if (!safeSendParent(yaml)) {
@@ -561,8 +595,15 @@ class TsProxy inherits TypeScriptProxy {
         info("Released event %y", key);
     }
 
-    private doAsyncCall(string app, *string action, string key, auto args) {
-        TypeScriptActionInterface::initApp(app, NOTHING, args[2].dynamic_path);
+    #! Makes a call of a function of an app
+    /** @param app the name of the app
+        @param app_dir the directory of a dynamic app from its registration in the parent; no other source is used
+        @param action the name of the action
+        @param key the key of the function
+        @param args the arguments of the function
+    */
+    private doAsyncCall(string app, *string app_dir, *string action, string key, auto args) {
+        TypeScriptActionInterface::initApp(app, NOTHING, app_dir);
         if (action) {
             TypeScriptActionInterface::initAppAction(app, action);
         }

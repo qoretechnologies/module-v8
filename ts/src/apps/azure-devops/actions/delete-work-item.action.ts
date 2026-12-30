@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { checkPathId } from '../../../global/helpers/path-id';
 import { AZURE_DEVOPS_APP_NAME, AzureDevOpsError } from '../constants';
 import { createAzureDevOpsClient } from '../helpers/constants';
 import { getAzureDevOpsProjectAllowedValues } from '../helpers/get-project-allowed-values';
@@ -38,6 +39,12 @@ const DeleteWorkItem = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const { project } = obj || {};
+      // the client encodes both, but takes "." and ".."
+      checkPathId(id, 'id', AzureDevOpsError);
+      if (project) {
+        checkPathId(project, 'project', AzureDevOpsError);
+      }
+
       const client = createAzureDevOpsClient({ token, organization });
       const coreApi = await client.getWorkItemTrackingApi();
 

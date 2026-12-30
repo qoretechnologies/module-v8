@@ -5,9 +5,10 @@ import {
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
 import { TEAMS_APP_NAME } from '../constants';
-import { Client } from '@microsoft/microsoft-graph-client';
 import { getTeamsTeamIdAllowedValues } from '../helpers/get-team-id-allowed-values';
 import { TeamsChannelMembershipAllowedValues } from '../helpers/channel-membership-allowed-values';
+import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const options = {
   teamId: {
@@ -80,11 +81,7 @@ const CreateTeamsChannel = QoreAppCreator.createLocalizedAction<typeof options>(
       throw new Error(`Invalid membership type: ${membershipType}`);
     }
 
-    const client = Client.initWithMiddleware({
-      authProvider: {
-        getAccessToken: () => Promise.resolve(token!),
-      },
-    });
+    const client = createMicrosoftGraphClient(token!);
 
     try {
       const channelBody = {
@@ -93,7 +90,7 @@ const CreateTeamsChannel = QoreAppCreator.createLocalizedAction<typeof options>(
         membershipType,
       };
 
-      const response = await client.api(`/teams/${teamId}/channels`).post(channelBody);
+      const response = await client.api(apiPath`/teams/${teamId}/channels`).post(channelBody);
 
       return {
         id: response.id,

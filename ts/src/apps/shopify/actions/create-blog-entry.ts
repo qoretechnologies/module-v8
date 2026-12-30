@@ -1,4 +1,5 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
+import { getGivenOption } from '../../../global/helpers/given-option';
 import { SHOPIFY_APP_NAME, TShopifyContextWithConn } from '../constants';
 import {
   executeShopifyGraphQL,
@@ -66,7 +67,10 @@ const CreateShopifyBlogEntry = QoreAppCreator.createLocalizedAction<typeof optio
   action_code: EQoreAppActionCode.ACTION,
   api_function: async (data, _opts, context) => {
     const { blogId, title, content, author, tags, summary, image } = data || {};
-    const published = data?.published !== false;
+    // null is the declared default, as for an option that nobody touched
+    const published =
+      data?.published === null ||
+      getGivenOption(data, 'published', 'publish the entry', ShopifyError) !== false;
 
     const missingValues: string[] = [];
     if (!blogId) missingValues.push('blogId');

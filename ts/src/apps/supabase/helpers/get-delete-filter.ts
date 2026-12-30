@@ -106,9 +106,23 @@ export const getSupabaseDeleteFilter = (filter: any): TDeleteFilter => {
 
   // the result of a calculation without a number: for the service it is greater than all numbers, so these operators
   // would name every row that has one
-  if (['neq', 'lt', 'lte'].includes(operator) && /^\s*[+-]?nan\s*$/i.test(String(value))) {
+  if (
+    ['neq', 'lt', 'lte'].includes(operator) &&
+    /^\s*[+-]?nan(\(\w*\))?\s*$/i.test(String(value))
+  ) {
     return refuse(
       `the filter's value is NaN (not a number), which the operator "${operator}" can't take`
+    );
+  }
+
+  // these name every row that has a number or a date, but for the infinite ones
+  const infinite = /^\s*([+-]?)inf(inity)?\s*$/i.exec(String(value));
+  if (
+    infinite &&
+    (operator === 'neq' || (infinite[1] === '-' ? ['gt', 'gte'] : ['lt', 'lte']).includes(operator))
+  ) {
+    return refuse(
+      `the filter's value is infinite, so the operator "${operator}" would name nearly every row`
     );
   }
 

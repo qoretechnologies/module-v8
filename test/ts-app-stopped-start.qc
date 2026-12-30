@@ -108,6 +108,13 @@ class PlaceLogger inherits Logger {
     }
 }
 
+#! What a mark belongs to, as in the module
+class MarkOwner {
+    public {
+        bool valid = True;
+    }
+}
+
 #! Reports each thread that waits
 class WaitCondition inherits Condition {
     public {
@@ -132,10 +139,19 @@ class WaitCondition inherits Condition {
 class AppStoppedStartTestBase inherits QUnit::Test {
     public {
         #! more places than a start of an app of the kind "Plain" or "Tables" has where it can be stopped
-        /** Each lock and each unlock is a place.  Measured: 117 for "Plain" and 123 for "Tables", one more for the
-            first app of a process.  Each further action of an app takes at least 18 places
+        /** Each lock and each unlock is a place.  Measured: 137 for "Plain" and 149 for "Tables", one more for the
+            first app of a process.  Each further action of an app takes at least 18 places.
+
+            It was 117 and 123 before these changes:
+            - a mark belongs to the call that set it: 12 more for "Plain" and 18 for "Tables".  A change of an app
+              looks for the marks of ended calls first, a start checks if the app has started, and the end of a start
+              runs once before it begins, with nothing to do
+            - a caller that waits looks for the marks of ended calls each time: 8 more for both, where an action is
+              registered and where it has been handed over
+
+            Raise the number only when it is known what adds the places
         */
-        const StartPlaces = 130;
+        const StartPlaces = 156;
 
         #! the names of the actions of an app of each kind
         const Actions = {

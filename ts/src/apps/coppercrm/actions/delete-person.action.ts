@@ -3,6 +3,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { COPPER_CRM_APP_NAME, CopperCrmError } from '../constants';
 import { copperCrmApiClient } from '../helpers/constants';
 import { getCopperCrmPersonAllowedValues } from '../helpers/get-person-allowed-values';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'delete_person';
 
@@ -34,7 +35,7 @@ const DeletePerson = QoreAppCreator.createLocalizedAction({
 
     try {
       const response = await copperCrmApiClient<TDeletePersonResponse>({
-        path: `people/${person_id}`,
+        path: `people/${encodePathId(person_id, 'person_id', CopperCrmError)}`,
         method: 'DELETE',
         token,
       });

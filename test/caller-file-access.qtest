@@ -8,6 +8,7 @@
 %prepend-module-path "${SCRIPT_DIR}/../qlib"
 %prepend-module-path "${SCRIPT_DIR}/caller-file-access"
 
+%requires ProviderIndexUtil
 %requires QUnit
 %requires Util
 %requires FsUtil
@@ -149,8 +150,7 @@ sub register(string dir) { TypeScriptActionInterface::registerDynamicAppsFromJav
         dir = make_tmp_dir("v8-caller-file-access-");
         apps = dir + "/apps";
         mkdir(apps);
-        # registerPendingAppsFromIndex() reads the map next to the directory: one that cannot be parsed shows that it
-        # was read
+        # registerPendingAppsFromIndex() reads the map next to the directory; one that cannot be parsed counts as no map
         mkdir(dir + "/index");
         pending = dir + "/index/apps";
         mkdir(pending);
@@ -478,16 +478,20 @@ var path_app = { name: '%s', module: 'Swagger', dynamic: true, info: { path: '%s
 
     #! unrestricted callers use the directories
     private testUnrestricted() {
-        # the map next to the directory is read: it cannot be parsed
+        # the map next to the directory is read: the app that it names is registered from the index
+        ProviderIndexUtil::addAppToCache({
+            "name": "CallerFileAccessMap",
+            "scheme": "tsrest-callerfileaccessmap",
+            "display_name": "Map",
+            "short_desc": "Map",
+            "desc": "Map",
+        });
+        mkdir(dir + "/whole");
+        writeFile(dir + "/whole/ts-app-dirs.yaml", "{map: CallerFileAccessMap}\n");
+        assertEq(1, TypeScriptActionInterface::registerPendingAppsFromIndex(dir + "/whole/apps"), "the map was read");
+        # a map that cannot be parsed counts as no map
+        assertEq(0, TypeScriptActionInterface::registerPendingAppsFromIndex(pending), "a map that cannot be parsed");
         string err;
-        try {
-            TypeScriptActionInterface::registerPendingAppsFromIndex(pending);
-            err = "ok";
-        } catch (hash<ExceptionInfo> ex) {
-            err = ex.err;
-        }
-        assertFalse(inlist(err, Refusals), "registerPendingAppsFromIndex unrestricted: " + err);
-        assertNeq("ok", err, "the map was read");
         # the app's source is read from the dynamic app directory (and fails), or there is no master catalogue
         err = getProgram("unrestricted", "ast").callFunction("init", NoApp, dynamic);
         assertFalse(inlist(err, Refusals), "initApp unrestricted: " + err);

@@ -1,0 +1,60 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+
+%modern
+%no-child-restrictions
+%requires qore >= 3.0
+%requires QUnit
+%requires reflection
+%requires yaml
+%requires v8
+%requires TypeScriptActionInterface
+
+%exec-class TenantShippedAppsTest
+
+#! Every app of the catalogue loads in the program of a tenant
+/** The program of an app loads all of the app's code when it is built, so a file that the restricted program does not
+    find or refuses makes every action of the app fail for tenants, and none for a trusted connection.  No action is
+    called and no request is made.  An app that cannot be loaded is in NotLoaded with the reason.  The compiled
+    catalogue is needed (QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT).
+*/
+class TenantShippedAppsTest inherits QUnit::Test {
+    private {
+        #! The apps whose code a restricted program cannot load, with the error
+        const NotLoaded = {};
+    }
+
+    constructor() : QUnit::Test("tenant-shipped-apps", "1.0", \ARGV) {
+        addTestCase("the program of each app is built", \programsTest());
+        set_return_value(main());
+    }
+
+    programsTest() {
+        *string master = ENV.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT;
+        *string index = master ? dirname(master) + "/ts-app-dirs.yaml" : NOTHING;
+        if (!index || !is_file(index)) {
+            testSkip("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT does not name a compiled catalogue");
+        }
+        list<string> apps = map $1, parse_yaml(ReadOnlyFile::readTextFile(index)).iterator();
+        assertGt(0, apps.size());
+
+        StaticMethod build = Class::forName("TenantActionRunner").getStaticMethod("buildProgram");
+        hash<string, string> failed = {};
+        foreach string app in (apps) {
+            try {
+                if (!build.call(app).call_map) {
+                    failed{app} = "the program has no functions";
+                }
+            } catch (hash<ExceptionInfo> ex) {
+                failed{app} = ex.err + ": " + ex.desc;
+            }
+        }
+        # an app that can be loaded must not stay in the list
+        foreach hash<auto> i in (NotLoaded.pairIterator()) {
+            string error = (remove failed{i.key}) ?? "the app is loaded";
+            assertTrue(error.find(i.value) >= 0, sprintf("%s: %s", i.key, error));
+        }
+        assertEq({}, failed);
+    }
+}

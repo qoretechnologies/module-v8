@@ -1,9 +1,9 @@
 import { forms } from '@googleapis/forms';
-import { OAuth2Client } from 'google-auth-library';
+import { createGoogleClient } from '../../../global/google-client';
+import { sendConfirmed } from '../../../global/helpers/google-write-once';
 
 export const createGoogleFormsClient = (token: string) => {
-  const auth = new OAuth2Client();
-  auth.setCredentials({ access_token: token });
+  const auth = createGoogleClient(token);
 
-  return forms({ version: 'v1', auth });
+  return forms({ version: 'v1', auth, adapter: sendConfirmed });
 };

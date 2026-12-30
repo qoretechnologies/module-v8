@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { withoutDefaultValues } from '../../../global/helpers/without-default-values';
 import { baserowClient } from '../client';
 import { BASEROW_APP_NAME, BaserowError } from '../constants';
 import { getBaserowTableAllowedValues } from '../helpers/get-table-allowed-values';
@@ -8,6 +9,7 @@ import {
   getBaserowTableColumnOptions,
   getBaserowTableColumnsResponseType,
 } from '../helpers/get-table-fields';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'update_row';
 
@@ -27,7 +29,7 @@ const options = {
   data: {
     type: 'hash',
     required: true,
-    get_dynamic_type: getBaserowTableColumnOptions,
+    get_dynamic_type: withoutDefaultValues(getBaserowTableColumnOptions),
     depends_on: ['table'],
   },
 } satisfies TQoreOptions;
@@ -46,7 +48,7 @@ const updateRow = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     try {
-      const response = await baserowClient.patch<{ id: string }>(`database/rows/table/${table}/${row}`, data, {
+      const response = await baserowClient.patch<{ id: string }>(apiPath`database/rows/table/${table}/${row}`, data, {
         token,
         connectionOptions: { url },
         params: {

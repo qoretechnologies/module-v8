@@ -10,6 +10,7 @@ import { SENDGRID_APP_NAME, SendGridError } from '../constants';
 import { createSendGridClient } from '../helpers/constants';
 import { getSendGridSenderAllowedValues } from '../helpers/get-sender-allowed-values';
 import { getSendGridTemplateAllowedValues } from '../helpers/get-template-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'send_template_email';
 
@@ -32,7 +33,7 @@ const getTemplateValues: TQoreGetDynamicTypeFunction = async (context) => {
   const client = createSendGridClient(token);
   try {
     const [response] = await client.request({
-      url: `/v3/templates/${templateId}`,
+      url: apiPath`/v3/templates/${templateId}`,
       method: 'GET',
     });
 

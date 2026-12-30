@@ -1,7 +1,11 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../../global/helpers';
 import { QUICKBOOKS_APP_NAME, QuickbooksError } from '../../constants';
-import { createQuickbooksClient, getQuickbooksErrorMessage } from '../../helpers/constants';
+import {
+  createQuickbooksClient,
+  getQuickbooksDay,
+  getQuickbooksErrorMessage,
+} from '../../helpers/constants';
 import { getQuickbooksCustomerIdAllowedValues } from '../../helpers/get-customer-id-allowed-values';
 import { getQuickbooksItemIdAllowedValues } from '../../helpers/get-item-id-allowed-values';
 import { getQuickbooksTaxCodeIdAllowedValues } from '../../helpers/get-tax-code-id-allowed-values';
@@ -74,12 +78,13 @@ const createInvoice = QoreAppCreator.createLocalizedAction<typeof options>({
           DetailType: 'SalesItemLineDetail',
           Amount: line.amount,
           ...(line.description && { Description: line.description }),
-          ...(line.quantity && { Qty: line.quantity }),
-          ...(line.unit_price && { UnitPrice: line.unit_price }),
           SalesItemLineDetail: {
             ...(line.item_id && { ItemRef: { value: line.item_id } }),
+            ...(line.quantity != null && { Qty: line.quantity }),
+            ...(line.unit_price != null && { UnitPrice: line.unit_price }),
             ...(line.tax_code_id && { TaxCodeRef: { value: line.tax_code_id } }),
             ...(line.class_id && { ClassRef: { value: line.class_id } }),
+            ...(line.service_date && { ServiceDate: getQuickbooksDay(line.service_date) }),
           },
         })),
       });

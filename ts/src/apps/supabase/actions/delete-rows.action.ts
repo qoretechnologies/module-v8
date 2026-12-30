@@ -5,6 +5,7 @@ import { createSupabaseClient } from '../helpers/constants';
 import { getSupabaseDeleteFilter } from '../helpers/get-delete-filter';
 import { getSupabaseTableAllowedValues } from '../helpers/get-table-allowed-values';
 import { getSupabaseTableColumnAllowedValues } from '../helpers/get-table-fields';
+import { getSupabaseTablePath } from '../helpers/get-table-path';
 
 const action = 'delete_rows';
 
@@ -67,7 +68,7 @@ const deleteRows = QoreAppCreator.createLocalizedAction<typeof options>({
     try {
       const client = createSupabaseClient({ token, projectId });
 
-      let query: any = client.from(tableName).delete();
+      let query: any = client.from(getSupabaseTablePath(tableName)).delete();
 
       switch (operator) {
         case 'eq':

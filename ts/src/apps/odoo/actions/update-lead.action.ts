@@ -121,7 +121,6 @@ const options = {
             { value: '2', display_name: 'High' },
             { value: '3', display_name: 'Very High' },
           ],
-          default_value: '1',
         },
         probability: {
           type: 'float',
@@ -177,7 +176,6 @@ const options = {
   active: {
     type: 'bool',
     required: false,
-    default_value: true,
   },
 
   description: {
@@ -214,7 +212,6 @@ const options = {
   type: {
     type: 'string',
     required: false,
-    default_value: 'lead',
     allowed_values: [
       { value: 'lead', display_name: 'Lead' },
       { value: 'opportunity', display_name: 'Opportunity' },
@@ -254,19 +251,18 @@ const updateLead = QoreAppCreator.createLocalizedAction<typeof options>({
     try {
       const client = await createOdooClient(connection);
 
-      const leadData: Record<string, any> = {
-        active: obj?.active ?? true,
-      };
+      const leadData: Record<string, any> = {};
 
       if (obj?.name) leadData.name = obj.name;
+      if (typeof obj?.active === 'boolean') leadData.active = obj.active;
       if (obj?.type) leadData.type = obj.type;
       if (obj?.contact_name) leadData.contact_name = obj.contact_name;
       if (obj?.partner_name) leadData.partner_name = obj.partner_name;
       if (obj?.description) leadData.description = obj.description;
-      if (obj?.color) leadData.color = obj.color;
+      if (obj?.color != null) leadData.color = obj.color;
       if (obj?.partner_id) leadData.partner_id = obj.partner_id;
       if (obj?.company_id) leadData.company_id = obj.company_id;
-      if (obj?.email_bounce) leadData.email_bounce = obj.email_bounce;
+      if (obj?.email_bounce != null) leadData.email_bounce = obj.email_bounce;
       if (obj?.lost_reason) leadData.lost_reason_id = obj.lost_reason;
       if (obj?.tag_ids) leadData.tag_ids = [[6, 0, obj.tag_ids]];
       if (obj?.lang_code) leadData.lang_code = obj.lang_code;
@@ -296,7 +292,7 @@ const updateLead = QoreAppCreator.createLocalizedAction<typeof options>({
         if (team_id) leadData.team_id = team_id;
         if (stage_id) leadData.stage_id = stage_id;
         if (priority) leadData.priority = priority;
-        if (probability) leadData.probability = probability;
+        if (probability != null) leadData.probability = probability;
         if (date_deadline) leadData.date_deadline = date_deadline;
       }
 
@@ -312,6 +308,10 @@ const updateLead = QoreAppCreator.createLocalizedAction<typeof options>({
         const { activity_summary, activity_type_id } = obj.activity_info;
         if (activity_summary) leadData.activity_summary = activity_summary;
         if (activity_type_id) leadData.activity_type_id = activity_type_id;
+      }
+
+      if (!Object.keys(leadData).length) {
+        throw new OdooError('at least one field to update must be provided');
       }
 
       // Odoo 20 removed "email_cc" of a lead

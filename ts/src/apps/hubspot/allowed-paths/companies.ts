@@ -1,6 +1,11 @@
 import { TAllowedPaths, TQoreAppActionOverrideOption } from '@qoretechnologies/ts-toolkit';
 import { buildHubspotActions } from '../helpers/schema-actions';
-import { HUBSPOT_APP_NAME, HubspotAssociationsType, hubspotSearchSortsOption } from '../constants';
+import {
+  convertHubspotSearchRequest,
+  HUBSPOT_APP_NAME,
+  HubspotAssociationsType,
+  hubspotSearchSortsOption,
+} from '../constants';
 import { getHubspotCompanyAllowedValues } from '../helpers/get-company-allowed-values';
 import { getHubspotCompanyIdPropertyAllowedValues } from '../helpers/get-id-property-allowed-values';
 import { getHubspotCompanyPropertiesAllowedValues } from '../helpers/object-properties-allowed-values';
@@ -76,6 +81,7 @@ export const HUBSPOT_COMPANIES_ALLOWED_PATHS = {
   },
   '/crm/v3/objects/companies/search': {
     POST: {
+      request_data_converter: convertHubspotSearchRequest,
       override_options: {
         limit: {
           required: true,

@@ -4,6 +4,7 @@ import {
   TQoreOptions,
   TQoreTypeObject,
 } from '@qoretechnologies/ts-toolkit';
+import { getGivenOption } from '../../../global/helpers/given-option';
 import { SHOPIFY_APP_NAME, TShopifyContextWithConn } from '../constants';
 import {
   executeShopifyGraphQL,
@@ -137,7 +138,13 @@ const createGiftCard = async (context: TShopifyContextWithConn, data: TCreateGif
 
   if (data.customerId) input.customerId = `gid://shopify/Customer/${data.customerId}`;
   if (data.note) input.note = data.note;
-  if (data.expiresOn) input.expiresOn = new Date(data.expiresOn).toISOString().split('T')[0];
+  const expiresOn = getGivenOption(
+    data,
+    'expiresOn',
+    'create a gift card that does not expire',
+    ShopifyError
+  );
+  if (expiresOn) input.expiresOn = new Date(expiresOn).toISOString().split('T')[0];
   if (data.code) input.code = data.code;
   if (data.templateSuffix) input.templateSuffix = data.templateSuffix;
 
@@ -151,8 +158,9 @@ const createGiftCard = async (context: TShopifyContextWithConn, data: TCreateGif
     if (data.recipientAttributes.preferredName)
       recipientAttributes.preferredName = data.recipientAttributes.preferredName;
     if (data.recipientAttributes.sendNotificationAt)
-      recipientAttributes.sendNotificationAt =
-        data.recipientAttributes.sendNotificationAt.toISOString();
+      recipientAttributes.sendNotificationAt = new Date(
+        data.recipientAttributes.sendNotificationAt
+      ).toISOString();
 
     if (Object.keys(recipientAttributes).length > 0) {
       input.recipientAttributes = recipientAttributes;

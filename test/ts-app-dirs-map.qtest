@@ -1,0 +1,471 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+# The map of a catalogue's app directories (ts-app-dirs.yaml) is replaced whole or not at all
+
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires FsUtil
+%requires Util
+%requires v8
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module yaml
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+
+%exec-class TsAppDirsMapTest
+
+%ifdef MISSING_EXTERNAL_MODULE
+class TsAppDirsMapTest {
+    constructor() {
+        printf("SKIP: a required module is not available\n");
+    }
+}
+%else
+#! Tests how a process that loads a whole catalogue writes the map of the app directories
+/** A process that starts with the data provider index reads the map; one that cannot be used, such as one that is cut
+    off, counts as no map: the process loads the whole catalogue and writes the map anew.  Each case starts processes
+    with a made-up catalogue whose map is longer than the file size limit of the case with a write that fails.
+*/
+class TsAppDirsMapTest inherits QUnit::Test {
+    public {
+        #! the number of apps: the map has more than 2 KiB
+        const AppCount = 60;
+
+        #! the catalogue: each app is named after its directory
+        const Master = "exports.actionsCatalogue = {
+    registerAppActions: function(api) {},
+    getNewAppDirs: function() { return Array.from({length: %d}, (v, i) => 'app-directory-' + (100 + i)); },
+    loadAppFromPath: function(api, path) {
+        const name = 'MapTestApp' + path.split('-').pop();
+        require('fs').appendFileSync(path.split('/').slice(0, -3).join('/') + '/loaded', '.');
+        api.registerApp({
+            name: name, display_name: name, short_desc: name, desc: name, groups: ['Other'], logo: 'AA==',
+            logo_file_name: 'test.svg', logo_mime_type: 'image/svg+xml',
+        });
+        return name;
+    },
+};
+";
+
+        #! loads the module, with the apps in the data provider index if the argument is "index"
+        const Child = "%%modern
+%%requires ProviderIndexUtil
+if (ARGV[0] == 'index') {
+    map ProviderIndexUtil::addAppToCache({'name': $1, 'scheme': 'tsrest-' + $1.lwr(), 'display_name': $1,
+        'short_desc': $1, 'desc': $1}), (map 'MapTestApp' + $1, xrange(100, %d));
+}
+Program p();
+p.parse(\"%%modern
+%%requires TypeScriptActionInterface
+printf('pending=%%d\\\\n', TypeScriptActionInterface::getPendingApps().size());
+\", 'child');
+p.run();
+";
+
+        #! loads the module, uses a directory whose map is cut off, and reads the map again when it was cancelled
+        const CallChild = "%%modern
+%%requires TypeScriptActionInterface
+string dir = '%s';
+printf(\"registered=%%d\\n\", TypeScriptActionInterface::registerPendingAppsFromIndex(dir + '/apps'));
+TenantActionRunner::setCatalogue(dir + '/index.js');
+printf(\"catalogue set\\n\");
+int tid = gettid();
+Counter c(1);
+# the request to stop is taken up only by the call after this one
+defer_thread_cancel(sub () {
+    background sub () {
+        on_exit c.dec();
+        cancel_thread(tid);
+    }();
+    c.waitForZero();
+});
+try {
+    TypeScriptActionInterface::registerPendingAppsFromIndex(dir + '/apps');
+    printf(\"no error\\n\");
+} catch (hash<ExceptionInfo> ex) {
+    clear_thread_cancel();
+    printf(\"stopped: %%s\\n\", ex.err);
+}
+";
+
+        #! what a process logs once for each time that it reads a map that cannot be used
+        const Ignored = "Ignoring the app-dir map ";
+    }
+
+    private {
+        #! the directory of the catalogue of the current case
+        *TmpDir tmp;
+        string cat;
+        string map_file;
+        #! the map that every complete load writes
+        hash<auto> full_map = map {"app-directory-" + $1: "MapTestApp" + $1}, xrange(100, 100 + AppCount);
+    }
+
+    constructor() : Test("map of the app directories", "1.0") {
+        addTestCase("a complete load writes the map", \writeTest());
+        addTestCase("a reader of the replaced map has it whole", \readerTest());
+        addTestCase("a write that fails leaves the previous map", \failedWriteTest());
+        addTestCase("a write that fails leaves no map if there was none", \failedFirstWriteTest());
+        addTestCase("a file system that does not support the synchronization", \noSyncTest());
+        foreach string call in ("fsync", "close") {
+            addTestCase("an error that is reported only by " + call + "()", \lateErrorTest(), (call,));
+        }
+        addTestCase("a directory that cannot be written does not stop the module", \readOnlyTest());
+        addTestCase("an identical map is not written again", \identicalTest());
+        # the first bytes of a map, as after a write that stopped, and other data that is no map
+        string whole = make_yaml(full_map);
+        foreach hash<auto> i in ({
+            "a map that is cut off": whole.substr(0, 512),
+            "a map without its last line": whole.substr(0, whole.size() - 2),
+            "an empty file": "",
+            "a list": "[app-directory-100, app-directory-101]\n",
+            "a string": "app-directory-100\n",
+            "a hash without apps": "{}\n",
+            "a hash with a value that is no name": replace(whole, "\"MapTestApp130\"", "{name: MapTestApp130}"),
+            "a hash with an empty name": replace(whole, "\"MapTestApp130\"", "\"\""),
+            "a hash with a number that exceeds a limit of the parser": replace(whole, "\"MapTestApp130\"", "1e20000n"),
+            "a hash with a value that is no base64 data": replace(whole, "\"MapTestApp130\"", "!!binary \"x\""),
+            "data that is no text": <8081fffe00c328>,
+        }.pairIterator()) {
+            addTestCase("the map is " + i.key, \badMapTest(), (i.value,));
+        }
+        addTestCase("a map that is cut off by a write in place", \cutInPlaceTest());
+        addTestCase("a map that cannot be used and not be replaced", \badReadOnlyTest());
+        addTestCase("a map that can be opened, but not read", \unreadableTest());
+        addTestCase("a map that is cut off, in calls of a host", \callTest());
+        addTestCase("three processes write the map at the same time", \concurrentTest());
+        set_return_value(main());
+    }
+
+    setUp() {
+        tmp = new TmpDir("ts-app-dirs-map-");
+        cat = tmp.path + "/cat";
+        map mkdir(cat + $1), ("", "/apps", "/index");
+        map_file = cat + "/ts-app-dirs.yaml";
+        writeFile(cat + "/index.js", sprintf(Master, AppCount));
+        writeFile(tmp.path + "/child.q", sprintf(Child, 100 + AppCount));
+    }
+
+    tearDown() {
+        remove tmp;
+    }
+
+    private static writeFile(string path, data file_data) {
+        File f();
+        f.open2(path, O_CREAT | O_WRONLY | O_TRUNC, 0644);
+        f.write(file_data);
+    }
+
+    #! Returns the environment of the children: no other catalogue and no other index
+    private hash<auto> getEnv() {
+        hash<auto> env = ENV - ("QORE_TYPESCRIPT_ACTION_SCRIPTS", "QORE_TYPESCRIPT_ACTION_TEST_SCRIPTS",
+            "QORE_DATA_PROVIDERS", "QORE_CONNECTION_PROVIDERS", "QORE_DATASOURCE_PROVIDERS", "QORE_V8_CACHE_DIR");
+        env.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT = cat + "/index.js";
+        env.QORE_PROVIDER_INDEX_DIR = cat + "/index";
+        env.QORE_MODULE_DIR = get_script_dir() + "/../qlib:" + (ENV.QORE_MODULE_DIR ?? "");
+        return env;
+    }
+
+    #! Runs a child and checks that it has every app
+    /** @param arg "index" gives the child the apps in the data provider index
+        @param limited True limits the size of the files that the child can write
+        @param read_only True if the child cannot replace the map, which it reports
+        @param ignored how often the child reads a map that cannot be used, which it reports
+
+        @return the number of apps that the child loaded: none if it registered them from the map
+    */
+    private int runChild(*string arg, *bool limited, *bool read_only, int ignored = 0) {
+        string out = runChildOutput(arg, limited);
+        assertEq(limited || read_only, out =~ /Failed to write app-dir map/, out);
+        assertEq(ignored, (out.split(Ignored).size() - 1), out);
+        return hstat(tmp.path + "/loaded").size;
+    }
+
+    #! Runs a child, checks that it has every app, and returns its output
+    /** @param tracer the program and its arguments that run the child, if any
+    */
+    private string runChildOutput(*string arg, *bool limited, *list<string> tracer) {
+        list<string> args = ("-b", tmp.path + "/child.q") + (arg ? (arg,) : ());
+        string qore = ENV.QORE_EXECUTABLE ?? Process::getExecutablePath();
+        writeFile(tmp.path + "/loaded", "");
+        # a file can have at most one block of 512 or 1024 bytes; a longer write fails, as on a full disk
+        hash<auto> rv = limited
+            ? Process::run("/bin/sh", ("-c", "trap '' XFSZ; ulimit -f 1; exec \"$0\" \"$@\"", qore) + args,
+                {"env": getEnv()})
+            : (tracer
+                ? Process::run(tracer[0], tracer[1..] + (qore,) + args, {"env": getEnv()})
+                : Process::run(qore, args, {"env": getEnv()}));
+        string out = rv.stdout + rv.stderr;
+        assertEq(0, rv.exit_code, out);
+        assertRegex("pending=" + AppCount + "\\b", rv.stdout, out);
+        return out;
+    }
+
+    #! Checks that the map is complete and that nothing else was left in its directory
+    private checkMap(string label) {
+        assertEq(full_map, parse_yaml(ReadOnlyFile::readTextFile(map_file)), label);
+        checkFiles(True, label);
+        # and a process with the index registers every app from it
+        assertEq(0, runChild("index"), label);
+    }
+
+    private checkFiles(bool with_map, string label) {
+        Dir d();
+        d.chdir(cat);
+        assertEq(("index.js",) + (with_map ? ("ts-app-dirs.yaml",) : ()), sort(d.listFiles()), label);
+    }
+
+    private writeTest() {
+        assertEq(AppCount, runChild());
+        checkMap("no map before");
+        # it can be read as a file that is written in place can be
+        assertEq(hstat(cat + "/index.js").mode, hstat(map_file).mode);
+        writeFile(map_file, "{other: \"Other\"}\n");
+        assertEq(AppCount, runChild());
+        checkMap("another map before");
+    }
+
+    /** What a process reads that opened the map before another one replaces it: the previous map, not a part of the new
+        one
+    */
+    private readerTest() {
+        string old = make_yaml({"previous": "Previous"});
+        writeFile(map_file, old);
+        ReadOnlyFile reader(map_file);
+        assertEq(AppCount, runChild());
+        assertEq(old, reader.read(-1));
+        checkMap("replaced");
+    }
+
+    private failedWriteTest() {
+        # a previous map with all the apps and one more: the new one differs
+        string old = make_yaml(full_map + {"previous": "Previous"});
+        writeFile(map_file, old);
+        assertEq(AppCount, runChild(NOTHING, True));
+        assertEq(old, ReadOnlyFile::readTextFile(map_file));
+        checkFiles(True, "the previous map");
+        # the next process that starts with the index has every app
+        assertEq(0, runChild("index"));
+    }
+
+    private failedFirstWriteTest() {
+        assertEq(AppCount, runChild(NOTHING, True));
+        checkFiles(False, "no map");
+        # the next process loads every app and writes the map
+        assertEq(AppCount, runChild("index"));
+        checkMap("the next process");
+    }
+
+    /** The map leads to a device that takes all data and cannot be synchronized; it is written itself only if no file
+        can be created in its directory
+    */
+    private noSyncTest() {
+        if (!geteuid()) {
+            testSkip("run by root, for whom the permissions of a directory do not count");
+        }
+        symlink("/dev/null", map_file);
+        chmod(cat, 0555);
+        on_exit chmod(cat, 0755);
+        assertNRegex("Failed to write app-dir map", runChildOutput());
+    }
+
+    /** Some file systems report a full disk only at the end, and File::sync() and File::close() return this error and
+        raise no exception.  A regular file does not do so here: strace gives the child the error of the system call
+    */
+    private lateErrorTest(string call) {
+        if (Process::run("/bin/sh", ("-c", "strace -o /dev/null -e trace=fsync true")).exit_code) {
+            testSkip("strace is not available or cannot trace a process");
+        }
+        string old = make_yaml({"previous": "Previous"});
+        writeFile(map_file, old);
+        string error = call == "fsync"
+            ? "FILE-SYNC-ERROR: cannot write .* to the disk: "
+            : "FILE-CLOSE-ERROR: cannot close ";
+        if (call == "fsync") {
+            # the new file is removed, and the previous map stays
+            assertRegex("Failed to write app-dir map .*: " + error, runChildOutput(NOTHING, False,
+                getTracer("fsync", "EIO")));
+            assertEq(old, ReadOnlyFile::readTextFile(map_file));
+            checkFiles(True, "the previous map");
+            # an error that says that the call is not supported is none of the data
+            foreach string err in ("EINVAL", "ENOSYS", "EOPNOTSUPP") {
+                writeFile(map_file, old);
+                assertNRegex("Failed to write app-dir map", runChildOutput(NOTHING, False, getTracer("fsync", err)));
+                checkMap(err);
+            }
+            return;
+        }
+        # only the calls for a file with a known name can be selected: the map, if it is written itself
+        if (!geteuid()) {
+            testSkip("run by root, for whom the permissions of a directory do not count");
+        }
+        chmod(cat, 0555);
+        on_exit chmod(cat, 0755);
+        # the error of the files that only read the map is not looked at
+        assertRegex("Failed to write app-dir map .*: " + error, runChildOutput(NOTHING, False,
+            getTracer("close", "EIO", ("-P", map_file))));
+    }
+
+    private list<string> getTracer(string call, string err, *list<string> args) {
+        return ("strace", "-f", "-o", "/dev/null", "-e", "trace=" + call, "-e",
+            sprintf("inject=%s:error=%s", call, err)) + (args ?? ());
+    }
+
+    /** A process that starts with the index reads the map before it could write a new one
+    */
+    private badMapTest(data file_data) {
+        foreach *string arg in ("index", NOTHING) {
+            writeFile(map_file, file_data);
+            # every app is loaded, and the map is written anew
+            assertEq(AppCount, runChild(arg, False, False, 1), arg);
+            # the next process has every app from it, and reports nothing
+            checkMap(arg ?? "no index");
+        }
+    }
+
+    /** Only the map can be written, and not all of it: the process that does so has every app, and so has the next one,
+        which writes the map again
+    */
+    private cutInPlaceTest() {
+        if (!geteuid()) {
+            testSkip("run by root, for whom the permissions of a directory do not count");
+        }
+        chmod(cat, 0755);
+        on_exit chmod(cat, 0755);
+        foreach *string arg in ("index", NOTHING) {
+            writeFile(map_file, make_yaml({"previous": "Previous"}));
+            chmod(cat, 0555);
+            # the runner of tenants' calls reads the map after the process has written it
+            assertEq(AppCount, runChild(arg, True, False, 1), arg);
+            int size = hstat(map_file).size;
+            assertTrue(size > 0 && size < make_yaml(full_map).size(), "cut off");
+            assertEq(AppCount, runChild(arg, False, False, 1), arg);
+            checkMap(arg ?? "no index");
+            chmod(cat, 0755);
+        }
+    }
+
+    private badReadOnlyTest() {
+        if (!geteuid()) {
+            testSkip("run by root, for whom the permissions of a directory do not count");
+        }
+        on_exit chmod(cat, 0755);
+        string cut = make_yaml(full_map).substr(0, 512);
+        writeFile(map_file, cut);
+        chmod(cat, 0555);
+        foreach int mode in ((0444, 0)) {
+            chmod(map_file, mode);
+            foreach *string arg in ("index", NOTHING) {
+                # each process loads every app; the map is read when the module loads, and for the calls of tenants
+                assertEq(AppCount, runChild(arg, False, True, 2), arg);
+            }
+        }
+        chmod(map_file, 0444);
+        assertEq(cut, ReadOnlyFile::readTextFile(map_file));
+    }
+
+    /** A directory has the name of the map: it can be opened, but reading it fails, and no file can take its place
+    */
+    private unreadableTest() {
+        mkdir(map_file);
+        foreach *string arg in ("index", NOTHING) {
+            # each process loads every app; the map is read when the module loads, and for the calls of tenants
+            assertEq(AppCount, runChild(arg, False, True, 2), arg);
+            assertEq("DIRECTORY", hstat(map_file).type, arg);
+            # the new file was removed
+            checkFiles(False, arg ?? "no index");
+        }
+    }
+
+    private callTest() {
+        string other = tmp.path + "/other";
+        map mkdir(other + $1), ("", "/apps");
+        writeFile(other + "/index.js", "");
+        writeFile(other + "/ts-app-dirs.yaml", make_yaml(full_map).substr(0, 512));
+        writeFile(tmp.path + "/call.q", sprintf(CallChild, other));
+        hash<auto> rv = Process::run(ENV.QORE_EXECUTABLE ?? Process::getExecutablePath(),
+            ("-b", tmp.path + "/call.q"), {"env": getEnv()});
+        string out = rv.stdout + rv.stderr;
+        assertEq(0, rv.exit_code, out);
+        assertRegex("registered=0\n", rv.stdout, out);
+        assertRegex("catalogue set\n", rv.stdout, out);
+        # an error that says nothing about the map is not hidden
+        assertRegex("stopped: THREAD-CANCELLED\n", rv.stdout, out);
+        assertEq(2, out.split(Ignored).size() - 1, out);
+    }
+
+    /** The catalogue of an installation belongs to another user, for example: its directory cannot be written.  A map
+        that can be written is written itself, as no other file can take its place
+    */
+    private readOnlyTest() {
+        if (!geteuid()) {
+            testSkip("run by root, for whom the permissions of a directory do not count");
+        }
+        on_exit chmod(cat, 0755);
+        string old = make_yaml({"previous": "Previous"});
+        foreach *string arg in (NOTHING, "index") {
+            writeFile(map_file, old);
+            int inode = hstat(map_file).inode;
+            chmod(cat, 0555);
+            # the new apps are loaded, and the next process with the index finds them in the map
+            assertEq(AppCount, runChild(arg), "only the map can be written");
+            checkMap("only the map can be written");
+            assertEq(inode, hstat(map_file).inode, "the same file");
+            chmod(cat, 0755);
+        }
+        # neither the directory nor the map can be written
+        foreach *int mode in (0444, NOTHING) {
+            string label = mode ? sprintf("a map with mode %04o", mode) : "no map";
+            chmod(cat, 0755);
+            unlink(map_file);
+            if (mode) {
+                writeFile(map_file, old);
+                chmod(map_file, mode);
+            }
+            chmod(cat, 0555);
+            foreach *string arg in (NOTHING, "index") {
+                assertEq(AppCount, runChild(arg, False, True), label);
+                assertEq(mode ? old : NOTHING, mode ? ReadOnlyFile::readTextFile(map_file) : NOTHING, label);
+                checkFiles(exists mode, label);
+            }
+        }
+        # a complete map is not written: nothing is reported, and it is used
+        chmod(cat, 0755);
+        assertEq(AppCount, runChild());
+        chmod(map_file, 0444);
+        chmod(cat, 0555);
+        assertEq(AppCount, runChild());
+        checkMap("complete");
+    }
+
+    private identicalTest() {
+        assertEq(AppCount, runChild());
+        hash<StatInfo> info = hstat(map_file);
+        assertEq(AppCount, runChild());
+        assertEq(info.inode, hstat(map_file).inode, "the file is the same one");
+        checkMap("identical");
+    }
+
+    private concurrentTest() {
+        list<Process> children = map new Process(ENV.QORE_EXECUTABLE ?? Process::getExecutablePath(),
+            ("-b", tmp.path + "/child.q"), {"env": getEnv()}), range(1, 3);
+        foreach Process p in (children) {
+            assertTrue(p.wait(120s));
+            assertEq(0, p.exitCode());
+        }
+        checkMap("three writers");
+    }
+}
+%endif

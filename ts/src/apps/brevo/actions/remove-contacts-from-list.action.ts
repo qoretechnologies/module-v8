@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { checkPathId } from '../../../global/helpers/path-id';
 import { BREVO_APP_NAME, BrevoError, extractBrevoError } from '../constants';
 import { createBrevoClient } from '../helpers/constants';
 import { getBrevoContactAllowedValues } from '../helpers/get-contact-allowed-values';
@@ -47,7 +48,14 @@ const removeContactsFromList = QoreAppCreator.createLocalizedAction<typeof optio
       ErrorClass: BrevoError,
     });
 
+    // the client encodes the ID, but takes "." and ".."
+    checkPathId(listId, 'listId', BrevoError);
+
     const { emails, ids, all } = obj || {};
+
+    if (all && (emails?.length || ids?.length)) {
+      throw new BrevoError('The option all cannot be used with emails or contact IDs');
+    }
 
     if (!emails?.length && !ids?.length && !all) {
       throw new BrevoError('Either emails, contact IDs, or all flag must be provided');

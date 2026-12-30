@@ -1,9 +1,9 @@
 import { people } from '@googleapis/people';
-import { OAuth2Client } from 'google-auth-library';
+import { createGoogleClient } from '../../../global/google-client';
+import { sendConfirmed } from '../../../global/helpers/google-write-once';
 
 export const createGooglePeopleClient = (token: string) => {
-  const auth = new OAuth2Client();
-  auth.setCredentials({ access_token: token });
+  const auth = createGoogleClient(token);
 
-  return people({ version: 'v1', auth });
+  return people({ version: 'v1', auth, adapter: sendConfirmed });
 };

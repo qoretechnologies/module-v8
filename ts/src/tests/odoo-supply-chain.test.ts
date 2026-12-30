@@ -2088,7 +2088,7 @@ describe('the lead actions', () => {
 
     expect(calls('crm.lead', 'write')[0].body).toEqual({
       ids: [1],
-      vals: { active: true, email_cc: 'b@example.com' },
+      vals: { email_cc: 'b@example.com' },
     });
   });
 });

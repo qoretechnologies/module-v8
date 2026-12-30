@@ -32,6 +32,9 @@ worst later; then the longest files, by test-durations.tsv.
 A file that runs longer than the time limit fails: the call stacks of its threads are printed and its processes are
 ended. Processes that a file leaves running are named in the log and ended.
 
+A file starts with the default actions of the signals, also if this script was started with a signal ignored, as a
+background command of a shell is with SIGINT.
+
 A CI job has a time limit too. The run ends RESERVED_TIME before it: the files that run are ended and fail, and the ones
 that did not run are named. Without a CI job the run ends after RUN_TIME.
 
@@ -110,6 +113,8 @@ RUN_TIME = 7200
 
 PR_SET_PDEATHSIG = 1
 PR_SET_CHILD_SUBREAPER = 36
+# the signals that each file starts with the default action of (see start_file())
+DEFAULT_SIGNALS = (signal.SIGHUP, signal.SIGINT, signal.SIGQUIT, signal.SIGTERM, signal.SIGUSR2)
 
 
 class UsageError(Exception):
@@ -424,6 +429,17 @@ def descendants(children, pid):
         yield from descendants(children, child)
 
 
+def start_file():
+    """Set up the process of a file, before its program is started.
+
+    A process inherits which signals are ignored, and a shell starts a background command with SIGINT and SIGQUIT
+    ignored; a file gets the default actions however this script was started. subprocess restores that of SIGPIPE.
+    """
+    for number in DEFAULT_SIGNALS:
+        signal.signal(number, signal.SIG_DFL)
+    signal.pthread_sigmask(signal.SIG_SETMASK, ())
+
+
 def process_name(pid):
     try:
         command = Path(f"/proc/{pid}/cmdline").read_bytes().replace(b"\0", b" ").decode(errors="replace").strip()
@@ -493,8 +509,7 @@ class Supervisor:
         signal.pthread_sigmask(signal.SIG_BLOCK, self.SIGNALS)
         try:
             # in a session of its own, so that a file that signals its process group does not reach this process
-            process = subprocess.Popen(self.command, start_new_session=True,
-                                       preexec_fn=lambda: signal.pthread_sigmask(signal.SIG_SETMASK, ()))
+            process = subprocess.Popen(self.command, start_new_session=True, preexec_fn=start_file)
             self.pid = process.pid
             timeout = not self.wait(self.has_ended, self.time_limit)
             if timeout:

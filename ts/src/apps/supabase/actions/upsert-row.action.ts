@@ -1,8 +1,10 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { withoutDefaultValues } from '../../../global/helpers/without-default-values';
 import { SUPABASE_APP_NAME, SupabaseError } from '../constants';
 import { createSupabaseClient } from '../helpers/constants';
 import { getSupabaseTableAllowedValues } from '../helpers/get-table-allowed-values';
+import { getSupabaseTablePath } from '../helpers/get-table-path';
 import {
   getSupabaseTableColumnOptions,
   getSupabaseTableColumnsResponseType,
@@ -21,7 +23,7 @@ const options = {
   values: {
     type: 'hash',
     required: true,
-    get_dynamic_type: getSupabaseTableColumnOptions,
+    get_dynamic_type: withoutDefaultValues(getSupabaseTableColumnOptions),
   },
   onConflict: {
     type: 'string',
@@ -58,7 +60,7 @@ const upsertRow = QoreAppCreator.createLocalizedAction<typeof options>({
       };
 
       const { data, error } = await client
-        .from(tableName)
+        .from(getSupabaseTablePath(tableName))
         .upsert([values], upsertOptions)
         .select()
         .single();

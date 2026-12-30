@@ -78,6 +78,13 @@ These are the exact closures `checkAppModule` already relies on, so catalogue
 drill-in and connection resolution trigger `initApp` with **zero caller
 changes** — that is what makes it transparent.
 
+The directory of an app cannot be derived from its name, so a complete load writes the names of the apps by directory to
+`ts-app-dirs.yaml` next to the catalogue's script. `readAppDirMap()` reads this map for the registration above and for
+the programs of tenants. A map that cannot be read or parsed, or that is not a hash of app names, is logged and counts
+as no map: every app is loaded, and the map is written anew. A map that is cut off is not mistaken for a whole one: it
+is one YAML flow mapping, which cannot be parsed without its closing brace. Any other error is raised, such as the one
+of a thread that was cancelled.
+
 ### 3. On-demand load completes the pending entry
 `initApp(name)` for a pending entry (`AppInfo.pending_path` set) calls
 `TypeScriptActionInterfacePriv::loadAppFromPath(path)` → master
@@ -108,9 +115,9 @@ the dynamic-allowed-values option. No extra code is required.
 An app closes only itself. Qore's check of a sandboxed caller (`DataProviderSandboxCheck`) knows the module of a
 connection, not its app, and refuses the whole module while an app of it is pending, because the declarations of that
 app (`external_io`, `sandbox_aware`) are not known. A failed start leaves the app pending there. So after a failed start
-of the host, `TypeScriptActionInterface::finishAppInit()`:
+of the host, the end of `TypeScriptActionInterface::initAppUnchecked()`:
 1. records the failure (`app_start_failures`): from then on, restricted code is refused the app by name;
-2. clears the marker of the start (`app_init_inprogress`);
+2. clears the marker of the start (`app_init_inprogress`) in the same section of `app_init_lock`;
 3. takes the app out of the catalogue with `DataProviderActionCatalog::deregisterDynamicApp()`, which only removes the
    catalogue's records in memory (`TypeScriptActionInterface::deregisterDynamicApp()` also deletes the app's directory),
    if the entry of the catalogue is the one that the module registered (see below). An app that another module registers
@@ -122,6 +129,16 @@ of the host, `TypeScriptActionInterface::finishAppInit()`:
 The order matters: with 3 before 1, a connection of the app could be used without a check, as an app's connection scheme
 is registered before the app. With 3 before 2, the thread that has the app's place in the catalogue could wait for the
 marker while this thread waits for the catalogue. `app_removals` keeps a new start away until 5 is done.
+
+An app whose load did not end is made pending again after 2 (`restorePendingApp()`). What this needs is stored before
+the load (`app_loads`), so the next start of the app can do it as well.
+
+Each mark that other threads wait for (`app_init_inprogress`, `app_removals`, `app_changes`) belongs to an object of the
+call that sets it (`app_mark_owners`, weak references). A mark whose object is gone counts no more: whoever uses the app
+next removes it first (`dropEndedMarks()`), and a thread that waits for a mark does so each time it wakes up
+(`dropEndedMarksLocked()`). The end of such a call wakes nobody by itself: the thread goes on with the next wake-up,
+which the next use of the app or the start of another one gives. The thread ID in a mark tells a thread its own marks
+only; it does not tell whether the thread still runs, as IDs are used again.
 
 Not a failure of the app:
 - a start that served restricted code: the restrictions of the caller can be the cause. A lookup of the connection
@@ -142,7 +159,8 @@ scheme are out of the registries, a lookup of the app, of its actions or of its 
   does not depend on a user. Its failure is one of the host's start: steps 1 - 5 run again, and the time begins again.
 - Restricted code and lookups of the app do not wait for it: until the app has started, they are refused at once. A
   caller can hold the lock of a module load that the start needs. Only the host's own `initApp()` of the same app waits
-  until the start has ended, as for a start by any other thread.
+  until the start has ended, as for a start by any other thread, and so does a use by the host that makes a client of
+  the app (`register_app_functions()`).
 - There is one thread, and only while an app has failed; it starts one app after the other. It waits for the time of the
   next app; the end of the process wakes and cancels it (`stopAppRetries()`).
 - The same thread starts an app at once after a lookup of its scheme has failed, which can be due to the restrictions of
@@ -215,9 +233,9 @@ A second registration of an action:
 The functions of an action that the host's own code registered with `registerAction()` exist only in the host's program.
 A tenant's program loads the app's own code, which can have an action with the same name. `host_actions` says which
 registered actions are the host's (`isHostAction()`), and a tenant's call of one is refused like the call of an action
-that the program does not have (`TenantActionRunner::getFunction()`). The record is made before the action is stored, so
-that no call comes between; while a registration that then fails is made, a tenant's call of the app's own action with
-the name is refused, too.
+that the program does not have (`TenantActionRunner::getFunction()`). The record is made before the catalogue stores the
+action; while a registration that then fails is made, a tenant's call of the app's own action with the name is refused,
+too.
 
 Known limit: all registrations by the code of apps and scripts count as the app's own, also those by the code of another
 app. A tenant's call runs the function that the app's own code gives the action when a tenant's program loads it. This

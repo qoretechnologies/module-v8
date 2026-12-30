@@ -12,6 +12,7 @@ import {
   TQoreSearchRecordsIterator,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, mapObjectToColumnFormat } from '../../../../global/helpers';
+import { createBlockReader, IRecordPage } from '../../../../global/helpers/record-blocks';
 import { freshdeskClient } from '../../client';
 import { buildFreshdeskWhere } from './apply-where-condition';
 import {
@@ -19,10 +20,19 @@ import {
   FreshdeskRecordError,
   MAX_PAGE_SIZE,
   MAX_SEARCH_PAGES,
+  MAX_TICKET_PAGES,
   SEARCH_PAGE_SIZE,
   resolveEntity,
   transformEntityToRecord,
 } from './constants';
+import { createTicketReader } from './ticket-lists';
+
+/** Refuses an answer without a list of records */
+const checkItems = (items: unknown) => {
+  if (!Array.isArray(items)) {
+    throw new FreshdeskRecordError('The answer has no list of records');
+  }
+};
 
 /**
  * Search for Freshdesk records with filtering and pagination.
@@ -37,7 +47,8 @@ export const searchFreshdeskRecords: TQoreSearchRecordsFunction = async (ctx, wh
 
   const tablePath = opts?.table;
   const entity = resolveEntity(tablePath);
-  const limit = (opts?.limit as number) || MAX_PAGE_SIZE;
+  // without a limit, all matching records are returned
+  const limit = (opts?.limit as number | undefined) ?? Infinity;
   const config = ENTITY_CONFIG[entity];
   const connOpts = { connectionOptions: { subdomain } };
 
@@ -51,98 +62,90 @@ export const searchFreshdeskRecords: TQoreSearchRecordsFunction = async (ctx, wh
     const orderBy = opts?.orderBy as { field: string; direction?: string } | undefined;
 
     let currentPage = 1;
-    let hasMore = true;
-    let totalFetched = 0;
 
-    const get_records: TQoreSearchRecordsIterator = async (_ctx, blockSize) => {
-      if (!hasMore || totalFetched >= limit) {
-        return null;
+    const readListPage = async (
+      listParams: Record<string, string>,
+      page: number
+    ): Promise<IRecordPage<Record<string, unknown>>> => {
+      if (entity === 'Tickets' && page > MAX_TICKET_PAGES) {
+        throw new FreshdeskRecordError(
+          `Freshdesk gives at most ${MAX_TICKET_PAGES * MAX_PAGE_SIZE} tickets of a list, and more can follow: ` +
+            'add a condition that Freshdesk checks itself (==, <, <=, > or >=), or use a limit'
+        );
       }
 
-      try {
-        let items: Record<string, unknown>[];
+      // every page has the same size, as the service finds the place of a page with it
+      const params: Record<string, string> = {
+        per_page: String(MAX_PAGE_SIZE),
+        page: String(page),
+        ...listParams,
+      };
 
-        if (serverQuery) {
-          // Use search endpoint
-          if (currentPage > MAX_SEARCH_PAGES) {
-            hasMore = false;
-            return null;
-          }
+      // Apply ordering on list endpoints
+      if (orderBy?.field) {
+        params.order_by = orderBy.field;
+        params.order_type = orderBy.direction === 'desc' ? 'desc' : 'asc';
+      }
 
-          const response = await freshdeskClient.get<{
-            total: number;
-            results: Record<string, unknown>[];
-          }>(config.searchPath, {
-            token,
-            ...connOpts,
-            params: {
-              query: `"${serverQuery}"`,
-              page: String(currentPage),
-            },
-          });
+      const records = await freshdeskClient.get<Record<string, unknown>[]>(config.listPath, {
+        token,
+        ...connOpts,
+        params,
+      });
+      checkItems(records);
+      return { records, hasMore: records.length >= MAX_PAGE_SIZE };
+    };
+    const readNextListPage = () => readListPage({}, currentPage);
+    const readTickets =
+      entity === 'Tickets' ? createTicketReader(readListPage, orderBy) : undefined;
 
-          items = response?.results || [];
+    const readPage = async (): Promise<IRecordPage<Record<string, unknown>>> => {
+      let items: Record<string, unknown>[];
+      let hasMore: boolean;
 
-          // Search endpoint returns max SEARCH_PAGE_SIZE per page
-          if (items.length < SEARCH_PAGE_SIZE) {
-            hasMore = false;
-          }
-        } else {
-          // Use list endpoint
-          const pageSize = Math.min(blockSize, MAX_PAGE_SIZE, limit - totalFetched);
-          const params: Record<string, string> = {
-            per_page: String(pageSize),
-            page: String(currentPage),
-          };
-
-          // Apply ordering on list endpoints
-          if (orderBy?.field) {
-            params.order_by = orderBy.field;
-            params.order_type = orderBy.direction === 'desc' ? 'desc' : 'asc';
-          }
-
-          const response = await freshdeskClient.get<Record<string, unknown>[]>(
-            config.listPath,
-            {
-              token,
-              ...connOpts,
-              params,
-            }
+      if (serverQuery) {
+        if (currentPage > MAX_SEARCH_PAGES) {
+          throw new FreshdeskRecordError(
+            `Freshdesk gives at most ${MAX_SEARCH_PAGES * SEARCH_PAGE_SIZE} records for a query, and more match: ` +
+              'use a narrower filter or a limit'
           );
-
-          items = response || [];
-
-          if (items.length < Math.min(blockSize, MAX_PAGE_SIZE)) {
-            hasMore = false;
-          }
         }
 
-        if (items.length === 0) {
-          hasMore = false;
-          return null;
-        }
+        const response = await freshdeskClient.get<{
+          total: number;
+          results: Record<string, unknown>[];
+        }>(config.searchPath, {
+          token,
+          ...connOpts,
+          params: {
+            query: `"${serverQuery}"`,
+            page: String(currentPage),
+          },
+        });
 
-        currentPage++;
+        items = response?.results;
+        hasMore =
+          items?.length > 0 &&
+          (typeof response.total === 'number'
+            ? currentPage * SEARCH_PAGE_SIZE < response.total
+            : items.length >= SEARCH_PAGE_SIZE);
+      } else {
+        ({ records: items, hasMore } = await (readTickets ?? readNextListPage)());
+      }
 
-        // Transform to records
-        let records = items.map((item) => transformEntityToRecord(item, entity));
+      checkItems(items);
+      currentPage++;
 
-        // Apply client-side filter if needed
-        if (clientFilter) {
-          records = records.filter(clientFilter);
-        }
+      const records = items.map((item) => transformEntityToRecord(item, entity));
+      // Apply client-side filter if needed
+      return { records: clientFilter ? records.filter(clientFilter) : records, hasMore };
+    };
+    const readBlock = createBlockReader(FreshdeskRecordError, limit, readPage);
 
-        totalFetched += records.length;
-
-        if (records.length === 0) {
-          // All records were filtered out by client filter, try next page
-          if (hasMore && totalFetched < limit) {
-            return get_records(_ctx, blockSize);
-          }
-          return null;
-        }
-
-        return mapObjectToColumnFormat(records);
+    const get_records: TQoreSearchRecordsIterator = async (_ctx, blockSize) => {
+      try {
+        const records = await readBlock(blockSize);
+        return records && mapObjectToColumnFormat(records);
       } catch (error) {
         if (error instanceof FreshdeskRecordError) {
           throw error;

@@ -26,7 +26,10 @@ class ClientDiscoveryFixture inherits GoogleDataProviderBase {
                 # an update reads the item first to complete the body: two requests in one call
                 "update": {"httpMethod": "PUT", "path": "items/{id}", "parameters": id, "request": {"$ref": "Item"},
                     "response": {"$ref": "Item"}},
-            }}},
+            }, "resources": {"parts": {"methods": {
+                "get": {"httpMethod": "GET", "path": "items/{id}/parts", "parameters": id,
+                    "response": {"$ref": "Item"}},
+            }}}}},
         });
     }
 }
@@ -59,6 +62,31 @@ class RecordingHandler inherits AbstractHttpRequestHandler {
     }
 }
 
+#! The provider of a Google action; a call can wait when its client has been made
+class HeldGoogleProvider inherits TypeScriptActionGoogleApiDataProvider {
+    public {
+        #! the next call waits
+        transient bool hold = False;
+        transient Queue held();
+        transient Queue release();
+    }
+
+    constructor(TypeScriptActionDataProviderBase prov, string api)
+            : TypeScriptActionGoogleApiDataProvider("held", {"app": {"api": api}, "resource": "items/get"}, NOTHING,
+                prov, NOTHING, NOTHING) {
+    }
+
+    private auto checkRestClient(*hash<auto> action_opts) {
+        auto rv = TypeScriptActionGoogleApiDataProvider::checkRestClient(action_opts);
+        if (hold) {
+            hold = False;
+            held.push(True);
+            release.get(30s);
+        }
+        return rv;
+    }
+}
+
 #! The Google providers of an app make the requests of a connection with the client of that connection
 /** The Google library lets only the owner of a provider replace its client, so the module makes the provider for a
     connection with the connection's client
@@ -86,6 +114,44 @@ class GoogleProviderClientTest inherits QUnit::Test {
             "}\n"
             "auto sub request(string app, string url, string token, string child, hash<auto> req) {\n"
             "    return provider(app, url, token, child).doRequest(req);\n"
+            "}\n"
+            "auto sub call(object prov, hash<auto> req) { return prov.doRequest(req); }\n"
+            "object sub shown(string app, string child) {\n"
+            "    return TypeScriptActionInterface::getAppDataProvider(app).getChildProviderEx(child);\n"
+            "}\n"
+            "object sub shownPath(string app, string path) {\n"
+            "    return TypeScriptActionInterface::getAppDataProvider(app).getChildProviderPath(path);\n"
+            "}\n"
+            "# what a provider without a connection tells without a request\n"
+            "hash<auto> sub describe(string app, string path) {\n"
+            "    object prov = shownPath(app, path);\n"
+            "    hash<auto> rv = prov.getInfoAsData(True) + {'name': prov.getName(), 'desc': prov.getDesc(),"
+            " 'children': prov.getChildProviderNames(), 'child info': prov.getChildProviderSummaryInfo(),"
+            " 'options': prov.getRequestOptions()};\n"
+            "    return !prov.supportsRequest() ? rv : rv + {'request': sort(keys prov.getRequestType().getFields()),"
+            " 'response': sort(keys prov.getResponseType().getFields())};\n"
+            "}\n"
+            "*object sub client(object prov) { return prov.getRestClient(); }\n"
+            "object sub lent(object conn, string child) { return conn.getDataProvider().getChildProviderEx(child); }\n"
+            "object sub forConnection(string app, string child, object conn) {\n"
+            "    return shown(app, child).copyForConnection(conn);\n"
+            "}\n"
+            "*string sub setPath(string app, string child, string path) {\n"
+            "    object client = shown(app, child).getRestClient();\n"
+            "    client.setConnectionPath(path);\n"
+            "    return client.getConnectionPath();\n"
+            "}\n"
+            "hash<auto> sub alter(string app, string child) {\n"
+            "    object type = shown(app, child).getRequestType();\n"
+            "    hash<auto> rv;\n"
+            "    foreach hash<auto> i in ({\n"
+            "        'field': sub () { type.addField(new DataProvider::QoreDataField('more', 'more',"
+            " DataProvider::AbstractDataProviderTypeMap.'string')); },\n"
+            "        'default': sub () { type.getFields().note.setDefaultValue('changed'); },\n"
+            "    }.pairIterator()) {\n"
+            "        try {\n            i.value();\n            rv{i.key} = 'no error';\n"
+            "        } catch (hash<ExceptionInfo> ex) {\n            rv{i.key} = ex.err;\n        }\n"
+            "    }\n    return rv;\n"
             "}\n";
     }
 
@@ -100,7 +166,14 @@ class GoogleProviderClientTest inherits QUnit::Test {
         addTestCase("the providers of the Google app", \appTest());
         addTestCase("the provider of a Google action", \actionTest());
         addTestCase("a Google provider has the client of its connection", \ownClientTest());
+        addTestCase("a call uses the client that was made for it", \callClientTest());
+        addTestCase("the rules of the caller", \callerRulesTest());
         addTestCase("the provider without a connection", \noConnectionTest());
+        addTestCase("the client of a provider without a connection", \noConnectionClientTest());
+        addTestCase("the types of a provider without a connection", \noConnectionTypeTest());
+        addTestCase("a provider without a connection for code without the network", \noNetworkTest());
+        addTestCase("a provider with a connection for code without the network", \noNetworkConnectionTest());
+        addTestCase("a provider without a connection in a sandbox that denies all addresses", \deniedNetworkTest());
         set_return_value(main());
     }
 
@@ -179,6 +252,67 @@ class GoogleProviderClientTest inherits QUnit::Test {
         }
     }
 
+    private TypeScriptAppRestConnection connection(string token) {
+        return new TypeScriptAppRestConnection({"name": token, "url": url,
+            "opts": {"app": App, "ssl_verify_cert": False, "token": token}});
+    }
+
+    private HeldGoogleProvider heldProvider(string token) {
+        HeldGoogleProvider rv(cast<TypeScriptActionDataProviderBase>(connection(token).getDataProvider()
+            .getChildProviderEx("change")), Api);
+        rv.setConnection(connection(token));
+        return rv;
+    }
+
+    #! Starts a call; the answer or the error is in the queue
+    private static Queue start(code call) {
+        Queue rv();
+        background sub () {
+            try {
+                rv.push(call());
+            } catch (hash<ExceptionInfo> ex) {
+                rv.push(ex.err + ": " + ex.desc);
+            }
+        }();
+        return rv;
+    }
+
+    #! The client of a call is made, then another call of the same provider makes its own for another connection
+    callClientTest() {
+        HeldGoogleProvider prov = heldProvider("one");
+        prov.hold = True;
+        Queue result = start(auto sub () { return prov.doRequest({"id": "a"}); });
+        {
+            on_exit prov.release.push(True);
+            assertTrue(prov.held.get(30s));
+            prov.setConnection(connection("two"));
+            assertEq({"name": "n", "note": "old"}, prov.doRequest({"id": "b"}));
+        }
+        assertEq({"name": "n", "note": "old"}, result.get(30s));
+        assertEq(("GET two", "GET one"), handler.taken());
+    }
+
+    #! The rules of a caller govern its request, whoever makes a client with the same provider meanwhile
+    callerRulesTest() {
+        Program tenant = program(True);
+        HeldGoogleProvider prov = heldProvider("rules");
+        assertEq({"name": "n", "note": "old"}, tenant.callFunction("call", prov, {"id": "a"}));
+        assertEq(("GET rules",), handler.taken());
+        tenant.getSandboxManager().addNetworkDeniedIPRange("127.0.0.0/8");
+        foreach bool meanwhile in (False, True) {
+            string label = meanwhile ? "with a call of the main system" : "alone";
+            prov.hold = meanwhile;
+            Queue result = start(auto sub () { return tenant.callFunction("call", prov, {"id": "a"}); });
+            if (meanwhile) {
+                on_exit prov.release.push(True);
+                assertTrue(prov.held.get(30s), label);
+                assertEq({"name": "n", "note": "old"}, prov.doRequest({"id": "b"}), label);
+            }
+            assertRegex("^NETWORK-ACCESS-DENIED", result.get(30s), label);
+            assertEq(meanwhile ? ("GET rules",) : (), handler.taken(), label);
+        }
+    }
+
     noConnectionTest() {
         # the providers of the app itself, as the catalogue shows them, have no connection: their types are there
         foreach string child in ("update", "change") {
@@ -188,13 +322,133 @@ class GoogleProviderClientTest inherits QUnit::Test {
         assertEq((), handler.taken());
     }
 
+    #! A sandboxed caller without a connection gets a provider with a client that no other code has
+    noConnectionClientTest() {
+        code client = object sub (*Program p) {
+            object prov = p
+                ? p.callFunction("shown", App, "update")
+                : TypeScriptActionInterface::getAppDataProvider(App).getChildProviderEx("update");
+            return prov.getRestClient();
+        };
+        Program tenant = program(True);
+        list<object> clients = (client(tenant), client(tenant), client(program(True, "b")));
+        object main = client();
+        string address = main.getUrl();
+        assertRegex("^https://www\\.googleapis\\.com", address);
+        map assertFalse($1 == main, "client " + $#), clients;
+        assertFalse(clients[0] == clients[1]);
+        assertFalse(clients[0] == clients[2]);
+        # what a tenant's code changes in its client stays there
+        assertEq("/changed", tenant.callFunction("setPath", App, "update", "/changed"));
+        foreach object other in (clients + (client(tenant), main, client())) {
+            assertEq(address, other.getUrl());
+            assertEq(NOTHING, other.getConnectionPath());
+        }
+        assertEq((), handler.taken());
+    }
+
+    #! The types of the Google library are the same objects for all callers: a tenant's code cannot change them
+    noConnectionTypeTest() {
+        code type = AbstractDataProviderType sub () {
+            return TypeScriptActionInterface::getAppDataProvider(App).getChildProviderEx("update").getRequestType();
+        };
+        hash<string, AbstractDataField> before = type().getFields();
+        assertEq(NOTHING, before.note.getDefaultValue());
+        assertEq({"field": "SANDBOX-REGISTRATION-ERROR", "default": "SANDBOX-REGISTRATION-ERROR"},
+            program(True).callFunction("alter", App, "update"));
+        hash<string, AbstractDataField> after = type().getFields();
+        assertEq(sort(keys before), sort(keys after));
+        assertEq(NOTHING, after.note.getDefaultValue());
+        assertEq(before.note.isMandatory(), after.note.isMandatory());
+    }
+
+    #! Code that may not use the network reads what a Google action needs, and gets no client
+    noNetworkTest() {
+        Program host = program(False);
+        Program tenant = program(True, "a", PO_NO_NETWORK);
+        object kept = host.callFunction("client", host.callFunction("shown", App, "update"));
+        foreach string path in ("get", "update", "parts", "parts/get") {
+            hash<auto> expected = host.callFunction("describe", App, path);
+            assertEq(path == "parts" ? ("get",) : NOTHING, expected.children, path);
+            assertEq(path != "parts", exists expected.request, path);
+            assertEq(expected, tenant.callFunction("describe", App, path), path);
+
+            # neither the provider nor a copy of it has a client, whoever asks
+            AbstractDataProvider prov = tenant.callFunction("shownPath", App, path);
+            foreach AbstractDataProvider p in (prov, prov.copy()) {
+                foreach hash<auto> i in ({"tenant": tenant, "host": host}.pairIterator()) {
+                    string label = path + " " + i.key;
+                    refused(sub () { i.value.callFunction("client", p); }, label);
+                    if (path != "parts") {
+                        refused(sub () { i.value.callFunction("call", p, {"id": "a"}); }, label);
+                    }
+                }
+                assertEq(NOTHING, p.getRestClientForGenericCall(), path);
+            }
+        }
+        # the main system's code has the same client as before
+        assertTrue(kept == host.callFunction("client", host.callFunction("shown", App, "update")));
+        assertEq((), handler.taken());
+    }
+
+    #! Code that may not use the network gets no provider of a connection that is lent to it, but one from the host
+    noNetworkConnectionTest() {
+        Program tenant = program(True, "a", PO_NO_NETWORK);
+        TypeScriptAppRestConnection conn({"name": "lent", "url": url,
+            "opts": {"app": App, "ssl_verify_cert": False, "token": "lent"}});
+        hash<auto> found = {"name": "n", "note": "old"};
+        assertThrows("PERMISSION-DENIED", "restricted from the NETWORK functional domain", \tenant.callFunction(),
+            ("lent", conn, "get"));
+        assertEq((), handler.taken());
+        # an action of the app can be copied for the connection, but its requests need the synchronous client of the
+        # connection, which the connection does not give to such code
+        AbstractDataProvider action = tenant.callFunction("forConnection", App, "change", conn);
+        assertEq(("id", "name", "note"), sort(keys action.getRequestType().getFields()));
+        assertThrows("PERMISSION-DENIED", "restricted from the NETWORK functional domain", \tenant.callFunction(),
+            ("call", action, {"id": "a"}));
+        assertEq((), handler.taken());
+
+        # a client that the main system sets on a provider without one is used, also by the children
+        RestClientIo client = conn.getAsync();
+        foreach string path in ("get", "parts") {
+            AbstractDataProvider prov = tenant.callFunction("shownPath", App, path);
+            cast<GoogleDataProviderBase>(prov).setRestClient(client);
+            if (path == "parts") {
+                assertEq(("get",), (map $1.name, prov.getChildProviderSummaryInfo()));
+                prov = prov.getChildProviderEx("get");
+            }
+            assertTrue(client == cast<GoogleDataProviderBase>(prov).getRestClient(), path);
+            assertEq(found, prov.doRequest({"id": "a"}), path);
+            assertEq(("GET lent",), handler.taken(), path);
+        }
+    }
+
+    #! Checks that a provider without a client says so
+    private refused(code c, string label) {
+        assertThrows("PERMISSION-DENIED", "has no REST client", c, NOTHING, label);
+    }
+
+    #! A sandbox that denies all addresses does not stop its code from creating a client
+    deniedNetworkTest() {
+        Program host = program(False);
+        Program tenant = program(True, "a", 0, False);
+        object kept = host.callFunction("client", host.callFunction("shown", App, "update"));
+        foreach string path in ("get", "update", "parts", "parts/get") {
+            assertEq(host.callFunction("describe", App, path), tenant.callFunction("describe", App, path), path);
+            object client = tenant.callFunction("client", tenant.callFunction("shownPath", App, path));
+            assertFalse(client == kept, path);
+            assertEq(kept.getUrl(), client.getUrl(), path);
+        }
+        assertEq((), handler.taken());
+    }
+
     #! Returns a Program of the host's or of a tenant with the code of the calls
-    private static Program program(bool tenant, string domain = "a") {
-        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+    private static Program program(bool tenant, string domain = "a", int options = 0, bool network = True) {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS | options);
         p.parse(Code, "calls");
         if (tenant) {
             SandboxManager sm();
-            sm.setNetworkDefaultPolicy(True);
+            sm.setNetworkDefaultPolicy(network);
             if (V8::SandboxCapture::hasIsolationDomains()) {
                 call_object_method(sm, "setIsolationDomain", domain);
             }

@@ -1,6 +1,7 @@
 // Copyright 2026 Qore Technologies, s.r.o.
 import { createHash } from 'crypto';
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
+import { apiPath, pathNames } from '../../../global/helpers/path-id';
 import { GOOGLE_ADS_APP_NAME, GoogleAdsError } from '../constants';
 import {
   CUSTOMER_ID_OPTION,
@@ -115,7 +116,7 @@ const removeContactsFromCustomerList = QoreAppCreator.createLocalizedAction<type
 
       // Step 2: Create an offline user data job
       const { resource_name: jobResourceName } = await customer.post<{ resource_name?: string }>(
-        `customers/${customerId}/offlineUserDataJobs:create`,
+        apiPath`customers/${customerId}/offlineUserDataJobs:create`,
         {
           job: {
             type: 'CUSTOMER_MATCH_USER_LIST',
@@ -131,11 +132,11 @@ const removeContactsFromCustomerList = QoreAppCreator.createLocalizedAction<type
       }
 
       // Step 3: Add the operations and run the job
-      await customer.post(`${jobResourceName}:addOperations`, {
+      await customer.post(apiPath`${pathNames(jobResourceName)}:addOperations`, {
         operations,
         enable_partial_failure: true,
       });
-      await customer.post(`${jobResourceName}:run`);
+      await customer.post(apiPath`${pathNames(jobResourceName)}:run`);
 
       return {
         job_resource_name: jobResourceName,

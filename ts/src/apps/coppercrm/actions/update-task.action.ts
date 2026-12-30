@@ -19,6 +19,7 @@ import { getCopperCrmTagAllowedValues } from '../helpers/get-tag-allowed-values'
 import { getCopperCrmTaskAllowedValues } from '../helpers/get-task-allowed-values';
 import { getCopperCrmUserAllowedValues } from '../helpers/get-user-allowed-values';
 import { CopperCrmTaskResponseType } from '../response-types/task';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'update_task';
 
@@ -132,7 +133,7 @@ const UpdateTask = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const response = await copperCrmApiClient<TUpdateTaskResponse>({
-        path: `tasks/${task_id}`,
+        path: apiPath`tasks/${task_id}`,
         method: 'PUT',
         token,
         body,

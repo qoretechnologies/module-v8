@@ -10,6 +10,10 @@
 %requires QUnit
 %requires json
 
+%try-module process
+%define NO_PROCESS
+%endtry
+
 %exec-class FailedAppTest
 
 #! An app that cannot start does not take the other apps away from restricted code
@@ -18,6 +22,22 @@
 */
 class FailedAppTest inherits QUnit::Test {
     public {
+        #! the errors of code outside of this module at the end of a program, see checkEnd() (qore#10197)
+        const KnownEndErrors = (
+            "^unhandled QORE System exception thrown in TID [0-9]+ at [^\\n]*\\n"
+                "THREAD-CANCELLED: mutex lock: [^\\n]*\\n(?:  [a-z_]+ : [^\\n]*\\n)*call stack:\\n"
+                "(?:  2: AutoLock::constructor\\(\\) [^\\n]*\\n)?"
+                "  1: DataProviderActionCatalog::stopLazyWorker\\(\\) [^\\n]*\\n",
+            "^unhandled QORE System exception thrown in TID [0-9]+ at [^\\n]* at <builtin>:-1 [^\\n]*\\n"
+                "THREAD-CANCELLED: condition wait: [^\\n]*\\n(?:  [a-z_]+ : [^\\n]*\\n)*",
+        );
+
+        #! the polling methods of a connection: getPollImpl(), startPollConnect() and startPollRequest()
+        const PollSteps = ("pollclient", "pollping", "pollrequest");
+
+        #! the results of the polling methods for code that may use the app
+        const PollResults = ("client", "operation", "operation");
+
         #! the apps: "Broken" cannot be loaded; "Late" has a definition that is refused after its code was loaded
         const Apps = ("GoodOne", "GoodTwo", "Broken", "Late");
 
@@ -86,6 +106,7 @@ exports.actionsCatalogue = {
         }
         api.registerApp({'name': app, ...text(app), 'groups': ['Other'], 'logo': 'PHN2Zy8+',
             'logo_file_name': 'test.svg', 'logo_mime_type': 'image/svg+xml',
+            ...(app === 'Late' ? {'rest_modifiers': {'set_options_post_auth_code': async () => ({})}} : {}),
             ...(app === 'Late' ? {'external_io': true, ...(broken ? {'processing': {'unknown': 1}} : {})} : {}),
             'rest': {'data': 'json', 'url': 'tsrest-' + app.toLowerCase() + '://app.example.com'}});
         api.registerAction(action(app, 'action1'));
@@ -173,6 +194,11 @@ class LazyStart {
         addTestCase("all connection types while an app cannot start", \walkTest());
         addTestCase("all connection types after a lookup that made the first start", \walkAfterLookupTest());
         addTestCase("the thread that starts failed apps", \retryThreadTest());
+        addTestCase("the process ends with a cancellation pending", \endTest());
+        addTestCase("a child process of fork() ends", \forkEndTest(), "waits");
+        addTestCase("a child process of fork() ends, made while the lock of the starts was held", \forkEndTest(),
+            "held");
+        addTestCase("a child process of fork() ends that starts failed apps itself", \forkEndTest(), "starts");
         addTestCase("the time until the app is started again", \retryTimeTest());
         addTestCase("a restart with the cause gone", \restartTest());
         addTestCase("a connection made while the app starts", \publishedTest());
@@ -201,6 +227,24 @@ class LazyStart {
         File f();
         f.open2(path, O_CREAT | O_WRONLY | O_TRUNC, 0644);
         f.write(data);
+    }
+
+    #! Checks the errors that a program reports at its end, and its exit status
+    /** @param errors everything that the program wrote as an error
+        @param status its exit status
+        @param cancelled True if its main thread ended with a cancellation pending: then code outside of this module
+        that runs at the end can report it, which sets the status to 3 (qore#10197): the exit hook of the
+        DataProvider module, and the wait for the threads of the program
+    */
+    private checkEnd(string errors, int status, *bool cancelled) {
+        string rest = errors;
+        if (cancelled) {
+            foreach string error in (KnownEndErrors) {
+                rest = regex_subst(rest, error, "", RE_MultiLine | RE_Global);
+            }
+        }
+        assertEq("", rest, "no other error");
+        assertEq(rest == errors ? 0 : 3, status, "exit status");
     }
 
     #! Runs the steps in a new process and returns the result of each; "broken" lists the apps that cannot start
@@ -266,7 +310,17 @@ class LazyStart {
         if (*list<*string> error = (output =~ x/^TEST-ERROR: (.+)$/m)) {
             fail(error[0] + "; output: " + output);
         }
-        assertEq(0, child.rc, output);
+        if (steps.last() =~ /^(end|fork):/) {
+            # all that is not the output of a step or in the log about the apps is an error
+            string errors = regex_subst(output, "^(?:\\[\\{.*\\}\\]|child runs|lock held|own thread)\\n", "",
+                RE_MultiLine | RE_Global);
+            errors = regex_subst(errors, "^[-0-9]+ [0-9:.]+ T[0-9]+ (?:\\[ERROR\\]: app \"(?:Broken|Late)\" could "
+                "not be started: |\\[WARN\\]: TypeScriptActionInterface: action script .* without publishing a "
+                "complete producer identity batch first;)[^\\n]*\\n", "", RE_MultiLine | RE_Global);
+            checkEnd(errors, child.rc, steps.last() == "end:cancelled");
+        } else {
+            assertEq(0, child.rc, output);
+        }
         *list<auto> rv = parse_json((output =~ x/^(\[\{.*\}\])$/m)[0] ?? "null");
         assertEq(steps, (map $1.step, rv), output);
         # no step ended because it reached its time limit
@@ -283,6 +337,15 @@ class LazyStart {
     private checkTaken(hash<auto> rv) {
         assertEq("connected", rv.during);
         assertRegex("^APP-ERROR: .*already registered another app", rv.started);
+    }
+
+    #! What the host gets when it asks a connection for a client while an app of other code has the app's name
+    /** The client needs the app's post-auth functions, which are known only when the app has started.  So the use of the
+        host starts the app again and gets the error of this start, never a client that leaves out a step of the login
+    */
+    private checkHostRefused(string app, string text, *string label) {
+        assertRegex(sprintf("^APP-ERROR: app %y cannot be registered: other code has already registered another app",
+            app), text, label);
     }
 
     #! The text that every caller gets for the connection scheme of an app that could not start
@@ -367,13 +430,18 @@ class LazyStart {
         # a connection that was made while the app was registered is refused if the start then fails
         rv = run(("connect:GoodOne", "taken:Late", "restricted:client:GoodOne", "restricted:client:Late",
             "restricted:async:Late", "restricted:ping:Late", "restricted:open:Late", "sandboxed:client:Late",
-            "host:client:Late"), ());
+            "host:client:Late", "free:Late", "host:client:Late", "functions:Late", "functions:GoodOne"), ());
         checkTaken(rv[1]);
         assertEq("client", rv[2]);
         foreach auto text in (rv[3..7]) {
             assertEq(FailedAppTest::refused("APP-SANDBOX-ACCESS-DENIED", "Late"), text, "result " + $#);
         }
-        assertEq("client", rv[8], "the host");
+        # the host gets the reason
+        checkHostRefused("Late", rv[8], "the host");
+        # without the other app the host's use starts the app: the client has the app's post-auth functions
+        assertEq("client", rv[10], "the host, when the other app is removed");
+        assertEq(("post_auth_code",), rv[11]);
+        assertEq((), rv[12], "an app without such functions");
     }
 
     uncontrolledTest() {
@@ -386,6 +454,28 @@ class LazyStart {
                     first + ": result " + $#);
             }
             assertEq("client", rv[5], first + ": the host");
+
+            # the polling methods; an app that does not declare such I/O and is the only one that has started can be used
+            foreach string user in ("restricted", "sandboxed") {
+                list<string> steps = (first, "connect:Late");
+                map steps += $1 + ":Late", (map user + ":" + $1, PollSteps) + (map "host:" + $1, PollSteps);
+                rv = run(steps, ());
+                foreach string poll in (PollSteps) {
+                    assertRegex("^APP-SANDBOX-ACCESS-DENIED: .*Late.* that the sandbox does not control", rv[$# + 2],
+                        first + ": " + user + " " + poll);
+                }
+                assertEq(PollResults, rv[2 + PollSteps.size()..], first + ": the host's polls");
+            }
+        }
+        # the rule applies to code that a sandbox governs: the polling methods answer code that only parse options
+        # restrict as get() does
+        assertEq(("client", "client") + PollResults, run(("init:Late", "connect:Late", "options:client:Late",
+            "options:async:Late", "options:pollclient:Late", "options:pollping:Late", "options:pollrequest:Late"), ())[2..],
+            "parse options only");
+        foreach string user in ("restricted", "sandboxed") {
+            list<string> steps = ("connect:GoodOne",);
+            map steps += user + ":" + $1 + ":GoodOne", PollSteps;
+            assertEq(PollResults, run(steps)[1..], user);
         }
     }
 
@@ -536,6 +626,27 @@ class LazyStart {
         assertNRegex("was not started|THREAD-CANCELLED", output);
     }
 
+    #! The process ends while the thread that starts failed apps waits for its time
+    endTest() {
+        # only the host's code starts the app
+        list<auto> rv = run(("init:Broken", "retry-thread:now", "end:cancelled"), NOTHING, "3600");
+        assertEq((True, "ends"), rv[1..2]);
+    }
+
+    #! A child process created with fork() ends: without the thread, or with one of its own ("starts")
+    forkEndTest(string how) {
+%ifdef NO_PROCESS
+        testSkip("the process module is not available");
+%endif
+        # this process has used no app when a child uses one
+        list<auto> rv = run(how == "starts" ? ("fork:starts",)
+            : ("connect:GoodOne", "restricted:client:GoodOne", "retry-thread:now", "fork:" + how), NOTHING, "3600");
+        assertEq(how == "starts" ? (0,) : (True, 0), how == "starts" ? rv : rv[2..3]);
+        assertRegex("(?m)^child runs$", output);
+        assertEq(how == "starts", regex(output, "^own thread$", RE_MultiLine));
+        assertEq(how == "held", regex(output, "^lock held$", RE_MultiLine));
+    }
+
     retryTimeTest() {
         # the default, a longer time, and values that are not a positive number of seconds
         foreach *string secs in ((NOTHING, "3600", "0", "-1", "soon", "1.5")) {
@@ -568,8 +679,12 @@ class LazyStart {
     #! A connection type that can be used has the options of the app
     publishedTest() {
         list<auto> rv = run(("published:GoodOne", "host:client:GoodOne", "host:open:GoodOne"), ());
-        assertEq({"started": True, "during": "connected"}, rv[0]);
+        # the thread that starts the app gets a client of it at that moment: it does not wait for itself
+        assertEq({"started": True, "during": "connected", "client": "client", "functions": ()}, rv[0]);
         assertEq(("client", "action1"), rv[1..2]);
+        # the client has the app's post-auth functions then
+        assertEq({"started": True, "during": "connected", "client": "client", "functions": ("post_auth_code",)},
+            run(("published:Late",), ())[0]);
 
         # restricted code uses the connection when the catalogue has the app, and the start is not complete yet
         # (each in a process of its own, as this use starts the apps that are left)
@@ -604,12 +719,15 @@ class LazyStart {
 
         # an app that fails when its declarations are known, and allow its use, is refused
         rv = run(("taken:GoodTwo", "connect:GoodOne", "restricted:client:GoodTwo", "restricted:async:GoodTwo",
-            "restricted:open:GoodTwo", "restricted:client:GoodOne", "host:client:GoodTwo"), "Late");
+            "restricted:open:GoodTwo", "restricted:client:GoodOne", "host:client:GoodTwo", "free:GoodTwo",
+            "host:client:GoodTwo"), "Late");
         checkTaken(rv[0]);
         foreach auto text in (rv[2..4]) {
             assertEq(FailedAppTest::refused("APP-SANDBOX-ACCESS-DENIED", "GoodTwo"), text, "result " + $#);
         }
-        assertEq(("client", "client"), rv[5..6]);
+        assertEq("client", rv[5]);
+        checkHostRefused("GoodTwo", rv[6]);
+        assertEq("client", rv[8], "when the other app is removed");
     }
 
     restrictedStartTest() {

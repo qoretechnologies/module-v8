@@ -5,6 +5,7 @@ import { surveyMonkeyClient } from '../helpers/constants';
 import { getSurveyMonkeySurveyAllowedValues } from '../helpers/get-survey-allowed-values';
 import { getSurveyMonkeyCollectorAllowedValues } from '../helpers/get-collector-allowed-values';
 import { SurveyMessageResponseType } from '../response-types';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'send_survey';
 
@@ -55,7 +56,7 @@ const sendSurveyMonkeySurvey = QoreAppCreator.createLocalizedAction<typeof optio
 
     try {
       const message = await surveyMonkeyClient.post(
-        `surveys/${survey_id}/collectors/${collector_id}/messages`,
+        apiPath`surveys/${survey_id}/collectors/${collector_id}/messages`,
         {
           subject,
           body_text,

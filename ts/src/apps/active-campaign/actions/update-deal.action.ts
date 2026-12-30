@@ -9,6 +9,7 @@ import { getActiveCampaignDealStageAllowedValues } from '../helpers/get-stage-id
 import { getActiveCampaignUserAllowedValues } from '../helpers/get-user-id-allowed-values';
 import { getActiveCampaignDealAllowedValues } from '../helpers/get-deal-id-allowed-values';
 import { CreateUpdateDealResponseType } from '../response-types';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'update_deal';
 
@@ -116,7 +117,7 @@ const updateDeal = QoreAppCreator.createLocalizedAction<typeof options>({
     try {
       const response = await activeCampaignClient.put<{
         deal: Record<string, any>[];
-      }>(`deals/${id}`, {
+      }>(apiPath`deals/${id}`, {
         deal: {
           ...(title && { title }),
           ...(value && { value }),

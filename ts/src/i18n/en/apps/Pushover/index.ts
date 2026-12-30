@@ -1,4 +1,3 @@
-
 /* eslint-disable max-len */
 const PushoverAppEn = {
   displayName: 'Pushover',
@@ -38,7 +37,7 @@ Both values are 30-character alphanumeric strings.`,
           displayName: 'Device',
           shortDesc: 'Target specific device(s)',
           longDesc:
-            'Send to a specific device name, or leave blank to send to all devices. Multiple devices can be separated by commas.',
+            'Send to a specific device name. Without this option, the notification goes to all devices; an empty value is an error. Multiple devices can be separated by commas.',
         },
         priority: {
           displayName: 'Priority',
@@ -114,7 +113,8 @@ Both values are 30-character alphanumeric strings.`,
         device: {
           displayName: 'Device',
           shortDesc: 'Target specific device(s)',
-          longDesc: 'Send to a specific device name, or leave blank to send to all devices.',
+          longDesc:
+            'Send to a specific device name. Without this option, the notification goes to all devices; an empty value is an error.',
         },
         sound: {
           displayName: 'Sound',

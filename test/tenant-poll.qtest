@@ -214,6 +214,8 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         HttpServer server;
         PollHandler handler();
         string url;
+        #! holds the port of refusedUrl()
+        *Socket refusing;
         #! each tenant's own Program, governed by a sandbox whose isolation domain is the tenant
         hash<string, Program> tenant_programs = {};
         hash<string, SandboxManager> tenant_sandboxes = {};
@@ -226,6 +228,7 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         # the first case: later, memory that the process has kept from other cases can hide what this one looks for
         addTestCase("a result that nobody fetches does not keep the program", \memoryTest());
         addTestCase("the first poll returns the position, the next one what is new", \feedTest());
+        addTestCase("an app that checks its own I/O against the sandbox is polled", \sandboxAwareTest());
         addTestCase("a poll returns at most its limit of events, and the next polls the rest", \maxEventsTest());
         addTestCase("the position reaches the function as it was returned, also after a storage", \positionTest());
         addTestCase("the function gets the options of the poll", \givenTest());
@@ -289,7 +292,7 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         TenantActionRunner::setCatalogue(script, (dir,), catalogue_pool);
         server = new HttpServer(<HttpServerOptionInfo>{});
         server.setDefaultHandler("poll", handler);
-        url = sprintf("http://localhost:%d/", server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1",
+        url = sprintf("http://127.0.0.1:%d/", server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1",
             "service": 0}).port);
     }
 
@@ -384,6 +387,31 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         rv = feed(5, rv.result.position);
         assertEq({"events": ({"n": 4}, {"n": 5}), "position": {"last": 5}, "more": False}, rv.result,
             sprintf("%y", rv));
+    }
+
+    #! An app that declares external_io is refused to sandboxed code, unless it declares sandbox_aware, too
+    sandboxAwareTest() {
+        string t = newTenant();
+        list<auto> args = ("steps", {"steps": (("emit", 1), ("set", {"last": 1}))}, NOTHING, {});
+        # the first call starts the app, the second one finds it started
+        for (int i = 0; i < 2; ++i) {
+            hash<auto> id = call("start", t, ("poll-aware",) + args);
+            assertNothing(id.err, sprintf("%y", id));
+            assertEq({"events": ({"n": 1},), "position": {"last": 1}, "more": False},
+                call("wait", t, (id.result,)).result);
+            assertEq({"result": True}, call("supports", t, ("poll-aware", "steps")));
+
+            assertEq("APP-SANDBOX-ACCESS-DENIED", call("start", t, ("poll-uncontrolled",) + args).err);
+            assertEq("APP-SANDBOX-ACCESS-DENIED", call("supports", t, ("poll-uncontrolled", "steps")).err);
+        }
+        # the requests of the app that the sandbox sees are checked all the same
+        string closed = newTenant();
+        tenantProgram(closed, False);
+        hash<auto> id = call("start", closed, ("poll-aware", "steps", {"steps": (("fetch", url + "aware"),)}, NOTHING,
+            {}));
+        assertNothing(id.err, sprintf("%y", id));
+        assertEq("TS-TENANT-EGRESS-DENIED", call("wait", closed, (id.result,)).err);
+        assertEq(0, handler.count("aware"));
     }
 
     maxEventsTest() {
@@ -559,12 +587,15 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
     }
 
     #! Returns an address that refuses each connection
+    /** Nothing listens at a port that is only bound, and nobody else can listen there while the socket exists
+    */
     private string refusedUrl() {
-        Socket s();
-        s.bindINET("127.0.0.1", "0", True, AF_INET);
-        int port = s.getSocketInfo(False).port;
-        s.close();
-        return sprintf("http://localhost:%d/", port);
+        if (!refusing) {
+            Socket s();
+            s.bindINET("127.0.0.1", "0", True, AF_INET);
+            refusing = s;
+        }
+        return sprintf("http://127.0.0.1:%d/", refusing.getSocketInfo(False).port);
     }
 
     #! Returns a private static member of the runner
@@ -724,7 +755,7 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         string t = newTenant();
         TenantActionRunner::setTenantLimits(<TsTenantLimits>{"heap_limit": 64 * 1024 * 1024});
         on_exit TenantActionRunner::setTenantLimits(<TsTenantLimits>{});
-        FailingAppender appender("bytes of heap");
+        FailingAppender appender("bytes of memory");
         Logger logger("test", LoggerLevel::getLevelError());
         logger.addAppender(appender);
         *LoggerInterface old = DataProvider::getGlobalLogger();
@@ -746,7 +777,7 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         string t = newTenant();
         TenantActionRunner::setTenantLimits(<TsTenantLimits>{"heap_limit": 64 * 1024 * 1024});
         on_exit TenantActionRunner::setTenantLimits(<TsTenantLimits>{});
-        HoldingAppender appender("bytes of heap");
+        HoldingAppender appender("bytes of memory");
         Logger logger("test", LoggerLevel::getLevelError());
         logger.addAppender(appender);
         *LoggerInterface old = DataProvider::getGlobalLogger();

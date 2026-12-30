@@ -10,6 +10,7 @@ import {
 } from '../helpers/get-table-fields';
 import { SUPABASE_APP_NAME, SupabaseError } from '../constants';
 import { createSupabaseClient } from '../helpers/constants';
+import { getSupabaseTablePath } from '../helpers/get-table-path';
 
 const action = 'new_table_row';
 
@@ -120,7 +121,7 @@ const fetchLatestRows = async (options: {
 
   try {
     const client = createSupabaseClient({ token, projectId });
-    let query: any = client.from(tableName).select('*');
+    let query: any = client.from(getSupabaseTablePath(tableName)).select('*');
 
     if (filter && filter.field && filter.operator && filter.value !== undefined) {
       const { field, operator, value } = filter;

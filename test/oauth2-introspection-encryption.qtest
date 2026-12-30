@@ -1,0 +1,221 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# TypeScriptAppRestClient::introspectOAuth2Token() sends a token only to servers with an encrypted connection.
+%modern
+%requires qore >= 3.0
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires QUnit
+%requires v8
+%requires TypeScriptActionInterface
+%requires RestClient
+%requires Mime
+%requires json
+%requires HttpServer
+%exec-class OAuth2IntrospectionEncryptionTest
+
+#! Answers every request as an introspection endpoint, and keeps the requests
+class IntrospectionHandler inherits AbstractHttpRequestHandler {
+    private {
+        list<hash<auto>> requests = ();
+        Mutex m();
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        {
+            AutoLock al(m);
+            requests += {
+                "path": hdr.path,
+                "args": body.val() ? mime_parse_form_urlencoded_string(body.toString()) : NOTHING,
+            };
+        }
+        return makeResponse(200, make_json({"active": True}), {"Content-Type": MimeTypeJson});
+    }
+
+    #! Returns the requests received so far and forgets them
+    list<hash<auto>> take() {
+        AutoLock al(m);
+        list<hash<auto>> rv = requests;
+        requests = ();
+        return rv;
+    }
+}
+
+class OAuth2IntrospectionEncryptionTest inherits QUnit::Test {
+    private {
+        HttpServer server;
+        IntrospectionHandler handler();
+        int port;
+        #! an address of this host
+        string local;
+        #! the same server by an address that is not one of the accepted spellings of this host
+        string other;
+
+        const App = "IntrospectionFixture";
+        const Secret = "fixture-secret";
+        const Token = "fixture-token";
+        const Login = "fixture-login";
+        const Host = "provider.example.test";
+        const Error = "OAUTH2-INTROSPECTION-ERROR";
+    }
+
+    constructor() : Test("the encryption of token introspection requests", "1.0", \ARGV) {
+        addTestCase("the server without an accepted address gets requests", \reachableTest());
+        addTestCase("a direct request", \directTest());
+        addTestCase("a request to an alternate service", \alternateTest());
+        addTestCase("the introspection URL that an alternate service gets", \passedOnTest());
+        addTestCase("an encrypted address is not refused", \encryptedTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        server = new HttpServer();
+        server.setDefaultHandler("fixture", handler);
+        port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port;
+        local = sprintf("http://127.0.0.1:%d", port);
+        # 127.0.0.1 as an IPv6 address
+        other = sprintf("[::ffff:127.0.0.1]:%d", port);
+
+        JavaScriptProgramPool pool("var exports = {};", App + ".js", sub (JavaScriptProgram pgm) {});
+        TypeScriptActionInterface::registerApp({"name": App, "display_name": App, "short_desc": App,
+            "desc": "A local OAuth2 app.", "groups": ("Other",), "logo": make_base64_string(<00>),
+            "logo_file_name": "test.svg", "logo_mime_type": "image/svg+xml", "dynamic": True,
+            "rest": {
+                "url": "https://127.0.0.1:1",
+                "data": "json",
+                "oauth2_grant_type": "authorization_code",
+                "oauth2_auth_url": "https://provider.example.test/authorize",
+                "oauth2_token_url": "https://provider.example.test/token",
+            }}, pool);
+        TypeScriptActionInterface::initApp(App, True);
+    }
+
+    globalTearDown() {
+        delete server;
+    }
+
+    setUp() {
+        handler.take();
+    }
+
+    private TypeScriptAppRestClient makeClient(*hash<auto> opts) {
+        TypeScriptAppRestConnection conn({"name": "introspection-" + get_random_string(6),
+            "url": "tsrest-" + App.lwr() + "://", "opts": {
+                "token": "own-token",
+                "oauth2_client_id": "fixture-client",
+                "oauth2_client_secret": Secret,
+                "oauth2_redirect_url": "https://callback.example.test/oauth",
+            } + opts});
+        TypeScriptAppRestClient rv(conn, conn.getRealOptions() + {"url": "https://127.0.0.1:1"}, True);
+        if (opts.oauth2_alt_token_url) {
+            rv.setAltTokenSigner(string sub (hash<auto> info) { return "signature"; }, "X-Fixture-Signature");
+        }
+        return rv;
+    }
+
+    #! The request is refused before it is sent; the error names the option, and has nothing of the request
+    private assertRefused(TypeScriptAppRestClient client, string url, string name, string reason) {
+        *hash<ExceptionInfo> caught;
+        try {
+            client.introspectOAuth2Token(url, Token);
+        } catch (hash<ExceptionInfo> ex) {
+            caught = ex;
+        }
+        assertEq(Error, caught.err, url);
+        assertRegex("was not sent.*\"" + name + "\".*" + reason, caught.desc, url);
+        assertNothing(caught.arg);
+        assertEq((), handler.take(), "no request for " + url);
+        string text = sprintf("%s %y", get_exception_string(caught), caught);
+        foreach string s in ((Secret, Login, Token, other, Host)) {
+            assertEq(-1, text.find(s), url + ": " + s);
+        }
+    }
+
+    #! The control for the addresses that are refused: nothing but the check keeps a request from the server
+    reachableTest() {
+        assertEq(200, new HTTPClient({"url": "http://" + other}).send(NOTHING, "GET", "/control").status_code);
+        assertEq(("control",), (map $1.path, handler.take()));
+    }
+
+    #! Addresses that do not start with "http://" or "https://"
+    private list<string> getOtherAddresses() {
+        return (other + "/inspect", sprintf("127.0.0.1:%d/inspect", port), Host + "/inspect",
+            Login + ":" + Login + "@" + other + "/inspect", "/inspect", "inspect", " http://" + other + "/inspect",
+            " https://" + Host + "/inspect", "ws://" + other + "/inspect", "rests://" + Host + "/inspect");
+    }
+
+    directTest() {
+        TypeScriptAppRestClient client = makeClient();
+        foreach string url in (("http://" + other, "HTTP://" + other, "http://" + Login + ":" + Login + "@" + other,
+                "http://provider.example.test")) {
+            assertRefused(client, url + "/inspect", "introspection_url", "without encryption");
+        }
+        foreach string url in (getOtherAddresses()) {
+            assertRefused(client, url, "introspection_url", "does not start with \"https://\"\\.");
+        }
+        foreach string url in ((local, local.upr(), sprintf("http://localhost:%d", port))) {
+            assertEq({"active": True}, client.introspectOAuth2Token(url + "/inspect", Token), url);
+            list<hash<auto>> requests = handler.take();
+            assertEq(1, requests.size(), url);
+            assertEq((Token, Secret), (requests[0].args.token, requests[0].args.client_secret), url);
+        }
+    }
+
+    alternateTest() {
+        string url = "https://provider.example.test/inspect";
+        foreach string alt in (("http://" + other, "HTTP://" + other, "http://" + Login + ":" + Login + "@" + other)) {
+            assertRefused(makeClient({"oauth2_alt_token_url": alt + "/broker"}), url, "oauth2_alt_token_url",
+                "without encryption");
+        }
+        assertEq({"active": True}, makeClient({"oauth2_alt_token_url": local + "/broker"}).introspectOAuth2Token(url, Token));
+        list<hash<auto>> requests = handler.take();
+        assertEq(1, requests.size());
+        assertEq(("broker", Token, url), (requests[0].path, requests[0].args.token, requests[0].args.oauth2_token_url));
+    }
+
+    #! The alternate service sends the token on to this address
+    passedOnTest() {
+        TypeScriptAppRestClient client = makeClient({"oauth2_alt_token_url": local + "/broker", "oauth2_token_args": {
+            "server": "http://provider.example.test", "encrypted": "https://provider.example.test",
+            "plain": Host, "path": "/",
+        }});
+        foreach string url in (("http://provider.example.test/inspect", "HTTP://provider.example.test/inspect",
+                "http://" + Login + ":" + Login + "@provider.example.test/inspect", "{{server}}/inspect")) {
+            assertRefused(client, url, "introspection_url", "without encryption");
+        }
+        foreach string url in ((select getOtherAddresses(), $1 !~ /^ /) + ("{{plain}}/inspect", "{{path}}/inspect")) {
+            assertRefused(client, url, "introspection_url", "does not start with \"https://\"\\.");
+        }
+        # RestClient can ignore white space before the address that an alternate service gets; what counts is then the
+        # address after it
+        string http = " http://" + other + "/inspect";
+        string https = " https://" + Host + "/inspect";
+        if (RestClient::getAlternateTokenTargets({"oauth2_token_url": " https://example.test/"})[0] !~ /^ /) {
+            assertRefused(client, http, "introspection_url", "without encryption");
+            assertEq({"active": True}, client.introspectOAuth2Token(https, Token), https);
+            assertEq((https,), (map $1.args.oauth2_token_url, handler.take()));
+        } else {
+            assertRefused(client, http, "introspection_url", "does not start with \"https://\"\\.");
+            assertRefused(client, https, "introspection_url", "does not start with \"https://\"\\.");
+        }
+        # the alternate service would have to know what the first part stands for
+        foreach string url in (("{{unknown}}/inspect", "{{unknown}}{{encrypted}}/inspect")) {
+            assertRefused(client, url, "introspection_url",
+                "does not start with \"https://\" or with a part that has a value in the request\\.");
+        }
+        foreach string url in (("https://provider.example.test/inspect", "HTTPS://provider.example.test/inspect",
+                "{{encrypted}}/inspect", "https://provider.example.test/{{unknown}}/inspect", local + "/inspect")) {
+            assertEq({"active": True}, client.introspectOAuth2Token(url, Token), url);
+            assertEq((url,), (map $1.args.oauth2_token_url, handler.take()));
+        }
+    }
+
+    #! The request is sent: the server has no TLS, so the connection fails
+    encryptedTest() {
+        foreach string scheme in (("https", "HTTPS")) {
+            assertThrows(Error, "Cannot retrieve token metadata", \makeClient().introspectOAuth2Token(),
+                (sprintf("%s://127.0.0.1:%d/inspect", scheme, port), Token));
+        }
+    }
+}

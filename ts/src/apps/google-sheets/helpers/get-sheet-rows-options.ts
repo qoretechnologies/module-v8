@@ -4,6 +4,7 @@
 import { sheets_v4 } from '@googleapis/sheets';
 import { TQoreGetDependentOptionsFunction, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { GoogleSheetsError } from '../constants';
+import { quoteSheetTitle } from '../actions/constants';
 import { createGoogleSheetsClient } from './constants';
 
 export const getSheetRowsOptions: TQoreGetDependentOptionsFunction = async (context) => {
@@ -48,7 +49,7 @@ export const getSheetRowsOptions: TQoreGetDependentOptionsFunction = async (cont
 
   const fullSheetResponse = await sheetsClient.spreadsheets.get({
     spreadsheetId: spreadsheet_id,
-    ranges: [`${sheetTitle}`],
+    ranges: [quoteSheetTitle(sheetTitle)],
     includeGridData: true,
   });
 

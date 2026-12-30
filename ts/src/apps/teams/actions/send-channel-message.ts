@@ -6,9 +6,10 @@ import {
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
 import { TEAMS_APP_NAME } from '../constants';
-import { Client } from '@microsoft/microsoft-graph-client';
 import { getTeamsTeamIdAllowedValues } from '../helpers/get-team-id-allowed-values';
 import { getTeamsChannelIdAllowedValues } from '../helpers/get-channel-id-allowed-values';
+import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const options = {
   teamId: {
@@ -93,11 +94,7 @@ const SendTeamsChannelMessage = QoreAppCreator.createLocalizedAction<typeof opti
       );
     }
 
-    const client = Client.initWithMiddleware({
-      authProvider: {
-        getAccessToken: () => Promise.resolve(token!),
-      },
-    });
+    const client = createMicrosoftGraphClient(token!);
 
     try {
       const messageBody = {
@@ -108,7 +105,7 @@ const SendTeamsChannelMessage = QoreAppCreator.createLocalizedAction<typeof opti
       };
 
       const response = await client
-        .api(`/teams/${teamId}/channels/${channelId}/messages`)
+        .api(apiPath`/teams/${teamId}/channels/${channelId}/messages`)
         .post(messageBody);
 
       return {

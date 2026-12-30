@@ -16,7 +16,14 @@ manage event listeners without blocking core worker threads.
 - Child side: `bin/ts-proxy`, which receives commands, executes actions, and
   replies with results or errors.
 - Master listener: a per-process UNIX socket used by the child to signal startup
-  and to establish event sockets.
+  and to establish event sockets. Its file is `ts-proxy-<pid>-<UUID>.sock` (the
+  UUID without dashes) in the directory for temporary files, or in `/tmp` if the
+  path has more than 103 bytes, the limit of a socket path on macOS. The UUID
+  makes the name unique when containers share the directory, so an existing file
+  is never removed before the bind: it can only be another server's. The file
+  has the mode `0600`, set before the socket listens: only processes of the same
+  user (and of root) can connect. If other users can write to the directory, it
+  must have the sticky bit (as `/tmp` has), or they can replace the files in it.
 
 ### Command Flow
 1) Parent starts the child (`ts-proxy`) and waits for a `CC_STARTED` message on
@@ -32,8 +39,13 @@ manage event listeners without blocking core worker threads.
    call time limit in `QORE_TYPESCRIPT_CALL_TIMEOUT_SECS`, so the child applies it
    to the calls it runs.
 2) Parent sends commands with `sendCommandArgs()`:
-   - `CALL`, `SETUP-EVENT`, `GET-DYNAMIC-OPTIONS`, etc.
-3) Child executes and replies with `CC_OK` or `CC_ERR`. A `CALL` is run with its
+   - `APP-CALL`, `SETUP-EVENT`, `GET-DYNAMIC-OPTIONS`, etc.
+   - an `APP-CALL` has the directory of a dynamic app as an argument of its own,
+     which the parent takes from its registration of the app
+     (`getDynamicAppPath()`). A child that does not have the app loads it from
+     there; the arguments of the function are only given to the function. The
+     other commands have no directory.
+3) Child executes and replies with `CC_OK` or `CC_ERR`. An `APP-CALL` is run with its
    time limit (the action's `io_timeout_secs`, or the module's call time limit),
    and the child reports a call that exceeds it. The parent waits for the limit
    plus `DefaultRequestTimeout` (90s). Other commands wait
@@ -57,9 +69,10 @@ The child answers the commands in their order. Two rules keep the commands and t
   number, or with none, is not accepted: the command fails with `CMD-ERROR`, and the child is ended.
 
 The parent and the child must therefore load the same version of the `TypeScriptProxy` module. A child of an older
-version sends no numbers: the first command fails with an error that says so. A new child of an older parent repeats a
-number that it did not get, which that parent ignores, so a process that runs during an upgrade can go on starting
-children.
+version sends no numbers: the first command fails with an error that says so. A child of version 1.1 does not know
+`APP-CALL`: it logs `CMD-ERROR` and ends without an answer, so the call fails with `CHILD-PROCESS-ENDED`; a call that
+can be repeated is first tried on new children. A child of version 1.2 or newer refuses the `CALL` of an older parent
+with `PROTOCOL-ERROR`, as it has no directory of the app: a process that runs during an upgrade must be started again.
 
 What is lost with the child: a record search ends with `SEARCH-ERROR` when its next records are read. For an event
 source, the listener sees the end of the child and restarts it with its events, as when a child ends by itself. When
@@ -211,12 +224,15 @@ parent has ended. A child whose program ended otherwise while an event ran never
 ## Sends on the Command Socket
 A message is two sends, its size and then its text. The command loop sends the replies (and the startup message),
 and the `SIGUSR1` handler, which runs in Qore's signal thread, sends a `CC_STATUS` message with the stacks of the
-other threads (and appends them to `/tmp/ts-proxy-<pid>.log`). Every send on the command socket goes through
-`safeSendParent()`, which holds `send_m` for the whole message, so that no message is sent between the two sends of
-another one: without it, the parent read a corrupt message (module-v8#297). The event thread sends only on the event
-socket, which has no other sender.
-- the signal thread never holds `send_m` when the handler starts, and the handler takes no lock before it; under
-  `send_m`, a send takes only the logger's locks, which are never held while `send_m` is taken, so it cannot deadlock;
+other threads. Every send on the command socket goes through `safeSendParent()`, which holds `send_m` for the whole
+message, so that no message is sent between the two sends of another one: without it, the parent read a corrupt message
+(module-v8#297). The event thread sends only on the event socket, which has no other sender.
+- before that, the handler writes the stacks to a new file `ts-proxy-<pid>-<UUID>.log` in the directory for temporary
+  files, one for each signal, which only its user can read; an error is logged, and the message is sent all the same.
+  No process removes these files
+- the signal thread never holds `send_m` when the handler starts; the handler takes only the logger's locks before it,
+  when it logs the name of the file or the error, and has released them when it takes `send_m`. Under `send_m`, a send
+  takes only the logger's locks, too, which are never held while `send_m` is taken, so it cannot deadlock;
   `releaseEvent()` holds `m` while it sends, so the order is `m` before `send_m`, and nothing takes `m` while holding
   `send_m`
 - a send holds `send_m` only until it ends: a closed parent fails it at once (`isSocketClosedError()`, after which
@@ -385,6 +401,10 @@ master socket and its file belong to the parent:
   which a thread of the parent could have held (`abandonInheritedMaster()`)
 - a command on a proxy made in the parent raises `TS-PROXY-ERROR`: it would be sent on the parent's connection
 - the first proxy created in the child abandons the parent's master listener and starts one of its own
+- in the child, `abandonInheritedMaster()` only gives up its reference to the socket object: the reference that the
+  parent's listener thread had is never given up there, so that the object is not destroyed, which would close the
+  parent's listener and remove its file (qore#10143). In a child forked by another thread before the listener thread
+  has its reference, the object is destroyed
 
 A `Process` object made in the parent is abandoned by the process module itself in the child (its I/O thread does
 not exist there); with an older process module, deleting it in the child waits forever for that thread (test:

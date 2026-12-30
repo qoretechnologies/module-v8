@@ -9,6 +9,7 @@ import { HUBSPOT_APP_NAME, HubspotError } from '../constants';
 import { getHubspotFormAllowedValues } from '../helpers/get-form-allowed-values';
 import { getHubspotFormFieldAllowedValues } from '../helpers/get-form-field-allowed-values';
 import { getHubspotPortalId } from '../helpers/get-portal-id';
+import { apiPath } from '../../../global/helpers/path-id';
 
 type THubspotSubmitFormField = {
   name: string;
@@ -161,7 +162,7 @@ export const submitHubspotFormAction = QoreAppCreator.createLocalizedAction({
         headers: {
           Authorization: `Bearer ${token}`,
         },
-        path: `/submissions/v3/integration/secure/submit/${portalId}/${formId}`,
+        path: apiPath`/submissions/v3/integration/secure/submit/${portalId}/${formId}`,
         data: body,
       },
       {

@@ -1,0 +1,511 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# Requests whose path holds a Teams chat or channel ID ("19:abc@thread.tacv2"), in a tenant's program and in an
+# unrestricted program: fetch(), node:http, redirects, pagination addresses, the Microsoft Graph client, the
+# connection's clients and the catalogue's two Teams send actions reach the stand-in server with the path unchanged.
+# The Graph client cases need @microsoft/microsoft-graph-client in QORE_V8_TEST_NODE_MODULES; the catalogue cases need
+# a built catalogue: QORE_TEST_TEAMS_CATALOGUE names its dist directory, else the directory of
+# QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT is used.
+# Only the stand-in servers on 127.0.0.1 are reached, and the tenant's egress policy refuses every other address.  The
+# workspace's four requests for Graph's own address (graph.microsoft.com) run only when QORE_TEST_TEAMS_GRAPH_NAME=1 is
+# set: their name is looked up before the policy refuses them, which is a DNS query where a resolver is configured, so
+# set it only where the name resolves on the machine itself (for example from a private hosts file in an isolated
+# network namespace); the policy is then given their paths, which the test checks
+
+%modern
+%no-child-restrictions
+%requires QUnit
+%requires json
+%requires v8
+%requires TypeScriptActionInterface
+%requires RestClient
+%requires RestClientIo
+%requires FsUtil
+%exec-class TeamsIdPathsTest
+
+const CH = "/v1.0/teams/11-22/channels/19:abc@thread.tacv2/messages";
+const CHAT = "/v1.0/chats/19:abc@thread.v2/messages";
+const CH40 = "/v1.0/teams/11-22/channels/19:abc%40thread.tacv2/messages";
+const CHAT40 = "/v1.0/chats/19:abc%40thread.v2/messages";
+const BODY = "{\"body\":{\"content\":\"hi\"}}";
+
+#! A server that records each request and answers with it as JSON
+class EchoServer {
+    public {
+        string origin;
+        string hostport;
+    }
+
+    private {
+        Socket listener();
+        Mutex m();
+        Counter done();
+        list<hash<auto>> requests = ();
+        bool quit = False;
+        *SSLCertificate cert;
+        *SSLPrivateKey key;
+    }
+
+    constructor(*SSLCertificate cert, *SSLPrivateKey key) {
+        self.cert = cert;
+        self.key = key;
+        listener.bindINET("127.0.0.1", "0", True);
+        listener.listen();
+        hostport = sprintf("127.0.0.1:%d", listener.getSocketInfo().port);
+        origin = (cert ? "https://" : "http://") + hostport;
+        done.inc();
+        on_error done.dec();
+        background serve();
+    }
+
+    list<hash<auto>> take() {
+        AutoLock al(m);
+        on_exit requests = ();
+        return requests;
+    }
+
+    stop() {
+        {
+            AutoLock al(m);
+            quit = True;
+        }
+        Socket s();
+        s.connectINET("127.0.0.1", hostport.split(":")[1], 10s);
+        done.waitForZero();
+    }
+
+    private send(Socket s, int status, *string location, *string body) {
+        s.send(sprintf("HTTP/1.1 %d X\r\n%sContent-Type: application/json\r\nContent-Length: %d\r\nConnection: close"
+            "\r\n\r\n%s", status, location ? "Location: " + location + "\r\n" : "", body.size(), body ?? ""));
+    }
+
+    private serve() {
+        on_exit done.dec();
+        while (True) {
+            Socket s = listener.accept();
+            {
+                AutoLock al(m);
+                if (quit) {
+                    return;
+                }
+            }
+            try {
+                if (cert) {
+                    s.setCertificate(cert);
+                    s.setPrivateKey(key);
+                    s.upgradeServerToSSL(10s);
+                }
+                string data;
+                while (data !~ /\r\n\r\n/) {
+                    data += s.recv(0, 10s);
+                }
+                int end = data.find("\r\n\r\n");
+                string head = data.substr(0, end);
+                string body = data.substr(end + 4);
+                if (*string cl = (head =~ x/\r\ncontent-length:\s*(\d+)/i)[0]) {
+                    while (body.size() < cl.toInt()) {
+                        body += s.recv(0, 10s);
+                    }
+                } else if (head =~ /\r\ntransfer-encoding:\s*chunked/i) {
+                    while (body !~ /(^|\r\n)0\r\n\r\n$/) {
+                        body += s.recv(0, 10s);
+                    }
+                    string plain;
+                    while (*list<*string> c = (body =~ x/^([0-9a-fA-F]+)\r\n/)) {
+                        int n = ("0x" + c[0]).toInt(16);
+                        if (!n) {
+                            break;
+                        }
+                        int start = c[0].size() + 2;
+                        plain += body.substr(start, n);
+                        body = body.substr(start + n + 2);
+                    }
+                    body = plain;
+                }
+                (*string method, *string target) = (head =~ x/^([A-Z]+) (\S+) HTTP\/1\.1/);
+                hash<auto> req = {
+                    "method": method,
+                    "target": target,
+                    "host": (head =~ x/\r\nhost:\s*([^\r]*)/i)[0],
+                    "body": body.val() ? body : NOTHING,
+                };
+                {
+                    AutoLock al(m);
+                    requests += req;
+                }
+                if (*list<*string> l = (target =~ x/^\/hop\/(\d+)\/([0-9a-f]+)$/)) {
+                    send(s, l[0].toInt(), binary_to_string(parse_hex_string(l[1])));
+                } else if (l = (target =~ x/[?&]hop=([0-9a-f]+)$/)) {
+                    send(s, 302, binary_to_string(parse_hex_string(l[0])));
+                } else if (target == "/page1") {
+                    send(s, 200, NOTHING, make_json({"value": (), "@odata.nextLink": origin + CH + "?$skiptoken=2"}));
+                } else if (target == "/page1?enc=1") {
+                    send(s, 200, NOTHING, make_json({"value": (), "@odata.nextLink": origin + CH40 + "?$skiptoken=2"}));
+                } else {
+                    send(s, 200, NOTHING, make_json(req));
+                }
+                s.close();
+            } catch (hash<ExceptionInfo> ex) {
+                AutoLock al(m);
+                requests += {"error": sprintf("%s: %s", ex.err, ex.desc)};
+            }
+        }
+    }
+}
+
+class TeamsIdPathsTest inherits QUnit::Test {
+    private {
+        static JavaScriptProgramPool catalogue_pool;
+        static list<hash<auto>> asked = ();
+        static Mutex lck();
+
+        EchoServer server;
+        #! the same with TLS: the connection's clients use https
+        EchoServer tls;
+        string script = get_script_dir() + "/teams-id-paths.js";
+        #! the directory of the script's copy that names a built catalogue
+        *TmpDir script_dir;
+    }
+
+    constructor() : QUnit::Test("TeamsIdPaths", "1.0", \ARGV) {
+        addTestCase("workspace: fetch, node:http, redirects, pagination", \workspaceTest());
+        addTestCase("main system: fetch, node:http, redirects, pagination", \mainTest());
+        addTestCase("workspace: the Microsoft Graph client", \graphTest());
+        addTestCase("main system: the Microsoft Graph client", \mainGraphTest());
+        addTestCase("workspace: the catalogue's Teams actions", \catalogueTest(), "workspace");
+        addTestCase("main system: the catalogue's Teams actions", \catalogueTest(), "main system");
+        addTestCase("the connection's clients", \clientTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        server = new EchoServer();
+        string pem = backquote("openssl req -config /dev/null -x509 -newkey rsa:2048 -keyout /dev/stdout "
+            "-out /dev/stdout -days 1 -nodes -subj /CN=localhost 2>/dev/null");
+        tls = new EchoServer(
+            new SSLCertificate((pem =~ x/(-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----)/)[0]),
+            new SSLPrivateKey((pem =~ x/(-----BEGIN PRIVATE KEY-----[\s\S]+?-----END PRIVATE KEY-----)/)[0]));
+        catalogue_pool = new JavaScriptProgramPool("globalThis.teamsIdRestUrl = " + make_json(tls.origin)
+            + ";\nvar exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await p; }\n" + ReadOnlyFile::readTextFile(script), script, sub (JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        list<string> roots = (get_script_dir(),);
+        if (*string nm = ENV.QORE_V8_TEST_NODE_MODULES) {
+            roots += nm;
+        }
+        string tenant_script = script;
+        # a built catalogue: the tenants' programs load its Teams actions with the script, from a copy of the script
+        # that names it
+        if (*string dist = getCatalogue()) {
+            script_dir = new TmpDir("teams-id-paths-");
+            tenant_script = script_dir.path + "/teams-id-paths.js";
+            File f();
+            f.open2(tenant_script, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+            f.write("globalThis.teamsCatalogueDist = " + make_json(dist) + ";\n" + ReadOnlyFile::readTextFile(script));
+            f.close();
+            roots += (dirname(tenant_script), dirname(dist), realpath(dirname(dist) + "/node_modules"));
+        }
+        TenantActionRunner::setCatalogue(tenant_script, roots, catalogue_pool);
+        # only the stand-in server is reached; any other request is recorded and refused
+        TenantActionRunner::setEgressPolicy(bool sub (string tenant, *string connection, hash<UrlInfo> url,
+                list<string> ips) {
+            AutoLock al(TeamsIdPathsTest::lck);
+            TeamsIdPathsTest::asked += {"host": url.host, "port": url.port, "path": url.path,
+                "protocol": url.protocol};
+            return url.host == "127.0.0.1";
+        });
+    }
+
+    #! the dist directory of a built catalogue with the Teams actions, if one is named
+    private static *string getCatalogue() {
+        *string dist = ENV.QORE_TEST_TEAMS_CATALOGUE;
+        if (!dist && ENV.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT) {
+            dist = dirname(ENV.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT);
+        }
+        if (dist && is_file(dist + "/apps/teams/actions/send-chat-message.js")) {
+            return dist;
+        }
+    }
+
+    globalTearDown() {
+        server.stop();
+        tls.stop();
+        delete script_dir;
+    }
+
+    #! the request that each row must make at the server
+    private hash<auto> expected() {
+        hash<auto> get = {"method": "GET", "host": server.hostport};
+        hash<auto> post = {"method": "POST", "host": server.hostport, "body": BODY};
+        return {
+            "fetch GET channel": get + {"target": CH},
+            "fetch POST chat": post + {"target": CHAT},
+            "fetch GET channel %40": get + {"target": CH40},
+            "fetch POST chat %40": post + {"target": CHAT40},
+            "http GET channel": get + {"target": CH},
+            "http POST chat": post + {"target": CHAT},
+            "http GET channel %40": get + {"target": CH40},
+            "http POST chat %40": post + {"target": CHAT40},
+            "redirect to channel, relative": get + {"target": CH},
+            "redirect to channel, complete": get + {"target": CH},
+            "redirect to chat %40, complete": get + {"target": CHAT40},
+            "redirect 307 to chat with a body, complete": post + {"target": CHAT},
+            "redirect from channel, relative": get + {"target": "/done"},
+            "redirect from channel, relative to its directory": get
+                + {"target": "/v1.0/teams/11-22/channels/19:abc@thread.tacv2/replies?x=1"},
+            "redirect from channel, complete": get + {"target": "/done"},
+            "redirect from chat to channel, complete": get + {"target": CH},
+            "nextLink with fetch": get + {"target": CH + "?$skiptoken=2"},
+            "nextLink %40 with fetch": get + {"target": CH40 + "?$skiptoken=2"},
+        };
+    }
+
+    private check(string loc, hash<auto> r) {
+        if (m_options.verbose > 1) {
+            map printf("%s: %s: %s\n", loc, $1.key, $1.value), r.pairIterator();
+        }
+        hash<auto> exp = expected();
+        assertEq(keys exp, keys r, loc + ": rows");
+        foreach hash<auto> i in (exp.pairIterator()) {
+            *hash<auto> got;
+            try {
+                got = parse_json(r{i.key});
+                # the server's null body
+                got -= (map $1.key, got.pairIterator(), !exists $1.value);
+            } catch (hash<ExceptionInfo> ex) {
+                assertEq(i.value, r{i.key}, sprintf("%s: %s", loc, i.key));
+                continue;
+            }
+            assertEq(i.value, got, sprintf("%s: %s", loc, i.key));
+        }
+        assertEq((), (select server.take(), $1.error), loc + ": no error at the server");
+    }
+
+    workspaceTest() {
+        server.take();
+        check("workspace", run("rows"));
+    }
+
+    mainTest() {
+        server.take();
+        JavaScriptProgram pgm(ReadOnlyFile::readTextFile(script), script);
+        auto p = pgm.getGlobal().runTeamsIdPaths(server.origin, "rows");
+        p.wait();
+        check("main system", parse_json(p.getResult()));
+    }
+
+    graphTest() {
+        *string nm = ENV.QORE_V8_TEST_NODE_MODULES;
+        if (!nm || !is_dir(nm + "/@microsoft/microsoft-graph-client")) {
+            testSkip("set QORE_V8_TEST_NODE_MODULES to a node_modules directory with @microsoft/microsoft-graph-client");
+        }
+        {
+            AutoLock al(lck);
+            asked = ();
+        }
+        # the requests for Graph's own address only when the caller asks for them (see the header)
+        bool real = ENV.QORE_TEST_TEAMS_GRAPH_NAME == "1";
+        hash<auto> r = run(real ? "graph" : "graph-stand-in");
+        list<hash<auto>> a;
+        {
+            AutoLock al(lck);
+            a = asked;
+        }
+        if (m_options.verbose > 1) {
+            map printf("graph: %s: %s\n", $1.key, $1.value), r.pairIterator();
+            map printf("graph: asked: %y\n", $1), a;
+        }
+        list<hash<auto>> other = select a, $1.host != "127.0.0.1";
+        list<string> errors = map $1.value, r.pairIterator(), $1.key =~ /^graph /;
+        if (!real) {
+            # only the stand-in's rows: no request for another address and no row for Graph's own
+            assertEq((), other);
+            assertEq((), errors);
+        } else {
+            # the requests for Graph itself are refused by the egress policy, which is given their paths unchanged, or,
+            # where the name cannot be resolved, they end before the policy is asked
+            assertEq(4, (select errors, $1 =~ /^error /).size());
+            if (other) {
+                assertEq(("graph.microsoft.com",), (map {$1.host: True}, other).keys());
+                assertEq(sort((CH + "?$skiptoken=2", CH40 + "?$skiptoken=2", CHAT, CH)), sort(map $1.path, other));
+                assertEq(4, (select errors, $1 =~ /TS-TENANT-EGRESS-DENIED/).size());
+            } else {
+                assertEq(4, (select errors, $1 =~ /QOREADDRINFO-GETINFO-ERROR/).size());
+            }
+        }
+        checkGraph("workspace", r);
+    }
+
+    mainGraphTest() {
+        *string nm = ENV.QORE_V8_TEST_NODE_MODULES;
+        if (!nm || !is_dir(nm + "/@microsoft/microsoft-graph-client")) {
+            testSkip("set QORE_V8_TEST_NODE_MODULES to a node_modules directory with @microsoft/microsoft-graph-client");
+        }
+        JavaScriptProgram pgm(ReadOnlyFile::readTextFile(script), script);
+        auto p = pgm.getGlobal().runTeamsIdPaths(server.origin, "graph-stand-in", nm);
+        p.wait();
+        hash<auto> r = parse_json(p.getResult());
+        if (m_options.verbose > 1) {
+            map printf("main graph: %s: %s\n", $1.key, $1.value), r.pairIterator();
+        }
+        checkGraph("main system", r);
+    }
+
+    #! "send a chat message" and "send a channel message" of a built catalogue, with Graph's origin replaced by the
+    #! stand-in's in the global fetch() that the Graph client calls
+    catalogueTest(string loc) {
+        *string dist = getCatalogue();
+        if (!dist) {
+            testSkip("set QORE_TEST_TEAMS_CATALOGUE to the dist directory of a built catalogue");
+        }
+        server.take();
+        hash<auto> r;
+        if (loc == "workspace") {
+            r = run("catalogue");
+        } else {
+            JavaScriptProgram pgm(ReadOnlyFile::readTextFile(script), script);
+            auto p = pgm.getGlobal().runTeamsIdPaths(server.origin, "catalogue", NOTHING, dist);
+            p.wait();
+            r = parse_json(p.getResult());
+        }
+        if (m_options.verbose > 1) {
+            map printf("%s catalogue: %s: %s\n", loc, $1.key, $1.value), r.pairIterator();
+        }
+        list<hash<auto>> got = map $1{"method", "target", "host", "body"}, server.take(), $1.method;
+        if (m_options.verbose > 1) {
+            map printf("%s catalogue: at the server: %y\n", loc, $1), got;
+        }
+        string body = make_json({"body": {"content": "hi", "contentType": "text"}});
+        hash<auto> post = {"method": "POST", "host": server.hostport, "body": body};
+        assertEq((post + {"target": CHAT}, post + {"target": CH}), got, loc);
+        # the actions' own results
+        assertEq({"success": True, "error": ""}, parse_json(r."catalogue send-chat-message"), loc + ": chat");
+        assertEq({"success": True, "error": ""}, parse_json(r."catalogue send-channel-message"), loc + ": channel");
+    }
+
+    private checkGraph(string loc, hash<auto> r) {
+        # through the stand-in: the client's own address, with Graph's origin replaced
+        hash<auto> get = {"method": "GET", "host": server.hostport};
+        hash<auto> post = {"method": "POST", "host": server.hostport};
+        hash<auto> exp = {
+            "stand-in graph GET channel, nextLink": get + {"target": CH + "?$skiptoken=2"},
+            "stand-in graph GET channel %40, nextLink": get + {"target": CH40 + "?$skiptoken=2"},
+            "stand-in graph POST chat, path": post + {"target": CHAT},
+            "stand-in graph POST channel message, path": post + {"target": CH},
+        };
+        foreach hash<auto> i in (exp.pairIterator()) {
+            hash<auto> got;
+            try {
+                got = parse_json(r{i.key});
+            } catch (hash<ExceptionInfo> ex) {
+                assertEq(i.value, r{i.key}, loc + ": " + i.key);
+                continue;
+            }
+            assertEq(i.value, got{"method", "target", "host"}, loc + ": " + i.key);
+        }
+    }
+
+    #! calls a client; returns the request that the server got, or the error
+    private auto call(code c, *EchoServer srv) {
+        srv = srv ?? server;
+        srv.take();
+        # what the server could not read as a request (as a connection that was not used) is not a request
+        try {
+            auto rv = c();
+            list<hash<auto>> got = srv.take();
+            return {"got": map $1{"method", "target", "host"}, got, $1.method};
+        } catch (hash<ExceptionInfo> ex) {
+            return {"error": ex.err + ": " + ex.desc, "got": map $1{"method", "target", "host"}, srv.take(),
+                $1.method};
+        }
+    }
+
+    clientTest() {
+        hash<auto> body = {"body": {"content": "hi"}};
+        # GET and POST of each client
+        hash<string, list<code>> clients = {
+            "TypeScriptAppRestClientIo": (
+                sub (string p) { new TypeScriptAppRestClientIo({"url": server.origin, "data": "json"}).restGet(p); },
+                sub (string p) { new TypeScriptAppRestClientIo({"url": server.origin, "data": "json"}).restPost(p, body); },
+            ),
+            "RestClient": (
+                sub (string p) { new RestClient({"url": server.origin, "data": "json"}).get(p); },
+                sub (string p) { new RestClient({"url": server.origin, "data": "json"}).post(p, body); },
+            ),
+        };
+        # the connection's own clients: all four clients are expected, so a connection that is not made fails
+        try {
+            TypeScriptAppRestConnection conn({"name": "teams-id", "url": "tsrest-teams-id-test://" + tls.hostport,
+                "opts": {"ssl_verify_cert": False}});
+            if (m_options.verbose > 1) {
+                printf("connection: real URL %y\n", conn.real_url);
+            }
+            clients."connection get()" = (
+                sub (string p) { conn.get().get(p); },
+                sub (string p) { conn.get().post(p, body); },
+            );
+            clients."connection getAsync()" = (
+                sub (string p) { conn.getAsync().restGet(p); },
+                sub (string p) { conn.getAsync().restPost(p, body); },
+            );
+        } catch (hash<ExceptionInfo> ex) {
+            printf("connection: not made: %s: %s\n", ex.err, ex.desc);
+        }
+        if (m_options.verbose > 1) {
+            printf("clients: %y\n", keys clients);
+        }
+        hash<auto> results;
+        foreach hash<auto> c in (clients.pairIterator()) {
+            EchoServer srv = c.key =~ /^connection/ ? tls : server;
+            hash<auto> get = {"method": "GET", "host": srv.hostport};
+            hash<auto> post = {"method": "POST", "host": srv.hostport};
+            hash<auto> rows = {
+                "GET CH": call(sub () { c.value[0](CH); }, srv),
+                "POST CHAT": call(sub () { c.value[1](CHAT); }, srv),
+                "GET CH %40": call(sub () { c.value[0](CH40); }, srv),
+                "GET complete CH": call(sub () { c.value[0](srv.origin + CH); }, srv),
+                "POST complete CHAT": call(sub () { c.value[1](srv.origin + CHAT); }, srv),
+                "GET complete CH %40": call(sub () { c.value[0](srv.origin + CH40); }, srv),
+            };
+            if (m_options.verbose > 1) {
+                map printf("client %s: %s: %y\n", c.key, $1.key, $1.value), rows.pairIterator();
+            }
+            # a complete URL: the Io clients refuse it before a request is made; RestClient and the connection's
+            # RestClient take it as a path under their own URL (with a "%" encoded again, as below)
+            bool io = c.key == "TypeScriptAppRestClientIo" || c.key == "connection getAsync()";
+            code complete = bool sub (string row, hash<auto> req, string target) {
+                if (io) {
+                    return !rows{row}.got && rows{row}.error =~ /^REST-REQUEST-TARGET-ERROR: /;
+                }
+                return rows{row} == {"got": (req + {"target": "/" + srv.origin + target},)};
+            };
+            results{c.key} = {
+                "GET CH": rows."GET CH" == {"got": (get + {"target": CH},)},
+                "POST CHAT": rows."POST CHAT" == {"got": (post + {"target": CHAT},)},
+                # a plain RestClient encodes a "%" again (no pre-encoded paths): not a matter of the IDs
+                "GET CH %40": rows."GET CH %40" == {"got": (get + {"target": io ? CH40 : replace(CH40, "%40",
+                    "%2540")},)},
+                "GET complete CH": complete("GET complete CH", get, CH),
+                "POST complete CHAT": complete("POST complete CHAT", post, CHAT),
+                "GET complete CH %40": complete("GET complete CH %40", get, replace(CH40, "%40", "%2540")),
+            };
+        }
+        hash<auto> exp = map {$1: {"GET CH": True, "POST CHAT": True, "GET CH %40": True, "GET complete CH": True,
+            "POST complete CHAT": True, "GET complete CH %40": True}},
+            ("TypeScriptAppRestClientIo", "RestClient", "connection get()", "connection getAsync()");
+        assertEq(exp, results);
+    }
+
+    private hash<auto> run(string kind) {
+        hash<auto> r = TenantActionRunner::exec(<TsTenantContext>{
+            "tenant": "a",
+            "conn_opts": {"url": "https://conn.example.com", "origin": server.origin, "kind": kind},
+            "timeout": 60s,
+        }, "teams-id-test", "go", {});
+        return parse_json(r.json);
+    }
+}

@@ -24,8 +24,22 @@
 
 #! Main namespace for the TypeScriptProxy module
 public namespace TypeScriptProxy {
-#! Proxy command "CALL": make an async call and return the response
+#! Proxy command "CALL": an async call without the directory of the app
+/** Not sent any more: \c ts-proxy refuses it with \c PROTOCOL-ERROR; see @ref PC_APP_CALL
+*/
 public const PC_CALL = "CALL";
+
+#! Proxy command "APP-CALL": make an async call and return the response
+/** Arguments:
+    - string: the name of the app
+    - *string: the directory of a dynamic app, from the registration of the app in the parent process
+    - *string: the name of the action
+    - string: the key of the function
+    - *list: the arguments of the function
+
+    @since %TypeScriptProxy 1.2
+*/
+public const PC_APP_CALL = "APP-CALL";
 
 #! Proxy command "SETUP-EVENT": setup the process with the given event source
 public const PC_SETUP_EVENT = "SETUP-EVENT";
@@ -60,6 +74,7 @@ public const PC_EXIT = "EXIT";
 #! Valid commands
 public const ValidCommands = {
     PC_CALL: True,
+    PC_APP_CALL: True,
     PC_SETUP_EVENT: True,
     PC_RELEASE_EVENT: True,
     PC_GET_REQUEST_TYPE: True,

@@ -35,7 +35,7 @@ const GetAsset = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const client = getContentfulScopedClient(context, space_id, environmentId);
-      const defaultLocale = await getDefaultLocale(client, space_id);
+      const defaultLocale = await getDefaultLocale(client);
       const asset = await client.asset.get({ assetId: asset_id });
 
       return flattenAsset(asset, defaultLocale);

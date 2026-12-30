@@ -232,6 +232,7 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
             \overrideNamesTest());
         addTestCase("a sandboxed tenant runs an action with plain data", \runTest());
         addTestCase("invalid contexts and unknown actions", \contextTest());
+        addTestCase("the lookup of an action says that there is none only if there is none", \lookupErrorTest());
         addTestCase("tenants do not share programs", \isolationTest());
         addTestCase("a sandboxed caller with no isolation domain, or another tenant's, is refused",
             \callerDomainTest());
@@ -481,6 +482,57 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
         Program p = tenant("a");
         assertEq("TS-TENANT-ERROR", run(p, "", "echo", 1).err);
         assertEq("TS-TENANT-ERROR", run(p, "a", "no-such-action", 1).err);
+    }
+
+    lookupErrorTest() {
+        # an app of the host whose action exists, but whose lookup fails: the callback of its output type raises an error
+        string app = "tenant-test-lookup";
+        ConnectionSchemeCache::registerScheme(app, <ConnectionSchemeInfo>{
+            "display_name": "Lookup",
+            "short_desc": "Lookup test scheme",
+            "desc": "Lookup test scheme",
+            "schemes": {app: True},
+            "base_scheme_map": {app: app},
+            "cls": Class::forName("ConnectionProvider::HttpConnection"),
+            "options": {},
+        });
+        DataProviderActionCatalog::registerApp(<DataProviderAppInfo>{
+            "name": app,
+            "display_name": "Lookup",
+            "short_desc": "Lookup test app",
+            "desc": "Lookup test app",
+            "groups": ("test",),
+            "scheme": app,
+            "logo": "<svg/>",
+            "logo_file_name": "lookup.svg",
+            "logo_mime_type": "image/svg+xml",
+        });
+        DataProviderActionCatalog::registerAction(<DataProviderActionInfo>{
+            "app": app,
+            "action": "fails",
+            "path": "/fails",
+            "display_name": "Fails",
+            "short_desc": "An action whose lookup fails",
+            "desc": "An action whose lookup fails",
+            "action_code": DPAT_API,
+            "get_output_type": AbstractDataProviderType sub () { throw "LOOKUP-TEST-ERROR", "no output type"; },
+        });
+        Program p = tenant("a");
+        foreach hash<auto> c in (
+            # no such app, no such action of an app with actions
+            {"app": "no-such-app", "action": "fails", "err": "TS-TENANT-ERROR", "desc": "unknown app"},
+            {"app": app, "action": "no-such-action", "err": "TS-TENANT-ERROR", "desc": "unknown app"},
+            {"app": App, "action": "no-such-action", "err": "TS-TENANT-ERROR", "desc": "unknown app"},
+            # the action exists: the lookup's own error
+            {"app": app, "action": "fails", "err": "ACTION-OUTPUT-TYPE-ERROR", "desc": "output type"},
+        ) {
+            hash<auto> rv = run(p, "a", c.action, 1, NOTHING, c.app);
+            string label = sprintf("%s/%s: %y", c.app, c.action, rv);
+            assertEq(c.err, rv.err, label);
+            assertRegex(c.desc, rv.desc, label);
+        }
+        # a failed lookup changes nothing for the next call
+        assertEq({"v": 1}, run(p, "a", "set-global", {"v": 1}).result);
     }
 
     isolationTest() {

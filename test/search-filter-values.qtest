@@ -1,0 +1,108 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# The condition of a TypeScriptBulkRecordInterface: each value of a record stays with its record
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%requires TypeScriptActionInterface
+%requires ConnectionProvider
+%requires DataProvider
+%exec-class SearchFilterValuesTest
+
+class SearchFilterValuesTest inherits QUnit::Test {
+    public {
+        #! the records: the values of "items" are lists or missing
+        const Records = (
+            {"id": 1, "kind": "a", "items": ("one", "two"), "info": {"n": 1}},
+            {"id": 2, "kind": "b", "items": ("other",), "info": {"n": 2}},
+            {"id": 3, "kind": "a", "items": (), "info": NOTHING},
+            {"id": 4, "kind": "a", "items": NOTHING, "info": {"n": 4}},
+            {"id": 5, "kind": "a", "items": ("three",), "info": NOTHING},
+            {"id": 6, "kind": "a", "items": (("four",), ("five", "six")), "info": {"n": 6}},
+            {"id": 7, "kind": "a", "items": NOTHING, "info": {"n": 7}},
+        );
+    }
+
+    private {
+        JavaScriptProgramPool pool;
+        TypeScriptActionRecordBasedDataProvider prov;
+    }
+
+    constructor() : QUnit::Test("SearchFilterValues", "1.0", \ARGV) {
+        addTestCase("values", \valuesTest());
+        addTestCase("no record", \emptyTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string script = get_script_dir() + "/search-filter-catalogue.js";
+        pool = new JavaScriptProgramPool("var exports = {};\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TypeScriptActionInterface::initApp("search-filter", True);
+        TypeScriptAppRestConnection c({
+            "name": "filter",
+            "url": "tsrest-search-filter://x.example.com",
+            "opts": {"token": "x"},
+        });
+        prov = cast<TypeScriptActionRecordBasedDataProvider>(c.getDataProvider().getChildProviderPath("tables/main"));
+    }
+
+    private static hash<DataProviderExpression> is(string field, auto value) {
+        return <DataProviderExpression>{
+            "exp": "==",
+            "args": (<DataProviderFieldReference>{"field": field}, value),
+        };
+    }
+
+    #! Returns the columns of all blocks
+    private hash<auto> search(int size, hash<DataProviderExpression> condition) {
+        int sent = 0;
+        # the function for the records of a search, which the app's search returns
+        code get_records = *hash<auto> sub (*hash<auto> cctx, int count) {
+            list<auto> block = map Records[$1], xrange(sent, min(sent + count, Records.size()));
+            sent += block.size();
+            if (!block) {
+                return;
+            }
+            hash<auto> rv;
+            foreach string field in (keys Records[0]) {
+                rv{field} = map $1{field}, block;
+            }
+            return rv;
+        };
+        TypeScriptBulkRecordInterface i(size, prov, get_records, NOTHING, condition);
+        hash<auto> rv = map {$1: ()}, ("id", "kind", "items", "info");
+        while (*hash<auto> block = i.getValue()) {
+            foreach hash<auto> column in (block.pairIterator()) {
+                assertEq(block.id.size(), column.value.lsize(), column.key + " has a value for each record");
+                rv{column.key} += column.value;
+            }
+        }
+        return rv;
+    }
+
+    #! Lists, empty lists and missing values keep their places in the columns
+    valuesTest() {
+        foreach int size in ((1, 1000)) {
+            hash<auto> columns = search(size, SearchFilterValuesTest::is("kind", "a"));
+            string label = sprintf("block size %d", size);
+            assertEq((1, 3, 4, 5, 6, 7), columns.id, label);
+            assertEq(("a", "a", "a", "a", "a", "a"), columns.kind, label);
+            assertEq((("one", "two"), (), NOTHING, ("three",), (("four",), ("five", "six")), NOTHING), columns.items,
+                label);
+            assertEq(({"n": 1}, NOTHING, {"n": 4}, NOTHING, {"n": 6}, {"n": 7}), columns.info, label);
+        }
+    }
+
+    #! A condition that no record meets
+    emptyTest() {
+        assertEq(((), (), (), ()), search(2, SearchFilterValuesTest::is("kind", "c")).values());
+    }
+}

@@ -384,8 +384,8 @@
           "message": "Apuntar a dispositivo(s) específico(s)"
         },
         "app.UHVzaG92ZXI.action.cHVzaF9ub3RpZmljYXRpb24.option.ZGV2aWNl.desc": {
-          "source": "Send to a specific device name, or leave blank to send to all devices. Multiple devices can be separated by commas.",
-          "message": "Enviar a un nombre de dispositivo específico o dejar en blanco para enviar a todos los dispositivos. Se pueden separar varios dispositivos con comas."
+          "source": "Send to a specific device name. Without this option, the notification goes to all devices; an empty value is an error. Multiple devices can be separated by commas.",
+          "message": "Enviar a un nombre de dispositivo específico. Sin esta opción, la notificación se envía a todos los dispositivos; un valor vacío es un error. Se pueden separar varios dispositivos con comas."
         },
         "app.UHVzaG92ZXI.action.cHVzaF9ub3RpZmljYXRpb24.option.cHJpb3JpdHk.display_name": {
           "source": "Priority",
@@ -660,8 +660,8 @@
           "message": "Apuntar a dispositivo(s) específico(s)"
         },
         "app.UHVzaG92ZXI.action.cHVzaF9lbWVyZ2VuY3lfbm90aWZpY2F0aW9u.option.ZGV2aWNl.desc": {
-          "source": "Send to a specific device name, or leave blank to send to all devices.",
-          "message": "Enviar a un nombre de dispositivo específico o dejar en blanco para enviar a todos los dispositivos."
+          "source": "Send to a specific device name. Without this option, the notification goes to all devices; an empty value is an error.",
+          "message": "Enviar a un nombre de dispositivo específico. Sin esta opción, la notificación se envía a todos los dispositivos; un valor vacío es un error."
         },
         "app.UHVzaG92ZXI.action.cHVzaF9lbWVyZ2VuY3lfbm90aWZpY2F0aW9u.option.c291bmQ.display_name": {
           "source": "Sound",

@@ -43,6 +43,9 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
             "rest_get_allowed_values",
             "rest_get_element_allowed_values",
         );
+
+        #! The most IDs of created records in the text of an error; its args have all of them
+        const MaxErrorIds = 50;
     }
 
     # the calls of the app hold its functions and the pool of its catalogue, which are process-wide: they are not
@@ -63,6 +66,12 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
 
     private {
         hash<string, AbstractDataField> record_type;
+
+        #! The values of the required record options that @ref record_type was retrieved with
+        hash<auto> record_type_key = {};
+
+        #! The names of the options that the app requires for its records
+        list<string> required_options = ();
 
         *hash<string, *hash<string, hash<DataProviderOptionInfo>>> option_map;
 
@@ -107,6 +116,8 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
         update_records = appinfo.update_records;
         upsert_records = appinfo.upsert_records;
         delete_records = appinfo.delete_records;
+        required_options = map $1.key, ((appinfo.search_options ?? {}) + appinfo.create_options).pairIterator(),
+            $1.value.required;
 
         self.ofmap = ofmap;
 
@@ -122,6 +133,7 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
     private resetConnectionData() {
         TypeScriptActionDataProviderBase::resetConnectionData();
         remove record_type;
+        record_type_key = {};
     }
 
     #! Evaluates the option functions with the connection that has been set
@@ -214,37 +226,25 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
         is ignored
     */
     private *hash<string, AbstractDataField> getRecordTypeImpl(*hash<auto> search_options) {
-        if (!record_type) {
-            checkRecordTypeIntern();
-        }
-        return TsaiProcessState::fieldsForCaller(record_type);
+        return getRecordTypeIntern(NOTHING, search_options);
     }
 
     #! Returns the description of the record type in the context of the given options
     private *hash<string, AbstractDataField> getRecordTypeWithOptionsImpl(*hash<auto> options,
             *hash<auto> search_options) {
-        if (!record_type) {
-            checkRecordTypeIntern(options);
-        }
-        return TsaiProcessState::fieldsForCaller(record_type);
+        return getRecordTypeIntern(options, search_options);
     }
 
     #! Returns the description of the record type for creating records in the context of the given options
     private *hash<string, AbstractDataField> getCreateRecordTypeWithOptionsImpl(*hash<auto> options,
             *hash<auto> create_options) {
-        if (!record_type) {
-            checkRecordTypeIntern(options);
-        }
-        return TsaiProcessState::fieldsForCaller(record_type);
+        return getRecordTypeIntern(options, create_options);
     }
 
     #! Returns the description of the record type for updating records in the context of the given options
     private *hash<string, AbstractDataField> getUpdateRecordTypeWithOptionsImpl(*hash<auto> options,
             *hash<auto> search_options) {
-        if (!record_type) {
-            checkRecordTypeIntern(options);
-        }
-        return TsaiProcessState::fieldsForCaller(record_type);
+        return getRecordTypeIntern(options, search_options);
     }
 
     #! Returns an iterator for zero or more records matching the search options
@@ -261,11 +261,16 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
     */
     AbstractDataProviderBulkRecordInterface searchRecordsBulk(int block_size = 1000,
             *hash<auto> where_cond, *hash<auto> search_options) {
-        search_options.table = name;
+        search_options = getOptionsWithTable(search_options);
         hash<DataContextInfo> cctx = getCallContextInfo({
             "table": name,
         });
         where_cond = cast<*hash<DataProviderExpression>>(getSearchExpression(where_cond, search_options));
+        # the main system's own code that a sandbox governs: the process server makes the search, if it is used
+        if (*AbstractDataProviderBulkRecordInterface search = TsaiProcessState::Internal.runnerSearchHost(self, conn,
+            block_size, where_cond, search_options, cctx)) {
+            return search;
+        }
         bool tenant = TenantActionRunner::isTenantCall(self);
         if (SandboxManager::isSandboxed() || tenant || TSAI::checkInProcessServer()) {
             # in-process pool uses the same path as direct execution; a sandboxed caller's calls and the calls for a
@@ -301,11 +306,16 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
     */
     AbstractDataProviderBulkRecordInterface searchRecordsBulk(int block_size = 1000,
             *hash<DataProviderExpression> where_cond, *hash<auto> search_options) {
-        search_options.table = name;
+        search_options = getOptionsWithTable(search_options);
         hash<DataContextInfo> cctx = getCallContextInfo({
             "table": name,
         });
         where_cond = processSearchParameters(where_cond, search_options);
+        # the main system's own code that a sandbox governs: the process server makes the search, if it is used
+        if (*AbstractDataProviderBulkRecordInterface search = TsaiProcessState::Internal.runnerSearchHost(self, conn,
+            block_size, where_cond, search_options, cctx)) {
+            return search;
+        }
         bool tenant = TenantActionRunner::isTenantCall(self);
         if (SandboxManager::isSandboxed() || tenant || TSAI::checkInProcessServer()) {
             # in-process pool uses the same path as direct execution; a sandboxed caller's calls and the calls for a
@@ -325,6 +335,16 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
             return new TypeScriptBulkRecordInterface(block_size, self, get_records, cctx,
                 info.expressions ? NOTHING : where_cond, search_options);
         }
+    }
+
+    #! Returns the search options with the name of the table
+    /** The caller's options can have a type for all their values, such as \c hash<string, int>, which does not accept
+        the name; they are copied to a hash without such a type
+    */
+    private:internal hash<auto> getOptionsWithTable(*hash<auto> search_options) {
+        hash<auto!> rv = search_options ?? {};
+        rv.table = name;
+        return rv;
     }
 
     static hash<DataProviderInfo> getDataProviderInfo(hash<AppInfo> appinfo,
@@ -428,8 +448,9 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
             throw "INVALID-OPERATION", sprintf("Data provider %y does not support record creation", getName());
         }
         create_options.table = name;
-        rec = makeBulk(rec);
+        rec = getColumns(rec);
         *hash<auto> rv = getAsyncValue(create_records, getCallContextInfo(), rec, create_options);
+        checkCreateResult(1, rv);
         foreach hash<auto> h in ((rec + rv).contextIterator()) {
             # return the first record + any output data
             return h;
@@ -450,7 +471,42 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
         create_options.table = name;
         recs = makeBulk(recs);
         *hash<auto> rv = getAsyncValue(create_records, getCallContextInfo(), recs, create_options);
+        # a hash without any column is one record without values, as the base class counts it
+        checkCreateResult(recs ? recs.firstValue().size() : 1, rv);
         return recs + rv;
+    }
+
+    #! Refuses a result of a record creation that cannot be joined to the given records
+    /** The result is joined to the given records by position: with a column of another length, a record would get the
+        ID of another one.  A function that gives no columns gives nothing to join, and is accepted.
+
+        @param size the number of the given records
+        @param rv the result of the function
+
+        @throw CREATE-RECORD-ERROR a column of the result does not have one value for each given record; the error
+        gives the first IDs that came back, as the records that they belong to exist, and its args have the whole
+        result as \c result
+    */
+    private:internal checkCreateResult(int size, *hash<auto> rv) {
+        *hash<auto> columns = map {$1.key: $1.value}, rv.pairIterator(), $1.value.typeCode() == NT_LIST;
+        *string wrong = (map $1.key, columns.pairIterator(), $1.value.size() != size)[0];
+        if (!exists wrong) {
+            return;
+        }
+        # the names that the services use for an ID
+        *string id = (map $1, keys columns, $1 =~ /^(_?id|gid|key)$/i)[0];
+        string created = "no ID came back";
+        if (exists id && columns{id}) {
+            list<auto> ids = columns{id};
+            created = "the IDs that came back: " + (map $1.toString(), ids[0..MaxErrorIds - 1]).join(", ");
+            if (ids.size() > MaxErrorIds) {
+                created += sprintf(", and %d more", ids.size() - MaxErrorIds);
+            }
+        }
+        throw "CREATE-RECORD-ERROR", sprintf("the function for creating records in table %y returned %d value%s in "
+            "column %y for %d given record%s: the result cannot be assigned to the records; some of them may exist, "
+            "so check that before you create any of them again; %s", name, columns{wrong}.size(),
+            columns{wrong}.size() == 1 ? "" : "s", wrong, size, size == 1 ? "" : "s", created), {"result": rv};
     }
 
     private int updateRecordsImpl(hash<auto> set, *hash<auto> where_cond, *hash<auto> search_options) {
@@ -468,7 +524,7 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
             throw "INVALID-OPERATION", sprintf("Data provider %y does not support record upserting", getName());
         }
         upsert_options.table = name;
-        rec = makeBulk(rec);
+        rec = getColumns(rec);
         *list<auto> rv = getAsyncValue(upsert_records, getCallContextInfo(), rec, upsert_options);
         return rv[0] ?? UpsertResultVerified;
     }
@@ -492,6 +548,12 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
         return getAsyncValue(delete_records, getCallContextInfo(), getSearchExpression(where_cond), search_options);
     }
 
+    #! Returns one record as columns with one value each; a list is the value of its field like any other
+    private static hash<auto> getColumns(hash<auto> rec) {
+        return map {$1.key: ($1.value,)}, rec.pairIterator();
+    }
+
+    #! Returns several records as columns; a value that is no list is the value of each record
     private static hash<auto> makeBulk(hash<auto> rec) {
         hash<auto> rv;
         # get list size
@@ -523,13 +585,23 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
         return info;
     }
 
-    private synchronized checkRecordTypeIntern(*hash<auto> options = TSAI::getDataContextHash()) {
-        if (record_type) {
-            return;
+    #! Returns the record type for the given options
+    /** The app's function gets the options of the data context if no options are given, and the options of the record
+        operation in any case.  The type is kept until a call has another value for an option that the app requires for
+        its records, such as the sheet of a spreadsheet.  A call without a value for any of these options gets the
+        type that was retrieved last.
+    */
+    private synchronized *hash<string, AbstractDataField> getRecordTypeIntern(*hash<auto> options,
+            *hash<auto> record_options) {
+        options = (options ?? TSAI::getDataContextHash()) + record_options;
+        hash<auto> key = map {$1: options{$1}}, required_options, exists options{$1};
+        if (!record_type || (key && key != record_type_key)) {
+            auto v = getAsyncValue(get_record_type, getCallContextInfo(options), name);
+            AnswerFunctionsHelper afh();
+            record_type = TypeScriptActionInterface::getType("record_type", v, NOTHING, NOTHING, self).getFields();
+            record_type_key = key;
         }
-        auto v = getAsyncValue(get_record_type, getCallContextInfo(options), name);
-        AnswerFunctionsHelper afh();
-        record_type = TypeScriptActionInterface::getType("record_type", v, NOTHING, NOTHING, self).getFields();
+        return TsaiProcessState::fieldsForCaller(record_type);
     }
 
     private static hash<DataProviderOptionInfo> getDataProviderOption(string app, string type, string name, auto v,

@@ -952,12 +952,12 @@
           "message": "メッセージ ID"
         },
         "app.VGVsZWdyYW0.action.dW5waW5fY2hhdF9tZXNzYWdl.option.bWVzc2FnZV9pZA.short_desc": {
-          "source": "The ID of the message to unpin (leave empty to unpin all)",
-          "message": "ピン留めを解除するメッセージのID（すべて解除する場合は空欄）"
+          "source": "The ID of the message to unpin; without this option, all pinned messages are unpinned",
+          "message": "ピン留めを解除するメッセージのID。このオプションを指定しない場合、ピン留めされたすべてのメッセージが解除されます"
         },
         "app.VGVsZWdyYW0.action.dW5waW5fY2hhdF9tZXNzYWdl.option.bWVzc2FnZV9pZA.desc": {
-          "source": "The unique identifier of the specific message to unpin. Leave empty to unpin all pinned messages",
-          "message": "ピン留めを解除する特定のメッセージの一意の識別子。すべてのピン留めされたメッセージを解除する場合は空のままにしてください"
+          "source": "The unique identifier of the specific message to unpin. Without this option, all pinned messages are unpinned; an empty value is an error.",
+          "message": "ピン留めを解除する特定のメッセージの一意の識別子。このオプションを指定しない場合、ピン留めされたすべてのメッセージが解除されます。空の値はエラーになります。"
         },
         "app.VGVsZWdyYW0.action.ZGVsZXRlX21lc3NhZ2U.display_name": {
           "source": "Delete message",

@@ -64,7 +64,7 @@ class LogValuesTest inherits QUnit::Test {
         #! Safety ceiling for each wait: no wait is expected to take it
         const Guard = 1m;
         const App = "log-values";
-        #! every value that is given to the app has this text
+        #! every value that is given to the app has this text, but the key of a client certificate
         const Marker = "made-up";
         const Request = {
             "api_key": "made-up-key",
@@ -78,6 +78,10 @@ class LogValuesTest inherits QUnit::Test {
         bool process = False;
         int log_size = 0;
         bool helper_logged = False;
+        #! the client certificate and its key: the paths of the files, and the text of the key
+        hash<auto> client;
+        #! a line of the text of the key
+        string key_text;
         TypeScriptAppRestConnection conn;
     }
 
@@ -120,6 +124,21 @@ class LogValuesTest inherits QUnit::Test {
         pool.getProgram().getGlobal().exports.actionsCatalogue.registerAppActions(
             TypeScriptActionInterface::getInterface());
         TypeScriptActionInterface::initApp(App, True);
+        {
+            string path = fifo_dir.path + "/made-up-client";
+            int rc;
+            string out = backquote(sprintf("openssl req -config /dev/null -x509 -newkey rsa:2048 -keyout %s.key "
+                "-out %s.pem -days 1 -passout pass:made-up-phrase -subj /CN=client 2>&1", path, path), \rc);
+            assertEq(0, rc, out);
+            client = {
+                "ssl_cert_path": path + ".pem",
+                "ssl_key_path": path + ".key",
+                "ssl_cert_data": ReadOnlyFile::readTextFile(path + ".pem"),
+                "ssl_key_data": ReadOnlyFile::readTextFile(path + ".key"),
+                "ssl_key_password": "made-up-phrase",
+            };
+            key_text = client.ssl_key_data.split("\n")[1];
+        }
         conn = new TypeScriptAppRestConnection({"name": "values", "url": "tsrest-log-values://conn.example.com",
             "opts": {
                 "token": "made-up-token",
@@ -137,7 +156,7 @@ class LogValuesTest inherits QUnit::Test {
     private list<string> checkLog(string what) {
         list<string> lines = capture.take();
         assertGt(0, lines.size(), what + ": there are messages");
-        assertEq((), (map substr($1, 0, 300), lines, $1.find(Marker) >= 0), what + ": no message has a value");
+        assertEq((), (map substr($1, 0, 300), lines, hasValue($1)), what + ": no message has a value");
         if (process) {
             string text = "";
             Dir d();
@@ -146,7 +165,7 @@ class LogValuesTest inherits QUnit::Test {
             string added = text.substr(log_size);
             log_size = text.size();
             helper_logged = helper_logged || added.val();
-            assertEq((), (map substr($1, 0, 300), added.split("\n"), $1.find(Marker) >= 0),
+            assertEq((), (map substr($1, 0, 300), added.split("\n"), hasValue($1)),
                 what + ": the log of the helper process has no value");
             lines += added.split("\n");
             # the key of the helper process, in the messages of both processes
@@ -154,6 +173,10 @@ class LogValuesTest inherits QUnit::Test {
                 what + ": no message has the key of a process");
         }
         return lines;
+    }
+
+    private bool hasValue(string line) {
+        return line.find(Marker) >= 0 || line.find(key_text) >= 0;
     }
 
     private bool hasText(list<string> lines, string text) {
@@ -209,6 +232,8 @@ class LogValuesTest inherits QUnit::Test {
 
         invalidTypesTest();
 
+        clientKeyTest();
+
         AbstractDataProvider events = provider("event");
         EventObserver obs();
         cast<Observable>(events).registerObserver(obs);
@@ -216,6 +241,27 @@ class LogValuesTest inherits QUnit::Test {
         on_exit call_object_method(events, "stopEvents");
         assertEq("made-up-token", obs.events.get(Guard).id);
         checkLog("an event");
+    }
+
+    #! The calls for a connection with a client certificate, given as files and as data
+    private clientKeyTest() {
+        foreach list<string> names in ((("ssl_cert_path", "ssl_key_path"), ("ssl_cert_data", "ssl_key_data"))) {
+            hash<auto> tls = client{names} + client{"ssl_key_password",};
+            TypeScriptAppRestConnection tls_conn({"name": "client", "url": "tsrest-log-values://conn.example.com",
+                "opts": tls + {"token": "made-up-token"}});
+            AbstractDataProvider prov = tls_conn.getDataProvider();
+            assertEq(tls, prov.getChildProviderEx("ok").doRequest(Request).opts{keys tls}, "the app gets the options");
+            *hash<ExceptionInfo> ex;
+            try {
+                prov.getChildProviderEx("rejects").doRequest(Request);
+            } catch (hash<ExceptionInfo> ex0) {
+                ex = ex0;
+            }
+            assertRegex("^JAVASCRIPT-", ex.err);
+            assertEq("made-up-token", prov.getChildProviderEx("ok").getReferenceData("choice")[0].value);
+            list<string> lines = checkLog(names[1]);
+            map assertTrue(hasText(lines, $1), $1 + ": the name is in the log"), keys tls;
+        }
     }
 
     #! The text that the module adds to the error of a request has the names of its options

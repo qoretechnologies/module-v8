@@ -1,7 +1,9 @@
 import { TQoreCreateRecordsFunction } from '@qoretechnologies/ts-toolkit';
-import { getQoreContextRequiredValues, mapColumnFormatToObject } from '../../../../global/helpers';
+import { mapColumnFormatToObject } from '../../../../global/helpers';
 import { GoogleSheetsError } from '../../constants';
-import { getGoogleSheetsTableIdByName } from './constants';
+import { quoteSheetTitle } from '../../actions/constants';
+import { getGoogleSheetsRecordCallValues, getGoogleSheetsTableIdByName } from './constants';
+import { checkGoogleSheetsColumns } from '../check-columns';
 import { createGoogleSheetsClient } from '../constants';
 
 export const createGoogleSheetsRecords: TQoreCreateRecordsFunction = async (
@@ -9,12 +11,7 @@ export const createGoogleSheetsRecords: TQoreCreateRecordsFunction = async (
   records,
   createOpts
 ) => {
-  const { token, sheet_id } = getQoreContextRequiredValues({
-    context,
-    optionFields: ['sheet_id'],
-    connectionFields: ['token'],
-    ErrorClass: GoogleSheetsError,
-  });
+  const { token, sheet_id } = getGoogleSheetsRecordCallValues(context, createOpts);
 
   const tableName = createOpts?.table;
 
@@ -52,7 +49,7 @@ export const createGoogleSheetsRecords: TQoreCreateRecordsFunction = async (
 
     const headerResponse = await sheetsClient.spreadsheets.values.get({
       spreadsheetId,
-      range: `${sheetTitle}!1:1`,
+      range: `${quoteSheetTitle(sheetTitle)}!1:1`,
     });
 
     const headers = headerResponse.data.values?.[0] || [];
@@ -61,20 +58,23 @@ export const createGoogleSheetsRecords: TQoreCreateRecordsFunction = async (
       throw new GoogleSheetsError('No headers found in the first row of the sheet');
     }
 
+    // a record that was found with a search has its row number as well
+    checkGoogleSheetsColumns(data, headers, sheetTitle, ['_rowId']);
+
     const dataResponse = await sheetsClient.spreadsheets.values.get({
       spreadsheetId,
-      range: sheetTitle,
+      range: quoteSheetTitle(sheetTitle),
     });
 
     const lastRowIndex = dataResponse.data.values?.length || 1;
 
     const valuesToAppend = data.map((row) => {
-      return headers.map((header) => row[header] || '');
+      return headers.map((header) => row[header] ?? '');
     });
 
     await sheetsClient.spreadsheets.values.append({
       spreadsheetId,
-      range: `${sheetTitle}!A${lastRowIndex + 1}`,
+      range: `${quoteSheetTitle(sheetTitle)}!A${lastRowIndex + 1}`,
       valueInputOption: 'USER_ENTERED',
       insertDataOption: 'INSERT_ROWS',
       requestBody: {

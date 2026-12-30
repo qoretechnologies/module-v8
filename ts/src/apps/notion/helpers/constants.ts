@@ -1,5 +1,7 @@
 import { Client, DataSourceObjectResponse, RichTextItemResponse } from '@notionhq/client';
 import { IQoreAllowedValue, TQoreAppActionOption } from '@qoretechnologies/ts-toolkit';
+import { delay } from '../../../global/helpers';
+import { NotionError } from '../constants';
 
 /**
  * The Notion API version this application speaks.
@@ -482,26 +484,63 @@ export const NotionFieldMapping: Record<
   },
 };
 
+/**
+ * Returns the data source with a title, as the list of tables has it
+ *
+ * The search of Notion also finds titles that are only similar, in an order that says nothing about the match, so
+ * every title is compared.
+ *
+ * @throws NotionError if no data source, or more than one, has the title
+ */
 export const getNotionDataSourceByTitle = async (options: {
   token: string;
   titleQuery: string;
 }): Promise<DataSourceObjectResponse> => {
   const { token, titleQuery } = options;
   const notion = createNotionClient(token);
+  const found = new Map<string, DataSourceObjectResponse>();
+  let cursor: string | undefined;
 
-  const response = await notion.search({
-    query: titleQuery,
-    filter: {
-      property: 'object',
-      value: 'data_source',
-    },
-  });
+  do {
+    const response = await notion.search({
+      query: titleQuery,
+      filter: {
+        property: 'object',
+        value: 'data_source',
+      },
+      page_size: 100,
+      ...(cursor && { start_cursor: cursor }),
+    });
+    const next = response.next_cursor || undefined;
 
-  if (!response.results.length) {
-    throw new Error('Data source not found');
+    if (next && next === cursor) {
+      throw new NotionError('The service names the same page as the next one again');
+    }
+
+    for (const dataSource of response.results as DataSourceObjectResponse[]) {
+      if (getNotionRickTextFieldPlainText(dataSource.title) === titleQuery) {
+        found.set(dataSource.id, dataSource);
+      }
+    }
+
+    if (found.size > 1) {
+      throw new NotionError(
+        `More than one data source has the title "${titleQuery}"; give each of them a title of its own`
+      );
+    }
+
+    cursor = next;
+    if (cursor) {
+      await delay(NOTION_FETCH_DELAY);
+    }
+  } while (cursor);
+
+  const [dataSource] = found.values();
+  if (!dataSource) {
+    throw new NotionError(`Data source "${titleQuery}" not found`);
   }
 
-  return response.results[0] as DataSourceObjectResponse;
+  return dataSource;
 };
 
 export const mapNotionPropertiesToSimpleObject = (

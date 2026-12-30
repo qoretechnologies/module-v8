@@ -5,6 +5,7 @@ import { FRONT_APP_NAME, FrontError } from '../constants';
 import { formatFrontResponse } from '../helpers/format-response';
 import { getFrontConversationAllowedValues } from '../helpers/get-conversation-allowed-values';
 import { FrontCommentResponseType } from '../response-types/comment';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'add_conversation_comment';
 
@@ -38,7 +39,7 @@ const addFrontConversationComment = QoreAppCreator.createLocalizedAction<typeof 
 
     try {
       const comment = await frontClient.post<Record<string, any>>(
-        `conversations/${conversationId}/comments`,
+        apiPath`conversations/${conversationId}/comments`,
         { body },
         { token }
       );

@@ -1,11 +1,8 @@
-import {
-  EQoreAppActionCode,
-  QoreAppCreator,
-  TQoreOptions,
-} from '@qoretechnologies/ts-toolkit';
+import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { slackClient } from '../client';
 import { SLACK_APP_NAME, SlackError } from '../constants';
 import { SlackUpdateProfileResponseType } from '../response-types';
+import { getGivenOption } from '../../../global/helpers/given-option';
 
 const action = 'update_profile';
 
@@ -45,7 +42,7 @@ const UpdateProfile = QoreAppCreator.createLocalizedAction<typeof options>({
     const firstName = obj?.firstName;
     const lastName = obj?.lastName;
     const email = obj?.email;
-    const userId = obj?.userId;
+    const userId = getGivenOption(obj, 'userId', 'update your own profile', SlackError);
 
     try {
       const profile: Record<string, any> = {};

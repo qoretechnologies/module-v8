@@ -1,12 +1,13 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { GOOGLE_SHEETS_APP_NAME, GoogleSheetsError } from '../constants';
+import { checkGoogleSheetsColumns } from '../helpers/check-columns';
 import { getGoogleDriveFileIdAllowedValues } from '../helpers/get-drive-file-id-allowed-values';
 import { getGoogleSheetIdAllowedValues } from '../helpers/get-sheet-id-allowed-values';
 import { createGoogleSheetsClient } from '../helpers/constants';
 import { getSheetRowsOptions } from '../helpers/get-sheet-rows-options';
 import { sheets_v4 } from '@googleapis/sheets';
-import { toColumnLetter } from './constants';
+import { quoteSheetTitle, toColumnLetter } from './constants';
 
 const options = {
   spreadsheet_id: {
@@ -92,7 +93,7 @@ const addSpreadsheetRows = QoreAppCreator.createLocalizedAction<
 
       const headerResponse = await sheetsClient.spreadsheets.values.get({
         spreadsheetId: spreadsheet_id,
-        range: `${sheetTitle}!1:1`,
+        range: `${quoteSheetTitle(sheetTitle)}!1:1`,
       });
 
       const headers = headerResponse.data.values?.[0] || [];
@@ -101,21 +102,23 @@ const addSpreadsheetRows = QoreAppCreator.createLocalizedAction<
         throw new GoogleSheetsError('No headers found in the first row of the sheet');
       }
 
+      checkGoogleSheetsColumns(rows, headers, sheetTitle);
+
       const dataResponse = await sheetsClient.spreadsheets.values.get({
         spreadsheetId: spreadsheet_id,
-        range: sheetTitle,
+        range: quoteSheetTitle(sheetTitle),
       });
 
       const lastRowIndex = dataResponse.data.values?.length || 1;
 
       const valuesToAppend = rows.map((row) => {
-        return headers.map((header) => row[header] || '');
+        return headers.map((header) => row[header] ?? '');
       });
 
       let startRowIndex, endRowIndex, response;
 
       if (insert_at_start) {
-        const sheetId = parseInt(sheet_id);
+        const sheetId = targetSheet.properties!.sheetId!;
 
         await sheetsClient.spreadsheets.batchUpdate({
           spreadsheetId: spreadsheet_id,
@@ -138,7 +141,7 @@ const addSpreadsheetRows = QoreAppCreator.createLocalizedAction<
 
         response = await sheetsClient.spreadsheets.values.update({
           spreadsheetId: spreadsheet_id,
-          range: `${sheetTitle}!A2:${toColumnLetter(headers.length)}${1 + rows.length}`,
+          range: `${quoteSheetTitle(sheetTitle)}!A2:${toColumnLetter(headers.length)}${1 + rows.length}`,
           valueInputOption: 'USER_ENTERED',
           requestBody: {
             values: valuesToAppend,
@@ -150,7 +153,7 @@ const addSpreadsheetRows = QoreAppCreator.createLocalizedAction<
       } else {
         response = await sheetsClient.spreadsheets.values.append({
           spreadsheetId: spreadsheet_id,
-          range: `${sheetTitle}!A${lastRowIndex + 1}`,
+          range: `${quoteSheetTitle(sheetTitle)}!A${lastRowIndex + 1}`,
           valueInputOption: 'USER_ENTERED',
           insertDataOption: 'INSERT_ROWS',
           requestBody: {

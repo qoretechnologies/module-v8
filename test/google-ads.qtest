@@ -79,9 +79,13 @@ class GoogleAdsHandler inherits AbstractHttpRequestHandler {
             "manager": hdr."login-customer-id",
             "body": body.val() ? parse_json(body.typeCode() == NT_BINARY ? body.toString() : body) : NOTHING,
         };
-        return fail
+        hash<HttpResponseInfo> rv = fail
             ? makeResponse(400, make_json(Failure), {"Content-Type": "application/json"})
             : makeResponse(200, make_json(getAnswer(path)), {"Content-Type": "application/json"});
+        # each request has a connection of its own: the server ends a connection that is idle for its limit, and the
+        # program of the host's calls can be idle for longer while the calls of the tenant's program are made
+        rv.close = True;
+        return rv;
     }
 
     private hash<auto> getAnswer(string path) {

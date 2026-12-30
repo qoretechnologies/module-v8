@@ -9,6 +9,7 @@ import { getOauth2ClientSecret } from '../../utils/oauth2-client-secret';
 import { createSwaggerPaths, mapActionsToApp, mapTriggersToApp } from '../../global/helpers';
 import L from '../../i18n/i18n-node';
 import { Locales } from '../../i18n/i18n-types';
+import { getEsignatureAccountUrl } from './account-url';
 import {
   ESIGNATURE_ACTIONS,
   ESIGNATURE_APP_NAME,
@@ -334,23 +335,9 @@ export default (locale: Locales) =>
       connection_update_option: {
         // the option whose value will be used to return connection values
         option: 'accountId',
-        // returns data for url_template_options for the given option
-        code: (context): string | void => {
-          // find account info in context.conn_opts.accounts
-          const accounts: IEsignatureUserInfoAccount[] | undefined = context.conn_opts?.accounts;
-          const accountId = context.opts?.accountId;
-          if (!accounts || !accountId) {
-            return;
-          }
-
-          const info: IEsignatureUserInfoAccount | undefined = (
-            accounts as IEsignatureUserInfoAccount[]
-          ).find((info) => info.account_id === accountId);
-
-          if (info) {
-            return `https://${info.base_uri}/restapi/v2.1/accounts/${info.account_id}`;
-          }
-        },
+        // returns the URL for the account that the option names
+        code: (context): string | void =>
+          getEsignatureAccountUrl(context.conn_opts?.accounts, context.opts?.accountId),
       },
       url_template_options: ['account_id', 'base_uri', 'environment'],
     },

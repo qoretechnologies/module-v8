@@ -8,6 +8,7 @@ import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { GOOGLE_CHAT_APP_NAME, GoogleChatError } from '../constants';
 import { getGoogleChatMessageIdAllowedValues } from '../helpers/get-message-id-allowed-values';
 import { getGoogleChatSpaceIdAllowedValues } from '../helpers/get-space-id-allowed-values';
+import { apiPath, encodePathId, pathNames } from '../../../global/helpers/path-id';
 
 const options = {
   spaceId: {
@@ -42,10 +43,26 @@ const deleteMessage = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: GoogleChatError,
     });
 
+    // the name of a message, as Google Chat gives it; a shorter name would be the one of a space
+    const [, space, message] = messageId.trim().match(/^spaces\/([^/]+)\/messages\/([^/]+)$/) ?? [];
+
+    if (!space || !message) {
+      throw new GoogleChatError(
+        'The message must be given by its full name, such as "spaces/AAAA/messages/BBBB"'
+      );
+    }
+
+    const name = [
+      'spaces',
+      encodePathId(space, 'messageId', GoogleChatError),
+      'messages',
+      encodePathId(message, 'messageId', GoogleChatError),
+    ].join('/');
+
     try {
       await QorusRequest.deleteReq(
         {
-          path: `/v1/${messageId}`,
+          path: apiPath`/v1/${pathNames(name)}`,
           headers: {
             Authorization: `Bearer ${token}`,
           },

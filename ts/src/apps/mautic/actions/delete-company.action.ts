@@ -8,6 +8,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { MAUTIC_APP_NAME, MauticError } from '../constants';
 import { mauticClient } from '../client';
 import { getMauticCompaniesAllowedValues } from '../helpers';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'delete_company';
 
@@ -42,9 +43,12 @@ const deleteCompany = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     try {
-      await mauticClient.delete(`companies/${company}/delete`, {
-        connectionOptions: { instance_url, username, password },
-      });
+      await mauticClient.delete(
+        `companies/${encodePathId(company, 'company', MauticError)}/delete`,
+        {
+          connectionOptions: { instance_url, username, password },
+        }
+      );
 
       return {
         success: true,

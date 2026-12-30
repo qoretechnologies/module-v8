@@ -5,6 +5,7 @@ import {
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { encodePathId } from '../../../global/helpers/path-id';
 import { frontClient } from '../client';
 import { FRONT_APP_NAME, FrontError } from '../constants';
 import { getFrontConversationAllowedValues } from '../helpers/get-conversation-allowed-values';
@@ -76,7 +77,11 @@ const updateFrontConversation = QoreAppCreator.createLocalizedAction<typeof opti
         throw new FrontError('At least one field must be provided to update');
       }
 
-      await frontClient.patch(`conversations/${conversationId}`, body, { token });
+      await frontClient.patch(
+        `conversations/${encodePathId(conversationId, 'conversationId', FrontError)}`,
+        body,
+        { token }
+      );
 
       return {
         success: true,

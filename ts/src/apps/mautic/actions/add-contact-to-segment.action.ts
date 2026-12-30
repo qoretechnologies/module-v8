@@ -8,6 +8,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { MAUTIC_APP_NAME, MauticError } from '../constants';
 import { mauticClient } from '../client';
 import { getMauticSegmentsAllowedValues, getMauticContactsAllowedValues } from '../helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'add_contact_to_segment';
 
@@ -49,7 +50,7 @@ const addContactToSegment = QoreAppCreator.createLocalizedAction<typeof options>
 
     try {
       await mauticClient.post(
-        `segments/${segment}/contact/${contact}/add`,
+        apiPath`segments/${segment}/contact/${contact}/add`,
         {},
         {
           connectionOptions: { instance_url, username, password },

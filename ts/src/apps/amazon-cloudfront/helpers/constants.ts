@@ -1,6 +1,7 @@
 import { CloudFrontClient } from '@aws-sdk/client-cloudfront';
 import { DEFAULT_REGION } from '../../../global/helpers/get-amazon-region-allowed-values';
 import { AmazonCloudFrontError } from '../constants';
+import { writeOnce } from '../../../global/helpers/aws-write-once';
 
 export interface AWSCredentials {
   access_key_id: string;
@@ -10,13 +11,15 @@ export interface AWSCredentials {
 
 export const createCloudFrontClient = (credentials: AWSCredentials): CloudFrontClient => {
   try {
-    return new CloudFrontClient({
-      region: credentials.region || DEFAULT_REGION,
-      credentials: {
-        accessKeyId: credentials.access_key_id,
-        secretAccessKey: credentials.secret_access_key,
-      },
-    });
+    return writeOnce(
+      new CloudFrontClient({
+        region: credentials.region || DEFAULT_REGION,
+        credentials: {
+          accessKeyId: credentials.access_key_id,
+          secretAccessKey: credentials.secret_access_key,
+        },
+      })
+    );
   } catch (error) {
     throw new AmazonCloudFrontError(
       `Failed to create CloudFront client: ${error.message || error}`

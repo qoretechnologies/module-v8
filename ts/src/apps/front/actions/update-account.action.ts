@@ -9,6 +9,7 @@ import { frontClient } from '../client';
 import { FRONT_APP_NAME, FrontError } from '../constants';
 import { getFrontAccountAllowedValues } from '../helpers/get-account-allowed-values';
 import { getFrontAccountCustomFieldDynamicType } from '../helpers/get-custom-fields';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'update_account';
 
@@ -78,7 +79,7 @@ const updateFrontAccount = QoreAppCreator.createLocalizedAction<typeof options>(
         throw new FrontError('At least one field must be provided to update');
       }
 
-      await frontClient.patch(`accounts/${accountId}`, body, { token });
+      await frontClient.patch(apiPath`accounts/${accountId}`, body, { token });
 
       return {
         success: true,

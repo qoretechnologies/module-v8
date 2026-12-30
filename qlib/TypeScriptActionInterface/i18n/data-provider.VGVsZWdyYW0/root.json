@@ -952,12 +952,12 @@
           "message": "Message ID"
         },
         "app.VGVsZWdyYW0.action.dW5waW5fY2hhdF9tZXNzYWdl.option.bWVzc2FnZV9pZA.short_desc": {
-          "source": "The ID of the message to unpin (leave empty to unpin all)",
-          "message": "The ID of the message to unpin (leave empty to unpin all)"
+          "source": "The ID of the message to unpin; without this option, all pinned messages are unpinned",
+          "message": "The ID of the message to unpin; without this option, all pinned messages are unpinned"
         },
         "app.VGVsZWdyYW0.action.dW5waW5fY2hhdF9tZXNzYWdl.option.bWVzc2FnZV9pZA.desc": {
-          "source": "The unique identifier of the specific message to unpin. Leave empty to unpin all pinned messages",
-          "message": "The unique identifier of the specific message to unpin. Leave empty to unpin all pinned messages"
+          "source": "The unique identifier of the specific message to unpin. Without this option, all pinned messages are unpinned; an empty value is an error.",
+          "message": "The unique identifier of the specific message to unpin. Without this option, all pinned messages are unpinned; an empty value is an error."
         },
         "app.VGVsZWdyYW0.action.ZGVsZXRlX21lc3NhZ2U.display_name": {
           "source": "Delete message",

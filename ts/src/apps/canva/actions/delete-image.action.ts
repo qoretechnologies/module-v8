@@ -2,6 +2,7 @@ import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnolog
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
 import { CANVA_APP_NAME, CanvaError } from '../constants';
 import { canvaApiClient } from '../helpers/constants';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'delete_image';
 
@@ -24,7 +25,7 @@ const deleteImage = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       await canvaApiClient({
-        path: `assets/${id}`,
+        path: `assets/${encodePathId(id, 'id', CanvaError)}`,
         method: 'DELETE',
         token,
       });

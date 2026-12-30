@@ -5,11 +5,13 @@ import {
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
 import { TEAMS_APP_NAME } from '../constants';
-import { Client } from '@microsoft/microsoft-graph-client';
 import { getTeamsChannelIdAllowedValues } from '../helpers/get-channel-id-allowed-values';
 import { getTeamsAttendeesAllowedValues } from '../helpers/get-attendee-allowed-values';
 import { getTeamsTeamIdAllowedValues } from '../helpers/get-team-id-allowed-values';
+import { getOutlookEventTime } from '../../outlook/helpers/get-event-time';
 import { getOutlookTimezonesAllowedValues } from '../../outlook/helpers/get-timezone-allowed-values';
+import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const options = {
   meetingId: {
@@ -144,11 +146,7 @@ const UpdateTeamsMeeting = QoreAppCreator.createLocalizedAction<typeof options>(
       throw new Error('Both teamId and channelId must be provided for channel meetings');
     }
 
-    const client = Client.initWithMiddleware({
-      authProvider: {
-        getAccessToken: () => Promise.resolve(token!),
-      },
-    });
+    const client = createMicrosoftGraphClient(token!);
 
     try {
       const meetingBody: any = {};
@@ -158,18 +156,8 @@ const UpdateTeamsMeeting = QoreAppCreator.createLocalizedAction<typeof options>(
       }
 
       if (startDateTime && endDateTime) {
-        const startDate = new Date(startDateTime);
-        const endDate = new Date(endDateTime);
-
-        meetingBody.start = {
-          dateTime: startDate.toISOString(),
-          timeZone: timeZone || 'UTC',
-        };
-
-        meetingBody.end = {
-          dateTime: endDate.toISOString(),
-          timeZone: timeZone || 'UTC',
-        };
+        meetingBody.start = getOutlookEventTime('startDateTime', startDateTime, timeZone || 'UTC');
+        meetingBody.end = getOutlookEventTime('endDateTime', endDateTime, timeZone || 'UTC');
       }
 
       if (content !== undefined) {
@@ -207,10 +195,10 @@ const UpdateTeamsMeeting = QoreAppCreator.createLocalizedAction<typeof options>(
       let response;
       if (teamId && channelId) {
         response = await client
-          .api(`/teams/${teamId}/channels/${channelId}/calendar/events/${meetingId}`)
+          .api(apiPath`/teams/${teamId}/channels/${channelId}/calendar/events/${meetingId}`)
           .patch(meetingBody);
       } else {
-        response = await client.api(`/me/events/${meetingId}`).patch(meetingBody);
+        response = await client.api(apiPath`/me/events/${meetingId}`).patch(meetingBody);
       }
 
       return {

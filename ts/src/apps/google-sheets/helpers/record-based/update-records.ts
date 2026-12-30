@@ -1,8 +1,13 @@
 import { TQoreUpdateRecordsFunction } from '@qoretechnologies/ts-toolkit';
-import { getQoreContextRequiredValues } from '../../../../global/helpers';
 import { GoogleSheetsError } from '../../constants';
+import { quoteSheetTitle } from '../../actions/constants';
 import { createGoogleSheetsClient } from '../constants';
-import { columnIndexToLetter, extractRowIds, getGoogleSheetsTableIdByName } from './constants';
+import {
+  columnIndexToLetter,
+  extractRowIds,
+  getGoogleSheetsRecordCallValues,
+  getGoogleSheetsTableIdByName,
+} from './constants';
 
 export const updateGoogleSheetsRecords: TQoreUpdateRecordsFunction = async (
   context,
@@ -10,12 +15,7 @@ export const updateGoogleSheetsRecords: TQoreUpdateRecordsFunction = async (
   whereConditions,
   opts
 ) => {
-  const { token, sheet_id } = getQoreContextRequiredValues({
-    context,
-    optionFields: ['sheet_id'],
-    connectionFields: ['token'],
-    ErrorClass: GoogleSheetsError,
-  });
+  const { token, sheet_id } = getGoogleSheetsRecordCallValues(context, opts);
 
   const tableName = opts?.table;
 
@@ -53,7 +53,7 @@ export const updateGoogleSheetsRecords: TQoreUpdateRecordsFunction = async (
 
     const headerResponse = await sheetsClient.spreadsheets.values.get({
       spreadsheetId,
-      range: `${sheetTitle}!1:1`,
+      range: `${quoteSheetTitle(sheetTitle)}!1:1`,
     });
 
     const headers = headerResponse.data.values?.[0] || [];
@@ -89,7 +89,7 @@ export const updateGoogleSheetsRecords: TQoreUpdateRecordsFunction = async (
     for (const rowId of rowIds) {
       for (const column of columnsToUpdate) {
         updateData.push({
-          range: `${sheetTitle}!${column.columnLetter}${rowId}`,
+          range: `${quoteSheetTitle(sheetTitle)}!${column.columnLetter}${rowId}`,
           values: [[column.value]],
         });
       }

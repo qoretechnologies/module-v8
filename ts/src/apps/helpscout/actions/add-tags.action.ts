@@ -9,6 +9,7 @@ import { HELPSCOUT_APP_NAME, HelpScoutError } from '../constants';
 import { helpScoutApiClient } from '../helpers/constants';
 import { getHelpScoutConversationAllowedValues } from '../helpers/get-conversation-allowed-values';
 import { getHelpScoutTagNameAllowedValues } from '../helpers/get-tag-name-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'add_tags';
 
@@ -37,6 +38,21 @@ const responseType = {
   },
 } satisfies TQoreResponseType;
 
+/** Returns the tags to add; an empty list or name would not add anything */
+const checkTags = (tags: unknown): string[] => {
+  if (!Array.isArray(tags) || !tags.length) {
+    throw new HelpScoutError('at least one tag is required');
+  }
+  return tags.map((tag) => {
+    if (typeof tag !== 'string' || !tag.trim()) {
+      throw new HelpScoutError(
+        `a tag must be a text that is not empty; got ${JSON.stringify(tag)}`
+      );
+    }
+    return tag.trim();
+  });
+};
+
 const addHelpScoutTags = QoreAppCreator.createLocalizedAction<typeof options>({
   app: HELPSCOUT_APP_NAME,
   action,
@@ -52,16 +68,42 @@ const addHelpScoutTags = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     try {
-      await helpScoutApiClient({
+      const added = checkTags(tags);
+      const conversation = await helpScoutApiClient<{ tags?: { tag?: string }[] }>({
         token,
-        path: `conversations/${conversationId}/tags`,
-        method: 'PUT',
-        body: { tags },
+        path: apiPath`conversations/${conversationId}`,
+        method: 'GET',
       });
+      if (!Array.isArray(conversation?.tags)) {
+        throw new HelpScoutError('the answer of the service has no list of the current tags');
+      }
+
+      // the request replaces all tags of the conversation, so it must name the current ones too; the service has no
+      // condition for it: a tag that another client adds between the two requests is lost
+      const all = conversation.tags.map(({ tag }) => {
+        if (!tag) {
+          throw new HelpScoutError('the answer of the service has a tag without a name');
+        }
+        return tag;
+      });
+      const current = all.length;
+      for (const tag of added) {
+        if (!all.some((name) => name.toLowerCase() === tag.toLowerCase())) {
+          all.push(tag);
+        }
+      }
+      if (all.length > current) {
+        await helpScoutApiClient({
+          token,
+          path: apiPath`conversations/${conversationId}/tags`,
+          method: 'PUT',
+          body: { tags: all },
+        });
+      }
 
       return {
         conversationId,
-        tags,
+        tags: all,
       };
     } catch (error) {
       throw new HelpScoutError(`Failed to ${humanizeNameTitle(action)}: ${error.message || error}`);

@@ -384,8 +384,8 @@
           "message": "Вибрати конкретний пристрій (пристрої)"
         },
         "app.UHVzaG92ZXI.action.cHVzaF9ub3RpZmljYXRpb24.option.ZGV2aWNl.desc": {
-          "source": "Send to a specific device name, or leave blank to send to all devices. Multiple devices can be separated by commas.",
-          "message": "Надіслати на конкретний пристрій або залиште порожнім, щоб надіслати на всі пристрої. Кілька пристроїв можна розділити комами."
+          "source": "Send to a specific device name. Without this option, the notification goes to all devices; an empty value is an error. Multiple devices can be separated by commas.",
+          "message": "Надіслати на пристрій із вказаною назвою. Без цього параметра сповіщення надсилається на всі пристрої; порожнє значення є помилкою. Кілька пристроїв можна розділити комами."
         },
         "app.UHVzaG92ZXI.action.cHVzaF9ub3RpZmljYXRpb24.option.cHJpb3JpdHk.display_name": {
           "source": "Priority",
@@ -660,8 +660,8 @@
           "message": "Вибрати конкретний пристрій (пристрої)"
         },
         "app.UHVzaG92ZXI.action.cHVzaF9lbWVyZ2VuY3lfbm90aWZpY2F0aW9u.option.ZGV2aWNl.desc": {
-          "source": "Send to a specific device name, or leave blank to send to all devices.",
-          "message": "Надіслати на конкретну назву пристрою або залишити порожнім для надсилання на всі пристрої."
+          "source": "Send to a specific device name. Without this option, the notification goes to all devices; an empty value is an error.",
+          "message": "Надіслати на пристрій із вказаною назвою. Без цього параметра сповіщення надсилається на всі пристрої; порожнє значення є помилкою."
         },
         "app.UHVzaG92ZXI.action.cHVzaF9lbWVyZ2VuY3lfbm90aWZpY2F0aW9u.option.c291bmQ.display_name": {
           "source": "Sound",

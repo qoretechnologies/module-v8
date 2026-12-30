@@ -2,6 +2,7 @@ import { TQoreUpdateRecordsFunction } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../../global/helpers';
 import { SupabaseError, SupabaseErrorCodeToQoreErrorCodeMap } from '../../constants';
 import { createSupabaseClient } from '../constants';
+import { getSupabaseTablePath } from '../get-table-path';
 import { applySupabaseWhereCondition } from './apply-where-condition';
 
 export const updateSupabaseRecords: TQoreUpdateRecordsFunction = async (
@@ -24,7 +25,9 @@ export const updateSupabaseRecords: TQoreUpdateRecordsFunction = async (
 
   try {
     const client = createSupabaseClient({ projectId, token });
-    let updateQuery = client.from(tableName).update(fields, { count: 'exact' });
+    let updateQuery = client
+      .from(getSupabaseTablePath(tableName))
+      .update(fields, { count: 'exact' });
 
     if (where) {
       updateQuery = applySupabaseWhereCondition(updateQuery, where);

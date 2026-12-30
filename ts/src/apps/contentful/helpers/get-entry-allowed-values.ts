@@ -18,7 +18,7 @@ export const getContentfulEntryAllowedValues: TQoreGetAllowedValuesFunction<
   }
 
   const client = getContentfulScopedClient(context, spaceId, environmentId);
-  const defaultLocale = await getDefaultLocale(client, spaceId);
+  const defaultLocale = await getDefaultLocale(client);
 
   const query: Record<string, unknown> = { limit: 100 };
   if (contentTypeId) {

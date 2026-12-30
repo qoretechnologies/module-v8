@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { checkPathId, encodePathId } from '../../../global/helpers/path-id';
 import { AIRTABLE_APP_NAME, AirtableError } from '../constants';
 import { createAirtableClient } from '../helpers/constants';
 import { getAirtableBaseIdAllowedValues } from '../helpers/get-base-id-allowed-values';
@@ -42,10 +43,14 @@ const deleteRecord = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: AirtableError,
     });
 
-    const client = createAirtableClient(token).base(base_id).table(table_id);
+    // the client encodes the table, but not the base and the record
+    const client = createAirtableClient(token)
+      .base(encodePathId(base_id, 'base_id', AirtableError))
+      .table(checkPathId(table_id, 'table_id', AirtableError));
+    const id = encodePathId(record_id, 'record_id', AirtableError);
 
     try {
-      const record = await client.destroy(record_id);
+      const record = await client.destroy(id);
 
       return {
         success: true,

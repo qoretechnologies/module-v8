@@ -1,4 +1,5 @@
 import { PatreonCreatorClient } from 'patreon-api.ts';
+import { fetchConfirmed } from '../../../global/helpers/redirected-write';
 
 const TOKEN_EXPIRES_IN = 2678400;
 
@@ -14,6 +15,8 @@ export const createPatreonClient = (token: string) => {
         expires_in_epoch: (Date.now() + TOKEN_EXPIRES_IN).toString(),
       },
     } as any,
+    // the library repeats every request after a server error, but none after the error of this function
+    rest: { fetch: fetchConfirmed as any },
   });
 
   return client;

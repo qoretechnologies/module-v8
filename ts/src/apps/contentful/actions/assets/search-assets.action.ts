@@ -64,7 +64,7 @@ const SearchAssets = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const client = getContentfulScopedClient(context, space_id, environmentId);
-      const defaultLocale = await getDefaultLocale(client, space_id);
+      const defaultLocale = await getDefaultLocale(client);
 
       const query: Record<string, unknown> = { limit, skip };
 

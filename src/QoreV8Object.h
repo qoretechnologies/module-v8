@@ -64,7 +64,7 @@ public:
         return pgm;
     }
 
-    DLLLOCAL AbstractQoreNode* toData(QoreV8ProgramHelper& v8h) const;
+    DLLLOCAL AbstractQoreNode* toData(QoreV8ProgramHelper& v8h, bool plain = false) const;
 
     DLLLOCAL QoreStringNode* toString(QoreV8ProgramHelper& v8h) const;
 
@@ -121,10 +121,11 @@ public:
     }
 
 protected:
-    DLLLOCAL AbstractQoreNode* toData(QoreV8ProgramHelper& v8h, v8::Local<v8::Value> parent, v8::Set& objset) const;
+    DLLLOCAL AbstractQoreNode* toData(QoreV8ProgramHelper& v8h, v8::Local<v8::Value> parent, v8::Set& objset,
+            bool plain) const;
 
     DLLLOCAL QoreHashNode* toHash(QoreV8ProgramHelper& v8h, v8::Local<v8::Value> parent, v8::Set& objset,
-            v8::Local<v8::Array> props, uint32_t len) const;
+            v8::Local<v8::Array> props, uint32_t len, bool plain) const;
 
     QoreV8Program* pgm;
     v8::Global<v8::Object> obj;

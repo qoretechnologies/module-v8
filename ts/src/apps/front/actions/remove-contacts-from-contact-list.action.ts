@@ -9,6 +9,7 @@ import { frontClient } from '../client';
 import { FRONT_APP_NAME, FrontError } from '../constants';
 import { getFrontContactAllowedValues } from '../helpers/get-contact-allowed-values';
 import { getFrontContactListAllowedValues } from '../helpers/get-contact-list-allowed-values';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'remove_contacts_from_contact_list';
 
@@ -49,10 +50,13 @@ const removeFrontContactsFromContactList = QoreAppCreator.createLocalizedAction<
     });
 
     try {
-      await frontClient.delete(`contact_lists/${contactListId}/contacts`, {
-        token,
-        body: { contact_ids: contactIds },
-      });
+      await frontClient.delete(
+        `contact_lists/${encodePathId(contactListId, 'contactListId', FrontError)}/contacts`,
+        {
+          token,
+          body: { contact_ids: contactIds },
+        }
+      );
 
       return {
         success: true,

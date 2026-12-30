@@ -14,6 +14,9 @@
 %requires Logger
 %requires json
 %requires reflection
+%try-module process
+%define NO_PROCESS
+%endtry
 
 %exec-class FailedAppChild
 
@@ -172,6 +175,28 @@ public auto sub async(AbstractConnection conn) {
         return text(ex);
     }
 }
+public auto sub pollclient(AbstractConnection conn) {
+    try {
+        conn.getPollImpl();
+        return 'client';
+    } catch (hash<ExceptionInfo> ex) {
+        return text(ex);
+    }
+}
+public auto sub pollping(AbstractConnection conn) {
+    try {
+        return conn.startPollConnect() ? 'operation' : 'none';
+    } catch (hash<ExceptionInfo> ex) {
+        return text(ex);
+    }
+}
+public auto sub pollrequest(AbstractConnection conn) {
+    try {
+        return conn.startPollRequest('GET', '/x') ? 'operation' : 'none';
+    } catch (hash<ExceptionInfo> ex) {
+        return text(ex);
+    }
+}
 public auto sub ping(AbstractConnection conn) {
     try {
         return conn.ping().info;
@@ -209,6 +234,8 @@ public auto sub catalogue(string app) {
         bool has_owner = False;
         #! the step that runs now
         string current = "start";
+        #! set in the child process of the step "fork"
+        bool fork_child = False;
         #! gets an entry when the steps are done
         Queue done();
     }
@@ -226,7 +253,7 @@ public auto sub catalogue(string app) {
                 FailedAppChild::endProcess(sprintf("step %y did not end", current));
             }
         }();
-        on_exit done.push("done");
+        on_exit defer_thread_cancel(sub () { done.push("done"); });
 
         # the apps are in the data index before the module is loaded
         map ProviderIndexUtil::addAppToCache({
@@ -250,6 +277,11 @@ public auto sub catalogue(string app) {
         programs.sandboxed.setSandboxManager(sm);
         map programs.sandboxed.loadModule($1), ("ConnectionProvider", "DataProvider");
         programs.sandboxed.parse(Source, "sandboxed");
+        # code that only parse options restrict: no sandbox governs it
+        programs.options = new Program(PO_NEW_STYLE | PO_NO_FILESYSTEM | PO_NO_PROCESS_CONTROL | PO_NO_UNCONTROLLED_APIS
+            | PO_NO_CHILD_PO_RESTRICTIONS);
+        map programs.options.loadModule($1), ("ConnectionProvider", "DataProvider");
+        programs.options.parse(Source, "options");
 
         list<auto> rv = ();
         foreach string arg in (ARGV) {
@@ -260,10 +292,84 @@ public auto sub catalogue(string app) {
             } catch (hash<ExceptionInfo> ex) {
                 result = ex.err + ": " + ex.desc;
             }
+            if (fork_child) {
+                # the child process of the step "fork" ends here
+                return;
+            }
             rv += {"step": arg, "result": result};
         }
         printf("%s\n", make_json(rv));
+        flush();
+        if (ARGV.last() == "end:cancelled") {
+            FailedAppChild::cancelThis();
+        }
     }
+
+    #! Another thread cancels this one; the cancellation stays pending until the thread ends
+    private static cancelThis() {
+        int tid = gettid();
+        Queue q();
+        background sub () { cancel_thread(tid); }();
+        try {
+            q.get();
+        } catch () {
+        }
+    }
+
+%ifndef NO_PROCESS
+    #! Creates a child process with fork(), and waits for its end
+    /** @param how "waits": the child ends at once; "held": the same, and a thread of this process has the lock of the
+        starts while the child is created; "starts": an app cannot start in the child, which then has a thread of its
+        own that starts failed apps
+
+        @return the exit status of the child
+    */
+    private int forkStep(string how) {
+        Queue go();
+        Counter ended();
+        on_exit if (!fork_child) {
+            go.push(True);
+            ended.waitForZero();
+        }
+        if (how == "held") {
+            Mutex lock = FailedAppChild::getMember("app_init_lock");
+            Counter ready(1);
+            ended.inc();
+            background sub () {
+                on_exit ended.dec();
+                lock.lock();
+                on_exit lock.unlock();
+                printf("lock held\n");
+                flush();
+                ready.dec();
+                go.get();
+            }();
+            ready.waitForZero();
+        }
+        int pid = fork();
+        if (!pid) {
+            fork_child = True;
+            printf("child runs\n");
+            if (how == "starts") {
+                try {
+                    step(("init", "Broken"));
+                } catch () {
+                }
+                if (FailedAppChild::hasRetryThread()) {
+                    printf("own thread\n");
+                }
+            }
+            flush();
+            return 0;
+        }
+        Process p(pid);
+        if (!p.wait(1m)) {
+            p.terminate();
+            throw "TEST-ERROR", "the child process of fork() did not end";
+        }
+        return p.exitCode();
+    }
+%endif
 
     #! Ends the process with an error; it cannot end by itself when threads wait for each other
     private static endProcess(string reason) {
@@ -296,13 +402,14 @@ public auto sub catalogue(string app) {
     }
 
     #! Runs a step
-    /** "host", "sandboxed" or "restricted" with a function of the source and an app, "flow" with "sandboxed" or
+    /** "host", "options", "sandboxed" or "restricted" with a function of the source and an app, "flow" with "sandboxed" or
         "restricted" and an app, or one of the others below
     */
     private auto step(list<string> args) {
         string app = args[1] ?? "";
         switch (args[0]) {
             case "host":
+            case "options":
             case "sandboxed":
             case "restricted": {
                 app = args[2];
@@ -312,6 +419,9 @@ public auto sub catalogue(string app) {
                     case "provider":
                     case "client":
                     case "async":
+                    case "pollclient":
+                    case "pollping":
+                    case "pollrequest":
                     case "ping": return p.callFunction(args[1], connection(app));
                     default: return p.callFunction(args[1], app);
                 }
@@ -336,6 +446,12 @@ public auto sub catalogue(string app) {
                 on_exit cache.setValue(old);
                 conns{app} = newConnection(cls, app);
                 return "connected";
+            }
+            # the names of the app's post-auth functions that a new client of the host has
+            case "functions": {
+                object client = connection(app).get(False);
+                Class cls = Class::forName("TypeScriptAppRestClient");
+                return (map $1, ("post_auth", "post_auth_code"), cls.getNormalMember($1).getValue(client)) ?? ();
             }
             case "tree": return FailedAppChild::getTree(dir);
             # if the restrictions of the code that looks up a connection type first reach the start that a module makes
@@ -428,7 +544,7 @@ public auto sub catalogue(string app) {
             case "removal": return removal(app);
             case "failing": return failing(args[1], args[2]);
             case "overtaken": return overtaken(args[1], args[2], args[3] == "failed");
-            # the host starts the app; a connection is made at the moment when its type is registered
+            # the host starts the app; a connection and its client are made at the moment when its type is registered
             case "published": {
                 StaticMember lock = Class::forName("ConnectionProvider::ConnectionSchemeCache").getStaticMember("lck");
                 auto old = lock.getValue();
@@ -436,6 +552,9 @@ public auto sub catalogue(string app) {
                 hash<auto> rv;
                 lock.setValue(new HookMutex(sub () {
                     rv.during = result(("make", app));
+                    # the client of the thread that starts the app
+                    rv.client = result(("host", "client", app));
+                    rv.functions = result(("functions", app));
                 }));
                 rv.started = call_static_method(Interface, "initApp", app, True);
                 return rv;
@@ -492,6 +611,12 @@ public auto sub catalogue(string app) {
                 }
                 return FailedAppChild::hasRetryThread();
             }
+            # a child process created with fork() ends, see forkStep()
+%ifndef NO_PROCESS
+            case "fork": return forkStep(app);
+%endif
+            # the last step: this process ends with a cancellation of its main thread pending
+            case "end": return "ends";
             # what the module keeps of apps that could not start
             case "kept": return map {$1: keys FailedAppChild::getMember($1) ?? ()}, ("app_start_failures",
                 "app_retry_times", "app_logged_failures", "app_removals");

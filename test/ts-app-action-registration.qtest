@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: MIT
 
 %modern
+%allow-weak-references
 %no-child-restrictions
 %prepend-module-path "${SCRIPT_DIR}/../qlib"
 
@@ -155,6 +156,14 @@ class AppActionRegistrationTest inherits AppStoppedStartTestBase {
         addTestCase("a late removal keeps other threads from the app", \lateRemovalMarkTest());
         addTestCase("two registrations and a failed start", \twoRegistrationsTest());
         addTestCase("a registration that ends before the failed start", \lateRemovalTest());
+        addTestCase("a late removal after a call that has ended", \lateRemovalEndedMarkTest());
+        addTestCase("a registration after a call that has ended", \registrationAfterRemovalTest());
+        foreach bool provider in (False, True) {
+            string place = provider ? "after its provider was registered" : "before its provider is registered";
+            addTestCase("a first use beside a change that runs, " + place, \useBesideChangeTest(), (provider, False));
+            addTestCase("a first use beside a change after a call that has ended, " + place,
+                \useBesideChangeTest(), (provider, True));
+        }
         addTestCase("a registration that ends in a second start that fails", \secondStartTest(), (True,));
         addTestCase("a registration that ends in a second start that works", \secondStartTest(), (False,));
         addTestCase("a first use that is stopped after the registration has ended", \stoppedUseTest());
@@ -1891,6 +1900,99 @@ class AppActionRegistrationTest inherits AppStoppedStartTestBase {
         DataProviderActionCatalog::deregisterDynamicApp(app);
     }
 
+    #! Sets a mark of an app as a call in another thread does; it belongs to the owner
+    private static setMark(string mark, string app, object owner) {
+        Class cls = Class::forName(Interface);
+        StaticMember m = cls.getStaticMember("app_mark_owners");
+        StaticMember marks = cls.getStaticMember({"removal": "app_removals", "change": "app_changes"}{mark});
+        AutoLock al(AppStoppedStartTestBase::getMember("app_init_lock"));
+        hash<auto> owners = m.getValue();
+        owners{mark}{app} := owner;
+        m.setValue(owners);
+        # no thread has this ID
+        marks.setValue(marks.getValue() + {app: 1000000});
+    }
+
+    #! Removes a mark that setMark() set
+    private static removeMark(string mark, string app) {
+        Class cls = Class::forName(Interface);
+        StaticMember m = cls.getStaticMember("app_mark_owners");
+        StaticMember marks = cls.getStaticMember({"removal": "app_removals", "change": "app_changes"}{mark});
+        AutoLock al(AppStoppedStartTestBase::getMember("app_init_lock"));
+        hash<auto> owners = m.getValue();
+        remove owners{mark}{app};
+        m.setValue(owners);
+        marks.setValue(marks.getValue() - app);
+    }
+
+    #! The first use of an action meets a change of the app: it is refused only as long as the change runs
+    /** @param provider if the change begins after the action's provider was registered, so that the store of the action
+        meets it, and not the registration of the provider.  Before the app's provider is looked up, the first use
+        waits for the end of a change
+        @param ended if the call that made the change has ended
+    */
+    useBesideChangeTest(bool provider, bool ended) {
+        string app = newApp();
+        register(app, "action1");
+        call_static_method(Interface, "initApp", app);
+        int tid = gettid();
+        bool met = False;
+        MarkOwner owner();
+        PlaceMutex m = AppStoppedStartTestBase::getMember("app_init_lock");
+        m.notify = sub () {
+            if (!met && gettid() == tid && !AppActionRegistrationTest::isEntered(app, "action1")
+                && AppActionRegistrationTest::inCall("registerActionProvider")
+                && AppActionRegistrationTest::inCall("getSharedAppDataProvider") != provider) {
+                met = True;
+                AppActionRegistrationTest::setMark("change", app, owner);
+                if (ended) {
+                    delete owner;
+                }
+            }
+        };
+        *hash<DataProviderActionInfo> info;
+        {
+            on_exit remove m.notify;
+            info = DataProviderActionCatalog::getAppAction(app, "action1");
+        }
+        AppActionRegistrationTest::removeMark("change", app);
+        assertTrue(met);
+        assertEq(ended ? "first" : NOTHING, info.desc);
+        checkComplete(app, ("action1",), "after the change");
+        assertEq("first", AppActionRegistrationTest::callAction(app, "action1"));
+    }
+
+    #! The catalogue gets an action that is registered after a removal of the failed app has ended
+    registrationAfterRemovalTest() {
+        string app = newApp();
+        {
+            MarkOwner owner();
+            AppActionRegistrationTest::setMark("removal", app, owner);
+        }
+        register(app, "action1");
+        assertTrue(AppActionRegistrationTest::waitsInCatalogue(app, "action1"));
+        checkComplete(app, ("action1",), "after the removal");
+    }
+
+    #! The mark of a removal that has ended does not keep the failed app in the catalogue
+    lateRemovalEndedMarkTest() {
+        string app = newFailingApp();
+        register(app, "action2");
+        string start;
+        bool late;
+        assertEq("ok", registerWith(app, "action1", After, sub () {
+            start = AppActionRegistrationTest::getError(sub () { call_static_method(Interface, "initApp", app); });
+            late = exists AppActionRegistrationTest::getLateRemoval(app);
+            MarkOwner owner();
+            AppActionRegistrationTest::setMark("removal", app, owner);
+        }));
+        assertRegex("^NOT-YET-ERROR: ", start);
+        assertTrue(late);
+        assertEq(NOTHING, AppActionRegistrationTest::getLateRemoval(app));
+        assertFalse(AppActionRegistrationTest::inCatalogue(app));
+        checkComplete(app, ("action1", "action2"), "the next start");
+    }
+
     #! An action that another thread registers meanwhile waits for the next start
     lateRemovalMarkTest() {
         string app = newFailingApp();
@@ -2027,7 +2129,12 @@ class AppActionRegistrationTest inherits AppStoppedStartTestBase {
             left = AppActionRegistrationTest::inCatalogue(app)
                 && exists AppActionRegistrationTest::getLateRemoval(app)
                 && AppStoppedStartTestBase::getMember("app_removals"){app} == tid;
-        }, bool sub () { return AppActionRegistrationTest::inCall("endAppRemoval"); });
+        }, bool sub () {
+            # the removal is left to the registration, and the start's own step is over: next it gives its mark back
+            return exists AppActionRegistrationTest::getLateRemoval(app)
+                && !AppActionRegistrationTest::inCall("removeFailedApp")
+                && !AppActionRegistrationTest::inCall("endAppChange");
+        });
         hash<auto> h = runStopped(stop, auto sub () { return call_static_method(Interface, "initApp", app); });
         assertTrue(stop.reached);
         assertTrue(late);

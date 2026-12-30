@@ -3,6 +3,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { SUPABASE_APP_NAME, SupabaseError } from '../constants';
 import { createSupabaseClient } from '../helpers/constants';
 import { getSupabaseTableAllowedValues } from '../helpers/get-table-allowed-values';
+import { getSupabaseTablePath } from '../helpers/get-table-path';
 import {
   getSupabaseTableColumnOptions,
   getSupabaseTableColumnsResponseType,
@@ -41,7 +42,11 @@ const createRow = QoreAppCreator.createLocalizedAction<typeof options>({
     try {
       const client = createSupabaseClient({ token, projectId });
 
-      const { data, error } = await client.from(tableName).insert([values]).select().single();
+      const { data, error } = await client
+        .from(getSupabaseTablePath(tableName))
+        .insert([values])
+        .select()
+        .single();
 
       if (error) {
         throw new SupabaseError(`Supabase insert error: ${error.message}`);

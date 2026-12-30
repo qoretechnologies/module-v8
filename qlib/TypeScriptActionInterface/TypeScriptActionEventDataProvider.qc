@@ -123,6 +123,11 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         Mutex m();
         Condition cond();
         bool running;
+        #! True if the current run of the event function is in a thread of the provider, which ends it
+        /** False for a run in a \c ts-proxy child process: its event source ends it, and when the proxy is gone (the
+            process server was shut down), the provider's stop ends it; protected by \c m
+        */
+        bool thread_run = False;
         int waiting;
         #! The number of the current run of the event function; protected by \c m
         /** A stop waits for the run that it stops, not for a run that a restart started meanwhile
@@ -139,6 +144,9 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         #! Test hook called in debug mode by a stop that waits for a release by another thread; see
         #! setTestStopWaitHook()
         static *code test_stop_wait_hook;
+
+        #! Test hook called in debug mode by stop(); see setTestStopHook()
+        static *code test_stop_hook;
 
         #! For external processes
         JavaScriptProgramProxy proxy;
@@ -205,6 +213,7 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         checkpoint_lock = new Mutex();
         remove proxy;
         remove running;
+        thread_run = False;
         # a release of the original's event source in progress is not the copy's (qoretechnologies/qore#7968)
         releasing = False;
         waiting = 0;
@@ -244,19 +253,23 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
     /** @param conn the new AbstractConnection object
         @param connobj the new connection object itself (ex: RestClient for a "rest" connection)
 
-        @throw TS-TENANT-ERROR the calling code is restricted; the host updates the connection
+        The event function is started again with the new connection, which sandboxed code cannot do.  So a tenant's
+        code is refused before anything changes, whatever connection it gives: the provider keeps its connection, and
+        its events go on.  Such code gets a provider with a connection of its own from copyForConnection()
+
+        @throw TS-TENANT-ERROR the calling code is a tenant's (it is restricted, or its sandbox has an isolation
+        domain); the host updates the connection
     */
     updateConnectionObjects(object conn, object connobj) {
-        if (SandboxManager::isRestricted()) {
+        if (TenantActionRunner::isTenantCode()) {
             throw "TS-TENANT-ERROR", "sandboxed code cannot update the connection of an event data provider";
         }
         if (!(connobj instanceof RestClient)) {
             throw "UPDATE-CONNECTION-ERROR", sprintf("Data provider %y requires a \"RestClient\" object; got "
                 "%y instead", self.className(), connobj.className());
         }
-        self.conn = conn;
+        changeConnection(cast<RestConnection>(conn), cast<RestClient>(connobj));
         resetConnectionData();
-        self.rest = cast<RestClient>(connobj);
         try {
             stop();
             # the restarted event function runs until the provider is stopped again
@@ -459,7 +472,8 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
 
     #! Called from the proxy event listener thread when the event thread terminates prematurely
     /** @param proxy the proxy whose event listener calls the method: only its run is stopped, not a run that a
-        restart started meanwhile with another proxy (qoretechnologies/qore#7968)
+        restart started meanwhile with another proxy (qoretechnologies/qore#7968); a proxy that is gone (its process
+        server was shut down) stops only a run whose proxy is gone as well, not a run started since then
     */
     terminated(*JavaScriptProgramProxy proxy) {
         info("Event thread terminated prematurely");
@@ -514,6 +528,21 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         test_stop_wait_hook = hook;
     }
 
+    #! Sets the code that stop() calls in debug mode (for tests)
+    /** The hook is called with the stage as its argument:
+        - \c "enter": when stop() is called, before it takes the provider's lock
+        - \c "gone": with the provider's lock held, when the stop ends a run in a \c ts-proxy child process whose
+          proxy is gone (its process server was shut down)
+
+        @param hook the code to call, or @ref nothing to remove it
+
+        @throw SANDBOX-REGISTRATION-ERROR the caller is sandboxed or acts for sandboxed code
+    */
+    static setTestStopHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript event data providers");
+        test_stop_hook = hook;
+    }
+
     #! Stops the run of the event function
     /** An event function that runs in a \c ts-proxy child process is released in the child, which tells it to stop
         and waits for it to return, at most for \a release_timeout: an event function that does not return when it is
@@ -525,13 +554,18 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         The event source is released without the provider's lock (qoretechnologies/qore#7968); a stop that finds a
         release by another thread in progress waits until it is done.
 
+        A run in a \c ts-proxy child process whose proxy is gone, as the process server was shut down (see
+        @ref TypeScriptActionInterface::shutdownServer()), has no event source left to release: the stop ends the run
+        and returns, and the provider can be started again.
+
         @param in_listener True if called by the event listener thread of the proxy, when the event function has
         ended in the child
         @param release_timeout the time to wait for an event function in a \c ts-proxy child process to return; if
         not given, the time that a proxy waits for the reply to any command other than a call (90 seconds); see
         @ref JavaScriptProgramProxy::getReleaseTimeout().  @ref stopEvents() and the destructor use the default; the
         destructor logs the error
-        @param expected the proxy of the run to stop (terminated()): a run with another proxy is not stopped
+        @param expected the proxy of the run to stop (terminated()): a run with another proxy is not stopped; with
+        \a in_listener, a proxy that is gone stops only a run whose proxy is gone as well
 
         @throw EVENT-RELEASE-TIMEOUT the event function in a \c ts-proxy child process did not return within
         \a release_timeout; the child process has been terminated, and the events are stopped
@@ -540,6 +574,13 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
     stop(*bool in_listener, *timeout release_timeout, *JavaScriptProgramProxy expected) {
         # checked before anything is stopped
         JavaScriptProgramProxy::getReleaseTimeout(release_timeout);
+        @debug {
+            # TEST: tells a test that a stop is called (test/ts-event-stop-server-gone.qtest)
+            *code hook = test_stop_hook;
+            if (hook) {
+                hook("enter");
+            }
+        }
 
         # the commit object of the run that this call stops becomes invalid when the run has ended, so that the event
         # function can store its position when it stops; not the object of a run that a restart in another thread
@@ -554,6 +595,11 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
             if (expected && self.proxy != expected) {
                 return;
             }
+            # the listener of a proxy that is gone (a deleted object is read as nothing) stops only a run whose proxy
+            # is gone as well: not a run in a thread of the provider, nor one started since with a new proxy
+            if (in_listener && !expected && (thread_run || self.proxy)) {
+                return;
+            }
 
             {
                 AutoLock al(checkpoint_lock);
@@ -566,7 +612,8 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
                 stopInProcessRun();
                 # a release of the event source by another thread (or by the listener's terminated()) is done when
                 # the stop returns: its observer receives no more events, and the provider can be configured or
-                # destroyed (qoretechnologies/qore#7968); the listener's own stop does not get here (see above)
+                # destroyed (qoretechnologies/qore#7968); the listener of a live proxy does not get here (see
+                # above), and the listener of a proxy that is gone waits here only for the release of another proxy
                 while (releasing) {
                     @debug {
                         # TEST: tells a test that the stop waits for the release (test/ts-event-checkpoint-proxy.qtest)
@@ -600,8 +647,28 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
     }
 
     #! Stops the run of the event function in this process and waits for it to end; called with \c m held
+    /** A run in a \c ts-proxy child process gets here only when its proxy is gone (the process server was shut
+        down): nothing else ends it then, and it is ended here, without a wait
+    */
     private:internal stopInProcessRun() {
         if (running) {
+            # the stop flag is not set: as for the release of a run in a child process, a new run that is started
+            # without a restart does not find it set
+            if (!thread_run) {
+                @debug {
+                    # TEST: tells a test that the stop ends a run whose proxy is gone
+                    # (test/ts-event-stop-server-gone.qtest)
+                    *code hook = test_stop_hook;
+                    if (hook) {
+                        hook("gone");
+                    }
+                }
+                running = False;
+                if (waiting) {
+                    cond.broadcast();
+                }
+                return;
+            }
             if (!stop_flag) {
                 stop_flag = True;
             }
@@ -676,6 +743,7 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
             info("Starting in-process event thread for data provider %y for connection %y options %y", name,
                 conn.name, TypeScriptProxy::valueNames(event_options));
             running = True;
+            thread_run = True;
             on_error running = False;
             Counter c(1);
             int tid = background startEventThread(c, commit);
@@ -685,12 +753,14 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
             info("Starting external process for data provider %y for connection %y options %y", name, conn.name,
                 TypeScriptProxy::valueNames(event_options));
             running = True;
+            thread_run = False;
             on_error running = False;
             proxy = TsaiProcessState::server.setupEventSource(self, event.app, event.action, event.key,
                 getCallContextInfo(event_options), commit);
         } else {
             info("Starting event thread for data provider %y for connection %y options %y", name, conn.name,
                 TypeScriptProxy::valueNames(event_options));
+            thread_run = True;
             Counter c(1);
             int tid = background startEventThread(c, commit);
             c.waitForZero();

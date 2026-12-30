@@ -9,6 +9,7 @@ import { frontClient } from '../client';
 import { FRONT_APP_NAME, FrontError } from '../constants';
 import { getFrontContactAllowedValues } from '../helpers/get-contact-allowed-values';
 import { getFrontContactListAllowedValues } from '../helpers/get-contact-list-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'add_contacts_to_contact_list';
 
@@ -50,7 +51,7 @@ const addFrontContactsToContactList = QoreAppCreator.createLocalizedAction<typeo
 
     try {
       await frontClient.post(
-        `contact_lists/${contactListId}/contacts`,
+        apiPath`contact_lists/${contactListId}/contacts`,
         { contact_ids: contactIds },
         { token }
       );

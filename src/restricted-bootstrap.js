@@ -11,8 +11,8 @@
 //   to Module._load, and require() resolves only the files of the module's own roots and an allowlist of builtins
 // - the builtins that reach files, processes, the network or the runtime itself are refused; the ones that the
 //   module's own code needs while it loads (the catalogue's schema cache) are given through a membrane during the
-//   load phase only: every function, object and prototype reached through it checks the seal, so a reference that
-//   the code kept stops working once the program is sealed
+//   load phase only, which checks the seal at each use: the code that runs while a program loads must be trusted by
+//   the host, and what a caller gives comes only after the seal
 // - globals that reach the runtime (process, require, fetch, WebSocket, ...) are removed or replaced before any
 //   code is loaded, so that new Function() code, which runs in the global scope, finds nothing more than a module
 // - dynamic import() is refused by the host callback that the C++ side installs
@@ -68,9 +68,10 @@ const _qoreR = (() => {
     const { isBuiltin } = require('module');
     const vm = require('vm');
     const { compileFunction } = vm;
-    const { readFileSync, realpathSync: { native: realpathSync }, Stats, statSync } = require('fs');
+    const fs = require('fs');
+    const { readFileSync, realpathSync: { native: realpathSync }, Stats } = fs;
     const path = require('path');
-    const { basename, dirname, join, resolve, sep } = path;
+    const { basename, dirname } = path;
 
     const boot = _qoreBoot;
     // the directories whose files the program may load (the module's distribution and its node_modules)
@@ -90,6 +91,74 @@ const _qoreR = (() => {
         err.builtin = what;
         return err;
     };
+
+    // ---- the network of Node.js: closed before any other code runs ----
+    // sets a property for good; a program that cannot be prepared does not start
+    const fix = (object, name, value) => {
+        if (!defineProperty(object, name, {__proto__: null, value, writable: false, enumerable: false,
+            configurable: false})) {
+            throw new Error('cannot prepare a restricted program');
+        }
+    };
+    // Every socket, pipe, server and DNS query of the program is opened by a method of one of these native types, whatever
+    // module or library uses it; the types are the program's own.  Each method gives the error code of a system that does
+    // not permit it, as Node.js expects one: an exception there would not reach the caller
+    const closeNetwork = () => {
+        const { UV_EACCES } = process.binding('uv');
+        // a version of Node.js without one of the methods opens its sockets in another way: the program does not start
+        const replace = (object, name, value) => {
+            if (typeof object[name] !== 'function') {
+                throw new Error('cannot prepare a restricted program: ' + name);
+            }
+            fix(object, name, freeze(value));
+        };
+        const refuse = () => UV_EACCES;
+        const { TCP } = process.binding('tcp_wrap');
+        const { Pipe } = process.binding('pipe_wrap');
+        const { UDP } = process.binding('udp_wrap');
+        const dns = process.binding('cares_wrap');
+        for (const [type, names] of [
+            [TCP, ['bind', 'bind6', 'listen', 'connect', 'connect6']],
+            [Pipe, ['bind', 'listen', 'connect']],
+            [UDP, ['open', 'bind', 'bind6', 'connect', 'connect6', 'send', 'send6', 'recvStart']],
+            [dns.ChannelWrap, ['queryAny', 'queryA', 'queryAaaa', 'queryCaa', 'queryCname', 'queryMx', 'queryNs', 'queryTlsa',
+                'queryTxt', 'querySrv', 'queryPtr', 'queryNaptr', 'querySoa', 'getHostByAddr']],
+        ]) {
+            for (const name of names) {
+                replace(type.prototype, name, refuse);
+            }
+        }
+        // later versions have more queries
+        for (const name of ownKeys(dns.ChannelWrap.prototype)) {
+            if (/^query/.test(name)) {
+                fix(dns.ChannelWrap.prototype, name, refuse);
+            }
+        }
+        replace(dns, 'getaddrinfo', refuse);
+        replace(dns, 'getnameinfo', refuse);
+        // open() takes a descriptor that is open already: only the output of the process, for Node.js itself
+        for (const type of [TCP, Pipe]) {
+            const { open } = type.prototype;
+            replace(type.prototype, 'open', {open(fd) {
+                return fd === 1 || fd === 2 ? apply(open, this, [fd]) : UV_EACCES;
+            }}.open);
+        }
+        // the usual refusal for what connects a socket or starts a server, before a name is looked up
+        const { Server, Socket } = require('net');
+        const deny = () => { throw denied('the network'); };
+        replace(Socket.prototype, 'connect', deny);
+        replace(Server.prototype, 'listen', deny);
+    };
+    // Node's own HTTP client has one place, a property of the global object: the library uses the client that it finds
+    // there and makes one only if there is none.  The place is taken by a client that refuses every request (.1: the
+    // library of Node.js 22 and 24, .2: the one of Node.js 26, which has both)
+    const takeClientPlace = () => {
+        const client = freeze({__proto__: null, dispatch: freeze(() => { throw denied('the network'); })});
+        fix(globalThis, Symbol.for('undici.globalDispatcher.1'), client);
+        fix(globalThis, Symbol.for('undici.globalDispatcher.2'), client);
+    };
+    closeNetwork();
+    takeClientPlace();
 
     // the builtins that every restricted program gets: they reach no file, process or network
     const allowed = table(['assert', 'assert/strict', 'buffer', 'events', 'stream', 'stream/promises',
@@ -226,110 +295,13 @@ const _qoreR = (() => {
     // the modules that the loader has loaded, by file name
     const cache = create(null);
 
-    const insideRoots = (file) => {
-        let real;
-        try {
-            real = realpathSync(file);
-        } catch (e) {
-            return null;
-        }
-        for (let i = 0; i < roots.length; ++i) {
-            if (real === roots[i] || startsWith(real, roots[i] + sep)) {
-                return real;
-            }
-        }
-        return null;
-    };
-
-    // S_IFMT, S_IFREG and S_IFDIR
-    const hasType = (f, type) => { try { return (statSync(f).mode & 0o170000) === type; } catch (e) { return false; } };
-    const isFile = (f) => hasType(f, 0o100000);
-    const isDir = (f) => hasType(f, 0o040000);
-
-    const tryFile = (f) => {
-        const files = [f, f + '.js', f + '.cjs', f + '.json'];
-        for (let i = 0; i < files.length; ++i) {
-            if (isFile(files[i])) {
-                return files[i];
-            }
-        }
-        if (isDir(f)) {
-            const pkgFile = join(f, 'package.json');
-            if (isFile(pkgFile)) {
-                let pkg;
-                try { pkg = parseJson(readFileSync(pkgFile, 'utf8')); } catch (e) { pkg = {}; }
-                let entry = pkg.main;
-                const ex = pkg.exports;
-                if (typeof ex === 'string') {
-                    entry = ex;
-                } else if (ex && typeof ex === 'object') {
-                    const dot = ex['.'] !== undefined ? ex['.'] : ex;
-                    const pick = (v) => {
-                        if (typeof v === 'string') return v;
-                        if (v && typeof v === 'object') {
-                            const keys = ['require', 'node', 'default'];
-                            for (let i = 0; i < keys.length; ++i) {
-                                if (v[keys[i]] !== undefined) {
-                                    const r = pick(v[keys[i]]);
-                                    if (r) return r;
-                                }
-                            }
-                        }
-                        return undefined;
-                    };
-                    entry = pick(dot) || entry;
-                }
-                if (entry) {
-                    const r = tryFile(resolve(f, entry));
-                    if (r) return r;
-                }
-            }
-            const names = ['index.js', 'index.cjs', 'index.json'];
-            for (let i = 0; i < names.length; ++i) {
-                const c = join(f, names[i]);
-                if (isFile(c)) return c;
-            }
-        }
-        return null;
-    };
-
-    const resolveFile = (id, dir) => {
-        let found = null;
-        if (startsWith(id, './') || startsWith(id, '../') || startsWith(id, '/') || id === '.' || id === '..') {
-            found = tryFile(resolve(dir, id));
-        } else {
-            // node_modules, walking up from the requiring directory, but only within the roots
-            let d = dir;
-            for (;;) {
-                if (basename(d) !== 'node_modules') {
-                    const c = tryFile(join(d, 'node_modules', id));
-                    if (c) { found = c; break; }
-                }
-                const up = dirname(d);
-                if (up === d) break;
-                d = up;
-            }
-            // a root that is a node_modules directory serves bare names, as NODE_PATH does
-            if (!found) {
-                for (let i = 0; i < roots.length; ++i) {
-                    if (basename(roots[i]) === 'node_modules') {
-                        const c = tryFile(join(roots[i], id));
-                        if (c) { found = c; break; }
-                    }
-                }
-            }
-        }
-        if (!found) {
-            const err = new Error(`Cannot find module '${id}'`);
-            err.code = 'MODULE_NOT_FOUND';
-            throw err;
-        }
-        const real = insideRoots(found);
-        if (!real) {
-            throw denied(`loading a file outside of the module's roots (${id})`);
-        }
-        return real;
-    };
+    // finds the file of a name: the build puts the text of the file in place of the mark, as the scan of
+    // TenantActionRunner::probeApps() uses the same file
+    const { resolveFile } = (() => {
+        const module = {};
+        /*%EMBED qlib/TypeScriptActionInterface/js/resolve-modules.cjs%*/
+        return module.exports;
+    })()(fs, path, roots, denied);
 
     const builtinName = (id) => startsWith(id, 'node:') ? sliceString(id, 5) : id;
 
@@ -432,8 +404,10 @@ const _qoreR = (() => {
         stderr: Object.freeze({write: () => true, isTTY: false}),
     });
 
-    const removeGlobals = ['require', 'module', 'exports', 'WebSocket', 'EventSource', 'Worker',
-        'BroadcastChannel', 'qore'];
+    // no global loads Node's own HTTP client: the events of a web socket and of a message port are classes of that
+    // library, and Node loads it for each message that a port receives
+    const removeGlobals = ['require', 'module', 'exports', 'WebSocket', 'EventSource', 'MessageEvent', 'CloseEvent',
+        'ErrorEvent', 'MessageChannel', 'MessagePort', 'Worker', 'BroadcastChannel', 'qore'];
     // the console writes to the process's stdout and stderr: a restricted program's output is dropped
     const noop = () => {};
     globalThis.console = Object.freeze(Object.fromEntries(['log', 'info', 'warn', 'error', 'debug', 'trace', 'dir',
@@ -445,6 +419,54 @@ const _qoreR = (() => {
     // the network globals are replaced by the bridge's shims below
     for (const g of ['fetch', 'Request', 'Response', 'Headers', 'FormData']) {
         try { delete globalThis[g]; } catch (e) {}
+    }
+
+    // the streaming functions of WebAssembly take only a Response of Node's own HTTP client
+    delete WebAssembly.compileStreaming;
+    delete WebAssembly.instantiateStreaming;
+    // structuredClone() transfers array buffers: a stream or an abort signal is transferred with a message port
+    {
+        const clone = globalThis.structuredClone;
+        const byteLength = uncurry(getOwnPropertyDescriptor(ArrayBuffer.prototype, 'byteLength').get);
+        const { iterator } = Symbol;
+        // the array buffers of the option, in a list that is read as it was checked
+        const toTransferList = (given) => {
+            const list = [...given];
+            const size = list.length;
+            for (let i = 0; i < size; ++i) {
+                try {
+                    byteLength(list[i]);
+                } catch (e) {
+                    throw denied('the transfer of an object other than an ArrayBuffer');
+                }
+            }
+            defineProperty(list, iterator, {
+                __proto__: null,
+                value: () => {
+                    let i = 0;
+                    return {
+                        __proto__: null,
+                        next: () => (i < size ? {__proto__: null, done: false, value: list[i++]}
+                            : {__proto__: null, done: true, value: undefined}),
+                    };
+                },
+            });
+            return list;
+        };
+        defineProperty(globalThis, 'structuredClone', {
+            __proto__: null,
+            value: {structuredClone(value, options) {
+                if (options === undefined || options === null) {
+                    // with no argument, Node.js gives its error
+                    return apply(clone, undefined, arguments.length ? [value] : []);
+                }
+                const { transfer } = options;
+                return clone(value, {__proto__: null, transfer: transfer === undefined ? [] : toTransferList(transfer)});
+            }}.structuredClone,
+            writable: true,
+            enumerable: true,
+            configurable: true,
+        });
     }
 
     // ---- the network: every request goes through the host bridge ----
@@ -524,12 +546,19 @@ const _qoreR = (() => {
         return origin[0] + '//' + (auth || '') + origin[1] + (origin[2] ? ':' + origin[2] : '');
     };
 
+    // an object whose text ("[object Object]") is not what the program means to send; a form and a stream are bytes only
+    // once fetch() has read them
+    const isOtherObject = (body) => typeof body === 'function' || (typeof body === 'object' && body !== null
+        && !(body instanceof ArrayBuffer) && !ArrayBuffer.isView(body) && !(body instanceof URLSearchParams)
+        && !(body instanceof String));
+
     const toBuffer = (body) => {
         if (body === undefined || body === null) return undefined;
         if (typeof body === 'string') return Buffer.from(body, 'utf8');
         if (body instanceof ArrayBuffer) return Buffer.from(body);
         if (ArrayBuffer.isView(body)) return Buffer.from(body.buffer, body.byteOffset, body.byteLength);
         if (body instanceof URLSearchParams) return Buffer.from(body.toString(), 'utf8');
+        if (isOtherObject(body)) throw bodyTypeError(body);
         return Buffer.from(String(body), 'utf8');
     };
 
@@ -550,6 +579,219 @@ const _qoreR = (() => {
             for (const k of Object.keys(h)) add(k, h[k]);
         }
         return out;
+    };
+
+    // the error names the type of the value and what to use instead, never the value
+    const bodyTypeError = (value, what = 'the body of a request') => {
+        const type = Object.prototype.toString.call(value).slice(8, -1);
+        const instead = value instanceof FormData || value instanceof Blob
+            || (value && typeof value[Symbol.asyncIterator] === 'function')
+            ? 'send it with fetch()' : 'convert it to text first, for example with JSON.stringify()';
+        const e = new TypeError(`${what} cannot be of the type ${type}: ${instead}`);
+        e.code = 'ERR_INVALID_ARG_TYPE';
+        return e;
+    };
+
+    // the classes that the program has: taken here, after the bootstrap has changed the globals and the builtins
+    const { Blob, File } = require('buffer');
+    // the own properties of a Blob and a File, also if a subclass overrides them
+    const getter = (cls, name) => Object.getOwnPropertyDescriptor(cls.prototype, name).get;
+    const blobSize = getter(Blob, 'size');
+    const blobType = getter(Blob, 'type');
+    const fileName = getter(File, 'name');
+    const blobBytes = Blob.prototype.arrayBuffer;
+
+    // form data (XMLHttpRequest Standard): names with a text or a File
+    class FormData {
+        #list = [];
+        static #entry(args) {
+            const [name, value, filename] = args;
+            if (args.length < 2) {
+                throw new TypeError('an entry of a form needs a name and a value');
+            }
+            if (!(value instanceof Blob)) {
+                if (args.length > 2) {
+                    throw new TypeError('only a Blob or a File in a form can have a file name');
+                }
+                return [String(name).toWellFormed(), String(value).toWellFormed()];
+            }
+            // a Blob has no name of its own: the entry's value is a File, which has it
+            if (value instanceof File && filename === undefined) {
+                return [String(name).toWellFormed(), value];
+            }
+            return [String(name).toWellFormed(), new File([value], filename === undefined ? 'blob' : String(filename),
+                {type: blobType.call(value)})];
+        }
+        append(...args) { this.#list.push(FormData.#entry(args)); }
+        set(...args) {
+            const entry = FormData.#entry(args);
+            const i = this.#list.findIndex((e) => e[0] === entry[0]);
+            if (i < 0) {
+                this.#list.push(entry);
+            } else {
+                this.#list[i] = entry;
+                this.#list = this.#list.filter((e, j) => j <= i || e[0] !== entry[0]);
+            }
+        }
+        get(name) { const e = this.#list.find((x) => x[0] === String(name)); return e ? e[1] : null; }
+        getAll(name) { return this.#list.filter((x) => x[0] === String(name)).map((x) => x[1]); }
+        has(name) { return this.#list.some((x) => x[0] === String(name)); }
+        delete(name) { this.#list = this.#list.filter((x) => x[0] !== String(name)); }
+        forEach(cb, thisArg) { for (const [k, v] of this) cb.call(thisArg, v, k, this); }
+        *entries() { for (const e of this.#list) yield [e[0], e[1]]; }
+        *keys() { for (const e of this.#list) yield e[0]; }
+        *values() { for (const e of this.#list) yield e[1]; }
+        [Symbol.iterator]() { return this.entries(); }
+        get [Symbol.toStringTag]() { return 'FormData'; }
+        static entriesOf(form) { return form.#list.slice(); }
+    }
+    const formEntries = FormData.entriesOf;
+    delete FormData.entriesOf;
+
+    // the most bytes of a form or of a stream as the body of a request, as many as the host takes of a response
+    const maxReadBody = 64 * 1024 * 1024;
+
+    const checkBodySize = (size) => {
+        if (size > maxReadBody) {
+            const e = new Error('the body of the request is larger than ' + maxReadBody + ' bytes');
+            e.code = 'ERR_REQUEST_BODY_TOO_LARGE';
+            throw e;
+        }
+    };
+
+    // a form as multipart/form-data, as the Fetch Standard encodes it: {bytes, type}
+    const encodeForm = async (form) => {
+        const boundary = '----formdata-' + require('crypto').randomBytes(16).toString('hex');
+        const lines = (v) => v.replace(/\r?\n|\r/g, '\r\n');
+        // the characters that would end a name or its line
+        const escape = (v) => v.replace(/\n/g, '%0A').replace(/\r/g, '%0D').replace(/"/g, '%22');
+        const parts = [];
+        let size = 0;
+        const add = (part, n) => {
+            size += n;
+            checkBodySize(size);
+            parts.push(part);
+        };
+        for (const [name, value] of formEntries(form)) {
+            const head = `--${boundary}\r\nContent-Disposition: form-data; name="${escape(lines(name))}"`;
+            let b;
+            if (typeof value === 'string') {
+                b = Buffer.from(`${head}\r\n\r\n${lines(value)}\r\n`);
+                add(b, b.length);
+                continue;
+            }
+            b = Buffer.from(`${head}; filename="${escape(fileName.call(value).toWellFormed())}"\r\n`
+                + `Content-Type: ${blobType.call(value) || 'application/octet-stream'}\r\n\r\n`);
+            add(b, b.length);
+            // the file is copied when the size of the whole form is known
+            add(value, blobSize.call(value));
+            b = Buffer.from('\r\n');
+            add(b, b.length);
+        }
+        const end = Buffer.from(`--${boundary}--\r\n`);
+        add(end, end.length);
+        const bytes = Buffer.alloc(size);
+        let pos = 0;
+        for (const part of parts) {
+            bytes.set(Buffer.isBuffer(part) ? part : new Uint8Array(await blobBytes.call(part)), pos);
+            pos += Buffer.isBuffer(part) ? part.length : blobSize.call(part);
+        }
+        return {bytes, type: 'multipart/form-data; boundary=' + boundary};
+    };
+
+    // the host makes a request with its whole body: a stream is read to its end first, but not further than the limit,
+    // as a stream can be endless.  Leaving the loop closes the stream.  The bytes are copied into blocks as they come:
+    // the stream can use its memory again, and many small chunks need no more memory than their bytes
+    const readChunks = async (chunks, checkAborted) => {
+        const blocks = [];
+        let block, used = 0, size = 0;
+        const endBlock = () => { if (used) blocks.push(block.subarray(0, used)); };
+        for await (const chunk of chunks) {
+            checkAborted();
+            if (typeof chunk !== 'string' && !(chunk instanceof ArrayBuffer) && !ArrayBuffer.isView(chunk)) {
+                throw bodyTypeError(chunk, 'a chunk of the body of a request');
+            }
+            const b = toBuffer(chunk);
+            size += b.length;
+            checkBodySize(size);
+            if (!block || b.length > block.length - used) {
+                endBlock();
+                block = Buffer.alloc(Math.max(b.length, 65536));
+                used = 0;
+            }
+            block.set(b, used);
+            used += b.length;
+        }
+        endBlock();
+        return {bytes: Buffer.concat(blocks, size)};
+    };
+
+    // the chunks of a web stream; the caller keeps the reader, as only the reader can close a stream that is being read
+    const readerChunks = async function* (reader) {
+        try {
+            for (;;) {
+                const {done, value} = await reader.read();
+                if (done) return;
+                yield value;
+            }
+        } finally {
+            reader.cancel().catch(() => {});
+        }
+    };
+
+    // an abort ends the reading at once, also while the stream has no data, and closes the stream
+    const readStream = async (body, signal, checkAborted) => {
+        // as in Node.js: what was read already would be missing in the request
+        if (stream.isDisturbed(body) || body.locked) {
+            throw new TypeError('the stream given as the body of a request was already read or closed: give a new stream '
+                + 'for each request');
+        }
+        const reader = typeof body.getReader === 'function' ? body.getReader() : undefined;
+        const read = () => readChunks(reader ? readerChunks(reader) : body, checkAborted);
+        if (!signal || typeof signal.addEventListener !== 'function') {
+            return read();
+        }
+        let onAbort;
+        const aborted = new Promise((resolve, reject) => {
+            onAbort = () => {
+                try {
+                    checkAborted();
+                } catch (e) {
+                    reject(e);
+                }
+                // a generator is closed with its next chunk
+                if (reader) {
+                    reader.cancel().catch(() => {});
+                } else if (typeof body.destroy === 'function') {
+                    body.destroy();
+                }
+            };
+        });
+        // before the reading starts, as the code of the stream itself can abort the request
+        signal.addEventListener('abort', onAbort, {once: true});
+        try {
+            return await Promise.race([aborted, read()]);
+        } finally {
+            signal.removeEventListener('abort', onAbort);
+        }
+    };
+
+    // returns a promise of the bytes of a body that has to be read first and of the content type that it implies, or
+    // undefined for any other body
+    const readBody = (body, signal, checkAborted) => {
+        if (body instanceof FormData) {
+            return encodeForm(body);
+        }
+        if (body instanceof Blob) {
+            return (async () => {
+                checkBodySize(blobSize.call(body));
+                return {bytes: Buffer.from(await blobBytes.call(body)), type: blobType.call(body) || undefined};
+            })();
+        }
+        if (body && typeof body === 'object' && typeof body[Symbol.asyncIterator] === 'function') {
+            return readStream(body, signal, checkAborted);
+        }
+        return undefined;
     };
 
     class Headers {
@@ -578,7 +820,8 @@ const _qoreR = (() => {
     class Response {
         #body;
         constructor(body, init = {}) {
-            this.#body = toBuffer(body) || Buffer.alloc(0);
+            // no body of a request: any other object is its text, as in Node.js
+            this.#body = toBuffer(isOtherObject(body) ? String(body) : body) || Buffer.alloc(0);
             this.status = init.status === undefined ? 200 : init.status;
             this.statusText = init.statusText || '';
             this.headers = init.headers instanceof Headers ? init.headers : new Headers(init.headers);
@@ -591,7 +834,9 @@ const _qoreR = (() => {
         get body() {
             const bytes = this.#body;
             const { ReadableStream } = require('stream/web');
-            return new ReadableStream({ start(c) { if (bytes.length) c.enqueue(new Uint8Array(bytes)); c.close(); } });
+            // a Buffer, so that the text of a chunk is the text of the answer, with memory of its own
+            const chunk = Buffer.from(new Uint8Array(bytes).buffer);
+            return new ReadableStream({ start(c) { if (chunk.length) c.enqueue(chunk); c.close(); } });
         }
         async arrayBuffer() {
             this.bodyUsed = true;
@@ -601,6 +846,10 @@ const _qoreR = (() => {
         async text() { this.bodyUsed = true; return this.#body.toString('utf8'); }
         async json() { return JSON.parse(await this.text()); }
         async bytes() { this.bodyUsed = true; return new Uint8Array(this.#body); }
+        async blob() {
+            this.bodyUsed = true;
+            return new Blob([this.#body], {type: this.headers.get('content-type') || ''});
+        }
         clone() {
             return new Response(Buffer.from(this.#body), {status: this.status, statusText: this.statusText,
                 headers: new Headers(this.headers), url: this.url, redirected: this.redirected});
@@ -640,14 +889,28 @@ const _qoreR = (() => {
 
     const fetchShim = async (input, init = {}) => {
         const req = new Request(input, init);
-        if (req.signal && req.signal.aborted) {
-            const e = new Error('The operation was aborted');
-            e.name = 'AbortError';
-            throw e;
-        }
-        const body = req.body;
-        if (body && typeof body === 'object' && typeof body.getReader === 'function') {
-            throw denied('a streamed request body');
+        const checkAborted = () => {
+            if (req.signal && req.signal.aborted) {
+                // the reason tells a time limit from any other abort
+                if (req.signal.reason !== undefined) {
+                    throw req.signal.reason;
+                }
+                const e = new Error('The operation was aborted');
+                e.name = 'AbortError';
+                throw e;
+            }
+        };
+        checkAborted();
+        let body = req.body;
+        const reading = readBody(body, req.signal, checkAborted);
+        // any other body is sent at once, before fetch() returns
+        if (reading) {
+            const read = await reading;
+            checkAborted();
+            body = read.bytes;
+            if (read.type && !req.headers.has('content-type')) {
+                req.headers.set('content-type', read.type);
+            }
         }
         const r = doRequest(req.method, req.url, req.headers, body, undefined, req.redirect);
         return new Response(r.body, {status: r.status, statusText: r.statusText, headers: r.headers, url: r.url,
@@ -804,6 +1067,7 @@ const _qoreR = (() => {
     globalThis.Headers = Headers;
     globalThis.Request = Request;
     globalThis.Response = Response;
+    globalThis.FormData = FormData;
 
     // ---- the main script ----
     // the main source runs as a global script, as the main source of an unrestricted program does (its top-level

@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { withoutDefaultValues } from '../../../global/helpers/without-default-values';
 import { AZURE_DEVOPS_APP_NAME, AzureDevOpsError } from '../constants';
 import { createAzureDevOpsClient, mapAzureDevOpsWorkItem } from '../helpers/constants';
 import { getAzureDevOpsProjectAllowedValues } from '../helpers/get-project-allowed-values';
@@ -31,7 +32,7 @@ const options = {
         'System.Description': { type: 'string', required: false },
       },
     },
-    get_dynamic_type: async (context) => {
+    get_dynamic_type: withoutDefaultValues(async (context) => {
       const { itemId, token, project, organization } = getQoreContextRequiredValues({
         context,
         optionFields: ['itemId', 'project'],
@@ -47,7 +48,7 @@ const options = {
         ...context,
         opts: { ...context?.opts, itemType: workItem.fields?.['System.WorkItemType'] },
       });
-    },
+    }),
   },
 } satisfies TQoreOptions;
 

@@ -6,6 +6,7 @@ import { getTodoistProjectAllowedValues } from '../helpers/get-project-allowed-v
 import { getTodoistSectionAllowedValues } from '../helpers/get-section-allowed-values';
 import { getTodoistLabelAllowedValues } from '../helpers/get-label-allowed-values';
 import { getTodoistTaskAllowedValues } from '../helpers/get-task-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'update_task';
 
@@ -107,7 +108,7 @@ const updateTask = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const response = await todoistApiClient({
-        path: `tasks/${task_id}`,
+        path: apiPath`tasks/${task_id}`,
         method: 'POST',
         body: {
           ...(content && { content }),

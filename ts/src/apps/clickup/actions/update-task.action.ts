@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { encodePathId } from '../../../global/helpers/path-id';
 import { CLICKUP_APP_NAME, ClickUpError } from '../constants';
 import { clickUpClient } from '../client';
 import { getClickUpFolderIdAllowedValues } from '../helpers/get-folder-id-allowed-values';
@@ -176,7 +177,7 @@ const updateTask = QoreAppCreator.createLocalizedAction<typeof options>({
     const startDateTime = start_date ? new Date(start_date).getTime() : undefined;
 
     try {
-      return await clickUpClient.put(`task/${task}`, {
+      return await clickUpClient.put(`task/${encodePathId(task, 'task', ClickUpError)}`, {
         ...(name && { name }),
         ...(description && { description }),
         ...(assignees?.length && { assignees: { add: assignees } }),

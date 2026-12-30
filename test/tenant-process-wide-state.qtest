@@ -216,6 +216,7 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TenantActionRunner::startPoll": "starts a single poll of the tenant's own",
             "TenantActionRunner::waitPoll": "gets the result of a single poll of the tenant's own",
             "TenantActionRunner::supportsPoll": "a property of an action of the catalogue",
+            "TenantActionRunner::isTenantCode": "tells the calling code which restrictions govern it",
             "TenantActionRunner::mapError": "converts its argument",
             "TenantActionRunner::plainData": "converts its argument",
             # constants
@@ -270,6 +271,7 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionInterface::processUrl": "works on its arguments",
             "TypeScriptActionDataProviderBase::getKeyValue": "works on its arguments",
             "TypeScriptActionDataProviderBase::processError": "works on its arguments",
+            "TypeScriptActionDataProviderBase::getCreationArg": "works on its arguments",
             "TypeScriptActionDataProviderBase::stripNonSerializableData": "works on its arguments",
             "TypeScriptHubspotRestClient::getCmsScope": "works on its arguments",
             "TypeScriptAppRestConnection::scrubRequestUri": "works on its arguments: scrubs secret URL path segments "
@@ -288,6 +290,10 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TenantActionRunner::isTenantCall": "returns True for sandboxed code, before the host is asked",
             "TenantActionRunner::canUseKeptAnswer": "returns False for restricted code, before the host is asked",
             "TenantActionRunner::checkGivenConnection": "only raises an exception for restricted code",
+            "TenantActionRunner::checkCallerClient": "asks the given connection for a client with the rights of the "
+                "calling code, as AbstractConnection::get() does, and returns no client (app-module-access.qtest)",
+            "TenantActionRunner::getConnectionClient": "a client of the given connection, which the caller's own sandbox "
+                "governs, as AbstractConnection::get() makes it",
             # calls of sandboxed code are made by TenantActionRunner in the tenant's own program, without the shared
             # cache
             "TypeScriptActionDataProviderBase::getAsyncValueArgs": "dispatches sandboxed code to the tenant runner",
@@ -307,7 +313,7 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionDataProviderBase::getLogger": "a sandboxed caller's copy has the logger of its connection "
                 "only, given by the rules of the base classes (sandboxed-copy-logger.qtest)",
             "TypeScriptActionDataProviderBase::getConnection": "the caller's own connection",
-            "TypeScriptActionDataProviderBase::setConnection": "refuses restricted code a connection that is not its own "
+            "TypeScriptActionDataProviderBase::setConnection": "only for the owner, with a connection that is its own "
                 "tenant's",
             "TypeScriptActionDataProviderBase::getName": "the provider's name",
             "TypeScriptActionDataProviderBase::getAsyncValue": "calls of sandboxed code are made by the tenant runner",
@@ -364,7 +370,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionEventDataProvider::stop": "the caller's own provider",
             "TypeScriptActionEventDataProvider::stopEvents": "the caller's own provider",
             "TypeScriptActionEventDataProvider::terminated": "the caller's own provider",
-            "TypeScriptActionEventDataProvider::updateConnectionObjects": "the caller's own provider",
+            "TypeScriptActionEventDataProvider::updateConnectionObjects": "refuses a tenant's code before anything "
+                "changes",
             "TypeScriptActionEventDataProvider::getSourceOrdering": "a constant of the provider",
             # the capability with which a run of an event function stores the provider's checkpoints
             # (qoretechnologies/qore#7940): persistEventCheckpoint() accepts only the object that the provider made for
@@ -410,6 +417,12 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptAppRestConnection::getAppName": "the caller's own connection",
             "TypeScriptAppRestConnection::checkSandboxAccess": "a check of the caller's own connection: it starts and "
                 "returns nothing, and raises an exception if the app is refused",
+            "TypeScriptAppRestConnection::getPollImpl": "a client of the caller's own connection, with the "
+                "access check of get()",
+            "TypeScriptAppRestConnection::startPollConnect": "pings the caller's own connection, with the "
+                "access check of get()",
+            "TypeScriptAppRestConnection::startPollRequest": "a request with the caller's own connection, with "
+                "the access check of get()",
             "TypeScriptAppRestConnection::validatePingResponse": "the ping answer of the caller's own connection, "
                 "with the rules of its app (qoretechnologies/qore#8494)",
             "TypeScriptAppRestConnection::getSetCacheValue": "the cache of the caller's own connection",
@@ -423,6 +436,10 @@ class TenantProcessWideStateTest inherits QUnit::Test {
                 "from ping diagnostics (qoretechnologies/qore#8630)",
             "TypeScriptAppRestConnection::pingInheritsConnectionPath": "reports whether the caller's own connection "
                 "has a server address in its url option",
+            "TypeScriptAppRestConnection::isPostAuthDone": "compares values with those of the caller's own connection: "
+                "the answer is yes or no, and nothing is called or changed",
+            "TypeScriptAppRestConnection::needsAuth": "reports whether the caller's own connection needs a login; "
+                "it starts no app",
             "TypeScriptAppRestConnection::hasSecretUrlPath": "reports whether the caller's own connection masks "
                 "secret URL path segments (qoretechnologies/qore#8630)",
             "TypeScriptAppRestConnection::scrubSecretUrlText": "scrubs secret URL path segments of the caller's own "
@@ -503,6 +520,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionApiWithSchemaDataProvider::fixOptimizedValue": RPure,
             "TypeScriptActionDataProviderBase::checkRestClient": ROwnMethod,
             "TypeScriptActionDataProviderBase::setNewConnection": ROwnMethod,
+            "TypeScriptActionDataProviderBase::changeConnection": ROwnMethod,
+            "TypeScriptActionDataProviderBase::getConnectionContextInfo": ROwnMethod,
             "TypeScriptActionDataProviderBase::connectionSet": ROwnMethod,
             "TypeScriptActionRecordBasedDataProvider::connectionSet": ROwnMethod,
             "TypeScriptActionDataProviderBase::resetConnectionData": ROwnMethod,
@@ -512,6 +531,7 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionRecordBasedDataProvider::resetConnectionData": ROwnMethod,
             "TypeScriptActionDataProviderBase::callDynamicType": ROwnMethod,
             "TypeScriptActionDataProviderBase::checkUpdateRestOptions": ROwnMethod,
+            "TypeScriptActionDataProviderBase::hasConnectionUpdate": ROwnMethod,
             "TypeScriptActionDataProviderBase::getActionOptionsWithOptionsCached": ROwnMethod,
             "TypeScriptActionDataProviderBase::getActionOptionsWithOptionsIntern": ROwnMethod,
             "TypeScriptActionDataProviderBase::getAttributeIntern": ROwnMethod,
@@ -551,13 +571,13 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionGoogleApiDataProvider::getRequestTypeImpl": RImpl,
             "TypeScriptActionGoogleApiDataProvider::getResponseTypeImpl": RImpl,
             "TypeScriptActionGoogleApiDataProvider::getStaticInfoImpl": RImpl,
-            "TypeScriptActionRecordBasedDataProvider::checkRecordTypeIntern": ROwnMethod,
             "TypeScriptActionRecordBasedDataProvider::convertExpression": ROwnMethod,
             "TypeScriptActionRecordBasedDataProvider::createRecordImpl": RImpl,
             "TypeScriptActionRecordBasedDataProvider::createRecordsBulkImpl": RImpl,
             "TypeScriptActionRecordBasedDataProvider::deleteRecordsImpl": RImpl,
             "TypeScriptActionRecordBasedDataProvider::getCreateRecordTypeWithOptionsImpl": RImpl,
             "TypeScriptActionRecordBasedDataProvider::getRecordTypeImpl": RImpl,
+            "TypeScriptActionRecordBasedDataProvider::getRecordTypeIntern": ROwnMethod,
             "TypeScriptActionRecordBasedDataProvider::getRecordTypeWithOptionsImpl": RImpl,
             "TypeScriptActionRecordBasedDataProvider::getStaticInfoImpl": RImpl,
             "TypeScriptActionRecordBasedDataProvider::getTableList": ROwnMethod,
@@ -565,6 +585,7 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionRecordBasedDataProvider::searchRecordsCall": ROwnMethod,
             "TypeScriptActionRecordBasedDataProvider::searchRecordsImpl": RImpl,
             "TypeScriptActionRecordBasedDataProvider::searchSingleRecordImpl": RImpl,
+            "TypeScriptActionRecordBasedDataProvider::getColumns": RPure,
             "TypeScriptActionRecordBasedDataProvider::getDataProviderOption": RPure,
             "TypeScriptActionRecordBasedDataProvider::getExpression": RPure,
             "TypeScriptActionRecordBasedDataProvider::getRole": RPure,
@@ -582,6 +603,7 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionWebhookEventDataProvider::stop": ROwnMethod,
             "TypeScriptAppRestClient::copySelf": ROwnMethod,
             "TypeScriptAppRestClient::customGetTokenIntern": RImpl,
+            "TypeScriptAppRestClient::doUpdateOptions": RImpl,
             "TypeScriptAppRestClient::getUpdateOptionsAfterLogin": ROwnMethod,
             "TypeScriptAppRestClient::makePostAuthCall": ROwnMethod,
             "TypeScriptAppRestClient::signRequest": RImpl,
@@ -595,9 +617,13 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptAppRestClientIo::prepareRequest": RImpl,
             "TypeScriptAppRestClientIo::restDoRequestIntern": RImpl,
             "TypeScriptAppRestConnection::getAsyncImpl": RImpl,
+            "TypeScriptAppRestConnection::getClientCreationOptions": RImpl,
             "TypeScriptAppRestConnection::getConnectionSchemeInfoImpl": RImpl,
             "TypeScriptAppRestConnection::getImpl": RImpl,
+            "TypeScriptAppRestConnection::getPingHttpOpts": RImpl,
+            "TypeScriptAppRestConnection::getOAuth2GrantType": RImpl,
             "TypeScriptAppRestConnection::getPingPath": ROwnMethod,
+            "TypeScriptAppRestConnection::getSafeOptions": RImpl,
             "TypeScriptAppRestConnection::getShownUrl": RImpl,
             "TypeScriptAppRestConnection::getUrlOptionIntern": ROwnMethod,
             "TypeScriptAppRestConnection::makePostAuthCall": ROwnMethod,
@@ -649,6 +675,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionRecordBasedDataProvider::ofmap": ROwnMember,
             "TypeScriptActionRecordBasedDataProvider::option_map": ROwnMember,
             "TypeScriptActionRecordBasedDataProvider::record_type": ROwnMember,
+            "TypeScriptActionRecordBasedDataProvider::record_type_key": ROwnMember,
+            "TypeScriptActionRecordBasedDataProvider::required_options": ROwnMember,
             "TypeScriptAppRestClient::conn": RConn,
             "TypeScriptAppRestClient::token_header": RConn,
             "TypeScriptAppRestConnection::app": RConn,

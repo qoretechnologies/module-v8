@@ -4,8 +4,8 @@ cmake_minimum_required(VERSION 3.21)
 project(qore-v8-module)
 
 set (VERSION_MAJOR 2)
-set (VERSION_MINOR 2)
-set (VERSION_PATCH 2)
+set (VERSION_MINOR 3)
+set (VERSION_PATCH 0)
 
 set(PROJECT_VERSION "${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}")
 
@@ -36,6 +36,7 @@ option(QORE_V8_STRICT_DOCS "Fail V8 documentation builds on warnings" OFF)
 set(QORE_TYPESCRIPT_MODULE "typescript" CACHE STRING "TypeScript compiler module name or absolute path")
 
 include(cmake/FindQoreLibnode.cmake)
+include(cmake/CheckV8ImportCallbacks.cmake)
 include_directories(BEFORE "${_node_include_dir}")
 
 if (DEFINED ENV{V8_CPPGC_INCLUDE_DIR})
@@ -124,12 +125,15 @@ set(QORE_DOX_TMPL_SRC
 file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/images")
 
 # the bootstrap of restricted programs, embedded in the module (qoretechnologies/qore#6845)
+set(RESTRICTED_RESOLVER qlib/TypeScriptActionInterface/js/resolve-modules.cjs)
 set(RESTRICTED_BOOTSTRAP_H ${CMAKE_CURRENT_BINARY_DIR}/include/restricted-bootstrap.js.h)
 add_custom_command(OUTPUT ${RESTRICTED_BOOTSTRAP_H}
     COMMAND ${CMAKE_COMMAND} -DINPUT=${CMAKE_SOURCE_DIR}/src/restricted-bootstrap.js
         -DOUTPUT=${RESTRICTED_BOOTSTRAP_H} -DNAME=QORE_V8_RESTRICTED_BOOTSTRAP
+        -DEMBED=${RESTRICTED_RESOLVER} -DEMBED_ROOT=${CMAKE_SOURCE_DIR}
         -P ${CMAKE_SOURCE_DIR}/cmake/EmbedJavaScript.cmake
-    DEPENDS ${CMAKE_SOURCE_DIR}/src/restricted-bootstrap.js ${CMAKE_SOURCE_DIR}/cmake/EmbedJavaScript.cmake
+    DEPENDS ${CMAKE_SOURCE_DIR}/src/restricted-bootstrap.js ${CMAKE_SOURCE_DIR}/${RESTRICTED_RESOLVER}
+        ${CMAKE_SOURCE_DIR}/cmake/EmbedJavaScript.cmake
     COMMENT "Embedding the restricted program bootstrap")
 set_source_files_properties(src/QoreV8Program.cpp PROPERTIES OBJECT_DEPENDS ${RESTRICTED_BOOTSTRAP_H})
 

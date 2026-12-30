@@ -1,0 +1,185 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires ConnectionProvider
+%requires DataProvider
+%requires FsUtil
+%requires Logger
+%requires QUnit
+%requires TypeScriptActionInterface
+%requires v8
+
+%exec-class DynamicTypeFunctionsTest
+
+#! The functions of the fields of a dynamic type are called at each depth, for the host and for a tenant
+class DynamicTypeFunctionsTest inherits QUnit::Test {
+    public {
+        #! the code of a caller: a sandboxed one for a tenant
+        const Source = "%modern
+%requires TypeScriptActionInterface
+
+object sub conn(hash<auto> config) {
+    return new TypeScriptActionInterface::TypeScriptAppRestConnection(config);
+}
+
+# the values of the fields, also of those in hashes and lists, by their path
+hash<auto> sub values(HashDataType t, string pfx = '') {
+    hash<auto> rv = {};
+    foreach hash<auto> i in (t.getFields().pairIterator()) {
+        AbstractDataProviderType ft = i.value.getType();
+        if (ft instanceof ListDataType) {
+            ft = cast<ListDataType>(ft).getElementType() ?? ft;
+        }
+        if (ft instanceof HashDataType) {
+            rv += values(cast<HashDataType>(ft), pfx + i.key + '.');
+        }
+        # a field whose value is still to be requested has the key of a function
+        if (*hash<auto> attr = i.value.getAttributes(){'ref_data', 'element_ref_data', 'get_default_value'}) {
+            rv{pfx + i.key} = 'to be requested: ' + (keys attr)[0];
+        } else {
+            rv{pfx + i.key} = (map $1.value, i.value.getAllowedValues())[0]
+                ?? (map $1.value, i.value.getElementAllowedValues())[0] ?? i.value.getDefaultValue();
+        }
+    }
+    return rv;
+}
+
+hash<auto> sub get(object conn, string action) {
+    hash<auto> opts = {'other': 'x'};
+    DataProvider::DataProviderDataContextHelper dch(opts);
+    AbstractDataProvider prov = conn.getDataProvider().getChildProviderEx(action);
+    HashDataType type = cast<HashDataType>(prov.getRequestTypeWithOptions(opts));
+    AbstractDataProviderType data = type.getFields().data.getType();
+    return data instanceof HashDataType ? values(cast<HashDataType>(data)) : {};
+}
+";
+    }
+
+    private {
+        const App = "nested-types";
+
+        #! the programs of the app
+        JavaScriptProgramPool pool;
+    }
+
+    constructor() : Test("dynamic type functions", "1.0", \ARGV) {
+        addTestCase("in this process", \hostTest());
+        addTestCase("for a tenant", \tenantTest());
+        addTestCase("in a pool of programs in this process", \poolTest());
+        addTestCase("in a helper process", \processTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string script = get_script_dir() + "/dynamic-type-functions-catalogue.js";
+        # the helper process loads the app, and the module of this source tree
+        setenv("PATH", get_script_dir() + "/../bin:" + getenv("PATH"));
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        setenv("QORE_MODULE_DIR", get_script_dir() + "/../qlib"
+            + ((*string md = getenv("QORE_MODULE_DIR")).val() ? ":" + md : ""));
+        DataProvider::setGlobalLogger(new Logger("dynamic-type-functions", LoggerLevel::getLevelFatal()));
+
+        pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), pool);
+        TypeScriptActionInterface::initApp(App, True);
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            return conn.name == "host" ? NOTHING : {
+                "tenant": conn.name,
+                "connection": conn.name,
+                "conn_opts": conn.getRealOptions() + {"url": "https://tenant.example.com"},
+            };
+        });
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+    }
+
+    #! Returns the values for a caller; its connection has its name as the token
+    private hash<auto> values(string caller, string action) {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(Source, "caller");
+        if (caller != "host") {
+            SandboxManager sm();
+            sm.setIsolationDomain(caller);
+            p.setSandboxManager(sm);
+        }
+        object conn = p.callFunction("conn", {
+            "name": caller,
+            "url": "tsrest-" + App + "://x",
+            "opts": {"token": caller},
+            "sandboxed": False,
+        });
+        return p.callFunction("get", conn, action);
+    }
+
+    #! Returns the values of the fields of a type with the given depth, each requested once
+    private hash<auto> expected(string caller, int depth, string name) {
+        hash<auto> rv = {};
+        string pfx = "";
+        for (int i = 0; i < depth; ++i) {
+            if (i) {
+                # a field with fields has no value itself
+                rv{pfx + name} = NOTHING;
+                pfx += name + ".";
+            }
+            map rv{pfx + $1} = sprintf("%s-%s-x-1", $1, caller), ("allowed", "elements", "start");
+            rv{pfx + "plain"} = "plain";
+        }
+        return rv;
+    }
+
+    #! Checks the values of each type; a failure lists all the fields with a wrong value
+    typeTests(string caller) {
+        # the expected values by the action
+        hash<string, hash<auto>> types = {};
+        foreach string form in (("hash", "map", "list", "list-type")) {
+            map types{form + "-" + $1} = expected(caller, $1, "part"), (1, 2, 3);
+        }
+        # fields with the names of the keys of a type description
+        map types{"named-" + $1} = expected(caller, 2, $1), ("type", "fields", "element_type");
+        # a type is given with all its values or not at all, whatever the depth of the function that fails
+        map types{$1} = {}, ("failing-1", "failing-2");
+
+        hash<string, string> wrong = {};
+        foreach hash<auto> i in (types.pairIterator()) {
+            hash<auto> actual = values(caller, i.key);
+            foreach string field in (keys (i.value + actual)) {
+                if (i.value{field} !== actual{field} || i.value.hasKey(field) != actual.hasKey(field)) {
+                    wrong{i.key + ": " + field} = sprintf("%y instead of %y", actual{field}, i.value{field});
+                }
+            }
+        }
+        assertEq({}, wrong, "the values for the caller: " + caller);
+    }
+
+    hostTest() {
+        typeTests("host");
+    }
+
+    tenantTest() {
+        typeTests("tenant");
+    }
+
+    poolTest() {
+        TypeScriptActionInterface::setInProcessServer(new JavaScriptInProcessPool(pool));
+        on_exit TypeScriptActionInterface::shutdownInProcessServer();
+        typeTests("host");
+        typeTests("tenant");
+    }
+
+    processTest() {
+        assertTrue(TypeScriptActionInterface::startServer());
+        typeTests("host");
+        typeTests("tenant");
+    }
+}

@@ -1,0 +1,17 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%no-child-restrictions
+
+%include conversion-limit.qc
+
+%exec-class ConversionLimitPart2
+
+#! runs part 2 of 3 of the cases (see conversion-limit.qc)
+class ConversionLimitPart2 inherits ConversionLimitTest {
+    constructor() : ConversionLimitTest(2) {
+    }
+}

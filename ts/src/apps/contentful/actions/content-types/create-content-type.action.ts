@@ -4,6 +4,7 @@ import { getContentfulScopedClient } from '../../client';
 import { CONTENTFUL_APP_NAME, ContentfulError } from '../../constants';
 import { contentfulBaseOptions } from '../../helpers/shared-options';
 import { ContentfulContentTypeResponseType } from '../../response-types';
+import { getGivenOption } from '../../../../global/helpers/given-option';
 
 const action = 'create_content_type';
 
@@ -25,7 +26,11 @@ const options = {
         fields: {
           id: { type: 'string', short_desc: 'Field ID (unique identifier)' },
           name: { type: 'string', short_desc: 'Field display name' },
-          type: { type: 'string', short_desc: 'Field type (Symbol, Text, Integer, Number, Date, Boolean, RichText, Link, Array, Object, Location)' },
+          type: {
+            type: 'string',
+            short_desc:
+              'Field type (Symbol, Text, Integer, Number, Date, Boolean, RichText, Link, Array, Object, Location)',
+          },
           required: { type: 'bool', short_desc: 'Whether the field is required' },
           localized: { type: 'bool', short_desc: 'Whether the field supports localization' },
         },
@@ -48,7 +53,8 @@ const CreateContentType = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: ContentfulError,
     });
 
-    const environmentId = obj?.environment_id || 'master';
+    const environmentId =
+      getGivenOption(obj, 'environment_id', 'use "master"', ContentfulError) || 'master';
     const description = obj?.description as string | undefined;
 
     try {

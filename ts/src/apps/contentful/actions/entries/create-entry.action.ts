@@ -3,9 +3,18 @@ import { getQoreContextRequiredValues } from '../../../../global/helpers';
 import { getContentfulScopedClient } from '../../client';
 import { CONTENTFUL_APP_NAME, ContentfulError } from '../../constants';
 import { contentfulBaseWithContentTypeOptions } from '../../helpers/shared-options';
-import { flattenEntry, getDefaultLocale, wrapFieldsWithLocale } from '../../helpers/contentful-type-mapping';
-import { getContentfulEntryFieldOptions, getContentfulEntryDynamicResponseType } from '../../helpers/get-dynamic-entry-type';
+import {
+  flattenEntry,
+  getDefaultLocale,
+  wrapFieldsWithLocale,
+} from '../../helpers/contentful-type-mapping';
+import {
+  getContentfulEntryFieldOptions,
+  getContentfulEntryDynamicResponseType,
+} from '../../helpers/get-dynamic-entry-type';
 import { ContentfulEntryResponseType } from '../../response-types';
+import { writeAfter } from '../../../../global/helpers/unconfirmed-request';
+import { getGivenOption } from '../../../../global/helpers/given-option';
 
 const action = 'create_entry';
 
@@ -38,12 +47,13 @@ const CreateEntry = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: ContentfulError,
     });
 
-    const environmentId = obj?.environment_id || 'master';
+    const environmentId =
+      getGivenOption(obj, 'environment_id', 'use "master"', ContentfulError) || 'master';
     const shouldPublish = obj?.publish === true;
 
     try {
       const client = getContentfulScopedClient(context, space_id, environmentId);
-      const defaultLocale = await getDefaultLocale(client, space_id);
+      const defaultLocale = await getDefaultLocale(client);
       const wrappedFields = wrapFieldsWithLocale(fields as Record<string, unknown>, defaultLocale);
 
       let entry = await client.entry.create(
@@ -52,10 +62,10 @@ const CreateEntry = QoreAppCreator.createLocalizedAction<typeof options>({
       );
 
       if (shouldPublish) {
-        entry = await client.entry.publish(
-          { entryId: entry.sys.id },
-          { sys: { version: entry.sys.version } } as any
-        ) as any;
+        const { id, version } = entry.sys;
+        entry = (await writeAfter('The entry was created', () =>
+          client.entry.publish({ entryId: id }, { sys: { version } } as any)
+        )) as any;
       }
 
       return flattenEntry(entry, defaultLocale);

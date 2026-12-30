@@ -20,6 +20,7 @@ import { getCopperCrmLeadAllowedValues } from '../helpers/get-lead-allowed-value
 import { getCopperCrmTagAllowedValues } from '../helpers/get-tag-allowed-values';
 import { getCopperCrmUserAllowedValues } from '../helpers/get-user-allowed-values';
 import { CopperCrmLeadResponseType } from '../response-types/lead';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'update_lead';
 
@@ -194,7 +195,7 @@ const UpdateLead = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const response = await copperCrmApiClient<TUpdateLeadResponse>({
-        path: `leads/${lead_id}`,
+        path: apiPath`leads/${lead_id}`,
         method: 'PUT',
         token,
         body,

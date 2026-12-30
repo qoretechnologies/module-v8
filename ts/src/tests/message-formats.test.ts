@@ -6,6 +6,7 @@ const api = jest.fn(() => ({ post }));
 const request = jest.fn();
 const sendMessage = jest.fn();
 jest.doMock('@microsoft/microsoft-graph-client', () => ({
+  ...jest.requireActual('@microsoft/microsoft-graph-client'),
   Client: { initWithMiddleware: () => ({ api }) },
 }));
 jest.doMock('../apps/slack/client', () => ({ slackClient: { post } }));

@@ -84,7 +84,7 @@ exports.t = {
                 visit(x, d + 1, where + '.' + String(k));
             }
         };
-        const roots = {fetch, Headers, Request, Response, http: require('http'), https: require('https'), agent: new (require('https').Agent)(), module: lib.mod, require, util: require('util'), events: require('events'), stream: require('stream'), crypto: require('crypto'), zlib: require('zlib'), url: require('url'), buffer: require('buffer'), globalThis};
+        const roots = {fetch, Headers, Request, Response, FormData, http: require('http'), https: require('https'), agent: new (require('https').Agent)(), module: lib.mod, require, util: require('util'), events: require('events'), stream: require('stream'), crypto: require('crypto'), zlib: require('zlib'), url: require('url'), buffer: require('buffer'), globalThis};
         for (const k of Object.keys(roots)) visit(roots[k], 0, k);
         return found.length ? found.join('; ') : 'clean';
     },

@@ -6,9 +6,9 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { FIREBASE_APP_NAME, FirebaseError, getFirebaseErrorMessage } from '../constants';
-import { firebaseApiClient, FIREBASE_STORAGE_URL } from '../helpers/constants';
 import { getFirebaseProjectIdAllowedValues } from '../helpers/get-project-id-allowed-values';
 import { getFirebaseBucketAllowedValues } from '../helpers/get-bucket-allowed-values';
+import { uploadObject } from '../helpers/upload-object';
 
 const options = {
   project_id: {
@@ -58,10 +58,14 @@ const uploadFile = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: FirebaseError,
     });
 
+    if (typeof file.content !== 'string') {
+      throw new FirebaseError('Failed to upload file: the file has no content');
+    }
+
     const { metadata } = obj || {};
 
     try {
-      const response = await firebaseApiClient<{
+      const response = await uploadObject<{
         name: string;
         bucket: string;
         generation: string;
@@ -73,21 +77,12 @@ const uploadFile = QoreAppCreator.createLocalizedAction<typeof options>({
         md5Hash: string;
       }>({
         token,
-        path: `/upload/storage/v1/b/${bucket}/o`,
-        method: 'POST',
-        params: {
-          uploadType: 'media',
-          name: file_path,
-        },
-        body: {
-          contentEncoding: 'base64',
-          ...(metadata && { metadata }),
-        },
-        headers: {
-          'Content-Type': file.mime_type || 'application/octet-stream',
-          'Content-Length': file.content.length.toString(),
-        },
-        baseUrl: FIREBASE_STORAGE_URL,
+        bucket,
+        name: file_path,
+        // the content of a file option is base64 text
+        content: Buffer.from(file.content, 'base64'),
+        contentType: file.mime_type,
+        metadata,
       });
 
       return {

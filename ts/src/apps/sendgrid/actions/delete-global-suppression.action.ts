@@ -8,6 +8,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { SENDGRID_APP_NAME, SendGridError } from '../constants';
 import { createSendGridClient } from '../helpers/constants';
 import { getSendGridGlobalSuppressionAllowedValues } from '../helpers/get-global-suppression-allowed-values';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'delete_global_suppression';
 
@@ -45,7 +46,7 @@ const deleteSendGridGlobalSuppression = QoreAppCreator.createLocalizedAction<typ
 
     try {
       await client.request({
-        url: `/v3/asm/suppressions/global/${email}`,
+        url: `/v3/asm/suppressions/global/${encodePathId(email, 'email', SendGridError)}`,
         method: 'DELETE',
       });
 

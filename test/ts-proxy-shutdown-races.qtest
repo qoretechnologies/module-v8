@@ -1829,8 +1829,16 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
         date started = now_us();
         child_waited = nondebug_child.wait(ChildRunGuard);
         date elapsed = now_us() - started;
-        string out = nondebug_child.readStdout(4096) ?? "";
-        string err = nondebug_child.readStderr(4096) ?? "";
+        # the whole output: the process module buffers it as the child writes it, so the child does not wait for the
+        # test to read it; with a timeout, a read returns NOTHING as soon as the output has ended
+        string out = "";
+        while (*string s = nondebug_child.readStdout(65536, ChildRunGuard)) {
+            out += s;
+        }
+        string err = "";
+        while (*string s = nondebug_child.readStderr(65536, ChildRunGuard)) {
+            err += s;
+        }
         assertTrue(child_waited, sprintf("non-debug child exited within %y (after %y; stdout=%y stderr=%y)",
             ChildRunGuard, elapsed, out, err));
         assertEq(0, nondebug_child.exitCode(),

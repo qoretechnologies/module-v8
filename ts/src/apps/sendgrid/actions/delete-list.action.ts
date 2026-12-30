@@ -8,6 +8,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { SENDGRID_APP_NAME, SendGridError } from '../constants';
 import { createSendGridClient } from '../helpers/constants';
 import { getSendGridListAllowedValues } from '../helpers/get-list-allowed-values';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'delete_list';
 
@@ -52,7 +53,7 @@ const deleteSendGridList = QoreAppCreator.createLocalizedAction<typeof options>(
 
     try {
       await client.request({
-        url: `/v3/contactdb/lists/${listId}`,
+        url: `/v3/contactdb/lists/${encodePathId(listId, 'listId', SendGridError)}`,
         method: 'DELETE',
         qs: deleteContacts ? { delete_contacts: 'true' } : undefined,
       });

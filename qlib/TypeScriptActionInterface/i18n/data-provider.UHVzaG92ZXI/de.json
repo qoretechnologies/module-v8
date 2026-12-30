@@ -384,8 +384,8 @@
           "message": "Bestimmte(s) Gerät(e) ansteuern"
         },
         "app.UHVzaG92ZXI.action.cHVzaF9ub3RpZmljYXRpb24.option.ZGV2aWNl.desc": {
-          "source": "Send to a specific device name, or leave blank to send to all devices. Multiple devices can be separated by commas.",
-          "message": "An einen bestimmten Gerätenamen senden oder leer lassen, um an alle Geräte zu senden. Mehrere Geräte können durch Kommas getrennt werden."
+          "source": "Send to a specific device name. Without this option, the notification goes to all devices; an empty value is an error. Multiple devices can be separated by commas.",
+          "message": "An einen bestimmten Gerätenamen senden. Ohne diese Option geht die Benachrichtigung an alle Geräte; ein leerer Wert ist ein Fehler. Mehrere Geräte können durch Kommas getrennt werden."
         },
         "app.UHVzaG92ZXI.action.cHVzaF9ub3RpZmljYXRpb24.option.cHJpb3JpdHk.display_name": {
           "source": "Priority",
@@ -660,8 +660,8 @@
           "message": "Bestimmte(s) Gerät(e) ansteuern"
         },
         "app.UHVzaG92ZXI.action.cHVzaF9lbWVyZ2VuY3lfbm90aWZpY2F0aW9u.option.ZGV2aWNl.desc": {
-          "source": "Send to a specific device name, or leave blank to send to all devices.",
-          "message": "An einen bestimmten Gerätenamen senden oder leer lassen, um an alle Geräte zu senden."
+          "source": "Send to a specific device name. Without this option, the notification goes to all devices; an empty value is an error.",
+          "message": "An einen bestimmten Gerätenamen senden. Ohne diese Option geht die Benachrichtigung an alle Geräte; ein leerer Wert ist ein Fehler."
         },
         "app.UHVzaG92ZXI.action.cHVzaF9lbWVyZ2VuY3lfbm90aWZpY2F0aW9u.option.c291bmQ.display_name": {
           "source": "Sound",

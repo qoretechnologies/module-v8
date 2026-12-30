@@ -42,6 +42,62 @@ hash<auto> sub get_post_auth_args(hash<ConnectionSchemeInfo> info, hash<auto> op
     };
 }
 
+#! The TLS options of connections and clients that the prefixes of drop_tls_options() do not cover
+const OtherTlsOptions = {
+    "accept_all_certs": True,
+};
+
+#! The most names of TLS options that drop_tls_options() logs
+const MaxLoggedTlsOptions = 5;
+
+#! The most characters of a name of a TLS option that drop_tls_options() logs
+const MaxLoggedTlsOption = 64;
+
+#! Removes the TLS options from the options that an app's function returned for a connection
+/** The TLS options of a connection are its owner's: they tell which server the connection's credentials are sent to
+
+    The app chooses the names and their number, so the log has only the first ones, shortened, and the number of the
+    others.  A logger that refuses the entry does not make the call fail, which has ended already.
+
+    @param opts the options that the function returned
+    @param what what returned them, for the log
+
+    @return the options without all TLS options, also those that only a client has or that a later version can have
+*/
+*hash<auto> sub drop_tls_options(*hash<auto> opts, string what) {
+    *list<string> names = map $1, keys opts, $1 =~ /^(ssl|tls)_/i || OtherTlsOptions{$1.lwr()};
+    if (!names) {
+        return opts;
+    }
+    list<string> shown = map $1.length() > MaxLoggedTlsOption ? $1.substr(0, MaxLoggedTlsOption) + "..." : $1,
+        names[0..(MaxLoggedTlsOptions - 1)];
+    int more = names.size() - shown.size();
+    try {
+        TSAI::warn("%s: the TLS options are not taken over: %y%s", what, shown,
+            more ? sprintf(" and %d more", more) : "");
+    } catch (hash<ExceptionInfo> ex) {
+        # as in TenantActionRunner::getConnectionTls(): only the stop of the call is no error of the logger
+        if (ex.err == "THREAD-CANCELLED" || ex.err == "PROGRAM-INTERRUPTED") {
+            rethrow;
+        }
+    }
+    return opts - names;
+}
+
+#! Registers an app, if it is not registered yet, before its post-auth functions are looked up
+/** A connection can come from another process with its serialized data, and an app is registered when it is used first
+
+    If the app cannot be started, the host's own code gets the error of the start.  Other code is refused an app whose
+    start has failed, without the reason: by the check of its sandbox before this call, or here with \c APP-START-ERROR
+
+    @throw APP-ERROR the app is not known in this process
+*/
+sub register_app_functions(string app) {
+    TsaiProcessState::Internal.initApp(app);
+    # the names of the registered apps are kept in lower case
+    TypeScriptActionInterface::getCamelCaseAppName(app.lwr());
+}
+
 #! Generic REST client class for apps provided by the TypeScript API
 public class TypeScriptAppRestClient inherits RestClient {
     public {
@@ -83,6 +139,27 @@ public class TypeScriptAppRestClient inherits RestClient {
         *hash<auto> oauth1_opts;
         #! Custom token path (saved for auth error mapping)
         *string custom_token_path_saved;
+        #! The connection that the client was created with, which no subclass can change
+        TypeScriptAppRestConnection created_conn;
+
+        #! Gives the connection of a client to the module's own code
+        static bool internal_set = TsaiProcessState::setInternal({
+            "clientGetConnection": \TypeScriptAppRestClient::getCreatedConnection(),
+            "clientFinish": \TypeScriptAppRestClient::finishCreated(),
+        });
+
+        #! Sets the mask of a client that the module creates for sandboxed code; see finishCreated()
+        static code set_created_mask
+            = SandboxManager::createTrustedBuildCall(\TypeScriptAppRestClient::setCreatedMask());
+
+        #! Guards the members below; no other code runs with it held
+        transient Mutex login_lock();
+        #! Options that are to be given to the \c update_options callback
+        transient *hash<auto> login_options;
+        #! @ref True while a thread gives @ref login_options to the callback
+        transient bool login_storing = False;
+        #! The logins that threads are taking, by the thread ID; see takeLogin()
+        transient hash<string, hash<auto>> login_takers = {};
     }
 
     #! calls the base class HTTPClient constructor and optionally connects to the REST server
@@ -90,6 +167,8 @@ public class TypeScriptAppRestClient inherits RestClient {
             : RestClient(TypeScriptAppRestClient::getRestClientOptions(opts, conn.getAppName()), True) {
         # a strong reference: for code that was lent the connection, only the client has the copy that it is made from
         self.conn = conn;
+        created_conn = conn;
+        register_app_functions(conn.getAppName());
         post_auth = TsaiProcessState::getPostAuthCall(conn.getAppName());
         post_auth_code = TsaiProcessState::getPostAuthCodeCall(conn.getAppName());
         oauth1_opts = TypeScriptAppRestClient::extractOAuth1Options(opts, conn.getAppName());
@@ -99,16 +178,54 @@ public class TypeScriptAppRestClient inherits RestClient {
             # the header that carries the token is a credential, as it is for RestClient when it is given the option
             addSensitiveHeaders(token_header);
         }
-        if (conn.hasSecretUrlPath() && self.hasCallableMethod("setUrlPathMask")) {
-            call_object_method(self, "setUrlPathMask", string sub (string p) {
-                return conn.scrubSecretUrlText(p);
-            });
+        # a client that belongs to the module gets its mask when it is constructed: see finishCreated()
+        if (conn.hasSecretUrlPath() && self.hasCallableMethod("setUrlPathMask")
+            && (!opts{TsaiProcessState::FinishClient} || SandboxManager::isObjectOwnedByCaller(self))) {
+            setSecretPathMask();
         }
 
         if (!do_not_connect) {
             checkLogin();
             connect();
         }
+    }
+
+    #! Sets the mask that the client's own connection gives; no caller gives another one
+    private:internal setSecretPathMask() {
+        TypeScriptAppRestConnection c = created_conn;
+        call_object_method(self, "setUrlPathMask", string sub (string p) {
+            return c.scrubSecretUrlText(p);
+        });
+    }
+
+    #! Finishes a client that was created with the option @ref TsaiProcessState::FinishClient
+    /** Only code that owns a client can mask it.  A client that the module creates for sandboxed code belongs to the
+        module, so the module sets its mask as its own code; the sandboxed code can neither change nor remove it.
+
+        The trusted call is made after the construction, from a static method: made from the constructor or another
+        method of the client, it is refused if a closure of sandboxed code is on the call stack (see the Qore issue on
+        owner checks in a trusted build).
+
+        @param client the client; it is not to be given out if this method raises an exception
+        @param connect connect the client, as its constructor does if \a do_not_connect is not set
+
+        @return the client
+    */
+    private:internal static TypeScriptAppRestClient finishCreated(TypeScriptAppRestClient client, *bool connect) {
+        if (client.created_conn.hasSecretUrlPath() && client.hasCallableMethod("setUrlPathMask")
+            && !client.hasUrlPathMask()) {
+            call_function(set_created_mask, client);
+        }
+        if (connect) {
+            client.checkLogin();
+            client.connect();
+        }
+        return client;
+    }
+
+    #! Sets the mask of a new client as the module's own code; called only by finishCreated()
+    private:internal static setCreatedMask(TypeScriptAppRestClient client) {
+        client.setSecretPathMask();
     }
 
     #! Signs requests with OAuth 1.0a or sends the client's token in the token header of an OAuth2 connection
@@ -1000,6 +1117,7 @@ public class TypeScriptAppRestClient inherits RestClient {
         does both by itself.
     */
     private static hash<auto> getRestClientOptions(hash<auto> opts, *string app) {
+        opts -= TsaiProcessState::FinishClient;
         hash<auto> rv = TypeScriptAppRestClient::isOAuth1Enabled(opts, app)
             ? opts - OAuth1OptionKeys
             : opts - ExplicitOAuth1OptionKeys;
@@ -1021,7 +1139,211 @@ public class TypeScriptAppRestClient inherits RestClient {
             string type = getTokenType();
             h.token_type = type.val() ? type : "Bearer";
         }
+        return refresh ? gotRefreshedLogin(h) : takeLogin(h, False);
+    }
+
+    #! Takes the login of a refresh, which the provider may give only once
+    /** A provider can replace the refresh token with each refresh and refuse the old one from then on, so the client
+        takes the new login, and it is given to the \c update_options callback, also if the thread is stopped (it is
+        cancelled, or its program is interrupted or at its time limit) when the answer is there.  The app's function is
+        called after that: it can take long, and the login does not need it.  The options that it returns are given to
+        the callback in a second step.
+
+        The stop is only deferred while the client sets its members, not while the callback or the function runs: the
+        thread ends with the next operation after them.  The error is not raised here, as RestClient takes the login
+        back if this method raises an exception.
+    */
+    private:internal hash<auto> gotRefreshedLogin(hash<auto> h) {
+        *hash<auto> new_opts;
+        hash<auto> rv;
+        {
+            # code that the client called meanwhile (its logger) can have left a login of this client to this thread
+            on_error storeLeftOptions();
+            rv = defer_thread_cancel(hash<auto> sub () {
+                if (update_options) {
+                    new_opts = RestClient::getUpdateOptionsAfterLogin(h.OAuth ? h.OAuth : h, True);
+                }
+                return takeLogin(h, True);
+            });
+        }
+        # as after a first login, the function is called only for a client with a callback for its options
+        if (storeLeftOptions() && post_auth_code && update_options) {
+            try {
+                *hash<auto> opts = makePostAuthCall(post_auth_code, rv, new_opts, True);
+                if (opts && queueLoginOptions(opts, rv.access_token)) {
+                    storeLoginOptions(self);
+                }
+            } catch (hash<ExceptionInfo> ex) {
+                logEndedUpdate(ex);
+            }
+        }
+        return rv;
+    }
+
+    #! Lets \c RestClient take a login, and remembers meanwhile which one this thread is taking
+    /** This is kept in the client, not in the thread: the client calls its logger while it takes the login, and the
+        logger can use another client, or this one, in the same thread.
+
+        @param h the token answer
+        @param refresh if the login is that of a refresh; its options are only queued, and the caller stores them after
+        this call
+    */
+    private:internal hash<auto> takeLogin(hash<auto> h, bool refresh) {
+        string tid = gettid().toString();
+        *hash<auto> outer = defer_thread_cancel(*hash<auto> sub () {
+            AutoLock al(login_lock);
+            *hash<auto> rv = login_takers{tid};
+            login_takers{tid} = {
+                "token": (h.OAuth ? h.OAuth : h).access_token,
+                "later": refresh || rv.later,
+            };
+            return rv;
+        });
+        on_exit defer_thread_cancel(sub () {
+            AutoLock al(login_lock);
+            if (outer) {
+                login_takers{tid} = outer;
+            } else {
+                remove login_takers{tid};
+            }
+        });
         return RestClient::gotOAuth2LoginInfo(h, refresh);
+    }
+
+    #! Gives options to the \c update_options callback
+    private doUpdateOptions(*LoggerInterface logger, hash<auto> new_opts) {
+        if (queueLoginOptions(new_opts)) {
+            storeLoginOptions(logger);
+        }
+    }
+
+    #! Adds options to those for the \c update_options callback, those of the newest login last
+    /** One thread at a time calls the callback, with no lock held; a thread that comes meanwhile leaves its options to
+        it.  Options of a login that the client has replaced are dropped, except for a refresh token that the client
+        still has: the answer that replaced the login had none.
+
+        @param new_opts the options, if any
+        @param access_token the token of the login that the options belong to, if they are not of the login that this
+        thread is taking
+
+        @return @ref True if the caller must call storeLoginOptions()
+    */
+    private:internal bool queueLoginOptions(*hash<auto> new_opts, *string access_token) {
+        return defer_thread_cancel(bool sub () {
+            AutoLock al(login_lock);
+            *hash<auto> taker = login_takers{gettid().toString()};
+            auto login_token = access_token ?? taker.token ?? new_opts.token;
+            if (exists login_token && login_token != token) {
+                new_opts = (refresh_token && new_opts.oauth2_refresh_token == refresh_token)
+                    ? {"oauth2_refresh_token": refresh_token}
+                    : NOTHING;
+            } else if (!access_token && !taker && refresh_token && new_opts.oauth2_refresh_token
+                    && new_opts.oauth2_refresh_token != refresh_token) {
+                # RestClient read them while another thread set a login; that thread gives the whole login
+                new_opts = NOTHING;
+            }
+            if (new_opts) {
+                login_options += new_opts;
+            }
+            if (!login_options || login_storing || taker.later) {
+                return False;
+            }
+            return login_storing = True;
+        });
+    }
+
+    #! Stores the options that this thread queued while it took a login; raises no error
+    /** @return @ref False if that was ended by an error, which is logged
+    */
+    private:internal bool storeLeftOptions() {
+        try {
+            if (queueLoginOptions()) {
+                storeLoginOptions(self);
+            }
+            return True;
+        } catch (hash<ExceptionInfo> ex) {
+            logEndedUpdate(ex);
+            return False;
+        }
+    }
+
+    #! Logs that an update of the options was ended; the caller must not raise an error, as the client has the login
+    private:internal logEndedUpdate(hash<ExceptionInfo> ex) {
+        try {
+            LoggerWrapper::error("Connection %y: the update of the options after a refresh was ended: %s", conn.name,
+                ex.err);
+        } catch () {
+            # a logger that takes a lock raises the error of the stop again: the client must keep the login
+        }
+    }
+
+    #! Calls the \c update_options callback until there are no more options; see queueLoginOptions()
+    /** If the thread is stopped, or is stopped while it calls the callback, a new thread calls the callback (again)
+        with the stop deferred, and this thread ends: a callback that takes long or waits for a lock never holds a
+        stopped thread.  The same is done if the logger raises an error.
+
+        @param logger the logger for an error of the callback
+    */
+    private:internal storeLoginOptions(*LoggerInterface logger) {
+        *hash<auto> opts;
+        # a callback that was ended gets its options again, under any newer ones
+        on_error defer_thread_cancel(sub () { storeLoginOptionsInThread(logger, opts); });
+        while (opts = defer_thread_cancel(*hash<auto> sub () { return takeLoginOptions(); })) {
+            # logs an error of the callback, also that of a stop
+            RestClient::doUpdateOptions(logger, opts);
+            # raises the error of a stop
+            AutoLock al(login_lock);
+        }
+    }
+
+    #! Leaves the options to a new thread, which gives them to the callback with a stop deferred
+    /** If no thread can be started, the options stay in the client and are stored with its next ones
+    */
+    private:internal storeLoginOptionsInThread(*LoggerInterface logger, *hash<auto> opts) {
+        {
+            AutoLock al(login_lock);
+            login_options = opts + login_options;
+        }
+        try {
+            background defer_thread_cancel(sub () { storeAllLoginOptions(logger); });
+        } catch (hash<ExceptionInfo> ex) {
+            {
+                AutoLock al(login_lock);
+                login_storing = False;
+            }
+            LoggerWrapper::error("Connection %y: the options of a login are not stored: %s", conn.name, ex.err);
+        }
+    }
+
+    #! Calls the \c update_options callback until there are no more options; an error does not end it
+    /** \c RestClient logs an error of the callback; an error here is one of the logger.  The options of such a call
+        are given to the next call, under the newer ones; if there is none, they stay in the client and are stored with
+        its next ones.
+    */
+    private:internal storeAllLoginOptions(*LoggerInterface logger) {
+        *hash<auto> failed;
+        while (*hash<auto> opts = takeLoginOptions(failed)) {
+            try {
+                RestClient::doUpdateOptions(logger, opts);
+                remove failed;
+            } catch () {
+                failed = opts;
+            }
+        }
+    }
+
+    #! Returns the options for the next call of the callback; without any, this thread's turn is over
+    /** @param failed options that the callback did not take; they stay in the client if this thread's turn is over
+    */
+    private:internal *hash<auto> takeLoginOptions(*hash<auto> failed) {
+        AutoLock al(login_lock);
+        if (!login_options) {
+            login_options = failed;
+            login_storing = False;
+            return;
+        }
+        # an older refresh token is kept only if there is no newer one
+        return failed + remove login_options;
     }
 
     #! Return OAuth2 options
@@ -1061,9 +1383,15 @@ public class TypeScriptAppRestClient inherits RestClient {
         token endpoint authentication options. A separate client isolates both paths from token
         refresh, persistence callbacks and logging. There is no fallback between the two paths.
 
+        The request has the token in it, and a direct one has the client secret as well, so it is sent only to an
+        address that starts with \c "https://". With \c oauth2_alt_token_url configured, this applies to both
+        addresses, as the alternate service sends the token on to \a introspection_url. A server on this host is
+        accepted without encryption, as for a token request of \c RestClient.
+
         @return provider metadata; the caller must validate activity and provider-specific scopes
         @throw OAUTH2-INTROSPECTION-ERROR configuration, signing, transport, or response failure;
-            the exception contains no request or response data
+            the exception contains no request or response data; if an address is not encrypted, nothing is sent, and
+            the description names the option or argument with the address
         @note Configure endpoints and signing before using or copying clients. A signer shared by
             concurrently used clients must be thread safe. Activity and scope formats are provider-specific.
         @par Example
@@ -1084,6 +1412,7 @@ hash<auto> metadata = client.introspectOAuth2Token(
             throw "OAUTH2-INTROSPECTION-ERROR", "Token introspection requires an endpoint, token and client ID, "
                 "and either client credentials or an alternate endpoint with a configured request signer.";
         }
+        *string refusal;
         try {
             hash<auto> request = {
                 "client_id": oauth.oauth2_client_id,
@@ -1108,6 +1437,13 @@ hash<auto> metadata = client.introspectOAuth2Token(
             } else {
                 request.client_secret = oauth.oauth2_client_secret;
             }
+            refusal = delegated
+                ? getUnencryptedIntrospectionError(oauth.oauth2_alt_token_url, "oauth2_alt_token_url", request)
+                : getUnencryptedIntrospectionError(introspection_url, "introspection_url");
+            if (refusal) {
+                throw "OAUTH2-INTROSPECTION-ERROR";
+            }
+            # this client uses no proxy
             RestClient inspector({
                 "url": delegated ? oauth.oauth2_alt_token_url : introspection_url,
                 "data": "url",
@@ -1125,8 +1461,44 @@ hash<auto> metadata = client.introspectOAuth2Token(
             }
             return metadata;
         } catch () {
-            throw "OAUTH2-INTROSPECTION-ERROR", "Cannot retrieve token metadata. Check the introspection "
+            throw "OAUTH2-INTROSPECTION-ERROR", refusal ?? "Cannot retrieve token metadata. Check the introspection "
                 "endpoint, credentials or request signer, service support, and connectivity.";
+        }
+    }
+
+    #! Returns why an introspection request is not sent, if a server would get the token without encryption
+    /** @param url the address that the request is sent to
+        @param name the name of the option or argument with \a url, for the description
+        @param request the request to an alternate service, which sends the token on to its \c oauth2_token_url; the
+        parts of this address are filled in from the request
+
+        @return the description of the error, which names the option or argument but not the address; @ref nothing if the
+        request can be sent
+    */
+    private:internal *string getUnencryptedIntrospectionError(string url, string name, *hash<auto> request) {
+        list<hash<auto>> addresses = ({"url": url, "name": name},);
+        if (request) {
+            foreach string target in (RestClient::getAlternateTokenTargets(request)) {
+                push addresses, {"url": target, "name": "introspection_url"};
+            }
+        }
+        foreach hash<auto> address in (addresses) {
+            # RestClient takes an address without a scheme for a path, but here each one is complete: the server that
+            # gets the token would be reached without encryption, or is not known
+            if (address.url !~ /^https?:\/\//i) {
+                return sprintf("The token introspection request was not sent, because the address in %y does not start "
+                    "with \"https://\"%s.", address.name,
+                    address.url =~ /^{{/ ? " or with a part that has a value in the request" : "");
+            }
+            try {
+                RestClient::checkTokenRequestEncryption(address.url, address.url, address.name);
+            } catch (hash<ExceptionInfo> ex) {
+                if (ex.err != "OAUTH2-TOKEN-URL-NOT-ENCRYPTED") {
+                    rethrow;
+                }
+                return sprintf("The token introspection request was not sent, because the server in %y would get the "
+                    "token without encryption. Use an address that starts with \"https://\".", address.name);
+            }
         }
     }
 
@@ -1135,15 +1507,26 @@ hash<auto> metadata = client.introspectOAuth2Token(
         return conn;
     }
 
+    #! Returns the connection that a client was created with, whatever a subclass returns
+    private:internal static TypeScriptAppRestConnection getCreatedConnection(TypeScriptAppRestClient client) {
+        return client.created_conn;
+    }
+
     #! Copies a client whose constructor also requires the TypeScript connection
     private AbstractRestClient copySelf(hash<auto> opts) {
         if (token_header) {
             # not among the options that RestClient saved: getRestClientOptions() kept it from it
             opts.token_api_key_header = token_header;
         }
+        # the copy can belong to the module: see finishCreated()
+        bool finish = conn.hasSecretUrlPath() && SandboxManager::isSandboxed();
+        if (finish) {
+            opts{TsaiProcessState::FinishClient} = True;
+        }
+        # RestClient::copyWithUrl() gives the copy the token signer of this client with the origin that it signs for
         RestClient copy = cast<RestClient>(Class::getClass(self).newObject(conn, opts, True));
-        if (alt_token_signer) {
-            copy.setAltTokenSigner(alt_token_signer, alt_token_signer_header);
+        if (finish) {
+            TypeScriptAppRestClient::finishCreated(cast<TypeScriptAppRestClient>(copy));
         }
         return copy;
     }
@@ -1158,8 +1541,8 @@ hash<auto> metadata = client.introspectOAuth2Token(
         if (post_auth && !refresh) {
             rv += makePostAuthCall(post_auth, h, rv, refresh);
         }
-        # always call "post_auth_code" if it exists
-        if (post_auth_code) {
+        # "post_auth_code" is called after each login; after a refresh, gotRefreshedLogin() calls it
+        if (post_auth_code && !refresh) {
             rv += makePostAuthCall(post_auth_code, h, rv, refresh);
         }
         LoggerWrapper::debug("Connection %y app %y post-auth options: %y", conn.name, conn.getAppName(), keys rv);
@@ -1186,6 +1569,7 @@ hash<auto> metadata = client.introspectOAuth2Token(
             } + get_post_auth_args(conn.getConnectionSchemeInfo(), {
                 "url": getURL(),
             } + conn.getRealOptions() + new_opts, h));
+            rv = drop_tls_options(rv, call.label);
             # We have to use the connection scheme if a URL was returned
             if (rv.url && rv.url =~ /^https?:\/\//) {
                 rv.url = regex_subst(rv.url, "^https?://", conn.getType() + "://");
@@ -1492,17 +1876,21 @@ public class TypeScriptAppRestClientIo inherits RestClientIo::RestClientIo {
     */
     constructor(hash<auto> opts, *HttpClientIo::HttpClientConnectionManager shared_mgr, *string app_name,
             *TypeScriptAppRestConnection conn)
-            : RestClientIo(TypeScriptAppRestClient::isOAuth1Enabled(opts, app_name)
-                ? opts - TypeScriptAppRestClient::OAuth1OptionKeys
-                : opts - TypeScriptAppRestClient::ExplicitOAuth1OptionKeys, shared_mgr) {
+            : RestClientIo(TypeScriptAppRestClientIo::getMaskedOptions(conn,
+                TypeScriptAppRestClient::isOAuth1Enabled(opts, app_name)
+                    ? opts - TypeScriptAppRestClient::OAuth1OptionKeys
+                    : opts - TypeScriptAppRestClient::ExplicitOAuth1OptionKeys), shared_mgr) {
         oauth1_opts = TypeScriptAppRestClient::extractOAuth1Options(opts, app_name);
         custom_token_path_saved = opts.custom_token_path;
         self.conn = conn;
         app_name_saved = app_name;
         if (conn && conn.hasSecretUrlPath() && self.hasCallableMethod("setUrlPathMask")) {
-            call_object_method(self, "setUrlPathMask", string sub (string p) {
-                return conn.scrubSecretUrlText(p);
-            });
+            # set already for sandboxed code; see getMaskedOptions()
+            if (!hasUrlPathMask()) {
+                call_object_method(self, "setUrlPathMask", string sub (string p) {
+                    return conn.scrubSecretUrlText(p);
+                });
+            }
         } else if (!conn && app_name.val()) {
             auto sup = TypeScriptActionInterface::getSecretUrlPathForApp(app_name);
             if (sup) {
@@ -1526,10 +1914,39 @@ public class TypeScriptAppRestClientIo inherits RestClientIo::RestClientIo {
         }
     }
 
+    #! Returns the client's options with the URL path mask of its connection
+    /** The mask of a connection with a secret part in its URL path is always the client's: a mask source in the
+        options is used only if it is a client of the same connection, as for a copy; see copySelf().
+
+        A client that the module creates for sandboxed code belongs to the module, so its constructor cannot set the
+        mask with setUrlPathMask(); it gets the mask of a synchronous client of the connection, which sandboxed code
+        can neither change nor remove
+    */
+    private:internal static hash<auto> getMaskedOptions(*TypeScriptAppRestConnection conn, hash<auto> opts) {
+        if (!conn || !conn.hasSecretUrlPath()) {
+            return opts;
+        }
+        auto given = remove opts.url_path_mask_source;
+        if (given instanceof TypeScriptAppRestClientIo) {
+            TypeScriptAppRestClientIo client = cast<TypeScriptAppRestClientIo>(given);
+            if (client.conn == conn && client.hasUrlPathMask()) {
+                return opts + {"url_path_mask_source": client};
+            }
+        }
+        if (!SandboxManager::isSandboxed()) {
+            return opts;
+        }
+        TypeScriptAppRestClient source(conn,
+            conn.getConnectionOptions() + {TsaiProcessState::FinishClient: True}, True);
+        return opts + {"url_path_mask_source": TsaiProcessState::Internal.clientFinish(source)};
+    }
+
     #! Preserves app_name and conn on copies created by copyWithUrl()
     private RestClient::AbstractRestClient copySelf(hash<auto> opts) {
         return cast<RestClient::AbstractRestClient>(
-            Class::getClass(self).newObject(opts, mgr, app_name_saved, conn));
+            Class::getClass(self).newObject(opts + (conn && conn.hasSecretUrlPath()
+                ? {"url_path_mask_source": self}
+                : {}), mgr, app_name_saved, conn));
     }
 
     #! Scrubs secret URL path segments from an exception and returns {desc, arg}, or NOTHING if no masking applies
@@ -1650,16 +2067,25 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         *hash<string, bool> url_template_options;
 
         transient Mutex m();
-        transient hash<string, Condition> cmap;
-        transient hash<string, int> wmap;
-        transient hash<string, bool> pmap;
-        hash<auto> cache;
+        # the members for the cache have initial values, so that no value in serialized data is taken
+        transient hash<string, Condition> cmap = {};
+        transient hash<string, int> wmap = {};
+        transient hash<string, bool> pmap = {};
+        #! The values that the app caches for the connection
+        /** A value in serialized data is not taken: a transient member with an initial value gets that value
+        */
+        transient hash<auto> cache = {};
     }
 
     # the calls of the app are not readable by subclasses (qoretechnologies/qore#6749)
     private:internal {
-        *hash<AsyncCallInfo> post_auth;
-        *hash<AsyncCallInfo> post_auth_code;
+        #! not used: the functions of the app are looked up when they are called (getPostAuthCalls())
+        /** The members stay declared so that a value in serialized data is found and refused, whatever it is
+            (checkRestoredData()); no version of the module writes one
+        */
+        transient auto post_auth;
+        #! not used; see \c post_auth
+        transient auto post_auth_code;
         auto secret_url_path;
         #! the owner in the configuration that the connection was created with; \c internal_info is public
         /** Never part of the serialized data, which any code can write
@@ -1674,9 +2100,23 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             connection is not known
         */
         transient bool constructed = False;
+        #! the digest of the URL and the options after the constructor called the app's functions; see isPostAuthDone()
+        /** Empty if they were not all called, or one of them gave no options.  The initial value is also assigned after
+            deserialization, whatever the data has
+        */
+        transient string post_auth_state = "";
+        #! @ref True if \c info was looked up in this process; see getSchemeInfo()
+        /** The initial value is also assigned after deserialization, whatever the data has
+        */
+        transient bool info_known = False;
+        #! checks a restored connection
+        /** The initial value is made after the other members have been restored; a connection that is being created has
+            no names yet, and a copy has those of its original
+        */
+        transient bool data_checked = checkRestoredData();
         #! @ref True for a connection that getProbe() made, whose configuration is checked by the code that uses it
         transient bool probe = False;
-        #! the owner if restricted code created or deserialized the connection: used in place of \c owner
+        #! the owner if a tenant's code created or deserialized the connection: used in place of \c owner
         transient *hash<auto> restricted_owner = TypeScriptAppRestConnection::getRestrictedOwner();
 
         #! Gives the methods for the owner of a connection to the module's own code
@@ -1684,6 +2124,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             "isTenantMarked": \TypeScriptAppRestConnection::isTenantMarked(),
             "resolveTenant": \TypeScriptAppRestConnection::resolveTenant(),
             "isOwnTenant": \TypeScriptAppRestConnection::isOwnTenant(),
+            "isMadeByRestrictedCode": \TypeScriptAppRestConnection::isMadeByRestrictedCode(),
             "hasGroupKey": \TypeScriptAppRestConnection::hasGroupKey(),
             "warnMissingOwner": \TypeScriptAppRestConnection::warnMissingOwner(),
         });
@@ -1693,6 +2134,29 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         static Mutex missing_owner_lock();
         #! the most connections that warnMissingOwner() logs in a process
         const MaxMissingOwners = 1000;
+
+        #! the headers that describe a message and hold nothing private, in lower case (see getPrivateHeaderNames())
+        const MessageHeaders = {
+            "accept": True,
+            "accept-charset": True,
+            "accept-encoding": True,
+            "accept-language": True,
+            "cache-control": True,
+            "connection": True,
+            "content-encoding": True,
+            "content-language": True,
+            "content-length": True,
+            "content-type": True,
+            "date": True,
+            "expect": True,
+            "pragma": True,
+            "transfer-encoding": True,
+            "user-agent": True,
+        };
+        #! the key of the digests of this process: the options hold credentials, and no digest can be compared outside
+        static binary state_key = get_random_bytes(32);
+        #! the key of a constructor's own variable that markConfig() sets
+        const PostAuthMark = "post_auth_mark";
     }
 
     #! Creates the object
@@ -1708,15 +2172,14 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         @throw CONNECTION-OPTION-ERROR missing or invalid connection option
     */
     constructor(string name, string description, string url, hash<auto> attributes = {}, hash<auto> options = {})
-            : RestConnection(TypeScriptAppRestConnection::getConfig({
+            : RestConnection(TypeScriptAppRestConnection::markConfig({
                 "name": name,
                 "desc": description,
                 "url": url,
                 "opts": options,
-            }), attributes) {
-        post_auth = TsaiProcessState::getPostAuthCall(app);
-        post_auth_code = TsaiProcessState::getPostAuthCodeCall(app);
+            }, \options), attributes) {
         constructed = True;
+        setPostAuthState(options);
     }
 
     #! creates the TypeScriptAppRestConnection object
@@ -1728,6 +2191,13 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         - url (required string): the connection URL
         - opts (optional hash): connection options
         - logger (optional LoggerInterface object): logger for the connection
+        - post_auth_done (optional bool): @ref True if \c opts has the options of the app's post-auth functions already,
+          as the options of a connection that was created before have them: the functions are not called again.  An
+          app's function can also check the options, such as the address that a user has given: a host gives this key
+          only for options that this module itself has produced for the connection and that nobody has changed since;
+          see @ref isPostAuthDone().  The connection has the URL in \c url then, also if the app has a fixed URL or
+          takes it from an option; if that URL has no host, as \c "tsrest-app://", the app's own URL is used.
+          Ignored if the calling code is restricted
         @param attr optional connection attributes
         - monitor (optional bool): should the connection be monitored? Default: True
         - enabled (optional bool): is the connection enabled? Default: True
@@ -1742,12 +2212,11 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         @throw TS-TENANT-ERROR the owner of the connection is not known
     */
     constructor(hash<auto> config, *hash<auto> attr)
-            : RestConnection(TypeScriptAppRestConnection::getConfig(config), attr) {
-        post_auth = TsaiProcessState::getPostAuthCall(app);
-        post_auth_code = TsaiProcessState::getPostAuthCodeCall(app);
+            : RestConnection(TypeScriptAppRestConnection::markConfig(config, \config), attr) {
         owner = config{"sandboxed", "group_namespace"};
         constructed = True;
         creation_tenant = TypeScriptAppRestConnection::getCreationTenant(config);
+        setPostAuthState(config);
     }
 
     #! Returns @ref True if a connection is marked as a tenant's
@@ -1766,6 +2235,13 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             TypeScriptAppRestConnection::refuseUnknownOwner(conn);
         }
         return conn.internal_info.sandboxed.toBool() || TypeScriptAppRestConnection::isTenantOwner(owner);
+    }
+
+    #! Returns @ref True if restricted code made the connection
+    /** The sandbox of this code governs the connection as long as it exists, whichever code uses it
+    */
+    private:internal static bool isMadeByRestrictedCode(AbstractConnection conn) {
+        return TypeScriptAppRestConnection::getOwner(conn).restricted ?? False;
     }
 
     #! Refuses the use of a deserialized connection, whose data can be any code's
@@ -1945,11 +2421,11 @@ public class TypeScriptAppRestConnection inherits RestConnection {
 
         @param config the configuration of the connection that is being created
 
-        @return the tenant, or @ref nothing if the connection is not a tenant's, restricted code creates it, no
+        @return the tenant, or @ref nothing if the connection is not a tenant's, a tenant's code creates it, no
         resolver is set, or the resolver gives no tenant
     */
     private:internal static *string getCreationTenant(hash<auto> config) {
-        if (_tsrc_probe || !TypeScriptAppRestConnection::isTenantOwner(config) || SandboxManager::isRestricted()
+        if (_tsrc_probe || !TypeScriptAppRestConnection::isTenantOwner(config) || TenantActionRunner::isTenantCode()
             || !TsaiProcessState::Internal.runnerHasResolver()) {
             return;
         }
@@ -2030,12 +2506,13 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         }
     }
 
-    #! Returns the owner of a connection that restricted code creates or deserializes, or @ref nothing
-    /** The host can govern its own code with a sandbox too: such code may use uncontrolled APIs
-        (SandboxManager::isRestricted()), and its configuration counts as that of code that no sandbox governs
+    #! Returns the owner of a connection that a tenant's code creates or deserializes, or @ref nothing
+    /** The host can govern its own code with a sandbox too: such code may use uncontrolled APIs and has no isolation
+        domain (TenantActionRunner::isTenantCode()), and its configuration counts as that of code that no sandbox
+        governs
     */
     private:internal static *hash<auto> getRestrictedOwner() {
-        if (SandboxManager::isRestricted()) {
+        if (TenantActionRunner::isTenantCode()) {
             return {
                 "restricted": True,
                 "sandboxed": True,
@@ -2071,6 +2548,48 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         return appname;
     }
 
+    #! Returns @ref True if the connection's options have those of the app's post-auth functions
+    /** This is the state at the time of the call.  A host that describes the connection to another process asks with
+        the values of its description instead, as another thread can change the connection meanwhile.
+
+        @return @ref True if the constructor of this connection, or of the one that it is a copy of, called all
+        post-auth functions of the app in this process, each of them gave options, and \c url and \c opts are the same
+        as after the constructor, with their types; the order of the options does not count.  @ref False in all other
+        cases, such as:
+        - the app has no post-auth function, or a function gave no options
+        - the connection has an OAuth2 login: its functions are called at the login
+        - the functions were not called, as the configuration has \c post_auth_done
+        - the connection was restored from serialized data
+        - the URL or an option has changed, or an option is an object or code
+
+        @note
+        - It says nothing about the owner of the connection.
+        - It raises no error, sends no request, waits for nothing and calls no code in an option: if the values cannot
+          be compared, the answer is @ref False, also in a thread that is being stopped
+
+        @since %TypeScriptActionInterface 1.5
+    */
+    bool isPostAuthDone() {
+        return isPostAuthDone(url, opts);
+    }
+
+    #! Returns @ref True if the given options have those of the app's post-auth functions
+    /** A host that describes the connection to another process gives the configuration key \c post_auth_done there
+        only if this method returns @ref True for the URL and the options of the description.  The answer is right
+        whatever another thread does with the connection at the same time.
+
+        @param url the URL to compare with the one that the connection had after its constructor
+        @param opts the options to compare with those that the connection had after its constructor
+
+        @return as isPostAuthDone(), but for the given values in place of the present \c url and \c opts
+
+        @since %TypeScriptActionInterface 1.5
+    */
+    bool isPostAuthDone(string url, *hash<auto> opts) {
+        return post_auth_state != ""
+            && post_auth_state == TypeScriptAppRestConnection::getStateDigest(url, opts);
+    }
+
     #! returns the type
     string getType() {
         return scheme;
@@ -2078,12 +2597,12 @@ public class TypeScriptAppRestConnection inherits RestConnection {
 
     #! Returns @ref True if this connection's app masks secret URL path segments
     bool hasSecretUrlPath() {
-        return boolean(secret_url_path);
+        return boolean(getSecretUrlPath());
     }
 
     #! Scrubs the connection's raw secret URL path segments from a diagnostic or error string (idempotent)
     string scrubSecretUrlText(string text) {
-        return TypeScriptSecretUrlScrubber::scrubText(text, urlh.path, secret_url_path);
+        return TypeScriptSecretUrlScrubber::scrubText(text, urlh.path, getSecretUrlPath());
     }
 
     #! Returns a request or response line for an error text: without the user information and the query of a URL
@@ -2103,12 +2622,12 @@ public class TypeScriptAppRestConnection inherits RestConnection {
 
     #! Recursively scrubs the connection's raw secret URL path from strings in a diagnostic value
     auto scrubSecretUrlValue(auto val) {
-        return TypeScriptSecretUrlScrubber::scrubValue(val, urlh.path, secret_url_path);
+        return TypeScriptSecretUrlScrubber::scrubValue(val, urlh.path, getSecretUrlPath());
     }
 
     #! Scrubs secret URL path segments from a PingInfo hash
     private:internal hash<PingInfo> scrubPingInfo(hash<PingInfo> rv) {
-        if (secret_url_path) {
+        if (getSecretUrlPath()) {
             if (rv.info.val()) {
                 rv.info = scrubSecretUrlText(rv.info);
             }
@@ -2134,7 +2653,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         try {
             return scrubPingInfo(RestConnection::ping(ping_flags));
         } catch (hash<ExceptionInfo> ex) {
-            if (secret_url_path) {
+            if (getSecretUrlPath()) {
                 rethrow ex.err, scrubSecretUrlText(ex.desc), scrubSecretUrlValue(ex.arg);
             }
             rethrow;
@@ -2144,16 +2663,71 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     #! Returns connection info with secret URL path segments masked unless \c with_passwords is @ref True
     hash<ConnectionInfo> getInfo(*hash<auto> opts) {
         hash<ConnectionInfo> h = RestConnection::getInfo(opts);
-        if (!opts.with_passwords && secret_url_path && h.url_hash && h.url_hash.path.val()) {
-            h.url_hash.path = TypeScriptSecretUrlScrubber::maskUrlPath(h.url_hash.path, secret_url_path);
+        if (!opts.with_passwords && h.url_hash && h.url_hash.path.val()) {
+            h.url_hash.path = TypeScriptSecretUrlScrubber::maskUrlPath(h.url_hash.path, getSecretUrlPath());
         }
         return h;
+    }
+
+    #! Returns the options of the connection without the values of its sensitive options
+    /** The app says which options are sensitive.  For a restored connection whose app is not known in this process, or
+        has not been started here yet, no value is shown: the information does not start an app, as a list asks all its
+        connections for it, and an error would stop the information of all of them.  After the first use of the
+        connection the values of the options that are not sensitive are shown
+
+        @param opts the options of the connection
+
+        @return the options to show
+    */
+    private *hash<auto> getSafeOptions(*hash<auto> opts) {
+        if (!hasSchemeInfo()) {
+            return opts ? (map {$1: "<masked>"}, keys opts) : opts;
+        }
+        return RestConnection::getSafeOptions(opts);
+    }
+
+    #! Returns @ref True if the connection requires OAuth2 authorization before it can be used
+    /** For a restored connection whose app is not known in this process, or has not been started here yet, the answer
+        does not start an app, as the information of the connection (@ref getInfo()) has it
+
+        @return @ref True if the connection requires OAuth2 authorization
+    */
+    bool needsAuth() {
+        if (hasSchemeInfo()) {
+            return RestConnection::needsAuth();
+        }
+        *string grant_type = getOAuth2GrantType();
+        return needs_auth || ((grant_type == "authorization_code" || grant_type == "implicit")
+            && (!opts.token.val() || (opts.oauth2_token_expiry && now_us() > opts.oauth2_token_expiry))
+            && (!opts.oauth2_refresh_token.val() || !opts.oauth2_auto_refresh));
+    }
+
+    #! Returns the OAuth2 grant type that the connection authenticates with, if any
+    /** The features of a connection say if it uses OAuth2 or another credential, such as a key: with them, the
+        extended information of a restored connection does not start an app
+    */
+    private *string getOAuth2GrantType() {
+        # the app is not set yet while the constructor of the base class checks the options
+        if (!app.val() || hasSchemeInfo()) {
+            return RestConnection::getOAuth2GrantType();
+        }
+        return features{RCF_OAUTH2} ? opts.oauth2_grant_type : NOTHING;
+    }
+
+    #! Returns @ref True if the description of the app's connections can be had without starting the app
+    private:internal bool hasSchemeInfo() {
+        if (!info_known) {
+            # the registered schemes only: getScheme() would start the app, or wait for its start
+            *hash<ConnectionSchemeInfo> known = ConnectionSchemeCache::get(){scheme};
+            return known ? setSchemeInfo(known) : False;
+        }
+        return True;
     }
 
     #! Returns the safe URL for display, connection info, and ping results
     private string getShownUrl() {
         string shown = RestConnection::getShownUrl();
-        return secret_url_path ? TypeScriptSecretUrlScrubber::maskSafeUrl(shown, secret_url_path) : shown;
+        return TypeScriptSecretUrlScrubber::maskSafeUrl(shown, getSecretUrlPath());
     }
 
     #! Checks if restricted code may use the connection
@@ -2167,6 +2741,54 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         if (sandboxed ?? SandboxManager::isRestricted()) {
             TsaiProcessState::Internal.checkAppAccess(app);
         }
+    }
+
+    #! Returns an unconnected client for a non-blocking poll operation
+    /** @return an unconnected client
+
+        @throw APP-SANDBOX-ACCESS-DENIED the caller is restricted and may not use the app, or the app could not be
+        started
+    */
+    object getPollImpl() {
+        if (SandboxManager::isRestricted()) {
+            checkSandboxAccess(True);
+        }
+        return RestConnection::getPollImpl();
+    }
+
+    #! Starts a non-blocking ping of the connection
+    /** @param logger an optional logger for the poll operation
+
+        @return the poll operation
+
+        @throw APP-SANDBOX-ACCESS-DENIED the caller is restricted and may not use the app, or the app could not be
+        started
+    */
+    Qore::AbstractPollOperation startPollConnect(*Logger::LoggerInterface logger) {
+        if (SandboxManager::isRestricted()) {
+            checkSandboxAccess(True);
+        }
+        return RestConnection::startPollConnect(logger);
+    }
+
+    #! Starts a non-blocking HTTP request on the connection
+    /** @param method the HTTP method
+        @param path the request path
+        @param body the request body
+        @param headers optional request headers
+        @param logger an optional logger for the poll operation
+
+        @return the poll operation
+
+        @throw APP-SANDBOX-ACCESS-DENIED the caller is restricted and may not use the app, or the app could not be
+        started
+    */
+    Qore::AbstractPollOperation startPollRequest(string method, string path, auto body, *hash<auto> headers,
+            *Logger::LoggerInterface logger) {
+        if (SandboxManager::isRestricted()) {
+            checkSandboxAccess(True);
+        }
+        return RestConnection::startPollRequest(method, path, body, headers, logger);
     }
 
     #! returns a data provider object for this connection
@@ -2190,7 +2812,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     */
     hash<auto> getOAuth2Options() {
         hash<auto> rv = RestConnection::getOAuth2Options();
-        if (url_template_options) {
+        if (getUrlTemplateOptions()) {
             hash<auto> opts = getConnectionOptions();
             map rv{$1} = opts{$1}, ("oauth2_auth_url", "oauth2_token_url"), rv{$1}.val() && opts{$1}.val();
         }
@@ -2199,8 +2821,9 @@ public class TypeScriptAppRestConnection inherits RestConnection {
 
     #! Returns the ping path from the \c ping_path option
     private *string getPingPath() {
-        return opts.ping_path.val() && url_template_options
-            ? TypeScriptActionInterface::processUrl(opts.ping_path, opts, url_template_options)
+        *hash<string, bool> names = getUrlTemplateOptions();
+        return opts.ping_path.val() && names
+            ? TypeScriptActionInterface::processUrl(opts.ping_path, opts, names)
             : opts.ping_path;
     }
 
@@ -2221,7 +2844,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     /** An app with a post-auth function sets its \c url option itself, as the URL of its client only
     */
     private:internal *string getServerUrl() {
-        if (!info.options.url || !opts.url.val() || TsaiProcessState::getPostAuthCall(app)
+        if (!getSchemeInfo().options.url || !opts.url.val() || TsaiProcessState::getPostAuthCall(app)
             || TsaiProcessState::getPostAuthCodeCall(app)) {
             return;
         }
@@ -2252,28 +2875,44 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         # the URL of the connection is given by its options and by the app's post-auth function
         *hash<auto> new_opts = RestConnection::processOAuth2TokenResponseImpl(resp - "url");
         # the names only, here and below: the token answer and the options taken from it hold the tokens
-        LoggerWrapper::debug("Connection %y app %y post-auth answer: %y new_opts: %y (post_auth: %y)", name, app,
-            keys resp, keys new_opts, post_auth);
+        LoggerWrapper::debug("Connection %y app %y post-auth answer: %y new_opts: %y", name, app, keys resp,
+            keys new_opts);
         # only execute post_auth when the token changes
         if (new_opts && (new_opts.token != real_opts.token)) {
-            if (post_auth) {
-                new_opts += makePostAuthCall(post_auth, new_opts, resp);
-            }
-            if (post_auth_code) {
-                new_opts += makePostAuthCall(post_auth_code, new_opts, resp);
+            foreach hash<AsyncCallInfo> call in (TypeScriptAppRestConnection::getPostAuthCalls(app)) {
+                new_opts += makePostAuthCall(call, new_opts, resp);
             }
         }
         LoggerWrapper::debug("Connection %y app %y post-auth options: %y", name, app, keys new_opts);
         return new_opts;
     }
 
+    #! Returns the post-auth functions of an app in the order of their calls
+    /** The connection does not hold them: they are functions of a program of this process, and a connection can come from
+        another one with its serialized data
+
+        @throw APP-ERROR the app is not known in this process; the functions are never left out
+    */
+    private:internal static list<hash<AsyncCallInfo>> getPostAuthCalls(string app) {
+        register_app_functions(app);
+        list<hash<AsyncCallInfo>> rv();
+        foreach *hash<AsyncCallInfo> call in ((TsaiProcessState::getPostAuthCall(app),
+                TsaiProcessState::getPostAuthCodeCall(app))) {
+            if (call) {
+                rv += call;
+            }
+        }
+        return rv;
+    }
+
     private *hash<auto> makePostAuthCall(hash<AsyncCallInfo> call, *hash<auto> new_opts, hash<auto> resp) {
         try {
             *hash<auto> rv = TypeScriptActionDataProviderBase::getAsyncValueArgs(self, call, {
                 "conn_name": name,
-            } + get_post_auth_args(info, {
+            } + get_post_auth_args(getSchemeInfo(), {
                 "url": real_url,
             } + real_opts + new_opts, resp));
+            rv = drop_tls_options(rv, call.label);
             # We have to use the connection scheme if a URL was returned
             if (rv.url && rv.url =~ /^https?:\/\//) {
                 rv.url = regex_subst(rv.url, "^https?://", scheme + "://");
@@ -2320,12 +2959,75 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     private setupTs(string app) {
         self.app = app;
         appname = TypeScriptActionInterface::getCamelCaseAppName(app);
-        url_template_options = TypeScriptActionInterface::getUrlTemplateOptions(app);
-        secret_url_path = TypeScriptActionInterface::getSecretUrlPathForApp(app);
+        if (!setSchemeInfo(ConnectionSchemeCache::getSchemeEx(scheme))) {
+            throw "APP-ERROR", sprintf("app %y is not registered any more", appname);
+        }
         if (secret_url_path && safe_url.val()) {
             safe_url = TypeScriptSecretUrlScrubber::maskSafeUrl(safe_url, secret_url_path);
         }
-        info = ConnectionSchemeCache::getSchemeEx(scheme);
+    }
+
+    #! Returns the description of the app's connections
+    /** It is looked up by the scheme: the description in the data of a restored connection is not used.  The app is
+        looked up when the description is used first, as an app that is not known here is no error for a connection
+        that is only restored
+
+        @throw APP-ERROR the app is not known in this process
+    */
+    private:internal hash<ConnectionSchemeInfo> getSchemeInfo() {
+        if (!info_known) {
+            register_app_functions(app);
+            if (!setSchemeInfo(ConnectionSchemeCache::getSchemeEx(scheme))) {
+                throw "APP-ERROR", sprintf("app %y is not registered any more", appname);
+            }
+        }
+        return info;
+    }
+
+    #! Sets the description of the app's connections with the app's rules for their URLs
+    /** The rules count only if the app is registered after they were read: an app that is being removed loses its name
+        first, then its rules, and its scheme at the end
+
+        @return @ref False if the app is being removed; nothing is set then, and a later call looks again
+    */
+    private:internal bool setSchemeInfo(hash<ConnectionSchemeInfo> info) {
+        *hash<string, bool> templates = TypeScriptActionInterface::getUrlTemplateOptions(app);
+        auto secret = TypeScriptActionInterface::getSecretUrlPathForApp(app);
+        try {
+            TypeScriptActionInterface::getCamelCaseAppName(app.lwr());
+        } catch (hash<ExceptionInfo> ex) {
+            if (ex.err != "APP-ERROR") {
+                rethrow;
+            }
+            return False;
+        }
+        self.info = info;
+        url_template_options = templates;
+        secret_url_path = secret;
+        info_known = True;
+        return True;
+    }
+
+    #! Returns the app's rule for the parts of the connection's URL that are not shown
+    /** @return the rule of the app and not one in the data of a restored connection; @ref True, with which the whole
+        path is masked, if the app is not known in this process or has not been started here yet: no app is started
+    */
+    private:internal auto getSecretUrlPath() {
+        # the app is not set yet while the constructor of the base class checks the options
+        return !app.val() || hasSchemeInfo() ? secret_url_path : True;
+    }
+
+    #! Returns the options whose values the app's URLs have in templates
+    /** They are the app's and not those in the data of a restored connection
+
+        @throw APP-ERROR the app is not known in this process
+    */
+    private:internal *hash<string, bool> getUrlTemplateOptions() {
+        # the app is not set yet while the constructor of the base class checks the options
+        if (app.val()) {
+            getSchemeInfo();
+        }
+        return url_template_options;
     }
 
     #! returns a @ref TypeScriptAppRestClient object
@@ -2335,9 +3037,16 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         @return a @ref TypeScriptAppRestClient object
     */
     private TypeScriptAppRestClient getImpl(bool connect = True, *hash<auto> rtopts) {
-        return app == "hubspot"
-            ? new TypeScriptHubspotRestClient(self, getClientCreationOptions(), !connect)
-            : new TypeScriptAppRestClient(self, getClientCreationOptions(), !connect);
+        hash<auto> opts = getClientCreationOptions();
+        # the client can belong to the module: see TypeScriptAppRestClient::finishCreated()
+        bool finish = hasSecretUrlPath() && SandboxManager::isSandboxed();
+        if (finish) {
+            opts{TsaiProcessState::FinishClient} = True;
+        }
+        TypeScriptAppRestClient client = app == "hubspot"
+            ? new TypeScriptHubspotRestClient(self, opts, finish || !connect)
+            : new TypeScriptAppRestClient(self, opts, finish || !connect);
+        return finish ? TsaiProcessState::Internal.clientFinish(client, connect) : client;
     }
 
     #! Returns the asynchronous client of the connection, which its ping uses
@@ -2350,12 +3059,14 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         @since TypeScriptActionInterface 1.1
     */
     private object getAsyncImpl(bool connect = True, *hash<auto> rtopts) {
-        return new TypeScriptAppRestClientIo(getClientCreationOptions(rtopts), NOTHING, app, self);
+        # the mask of the secret part of the URL path is the connection's, not the caller's
+        return new TypeScriptAppRestClientIo(getClientCreationOptions(rtopts - "url_path_mask_source"), NOTHING, app,
+            self);
     }
 
     #! Returns the ConnectionSchemeInfo hash for this object
     private hash<ConnectionSchemeInfo> getConnectionSchemeInfoImpl() {
-        return info;
+        return getSchemeInfo();
     }
 
     #! Returns options for creating a new connection
@@ -2368,8 +3079,9 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     */
     *hash<auto> getConnectionOptions(*hash<auto> rtopts) {
         *hash<auto> opts = orig_opts + rtopts;
-        if (opts && url_template_options) {
-            map opts{$1} = TypeScriptActionInterface::processUrl(opts{$1}, opts, url_template_options),
+        *hash<string, bool> names = getUrlTemplateOptions();
+        if (opts && names) {
+            map opts{$1} = TypeScriptActionInterface::processUrl(opts{$1}, opts, names),
                 ("oauth2_auth_url", "oauth2_token_url"), opts{$1}.val();
         }
         hash<auto!> rv = {
@@ -2384,6 +3096,76 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         return rv + opts;
     }
 
+    #! Returns the options of a client that this connection creates
+    /** The CA certificates in \c ssl_ca_cert_data, which no client reads by itself, are given to the client as a trust
+        store, as other connections do.  This is done here and not in getConnectionOptions(), which is also called for
+        the URLs of a connection that is being created: no certificate is needed there and no location is read.
+
+        The headers of the connection that can be private are declared to the client as sensitive, so that it sends them
+        only to the origin (the scheme, the host and the port) of the request, not to another one that a server
+        redirects to, and shows no value of them in its errors and logs.
+
+        @param rtopts the runtime options of the client
+
+        @return the options of a client of the connection
+
+        @throw CONNECTION-OPTION-ERROR the CA certificate options are invalid or cannot be read
+    */
+    private:hierarchy hash<auto> getClientCreationOptions(*hash<auto> rtopts) {
+        hash<auto> rv = getCaTrustClientOptions(RestConnection::getClientCreationOptions(rtopts));
+        if (*list<string> names = getPrivateHeaderNames(rv)) {
+            rv.sensitive_headers = RestClient::RestDiagnostics::mergeSensitiveHeaders(rv.sensitive_headers, names);
+        }
+        return rv;
+    }
+
+    #! Returns the options of the requests that the connection makes itself, without one of its clients
+    /** These are the requests of \c startPollRequest() and the check of a proxy.  The headers of the connection that can
+        be private are declared as sensitive here too, as in getClientCreationOptions(), and so is the header that
+        \c token_api_key_header names: a client declares it itself, but here the caller gives the login with the
+        request.
+    */
+    private hash<auto> getPingHttpOpts() {
+        hash<auto> rv = RestConnection::getPingHttpOpts();
+        list<string> names = getPrivateHeaderNames(opts) ?? ();
+        # a name that no request can have is not declared
+        if (opts.token_api_key_header.val() && opts.token_api_key_header =~ /^[!-~]+$/) {
+            names += opts.token_api_key_header;
+        }
+        if (names) {
+            rv.sensitive_headers = RestClient::RestDiagnostics::mergeSensitiveHeaders(rv.sensitive_headers, names);
+        }
+        return rv;
+    }
+
+    #! Returns the names of the headers of the connection that can be private
+    /** These are the headers of the options \c headers and \c ping_headers, which the user or a post-auth function of the
+        app sets, except those that the definition of the app has with the same value, and those that only describe a
+        message.  A client itself knows the header that \c token_api_key_header names, and the headers that have a name
+        of a credential, such as \c Authorization.
+
+        @param opts the options of the client
+
+        @return the names, if there are any
+    */
+    private:internal *list<string> getPrivateHeaderNames(hash<auto> opts) {
+        hash<string, bool> rv;
+        foreach string option in (("headers", "ping_headers")) {
+            if (opts{option}.typeCode() != NT_HASH) {
+                continue;
+            }
+            auto defined = getSchemeInfo().options{option}.default_value;
+            foreach hash<auto> i in (opts{option}.pairIterator()) {
+                # a name that no request can have is left to the client
+                if (!MessageHeaders{i.key.lwr()} && i.key =~ /^[!-~]+$/
+                    && !(defined.typeCode() == NT_HASH && defined{i.key} === i.value)) {
+                    rv{i.key} = True;
+                }
+            }
+        }
+        return keys rv;
+    }
+
     #! Returns the value of a URL option
     /*  @param url the URL
         @param allow_relative if @ref True then a relative URL (path only) can be returned; the default (@ref False)
@@ -2391,8 +3173,8 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     */
     private string getUrlOptionIntern(string url, *bool allow_relative) {
         url = RestConnection::getUrlOptionIntern(url, allow_relative);
-        if (url_template_options) {
-            url = TypeScriptActionInterface::processUrl(url, getConnectionOptions(), url_template_options);
+        if (*hash<string, bool> names = getUrlTemplateOptions()) {
+            url = TypeScriptActionInterface::processUrl(url, getConnectionOptions(), names);
         }
         return url;
     }
@@ -2503,7 +3285,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
                     message += ": " + detail;
                 }
             }
-            throw "REST-PING-ERROR", sprintf("%s: %s", info.display_name ?? appname, message);
+            throw "REST-PING-ERROR", sprintf("%s: %s", getSchemeInfo().display_name ?? appname, message);
         }
     }
 
@@ -2536,13 +3318,133 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         return value.typeCode() == expected.typeCode() && value == expected;
     }
 
+    #! Checks the data of a restored connection: it has the names of one app, and no functions
+    /** The app's provider, its post-auth functions and its options are looked up by the names.  The key of an app is its
+        name in lower case.
+
+        @throw DESERIALIZATION-ERROR the app, the name of the app, the scheme and the URL are not those of one app, one
+        of the first three is missing, or the data has a value for the post-auth functions
+    */
+    private:internal bool checkRestoredData() {
+        if (exists post_auth || exists post_auth_code) {
+            throw "DESERIALIZATION-ERROR", sprintf("the data of connection %y has post-auth functions; they are only "
+                "taken from the app", TypeScriptAppRestConnection::getShortText(name));
+        }
+        # the members of a connection that is being created have no values yet
+        if (!exists app && !exists scheme && !exists appname && !exists name && !exists url) {
+            return True;
+        }
+        # a URL that an app's post-auth function gave can have no scheme
+        if (!app.val() || scheme != "tsrest-" + app || !appname.val() || appname.lwr() != app
+            || (url =~ /^tsrest-/i && url.lwr().find(scheme + "://") != 0)) {
+            throw "DESERIALIZATION-ERROR", sprintf("the data of connection %y has the names of different apps: app %y, "
+                "name %y, scheme %y, URL scheme %y", TypeScriptAppRestConnection::getShortText(name),
+                TypeScriptAppRestConnection::getShortText(app), TypeScriptAppRestConnection::getShortText(appname),
+                TypeScriptAppRestConnection::getShortText(scheme),
+                # no other part of the URL, which can have user information
+                TypeScriptAppRestConnection::getShortText((url =~ x/^(tsrest-[^:]*):/i)[0]));
+        }
+        return True;
+    }
+
+    #! Returns a text of serialized data for an error message, where it can have any length
+    private:internal static *string getShortText(*string text) {
+        return text.size() > 100 ? text.substr(0, 100) + "..." : text;
+    }
+
+    #! Returns the options for the constructor, and says in the constructor's own variable if the functions gave options
+    /** @param config the configuration
+        @param own the variable of the constructor: PostAuthMark is set in it in all cases, so no value of the caller
+        counts; the caller's hash is not changed
+
+        A thread that creates a connection while it creates another one, or after an error, has another variable
+    */
+    private:internal static hash<auto> markConfig(hash<auto> config, reference<hash<auto>> own) {
+        bool done = False;
+        hash<auto> rv = TypeScriptAppRestConnection::getConfig(config, \done);
+        # a copy that holds any value
+        hash<auto!> marked = own;
+        marked{PostAuthMark} = done;
+        own = marked;
+        return rv;
+    }
+
+    #! Keeps the digest of the URL and the options if the app's functions gave their options
+    private:internal setPostAuthState(hash<auto> own) {
+        if (own{PostAuthMark} === True) {
+            post_auth_state = TypeScriptAppRestConnection::getStateDigest(url, opts);
+        }
+    }
+
+    #! Returns the digest of a URL and options with their types, or an empty string if a value has none
+    /** It raises no error: neither the creation of a connection nor its description fails for the digest.  In a thread
+        that is being stopped, the next operation of the caller raises the error of the stop
+    */
+    private:internal static string getStateDigest(string url, *hash<auto> opts) {
+        try {
+            string text = "";
+            if (TypeScriptAppRestConnection::addStateText(\text, url)
+                && TypeScriptAppRestConnection::addStateText(\text, opts)) {
+                return SHA256_hmac(text, state_key);
+            }
+        } catch () {
+            # the values cannot be compared
+        }
+        return "";
+    }
+
+    #! Adds a value with its type to the text of a digest; returns @ref False for a value that is no plain data
+    private:internal static bool addStateText(reference<string> text, auto value) {
+        # no method call on the value: code in a hash under the method's name, or an object's own method, would be
+        # called
+        switch (call_pseudo(value, "typeCode")) {
+            case NT_HASH:
+                list<string> names = sort(keys value);
+                text += sprintf("h%d;", names.size());
+                foreach string key in (names) {
+                    if (!TypeScriptAppRestConnection::addStateText(\text, key)
+                        || !TypeScriptAppRestConnection::addStateText(\text, value{key})) {
+                        return False;
+                    }
+                }
+                return True;
+            case NT_LIST:
+                text += sprintf("l%d;", value.size());
+                foreach auto element in (value) {
+                    if (!TypeScriptAppRestConnection::addStateText(\text, element)) {
+                        return False;
+                    }
+                }
+                return True;
+            case NT_NOTHING:
+            case NT_NULL:
+            case NT_BOOLEAN:
+            case NT_INT:
+            case NT_FLOAT:
+            case NT_NUMBER:
+            case NT_STRING:
+            case NT_BINARY:
+            case NT_DATE:
+                # the serialized form has the type, the exact value and the encoding of a string
+                text += Serializable::serialize({"v": value}).toHex() + ";";
+                return True;
+        }
+        return False;
+    }
+
     #! Returns options for @ref TypeScriptAppRestConnection::constructor()
-    static private hash<auto> getConfig(hash<auto> config) {
+    /** @param config the configuration
+        @param all_gave set to @ref True if all of the app's post-auth functions were called and gave options
+    */
+    static private hash<auto> getConfig(hash<auto> config, *reference<bool> all_gave) {
         # a copy that holds any value: the caller's hash keeps its own value type, and a configuration without
         # options, as {"name": "x", "url": "tsrest-app://"}, is a hash<string, string> that cannot take the options
         # below
         hash<auto!> wide_config = config;
         config = wide_config;
+        # the options of the app's functions are in the configuration already: only host code can say so
+        bool done = config.post_auth_done === True && !SandboxManager::isRestricted();
+        config -= "post_auth_done";
         hash<auto> orig_config = config;
         *string url = config.url;
         if (!url.val()) {
@@ -2570,6 +3472,11 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             }
             rv.url = val;
         }
+        # the URL of a configuration that has the options of the app's functions can be one that a function gave; the
+        # app's own URL is used if it has no host
+        if (done && url !~ /^[^:]+:\/\/([^\/?#]*@)?(:[0-9]*)?([\/?#]|$)/) {
+            rv.url = url;
+        }
 
         # For non-OAuth2 connections, call post-auth hooks during construction
         # (for OAuth2 connections, these are called via checkLogin() -> getUpdateOptionsAfterLogin())
@@ -2582,12 +3489,14 @@ public class TypeScriptAppRestConnection inherits RestConnection {
                 bool as_host;
                 *TypeScriptAppRestConnection probe = TypeScriptAppRestConnection::getTenantProbe(orig_config,
                     \as_host);
+                bool gave = !done;
                 foreach *hash<AsyncCallInfo> call in ((post_auth, post_auth_code)) {
-                    if (call) {
-                        TypeScriptAppRestConnection::applyPostAuthCall(probe, call, \rv,
-                            "tsrest-" + appname.lwr() + "://", as_host);
+                    if (call && !done && !TypeScriptAppRestConnection::applyPostAuthCall(probe, call, \rv,
+                        "tsrest-" + appname.lwr() + "://", as_host)) {
+                        gave = False;
                     }
                 }
+                all_gave = gave;
             }
         }
 
@@ -2600,7 +3509,9 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         configuration's keys \c sandboxed and \c group_namespace, as they are, in the connection's \c internal_info
         (see @ref typescriptactioninterface_connection_owner); they are not read for sandboxed code, which wrote the
         configuration itself, except for a connection of the host that the host's own code creates under a sandbox that
-        does not restrict it: its call is made as one of trusted code.
+        does not restrict it: its call is made as one of trusted code.  The other connections that the main system's
+        code creates (TenantActionRunner::isHostCaller()) are those of trusted code here: a configuration that does not
+        tell the owner is refused.
 
         @param config the configuration of the connection being created
         @param as_host set to @ref True if the call is made as one of trusted code for the host's own sandboxed code
@@ -2619,9 +3530,11 @@ public class TypeScriptAppRestConnection inherits RestConnection {
                 as_host = True;
                 return;
             }
-            return TypeScriptAppRestConnection::getProbe(config);
+            if (!TsaiProcessState::Internal.runnerIsHostCaller()) {
+                return TypeScriptAppRestConnection::getProbe(config);
+            }
         }
-        bool resolver = TenantActionRunner::hasTenantContextResolver();
+        bool resolver = TsaiProcessState::Internal.runnerHasResolver();
         if (!resolver && !TypeScriptAppRestConnection::isTenantOwner(config)) {
             # a host without tenants
             return;
@@ -2629,7 +3542,10 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         TypeScriptAppRestConnection probe = TypeScriptAppRestConnection::getProbe(
             config - ("sandboxed", "group_namespace"));
         probe.internal_info += config{"sandboxed", "group_namespace"};
-        if (TenantActionRunner::isTenantCall(probe)) {
+        # isTenantCall() is True for each connection if a sandbox governs the code
+        if (SandboxManager::isSandboxed()
+            ? TsaiProcessState::Internal.runnerIsTenantSource(probe)
+            : TenantActionRunner::isTenantCall(probe)) {
             if (TypeScriptAppRestConnection::isHostOwner(config)) {
                 TypeScriptAppRestConnection::refuseHostConfig(config);
             }
@@ -2699,7 +3615,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         @throw CONNECTION-OPTION-ERROR the function refused an option
         @throw TYPESCRIPT-POST-AUTH-ERROR the function failed otherwise
     */
-    private:internal static applyPostAuthCall(*TypeScriptAppRestConnection probe, hash<AsyncCallInfo> call,
+    private:internal static bool applyPostAuthCall(*TypeScriptAppRestConnection probe, hash<AsyncCallInfo> call,
             reference<hash<auto>> rv, string conn_scheme, *bool as_host) {
         *hash<auto> new_opts;
         hash<auto> args = {
@@ -2715,10 +3631,12 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         } catch (hash<ExceptionInfo> ex) {
             TypeScriptAppRestConnection::raisePostAuthError(rv.opts.app, call.label, ex);
         }
+        new_opts = drop_tls_options(new_opts, call.label);
         if (!new_opts) {
-            return;
+            return False;
         }
-        rv.opts += new_opts;
+        # a new hash: the options that were given can be a hash of strings, which takes no other value
+        rv.opts = rv.opts + new_opts;
         if (new_opts.url.val()) {
             if (new_opts.url =~ /^https?:\/\//) {
                 rv.url = regex_subst(new_opts.url, "^https?://", conn_scheme);
@@ -2726,6 +3644,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
                 rv.url = new_opts.url;
             }
         }
+        return True;
     }
 }
 
@@ -3059,7 +3978,16 @@ public class TypeScriptAwsAppRestConnection inherits TypeScriptAppRestConnection
         @return a @ref TypeScriptAwsAppRestClient object
     */
     private TypeScriptAwsAppRestClient getImpl(bool connect = True, *hash<auto> rtopts) {
-        return new TypeScriptAwsAppRestClient(self, getClientCreationOptions(), !connect);
+        hash<auto> opts = getClientCreationOptions();
+        # the client can belong to the module: see TypeScriptAppRestClient::finishCreated()
+        bool finish = hasSecretUrlPath() && SandboxManager::isSandboxed();
+        if (finish) {
+            opts{TsaiProcessState::FinishClient} = True;
+        }
+        TypeScriptAwsAppRestClient client(self, opts, finish || !connect);
+        return finish
+            ? cast<TypeScriptAwsAppRestClient>(TsaiProcessState::Internal.clientFinish(client, connect))
+            : client;
     }
 }
 }

@@ -1,19 +1,23 @@
-import { Client } from '@microsoft/microsoft-graph-client';
 import {
   EQoreAppActionCode,
   QoreAppCreator,
   TQoreOptions,
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
-import { OUTLOOK_APP_NAME, OUTLOOK_DATE_FORMAT } from '../constants';
+import { OUTLOOK_APP_NAME } from '../constants';
 import { getOutlookCalendarIdAllowedValues } from '../helpers/get-calendar-id-allowed-values';
+import { getOutlookEventTime } from '../helpers/get-event-time';
 import { getOutlookTimezonesAllowedValues } from '../helpers/get-timezone-allowed-values';
-import dayjs from 'dayjs';
 import {
   getOutlookRecipientsAllowedValues,
   IOutlookRecipient,
   mapOutlookRecipientToAddress,
 } from '../helpers/get-recepient-allowed-values';
+import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
+import { apiPath } from '../../../global/helpers/path-id';
+
+// the length of an event without an end
+const DEFAULT_DURATION_MS = 60 * 60 * 1000;
 
 const options = {
   calendarId: {
@@ -178,8 +182,8 @@ const CreateOutlookEvent = QoreAppCreator.createLocalizedAction<typeof options>(
   api_function: async (data, _opts, context) => {
     const token = context?.conn_opts?.token;
     const calendarId = data?.calendarId;
-    let start = data?.start;
-    let end = data?.end;
+    const start = data?.start;
+    const end = data?.end;
     const timezone = data?.timezone;
     const title = data?.title;
     const location = data?.location;
@@ -202,27 +206,19 @@ const CreateOutlookEvent = QoreAppCreator.createLocalizedAction<typeof options>(
       );
     }
 
-    start = dayjs(start).format(OUTLOOK_DATE_FORMAT);
-    end = end
-      ? dayjs(end).format(OUTLOOK_DATE_FORMAT)
-      : dayjs(start).add(1, 'hour').format(OUTLOOK_DATE_FORMAT);
+    const startTime = getOutlookEventTime('start', start!, timezone!);
+    const endTime = getOutlookEventTime(
+      'end',
+      end || new Date(start!).getTime() + DEFAULT_DURATION_MS,
+      timezone!
+    );
 
-    const client = Client.initWithMiddleware({
-      authProvider: {
-        getAccessToken: () => Promise.resolve(token!),
-      },
-    });
+    const client = createMicrosoftGraphClient(token!);
 
     const itemInput = {
       subject: title,
-      start: {
-        dateTime: start,
-        timeZone: timezone,
-      },
-      end: {
-        dateTime: end,
-        timeZone: timezone,
-      },
+      start: startTime,
+      end: endTime,
       ...(location && {
         location: {
           displayName: location,
@@ -239,7 +235,7 @@ const CreateOutlookEvent = QoreAppCreator.createLocalizedAction<typeof options>(
     };
 
     try {
-      const result = await client.api(`/me/calendars/${calendarId}/events`).post(itemInput);
+      const result = await client.api(apiPath`/me/calendars/${calendarId}/events`).post(itemInput);
 
       return result;
     } catch (error) {

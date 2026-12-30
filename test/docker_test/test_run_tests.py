@@ -64,9 +64,12 @@ class RunTestsTest(unittest.TestCase):
         (self.directory / name).write_text((f"# test-parallel:{marker}\n" if marker else "")
                                            + (f"# test-memory:{memory}\n" if memory else "") + body + "\n")
 
-    def run_all(self, *args, status=0):
+    def run_all(self, *args, status=0, ignored=()):
+        """Run every file with a runner that is started with the given signals ignored."""
         with subprocess.Popen([sys.executable, "-I", "-B", str(RUNNER), *args], cwd=self.directory, env=self.env,
-                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as process:
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                              preexec_fn=lambda: [signal.signal(number, signal.SIG_IGN) for number in ignored]
+                              ) as process:
             try:
                 stdout, stderr = process.communicate(timeout=TIMEOUT)
             except subprocess.TimeoutExpired:
@@ -556,6 +559,24 @@ class RunTestsTest(unittest.TestCase):
         self.assertIn(f"later output\n{SUMMARY}\n-- ", result.stdout)
         # the last writer has ended
         self.assertEqual(b"", self.read(held, None))
+
+    def test_a_file_starts_with_the_default_actions_of_the_signals(self):
+        # the state that the process of the file inherits, as grep inherits it from the shell
+        self.script("state", "grep -E '^Sig(Blk|Ign):' /proc/self/status")
+        self.script("default", "kill -INT $$; echo default goes on")
+        # files that set the action themselves
+        self.script("ignores", "trap '' INT; kill -INT $$; echo ignores goes on")
+        self.script("handles", "trap 'echo handled' INT; kill -INT $$; echo handles goes on")
+        # a shell starts a background command with SIGINT and SIGQUIT ignored, and nohup one with SIGHUP ignored
+        for ignored in ((), (signal.SIGINT, signal.SIGQUIT), (*run_tests.DEFAULT_SIGNALS, signal.SIGPIPE)):
+            with self.subTest(ignored=ignored):
+                output = self.run_all(status=1, ignored=ignored).stdout
+                self.assertIn(f"SigBlk:\t{0:016x}\nSigIgn:\t{0:016x}\n{SUMMARY}\n-- passed: test/state.qtest, ",
+                              output)
+                self.assertIn(f"-- FAILED (signal {int(signal.SIGINT)}): test/default.qtest, ", output)
+                self.assertNotIn("default goes on", output)
+                self.assertIn(f"\nignores goes on\n{SUMMARY}\n-- passed: test/ignores.qtest, ", output)
+                self.assertIn(f"\nhandled\nhandles goes on\n{SUMMARY}\n-- passed: test/handles.qtest, ", output)
 
     def test_time_limit(self):
         self.addCleanup(self.end_processes)

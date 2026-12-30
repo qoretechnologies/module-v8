@@ -7,6 +7,7 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { omit } from 'lodash';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { encodePathId } from '../../../global/helpers/path-id';
 import { NOTION_APP_NAME, NotionError } from '../constants';
 import {
   createNotionClient,
@@ -160,10 +161,12 @@ const updateDatabaseItem = QoreAppCreator.createLocalizedAction<typeof options>(
 
     try {
       const client = createNotionClient(token);
+      // both IDs are checked before the first request
+      const pageId = encodePathId(item_id, 'item_id', NotionError);
       const propertiesFormatted: Record<string, any> = {};
 
       const { properties: dataSourceProps } = await client.dataSources.retrieve({
-        data_source_id,
+        data_source_id: encodePathId(data_source_id, 'data_source_id', NotionError),
       });
 
       Object.keys(properties).forEach((key) => {
@@ -174,7 +177,7 @@ const updateDatabaseItem = QoreAppCreator.createLocalizedAction<typeof options>(
       });
 
       const response = (await client.pages.update({
-        page_id: item_id,
+        page_id: pageId,
         properties: propertiesFormatted,
       })) as PageObjectResponse;
 

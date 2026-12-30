@@ -1,0 +1,603 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# The post-auth functions of an app for connections that come from another process, as serialized data or as a
+# configuration that has the options of the functions already
+%modern
+%requires qore >= 3.0
+%requires QUnit
+%requires json
+%requires reflection
+%requires v8
+%requires DataProvider
+%requires ConnectionProvider
+%requires RestClient
+%requires FsUtil
+%requires process
+%requires TypeScriptActionInterface
+%exec-class TsConnectionPostLoginTest
+
+class TsConnectionPostLoginTest inherits QUnit::Test {
+    public {
+        const Answer = {"access_token": "new", "token_type": "bearer"};
+        #! the environment variable that makes this script the other process: it names the file with the data
+        const ChildVar = "TS_POST_LOGIN_TEST_DATA";
+        #! set if the other process uses the connection's REST client; "released": only the client has the connection
+        const ClientVar = "TS_POST_LOGIN_TEST_CLIENT";
+        const HangGuard = 2m;
+        #! how long the cache can take; only a call that waits without end takes longer
+        const CacheGuard = 20s;
+        const RunWithTimeout = "var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n";
+    }
+
+    private {
+        # static: the host's code that the module keeps must not hold the test object
+        static JavaScriptProgramPool pool;
+    }
+
+    constructor() : QUnit::Test("TsConnectionPostLogin", "1.0", \ARGV) {
+        if (*string path = getenv(ChildVar)) {
+            child(path);
+            return;
+        }
+        addTestCase("a connection of an app with post-auth functions is serialized", \serializeTest());
+        addTestCase("the functions are called in another process", \otherProcessTest());
+        addTestCase("a client in another process keeps its connection", \releasedConnectionTest());
+        addTestCase("the data of an earlier version", \olderDataTest());
+        addTestCase("the state of the cache is not taken from the data", \cacheStateTest());
+        addTestCase("the names in the data are those of one app", \namesTest());
+        addTestCase("functions in the data", \functionsInDataTest());
+        addTestCase("the description of the app's connections in the data", \descriptionTest());
+        addTestCase("an app that is not known", \unknownAppTest());
+        addTestCase("the information starts no app", \notStartedTest());
+        addTestCase("a configuration that has the options of the functions", \doneTest());
+        # the host sets its hooks once: these are the last ones
+        addTestCase("a host with tenants", \tenantsTest());
+        addTestCase("restricted code cannot leave out the functions", \doneRestrictedTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string script = get_script_dir() + "/tenant-direct-catalogue.js";
+        pool = new JavaScriptProgramPool(RunWithTimeout + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), pool);
+        map TypeScriptActionInterface::initApp($1, True), ("tenant-direct", "tenant-direct-oauth");
+    }
+
+    private static hash<auto> getConfig(string app, *hash<auto> opts) {
+        return {"name": "own", "url": "tsrest-" + app + "://conn.example.com", "opts": opts};
+    }
+
+    private static TypeScriptAppRestConnection oauth() {
+        return new TypeScriptAppRestConnection(getConfig("tenant-direct-oauth", {"token": "old",
+            "oauth2_client_id": "id", "oauth2_client_secret": "s",
+            "oauth2_redirect_url": "https://host.example.com"}) + {"sandboxed": False});
+    }
+
+    #! Returns the class data of the connection in its serialized data
+    private hash<auto> getClassData(hash<SerializationInfo> data) {
+        hash<auto> h = data._index{data._data._index}._class_data;
+        list<string> cls = select keys h, $1 =~ /::TypeScriptAppRestConnection$/;
+        assertEq(1, cls.size());
+        return {"name": cls[0], "data": h{cls[0]}};
+    }
+
+    #! Returns the value in the connection's cache, which is set if there is none
+    private static auto cached(TypeScriptAppRestConnection c) {
+        code get = string sub () { return "new"; };
+        # the call that sets the value does not return it
+        c.getSetCacheValue("k", get);
+        return c.getSetCacheValue("k", get);
+    }
+
+    serializeTest() {
+        foreach string app in ("tenant-direct", "tenant-direct-oauth") {
+            TypeScriptAppRestConnection c = app == "tenant-direct"
+                ? new TypeScriptAppRestConnection(getConfig(app, {"token": "x"}) + {"sandboxed": False})
+                : oauth();
+            c.getSetCacheValue("k", string sub () { return "cached"; });
+            hash<auto> cd = getClassData(c.serializeToData());
+            assertNothing(cd."data".post_auth);
+            assertNothing(cd."data".post_auth_code);
+            assertNothing(cd."data"."cache");
+            TypeScriptAppRestConnection other = Serializable::deserialize(c.serialize());
+            assertEq((c.name, c.url, c.real_url, c.getAppName()),
+                (other.name, other.url, other.real_url, other.getAppName()), app);
+            assertEq(c.getRealOptions(), other.getRealOptions(), app);
+            # the cache is the process's own
+            assertEq("new", cached(other));
+            if (app == "tenant-direct-oauth") {
+                assertEq("full", c.processOAuth2TokenResponse(Answer).code_marker);
+                assertEq("full", other.processOAuth2TokenResponse(Answer).code_marker);
+            }
+        }
+    }
+
+    #! Returns what the connection's REST client adds to its options after a login
+    private static *hash<auto> getClientOptions(TypeScriptAppRestConnection c) {
+        return getOptionsOf(c.get(False));
+    }
+
+    #! Returns what the REST client adds to its options after a login
+    /** Not after a refresh: the client calls the app's function then when it has taken the new login, and only with a
+        callback for its options (see refreshed-login.qtest)
+    */
+    private static *hash<auto> getOptionsOf(RestClient client) {
+        NormalMethodVariant update = cast<NormalMethodVariant>(
+            Class::forName("TypeScriptActionInterface::TypeScriptAppRestClient")
+            .getNormalMethod("getUpdateOptionsAfterLogin").getVariants()[0]);
+        return update.call(client, Answer, False);
+    }
+
+    private static TypeScriptAppRestConnection getConnection(string path) {
+        return Serializable::deserialize(ReadOnlyFile::readBinaryFile(path));
+    }
+
+    #! Returns the connection's REST client; nothing else has the connection when this method has returned
+    private static RestClient getClient(string path) {
+        TypeScriptAppRestConnection c = getConnection(path);
+        return c.get(False);
+    }
+
+    #! The code of the other process
+    private child(string path) {
+        hash<auto> rv;
+        try {
+            *hash<auto> opts;
+            switch (ENV{ClientVar}) {
+                case "client": {
+                    TypeScriptAppRestConnection c = getConnection(path);
+                    opts = getClientOptions(c);
+                    break;
+                }
+                case "released": opts = getOptionsOf(getClient(path)); break;
+                default: opts = getConnection(path).processOAuth2TokenResponse(Answer); break;
+            }
+            rv = {"runtime": opts.code_marker};
+        } catch (hash<ExceptionInfo> ex) {
+            rv = ex{"err", "desc"};
+        }
+        printf("ANSWER: %s\n", make_json(rv + {"pid": getpid()}));
+    }
+
+    #! Uses the data in a process that has used no app yet
+    private hash<auto> runChild(binary data, string script, string client = "") {
+        TmpFile f("ts-post-login");
+        f.file.write(data);
+        f.file.sync();
+        string qore = ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        TmpFile out("ts-post-login-out");
+        Process p(qore, ("-b", "--enable-debug", get_script_path()), {
+            "env": ENV - "QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT" + {
+                ChildVar: f.path,
+                ClientVar: client,
+                "QORE_TYPESCRIPT_ACTION_SCRIPTS": script,
+            },
+            "stdout": out.file,
+            "stderr": out.file,
+            "close_fds": True,
+        });
+        on_error p.terminate();
+        assertTrue(p.wait(HangGuard));
+        string text = ReadOnlyFile::readTextFile(out.path);
+        *string answer = (text =~ x/ANSWER: (.*)/)[0];
+        if (!answer) {
+            fail("no answer of the other process: " + text);
+        }
+        hash<auto> rv = parse_json(answer);
+        assertNeq(getpid(), rv.pid);
+        return rv;
+    }
+
+    otherProcessTest() {
+        binary data = oauth().serialize();
+        assertEq("full", getClientOptions(oauth()).code_marker);
+        foreach string client in ("", "client") {
+            assertEq("full", runChild(data, get_script_dir() + "/tenant-direct-catalogue.js", client).runtime);
+            # another catalogue, without the app: the function is not left out
+            hash<auto> rv = runChild(data, get_script_dir() + "/ts-own-server-url.js", client);
+            assertEq("APP-ERROR", rv.err);
+            assertRegex("tenant-direct-oauth", rv.desc);
+            assertNothing(rv.runtime);
+        }
+    }
+
+    #! The client is the only owner of the connection, and the first that uses the app in its process
+    releasedConnectionTest() {
+        hash<auto> rv = runChild(oauth().serialize(), get_script_dir() + "/tenant-direct-catalogue.js", "released");
+        assertEq((NOTHING, "full"), (rv.err, rv.runtime), rv.desc);
+    }
+
+    #! Returns the data with a hash as the value of a member; the values of a hash are in the index, before their use
+    private hash<SerializationInfo> withHash(hash<SerializationInfo> data, string member, hash<auto> value) {
+        string cls = getClassData(data).name;
+        string next = data._index.size().toString();
+        assertNothing(data._index{next});
+        data._index = {next: <HashSerializationInfo>{"_hash": "^auto", "_members": value}} + data._index;
+        data._index{data._data._index}._class_data{cls}{member} = {"_index": next};
+        return data;
+    }
+
+    olderDataTest() {
+        TypeScriptAppRestConnection c = oauth();
+        hash<SerializationInfo> data = c.serializeToData();
+        string cls = getClassData(data).name;
+        string key = data._data._index;
+        # an earlier version has the members in the data; no value is taken from there
+        data = withHash(data, "cache", {"k": "from the data"});
+        data._index{key}._class_data{cls} += {"post_auth": NOTHING, "post_auth_code": NOTHING};
+        c = Serializable::deserialize(data);
+        assertEq("new", cached(c));
+        assertEq("full", c.processOAuth2TokenResponse(Answer).code_marker);
+        # a value of another type, in data that any code has written, is refused
+        hash<SerializationInfo> written = data;
+        written._index{key}._class_data{cls}."cache" = "from the data";
+        assertThrows("RUNTIME-TYPE-ERROR", \Serializable::deserialize(), written);
+    }
+
+    #! The functions of the app are only taken from the app
+    functionsInDataTest() {
+        hash<SerializationInfo> data = oauth().serializeToData();
+        string key = data._data._index;
+        string cls = getClassData(data).name;
+        # no function can be serialized
+        hash<AsyncCallInfo> call = <AsyncCallInfo>{
+            "key": "k",
+            "app": "tenant-direct-oauth",
+            "type": "post-auth",
+            "label": "from the data",
+            "async_call": auto sub () { return {"code_marker": "from the data"}; },
+        };
+        assertThrows("SERIALIZATION-ERROR", \Serializable::serializeToData(), call);
+        # the description of a call without its function, as data can have it
+        remove call.async_call;
+        hash<SerializationInfo> call_data = Serializable::serializeToData(call);
+        hash<auto> info = call_data._index{call_data._data._index};
+        assertRegex("AsyncCallInfo$", info._hash);
+        foreach string member in (("post_auth", "post_auth_code")) {
+            string next = data._index.size().toString();
+            assertNothing(data._index{next});
+            hash<SerializationInfo> written = data;
+            written._index = {next: info} + written._index;
+            written._index{key}._class_data{cls}{member} = {"_index": next};
+            assertThrows("DESERIALIZATION-ERROR", "has post-auth functions", \Serializable::deserialize(), written,
+                member);
+            foreach auto value in ("from the data", "", 0, 1, False, True) {
+                written = data;
+                written._index{key}._class_data{cls}{member} = value;
+                assertThrows("DESERIALIZATION-ERROR", "has post-auth functions", \Serializable::deserialize(),
+                    written, sprintf("%s: %y", member, value));
+            }
+            assertThrows("DESERIALIZATION-ERROR", "has post-auth functions", \Serializable::deserialize(),
+                withHash(data, member, {}), member + ": empty hash");
+        }
+    }
+
+    #! Data that any code has written can neither block the cache nor make it fail
+    cacheStateTest() {
+        hash<SerializationInfo> data = oauth().serializeToData();
+        foreach hash<auto> i in ({"pmap": True, "wmap": 1}.pairIterator()) {
+            TypeScriptAppRestConnection c = Serializable::deserialize(withHash(data, i.key, {"k": i.value}));
+            Queue q();
+            int tid = background sub () {
+                try {
+                    q.push({"value": cached(c)});
+                } catch (hash<ExceptionInfo> ex) {
+                    q.push({"value": ex.err});
+                }
+            }();
+            *hash<auto> result;
+            try {
+                result = q.get(CacheGuard);
+            } catch (hash<ExceptionInfo> ex) {
+                if (ex.err != "QUEUE-TIMEOUT") {
+                    rethrow;
+                }
+                # ends the thread that waits
+                cancel_thread(tid);
+                q.get(HangGuard);
+            }
+            assertEq("new", result.value, i.key);
+        }
+    }
+
+    #! Returns the data with other values for the names of the app; a name with the value @ref nothing is removed
+    private hash<SerializationInfo> withNames(hash<SerializationInfo> data, hash<auto> names) {
+        string key = data._data._index;
+        string cls = getClassData(data).name;
+        list<string> base = select keys data._index{key}._class_data, $1 =~ /::AbstractConnection$/;
+        assertEq(1, base.size());
+        foreach hash<auto> i in (names.pairIterator()) {
+            string c = i.key == "url" ? base[0] : cls;
+            # the name is in the data
+            assertTrue(exists data._index{key}._class_data{c}{i.key}, i.key);
+            if (exists i.value) {
+                data._index{key}._class_data{c}{i.key} = i.value;
+            } else {
+                remove data._index{key}._class_data{c}{i.key};
+            }
+        }
+        return data;
+    }
+
+    #! The functions of the app are looked up by its name: data that has the names of two apps is refused
+    namesTest() {
+        hash<SerializationInfo> data = oauth().serializeToData();
+        hash<auto> other = {
+            "app": "tenant-direct",
+            "appname": "tenant-direct",
+            "scheme": "tsrest-tenant-direct",
+            "url": "tsrest-tenant-direct://example.com",
+        };
+        foreach string name in (keys other) {
+            # one name of the other app
+            assertThrows("DESERIALIZATION-ERROR", "names of different apps", \Serializable::deserialize(),
+                withNames(data, {name: other{name}}), name);
+            # one name of this app
+            assertThrows("DESERIALIZATION-ERROR", "names of different apps", \Serializable::deserialize(),
+                withNames(data, other - name), "all but " + name);
+            # a name that is missing; a connection without a URL is not one of another app
+            if (name != "url") {
+                assertThrows("DESERIALIZATION-ERROR", "names of different apps", \Serializable::deserialize(),
+                    withNames(data, {name: NOTHING}), "no " + name);
+            }
+        }
+        assertThrows("DESERIALIZATION-ERROR", "names of different apps", \Serializable::deserialize(),
+            withNames(data, {"app": NOTHING, "appname": NOTHING, "scheme": NOTHING}), "no names");
+        # a scheme that fits the URL, or that the URL says nothing about, but not the app
+        foreach string url in (other.url, "example.com") {
+            assertThrows("DESERIALIZATION-ERROR", "names of different apps", \Serializable::deserialize(),
+                withNames(data, {"scheme": other.scheme, "url": url}), "scheme and URL " + url);
+        }
+        # the error has a limited length, and nothing of a URL with another scheme
+        string long = strmul("x", 100000);
+        hash<string, hash<auto>> errors = {
+            "names": {"app": long, "appname": long, "scheme": long, "url": "tsrest-" + long + "://example.com"},
+            "URL": {"app": "tenant-direct", "url": "url-user:url-password@example.com"},
+        };
+        foreach hash<auto> i in (errors.pairIterator()) {
+            hash<ExceptionInfo> error;
+            try {
+                Serializable::deserialize(withNames(data, i.value));
+            } catch (hash<ExceptionInfo> ex) {
+                error = ex;
+            }
+            assertEq("DESERIALIZATION-ERROR", error.err, i.key);
+            assertRegex("names of different apps", error.desc, i.key);
+            assertGt(error.desc.size(), 1000, i.key);
+            assertNRegex("url-user|url-password", error.desc, i.key);
+        }
+        # the names of one app, whatever the case of the scheme in the URL
+        TypeScriptAppRestConnection c = Serializable::deserialize(withNames(data, other));
+        assertEq("tenant-direct", c.getAppName());
+        c = Serializable::deserialize(withNames(data, {"url": "TSREST-Tenant-Direct-OAuth://example.com"}));
+        assertEq("full", c.processOAuth2TokenResponse(Answer).code_marker);
+        # the host's part of the URL is no name of the app
+        c = Serializable::deserialize(withNames(data, {"url": "tsrest-tenant-direct-oauth://other.example.com"}));
+        assertEq("full", c.processOAuth2TokenResponse(Answer).code_marker);
+    }
+
+    #! The description of the app's connections is only taken from the app
+    descriptionTest() {
+        TypeScriptAppRestConnection c = oauth();
+        hash<ConnectionSchemeInfo> info = c.getConnectionSchemeInfo();
+        hash<SerializationInfo> data = c.serializeToData();
+        string key = getClassData(data)."data".info._index;
+        assertEq(info.display_name, data._index{key}._members.display_name);
+        data._index{key}._members.display_name = "from the data";
+        remove data._index{key}._members.options;
+        c = Serializable::deserialize(data);
+        assertEq(info.display_name, c.getConnectionSchemeInfo().display_name);
+        assertEq(keys info.options, keys c.getConnectionSchemeInfo().options);
+        assertEq("full", c.processOAuth2TokenResponse(Answer).code_marker);
+        # it says which options are shown
+        c = new TypeScriptAppRestConnection(getConfig("tenant-direct-oauth", {"token": "invented-token",
+            "oauth2_client_id": "id", "oauth2_client_secret": "s",
+            "oauth2_redirect_url": "https://host.example.com"}) + {"sandboxed": False});
+        hash<auto> shown = c.getInfo();
+        assertNRegex("invented-token", sprintf("%y", shown));
+        hash<SerializationInfo> changed = c.serializeToData();
+        key = getClassData(changed)."data".info._index;
+        string options = changed._index{key}._members.options._index;
+        string token = changed._index{options}._members.token._index;
+        assertTrue(changed._index{token}._members.sensitive);
+        changed._index{token}._members.sensitive = False;
+        c = Serializable::deserialize(changed);
+        assertEq(sprintf("%y", shown.opts), sprintf("%y", c.getInfo().opts));
+        assertNRegex("invented-token", sprintf("%y", c.getInfo()));
+        # a copy, too
+        c = Serializable::deserialize(data);
+        assertEq(info.display_name, c.copy().getConnectionSchemeInfo().display_name);
+    }
+
+    unknownAppTest() {
+        hash<SerializationInfo> data = oauth().serializeToData();
+        TypeScriptAppRestConnection c = Serializable::deserialize(withNames(data, {
+            "app": "no-such-app",
+            "appname": "No-Such-App",
+            "scheme": "tsrest-no-such-app",
+            "url": "tsrest-no-such-app://example.com",
+        }));
+        assertThrows("APP-ERROR", "no-such-app", \c.processOAuth2TokenResponse(), Answer);
+        assertThrows("APP-ERROR", "no-such-app", \c.getConnectionSchemeInfo());
+        # the information does not fail, as a list has that of all connections, and it shows no value of an option
+        hash<string, code<hash<auto>()>> calls = {
+            "getInfo": hash<auto> sub () { return c.getInfo(); },
+            "getInfoAsData": hash<auto> sub () { return c.getInfoAsData(); },
+            "getExtendedInfoAsData": hash<auto> sub () { return c.getExtendedInfoAsData(); },
+        };
+        foreach hash<auto> i in (calls.pairIterator()) {
+            code<hash<auto>()> call = i.value;
+            hash<auto> info = call();
+            assertEq(("own", "tsrest-no-such-app"), (info.name, info.type), i.key);
+            assertEq("https://host.example.com", c.opts.oauth2_redirect_url);
+            assertTrue(info.opts.hasKey("oauth2_redirect_url"), i.key);
+            assertEq(("<masked>",), keys (map {$1: True}, info.opts.values()), i.key);
+        }
+    }
+
+    #! The information of a restored connection of an app that is not started here shows no value and starts no app
+    notStartedTest() {
+        string scheme = "tsrest-tenant-direct-required";
+        code<bool()> started = bool sub () { return inlist(scheme, ConnectionSchemeCache::listSchemes()); };
+        assertFalse(started());
+        hash<SerializationInfo> app_data = withNames(oauth().serializeToData(), {
+            "app": "tenant-direct-required",
+            "appname": "tenant-direct-required",
+            "scheme": scheme,
+            "url": scheme + "://example.com/api",
+        });
+        # the URL to show is in the data, too
+        string base = (select keys app_data._index{app_data._data._index}._class_data,
+            $1 =~ /::AbstractConnection$/)[0];
+        app_data._index{app_data._data._index}._class_data{base}.safe_url = scheme + "://example.com/api";
+        TypeScriptAppRestConnection c = Serializable::deserialize(app_data);
+        hash<ConnectionInfo> info = c.getInfo();
+        # nor the path of its URL, as only the app says if a part of it is not shown
+        assertEq(scheme + "://example.com/<masked>", info.url);
+        assertEq("own", info.name);
+        assertEq(("<masked>",), keys (map {$1: True}, info.opts.values()));
+        assertTrue(info.opts.hasKey("token"));
+        assertFalse(started());
+        # whether a login is needed, and how it is made, is the answer that the connection had before
+        TypeScriptAppRestConnection old = oauth();
+        assertEq((old.needsAuth(), old.needsAuth()), (c.needsAuth(), info.needs_auth));
+        hash<auto> login = old.getExtendedInfoAsData();
+        login = login{(select keys login, $1 =~ /^oauth2/)};
+        assertTrue(login.oauth2);
+        assertEq(login, c.getExtendedInfoAsData(){keys login});
+        assertFalse(started());
+        # the same connection without a token needs one
+        hash<SerializationInfo> no_token = app_data;
+        string opts_key = (map $1.value.opts._index, no_token._index{no_token._data._index}._class_data.pairIterator(),
+            $1.key =~ /::AbstractConnection$/)[0];
+        assertEq("old", no_token._index{opts_key}._members.token);
+        remove no_token._index{opts_key}._members.token;
+        TypeScriptAppRestConnection unauthorized = Serializable::deserialize(no_token);
+        assertTrue(unauthorized.needsAuth());
+        assertTrue(unauthorized.getInfo().needs_auth);
+        assertFalse(started());
+        # a connection that uses a key and not its grant type needs no login: its features have no OAuth2
+        hash<SerializationInfo> data = withNames(new TypeScriptAppRestConnection(getConfig("tenant-direct-oauth", {
+            "token": "old",
+            "oauth2_grant_type": "none",
+        }) + {"sandboxed": False}).serializeToData(), {
+            "app": "tenant-direct-required",
+            "appname": "tenant-direct-required",
+            "scheme": scheme,
+            "url": scheme + "://example.com",
+        });
+        hash<auto> classes = data._index{data._data._index}._class_data;
+        string cls = (select keys classes, $1 =~ /::AbstractConnection$/)[0];
+        string key = classes{cls}.opts._index;
+        assertEq("none", data._index{key}._members.oauth2_grant_type);
+        data._index{key}._members.oauth2_grant_type = "authorization_code";
+        remove data._index{key}._members.token;
+        TypeScriptAppRestConnection key_conn = Serializable::deserialize(data);
+        assertEq("authorization_code", key_conn.opts.oauth2_grant_type);
+        assertFalse(key_conn.needsAuth());
+        assertEq((False, "none"), (key_conn.getExtendedInfoAsData().oauth2,
+            key_conn.getExtendedInfoAsData().oauth2_grant_type));
+        assertFalse(started());
+        # the first use starts the app, and the description says which options are shown
+        c.get(False);
+        assertTrue(started());
+        info = c.getInfo();
+        assertEq(scheme + "://example.com/api", info.url);
+        assertEq("https://host.example.com", info.opts.oauth2_redirect_url);
+        assertFalse(info.opts.hasKey("token"));
+    }
+
+    doneTest() {
+        hash<auto> config = getConfig("tenant-direct", {"token": "x", "marker": "from the host"})
+            + {"sandboxed": False};
+        *hash<auto> opts = (new TypeScriptAppRestConnection(config)).getRealOptions();
+        assertEq(("full", "full", "x"), (opts.marker, opts.code_marker, opts.seen));
+        TypeScriptAppRestConnection c(config + {"post_auth_done": True});
+        opts = c.getRealOptions();
+        assertEq(("from the host", NOTHING, NOTHING), (opts.marker, opts.code_marker, opts.seen));
+        assertNothing(opts.post_auth_done);
+        # the same connection from the options of the first one
+        opts = (new TypeScriptAppRestConnection(config)).getRealOptions();
+        assertEq(opts, (new TypeScriptAppRestConnection(config + {"opts": opts, "post_auth_done": True}))
+            .getRealOptions());
+        # only the boolean value True
+        foreach auto value in (False, 1, "true", NOTHING) {
+            c = new TypeScriptAppRestConnection(config + {"post_auth_done": value});
+            assertEq("full", c.getRealOptions().marker, sprintf("%y", value));
+        }
+        # as an option it is no key of the configuration
+        assertThrows("CONNECTION-OPTION-ERROR", auto sub () {
+            return new TypeScriptAppRestConnection(config + {"opts": {"token": "x", "post_auth_done": True}});
+        });
+    }
+
+    doneRestrictedTest() {
+        if (!V8::SandboxCapture::hasIsolationDomains()) {
+            testSkip("the Qore library has no isolation domains");
+        }
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse("%requires TypeScriptActionInterface\n"
+            "auto sub t(hash<auto> config) { "
+            "TypeScriptActionInterface::TypeScriptAppRestConnection c(config); return c.getRealOptions().marker; }",
+            "restricted");
+        SandboxManager sm();
+        sm.setIsolationDomain("7");
+        p.setSandboxManager(sm);
+        hash<auto> config = getConfig("tenant-direct", {"token": "x", "marker": "from the tenant"})
+            + {"name": "tenant", "post_auth_done": True};
+        assertEq("restricted", p.callFunction("t", config));
+    }
+
+    tenantsTest() {
+        setHooks();
+        hash<auto> config = getConfig("tenant-direct", {"token": "x"}) + {"post_auth_done": True};
+        # the host says who the owner is, as without the key
+        assertThrows("TS-TENANT-ERROR", "sandboxed", auto sub () { return new TypeScriptAppRestConnection(config); });
+        assertThrows("TS-TENANT-ERROR", auto sub () {
+            return new TypeScriptAppRestConnection(config + {"name": "tenant", "sandboxed": False});
+        });
+        assertNothing((new TypeScriptAppRestConnection(config + {"sandboxed": False})).getRealOptions().marker);
+        assertNothing((new TypeScriptAppRestConnection(config + {"name": "tenant", "sandboxed": True,
+            "group_namespace": 7})).getRealOptions().marker);
+        # a connection from serialized data has no known owner, also if the data names one: no function is called for it
+        hash<SerializationInfo> data = oauth().serializeToData();
+        string cls = getClassData(data).name;
+        hash<SerializationInfo> named = withHash(data, "owner", {"sandboxed": False});
+        named = withHash(named, "restricted_owner", {"sandboxed": False});
+        named._index{named._data._index}._class_data{cls} += {"constructed": True, "creation_tenant": "7"};
+        foreach hash<SerializationInfo> i in ((data, named)) {
+            TypeScriptAppRestConnection c = Serializable::deserialize(i);
+            *hash<ExceptionInfo> ex;
+            try {
+                c.processOAuth2TokenResponse(Answer);
+            } catch (hash<ExceptionInfo> ex0) {
+                ex = ex0;
+            }
+            assertRegex("has no known owner", ex.desc ?? "no error");
+        }
+    }
+
+    private setHooks() {
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            return conn.name == "tenant" ? {"tenant": "7", "connection": conn.name, "conn_opts": conn.getRealOptions()
+                + {"url": conn.real_url}} : NOTHING;
+        });
+        Program host_pgm(PO_NEW_STYLE);
+        host_pgm.parse("auto sub run(code c) { return call_function(c); }", "host-sandbox");
+        SandboxManager sm();
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            sm.setIsolationDomain("7");
+        }
+        host_pgm.setSandboxManager(sm);
+        TenantActionRunner::setTrustedCallSandbox(auto sub (hash<auto> ctx, code call) {
+            return host_pgm.callFunction("run", call);
+        });
+    }
+}

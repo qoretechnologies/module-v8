@@ -1,6 +1,7 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { omit } from 'lodash';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { checkPathId } from '../../../global/helpers/path-id';
 import { GOOGLE_TASKS_APP_NAME, GoogleTasksError } from '../constants';
 import { createGoogleTasksClient } from '../helpers/constants';
 import { getGoogleTasksListAllowedValues } from '../helpers/get-list-allowed-values';
@@ -33,7 +34,7 @@ const updateTaskList = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const response = await client.tasklists.update({
-        tasklist: id,
+        tasklist: checkPathId(id, 'id', GoogleTasksError),
         requestBody: {
           title,
           id,

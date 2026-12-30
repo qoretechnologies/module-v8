@@ -74,7 +74,7 @@ The action name is already known at the Qore call site and is simply not passed
 down. Thread an optional action filter from the call site into the JS catalogue:
 
 ```
-doAsyncCall(app, action, …)                         # ts-proxy child
+doAsyncCall(app, app_dir, action, …)                # ts-proxy child
   └─ initAppAction(app, action)                     # TypeScriptActionInterface.qc:1013
        └─ initApp(app, do_actions=False, …)         # registers app, NOT all actions
             └─ initAppIntern → loadAppFromPath(path, /*only=*/{action})   # :1059

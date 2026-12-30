@@ -1,10 +1,13 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../../global/helpers';
+import { encodePathId } from '../../../../global/helpers/path-id';
 import { getContentfulScopedClient } from '../../client';
 import { CONTENTFUL_APP_NAME, ContentfulError } from '../../constants';
 import { getContentfulFieldAllowedValues } from '../../helpers/get-field-allowed-values';
 import { contentfulBaseWithContentTypeOptions } from '../../helpers/shared-options';
 import { ContentfulContentTypeResponseType } from '../../response-types';
+import { writeAfter } from '../../../../global/helpers/unconfirmed-request';
+import { getGivenOption } from '../../../../global/helpers/given-option';
 
 const action = 'delete_field_from_content_type';
 
@@ -31,11 +34,15 @@ const DeleteField = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: ContentfulError,
     });
 
-    const environmentId = obj?.environment_id || 'master';
+    const environmentId =
+      getGivenOption(obj, 'environment_id', 'use "master"', ContentfulError) || 'master';
 
     try {
+      const contentTypeId = encodePathId(content_type_id, 'content_type_id', ContentfulError);
       const client = getContentfulScopedClient(context, space_id, environmentId);
-      const current = await client.contentType.get({ contentTypeId: content_type_id });
+      const current = await client.contentType.get({
+        contentTypeId,
+      });
 
       // First, mark the field as omitted (Contentful requires this before removal)
       const fieldsWithOmitted = current.fields.map((f) => {
@@ -46,7 +53,7 @@ const DeleteField = QoreAppCreator.createLocalizedAction<typeof options>({
       });
 
       const withOmitted = await client.contentType.update(
-        { contentTypeId: content_type_id },
+        { contentTypeId },
         {
           ...current,
           fields: fieldsWithOmitted,
@@ -57,13 +64,15 @@ const DeleteField = QoreAppCreator.createLocalizedAction<typeof options>({
       // Then, remove the field entirely
       const fieldsWithoutField = withOmitted.fields.filter((f) => f.id !== field_id);
 
-      const updated = await client.contentType.update(
-        { contentTypeId: content_type_id },
-        {
-          ...withOmitted,
-          fields: fieldsWithoutField,
-          sys: withOmitted.sys as any,
-        }
+      const updated = await writeAfter('The field was marked as omitted', () =>
+        client.contentType.update(
+          { contentTypeId },
+          {
+            ...withOmitted,
+            fields: fieldsWithoutField,
+            sys: withOmitted.sys as any,
+          }
+        )
       );
 
       return {

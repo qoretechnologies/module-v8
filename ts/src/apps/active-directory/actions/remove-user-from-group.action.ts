@@ -4,6 +4,7 @@ import { ACTIVE_DIRECTORY_APP_NAME, ActiveDirectoryError } from '../constants';
 import { createActiveDirectoryClient } from '../helpers/constants';
 import { getActiveDirectoryGroupAllowedValues } from '../helpers/get-group-allowed-values';
 import { getActiveDirectoryUserAllowedValues } from '../helpers/get-user-allowed-values';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'remove_user_from_group';
 
@@ -38,7 +39,11 @@ const removeUserFromGroup = QoreAppCreator.createLocalizedAction<typeof options>
     const client = createActiveDirectoryClient(token);
 
     try {
-      await client.api(`/groups/${group_id}/members/${user_id}/$ref`).delete();
+      await client
+        .api(
+          `/groups/${encodePathId(group_id, 'group_id', ActiveDirectoryError)}/members/${encodePathId(user_id, 'user_id', ActiveDirectoryError)}/$ref`
+        )
+        .delete();
     } catch (error) {
       throw new ActiveDirectoryError(`Failed to ${humanizeNameTitle(action)}: ${error.message}`);
     }

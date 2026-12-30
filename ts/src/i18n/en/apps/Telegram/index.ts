@@ -312,9 +312,10 @@ Your Telegram Bot Token in the format \`123456789:ABCdefGHIjklMNOpqrsTUVwxyz\`. 
         },
         message_id: {
           displayName: 'Message ID',
-          shortDesc: 'The ID of the message to unpin (leave empty to unpin all)',
+          shortDesc:
+            'The ID of the message to unpin; without this option, all pinned messages are unpinned',
           longDesc:
-            'The unique identifier of the specific message to unpin. Leave empty to unpin all pinned messages',
+            'The unique identifier of the specific message to unpin. Without this option, all pinned messages are unpinned; an empty value is an error.',
         },
       },
     },

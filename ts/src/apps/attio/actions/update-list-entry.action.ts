@@ -7,6 +7,7 @@ import { getAttioListEntryIdAllowedValues } from '../helpers/get-list-entry-id-a
 import { getAttioAttributesAsQoreOptions } from '../helpers/get-object-properties';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { getAttioResponseType } from '../helpers/get-response-type';
+import { apiPath, rawPath } from '../../../global/helpers/path-id';
 
 const options = {
   list: {
@@ -81,7 +82,7 @@ const updateAttioListEntry = QoreAppCreator.createLocalizedAction<
 
     try {
       const response = await axios.patch(
-        `${ATTIO_APP_API_URL}/v2/lists/${list}/entries/${entry_id}`,
+        apiPath`${rawPath(ATTIO_APP_API_URL)}/v2/lists/${list}/entries/${entry_id}`,
         {
           data: {
             entry_values: attributes,

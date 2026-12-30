@@ -197,7 +197,6 @@ hash<auto> sub update(DataProvider::AbstractDataProvider prov) {
             "a workspace's service": (caller(WorkspaceOptions, "workspace"), "own"),
             "a workspace's workflow": (caller(WorkspaceOptions | PO_NO_GLOBAL_VARS, "workspace"), "own"),
             "sandboxed code without process control": (caller(PO_NO_PROCESS_CONTROL, "workspace"), "own"),
-            "the server's service": (caller(ServerOptions, "server"), "host"),
             "code that no sandbox governs": (caller(ServerOptions), "host"),
         };
     }
@@ -376,6 +375,7 @@ hash<auto> sub update(DataProvider::AbstractDataProvider prov) {
     allowedTest() {
         hash<auto> allowed = {
             "trusted code": (caller(0), "host"),
+            "the server's service": (caller(ServerOptions, "server"), "host"),
             "trusted code with a tenant's connection": (caller(0), "own"),
             "sandboxed code with process control": (caller(0, "workspace"), "own"),
         };

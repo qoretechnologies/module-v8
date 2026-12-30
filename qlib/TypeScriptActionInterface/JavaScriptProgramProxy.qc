@@ -94,7 +94,7 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
         #! Event source info
         hash<EventSourceInfo> event;
 
-        #! the number of event sources registered so far; protected by @ref global_lock
+        #! the number of event sources registered so far; protected by \c global_lock
         int event_count = 0;
 
         #! Bulk search request ID
@@ -384,13 +384,13 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
         #! Semaphore descriptor info
         static hash<SocketPollInfo> sem_info();
 
-        #! Master listener shutdown state; protected by @ref global_lock
+        #! Master listener shutdown state; protected by \c global_lock
         static bool master_stopping = False;
         static Condition master_stop_cond();
         static int master_stop_waiters = 0;
         static *hash<ExceptionInfo> master_stop_err;
 
-        #! Global shutdown drain state; protected by @ref global_lock
+        #! Global shutdown drain state; protected by \c global_lock
         static bool shutting_down = False;
         static int shutdown_depth = 0;
         static int active_shutdown_deletes = 0;
@@ -622,7 +622,7 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
         return rv;
     }
 
-    #! Clears static master state under @ref global_lock once masterListenerThread exit is confirmed
+    #! Clears static master state under \c global_lock once masterListenerThread exit is confirmed
     static private:internal clearMasterStateLocked() {
         remove master_listener_stop;
         remove sem_read;
@@ -1319,6 +1319,9 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             remove search_id;
             info("Search @%s: %y complete -> %y", app, id, TypeScriptProxy::valueNames(rv));
         } else {
+            # also when the command started a new child, which ended the search of the previous one: the first block
+            # is the answer of the child that runs now, which has the search
+            search_id = id;
             info("Search @%s: %y started -> %y", app, id, TypeScriptProxy::valueNames(rv));
         }
         return rv;
@@ -1351,9 +1354,18 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     *hash<auto> getRecords(string id) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use a TypeScript action program proxy");
         if (search_id != id) {
-            throw "SEARCH-ERROR", sprintf("Search %y was interrupted due to a proxy restart", id);
+            throwInterrupted(id);
         }
-        auto rv = sendCommandArgs(NOTHING, PC_GET_RECORDS);
+        auto rv;
+        try {
+            rv = sendCommandArgs(NOTHING, PC_GET_RECORDS);
+        } catch (hash<ExceptionInfo> ex) {
+            # the search has ended with its child, and the new child, which got the command, does not have it
+            if (ex.err == "NO-ACTIVE-SEARCH") {
+                throwInterrupted(id);
+            }
+            rethrow;
+        }
         if (!rv.firstValue().lsize()) {
             info("Search %y complete -> %y", id, TypeScriptProxy::valueNames(rv));
             remove search_id;
@@ -1361,6 +1373,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             info("Search %y continuing -> %y", id, TypeScriptProxy::valueNames(rv));
         }
         return rv;
+    }
+
+    #! Raises the error of a search whose child process has ended between two blocks
+    static private:internal throwInterrupted(string id) {
+        throw "SEARCH-ERROR", sprintf("Search %y was interrupted due to a proxy restart", id);
     }
 
     #! Sets up the event source of the proxy and starts its event function in the child process
@@ -2151,7 +2168,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             # the proxy meanwhile (see JavaScriptThreadProcessPool::releaseEventSource())
             global_lock.unlock();
             # also when the thread is cancelled: the caller releases the lock
-            on_exit defer_thread_cancel(\global_lock.lock());
+            # in code of the module: a call reference to builtin code is refused if the caller may not control threads
+            on_exit defer_thread_cancel(sub () { global_lock.lock(); });
             *Process target = proc;
             # when the release does not reach the child process, as when the thread is cancelled, the event function
             # would run on there, and the process refuses to start the event again: the next command starts a new one
@@ -2314,7 +2332,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     */
     auto getAsyncValue(hash<AsyncCallInfo> api, ...) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use a TypeScript action program proxy");
-        list<auto> args += (api.app, api.action, api.key);
+        # the child gets the directory of a dynamic app from the registration here; see PC_APP_CALL
+        list<auto> args += (api.app, TsaiProcessState::Internal.getDynamicAppPath(api.app), api.action, api.key);
         if (argv) {
             args += argv;
         }
@@ -2322,7 +2341,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         # longer, by the time it allows any other command, to detect a child that does not answer at all.  Event
         # functions, which have no limit, are never sent this way; they are started with PC_SETUP_EVENT
         date limit = api.to ?? TsaiProcessState::Internal.getCallTimeout();
-        auto rv = sendCommandArgs(limit, PC_CALL, args, limit + DefaultRequestTimeout, NOTHING, NOTHING, NOTHING,
+        auto rv = sendCommandArgs(limit, PC_APP_CALL, args, limit + DefaultRequestTimeout, NOTHING, NOTHING, NOTHING,
             NOTHING, NOTHING, !RepeatableCalls{api.type});
         debug("getAsyncValue(%y): %y", TypeScriptProxy::valueNames(argv), TypeScriptProxy::valueNames(rv));
         return rv;
@@ -3095,25 +3114,25 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             return;
         }
 
-        # must keep socket paths less than ~ 104 chars
-        string host = gethostname();
-        host =~ s/\..*//;
-        master_path = sprintf("%s/ts-proxy-%s-%d.sock", tmp_location(), host, getpid());
+        # the name is unique: the processes of several containers that share the directory can have the same host name and
+        # PID; a file that exists is therefore not removed, and binding to it fails
+        string name = sprintf("ts-proxy-%d-%s.sock", getpid(), replace(UUID::get(), "-", ""));
+        master_path = tmp_location() + "/" + name;
+        # the path of a socket can have 103 bytes on macOS and 107 on Linux
         if (master_path.size() >= 104) {
-            master_path = sprintf("/tmp/ts-proxy-%d.sock", tmp_location(), getpid());
+            master_path = "/tmp/" + name;
         }
         on_error remove master_path, remove master;
-
-        # delete the socket file if it exsts
-        if (hstat(master_path) && unlink(master_path)) {
-            throw "TS-PROXY-ERROR", sprintf("%s: %s; cannot bind master proxy listener", master_path, strerror());
-        }
 
         if (!master) {
             master = new Socket();
         }
         @assert(master);
         master.bindUNIX(master_path);
+        # only this user's processes can connect, whatever the umask is; no connection is accepted before listen()
+        if (chmod(master_path, 0600)) {
+            throw "TS-PROXY-ERROR", sprintf("cannot set the mode of the socket file %y: %s", master_path, strerror());
+        }
         master.listen();
         TSAI::info("Started master listener on %y", master_path);
 
@@ -3788,7 +3807,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                     app = args[0];
                     push all, {"conn_opts": args[2]};
                     break;
-                case PC_CALL:
+                case PC_APP_CALL:
                 case PC_SETUP_EVENT:
                     app = args[0];
                     break;

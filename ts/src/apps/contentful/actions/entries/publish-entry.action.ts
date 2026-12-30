@@ -1,10 +1,12 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../../global/helpers';
+import { encodePathId } from '../../../../global/helpers/path-id';
 import { getContentfulScopedClient } from '../../client';
 import { CONTENTFUL_APP_NAME, ContentfulError } from '../../constants';
 import { getContentfulEntryAllowedValues } from '../../helpers/get-entry-allowed-values';
 import { contentfulBaseWithContentTypeOptions } from '../../helpers/shared-options';
 import { ContentfulPublishResponseType } from '../../response-types';
+import { getGivenOption } from '../../../../global/helpers/given-option';
 
 const action = 'publish_entry';
 
@@ -30,14 +32,17 @@ const PublishEntry = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: ContentfulError,
     });
 
-    const environmentId = obj?.environment_id || 'master';
+    const environmentId =
+      getGivenOption(obj, 'environment_id', 'use "master"', ContentfulError) || 'master';
 
     try {
       const client = getContentfulScopedClient(context, space_id, environmentId);
-      const entry = await client.entry.get({ entryId: entry_id });
+      const entry = await client.entry.get({
+        entryId: encodePathId(entry_id, 'entry_id', ContentfulError),
+      });
 
       const published = await client.entry.publish(
-        { entryId: entry_id },
+        { entryId: encodePathId(entry_id, 'entry_id', ContentfulError) },
         { sys: { version: entry.sys.version } } as any
       );
 

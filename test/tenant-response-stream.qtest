@@ -19,9 +19,13 @@
 class AnswerHandler inherits AbstractHttpRequestHandler {
     public {
         const Data = {"id": 1, "name": "\u017elu\u0165ou\u010dk\u00fd"};
+
+        #! the body of the last request
+        *data received;
     }
 
     hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        received = body;
         return makeResponse((hdr.path =~ x/([0-9]{3})/)[0].toInt(), make_json(Data),
             {"Content-Type": "application/json"});
     }
@@ -49,6 +53,7 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
             "json": AnswerHandler::Data,
             "arrayBuffer": {"type": "[object ArrayBuffer]", "size": Text.size(), "text": Text},
             "bytes": {"type": "[object Uint8Array]", "size": Text.size(), "text": Text},
+            "blob": {"is": True, "type": "text/x-made-up", "size": Text.size(), "text": Text},
             "body": {"same": True, "text": Text},
             "again from its own body": Text,
             "read twice": (Text, Text),
@@ -63,6 +68,7 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
             "text of a text": Text,
             "text of bytes": Text,
             "text of nothing": ("", ""),
+            "blob of a text": {"is": True, "type": "text/x-made-up", "size": Text.size(), "text": Text},
             "clone of a text": {"first": Text, "second": Text, "state": State, "is": True},
             "instanceof": {"own": True, "text": True, "stream": True, "not an Own": False, "an Own": True,
                 "object": False, "null": False},
@@ -73,6 +79,7 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         # static: the host's code that the module keeps must not hold the test object
         static JavaScriptProgramPool catalogue_pool;
         HttpServer server;
+        AnswerHandler handler();
         int port;
     }
 
@@ -88,7 +95,6 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
 
     globalSetUp() {
         server = new HttpServer(<HttpServerOptionInfo>{"logger": new Logger("test", LoggerLevel::getLevelFatal())});
-        AnswerHandler handler();
         server.setHandler("answer", "/", NOTHING, handler);
         server.setDefaultHandler("answer", handler);
         port = server.addListener(<HttpListenerOptionInfo>{"service": 0, "node": "127.0.0.1"}).port;
@@ -186,10 +192,10 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         assertEq({"code": 404, "body": AnswerHandler::Data}, run("sendgrid", url(404)), "an error of the service");
     }
 
-    #! the program's fetch() refuses a stream as the body of a request, before and after the Response is changed
+    #! the program's fetch() sends the data of a stream as the body of a request
     requestStreamTest() {
-        hash<auto> r = run("fetch with a stream body", url(200));
-        assertEq(True, r.refused, sprintf("%y", r));
-        assertRegex("streamed request body", r.message ?? "", sprintf("%y", r));
+        assertEq({"status": 200}, run("fetch with a stream body", url(200)));
+        # the bytes: the request names no character encoding
+        assertEq(binary(Text), binary(handler.received));
     }
 }

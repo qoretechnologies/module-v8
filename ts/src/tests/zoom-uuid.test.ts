@@ -83,8 +83,18 @@ describe('the actions', () => {
     }
   );
 
-  it('run no code of the app for a request', () => {
-    expect(actions.filter((action) => action.request_data_converter)).toEqual([]);
+  it('run code of the app for a request only for the times and the occurrence of an event', () => {
+    const converting = actions.filter((action) => action.request_data_converter);
+    expect(converting.map((action) => action.action).sort()).toEqual([
+      'meetingCreate',
+      'meetingDelete',
+      'meetingUpdate',
+      'webinarCreate',
+      'webinarDelete',
+      'webinarUpdate',
+    ]);
+    // no UUID goes through this code
+    expect(converting.filter((action) => action.double_encoded_path_vars)).toEqual([]);
   });
 
   it('have no description that asks the caller to encode a value', () => {

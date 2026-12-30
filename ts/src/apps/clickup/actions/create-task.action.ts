@@ -10,6 +10,7 @@ import { getClickUpTaskIdAllowedValues } from '../helpers/get-task-id-allowed-va
 import { getClickUpTaskTypeAllowedValues } from '../helpers/get-task-type-allowed-values';
 import { getClickUpWorkspaceMemberIdAllowedValues } from '../helpers/get-workspace-member-id-allowed-values';
 import { getClickUpWorkspaceIdAllowedValues } from '../helpers/get-workspace-id-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const options = {
   workspace: {
@@ -176,7 +177,7 @@ const createTask = QoreAppCreator.createLocalizedAction<typeof options>({
     const startDateTime = start_date ? new Date(start_date).getTime() : undefined;
 
     try {
-      return await clickUpClient.post(`list/${list}/task`, {
+      return await clickUpClient.post(apiPath`list/${list}/task`, {
         name,
         ...(description && { description }),
         ...(assignees?.length && { assignees }),

@@ -41,6 +41,20 @@ class OwnThreadPlace inherits StopPlace {
     }
 }
 
+#! Calls code before it wakes the callers that wait for a start, with the lock of the module held
+class EndCauseCondition inherits WaitCondition {
+    public {
+        *code<nothing()> before;
+    }
+
+    broadcast() {
+        if (*code<nothing()> c = before) {
+            c();
+        }
+        WaitCondition::broadcast();
+    }
+}
+
 #! Keeps the messages
 class KeepingLogger inherits PlaceLogger {
     public {
@@ -124,6 +138,13 @@ class AppSecondStartTest inherits AppStoppedStartTestBase {
         return (select KeepingLogger::messages, $1 == sprintf("Registered TypeScript app %y", app)).size();
     }
 
+    #! The reasons of the failed starts of an app, as the module logged them
+    private static string getReasons(string app) {
+        string prefix = sprintf("app %y could not be started: ", app);
+        return "failed starts: " + (foldl $1 + "; " + $2, (map $1.substr(prefix.size()), KeepingLogger::messages,
+            $1.equalPartial(prefix)));
+    }
+
     #! Everything is there, although nobody has called initApp()
     private checkComplete(string app, string label) {
         assertEq(Actions.Plain, sort(map $1.action, DataProviderActionCatalog::getActions(app)), label);
@@ -201,8 +222,13 @@ class AppSecondStartTest inherits AppStoppedStartTestBase {
             ? True : False;
     }
 
+    #! Uses an app whose first start fails, while other callers use it during the first or the second attempt
+    /** During the first attempt the cause of the failure ends when the attempt is over and before the lock is free: a
+        caller that waits can make the second attempt as soon as it has the lock, before the first one asks the module's
+        own thread for it
+    */
     private hash<auto> runWithCallers(string app, bool second) {
-        WaitCondition cond();
+        EndCauseCondition cond();
         StaticMember member = Class::forName(Interface).getStaticMember("app_init_cond");
         auto saved = member.getValue();
         member.setValue(cond);
@@ -223,8 +249,16 @@ class AppSecondStartTest inherits AppStoppedStartTestBase {
             StopPlace stop(NOTHING, act, bool sub () {
                 return AppSecondStartTest::getLoads(app) == 1;
             });
+            string file = badFile(app);
+            cond.before = sub () {
+                # not before the start has ended: it reads the file after its first message
+                if (gettid() == stop.tid && AppSecondStartTest::getLoads(app) == 1
+                    && !exists OwnStart::getMember("app_init_inprogress"){app}) {
+                    unlink(file);
+                }
+            };
+            on_exit remove cond.before;
             first = runStopped(stop, auto sub () { return AppSecondStartTest::use("host", app); }).result ?? "";
-            own.ended.get(60s);
         }
         assertEq(3, callers, app);
         return {"first": first, "answers": sort(map answers.get(60s), xrange(callers))};
@@ -240,12 +274,13 @@ class AppSecondStartTest inherits AppStoppedStartTestBase {
     firstCallersTest() {
         string app = nextApp("Plain");
         setFault(app, "1");
-        endFaultBeforeRetry(app);
+        # a caller that waits makes the second attempt; the module's own thread makes it in the next case
+        own.disable();
         on_exit own.enable();
         hash<auto> rv = runWithCallers(app, False);
         assertEq(AppSecondStartTest::failed(app), rv.first);
         # each waiting caller gets the app from the second attempt
-        assertEq(sort((app, app, sprintf("%y", Actions.Plain))), rv.answers);
+        assertEq(sort((app, app, sprintf("%y", Actions.Plain))), rv.answers, AppSecondStartTest::getReasons(app));
         checkComplete(app, "first attempt");
     }
 

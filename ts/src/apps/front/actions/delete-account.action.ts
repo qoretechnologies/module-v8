@@ -8,6 +8,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { frontClient } from '../client';
 import { FRONT_APP_NAME, FrontError } from '../constants';
 import { getFrontAccountAllowedValues } from '../helpers/get-account-allowed-values';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'delete_account';
 
@@ -42,7 +43,9 @@ const deleteFrontAccount = QoreAppCreator.createLocalizedAction<typeof options>(
     });
 
     try {
-      await frontClient.delete(`accounts/${accountId}`, { token });
+      await frontClient.delete(`accounts/${encodePathId(accountId, 'accountId', FrontError)}`, {
+        token,
+      });
 
       return {
         success: true,

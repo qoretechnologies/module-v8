@@ -6,6 +6,7 @@ import { formatFrontResponse } from '../helpers/format-response';
 import { getFrontContactAllowedValues } from '../helpers/get-contact-allowed-values';
 import { FrontContactNoteResponseType } from '../response-types/contact-note';
 import { getFrontTeammateAllowedValues } from '../helpers/get-teammate-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'add_contact_note';
 
@@ -44,7 +45,7 @@ const addFrontContactNote = QoreAppCreator.createLocalizedAction<typeof options>
 
     try {
       const note = await frontClient.post<Record<string, any>>(
-        `contacts/${contactId}/notes`,
+        apiPath`contacts/${contactId}/notes`,
         {
           body,
           author_id: authorId,

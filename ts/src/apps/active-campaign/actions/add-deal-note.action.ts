@@ -4,6 +4,7 @@ import { ACTIVE_CAMPAIGN_APP_NAME, ActiveCampaignError } from '../constants';
 import { activeCampaignClient } from '../helpers/constants';
 import { getActiveCampaignDealAllowedValues } from '../helpers/get-deal-id-allowed-values';
 import { DealNoteResponseType } from '../response-types';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'add_deal_note';
 
@@ -33,7 +34,7 @@ const addDealNote = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     try {
-      const response = await activeCampaignClient.post<{ note: Record<string, any> }>(`deals/${deal}/notes`, {
+      const response = await activeCampaignClient.post<{ note: Record<string, any> }>(apiPath`deals/${deal}/notes`, {
         note: {
           note,
         },

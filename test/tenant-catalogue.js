@@ -495,9 +495,22 @@ exports.actionsCatalogue = {
             "api_function": async (obj, opts) => { const r = await fetch((obj && obj.url) || opts.url); return {"status": r.status}; },
             "options": {"url": opt("url", {})},
         });
+        // an app that does I/O that the sandbox does not see, and checks it against the sandbox
+        api.registerApp({
+            "name": "tenant-aware",
+            "display_name": "Tenant aware",
+            "short_desc": "Tenant aware",
+            "desc": "Tenant aware",
+            "groups": ["Other"],
+            "logo": "PHN2Zy8+",
+            "logo_file_name": "test.svg",
+            "logo_mime_type": "image/svg+xml",
+            "external_io": true,
+            "sandbox_aware": true,
+        });
         // event actions: each runs until it is stopped
-        const eventAction = (name, fn) => ({
-            "app": "tenant-test",
+        const eventAction = (name, fn, app = "tenant-test") => ({
+            app,
             "action": name,
             "display_name": name,
             "short_desc": name,
@@ -509,7 +522,7 @@ exports.actionsCatalogue = {
         // waits until the source is stopped, without running JavaScript in the meantime
         const idle = async (isStopped) => { while (!isStopped()) { await new Promise((r) => setTimeout(r, 10)); } };
         // emits opts.count events from the stored checkpoint on, and sets the checkpoint after each
-        api.registerAction(eventAction("ticks", async (ctx, emit, isStopped, checkpoint) => {
+        const ticks = async (ctx, emit, isStopped, checkpoint) => {
             let n = checkpoint.get() || 0;
             const end = n + ctx.opts.count;
             for (; n < end && !isStopped(); ) {
@@ -517,12 +530,21 @@ exports.actionsCatalogue = {
                 checkpoint.set(++n);
             }
             await idle(isStopped);
-        }));
+        };
+        // requests opts.urls one after the other, emitting the status of each
+        const fetchEvents = async (ctx, emit) => {
+            for (const url of ctx.opts.urls) {
+                const r = await fetch(url);
+                emit({"status": r.status});
+            }
+        };
+        for (const app of ["tenant-test", "tenant-aware"]) {
+            api.registerAction(eventAction("ticks", ticks, app));
+            api.registerAction(eventAction("fetch-events", fetchEvents, app));
+        }
         // never cooperates
         api.registerAction(eventAction("spin-events", async (ctx, emit) => { emit({"n": 0}); for (;;) {} }));
         // waits in a request of the bridge that is never answered
-        // requests opts.urls one after the other, emitting the status of each
-        api.registerAction(eventAction("fetch-events", async (ctx, emit) => { for (const url of ctx.opts.urls) { const r = await fetch(url); emit({"status": r.status}); } }));
         api.registerAction(eventAction("blocked-events", async (ctx, emit) => { emit({"n": 0}); await fetch(ctx.opts.url); }));
         // keeps growing its live data
         api.registerAction(eventAction("hog-events", async (ctx, emit) => { emit({"n": 0}); const a = []; for (;;) { a.push(new Array(100000).fill(1)); } }));

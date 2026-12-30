@@ -11,6 +11,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { bambooHRClient } from '../client';
 import { BAMBOOHR_APP_NAME, BambooHRError } from '../constants';
 import { getCompanyFileCategoriesAllowedValues } from '../helpers/get-file-categories';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'update_company_file';
 
@@ -81,7 +82,7 @@ const updateCompanyFile = QoreAppCreator.createLocalizedAction<typeof options>({
     }
 
     try {
-      await bambooHRClient.post(`files/${file_id}`, updateData, {
+      await bambooHRClient.post(apiPath`files/${file_id}`, updateData, {
         token,
         connectionOptions: { company_domain },
       });

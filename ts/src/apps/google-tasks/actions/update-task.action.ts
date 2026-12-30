@@ -1,6 +1,7 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { omit } from 'lodash';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { checkPathId } from '../../../global/helpers/path-id';
 import { GOOGLE_TASKS_APP_NAME, GoogleTasksError } from '../constants';
 import { createGoogleTasksClient } from '../helpers/constants';
 import { getGoogleTasksListAllowedValues } from '../helpers/get-list-allowed-values';
@@ -73,19 +74,32 @@ const updateTask = QoreAppCreator.createLocalizedAction<typeof options>({
     const { previous, parent, notes, due, title, status } = obj || {};
 
     try {
-      const response = await client.tasks.update({
-        tasklist: taskList,
-        task,
-        ...(previous && { previous }),
-        requestBody: {
-          id: task,
-          ...(title && { title }),
-          ...(due && { due }),
-          ...(notes && { notes }),
-          ...(parent && { parent }),
-          ...(status && { status }),
+      // a patch keeps the values that are not given; an update would clear them
+      const response = await client.tasks.patch(
+        {
+          tasklist: checkPathId(taskList, 'taskList', GoogleTasksError),
+          task: checkPathId(task, 'task', GoogleTasksError),
+          ...(previous && { previous }),
+          requestBody: {
+            id: task,
+            ...(title && { title }),
+            ...(due && { due }),
+            ...(notes && { notes }),
+            ...(parent && { parent }),
+            ...(status && { status }),
+            // the date of a task that is no longer completed
+            ...(status === 'needsAction' && { completed: null }),
+          },
         },
-      });
+        // the library repeats no patch by itself; after the status 429 the service has changed nothing
+        {
+          retryConfig: {
+            httpMethodsToRetry: ['PATCH'],
+            statusCodesToRetry: [[429, 429]],
+            noResponseRetries: 0,
+          },
+        }
+      );
 
       return omit(response.data, ['kind', 'etag']);
     } catch (error) {

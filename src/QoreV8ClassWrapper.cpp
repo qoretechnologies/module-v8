@@ -47,8 +47,7 @@ int QoreV8ClassWrapper::addConstant(QoreV8Program* pgm, v8::Local<v8::FunctionTe
     v8::Local<v8::Value> v8val = pgm->getV8Value(*val, &const_xsink);
     if (const_xsink) {
         // where the thread has stack left, the constant can be converted: the template must not be kept without it
-        const QoreValue err = const_xsink.getExceptionErr();
-        if (err.getType() == NT_STRING && *err.get<const QoreStringNode>() == "STACK-LIMIT-EXCEEDED") {
+        if (QoreStringDataHelper(const_xsink.getExceptionErr()) == "STACK-LIMIT-EXCEEDED") {
             xsink->assimilate(const_xsink);
             return -1;
         }
@@ -396,6 +395,7 @@ void QoreV8ClassWrapper::constructor_callback(const v8::FunctionCallbackInfo<v8:
     int len = info.Length();
     if (len) {
         args = new QoreListNode(autoTypeInfo);
+        QoreV8Program::ConversionHelper ch(*pgm);
         for (int i = 0; i < len; ++i) {
             ValueHolder arg(pgm->getQoreValue(&xsink, info[i]), &xsink);
             if (xsink) {
@@ -491,6 +491,7 @@ void QoreV8ClassWrapper::method_callback(const v8::FunctionCallbackInfo<v8::Valu
     int len = info.Length();
     if (len) {
         args = new QoreListNode(autoTypeInfo);
+        QoreV8Program::ConversionHelper ch(*pgm);
         for (int i = 0; i < len; ++i) {
             ValueHolder arg(pgm->getQoreValue(&xsink, info[i]), &xsink);
             if (xsink) {
@@ -556,6 +557,7 @@ void QoreV8ClassWrapper::static_method_callback(const v8::FunctionCallbackInfo<v
     int len = info.Length();
     if (len) {
         args = new QoreListNode(autoTypeInfo);
+        QoreV8Program::ConversionHelper ch(*pgm);
         for (int i = 0; i < len; ++i) {
             ValueHolder arg(pgm->getQoreValue(&xsink, info[i]), &xsink);
             if (xsink) {

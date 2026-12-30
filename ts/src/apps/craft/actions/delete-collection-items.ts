@@ -4,6 +4,7 @@ import { CRAFT_APP_NAME, CraftError } from '../constants';
 import { craftApiClient } from '../helpers/constants';
 import { getCraftCollectionAllowedValues } from '../helpers/get-collection-allowed-values';
 import { getCraftCollectionItemAllowedValues } from '../helpers/get-collection-item-allowed-values';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'delete_collection_items';
 
@@ -58,7 +59,7 @@ const DeleteCollectionItems = QoreAppCreator.createLocalizedAction<typeof option
         token,
         method: 'DELETE',
         body: requestBody,
-        path: `collections/${collectionId}/items`,
+        path: `collections/${encodePathId(collectionId, 'collectionId', CraftError)}/items`,
       });
 
       return response.items.map((item) => item.id);

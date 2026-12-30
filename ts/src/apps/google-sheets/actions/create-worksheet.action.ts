@@ -1,6 +1,8 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { checkPathId } from '../../../global/helpers/path-id';
 import { GOOGLE_SHEETS_APP_NAME, GoogleSheetsError } from '../constants';
+import { quoteSheetTitle, toColumnLetter } from './constants';
 import { getGoogleDriveFileIdAllowedValues } from '../helpers/get-drive-file-id-allowed-values';
 import { createGoogleSheetsClient } from '../helpers/constants';
 import { sheets_v4 } from '@googleapis/sheets';
@@ -51,6 +53,8 @@ const createWorksheet = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: GoogleSheetsError,
     });
 
+    checkPathId(spreadsheet_id, 'spreadsheet_id', GoogleSheetsError);
+
     const overwrite_existing = obj?.overwrite_existing ?? false;
     const headers = obj?.headers || [];
     const insert_sheet_index = obj?.insert_sheet_index;
@@ -66,51 +70,44 @@ const createWorksheet = QoreAppCreator.createLocalizedAction<typeof options>({
       const sheets = spreadsheet.data.sheets || [];
       const existingSheet = sheets.find((s) => s.properties?.title === title);
 
+      const requests: sheets_v4.Schema$Request[] = [];
+
       if (existingSheet && overwrite_existing) {
-        await sheetsClient.spreadsheets.batchUpdate({
-          spreadsheetId: spreadsheet_id,
-          requestBody: {
-            requests: [
-              {
-                deleteSheet: {
-                  sheetId: existingSheet.properties!.sheetId!,
-                },
-              },
-            ],
-          },
-        });
-      } else if (existingSheet && !overwrite_existing) {
+        requests.push({ deleteSheet: { sheetId: existingSheet.properties!.sheetId! } });
+      } else if (existingSheet) {
         throw new GoogleSheetsError(
           `Worksheet with title "${title}" already exists. Set overwrite_existing to true to replace it.`
         );
       }
 
-      const addSheetRequest: sheets_v4.Schema$Request = {
+      requests.push({
         addSheet: {
           properties: {
             title: title,
             ...(insert_sheet_index !== undefined ? { index: insert_sheet_index } : {}),
           },
         },
-      };
+      });
 
+      // in one request, as the service applies all of its parts or none: the old sheet stays if the new one is refused
       const addSheetResponse = await sheetsClient.spreadsheets.batchUpdate({
         spreadsheetId: spreadsheet_id,
         requestBody: {
-          requests: [addSheetRequest],
+          requests,
         },
       });
 
-      const newSheetId = addSheetResponse.data.replies?.[0]?.addSheet?.properties?.sheetId;
+      const newSheetId = addSheetResponse.data.replies?.find((reply) => reply.addSheet)?.addSheet
+        ?.properties?.sheetId;
 
-      if (!newSheetId) {
+      if (typeof newSheetId !== 'number') {
         throw new GoogleSheetsError('Failed to get new sheet ID after creation');
       }
 
       if (headers.length > 0) {
         await sheetsClient.spreadsheets.values.update({
           spreadsheetId: spreadsheet_id,
-          range: `${title}!A1:${String.fromCharCode(65 + headers.length - 1)}1`,
+          range: `${quoteSheetTitle(title)}!A1:${toColumnLetter(headers.length)}1`,
           valueInputOption: 'RAW',
           requestBody: {
             values: [headers],

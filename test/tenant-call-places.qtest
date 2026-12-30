@@ -1,0 +1,461 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+# A call of a tenant takes its place among the tenant's concurrent calls before its values are copied, and gives the
+# place back however it ends (qoretechnologies/qore#9266)
+
+%modern
+%no-child-restrictions
+
+%requires QUnit
+%requires v8
+%requires DataProvider
+%requires ConnectionProvider
+%requires TypeScriptActionInterface
+
+%exec-class TenantCallPlacesTest
+
+class TenantCallPlacesTest inherits QUnit::Test {
+    public {
+        #! a deadlock guard only: every wait ends on an event of the test
+        const HangGuard = 1m;
+
+        const App = "places-app";
+
+        #! the number of calls that a tenant can run at a time
+        const Places = 4;
+
+        #! the entries that take a place
+        const Entries = ("exec", "record", "events", "poll", "dispatch", "host");
+
+        #! the tenant's code
+        const TenantSource = "%modern
+%requires TypeScriptActionInterface
+hash<auto> sub call(code c) {
+    try {
+        return {\"result\": call_function(c)};
+    } catch (hash<ExceptionInfo> ex) {
+        return {\"err\": ex.err, \"desc\": ex.desc, \"arg\": ex.arg};
+    }
+}
+";
+    }
+
+    private {
+        JavaScriptProgramPool catalogue_pool;
+        #! tenant -> its program
+        hash<string, Program> tenants = {};
+        #! connection name -> connection; the name of a tenant's connection is that of the tenant
+        hash<string, TypeScriptAppRestConnection> conns = {};
+        #! the number of calls that took a place
+        Sequence taken(0);
+        #! the thread of a call that waits to be cancelled, and what ends its wait: new for each call
+        Queue cancel_tid;
+        Queue cancel_done;
+        hash<TsTenantLimits> limits = <TsTenantLimits>{"max_concurrent": Places, "max_programs": 50};
+    }
+
+    constructor() : QUnit::Test("TenantCallPlaces", "1.0", \ARGV) {
+        foreach string entry in (Entries) {
+            addTestCase(entry + ": a value that is not plain data", \refusedTest(), (entry, "type"));
+            addTestCase(entry + ": values past the limit of the size", \refusedTest(), (entry, "size"));
+            addTestCase(entry + ": an exception", \refusedTest(), (entry, "exception"));
+            addTestCase(entry + ": a cancelled thread", \refusedTest(), (entry, "cancel"));
+        }
+        addTestCase("an error of the action, and the time limit", \endedTest());
+        addTestCase("the options of a poll", \pollOptionsTest());
+        addTestCase("a call that has no place makes no copy", \orderTest());
+        addTestCase("a call that is refused before takes no place", \refusedBeforeTest());
+        addTestCase("the place is the calling tenant's own", \tenantTest());
+        addTestCase("a call of the host for its own connection", \hostTest());
+        addTestCase("a search continues while all places are taken", \searchTest());
+        addTestCase("a call that is made in a call", \nestedTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string script = get_script_dir() + "/tenant-call-places-catalogue.js";
+        catalogue_pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), catalogue_pool);
+        TypeScriptActionInterface::initApp(App, True);
+        # a connection is the tenant's of its name, except the host's own
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection c) {
+            if (c.name == "host") {
+                return;
+            }
+            return {"tenant": c.name, "connection": c.name, "conn_opts": {"url": "https://api.example.com"}};
+        });
+        foreach string name in ("a", "b") {
+            tenants{name} = getTenant(name);
+        }
+        foreach string name in ("a", "b", "host") {
+            conns{name} = new TypeScriptAppRestConnection({"name": name,
+                "url": "tsrest-places-app://conn.example.com"});
+        }
+        TenantActionRunner::setTrustedCallSandbox(auto sub (hash<TsTenantContext> ctx, code call) {
+            return SandboxManager::callGoverned(call, tenants{ctx.tenant});
+        });
+        # the first request that sandboxed code makes through a connection sets up every app that is registered, which
+        # takes long on a busy machine.  It ends here, before a case waits for a call with a time limit
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            assertEq({"req": {"data": 1}}, call("dispatch", 1).result, "the first request of sandboxed code");
+        }
+    }
+
+    setUp() {
+        if (!V8::SandboxCapture::hasIsolationDomains()) {
+            testSkip("the calls of a tenant's code need isolation domains");
+        }
+        TenantActionRunner::setTenantLimits(limits);
+        if (!hooksActive()) {
+            testSkip("the test hook of the runner needs the module with debugging enabled (--enable-debug)");
+        }
+        TenantActionRunner::setTestPlaceHook(sub () { taken.next(); });
+    }
+
+    tearDown() {
+        TenantActionRunner::setTestPlaceHook();
+        TenantActionRunner::setTenantLimits(<TsTenantLimits>{});
+    }
+
+    #! returns True if the module calls the test hook
+    private bool hooksActive() {
+        bool active = False;
+        TenantActionRunner::setTestPlaceHook(sub () { active = True; });
+        on_exit TenantActionRunner::setTestPlaceHook();
+        TenantActionRunner::exec(tenantContext("a"), App, "echo", 1);
+        return active;
+    }
+
+    private Program getTenant(string domain) {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(TenantSource, "tenant");
+        SandboxManager sm();
+        sm.setIsolationDomain(domain);
+        p.setSandboxManager(sm);
+        return p;
+    }
+
+    private static hash<TsTenantContext> tenantContext(string tenant, *timeout to) {
+        return <TsTenantContext>{"tenant": tenant, "conn_opts": {"url": "https://api.example.com"}, "timeout": to};
+    }
+
+    #! returns the result of a call of the tenant's code, or its error
+    private hash<auto> asTenant(string tenant, code c) {
+        return SandboxManager::callGoverned(hash<auto> sub () {
+            return TenantCallPlacesTest::result(c);
+        }, tenants{tenant});
+    }
+
+    private static hash<auto> result(code c) {
+        try {
+            return {"result": call_function(c)};
+        } catch (hash<ExceptionInfo> ex) {
+            return {"err": ex.err, "desc": ex.desc, "arg": ex.arg};
+        }
+    }
+
+    #! makes a call of tenant "a" with a value and returns its result, or its error; an event source is stopped
+    private hash<auto> call(string entry, auto value) {
+        hash<TsTenantContext> c = tenantContext("a");
+        switch (entry) {
+            case "exec":
+                return asTenant("a", auto sub () { return TenantActionRunner::exec(c, App, "echo", {"v": value}); });
+            case "record":
+                return asTenant("a", auto sub () {
+                    return TenantActionRunner::exec(c, App, "search", {"table": "items", "v": value}).size();
+                });
+            case "events":
+                return asTenant("a", auto sub () {
+                    string id = TenantActionRunner::startEvents(c, App, "ended", {"v": value});
+                    TenantActionRunner::stopEvents(c, id);
+                    return True;
+                });
+            case "poll":
+                return asTenant("a", auto sub () {
+                    string id = TenantActionRunner::startPoll(c, App, "ended", {"v": value}, NOTHING,
+                        <TsTenantPollOptions>{});
+                    TenantActionRunner::waitPoll(c, id);
+                    return True;
+                });
+            case "dispatch":
+                return asTenant("a", auto sub () { return request("a", value); });
+            case "host":
+                return result(auto sub () { return request("a", value); });
+        }
+        throw "UNKNOWN-ENTRY", entry;
+    }
+
+    #! makes a request with a connection
+    private auto request(string conn, auto value) {
+        return conns{conn}.getDataProvider().getChildProviderEx("echo").doRequest({"data": value});
+    }
+
+    #! runs code while four calls of tenant "a" have their places, and checks that these calls succeed
+    private withAllPlaces(string label, *code c) {
+        Queue arrived();
+        Queue results();
+        Counter gate(1);
+        TenantActionRunner::setTestPlaceHook(sub () {
+            arrived.push(True);
+            gate.waitForZero();
+        });
+        int started = 0;
+        {
+            on_exit {
+                gate.dec();
+                TenantActionRunner::setTestPlaceHook(sub () { taken.next(); });
+            }
+            for (int i = 0; i < Places; ++i) {
+                background sub () { results.push(call("exec", 1)); }();
+                ++started;
+            }
+            for (int i = 0; i < Places; ++i) {
+                # a call that is refused ends without the hook
+                assertTrue(arrived.get(HangGuard), sprintf("%s: call %d has a place", label, i + 1));
+            }
+            if (c) {
+                c();
+            }
+        }
+        for (int i = 0; i < started; ++i) {
+            assertEq({"req": {"v": 1}}, results.get(HangGuard).result, label);
+        }
+    }
+
+    #! a call that is refused while it has its place gives it back
+    refusedTest(string entry, string way) {
+        # more than there are places: a place that is kept once is found with the first check
+        auto value = 1;
+        switch (way) {
+            case "type":
+                value = sub () {};
+                break;
+            case "size":
+                TenantActionRunner::setTenantLimits(cast<hash<TsTenantLimits>>(limits + {
+                    "heap_limit": 32 * 1024 * 1024,
+                }));
+                value = map strmul("x", 1024 * 1024), xrange(33);
+                break;
+            case "exception":
+                TenantActionRunner::setTestPlaceHook(sub () { taken.next(); throw "TEST-ERROR", "test"; });
+                break;
+            case "cancel":
+                # the copy finds the cancellation: no other part of the call before it checks for one
+                value = range(5000);
+                TenantActionRunner::setTestPlaceHook(sub () { taken.next(); waitForCancel(); });
+                break;
+        }
+        for (int i = 0; i <= Places; ++i) {
+            int before = taken.getCurrent();
+            hash<auto> rv = refusedCall(entry, value, way == "cancel");
+            assertEq(before + 1, taken.getCurrent(), "the call had its place");
+            switch (way) {
+                case "type":
+                    assertEq("TS-TENANT-ERROR", rv.err, sprintf("%y", rv.desc));
+                    assertEq("closure", rv.arg.type);
+                    break;
+                case "size":
+                    assertEq("TS-TENANT-ERROR", rv.err, (rv.desc ?? "").substr(0, 500));
+                    assertEq("size", rv.arg.limit);
+                    # by the copy that the call makes first, not by the check of the copies before the program
+                    # is taken, whose paths start with "call"
+                    assertRegex("^(request|options|args\\[0\\])\\.", rv.arg.path);
+                    break;
+                case "exception":
+                    assertEq("TEST-ERROR", rv.err, sprintf("%y", rv.desc));
+                    break;
+                case "cancel":
+                    assertEq("THREAD-CANCELLED", rv.err, sprintf("%y", rv.desc));
+                    assertRegex("copying plain data", rv.desc);
+                    break;
+            }
+        }
+        TenantActionRunner::setTenantLimits(limits);
+        withAllPlaces(entry + ": " + way);
+    }
+
+    #! makes a call in a thread of its own, which is cancelled while the call has its place if \a cancel is True
+    /** The request comes from this thread: one from a thread that the call starts has the scope of the tenant's
+        sandbox and does not apply to the module's own code
+    */
+    private hash<auto> refusedCall(string entry, auto value, bool cancel) {
+        Queue q();
+        cancel_tid = new Queue();
+        cancel_done = new Queue();
+        background sub () {
+            hash<auto> rv;
+            try {
+                rv = call(entry, value);
+            } catch (hash<ExceptionInfo> ex) {
+                rv = {"err": ex.err, "desc": ex.desc, "arg": ex.arg};
+            }
+            clear_thread_cancel();
+            q.push(rv);
+        }();
+        if (cancel) {
+            int tid = cancel_tid.get(HangGuard);
+            on_exit cancel_done.push(True);
+            assertTrue(cancel_thread(tid));
+        }
+        return q.get(HangGuard);
+    }
+
+    #! waits in a call until its thread is cancelled (see refusedCall()); the request stays pending
+    private waitForCancel() {
+        cancel_tid.push(gettid());
+        try {
+            cancel_done.get(HangGuard);
+        } catch (hash<ExceptionInfo> ex) {
+            # the request ends the wait or arrives after it
+            if (ex.err != "THREAD-CANCELLED") {
+                rethrow;
+            }
+        }
+    }
+
+    endedTest() {
+        for (int i = 0; i <= Places; ++i) {
+            hash<auto> rv = asTenant("a", auto sub () {
+                return TenantActionRunner::exec(tenantContext("a"), App, "throw", 1);
+            });
+            assertEq("TS-TENANT-ACTION-ERROR", rv.err, sprintf("%y", rv));
+            rv = asTenant("a", auto sub () {
+                return TenantActionRunner::exec(tenantContext("a", 200ms), App, "spin", 1);
+            });
+            assertEq("TS-TENANT-TIMEOUT", rv.err, sprintf("%y", rv));
+        }
+        withAllPlaces("ended");
+    }
+
+    pollOptionsTest() {
+        for (int i = 0; i <= Places; ++i) {
+            foreach hash<TsTenantPollOptions> o in ((<TsTenantPollOptions>{"max_events": 0},
+                <TsTenantPollOptions>{"timeout": 0})) {
+                hash<auto> rv = asTenant("a", auto sub () {
+                    return TenantActionRunner::startPoll(tenantContext("a"), App, "ended", NOTHING, NOTHING, o);
+                });
+                assertEq("TS-TENANT-ERROR", rv.err, sprintf("%y", rv));
+                assertRegex("the option .* of a poll", rv.desc);
+            }
+        }
+        withAllPlaces("poll options");
+    }
+
+    orderTest() {
+        withAllPlaces("order", sub () {
+            foreach string entry in (Entries) {
+                # a value that is refused if it is copied
+                hash<auto> rv = call(entry, sub () {});
+                assertEq("TS-TENANT-LIMIT", rv.err, sprintf("%s: %y", entry, rv));
+                assertEq("concurrency", rv.arg.limit, entry);
+            }
+        });
+    }
+
+    refusedBeforeTest() {
+        withAllPlaces("refused before", sub () {
+            # these errors do not depend on the places
+            hash<auto> rv = asTenant("a", auto sub () {
+                return TenantActionRunner::exec(tenantContext("a"), App, "none");
+            });
+            assertEq("TS-TENANT-ERROR", rv.err, sprintf("%y", rv));
+            rv = asTenant("a", auto sub () { return TenantActionRunner::exec(tenantContext("a"), "none", "echo"); });
+            assertEq("TS-TENANT-ERROR", rv.err, sprintf("%y", rv));
+            rv = asTenant("a", auto sub () { return TenantActionRunner::exec(tenantContext("a"), App, "ended"); });
+            assertEq("TS-TENANT-ERROR", rv.err, sprintf("%y", rv));
+        });
+    }
+
+    tenantTest() {
+        withAllPlaces("tenant", sub () {
+            # the context of another tenant is refused for the caller, whether or not that tenant has a place
+            hash<auto> rv = asTenant("b", auto sub () {
+                return TenantActionRunner::exec(tenantContext("a"), App, "echo", 1);
+            });
+            assertEq("TS-TENANT-ERROR", rv.err, sprintf("%y", rv));
+            assertRegex("isolation domain", rv.desc);
+            rv = asTenant("b", auto sub () { return request("a", 1); });
+            assertEq("TS-TENANT-ERROR", rv.err, sprintf("%y", rv));
+            assertRegex("isolation domain", rv.desc);
+        });
+        # none of them took a place of the other tenant
+        int before = taken.getCurrent();
+        for (int i = 0; i <= Places; ++i) {
+            asTenant("a", auto sub () { return TenantActionRunner::exec(tenantContext("b"), App, "echo", 1); });
+        }
+        assertEq(before, taken.getCurrent());
+        # the places of a tenant are its own: another tenant's call has one
+        TenantActionRunner::setTenantLimits(cast<hash<TsTenantLimits>>(limits + {"max_concurrent": 1}));
+        hash<auto> other;
+        bool first = True;
+        TenantActionRunner::setTestPlaceHook(sub () {
+            if (first) {
+                first = False;
+                other = result(auto sub () { return TenantActionRunner::exec(tenantContext("b"), App, "echo", 2); });
+            }
+        });
+        assertEq({"req": 1}, TenantActionRunner::exec(tenantContext("a"), App, "echo", 1));
+        assertEq({"req": 2}, other.result, sprintf("%y", other));
+    }
+
+    hostTest() {
+        withAllPlaces("host", sub () {
+            # the host's call for the tenant's connection counts as the tenant's
+            assertEq("concurrency", call("host", 1).arg.limit);
+            # its call for its own connection does not
+            for (int i = 0; i <= Places; ++i) {
+                assertEq({"req": {"data": 1}}, request("host", 1));
+            }
+        });
+    }
+
+    searchTest() {
+        foreach string caller in ("tenant", "host") {
+            code run = auto sub (code c) {
+                hash<auto> rv = caller == "tenant" ? asTenant("a", c) : result(c);
+                assertNothing(rv.err, sprintf("%s: %y", caller, rv));
+                return rv.result;
+            };
+            AbstractDataProviderBulkRecordInterface b = run(auto sub () {
+                return conns.a.getDataProvider().getChildProviderPath("tables/items").searchRecordsBulk(1000);
+            });
+            list<int> sizes = (run(auto sub () { return b.getValue(); }).id.size(),);
+            withAllPlaces(caller, sub () {
+                while (*hash<auto> h = run(auto sub () { return b.getValue(); })) {
+                    sizes += h.id.size();
+                }
+            });
+            assertEq((1000, 1000, 500), sizes, caller);
+        }
+    }
+
+    #! a call that is made in a call has a place of its own, as before
+    nestedTest() {
+        foreach int max in (1, 2) {
+            TenantActionRunner::setTenantLimits(cast<hash<TsTenantLimits>>(limits + {"max_concurrent": max}));
+            hash<auto> inner;
+            bool first = True;
+            TenantActionRunner::setTestPlaceHook(sub () {
+                if (first) {
+                    first = False;
+                    inner = result(auto sub () {
+                        return TenantActionRunner::exec(tenantContext("a"), App, "echo", 2);
+                    });
+                }
+            });
+            assertEq({"req": 1}, TenantActionRunner::exec(tenantContext("a"), App, "echo", 1));
+            if (max == 1) {
+                assertEq("concurrency", inner.arg.limit, sprintf("%y", inner));
+            } else {
+                assertEq({"req": 2}, inner.result, sprintf("%y", inner));
+            }
+        }
+    }
+}

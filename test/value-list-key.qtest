@@ -1,0 +1,215 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# The value lists that are read with a REST request are kept for each app, request, set of options and connection
+%modern
+%no-child-restrictions
+
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires FsUtil
+%requires HttpServer
+%requires ConnectionProvider
+%requires DataProvider
+%requires RestClient
+%requires v8
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires TypeScriptActionInterface
+%endif
+%exec-class ValueListKeyTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! Each answer has a value of its own: the number of the request
+class ListHandler inherits AbstractHttpRequestHandler {
+    private {
+        int requests = 0;
+        Mutex m();
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        AutoLock al(m);
+        return makeResponse(200, make_json({"values": (sprintf("answer-%d", ++requests),)}),
+            {"Content-Type": "application/json"});
+    }
+
+    int getRequests() {
+        AutoLock al(m);
+        return requests;
+    }
+}
+
+class ValueListKeyTest inherits QUnit::Test {
+    private {
+        const App = "value-list-key";
+        const OtherApp = "value-list-key-other";
+
+        #! the actions of both apps; name -> the request for the list of the option "choice"
+        const Actions = {
+            "get": {"method": "GET", "path": "/values"},
+            "get-again": {"method": "GET", "path": "/values"},
+            "get-other": {"method": "GET", "path": "/other-values"},
+            "get-headers": {"method": "GET", "path": "/values", "headers": {"x-list": "1"}},
+            "post": {"method": "POST", "path": "/values"},
+            "post-one": {"method": "POST", "path": "/values", "body": {"list": 1}},
+            "post-two": {"method": "POST", "path": "/values", "body": {"list": 2}},
+        };
+
+        HttpServer server;
+        ListHandler handler();
+        TmpDir dir();
+        JavaScriptProgramPool pool;
+
+        #! the address of all connections
+        string address;
+    }
+
+    constructor() : Test("ValueListKey", "1.0", \ARGV) {
+        addTestCase("two apps with one connection", \appTest());
+        addTestCase("the lists of one app are dropped", \dropTest());
+        addTestCase("two actions with another path", \requestTest(), ("get", "get-other"));
+        addTestCase("two actions with another method", \requestTest(), ("get", "post"));
+        addTestCase("two actions with another body", \requestTest(), ("post-one", "post-two"));
+        addTestCase("two actions with other headers", \requestTest(), ("get", "get-headers"));
+        addTestCase("two actions with the same request", \sameRequestTest());
+        addTestCase("the values of the options", \optionTest());
+        addTestCase("two connections", \connectionTest());
+        set_return_value(main());
+    }
+
+    private globalSetUp() {
+        server = new HttpServer(<HttpServerOptionInfo>{});
+        server.setDefaultHandler("lists", handler);
+        address = sprintf("127.0.0.1:%d", server.addListener(<HttpListenerOptionInfo>{
+            "node": "127.0.0.1",
+            "service": 0,
+        }).port);
+
+        string path = dir.path + DirSep;
+        string source = sprintf("exports.actionsCatalogue = {registerAppActions: (api) => {
+    const text = (name) => ({display_name: name, short_desc: name, desc: name});
+    for (const app of ['value-list-key', 'value-list-key-other']) {
+        api.registerApp({name: app, ...text(app), groups: ['Other'], logo: 'PHN2Zy8+',
+            logo_file_name: 'test.svg', logo_mime_type: 'image/svg+xml',
+            rest: {data: 'json', url: 'https://app.example', oauth2_grant_type: 'none'},
+            rest_modifiers: {options: {url: {type: 'string', ...text('url')}}}});
+        const register = (action, choice) => api.registerAction({app, action, ...text(action), action_code: 2,
+            options: {choice: {...text('choice'), ...choice}}, api_function: async () => ({})});
+        for (const [action, request] of Object.entries(%s)) {
+            register(action, {type: 'string', rest_get_allowed_values: {...request, values: 'body.values'}});
+        }
+    }
+}};
+", make_json(Actions));
+        string script = path + "catalogue.js";
+        writeFile(script, source);
+        pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + source, script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (dir.path,), pool);
+        map TypeScriptActionInterface::initApp($1, True), (App, OtherApp);
+    }
+
+    private globalTearDown() {
+        if (server) {
+            server.stop();
+        }
+    }
+
+    private static writeFile(string path, string text) {
+        File f();
+        f.open2(path, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+        f.write(text);
+    }
+
+    #! Returns a connection of the host that is not one of an app, so that every app can use it
+    private RestConnection connection(string name) {
+        return new RestConnection({"name": name, "url": "rest://" + address});
+    }
+
+    private static AbstractDataProvider action(string app, RestConnection conn, string name) {
+        return TypeScriptActionInterface::getDataProvider(app, conn).getChildProviderEx(name);
+    }
+
+    private static code listOf(AbstractDataProvider prov, *hash<auto> opts) {
+        return auto sub () { return map $1.value, prov.getReferenceData("choice", opts); };
+    }
+
+    #! Each list is read with a request of its own, and is kept
+    private checkSeparate(code first, code second) {
+        int before = handler.getRequests();
+        list<string> answers = (sprintf("answer-%d", before + 1), sprintf("answer-%d", before + 2));
+        assertEq((answers[0],), first(), "the first list");
+        assertEq((answers[1],), second(), "the second list");
+        assertEq((answers[0],), first(), "the first list is kept");
+        assertEq((answers[1],), second(), "the second list is kept");
+        assertEq(before + 2, handler.getRequests());
+    }
+
+    #! The options have the same name, values and request
+    appTest() {
+        RestConnection conn = connection("apps");
+        checkSeparate(listOf(action(App, conn, "get")), listOf(action(OtherApp, conn, "get")));
+        hash<auto> opts = {"other": "x"};
+        checkSeparate(listOf(action(App, conn, "get"), opts), listOf(action(OtherApp, conn, "get"), opts));
+    }
+
+    #! An app that creates something drops its own lists only
+    dropTest() {
+        RestConnection conn = connection("drop");
+        code first = listOf(action(App, conn, "get"));
+        code second = listOf(action(OtherApp, conn, "get"));
+        checkSeparate(first, second);
+        int before = handler.getRequests();
+        TypeScriptActionDataProviderBase::clearAppCache(OtherApp);
+        assertEq((sprintf("answer-%d", before - 1),), first(), "the list of the first app is kept");
+        assertEq((sprintf("answer-%d", before + 1),), second(), "the list of the second app is read again");
+    }
+
+    requestTest(string first, string second) {
+        RestConnection conn = connection(first + "-" + second);
+        checkSeparate(listOf(action(App, conn, first)), listOf(action(App, conn, second)));
+    }
+
+    #! The answer to a request does not depend on the action that needs it
+    sameRequestTest() {
+        RestConnection conn = connection("same");
+        list<string> answer = (sprintf("answer-%d", handler.getRequests() + 1),);
+        assertEq(answer, listOf(action(App, conn, "get"))());
+        assertEq(answer, listOf(action(App, conn, "get-again"))());
+    }
+
+    #! An option can have any name, also one that the key has for itself
+    optionTest() {
+        AbstractDataProvider prov = action(App, connection("options"), "get");
+        foreach string name in ("other", "app", "request", "opts", "conn") {
+            checkSeparate(listOf(prov, {name: "one"}), listOf(prov, {name: "two"}));
+        }
+    }
+
+    connectionTest() {
+        checkSeparate(listOf(action(App, connection("first"), "get")),
+            listOf(action(App, connection("second"), "get")));
+    }
+}
+%else
+class ValueListKeyTest inherits QUnit::Test {
+    constructor() : Test("ValueListKey", "1.0", \ARGV) {
+        addTestCase("missing external modules", sub () { testSkip("json, process and uuid are required"); });
+        set_return_value(main());
+    }
+}
+%endif

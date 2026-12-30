@@ -13,6 +13,7 @@ import {
   getCraftCollectionPropertiesDynamicType,
 } from '../helpers/get-collection-fields';
 import { getCraftCollectionItemAllowedValues } from '../helpers/get-collection-item-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'update_collection_item';
 
@@ -91,7 +92,7 @@ const UpdateCollectionItem = QoreAppCreator.createLocalizedAction<typeof options
         token,
         method: 'PUT',
         body: requestBody,
-        path: `collections/${collectionId}/items`,
+        path: apiPath`collections/${collectionId}/items`,
       });
 
       const item = response.items[0];

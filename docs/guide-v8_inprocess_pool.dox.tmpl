@@ -146,4 +146,5 @@ ip.shutdown();
     - <b>Fixed \c max_size</b>: Threads beyond the limit block in \c get() until a program
       is released. Choose based on expected concurrency and available memory.
       A reasonable starting point is the number of CPU cores.
+      With a limit, a call whose thread is cancelled can keep its program, which then is no longer available.
 */

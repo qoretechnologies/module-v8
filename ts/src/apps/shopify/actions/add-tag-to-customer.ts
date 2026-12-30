@@ -71,11 +71,14 @@ const AddTagToShopifyCustomer = QoreAppCreator.createLocalizedAction<typeof opti
           }
         );
 
-        const customerData: ICustomerData = response.data?.customer || {};
-        if (customerData.tags) {
-          const currentTags = customerData.tags;
-          finalTags = [...new Set([...currentTags, ...newTags])];
+        // the update replaces all tags of the customer, so it must name the current ones too
+        const currentTags = (response.data?.customer as ICustomerData | undefined)?.tags;
+        if (!Array.isArray(currentTags)) {
+          throw new ShopifyError(
+            'Failed to add tags to Shopify customer: the current tags of the customer could not be read'
+          );
         }
+        finalTags = [...new Set([...currentTags, ...newTags])];
       }
 
       const updateMutation = `

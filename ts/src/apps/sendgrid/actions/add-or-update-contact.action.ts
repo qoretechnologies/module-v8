@@ -9,6 +9,7 @@ import { Debugger } from '../../../utils/Debugger';
 import { SENDGRID_APP_NAME, SendGridError } from '../constants';
 import { createSendGridClient } from '../helpers/constants';
 import { getSendGridListAllowedValues } from '../helpers/get-list-allowed-values';
+import { apiPath, checkPathId } from '../../../global/helpers/path-id';
 
 const action = 'add_or_update_contact';
 
@@ -90,6 +91,11 @@ const addOrUpdateSendGridContact = QoreAppCreator.createLocalizedAction<typeof o
     const client = createSendGridClient(token);
     const { firstName, lastName, listIds, customFields } = obj || {};
 
+    // checked before the contact is written
+    for (const listId of listIds ?? []) {
+      checkPathId(listId, 'listIds', SendGridError);
+    }
+
     try {
       const recipient: Record<string, any> = { email };
       if (firstName) recipient.first_name = firstName;
@@ -118,7 +124,7 @@ const addOrUpdateSendGridContact = QoreAppCreator.createLocalizedAction<typeof o
         const addToListPromises = listIds.map(async (listId) =>
           client
             .request({
-              url: `/v3/contactdb/lists/${listId}/recipients/${recipientId}`,
+              url: apiPath`/v3/contactdb/lists/${listId}/recipients/${recipientId}`,
               method: 'POST',
             })
             .catch(async (listError) => {

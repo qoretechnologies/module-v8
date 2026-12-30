@@ -3,6 +3,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { CANVA_APP_NAME, CanvaError } from '../constants';
 import { canvaApiClient } from '../helpers/constants';
 import { getCanvaDesignAllowedValues } from '../helpers/get-design-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'create_reply';
 
@@ -37,7 +38,7 @@ const createReply = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const res = await canvaApiClient<{ reply: Record<string, any> }>({
-        path: `designs/${design}/comments/${thread}/replies`,
+        path: apiPath`designs/${design}/comments/${thread}/replies`,
         method: 'POST',
         token,
         body: {

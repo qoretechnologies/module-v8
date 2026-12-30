@@ -1220,8 +1220,8 @@
           "message": "Zaktualizuj szczegóły filmu YouTube"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.desc": {
-          "source": "Update the metadata of an existing YouTube video including title, description, privacy settings, and other properties",
-          "message": "Zaktualizuj metadane istniejącego filmu w YouTube, w tym tytuł, opis, ustawienia prywatności i inne właściwości"
+          "source": "Update the metadata of an existing YouTube video including title, description, privacy settings, and other properties. Values that are not set are kept",
+          "message": "Zaktualizuj metadane istniejącego filmu w YouTube, w tym tytuł, opis, ustawienia prywatności i inne właściwości. Wartości, które nie są ustawione, zostają zachowane"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.option.dGl0bGU.display_name": {
           "source": "Title",
@@ -1232,8 +1232,8 @@
           "message": "Nowy tytuł filmu"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.option.dGl0bGU.desc": {
-          "source": "Optional new title for the video (leave empty to keep current title)",
-          "message": "Opcjonalny nowy tytuł filmu (pozostaw puste, aby zachować bieżący tytuł)"
+          "source": "Optional new title for the video",
+          "message": "Opcjonalny nowy tytuł filmu"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.option.dmlkZW8.display_name": {
           "source": "Video",
@@ -1292,8 +1292,8 @@
           "message": "Nowy opis filmu"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.option.ZGVzY3JpcHRpb24.desc": {
-          "source": "Optional new description for the video (leave empty to keep current description)",
-          "message": "Opcjonalny nowy opis filmu (pozostaw puste, aby zachować bieżący opis)"
+          "source": "Optional new description for the video (if it is not set, the current description is kept; an empty text removes it)",
+          "message": "Opcjonalny nowy opis filmu (jeśli nie jest ustawiony, bieżący opis zostaje zachowany; pusty tekst go usuwa)"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.option.Zm9yS2lkcw.display_name": {
           "source": "Made for kids",
@@ -1532,8 +1532,8 @@
           "message": "Określa, czy film jest przeznaczony dla dzieci"
         },
         "app.WW91VHViZQ.action.dXBsb2FkX3ZpZGVv.option.Zm9yS2lkcw.desc": {
-          "source": "Optional setting to indicate if the video is specifically made for children (default is false)",
-          "message": "Opcjonalne ustawienie wskazujące, czy film jest przeznaczony specjalnie dla dzieci (wartość domyślna to false)"
+          "source": "Optional declaration of whether the video is made specifically for children (if it is not set, no declaration is sent)",
+          "message": "Opcjonalna deklaracja, czy film jest przeznaczony specjalnie dla dzieci (jeśli nie jest ustawiona, żadna deklaracja nie jest wysyłana)"
         },
         "app.WW91VHViZQ.action.dXBsb2FkX3ZpZGVv.option.dGFncw.display_name": {
           "source": "Tags",

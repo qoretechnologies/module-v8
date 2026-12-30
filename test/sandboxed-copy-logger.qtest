@@ -158,6 +158,7 @@ hash<auto> sub use(object conn, string kind, bool change) {
         addTestCase("copies of the app providers", \appProviderTest());
         addTestCase("copies of the providers of a connection", \connectionProviderTest());
         addTestCase("a copy for a connection", \copyForConnectionTest());
+        addTestCase("a copy for another connection", \otherConnectionTest());
         addTestCase("a copy cannot be given another connection", \setConnectionTest());
         addTestCase("the connection of a copy of a child", \childSetConnectionTest());
         addTestCase("the host's providers keep their loggers", \hostProviderTest());
@@ -231,6 +232,41 @@ hash<auto> sub use(object conn, string kind, bool change) {
             "return {\"copy\": name(cp), \"copy's connection\": cp.getConnection() == c ? \"set\" : \"other\", "
             "\"original\": name(ch), \"copy without a connection\": name(ch.copyForConnection())}; }")
             .callFunction("t"));
+    }
+
+    #! The provider that is copied has a connection with a logger, and a logger that was set on it
+    otherConnectionTest() {
+        code connect = TypeScriptAppRestConnection sub (*Logger logger) {
+            TypeScriptAppRestConnection rv({"name": "h", "url": "tsrest-" + CatalogueApp + "://conn.example.com",
+                "opts": {"app": CatalogueApp, "oauth2_grant_type": "authorization_code", "token": "x"}});
+            rv.setLogger(logger);
+            return rv;
+        };
+        Logger first("first", LoggerLevel::getLevelInfo());
+        Program p = SandboxedCopyLoggerTest::tenant("hash<auto> sub t(object ch) { "
+            "auto c = conn(\"" + CatalogueApp + "\", \"tenant\"); auto n = conn(\"" + CatalogueApp + "\"); "
+            "return {\"a connection with a logger\": name(ch.copyForConnection(c)), "
+            "\"a connection without one\": name(ch.copyForConnection(n)), "
+            "\"a copy of a copy\": name(ch.copy().copyForConnection(c))}; }\n"
+            "object sub same(object ch) { return ch.copyForConnection(); }\n");
+        foreach string path in ("info", "tables/items") {
+            TypeScriptActionDataProviderBase lent = connect(first).getDataProvider().getChildProviderPath(path);
+            foreach *Logger set in ((NOTHING, first, new Logger("set", LoggerLevel::getLevelInfo()))) {
+                string label = sprintf("%s, logger of the provider: %s", path, set ? set.getName() : "none");
+                lent.setLogger(set);
+                assertEq({"a connection with a logger": "tenant", "a connection without one": "none",
+                    "a copy of a copy": "tenant"}, p.callFunction("t", lent), label);
+                # a sandboxed caller's copy with the same connection has the logger of this connection
+                assertEq("first", SandboxedCopyLoggerTest::loggerName(p.callFunction("same", lent)), label);
+                # the provider itself is unchanged
+                assertTrue(lent.getLogger() == set, label);
+
+                # the host's copy keeps the logger of the provider, and gets the one of its connection if there is none
+                Logger other("other", LoggerLevel::getLevelInfo());
+                assertEq(set ? set.getName() : "other",
+                    SandboxedCopyLoggerTest::loggerName(lent.copyForConnection(connect(other))), label);
+            }
+        }
     }
 
     setConnectionTest() {

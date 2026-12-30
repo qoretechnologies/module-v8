@@ -1,6 +1,7 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { Page, Post } from 'facebook-nodejs-business-sdk';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { encodePathId } from '../../../global/helpers/path-id';
 import { FACEBOOK_PAGES_APP_NAME, FacebookPagesError } from '../constants';
 import { createFacebookClient } from '../helpers/constants';
 import { getFacebookPageIdAllowedValues } from '../helpers/get-page-id-allowed-values';
@@ -109,12 +110,17 @@ const createPagePost = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       let fb = createFacebookClient(token);
-      const page = new Page(page_id);
+      const page = new Page(encodePathId(page_id, 'page_id', FacebookPagesError));
 
       const pageInfo = await page.read(['id', 'name', 'access_token']);
 
       fb = createFacebookClient(pageInfo._data.access_token);
-      const pageWithToken = new Page(page_id, undefined, undefined, fb);
+      const pageWithToken = new Page(
+        encodePathId(page_id, 'page_id', FacebookPagesError),
+        undefined,
+        undefined,
+        fb
+      );
 
       const postParams: Record<string, any> = {
         published,

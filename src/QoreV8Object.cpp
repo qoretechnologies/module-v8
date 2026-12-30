@@ -119,6 +119,12 @@ static QoreListNode* toList(QoreV8ProgramHelper& v8h, v8::Local<v8::Array> array
     if (!qore_v8_check_array_length(array->Length(), xsink)) {
         return nullptr;
     }
+    QoreV8Program* pgm = v8h.getProgram();
+    // before the names of the elements are made; the length counts also for an array with holes, as in getQoreValue()
+    if (!pgm->checkConversion(xsink,
+        QORE_V8_CONTAINER_SIZE + static_cast<int64>(array->Length()) * QORE_V8_ELEMENT_SIZE)) {
+        return nullptr;
+    }
     auto context = v8h.getContext();
     v8::Local<v8::Array> props;
     if (!array->GetOwnPropertyNames(context, static_cast<v8::PropertyFilter>(v8::ONLY_ENUMERABLE | v8::SKIP_SYMBOLS),
@@ -126,7 +132,12 @@ static QoreListNode* toList(QoreV8ProgramHelper& v8h, v8::Local<v8::Array> array
         v8h.checkException();
         return nullptr;
     }
+    if (!pgm->chargeConversion(xsink, QORE_V8_CONTAINER_SIZE)) {
+        return nullptr;
+    }
     ReferenceHolder<QoreListNode> list(new QoreListNode(autoTypeInfo), xsink);
+    // the elements counted so far: those before the highest index, also the holes, which the list has too
+    uint32_t counted = 0;
     for (uint32_t i = 0, n = props->Length(); i < n; ++i) {
         v8::Local<v8::Value> key;
         if (!props->Get(context, i).ToLocal(&key)) {
@@ -134,6 +145,10 @@ static QoreListNode* toList(QoreV8ProgramHelper& v8h, v8::Local<v8::Array> array
             return nullptr;
         }
         if (!key->IsUint32()) {
+            // the name is copied to check it
+            if (key->IsString() && !pgm->checkConversionString(xsink, key.As<v8::String>())) {
+                return nullptr;
+            }
             if (key->IsString() && is_negative_index(v8h.getIsolate(), key)) {
                 xsink->raiseException("JAVASCRIPT-ARRAY-ERROR", "Negative array indices cannot be converted to a Qore list");
                 return nullptr;
@@ -150,6 +165,12 @@ static QoreListNode* toList(QoreV8ProgramHelper& v8h, v8::Local<v8::Array> array
             xsink->raiseException("JAVASCRIPT-ARRAY-ERROR", "JavaScript array index %u exceeds the supported maximum of %u",
                 index, max_array_element);
             return nullptr;
+        }
+        if (index >= counted) {
+            if (!pgm->chargeConversion(xsink, static_cast<int64>(index + 1 - counted) * QORE_V8_ELEMENT_SIZE)) {
+                return nullptr;
+            }
+            counted = index + 1;
         }
         v8::Local<v8::Value> value;
         if (!array->Get(context, key).ToLocal(&value)) {
@@ -174,18 +195,19 @@ QoreListNode* qore_v8_dbg_array_with_leaf(QoreV8ProgramHelper& v8h, QoreValue le
 }
 #endif
 
-AbstractQoreNode* QoreV8Object::toData(QoreV8ProgramHelper& v8h) const {
+AbstractQoreNode* QoreV8Object::toData(QoreV8ProgramHelper& v8h, bool plain) const {
     // check for valid helper to avoid crashes with null isolate
     if (!v8h) {
         return nullptr;
     }
+    QoreV8Program::ConversionHelper ch(*v8h.getProgram());
     // the set is to ensure that we only report each object once
     v8::Local<v8::Set> objset = v8::Set::New(v8h.getIsolate());
-    return toData(v8h, v8::Null(v8h.getIsolate()), **objset);
+    return toData(v8h, v8::Null(v8h.getIsolate()), **objset, plain);
 }
 
 AbstractQoreNode* QoreV8Object::toData(QoreV8ProgramHelper& v8h, v8::Local<v8::Value> parent,
-        v8::Set& objset) const {
+        v8::Set& objset, bool plain) const {
     // check for valid helper to avoid crashes with null isolate
     if (!v8h) {
         return nullptr;
@@ -211,10 +233,20 @@ AbstractQoreNode* QoreV8Object::toData(QoreV8ProgramHelper& v8h, v8::Local<v8::V
         return new QoreStringNode("<process.env>");
     }
     if (obj->IsCallable()) {
+        // plain data has no code
+        if (plain) {
+            return nullptr;
+        }
+        if (!v8h.getProgram()->chargeConversion(v8h.getExceptionSink(), QORE_V8_OBJECT_SIZE)) {
+            return nullptr;
+        }
         return new QoreV8CallReference(this, parent);
     }
     // a Date is a point in time and has no properties of its own (qoretechnologies/qore#8376)
     if (obj->IsDate()) {
+        if (!v8h.getProgram()->chargeConversion(v8h.getExceptionSink(), QORE_V8_SCALAR_SIZE)) {
+            return nullptr;
+        }
         return QoreV8Program::getQoreDate(v8h.getExceptionSink(), obj.As<v8::Date>());
     }
 
@@ -236,14 +268,17 @@ AbstractQoreNode* QoreV8Object::toData(QoreV8ProgramHelper& v8h, v8::Local<v8::V
             if (value->IsObject()) {
                 ReferenceHolder<QoreV8Object> tmp(new QoreV8Object(v8h.getProgram(), value.As<v8::Object>()),
                     v8h.getExceptionSink());
-                return tmp->toData(v8h, parent, objset);
+                return tmp->toData(v8h, parent, objset, plain);
             }
             return v8h.getProgram()->getQoreValue(v8h.getExceptionSink(), value);
         });
     } else {
         v8::Local<v8::Array> props;
-        if (obj->GetPropertyNames(v8h.getContext()).ToLocal(&props)) {
-            rv = toHash(v8h, parent, objset, props, props->Length());
+        if (v8h.getProgram()->getConversionNames(v8h.getExceptionSink(), v8h.getContext(), obj).ToLocal(&props)) {
+            rv = toHash(v8h, parent, objset, props, props->Length(), plain);
+        } else if (*v8h.getExceptionSink()) {
+            // over the limit
+            return nullptr;
         } else if (!v8h.checkException()) {
             rv = new QoreHashNode(autoTypeInfo);
         }
@@ -270,8 +305,8 @@ QoreStringNode* QoreV8Object::toString(QoreV8ProgramHelper& v8h) const {
         }
         return nullptr;
     }
-    v8::String::Utf8Value str(v8h.getIsolate(), s.ToLocalChecked());
-    return new QoreStringNode(*str, QCS_UTF8);
+    QoreV8Program::ConversionHelper ch(*pgm);
+    return pgm->getQoreString(v8h.getExceptionSink(), s.ToLocalChecked());
 }
 
 QoreListNode* QoreV8Object::getPropertyList(QoreV8ProgramHelper& v8h) {
@@ -279,10 +314,13 @@ QoreListNode* QoreV8Object::getPropertyList(QoreV8ProgramHelper& v8h) {
 
     v8::Isolate* isolate = v8h.getIsolate();
     v8::EscapableHandleScope handle_scope(isolate);
+    QoreV8Program::ConversionHelper ch(*pgm);
 
-    v8::MaybeLocal<v8::Array> maybe_props = obj->GetPropertyNames(v8h.getContext());
+    v8::MaybeLocal<v8::Array> maybe_props = pgm->getConversionNames(v8h.getExceptionSink(), v8h.getContext(), obj);
     if (maybe_props.IsEmpty()) {
-        v8h.checkException();
+        if (!*v8h.getExceptionSink()) {
+            v8h.checkException();
+        }
         return nullptr;
     }
 
@@ -306,6 +344,9 @@ QoreListNode* QoreV8Object::getPropertyList(QoreV8ProgramHelper& v8h) {
         return nullptr;
     }
 
+    if (!pgm->chargeConversion(xsink, QORE_V8_CONTAINER_SIZE + static_cast<int64>(len) * QORE_V8_ELEMENT_SIZE)) {
+        return nullptr;
+    }
     ReferenceHolder<QoreListNode> rv(new QoreListNode(stringTypeInfo), xsink);
 
     for (uint32_t i = 0, e = len; i < e; ++i) {
@@ -378,10 +419,13 @@ QoreValue QoreV8Object::memberGate(ExceptionSink* xsink, const QoreStringNode* m
 }
 
 QoreHashNode* QoreV8Object::toHash(QoreV8ProgramHelper& v8h, v8::Local<v8::Value> parent, v8::Set& objset,
-        v8::Local<v8::Array> props, uint32_t len) const {
+        v8::Local<v8::Array> props, uint32_t len, bool plain) const {
     ExceptionSink* xsink = v8h.getExceptionSink();
     v8::Local<v8::Object> obj = get();
 
+    if (!pgm->chargeConversion(xsink, QORE_V8_CONTAINER_SIZE)) {
+        return nullptr;
+    }
     ReferenceHolder<QoreHashNode> h(new QoreHashNode(autoTypeInfo), xsink);
 
     for (uint32_t i = 0, e = len; i < e; ++i) {
@@ -393,9 +437,14 @@ QoreHashNode* QoreV8Object::toHash(QoreV8ProgramHelper& v8h, v8::Local<v8::Value
             continue;
         }
         v8::Local<v8::Value> k = key.ToLocalChecked();
-        ValueHolder qk(v8h.getProgram()->getQoreValue(xsink, k), xsink);
+        if (!pgm->chargeConversion(xsink, QORE_V8_KEY_SIZE)) {
+            return nullptr;
+        }
+        ValueHolder qk(k->IsString()
+            ? QoreValue(pgm->getQoreString(xsink, k.As<v8::String>(), 0))
+            : pgm->getQoreValue(xsink, k), xsink);
         if (*xsink) {
-            if (v8h.checkException()) {
+            if (pgm->isTerminated() || v8h.checkException()) {
                 return nullptr;
             }
             continue;
@@ -405,6 +454,10 @@ QoreHashNode* QoreV8Object::toHash(QoreV8ProgramHelper& v8h, v8::Local<v8::Value
             return nullptr;
         }
         QoreStringValueHelper kstr(*qk);
+        // the digits of an index; the bytes of a string are counted above
+        if (!k->IsString() && !pgm->chargeConversion(xsink, static_cast<int64>(kstr->size()))) {
+            return nullptr;
+        }
         v8::MaybeLocal<v8::Value> value = obj->Get(v8h.getContext(), k);
         if (value.IsEmpty()) {
             if (v8h.checkException()) {
@@ -425,7 +478,7 @@ QoreHashNode* QoreV8Object::toHash(QoreV8ProgramHelper& v8h, v8::Local<v8::Value
             }
             // the object holding the member is the parent ('this') of member functions
             ReferenceHolder<QoreV8Object> tmp(new QoreV8Object(v8h.getProgram(), o.ToLocalChecked()), xsink);
-            ReferenceHolder<AbstractQoreNode> h0(tmp->toData(v8h, obj, objset), xsink);
+            ReferenceHolder<AbstractQoreNode> h0(tmp->toData(v8h, obj, objset, plain), xsink);
             if (*xsink) {
                 return nullptr;
             }

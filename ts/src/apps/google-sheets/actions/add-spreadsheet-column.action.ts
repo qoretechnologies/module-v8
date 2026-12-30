@@ -4,7 +4,7 @@ import { GOOGLE_SHEETS_APP_NAME, GoogleSheetsError } from '../constants';
 import { getGoogleDriveFileIdAllowedValues } from '../helpers/get-drive-file-id-allowed-values';
 import { getGoogleSheetIdAllowedValues } from '../helpers/get-sheet-id-allowed-values';
 import { createGoogleSheetsClient } from '../helpers/constants';
-import { toColumnLetter } from './constants';
+import { quoteSheetTitle, toColumnLetter } from './constants';
 
 const options = {
   spreadsheet_id: {
@@ -80,7 +80,7 @@ const createSpreadsheetColumn = QoreAppCreator.createLocalizedAction<typeof opti
             {
               insertDimension: {
                 range: {
-                  sheetId: parseInt(sheet_id),
+                  sheetId: targetSheet.properties!.sheetId!,
                   dimension: 'COLUMNS',
                   startIndex: column_index,
                   endIndex: column_index + 1,
@@ -94,7 +94,7 @@ const createSpreadsheetColumn = QoreAppCreator.createLocalizedAction<typeof opti
 
       await sheetsClient.spreadsheets.values.update({
         spreadsheetId: spreadsheet_id,
-        range: `${sheetTitle}!${toColumnLetter(column_index + 1)}1`,
+        range: `${quoteSheetTitle(sheetTitle)}!${toColumnLetter(column_index + 1)}1`,
         valueInputOption: 'USER_ENTERED',
         requestBody: {
           values: [[column_title]],
@@ -103,7 +103,7 @@ const createSpreadsheetColumn = QoreAppCreator.createLocalizedAction<typeof opti
 
       const headerRowFormatResponse = await sheetsClient.spreadsheets.get({
         spreadsheetId: spreadsheet_id,
-        ranges: [`${sheetTitle}!1:1`],
+        ranges: [`${quoteSheetTitle(sheetTitle)}!1:1`],
         includeGridData: true,
       });
 
@@ -121,7 +121,7 @@ const createSpreadsheetColumn = QoreAppCreator.createLocalizedAction<typeof opti
                 {
                   repeatCell: {
                     range: {
-                      sheetId: parseInt(sheet_id),
+                      sheetId: targetSheet.properties!.sheetId!,
                       startRowIndex: 0,
                       endRowIndex: 1,
                       startColumnIndex: column_index,

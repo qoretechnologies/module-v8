@@ -4,6 +4,8 @@ import { getContentfulScopedClient } from '../../client';
 import { CONTENTFUL_APP_NAME, ContentfulError } from '../../constants';
 import { getContentfulEntryAllowedValues } from '../../helpers/get-entry-allowed-values';
 import { contentfulBaseWithContentTypeOptions } from '../../helpers/shared-options';
+import { encodePathId } from '../../../../global/helpers/path-id';
+import { getGivenOption } from '../../../../global/helpers/given-option';
 
 const action = 'archive_entry';
 
@@ -40,16 +42,21 @@ const ArchiveEntry = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: ContentfulError,
     });
 
-    const environmentId = obj?.environment_id || 'master';
+    const environmentId =
+      getGivenOption(obj, 'environment_id', 'use "master"', ContentfulError) || 'master';
     const shouldArchive = obj?.archive !== false;
 
     try {
       const client = getContentfulScopedClient(context, space_id, environmentId);
 
       if (shouldArchive) {
-        await client.entry.archive({ entryId: entry_id });
+        await client.entry.archive({
+          entryId: encodePathId(entry_id, 'entry_id', ContentfulError),
+        });
       } else {
-        await client.entry.unarchive({ entryId: entry_id });
+        await client.entry.unarchive({
+          entryId: encodePathId(entry_id, 'entry_id', ContentfulError),
+        });
       }
 
       return { id: entry_id, archived: shouldArchive };

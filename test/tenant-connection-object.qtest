@@ -63,7 +63,7 @@ async function runWithTimeout(promise, delay) {
 auto sub call(object c) { return c.getDataProvider().getChildProviderEx('types').doRequest().runtime; }
 auto sub given(object c) {
     object p = c.getDataProvider().getChildProviderEx('types');
-    p.setConnection(c);
+    p = p.copyForConnection(c);
     return p.doRequest().runtime;
 }
 sub flip(object c, object a, object b, object d, object e) {
@@ -361,10 +361,14 @@ sub flip(object c, object a, object b, object d, object e) {
         assertEq("restricted", code_of."7".callFunction("call", c));
         assertEq("restricted", code_of."7".callFunction("given", c));
         assertEq(0, (select given, $1 !== c).size());
+        tenants = ();
         assertThrows("TS-TENANT-ERROR", "is not the isolation domain of the calling code",
             \code_of."8".callFunction(), ("call", c));
-        assertThrows("TS-TENANT-ERROR", "only a connection that was created as its own tenant's",
+        # copyForConnection() returns a provider with the connection, whose calls are refused
+        assertThrows("TS-TENANT-ERROR", "is not the isolation domain of the calling code",
             \code_of."8".callFunction(), ("given", c));
+        # no call was made with the host's code
+        assertEq((), tenants);
     }
 
     hostTest() {

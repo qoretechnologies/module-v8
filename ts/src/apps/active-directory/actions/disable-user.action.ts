@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { encodePathId } from '../../../global/helpers/path-id';
 import { ACTIVE_DIRECTORY_APP_NAME, ActiveDirectoryError } from '../constants';
 import { createActiveDirectoryClient } from '../helpers/constants';
 
@@ -27,7 +28,7 @@ const disableUserAction = QoreAppCreator.createLocalizedAction<typeof disableUse
       const client = createActiveDirectoryClient(token);
 
       const currentUser = await client
-        .api(`/users/${user_id}`)
+        .api(`/users/${encodePathId(user_id, 'user_id', ActiveDirectoryError)}`)
         .select('id,displayName,userPrincipalName,accountEnabled')
         .get();
 
@@ -44,7 +45,7 @@ const disableUserAction = QoreAppCreator.createLocalizedAction<typeof disableUse
         };
       }
 
-      await client.api(`/users/${user_id}`).patch({
+      await client.api(`/users/${encodePathId(user_id, 'user_id', ActiveDirectoryError)}`).patch({
         accountEnabled: false,
       });
 

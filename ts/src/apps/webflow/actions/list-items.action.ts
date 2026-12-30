@@ -114,7 +114,13 @@ const listItems = QoreAppCreator.createLocalizedAction<typeof options>({
         ...(cmsLocaleId && { cmsLocaleId }),
         ...(slug && { slug }),
         ...(name && { name }),
-        ...(lastPublished && { lastPublished }),
+        ...(lastPublished && {
+          // Qore gives a date as text, and the client takes only a Date
+          lastPublished: {
+            ...(lastPublished.lte && { lte: new Date(lastPublished.lte) }),
+            ...(lastPublished.gte && { gte: new Date(lastPublished.gte) }),
+          },
+        }),
         ...(sortBy && { sortBy }),
         ...(sortOrder && { sortOrder }),
       });

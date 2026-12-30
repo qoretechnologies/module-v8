@@ -1,0 +1,696 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# Retrieving an action's data provider under a tenant's rules follows the connection's own check for restricted code
+# (AbstractConnection::checkSandboxAccess()), which also covers the module that defines the connection's class; the
+# check creates no client.  For code whose parse options refuse the network or files, a connection that was lent to it
+# decides with its own rules for a client.  Each state of the module needs a process of its own
+%modern
+%no-child-restrictions
+
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires FsUtil
+%requires HttpServer
+%requires ConnectionProvider
+%requires DataProvider
+%requires ProviderIndexUtil
+%requires Logger
+%requires v8
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires GoogleDataProvider
+%endif
+%exec-class AppModuleAccessTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! Publishes a made-up Discovery document through the base class, as its caches are private to it
+class AccessDiscoveryFixture inherits GoogleDataProviderBase {
+    static seed(string api) {
+        hash<auto> id = {"id": {"type": "string", "location": "path", "required": True}};
+        registerSchemaInfo(api, {
+            "schemas": {"Item": {"id": "Item", "type": "object", "properties": {"v": {"type": "string"}}}},
+            "resources": {"items": {"methods": {
+                "get": {"httpMethod": "GET", "path": "items/{id}", "parameters": id, "response": {"$ref": "Item"}},
+            }}},
+        });
+    }
+}
+
+#! Records the path of each request
+class PathHandler inherits AbstractHttpRequestHandler {
+    private {
+        list<string> requests = ();
+        Mutex m();
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        string path = (hdr.path =~ x/^\/?([^?]*)/)[0];
+        {
+            AutoLock al(m);
+            push requests, "/" + path;
+        }
+        return makeResponse(200, make_json(path =~ /values$/ ? {"values": ("one", "two")} : {"v": "sent"}),
+            {"Content-Type": "application/json"});
+    }
+
+    list<string> take() {
+        AutoLock al(m);
+        on_exit requests = ();
+        return requests;
+    }
+}
+
+class AppModuleAccessTest inherits QUnit::Test {
+    private {
+        const Module = "TypeScriptActionInterface";
+        const Connection = Module + "::TypeScriptAppRestConnection";
+        const Runner = Module + "::TenantActionRunner";
+
+        #! an app with a REST schema and functions, a Google app, and an app whose I/O a sandbox does not control
+        const App = "AccessPlain";
+        const GoogleApp = "AccessGoogle";
+        const OpenApp = "AccessOpen";
+        const Apps = (App, GoogleApp, OpenApp);
+
+        const Generic = {"method": "POST", "path": "/items", "body": {}};
+
+        #! the ways to a request: the app, the child, the request and its path
+        const Ways = {
+            "a function that makes a request": (App, "send", {}, "/sent"),
+            "an action with a schema": (App, "plain", {}, "/items"),
+            "a generic call": (App, "__call__", Generic, "/items"),
+            "a value list": (App, "choose", NOTHING, "/values"),
+            "a Google action": (GoogleApp, "read", {"id": "a"}, "/items/a"),
+            "a child of a Google app": (GoogleApp, "get", {"id": "a"}, "/items/a"),
+        };
+
+        const HostSandbox = "the host's connection in a program of the host with a sandbox";
+
+        #! who makes the provider and the request, and the name of the connection: "own" is the tenant's
+        const Callers = {
+            "all under the rules": "own",
+            "the provider under the rules": "own",
+            "the tenant's code": "own",
+            "the host's connection": "host",
+            HostSandbox: "host",
+        };
+
+        #! code of a tenant
+        const TenantCode = "%requires TypeScriptActionInterface\n"
+            "auto sub use(hash<auto> config, string child, auto req) {\n"
+            "    object prov = new TypeScriptActionInterface::TypeScriptAppRestConnection(config).getDataProvider()\n"
+            "        .getChildProviderEx(child);\n"
+            "    return exists req ? prov.doRequest(req) : prov.getReferenceData('choice');\n}\n";
+
+        #! connections of the host's code: one with a check of its own, and one that counts its clients
+        const HostCode = "%requires TypeScriptActionInterface\n"
+            "class Checked inherits TypeScriptActionInterface::TypeScriptAppRestConnection {\n"
+            "    constructor(hash<auto> config) : TypeScriptAppRestConnection(config) {}\n"
+            "    checkSandboxAccess(*bool sandboxed) {\n"
+            "        if (sandboxed ?? SandboxManager::isRestricted()) {\n"
+            "            throw 'TEST-CHECK', 'refused';\n        }\n    }\n}\n"
+            "class Counted inherits TypeScriptActionInterface::TypeScriptAppRestConnection {\n"
+            "    public { Sequence clients(0); }\n"
+            "    constructor(hash<auto> config) : TypeScriptAppRestConnection(config) {}\n"
+            "    private TypeScriptActionInterface::TypeScriptAppRestClient getImpl(bool connect = True,\n"
+            "            *hash<auto> rtopts) {\n"
+            "        clients.next();\n"
+            "        return TypeScriptAppRestConnection::getImpl(connect, rtopts);\n    }\n}\n"
+            "object sub make(string cls, hash<auto> config) { return create_object(cls, config); }\n";
+
+        #! code that a connection of the host is lent to: it can change the connection before it retrieves the provider
+        const LentCode = "%requires TypeScriptActionInterface\n"
+            "auto sub use(object conn, string app, string child, auto req, hash<auto> change) {\n"
+            "    if (change.url) {\n"
+            "        conn.real_url = change.url;\n"
+            "        conn.orig_opts.url = change.url;\n"
+            "    }\n"
+            "    conn.opts += change;\n"
+            "    object prov = (conn instanceof TypeScriptActionInterface::TypeScriptAppRestConnection\n"
+            "        ? conn.getDataProvider() : TypeScriptActionInterface::getDataProvider(app, conn))\n"
+            "        .getChildProviderEx(child);\n"
+            "    return exists req ? prov.doRequest(req) : prov.getReferenceData('choice');\n}\n"
+            "auto sub request(object prov, auto req) {\n"
+            "    return exists req ? prov.doRequest(req) : prov.getReferenceData('choice');\n}\n"
+            "bool sub restricted() { return SandboxManager::isRestricted(); }\n";
+
+        #! code of a tenant that asks a connection itself, also one of a class of its own that reads a file
+        const AskCode = "%requires TypeScriptActionInterface\n"
+            "%requires ConnectionProvider\n"
+            "class Own inherits AbstractConnection {\n"
+            "    constructor(string file) : AbstractConnection({'name': 'own', 'desc': 'own', 'url': 'own://x'}) {\n"
+            "        opts = {'ssl_ca_file': file};\n    }\n"
+            "    string getType() { return 'own'; }\n"
+            "    object get(bool connect = True, *hash<auto> rtopts) {\n"
+            "        return new ReadOnlyFile(opts.ssl_ca_file);\n    }\n"
+            "    private object getImpl(bool connect = True, *hash<auto> rtopts) { return get(); }\n}\n"
+            "object sub own(string file) { return new Own(file); }\n"
+            "auto sub ask(object conn) {\n"
+            "    return TypeScriptActionInterface::TenantActionRunner::checkCallerClient(conn);\n}\n"
+            "string sub get(object conn) { return conn.get(False).className(); }\n";
+
+        #! what the parse options of code refuse
+        const Refused = {
+            "the network": PO_NO_NETWORK,
+            "files": PO_NO_FILESYSTEM,
+            "the network and files": PO_NO_NETWORK | PO_NO_FILESYSTEM,
+        };
+
+        #! the sandboxes of such code, and if they restrict it
+        const LentSandboxes = {
+            "a tenant's sandbox": True,
+            "a sandbox that does not restrict it": False,
+            "no sandbox": False,
+        };
+
+        #! the states: how the app that a sandbox does not control was started first
+        const States = {
+            "catalogue": "the app was started by the catalogue",
+            "scheme": "the app was started by the lookup of its connection type",
+        };
+
+        #! set for a child process that runs the cases of one state
+        const PartVar = "APP_MODULE_ACCESS_PART";
+
+        #! the master catalogue: it loads an app when it is first used
+        const Master = "const fs = require('fs');
+const text = (n) => ({display_name: n, short_desc: n, desc: n});
+const opt = (n, more) => ({type: 'string', ...text(n), ...more});
+exports.actionsCatalogue = {
+    registerAppActions: () => {},
+    getNewAppDirs: () => [],
+    loadAppFromPath: (api, path) => {
+        const app = path.split('/').pop();
+        const schema = path + '/../../schema.json';
+        const google = app === 'AccessGoogle';
+        const action = (name, more) => api.registerAction({app, action: name, ...text(name), action_code: 2, ...more});
+        api.registerApp({name: app, ...text(app), groups: ['Other'], logo: 'PHN2Zy8+', logo_file_name: 'test.svg',
+            logo_mime_type: 'image/svg+xml',
+            ...(google ? {google_app: {api: 'access-api', resource: 'items'}} : {openapi: schema}),
+            ...(app === 'AccessOpen' ? {external_io: true} : {}),
+            rest: {data: 'json', url: 'tsrest-' + app.toLowerCase() + '://app.example', oauth2_grant_type: 'none'},
+            rest_modifiers: {options: {url: opt('url')}}});
+        if (google) {
+            action('read', {google_action: {resource: 'items/get'}});
+            return app;
+        }
+        action('plain', {openapi_path: '/items/POST'});
+        action('send', {api_function: async (obj, opts, ctx) =>
+            ({v: (await (await fetch(ctx.conn_opts.url + '/sent')).json()).v})});
+        action('choose', {options: {choice: opt('choice', {
+            rest_get_allowed_values: {method: 'GET', path: '/values', values: 'body.values'}})},
+            api_function: async () => ({})});
+        return app;
+    },
+};
+";
+
+        TmpDir tmp();
+        #! the state of this process, if it runs the cases of one
+        *string state;
+        *HttpServer server;
+        PathHandler handler();
+        string address;
+        #! the program with the tenant's rules
+        Program rules;
+        #! a program of the host with a sandbox that does not restrict its code
+        Program main_rules;
+        #! a program with a tenant's code
+        Program tenant;
+        #! a program with code of the host
+        Program host;
+        #! a file with a certificate, which no server uses
+        string ca_file = tmp.path + "/ca.pem";
+    }
+
+    constructor() : Test("AppModuleAccess", "1.0", \ARGV) {
+        if (ENV{PartVar}) {
+            state = ENV{PartVar};
+            foreach string way in (keys Ways) {
+                map addTestCase(way + ": " + $1, \callerTest(), (way, $1)), keys Callers;
+                addTestCase(way + ": a connection with a check of its own", \checkedTest(), way);
+            }
+            map addTestCase("an app that cannot be used in a sandbox: " + $1, \openTest(), $1), keys Callers;
+            addTestCase("the check creates no client", \clientTest());
+            foreach string refused in (keys Refused) {
+                map addTestCase("a lent connection: " + $1 + ", without " + refused, \lentTest(), ($1, refused)),
+                    keys LentSandboxes;
+            }
+            addTestCase("a lent connection: a sandbox that denies files", \deniedFileTest());
+            addTestCase("a lent connection: the clients of the check", \lentClientTest());
+            addTestCase("a tenant's code asks a connection itself", \askTest());
+            set_return_value(main());
+            return;
+        }
+        map addTestCase($1.value, \runPart(), $1.key), States.pairIterator();
+        set_return_value(main());
+    }
+
+    #! A case that fails leaves no requests for the next one
+    setUp() {
+        handler.take();
+    }
+
+    private globalTearDown() {
+        if (server) {
+            server.stop();
+        }
+    }
+
+    #! Runs a state in a process of its own
+    private runPart(string part) {
+        map mkdir(tmp.path + "/" + part + $1), ("", "/apps");
+        string dir = tmp.path + "/" + part;
+        map mkdir(dir + "/apps/" + $1), Apps;
+        AppModuleAccessTest::writeFile(dir + "/index.js", Master);
+        AppModuleAccessTest::writeFile(dir + "/ts-app-dirs.yaml", (map $1 + ": " + $1, Apps).join("\n") + "\n");
+        AppModuleAccessTest::writeFile(dir + "/schema.json", make_json({"openapi": "3.0.3",
+            "info": {"title": App, "version": "1"},
+            "paths": {"/items": {"post": {"operationId": "create", "responses": {"200": {"description": "ok",
+                "content": {"application/json": {"schema": {"type": "object",
+                    "properties": {"v": {"type": "string"}}}}}}}}}}}));
+        # the interpreter: this one, unless this test runs as an executable that qcc compiled
+        string qore = ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        *string mode = (select QORE_ARGV, $1 =~ /^--exec-mode=/)[0];
+        int rc;
+        string out = backquote(sprintf("unset QORE_TYPESCRIPT_ACTION_SCRIPTS QORE_TYPESCRIPT_ACTION_TEST_SCRIPTS "
+            "QORE_DATA_PROVIDERS QORE_CONNECTION_PROVIDERS QORE_PROVIDER_INDEX_DIR QORE_V8_CACHE_DIR; "
+            "QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT='%s/index.js' %s='%s' '%s' -b --enable-debug %s '%s' 2>&1", dir,
+            PartVar, part, qore, mode ? "'" + mode + "'" : "", get_script_path()), \rc);
+        map printf("%s: %s\n", part, $1), out.split("\n"), rc || $1 =~ /^restricted code is refused/;
+        assertEq(0, rc, "exit code");
+        assertRegex("Ran ([0-9]+) test cases, \\1 succeeded", out);
+    }
+
+    private static writeFile(string path, string text) {
+        File f();
+        f.open2(path, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+        f.write(text);
+    }
+
+    private static SandboxManager sandbox(bool files = True) {
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        sm.setFilesystemDefaultPolicy(files);
+        sm.setIsolationDomain("a");
+        return sm;
+    }
+
+    #! Returns a sandbox for code that the host trusts
+    private static SandboxManager hostSandbox() {
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        sm.setFilesystemDefaultPolicy(True);
+        sm.setUncontrolledApiPolicy(True);
+        # QSEL_CODE_SAFETY, if the library has enforcement levels
+        if (sm.hasCallableMethod("setEnforcementLevel")) {
+            call_object_method(sm, "setEnforcementLevel", 0);
+        }
+        return sm;
+    }
+
+    private hash<auto> config(string name, string app) {
+        return {"name": name, "url": "tsrest-" + app.lwr() + "://", "opts": {"url": "http://" + address}}
+            + (name == "host" ? {"sandboxed": False} : {});
+    }
+
+    private object connection(string name, string app) {
+        return create_object(Connection, config(name, app));
+    }
+
+    #! Prepares the process: the apps are known from the index before the module is loaded, as in a server
+    private globalSetUp() {
+        if (!state) {
+            return;
+        }
+        server = new HttpServer(<HttpServerOptionInfo>{});
+        server.setDefaultHandler("path", handler);
+        address = "127.0.0.1:" + server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port;
+        AccessDiscoveryFixture::seed("access-api");
+        map ProviderIndexUtil::addAppToCache({"name": $1, "scheme": "tsrest-" + $1.lwr(), "display_name": $1,
+            "short_desc": $1, "desc": $1}), Apps;
+        load_module(Module);
+        call_static_method(Runner, "setTenantContextResolver", *hash<auto> sub (AbstractConnection conn) {
+            return conn.name =~ /^own/ ? {"tenant": "a", "connection": conn.name, "conn_opts": conn.getRealOptions()}
+                : NOTHING;
+        });
+        rules = new Program(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        rules.setSandboxManager(sandbox());
+        call_static_method(Runner, "setTrustedCallSandbox", auto sub (hash<auto> ctx, code run) {
+            return SandboxManager::callGoverned(run, rules);
+        });
+        main_rules = new Program(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        main_rules.setSandboxManager(AppModuleAccessTest::hostSandbox());
+        tenant = new Program(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        tenant.parse(TenantCode, "tenant");
+        tenant.setSandboxManager(sandbox());
+
+        int rc;
+        string cert = backquote("openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -keyout /dev/null "
+            "-out - -days 1 -nodes -subj /CN=localhost 2>/dev/null", \rc);
+        assertEq(0, rc, "openssl");
+        AppModuleAccessTest::writeFile(ca_file, cert);
+        host = new Program(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        host.parse(HostCode, "host");
+
+        if (state == "catalogue") {
+            assertEq(OpenApp, DataProviderActionCatalog::getAppEx(OpenApp).name);
+        } else {
+            assertEq(OpenApp, ConnectionSchemeCache::getSchemeEx("tsrest-" + OpenApp.lwr()).display_name);
+        }
+        # the host has used the other apps too
+        map assertEq($1, ConnectionSchemeCache::getSchemeEx("tsrest-" + $1.lwr()).display_name), (App, GoogleApp);
+        # Qore 3.0.0 refuses restricted code all apps of the module if the catalogue started the app
+        printf("restricted code is refused the connections of the other apps: %y\n", isRefused(App));
+    }
+
+    #! Returns the error with its text that code raises, or its result
+    private static string outcome(code c) {
+        try {
+            auto rv = c();
+            return rv.typeCode() == NT_LIST ? (map $1.value, rv).join(",") : (rv.body.v ?? rv.v);
+        } catch (hash<ExceptionInfo> ex) {
+            return ex.err + ": " + ex.desc;
+        }
+    }
+
+    private static auto request(object prov, auto req) {
+        return exists req ? prov.doRequest(req) : prov.getReferenceData("choice");
+    }
+
+    #! Checks that a call makes no request and is refused by a check of the connection or of its app
+    private refused(code c, string label, string err = "APP-SANDBOX-ACCESS-DENIED") {
+        string rv = AppModuleAccessTest::outcome(c);
+        assertEq((), handler.take(), label);
+        assertRegex("^" + err + ": ", rv, label);
+    }
+
+    #! Checks that a call makes its request
+    private answered(code c, list<auto> way, string label) {
+        assertEq(exists way[2] ? "sent" : "one,two", AppModuleAccessTest::outcome(c), label);
+        assertEq((way[3],), handler.take(), label);
+    }
+
+    #! Makes the request of a way for a connection
+    /** @param caller who makes the provider and the request; a key of Callers
+        @param way the way to the request
+        @param make returns the connection
+    */
+    private auto call(string caller, list<auto> way, *code make) {
+        if (!make) {
+            make = object sub () { return connection(Callers{caller}, way[0]); };
+        }
+        code get = object sub () { return make().getDataProvider().getChildProviderEx(way[1]); };
+        switch (caller) {
+            case "all under the rules":
+                return SandboxManager::callGoverned(auto sub () {
+                    return AppModuleAccessTest::request(get(), way[2]);
+                }, rules);
+            case "the provider under the rules":
+                return AppModuleAccessTest::request(SandboxManager::callGoverned(get, rules), way[2]);
+            case HostSandbox:
+                return SandboxManager::callGoverned(auto sub () {
+                    assertFalse(SandboxManager::isRestricted());
+                    return AppModuleAccessTest::request(get(), way[2]);
+                }, main_rules);
+            case "the tenant's code":
+                return tenant.callFunction("use", config("own", way[0]), way[1], way[2]);
+        }
+        return AppModuleAccessTest::request(get(), way[2]);
+    }
+
+    #! Returns True if the check of the connection of an app refuses restricted code
+    private bool isRefused(string app) {
+        try {
+            connection("own", app).checkSandboxAccess(True);
+        } catch (hash<ExceptionInfo> ex) {
+            assertEq("APP-SANDBOX-ACCESS-DENIED", ex.err);
+            return True;
+        }
+        return False;
+    }
+
+    #! A tenant's call is refused exactly if the check of the connection refuses restricted code
+    callerTest(string way, string caller) {
+        list<auto> info = Ways{way};
+        code c = auto sub () { return call(caller, info); };
+        if (caller == HostSandbox && way =~ /function/) {
+            # host-direct-calls.qtest covers the call of the function
+            retrievedTest(info);
+        } else if (Callers{caller} == "own" && isRefused(info[0])) {
+            refused(c, caller);
+        } else {
+            answered(c, info, caller);
+        }
+    }
+
+    #! The host's code retrieves a provider in a program with a sandbox that does not restrict it
+    private retrievedTest(list<auto> way) {
+        assertEq(way[1], SandboxManager::callGoverned(string sub () {
+            assertFalse(SandboxManager::isRestricted());
+            return connection("host", way[0]).getDataProvider().getChildProviderEx(way[1]).getName();
+        }, main_rules));
+    }
+
+    #! The app whose I/O a sandbox does not control is refused by its name in both states
+    openTest(string caller) {
+        list<auto> way = (OpenApp, "send", {}, "/sent");
+        code c = auto sub () { return call(caller, way); };
+        if (caller == HostSandbox) {
+            retrievedTest(way);
+        } else if (Callers{caller} == "own") {
+            refused(c, caller);
+        } else {
+            answered(c, way, caller);
+        }
+    }
+
+    #! The connection itself decides, whatever Qore says about the module
+    checkedTest(string way) {
+        list<auto> info = Ways{way};
+        code make = object sub () { return host.callFunction("make", "Checked", config("own", info[0])); };
+        foreach string caller in ("all under the rules", "the provider under the rules") {
+            refused(auto sub () { return call(caller, info, make); }, caller, "TEST-CHECK");
+        }
+    }
+
+    #! Retrieving a provider creates no client; the request of an action with a schema does
+    clientTest() {
+        object conn = host.callFunction("make", "Counted", config("own", App));
+        code make = object sub () { return conn; };
+        # with the app that was started by the catalogue, a client is refused
+        bool refused = isRefused(App);
+        foreach string way in ("a function that makes a request", "an action with a schema") {
+            foreach string caller in ("all under the rules", "the provider under the rules") {
+                string rv = AppModuleAccessTest::outcome(auto sub () { return call(caller, Ways{way}, make); });
+                assertRegex(refused ? "^APP-SANDBOX-ACCESS-DENIED: " : "^sent$", rv, way);
+            }
+            assertEq(refused || way =~ /function/ ? 0 : 2, conn.clients.getCurrent(), way);
+        }
+    }
+
+    #! Returns a program with code that a connection is lent to
+    private Program lentProgram(string sandbox, *string lacking, bool files = True) {
+        Program rv(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        rv.parse(LentCode, "lent");
+        if (lacking) {
+            rv.setParseOptions(Refused{lacking});
+        }
+        if (sandbox != "no sandbox") {
+            rv.setSandboxManager(LentSandboxes{sandbox} ? AppModuleAccessTest::sandbox(files)
+                : AppModuleAccessTest::hostSandbox());
+        }
+        assertEq(LentSandboxes{sandbox}, rv.callFunction("restricted"), sandbox);
+        return rv;
+    }
+
+    #! Returns the error of a way for code without files whose tenant's connection names no file, if there is one
+    /** The connection gives such code a client.  Restricted code is refused only what the check of the connection
+        refuses; for other code the requests of the module are governed by the tenant's rules, and three of them are
+        refused as Qore runs no code under these rules that was created for code with such parse options
+    */
+    private *string getFilesError(string sandbox, string way) {
+        if (LentSandboxes{sandbox}) {
+            return isRefused(App) ? "APP-SANDBOX-ACCESS-DENIED" : NOTHING;
+        }
+        switch (way) {
+            case "a generic call":
+            case "a child of a Google app":
+                return isRefused(App) ? "APP-SANDBOX-ACCESS-DENIED" : NOTHING;
+            case "a function that makes a request":
+                if (sandbox != "no sandbox") {
+                    return "TS-TENANT-ERROR";
+                }
+                break;
+        }
+        return "SANDBOX-CALL-GOVERNED-ERROR";
+    }
+
+    #! The connection decides with its own rules if code without the network or files may use it
+    lentTest(string sandbox, string lacking) {
+        Program p = lentProgram(sandbox, lacking);
+        bool network = lacking =~ /network/;
+        # the check of the connection for restricted code comes first
+        string denied = LentSandboxes{sandbox} && isRefused(App) ? "APP-SANDBOX-ACCESS-DENIED" : "PERMISSION-DENIED";
+        hash<string, hash<auto>> changes = {
+            "nothing": {},
+            "the address": {"url": "http://" + address + "/other"},
+            "a file": {"ssl_ca_file": ca_file},
+        };
+        foreach hash<auto> way in (Ways.pairIterator()) {
+            foreach hash<auto> change in (changes.pairIterator()) {
+                code c = auto sub () {
+                    return p.callFunction("use", connection("own", way.value[0]), way.value[0], way.value[1],
+                        way.value[2], change.value);
+                };
+                string label = way.key + ", changed: " + change.key;
+                if (network || change.key == "a file") {
+                    refused(c, label, denied);
+                } else if (*string err = getFilesError(sandbox, way.key)) {
+                    refused(c, label, "(REFERENCE-DATA-ERROR: .*)?" + err);
+                } else {
+                    # the paths of the schemas start at the server's root
+                    bool other = change.key == "the address"
+                        && inlist(way.key, ("a function that makes a request", "a generic call", "a value list"));
+                    answered(c, (way.value[0], way.value[1], way.value[2], (other ? "/other" : "") + way.value[3]),
+                        label);
+                }
+            }
+        }
+        # a file that the connection's creator gave is read by the client itself
+        list<auto> way = Ways."a function that makes a request";
+        hash<auto> conf = config("own", App);
+        conf.opts.ssl_ca_file = ca_file;
+        refused(auto sub () {
+            return p.callFunction("use", create_object(Connection, conf), App, way[1], way[2], {});
+        }, "a file of the creator", network || denied =~ /APP/ ? denied : "ILLEGAL-FILESYSTEM-ACCESS");
+        # a connection that is not one of the module's class
+        if (network) {
+            refused(auto sub () {
+                RestConnection plain({"name": "own", "url": "http://" + address, "opts": {}});
+                return p.callFunction("use", plain, App.lwr(), way[1], way[2], {});
+            }, "a REST connection", "PERMISSION-DENIED");
+            # a provider that the host retrieved: the module makes the client when the code makes the request
+            foreach string name in ("an action with a schema", "a value list") {
+                way = Ways{name};
+                object prov = connection("own", way[0]).getDataProvider().getChildProviderEx(way[1]);
+                refused(auto sub () { return p.callFunction("request", prov, way[2]); }, name + " of the host",
+                    "(REFERENCE-DATA-ERROR: .*)?" + denied);
+            }
+        }
+    }
+
+    #! A file that the connection's creator named is read with the rights of the calling code
+    deniedFileTest() {
+        hash<auto> conf = config("own", App);
+        conf.opts.ssl_ca_file = ca_file;
+        # refused by the sandbox alone, and by the parse options too
+        foreach auto lacking in (NOTHING, "files") {
+            string err = isRefused(App) ? "APP-SANDBOX-ACCESS-DENIED"
+                : "(REFERENCE-DATA-ERROR: .*)?" + (lacking ? "ILLEGAL-FILESYSTEM-ACCESS" : "FILESYSTEM-ACCESS-DENIED");
+            Program p = lentProgram("a tenant's sandbox", lacking, False);
+            foreach hash<auto> way in (Ways.pairIterator()) {
+                conf.url = "tsrest-" + way.value[0].lwr() + "://";
+                # the provider of the Google app creates its asynchronous client first, which has an error of its own
+                refused(auto sub () {
+                    return p.callFunction("use", create_object(Connection, conf), way.value[0], way.value[1],
+                        way.value[2], {});
+                }, way.key + (lacking ? ", without files" : ""),
+                    lacking && way.key == "a child of a Google app" && !isRefused(App) ? "PERMISSION-DENIED" : err);
+            }
+        }
+    }
+
+    #! A tenant's code that asks a connection itself gets the connection's answer to this code, and no client
+    askTest() {
+        hash<auto> conf = config("own", App);
+        conf.opts.ssl_ca_file = ca_file;
+        foreach bool files in (True, False) {
+            Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+            p.parse(AskCode, "ask");
+            p.setSandboxManager(AppModuleAccessTest::sandbox(files));
+            hash<string, object> conns = {
+                "lent": create_object(Connection, conf),
+                "its own class": p.callFunction("own", ca_file),
+            };
+            foreach hash<auto> i in (conns.pairIterator()) {
+                string label = i.key + (files ? "" : ", files denied");
+                if (i.key == "lent" && isRefused(App)) {
+                    map assertThrows("APP-SANDBOX-ACCESS-DENIED", \p.callFunction(), ($1, i.value)), ("get", "ask");
+                } else if (files) {
+                    assertRegex(i.key == "lent" ? "Client$" : "^ReadOnlyFile$", p.callFunction("get", i.value), label);
+                    assertEq(True, p.callFunction("ask", i.value), label);
+                } else {
+                    map assertThrows("FILESYSTEM-ACCESS-DENIED", \p.callFunction(), ($1, i.value)), ("get", "ask");
+                }
+            }
+        }
+        # code without the network
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(AskCode, "ask");
+        p.setParseOptions(PO_NO_NETWORK);
+        p.setSandboxManager(AppModuleAccessTest::sandbox());
+        map assertThrows(isRefused(App) ? "APP-SANDBOX-ACCESS-DENIED" : "PERMISSION-DENIED", \p.callFunction(),
+            ($1, connection("own", App))), ("get", "ask");
+        assertEq((), handler.take());
+    }
+
+    #! The check of a lent connection creates a client only if files matter, makes no request and keeps nothing
+    lentClientTest() {
+        list<auto> way = Ways."a function that makes a request";
+        foreach string lacking in (keys Refused) {
+            object conn = host.callFunction("make", "Counted", config("own", App));
+            Program p = lentProgram("a tenant's sandbox", lacking);
+            bool made = lacking == "files" && !isRefused(App);
+            for (int i = 1; i <= 2; ++i) {
+                string rv = AppModuleAccessTest::outcome(auto sub () {
+                    return p.callFunction("use", conn, App, way[1], way[2], {});
+                });
+                assertEq(made, rv == "sent", lacking);
+                # only the function's own request
+                assertEq(made ? (way[3],) : (), handler.take(), lacking);
+                assertEq(made ? i : 0, conn.clients.getCurrent(), lacking);
+            }
+        }
+        # other restricted code: a client is created only if the connection names a file
+        foreach *string file in (NOTHING, ca_file) {
+            hash<auto> conf = config("own", App);
+            if (file) {
+                conf.opts.ssl_ca_file = file;
+            }
+            object conn = host.callFunction("make", "Counted", conf);
+            Program p = lentProgram("a tenant's sandbox");
+            for (int i = 1; i <= 2; ++i) {
+                code c = auto sub () { return p.callFunction("use", conn, App, way[1], way[2], {}); };
+                string label = file ? "with a file" : "without a file";
+                if (isRefused(App)) {
+                    refused(c, label);
+                } else {
+                    answered(c, way, label);
+                }
+                assertEq(file && !isRefused(App) ? i : 0, conn.clients.getCurrent(), label);
+            }
+        }
+    }
+}
+%else
+class AppModuleAccessTest inherits QUnit::Test {
+    constructor() : Test("AppModuleAccess", "1.0", \ARGV) {
+        addTestCase("skip", sub () { testSkip("a required external module is not available"); });
+        set_return_value(main());
+    }
+}
+%endif

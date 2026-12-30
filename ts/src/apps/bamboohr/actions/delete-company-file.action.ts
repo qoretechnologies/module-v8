@@ -10,6 +10,7 @@ import { EQoreAppActionCode, QoreAppCreator, TQoreOptions, TQoreResponseType } f
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
 import { bambooHRClient } from '../client';
 import { BAMBOOHR_APP_NAME, BambooHRError } from '../constants';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'delete_company_file';
 
@@ -48,7 +49,7 @@ const deleteCompanyFile = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     try {
-      await bambooHRClient.delete(`files/${file_id}`, {
+      await bambooHRClient.delete(`files/${encodePathId(file_id, 'file_id', BambooHRError)}`, {
         token,
         connectionOptions: { company_domain },
       });

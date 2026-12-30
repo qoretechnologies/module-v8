@@ -139,6 +139,26 @@ describe('Supabase "Delete rows"', () => {
       ['the operator "gt" and NaN', { field: 'id', operator: 'gt', value: NaN }, 'id=gt.NaN'],
       ['the operator "gte" and NaN', { field: 'id', operator: 'gte', value: 'NaN' }, 'id=gte.NaN'],
       [
+        'the operator "eq" and an infinite value',
+        { field: 'id', operator: 'eq', value: '-infinity' },
+        'id=eq.-infinity',
+      ],
+      [
+        'the operator "gt" and an infinite value',
+        { field: 'id', operator: 'gt', value: Infinity },
+        'id=gt.Infinity',
+      ],
+      [
+        'the operator "lt" and an infinite value',
+        { field: 'id', operator: 'lt', value: -Infinity },
+        'id=lt.-Infinity',
+      ],
+      [
+        'a text like an infinite value',
+        { field: 'name', operator: 'neq', value: 'info' },
+        'name=neq.info',
+      ],
+      [
         'a text with quotes',
         { field: 'name', operator: 'eq', value: '"b\\"' },
         'name=eq.%22b%5C%22',
@@ -259,6 +279,7 @@ describe('Supabase "Delete rows"', () => {
         ['NaN', NaN],
         ['the text "NaN"', 'NaN'],
         ['the text " -nan "', ' -nan '],
+        ['the text "nan(1)", which is NaN for a "float8" column', 'nan(1)'],
       ])('and %s', (_name, value) =>
         refuses(
           { field: 'id', operator, value },
@@ -266,6 +287,20 @@ describe('Supabase "Delete rows"', () => {
         )
       );
     });
+
+    it.each([
+      ['neq', Infinity],
+      ['neq', '-inf'],
+      ['gt', -Infinity],
+      ['gte', ' -infinity '],
+      ['lt', 'Infinity'],
+      ['lte', '+inf'],
+    ])('with the operator "%s" and the infinite value %j', (operator, value) =>
+      refuses(
+        { field: 'id', operator, value },
+        `value is infinite, so the operator "${operator}" would name nearly every row`
+      )
+    );
 
     it.each([',', 'b,', ',b', 'a, ,b'])('with the list "%s"', (value) =>
       refuses({ field: 'name', operator: 'in', value }, 'list of values has an empty entry')

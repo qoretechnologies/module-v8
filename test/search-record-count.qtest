@@ -1,0 +1,198 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# The record count of a table search, which its options max_records and requires_result use
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%requires TypeScriptActionInterface
+%requires ConnectionProvider
+%requires DataProvider
+%exec-class SearchRecordCountTest
+
+class SearchRecordCountTest inherits QUnit::Test {
+    public {
+        #! The time limit of a call, as in the module's own programs
+        const DefaultCode = "var exports = {};
+function promiseState(promise) {
+  const pendingState = { status: 'pending' };
+  return Promise.race([promise, pendingState]).then((value) => value, () => pendingState);
+}
+async function runWithTimeout(promise, delay) {
+  if (typeof promise === 'function') {
+    promise = promise();
+  }
+  if (!(promise instanceof Promise)) {
+    return promise;
+  }
+  // as in the module: the wait for a promise that is settled at once does not last until the timer ends
+  await promiseState(promise);
+  let timeout;
+  const top = new Promise((_, reject) => (timeout = setTimeout(() => reject(new Error('Request timed out')), delay)));
+  return Promise.race([promise, top]).finally(() => clearTimeout(timeout));
+}
+";
+
+        #! only a guard against a hang
+        const HangGuard = 2m;
+
+        #! who searches: a workspace, the main system with the connection of a workspace, and with one of its own
+        const Callers = ("workspace", "workspace connection", "main system");
+
+        #! how the search of a table ends: see search-count-catalogue.js
+        const Ends = ("null", "hash", "list");
+    }
+
+    private {
+        JavaScriptProgramPool pool;
+        Program workspace(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+    }
+
+    constructor() : QUnit::Test("SearchRecordCount", "1.0", \ARGV) {
+        addCases("in this process");
+        addTestCase("start the process server", \startTest());
+        addCases("with the process server");
+        set_return_value(main());
+    }
+
+    private addCases(string place) {
+        foreach string caller in (Callers) {
+            addTestCase(sprintf("%s, %s: max_records", place, caller), \maxRecordsTest(), caller);
+            addTestCase(sprintf("%s, %s: requires_result", place, caller), \requiresResultTest(), caller);
+            addTestCase(sprintf("%s, %s: count", place, caller), \countTest(), caller);
+        }
+    }
+
+    globalSetUp() {
+        string script = get_script_dir() + "/search-count-catalogue.js";
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        setenv("PATH", get_script_dir() + "/../bin:" + getenv("PATH"));
+        pool = new JavaScriptProgramPool(DefaultCode + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), pool);
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection c) {
+            if (!c.internal_info.group_namespace) {
+                return;
+            }
+            return {"tenant": c.internal_info.group_namespace.toString(), "connection": c.name,
+                "conn_opts": c.getRealOptions() + {"url": c.real_url}};
+        });
+        workspace.parse("auto sub run(code c) { return call_function(c); }", "workspace");
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        sm.setIsolationDomain("7");
+        workspace.setSandboxManager(sm);
+        TenantActionRunner::setTrustedCallSandbox(auto sub (hash<auto> ctx, code call) {
+            return workspace.callFunction("run", call);
+        });
+        TypeScriptActionInterface::initApp("search-count", True);
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+    }
+
+    startTest() {
+        JavaScriptProgramProxy::setStartupTimeout(HangGuard);
+        assertTrue(TypeScriptActionInterface::startServer());
+        assertTrue(TypeScriptActionInterface::checkServer());
+    }
+
+    #! Returns the IDs and the record count of a search as the caller makes it
+    private hash<auto> search(string caller, string table, int block_size, *hash<auto> options) {
+        code call = hash<auto> sub () {
+            hash<auto!> config = {
+                "name": caller == "main system" ? "host" : "workspace",
+                "url": "tsrest-search-count://x.example.com",
+                "opts": {"token": "x"},
+                "sandboxed": False,
+            };
+            if (caller != "main system") {
+                config.sandboxed = True;
+                config.group_namespace = 7;
+            }
+            TypeScriptAppRestConnection c(config);
+            if (caller != "main system") {
+                # as a host marks the connection that it created
+                c.internal_info += {"sandboxed": True, "group_namespace": 7};
+            }
+            AbstractDataProviderBulkRecordInterface i = c.getDataProvider().getChildProviderPath("tables/" + table)
+                .searchRecordsBulk(block_size, {}, options);
+            list<auto> ids = ();
+            while (*hash<auto> block = i.getValue()) {
+                ids += block.id;
+            }
+            assertNothing(i.getShapedValue(), "the search has ended");
+            return {"ids": ids, "count": i.getRecordCount()};
+        };
+        return caller == "workspace" ? SandboxManager::callGoverned(call, workspace) : call();
+    }
+
+    private static hash<auto!> getOptions(string name, auto value) {
+        hash<auto!> rv = {};
+        rv{name} = value;
+        return rv;
+    }
+
+    private static list<int> getIds(int count) {
+        return map $1, xrange(1, count + 1);
+    }
+
+    #! A search with exactly the maximum number of records is right, and one with more ends with an error
+    maxRecordsTest(string caller) {
+        foreach string end in (Ends) {
+            foreach int size in ((1, 5, 10, 1000)) {
+                string label = sprintf("%s, block size %d", end, size);
+                foreach int max in ((10, 11)) {
+                    assertEq({"ids": getIds(10), "count": 10},
+                        search(caller, end + "10", size, getOptions("max_records", max)), label);
+                }
+                assertThrows("MAX-RECORDS-EXCEEDED", sub () {
+                    search(caller, end + "10", size, getOptions("max_records", 9));
+                }, NOTHING, label);
+                assertThrows("MAX-RECORDS-EXCEEDED", sub () {
+                    search(caller, end + "11", size, getOptions("max_records", 10));
+                }, NOTHING, label);
+            }
+        }
+    }
+
+    #! A search without records raises an error if a result is required
+    requiresResultTest(string caller) {
+        hash<auto!> options = getOptions("requires_result", True);
+        foreach int size in ((1, 5, 1000)) {
+            foreach string end in (Ends + "none") {
+                assertThrows("NO-DATA", sub () { search(caller, end + "0", size, options); }, NOTHING, end);
+            }
+            foreach string end in (Ends) {
+                assertEq({"ids": getIds(10), "count": 10}, search(caller, end + "10", size, options), end);
+            }
+        }
+        # a result is not required
+        options.requires_result = False;
+        assertEq({"ids": (), "count": 0}, search(caller, "null0", 1000, options));
+    }
+
+    #! The count has only the records of the search
+    countTest(string caller) {
+        foreach int size in ((1, 5, 1000)) {
+            foreach string end in (Ends + "none") {
+                assertEq({"ids": (), "count": 0}, search(caller, end + "0", size), end);
+            }
+            foreach string end in (Ends) {
+                assertEq({"ids": getIds(10), "count": 10}, search(caller, end + "10", size), end);
+                foreach int limit in ((5, 10, 20)) {
+                    assertEq({"ids": getIds(min(limit, 10)), "count": min(limit, 10)},
+                        search(caller, end + "10", size, getOptions("limit", limit)),
+                        sprintf("%s, limit %d", end, limit));
+                }
+            }
+        }
+    }
+}

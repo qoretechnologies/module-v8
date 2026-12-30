@@ -277,6 +277,13 @@ const CreateShopifyFulfillment = QoreAppCreator.createLocalizedAction<typeof opt
         throw new ShopifyError('Fulfillment order ID is required');
       }
 
+      if (data?.fulfillmentOrderLineItems !== undefined && !lineItems.length) {
+        // Shopify fulfills all items of the order if no list is sent
+        throw new ShopifyError(
+          'The list of line items is empty; leave it out to fulfill all items of the fulfillment order'
+        );
+      }
+
       const formattedLineItems = lineItems.map(
         (
           lineItem: { id: string; quantity: number },

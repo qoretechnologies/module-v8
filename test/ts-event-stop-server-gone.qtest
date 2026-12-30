@@ -1,0 +1,389 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+# test-platform: macos - event functions in ts-proxy child processes, their event listener threads and the shutdown of the process server
+
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires TypeScriptActionInterface
+%endif
+%requires v8
+
+%exec-class TsEventStopServerGoneTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! The stop of an event data provider whose event function runs in a ts-proxy child process after the process server
+#! has been shut down
+/** The shutdown deletes the provider's proxy: no event source is left to release, and nothing else ends the run; the
+    stop ends it and returns, also when the provider is destroyed, and the provider can be started again
+*/
+public class TsEventStopServerGoneTest inherits QUnit::Test {
+    public {
+        #! Safety ceiling for a wait: only a deadlock guard, never a measure of time
+        const DeadlockGuard = 2m;
+    }
+
+    constructor() : Test("TsEventStopServerGoneTest", "1.0") {
+        DataProvider::setGlobalLogger(new Logger("console", LoggerLevel::getLevelFatal()));
+        addTestCase("a stop after the shutdown of the server returns", \stopTest());
+        addTestCase("the destruction of a provider after the shutdown of the server returns", \destroyTest());
+        addTestCase("a new start after such a stop", \restartTest());
+        addTestCase("a stop at the same moment as the end signal of a proxy that is gone", \raceTest());
+        addTestCase("a stop that waits for a release when the proxy goes away", \waitingStopTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        # absolute: the test can be started with a relative path
+        string dir = realpath(get_script_dir());
+        chdir(dir);
+        # the child process loads the app from the script
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", dir + DirSep + "example.js");
+        JavaScriptProgramPool pool("var exports = {};\n" + File::readTextFile("example.js"), "example.js",
+            sub (JavaScriptProgram pgm) {});
+        JavaScriptObject obj = pool.getProgram().getGlobal().exports;
+        obj.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+    }
+
+    #! stopEvents() after the shutdown of the server returns, and the provider is not active
+    stopTest() {
+        TypeScriptActionEventDataProvider p = startGone();
+        assertEq("returned", runGuarded(sub () { p.stopEvents(); }), "the stop");
+        assertFalse(p.isActive());
+        # the run is over: the provider can be configured
+        Saver s();
+        p.setCheckpointPersistence(NOTHING, \s.save());
+    }
+
+    #! The destructor of a provider after the shutdown of the server returns
+    destroyTest() {
+        TypeScriptActionEventDataProvider p = startGone();
+        assertEq("returned", runGuarded(sub () { delete p; }), "the destruction");
+        assertFalse(exists p);
+    }
+
+    #! A provider stopped after the shutdown starts again with a new server, and a late end signal of the proxy that
+    #! is gone ends nothing of the new run
+    restartTest() {
+        TypeScriptActionEventDataProvider p = startGone();
+        assertEq("returned", runGuarded(sub () { p.stopEvents(); }), "the stop");
+
+        assertTrue(TypeScriptActionInterface::startServer());
+        on_exit TypeScriptActionInterface::shutdownServer();
+        Saver s();
+        p.setCheckpointPersistence(NOTHING, \s.save());
+        p.observersReady();
+        on_exit p.stopEvents();
+        s.waitFor(2);
+        assertTrue(p.isActive(), "the new run");
+        assertFalse(p.isStopping(), "the new run");
+
+        # the end signal of a listener whose proxy is gone: a deleted object is passed as nothing
+        p.terminated();
+        assertTrue(p.isActive(), "the new run after the late signal");
+        int stored = s.get().size();
+        s.waitFor(stored + 2);
+
+        p.stopEvents();
+        assertFalse(p.isActive());
+    }
+
+    #! stopEvents() and terminated() of a proxy that is gone at the same moment: the run ends once, and both return
+    /** The test hook of the stop holds the call that ends the run, with the provider's lock, until the other call has
+        been made, in either order
+    */
+    raceTest() {
+        # the hooks are the module's: also a binary module compiled without debugging has none
+        if (!JavaScriptProgramProxy::testHooksActive()) {
+            testSkip("the test hooks need the module with debugging enabled (--enable-debug)");
+        }
+        foreach bool stop_first in ((True, False)) {
+            string label = stop_first ? "the stop first" : "the end signal first";
+            TypeScriptActionEventDataProvider p = startGone();
+
+            # the number of runs ended for a proxy that is gone
+            Counter ended();
+            # the first call ends the run, and waits for the gate
+            Counter held(1);
+            Counter gate(1);
+            # the second call has been made
+            Counter second(1);
+            int first_tid;
+            Mutex hm();
+            TypeScriptActionEventDataProvider::setTestStopHook(sub (string stage) {
+                if (stage == "gone") {
+                    ended.inc();
+                    if (gettid() == first_tid) {
+                        held.dec();
+                        gate.waitForZero();
+                    }
+                    return;
+                }
+                # "enter"
+                AutoLock al(hm);
+                if (first_tid && gettid() != first_tid && second.getCount()) {
+                    second.dec();
+                }
+            });
+            on_exit {
+                TypeScriptActionEventDataProvider::setTestStopHook();
+                if (gate.getCount()) {
+                    gate.dec();
+                }
+            }
+
+            code first = stop_first ? sub () { p.stopEvents(); } : sub () { p.terminated(); };
+            code other = stop_first ? sub () { p.terminated(); } : sub () { p.stopEvents(); };
+            Counter first_done(1);
+            *hash<ExceptionInfo> first_error;
+            {
+                AutoLock al(hm);
+                first_tid = background sub () {
+                    on_exit first_done.dec();
+                    try {
+                        first();
+                    } catch (hash<ExceptionInfo> ex) {
+                        first_error = ex;
+                    }
+                }();
+            }
+            assertEq(0, held.waitForZero(DeadlockGuard), label + ": the first call ends the run");
+
+            Counter other_done(1);
+            *hash<ExceptionInfo> other_error;
+            background sub () {
+                on_exit other_done.dec();
+                try {
+                    other();
+                } catch (hash<ExceptionInfo> ex) {
+                    other_error = ex;
+                }
+            }();
+            assertEq(0, second.waitForZero(DeadlockGuard), label + ": the second call is made");
+
+            gate.dec();
+            assertEq(0, first_done.waitForZero(DeadlockGuard), label + ": the first call returns");
+            assertEq(0, other_done.waitForZero(DeadlockGuard), label + ": the second call returns");
+            assertEq(NOTHING, first_error, label + ": the first call");
+            assertEq(NOTHING, other_error, label + ": the second call");
+            assertEq(1, ended.getCount(), label + ": the run is ended once");
+            assertFalse(p.isActive(), label);
+            # no call waits anymore: a third stop returns at once
+            assertEq("returned", runGuarded(sub () { p.stopEvents(); }), label + ": a third stop");
+            assertEq(1, ended.getCount(), label + ": the run is ended once after the third stop");
+        }
+    }
+
+    #! A stop that waits for the release of another stop returns when the shutdown of the server has deleted the
+    #! proxy of the release
+    /** The test hook of the proxy holds the release of the first stop without the lock; a second stop waits for it;
+        the server is then shut down, and the first stop is let go, on the proxy that the shutdown has deleted.  A
+        guard against a regression: the second stop is woken by the end of the first one, which the shutdown does not
+        prevent
+    */
+    waitingStopTest() {
+        if (!JavaScriptProgramProxy::testHooksActive()) {
+            testSkip("the test hooks need the module with debugging enabled (--enable-debug)");
+        }
+        assertTrue(TypeScriptActionInterface::startServer());
+        on_exit TypeScriptActionInterface::shutdownServer();
+        TypeScriptActionEventDataProvider p = getProvider();
+        Saver s();
+        p.setCheckpointPersistence(NOTHING, \s.save());
+        p.registerObserver(new WaitingObserver());
+        p.observersReady();
+        on_exit p.stopEvents();
+        s.waitFor(2);
+
+        # the first stop's release, held without the lock
+        Counter held(1);
+        Counter gate(1);
+        # the second stop waits for the release
+        Counter waits(1);
+        # the shutdown has deleted the proxy
+        Counter deleted(1);
+        JavaScriptProgramProxy::setTestReleaseUnlockedHook(sub () {
+            if (held.getCount()) {
+                held.dec();
+                gate.waitForZero();
+            }
+        });
+        TypeScriptActionEventDataProvider::setTestStopWaitHook(sub () {
+            if (waits.getCount()) {
+                waits.dec();
+            }
+        });
+        on_exit {
+            JavaScriptProgramProxy::setTestReleaseUnlockedHook();
+            TypeScriptActionEventDataProvider::setTestStopWaitHook();
+            if (gate.getCount()) {
+                gate.dec();
+            }
+        }
+
+        Counter first_done(1);
+        *hash<ExceptionInfo> first_error;
+        background sub () {
+            on_exit first_done.dec();
+            try {
+                p.stopEvents();
+            } catch (hash<ExceptionInfo> ex) {
+                first_error = ex;
+            }
+        }();
+        assertEq(0, held.waitForZero(DeadlockGuard), "the first stop releases the event source");
+
+        Counter second_done(1);
+        *hash<ExceptionInfo> second_error;
+        background sub () {
+            on_exit second_done.dec();
+            try {
+                p.stopEvents();
+            } catch (hash<ExceptionInfo> ex) {
+                second_error = ex;
+            }
+        }();
+        assertEq(0, waits.waitForZero(DeadlockGuard), "the second stop waits for the release");
+
+        Counter shutdown_done(1);
+        background sub () {
+            on_exit shutdown_done.dec();
+            TypeScriptActionInterface::shutdownServer();
+        }();
+        assertEq(0, shutdown_done.waitForZero(DeadlockGuard), "the shutdown of the server returns");
+
+        gate.dec();
+        assertEq(0, first_done.waitForZero(DeadlockGuard), "the first stop returns");
+        assertEq(0, second_done.waitForZero(DeadlockGuard), "the second stop returns");
+        assertEq(NOTHING, second_error, "the second stop");
+        # the release of the first stop goes on on the deleted proxy, and fails
+        assertEq("OBJECT-ALREADY-DELETED", first_error.err, "the first stop");
+        assertFalse(p.isActive());
+    }
+
+    #! Starts the server and a provider whose event function runs in its child process, and shuts the server down
+    #! while the event function runs
+    private TypeScriptActionEventDataProvider startGone() {
+        assertTrue(TypeScriptActionInterface::startServer());
+        TypeScriptActionEventDataProvider p = getProvider();
+        Saver s();
+        p.setCheckpointPersistence(NOTHING, \s.save());
+        p.registerObserver(new WaitingObserver());
+        p.observersReady();
+        s.waitFor(2);
+        assertTrue(p.isActive(), "the run before the shutdown");
+        TypeScriptActionInterface::shutdownServer();
+        return p;
+    }
+
+    #! Runs the code in a thread, and returns "returned" when it returned, or a description of what it did instead
+    private string runGuarded(code c) {
+        Counter done(1);
+        *hash<ExceptionInfo> err;
+        background sub () {
+            on_exit done.dec();
+            try {
+                c();
+            } catch (hash<ExceptionInfo> ex) {
+                err = ex;
+            }
+        }();
+        if (done.waitForZero(DeadlockGuard)) {
+            return sprintf("did not return within %y", DeadlockGuard);
+        }
+        return err ? sprintf("%s: %s", err.err, err.desc) : "returned";
+    }
+
+    #! Returns a new provider of the event function that stores a checkpoint for each event until it is stopped
+    private TypeScriptActionEventDataProvider getProvider() {
+        # registers the app's REST options
+        DataProviderActionCatalog::getAppEx("js-openapi-test");
+        TypeScriptAppRestConnection conn({
+            "name": "test",
+            "url": "tsrest-js-openapi-test://",
+            "opts": {
+                "subdomain": "test",
+                "token": "x",
+            },
+        });
+        return cast<TypeScriptActionEventDataProvider>(
+            TypeScriptActionInterface::getDataProvider("js-openapi-test", conn)
+                .getChildProviderEx("js-event-checkpoint-loop"));
+    }
+}
+
+#! A host checkpoint saver that the test waits on
+class Saver {
+    public {
+        #! Safety ceiling for a wait: only a deadlock guard, never a measure of how long storing takes
+        const HangGuard = 10m;
+    }
+
+    private {
+        list<hash<auto>> saved = ();
+        Mutex m();
+        Condition cond();
+    }
+
+    #! Stores the checkpoint
+    save(hash<auto> checkpoint) {
+        m.lock();
+        on_exit m.unlock();
+        push saved, checkpoint;
+        cond.broadcast();
+    }
+
+    #! Returns the stored checkpoints
+    list<hash<auto>> get() {
+        m.lock();
+        on_exit m.unlock();
+        return saved;
+    }
+
+    #! Waits until at least the given number of checkpoints have been stored
+    waitFor(int count) {
+        m.lock();
+        on_exit m.unlock();
+        date deadline = now_us() + HangGuard;
+        while (saved.size() < count) {
+            if (now_us() >= deadline) {
+                throw "TIMEOUT-ERROR", sprintf("%d checkpoint(s) stored after %y; expecting %d", saved.size(),
+                    HangGuard, count);
+            }
+            cond.wait(m, deadline - now_us());
+        }
+    }
+}
+
+#! An observer of the events
+class WaitingObserver inherits Observer {
+    update(string event_id, hash<auto> data_) {
+    }
+}
+%else
+class TsEventStopServerGoneTest inherits QUnit::Test {
+    constructor() : Test("External module dependencies", "1.0", \ARGV) {
+        addTestCase("process/uuid dependencies", sub() {
+            testSkip("process or uuid module is unavailable");
+        });
+        set_return_value(main());
+    }
+}
+%endif

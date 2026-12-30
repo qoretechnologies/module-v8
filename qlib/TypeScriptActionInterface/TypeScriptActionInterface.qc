@@ -305,12 +305,6 @@ public class TypeScriptActionInterface {
     }
 
     private:internal {
-        #! The errors that stop the running code whatever it does: a cancellation, an interruption, a limit of a sandbox
-        const StopErrors = (
-            "THREAD-CANCELLED", "PROGRAM-INTERRUPTED", "SANDBOX-TIMEOUT", "SANDBOX-MEMORY-LIMIT",
-            "STACK-LIMIT-EXCEEDED",
-        );
-
         #! The base directory for apps currently being registered
         /** App definitions can refer to their resources with paths relative to the directory holding the app
             catalogue (ex: \c "schemas/asana.swagger.json"); those paths must be resolved relative to that
@@ -449,6 +443,25 @@ public class TypeScriptActionInterface {
         */
         static hash<string, int> app_init_inprogress = {};
 
+        #! What the marks of the apps belong to: \c start, \c removal or \c change -> app name -> object
+        /** For @ref app_init_inprogress, @ref app_removals and @ref app_changes; guarded by @ref app_init_lock.  The
+            references are weak: the object ends with the call that set the mark, however the call ends.  A mark whose
+            object is gone counts no more, whatever thread it names; see dropEndedMarks().  The reference stays when
+            the object is gone, but no member of it can be read then
+        */
+        static hash<string, hash<auto>> app_mark_owners = {
+            "start": {},
+            "removal": {},
+            "change": {},
+        };
+
+        #! The loads of pending apps that have not ended: app name -> \c info: the pending entry, and \c removals
+        /** The start that has the app's marker makes the entry before the load and removes it after it.  If the load
+            was stopped or failed, the end of the start makes the app pending again, or else the next start; see
+            restorePendingApp()
+        */
+        static hash<string, hash<auto>> app_loads = {};
+
         #! Lock guarding @ref app_init_inprogress and @ref app_init_cond (a short-held leaf lock)
         static Mutex app_init_lock();
 
@@ -458,7 +471,7 @@ public class TypeScriptActionInterface {
         #! The apps whose own start failed: app name -> the error; guarded by @ref app_init_lock
         /** Restricted code is refused such an app by name.  An entry is removed only when the app has started: the
             host starts it again with initApp() at any time, and the module itself after a time (see appRetryMain() and
-            finishAppInit())
+            initAppUnchecked())
         */
         static hash<string, string> app_start_failures = {};
 
@@ -477,6 +490,19 @@ public class TypeScriptActionInterface {
         /** Guarded by @ref app_init_lock */
         static *int app_retry_tid;
 
+        #! The process that loaded the module; see endAppRetries()
+        static int app_retry_owner_pid = getpid();
+
+        #! The child process created with \c fork() that started a thread of its own for failed apps
+        /** Set and read with @ref app_retry_child_lock held; see endAppRetries() */
+        static int app_retry_pid = 0;
+
+        #! Orders the start of such a thread and the end of a child process created with \c fork()
+        /** Taken only in a child process, so that no child gets it from the process that loaded the module while a
+            thread of that process has it
+        */
+        static Mutex app_retry_child_lock();
+
         #! Wakes the module's own thread; used with @ref app_init_lock
         static Condition app_retry_cond();
 
@@ -484,7 +510,7 @@ public class TypeScriptActionInterface {
         static *code app_retry_start = TypeScriptActionInterface::initAppRetry();
 
         #! The apps that are being taken out of the catalogue after a failed start: app name -> thread TID
-        /** Guarded by @ref app_init_lock; no thread starts an app that has an entry here (see finishAppInit())
+        /** Guarded by @ref app_init_lock; no thread starts an app that has an entry here (see initAppUnchecked())
         */
         static hash<string, int> app_removals = {};
 
@@ -678,7 +704,7 @@ TypeScriptActionInterface::setCallTimeout(1h);
 
     #! Register one or more dynamic apps from a JavaScript file
     /** The JavaScript source is written to a new directory below \a base_dir, which is renamed after the app that it
-        registers.
+        registers.  The host must trust the script: its code runs with full access while it loads.
 
         The app is registered and initialized. The registration is complete or has no effect: if it fails, also after
         the app was registered (for example, when one of its actions cannot be converted or the app cannot be
@@ -1267,7 +1293,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         holds the \c ts-app-dirs.yaml map)
         @return the number of apps registered pending (0 if the map is missing/empty,
         e.g. before the index has ever been built — the caller then falls back to a
-        full load)
+        full load); a map that cannot be used is logged and counts as missing
 
         @throw PERMISSION-DENIED the calling code, or the code that a host-created object whose method calls this
         method was lent to, is restricted from the \c FILESYSTEM functional domain (see
@@ -1288,11 +1314,8 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         # "active-directory" -> app "AzureActiveDirectory", "esignature" ->
         # "DocuSignESignature"), so use the directory <-> app-name map written by a
         # previous full load (loadAllAppsFromDir, run during `qctl update-index`).
-        string map_file = dirname(apps_dir) + DirSep + AppDirMapFile;
-        if (!is_readable(map_file)) {
-            return 0;
-        }
-        *hash<auto> dirmap = parse_yaml(File::readTextFile(map_file));
+        *hash<string, string> dirmap = TypeScriptActionInterfacePriv::readAppDirMap(
+            dirname(apps_dir) + DirSep + AppDirMapFile);
         if (!dirmap) {
             return 0;
         }
@@ -1378,6 +1401,9 @@ TypeScriptActionInterface::registerDiscoveryInventory((
 
         @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the server is
         process-wide and runs the calls of every caller
+        @throw TS-SERVER-ERROR the program has ended and the server was used: it started on demand, or it ran then;
+        the server is not started again (see @ref typescriptactioninterface_process_server); or the server starts on
+        demand and is being shut down (see shutdownServer())
     */
     static bool checkServer() [dom=PROCESS_CONTROL] {
         # the server is process-wide (qoretechnologies/qore#7185)
@@ -1386,33 +1412,91 @@ TypeScriptActionInterface::registerDiscoveryInventory((
     }
 
     #! Start the process server to run JavaScript code in dedicated processes
-    /** @return True if the server was started
+    /** The server sets no signal handlers: the host is responsible for the signals of the process (see
+        @ref typescriptactioninterface_process_server)
+
+        @return True if the server was started
 
         @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the server is
         process-wide and runs the calls of every caller
+        @throw TS-SERVER-START-ERROR the process is ending: the server is not started, also if the program ends while
+        this call waits for the start
+        @throw TS-SERVER-ERROR the server is being shut down (see shutdownServer())
     */
     static bool startServer() [dom=PROCESS_CONTROL] {
         # the server is process-wide (qoretechnologies/qore#6749)
         TsaiProcessState::checkHostScope("start the TypeScript action process server");
-        TsaiProcessState::sm.lock();
-        on_exit TsaiProcessState::sm.unlock();
-
         if (TsaiProcessState::server) {
             return False;
         }
-        TsaiProcessState::startServerIntern();
+        TsaiProcessState::waitForServer(True);
         return True;
     }
 
 
     #! Shuts the server down if it's running
-    /** @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the server is
+    /** Does nothing if the server is not running.  Afterwards the calls of the host's code run in the host's own
+        process, unless the server starts on demand, which starts it again at the next call; the calls of a tenant
+        (workspace) run in the tenant's program in the host's own process with or without the server.  The module shuts
+        the server down itself when the program ends; a host that ends the process on a signal can call this method
+        from its own signal handler first (see @ref typescriptactioninterface_process_server)
+
+        The method returns when the server's processes have ended, also when another thread is shutting the server down
+        (it waits for that shutdown then).  Meanwhile, as an observer of an event of the server can make calls, a call
+        of the host's code that would start the server on demand, and startServer(), are refused with
+        \c TS-SERVER-ERROR, and, in an explicit shutdown, the other calls of the host's code run in the host's own
+        process (at the end of the program, they are refused when the server ran then; see checkServer()).  An
+        observer of an event of the server must not call this method, as the shutdown waits for the observer to
+        return
+
+        @param signal ignored; earlier versions of the module set the method up as their signal handler
+
+        @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the server is
         process-wide and runs the calls of every caller
     */
     static shutdownServer(*int signal) [dom=PROCESS_CONTROL] {
         # the server is process-wide (qoretechnologies/qore#6749)
         TsaiProcessState::checkHostScope("shut down the TypeScript action process server");
         TsaiProcessState::shutdownServer(signal);
+    }
+
+    #! Sets the code that shutdownServer() calls in debug mode each time before it waits for the deletion of the server
+    #! in another thread (for tests)
+    /** The hook is called with the server lock held; it must not use the server
+
+        @param hook the code to call, or @ref nothing to remove it
+
+        @throw SANDBOX-REGISTRATION-ERROR the caller is sandboxed or acts for sandboxed code
+    */
+    static setTestServerShutdownWaitHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action process server");
+        TsaiProcessState::test_shutdown_wait_hook = hook;
+    }
+
+    #! Sets the code that the module's exit hook calls in debug mode when it has released the callers that wait for a
+    #! start of the server, before it shuts the server down (for tests)
+    /** @param hook the code to call, or @ref nothing to remove it
+
+        @throw SANDBOX-REGISTRATION-ERROR the caller is sandboxed or acts for sandboxed code
+    */
+    static setTestServerEndHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action process server");
+        TsaiProcessState::test_end_hook = hook;
+    }
+
+    #! Sets the code that a start of the TypeScript action process server and its callers call in debug mode (for tests)
+    /** @param hook the code to call, or @ref nothing to remove it; its argument is the place:
+        - \c "begun": in the module's thread that starts the server, before it takes the lock of the server
+        - \c "ended": in the same thread, when the callers have been told the result of the start
+        - \c "woken": in the thread of a caller that has waited for the start, before it reads the result
+
+        No lock of the start is held during the call
+
+        @throw SANDBOX-REGISTRATION-ERROR the caller is sandboxed or acts for sandboxed code
+    */
+    static setTestServerStartHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the TypeScript action process server");
+        TsaiProcessState::test_start_hook = hook;
     }
 
     #! Returns the first registered JavaScriptProgramPool, if any
@@ -2337,57 +2421,198 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         # apps proceeds in parallel (each shared static map mutation is individually atomic under the
         # variable's own runtime lock).  A re-entrant initApp() on the same thread (from a module
         # initializer running under this app's own registration) short-circuits via the marker's TID.
+        # The marker is set only when what clears it is set up, and nothing but the marker's own thread clears it.  The
+        # end of the start does what other threads wait for first, with no call of the module's code between
         bool claimed = False;
+        bool initialized;
+        int tid = gettid();
         # the start is one of the app that is registered now
         int removals;
+        # the usual case: the app has started, and no thread starts, changes or removes it
+        bool started;
         {
             app_init_lock.lock();
             on_exit app_init_lock.unlock();
-            while (True) {
-                *int owner = app_init_inprogress{app};
-                if (owner && owner == gettid()) {
-                    # re-entrant initApp() on this thread: the app is already being initialized
-                    # by us (nested module init callback) -> nothing to do
-                    return False;
+            started = initmap{app} && !app_init_inprogress{app} && !app_removals{app} && !app_changes{app}
+                && !exists app_start_failures{app};
+        }
+        if (!started) {
+            *hash<ExceptionInfo> failure;
+            # it ends with this call
+            AppMarkOwner owner();
+            code finish = sub () {
+                bool failed;
+                bool log_reason;
+                bool start_again;
+                # an app that another module registers in the catalogue
+                bool other_module;
+                on_exit if (claimed) {
+                    TypeScriptActionInterface::removeLateApp(app);
                 }
-                if (!host_start && exists app_start_failures{app}) {
-                    # refused at once, also while the app is started again: the caller gets no reason, and does not
-                    # wait for the start, which can need a lock that the caller holds
-                    throw "APP-START-ERROR", sprintf("app %y could not be started", app);
+                # the app can be started again
+                on_exit if (failed) {
+                    app_init_lock.lock();
+                    on_exit app_init_lock.unlock();
+                    if (app_removals{app} == tid) {
+                        remove app_removals{app};
+                        remove app_mark_owners.removal{app};
+                    }
+                    app_init_cond.broadcast();
                 }
-                if (app_changes{app} == gettid()) {
-                    # a listener of the catalogue asks for the app while this thread removes it: checked before each
-                    # wait, as the start or the removal of another thread waits for the end of this one
-                    return False;
+                {
+                    bool locked = True;
+                    app_init_lock.lock();
+                    on_exit if (locked) {
+                        app_init_lock.unlock();
+                    }
+                    if (!claimed) {
+                        # nothing to end yet; see below
+                        locked = False;
+                        app_init_lock.unlock();
+                        return;
+                    }
+                    if (app_init_inprogress{app} == tid) {
+                        remove app_init_inprogress{app};
+                        remove app_mark_owners.start{app};
+                    }
+                    app_init_cond.broadcast();
+                    bool overtaken = removals != (app_removal_counts{app} ?? 0);
+                    *hash<AppInfo> info = app_loads{app}.info ?? appmap{app};
+                    # @ref appmap has the apps that this module registered and that have not started: an app that
+                    # started leaves it, and one that is removed, too.  So a failure without an entry is not one of an
+                    # app of this module
+                    if (failure && (overtaken || !info)) {
+                        # no app of this module has the name, which any caller can choose, or the app was removed during
+                        # its start: nothing is kept or started for it, and an app of other code with the name stays.
+                        # The app that is registered now can be a newer version, which this result does not concern
+                        failure = NOTHING;
+                    }
+                    other_module = info.app."module".val();
+                    if (failure) {
+                        string reason = failure.err + ": " + failure.desc;
+                        # the module's own new start gives a reason that is in the log already only once
+                        log_reason = (host_start && app_retry_current != app) || app_logged_failures{app} != reason;
+                        app_logged_failures{app} = reason;
+                        # the restrictions of a caller that is not the host can be the cause: the module's own start
+                        # tells
+                        start_again = host_start || !exists app_start_failures{app};
+                        if (host_start) {
+                            # the refusal is in force before the catalogue forgets the app
+                            app_start_failures{app} = reason;
+                            failed = True;
+                            app_mark_owners.removal{app} := owner;
+                            app_removals{app} = tid;
+                        }
+                    } else if (!overtaken && (initmap{app} || app_registered{app})) {
+                        remove app_start_failures{app};
+                        remove app_retry_times{app};
+                        remove app_logged_failures{app};
+                        # the module's own thread ends if no other app is left
+                        app_retry_cond.broadcast();
+                    }
+                    locked = False;
+                    app_init_lock.unlock();
                 }
-                if ((owner || app_removals{app} || app_changes{app}) && TypeScriptActionInterface::isAppRetry(app)) {
-                    # the module's own thread can have the lock of the connection schemes, which the other thread needs:
-                    # it leaves the app to that thread, whose failure requests the next start
-                    throw "APP-START-ERROR", sprintf("app %y is in use by another thread", app);
+                if (start_again) {
+                    TypeScriptActionInterface::requestAppStart(app, failed ? app_retry_delay : 0s);
                 }
-                if (owner) {
-                    # another thread is initializing this app; wait for it to finish, then re-check
-                    app_init_cond.wait(app_init_lock);
-                    continue;
+                if (app_loads{app}) {
+                    TypeScriptActionInterface::restorePendingApp(app);
                 }
-                if (*int remover = app_removals{app} ?? app_changes{app}) {
-                    if (remover == gettid()) {
+                if (log_reason) {
+                    TSAI::error("app %y could not be started: %s", app, TSAI::getErrorLine(failure));
+                }
+                if (failed) {
+                    TypeScriptActionInterface::removeFailedApp(app, removals, failure, other_module);
+                }
+            };
+            # on both normal return and exception unwind (exception-safe).  A cancellation of the thread that ended the
+            # registration is still pending here: it is deferred, or it would end this at the lock, and every later user
+            # of the app would wait for the marker for good
+            on_exit if (claimed) {
+                defer_thread_cancel(finish);
+            }
+            TypeScriptActionInterface::dropEndedMarks(app);
+            # the end of the start is run once before the marker is set, with nothing to do: an error that it raises for
+            # this caller is raised here, where no other thread waits for this one.  Also if the app has started: it can
+            # be removed and registered again before this call has the lock, and is started here then
+            code room = sub () {
+                defer_thread_cancel(finish);
+            };
+            room();
+            {
+                bool locked = True;
+                app_init_lock.lock();
+                on_exit if (locked) {
+                    app_init_lock.unlock();
+                }
+                while (True) {
+                    # a call that sets a mark can end while this one waits
+                    TypeScriptActionInterface::dropEndedMarksLocked(app);
+                    *int starter = app_init_inprogress{app};
+                    if (starter && starter == tid) {
+                        # re-entrant initApp() on this thread: the app is already being initialized
+                        # by us (nested module init callback) -> nothing to do
                         return False;
                     }
-                    # another thread takes the app out of the catalogue after a failed start, or removes the app; the
-                    # removal must not meet a new start
-                    app_init_cond.wait(app_init_lock);
-                    continue;
-                }
-                if (initmap{app}) {
-                    # already fully initialized
+                    if (!host_start && exists app_start_failures{app}) {
+                        # refused at once, also while the app is started again: the caller gets no reason, and does not
+                        # wait for the start, which can need a lock that the caller holds
+                        throw "APP-START-ERROR", sprintf("app %y could not be started", app);
+                    }
+                    if (app_changes{app} == tid) {
+                        # a listener of the catalogue asks for the app while this thread removes it: checked before each
+                        # wait, as the start or the removal of another thread waits for the end of this one
+                        return False;
+                    }
+                    if ((starter || app_removals{app} || app_changes{app})
+                        && app_retry_current == app && app_retry_tid == tid) {
+                        # the module's own thread can have the lock of the connection schemes, which the other thread
+                        # needs: it leaves the app to that thread, whose failure requests the next start
+                        throw "APP-START-ERROR", sprintf("app %y is in use by another thread", app);
+                    }
+                    if (starter) {
+                        # another thread is initializing this app; wait for it to finish, then re-check
+                        app_init_cond.wait(app_init_lock);
+                        continue;
+                    }
+                    if (*int remover = app_removals{app} ?? app_changes{app}) {
+                        if (remover == tid) {
+                            return False;
+                        }
+                        # another thread takes the app out of the catalogue after a failed start, or removes the app;
+                        # the removal must not meet a new start
+                        app_init_cond.wait(app_init_lock);
+                        continue;
+                    }
+                    if (initmap{app}) {
+                        # already fully initialized
+                        break;
+                    }
+                    # claim initialization of this app
+                    removals = app_removal_counts{app} ?? 0;
+                    claimed = True;
+                    app_mark_owners.start{app} := owner;
+                    app_init_inprogress{app} = tid;
                     break;
                 }
-                # claim initialization of this app
-                app_init_inprogress{app} = gettid();
-                removals = app_removal_counts{app} ?? 0;
-                claimed = True;
-                break;
+                locked = False;
+                app_init_lock.unlock();
+            }
+            if (claimed) {
+                # run registration with NO global lock held
+                AppStartHelper ash(app, removals);
+                if (app_loads{app}) {
+                    # the load of an earlier start left this to the next one
+                    TypeScriptActionInterface::restorePendingApp(app);
+                }
+                on_error failure = TypeScriptActionInterface::getStartFailure(app, $1);
+                if (dynamic_path && !appmap{app}) {
+                    # the directory is the caller's: its code is loaded with the caller's rights, not as the module's
+                    # own code
+                    TypeScriptActionInterface::loadDynamicApp(app, dynamic_path);
+                }
+                initialized = call_function(init_app_registration, app, do_actions);
             }
         }
         if (!claimed) {
@@ -2411,24 +2636,6 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             }
             return False;
         }
-        # run registration with NO global lock held; finishAppInit() clears the marker and wakes any
-        # waiters on both normal return and exception unwind (exception-safe)
-        # a cancellation of the thread that ended the registration is still pending here: it is deferred, or it would
-        # end finishAppInit() at its lock, and every later user of the app would wait for the marker for good
-        bool initialized;
-        {
-            *hash<ExceptionInfo> failure;
-            on_exit defer_thread_cancel(\TypeScriptActionInterface::finishAppInit(), app, removals, failure,
-                host_start);
-            AppStartHelper ash(app, removals);
-            on_error failure = TypeScriptActionInterface::getStartFailure(app, $1);
-            if (dynamic_path && !appmap{app}) {
-                # the directory is the caller's: its code is loaded with the caller's rights, not as the module's own
-                # code
-                TypeScriptActionInterface::loadDynamicApp(app, dynamic_path);
-            }
-            initialized = call_function(init_app_registration, app, do_actions);
-        }
         # the actions are registered after the marker is cleared: their registration can wait for the thread that
         # initializes the app in the catalogue, and that thread waits for the marker
         if (initialized && do_actions) {
@@ -2445,88 +2652,15 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         return TypeScriptActionInterface::initAppIntern(app, do_actions);
     }
 
-    #! Ends the start of an app: clears its in-progress marker and wakes any threads waiting on it
-    /** After a failed start of the host, the app closes only itself: restricted code is refused the app by name, and
-        the app is taken out of the catalogue, which otherwise refuses restricted code every app of the module while
-        the declarations of one are not known (see DataProvider::DataProviderSandboxCheck).  The app's directory and
-        the registration here stay, so the host can start it again with initApp()
-
-        The order of the locks: the place of the app in the catalogue or in the connection scheme cache (the thread
-        that runs the app's initialization there), then the marker of the app here, then the short locks of the two
-        registries and @ref app_init_lock.  So the marker is cleared before the catalogue is called: the thread that
-        has the app's place in the catalogue can wait for the marker.  @ref app_removals takes the marker's place: its
-        holder only takes the catalogue's short lock
-
-        @param app the app
-        @param removals the number of removals of the app when the start began; see @ref app_removal_counts
-        @param failure the error of the app's own start, if it failed (see getStartFailure())
-        @param host_start the start was the host's own: the failure of a start that served restricted code can be due
-        to that code's restrictions, and must not close the app for all others
-    */
-    private:internal static finishAppInit(string app, int removals, *hash<ExceptionInfo> failure,
-            *bool host_start) {
-        bool failed;
-        # an app that another module registers in the catalogue
-        bool other_module;
-        bool log_reason;
-        {
-            app_init_lock.lock();
-            on_exit app_init_lock.unlock();
-            remove app_init_inprogress{app};
-            bool overtaken = removals != (app_removal_counts{app} ?? 0);
-            # @ref appmap has the apps that this module registered and that have not started: an app that started
-            # leaves it, and one that is removed, too.  So a failure without an entry is not one of an app of this
-            # module
-            if (failure && (overtaken || !appmap{app})) {
-                # no app of this module has the name, which any caller can choose, or the app was removed during its
-                # start: nothing is kept or started for it, and an app of other code with the name stays.  The app
-                # that is registered now can be a newer version, which this result does not concern
-                failure = NOTHING;
-            }
-            other_module = appmap{app}.app."module".val();
-            failed = failure && host_start;
-            if (failure) {
-                string reason = failure.err + ": " + failure.desc;
-                # the module's own new start gives a reason that is in the log already only once
-                log_reason = (host_start && app_retry_current != app) || app_logged_failures{app} != reason;
-                app_logged_failures{app} = reason;
-                if (failed) {
-                    # the refusal is in force before the catalogue forgets the app
-                    app_start_failures{app} = reason;
-                    app_removals{app} = gettid();
-                    TypeScriptActionInterface::requestAppStart(app, app_retry_delay);
-                } else if (!exists app_start_failures{app}) {
-                    # the restrictions of the caller can be the cause: the module's own start tells
-                    TypeScriptActionInterface::requestAppStart(app, 0s);
-                }
-            } else if (!overtaken && TypeScriptActionInterface::hasStarted(app)) {
-                remove app_start_failures{app};
-                remove app_retry_times{app};
-                remove app_logged_failures{app};
-                # the module's own thread ends if no other app is left
-                app_retry_cond.broadcast();
-            }
-            app_init_cond.broadcast();
-        }
-        on_exit if (failed) {
-            TypeScriptActionInterface::endAppRemoval(app);
-        } else {
-            TypeScriptActionInterface::removeLateApp(app);
-        }
-        if (log_reason) {
-            TSAI::error("app %y could not be started: %s", app, TSAI::getErrorLine(failure));
-        }
-        if (failed) {
-            TypeScriptActionInterface::removeFailedApp(app, removals, failure, other_module);
-        }
-    }
-
     #! Ends the removal of a failed app from the catalogue: the app can be started again
     private:internal static endAppRemoval(string app) {
         {
             app_init_lock.lock();
             on_exit app_init_lock.unlock();
-            remove app_removals{app};
+            if (app_removals{app} == gettid()) {
+                remove app_removals{app};
+                remove app_mark_owners.removal{app};
+            }
             app_init_cond.broadcast();
         }
         TypeScriptActionInterface::removeLateApp(app);
@@ -2543,6 +2677,13 @@ TypeScriptActionInterface::registerDiscoveryInventory((
     */
     private:internal static removeLateApp(string app) {
         *hash<auto> late;
+        bool marked;
+        # it ends with this call
+        AppMarkOwner owner();
+        on_exit if (marked) {
+            TypeScriptActionInterface::endAppRemoval(app);
+        }
+        TypeScriptActionInterface::dropEndedMarks(app);
         {
             app_init_lock.lock();
             on_exit app_init_lock.unlock();
@@ -2556,9 +2697,10 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             if (late.removals != (app_removal_counts{app} ?? 0) || TypeScriptActionInterface::hasStarted(app)) {
                 return;
             }
+            marked = True;
+            app_mark_owners.removal{app} := owner;
             app_removals{app} = gettid();
         }
-        on_exit TypeScriptActionInterface::endAppRemoval(app);
         TypeScriptActionInterface::removeFailedApp(app, late.removals, late.failure, False);
     }
 
@@ -2708,33 +2850,46 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         code can fail due to the restrictions of that code.  The start in the module's own thread has the rights of the
         module, so that what it creates and whether it fails do not depend on a user of the app
 
-        Called with @ref app_init_lock held
+        The thread is started with @ref app_init_lock held; its error is caught there, so that nothing else ends the
+        section
 
         @param app the name of an app that is not started
         @param delay the time until the start
     */
     private:internal static requestAppStart(string app, date delay) {
-        *code start = app_retry_start;
-        if (!start) {
-            return;
+        int start_time = clock_get_monotonic_us() + delay.durationMicroseconds();
+        int pid = getpid();
+        bool locked = True;
+        app_init_lock.lock();
+        on_exit if (locked) {
+            app_init_lock.unlock();
         }
-        app_retry_times{app} = clock_get_monotonic_us() + delay.durationMicroseconds();
-        if (exists app_retry_tid) {
-            app_retry_cond.broadcast();
-            return;
+        # another thread can have started the app meanwhile
+        if (app_retry_start && !initmap{app} && !app_registered{app}) {
+            app_retry_times{app} = start_time;
+            if (exists app_retry_tid) {
+                app_retry_cond.broadcast();
+            } else {
+                app_retry_tid = 0;
+                try {
+                    if (pid != app_retry_owner_pid) {
+                        AutoLock al(app_retry_child_lock);
+                        app_retry_pid = pid;
+                    }
+                    call_function(app_retry_start);
+                } catch (hash<ExceptionInfo> ex) {
+                    # no thread: the process ends, or it has too many of them; the next failure tries again
+                    remove app_retry_tid;
+                }
+            }
         }
-        app_retry_tid = 0;
-        try {
-            start();
-        } catch (hash<ExceptionInfo> ex) {
-            # no thread: the process ends, or it has too many of them; the next failure tries again
-            remove app_retry_tid;
-        }
+        locked = False;
+        app_init_lock.unlock();
     }
 
     #! The module's own thread: starts each app of @ref app_retry_times when its time has come, one after the other
-    /** The thread ends when no app is left.  Its start of an app is the host's own (see finishAppInit()), so a failed
-        one gives the app a new time
+    /** The thread ends when no app is left.  Its start of an app is the host's own (see initAppUnchecked()), so a
+        failed one gives the app a new time
     */
     private:internal static appRetryMain() {
         while (*string app = TypeScriptActionInterface::getNextAppRetry()) {
@@ -2748,8 +2903,8 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 # no lookup waits for this start: the scheme is registered, or restricted code is refused the app
                 TypeScriptActionInterface::initAppUnchecked(app);
             } catch (hash<ExceptionInfo> ex) {
-                # the reason of a failure is in the log if it is a new one: see finishAppInit().  That is not the case if
-                # the start was stopped
+                # the reason of a failure is in the log if it is a new one: see initAppUnchecked().  That is not the
+                # case if the start was stopped
                 if (app_retry_start && TypeScriptActionInterface::isStopError(ex)) {
                     TSAI::error("app %y was not started: %s", app, TSAI::getErrorLine(ex));
                 }
@@ -2806,8 +2961,32 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         }
     }
 
-    #! Ends the module's own thread when the process ends, which waits for its threads
+    #! Exit hook: see endAppRetries()
+    /** The hook runs in the thread that ends the program, with the cancellation of that thread deferred, so that it
+        always runs to its end
+    */
     private:internal static stopAppRetries() {
+        defer_thread_cancel(\TypeScriptActionInterface::endAppRetries());
+    }
+
+    #! Ends the module's own thread when the process ends, which waits for its threads
+    /** Called with the cancellation of the thread deferred
+
+        In a child process created with \c fork(), a thread of the parent, which does not exist in the child, could have
+        held @ref app_init_lock when the process was copied.  The child takes the lock only if it has started a thread
+        of its own, with the lock held: otherwise there is no thread to end.  The end is marked and @ref app_retry_pid
+        is read with @ref app_retry_child_lock held, which requestAppStart() takes before it starts the thread: so
+        either the thread is seen here, or it sees the end
+    */
+    private:internal static endAppRetries() {
+        int pid = getpid();
+        if (pid != app_retry_owner_pid) {
+            AutoLock al(app_retry_child_lock);
+            remove app_retry_start;
+            if (app_retry_pid != pid) {
+                return;
+            }
+        }
         app_init_lock.lock();
         on_exit app_init_lock.unlock();
         remove app_retry_start;
@@ -2917,14 +3096,19 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 # keeping the already-registered pending scheme + catalogue entry.
                 string load_path = info.pending_path;
                 {
-                    # after a load that was stopped or failed, the next start loads the app again
-                    on_error defer_thread_cancel(\TypeScriptActionInterface::restorePendingApp(), app, info);
+                    # after a load that was stopped or failed, the next start loads the app again: what this needs is
+                    # stored before the load; see initAppUnchecked()
+                    app_loads{app} = {
+                        "info": info,
+                        "removals": AppStartHelper::getRemovals(app) ?? 0,
+                    };
                     # a listener of the catalogue can start the app on the thread of an upload of another one: the app is
                     # not a part of that upload
                     DynamicAppContextSuspendHelper dacsh();
                     CompletingPendingAppHelper cpah(info.cwd);
                     TypeScriptActionInterfacePriv::loadAppFromPath(load_path);
                 }
+                remove app_loads{app};
                 if (!(info = appmap{app}) || info.pending_path) {
                     throw "APP-ERROR", sprintf("App %y failed to load its implementation from %y", app,
                         load_path);
@@ -2967,7 +3151,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             info.app += metadata;
         }
         TypeScriptActionInterface::checkDynamicAppName(info.app.name);
-        # the reason is logged once; see finishAppInit()
+        # the reason is logged once; see initAppUnchecked()
         on_error TSAI::debug("%s", TSAI::getExceptionText($1));
         hash<AppStartInfo> start = TypeScriptActionInterface::prepareApp(info);
         TypeScriptActionInterface::publishApp(start);
@@ -3339,7 +3523,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                             rest_modifiers.connection_update_option."code".fullType());
                     }
                     conn_update = {
-                        "option": rest_modifiers.connection_update_option,
+                        "option": rest_modifiers.connection_update_option.option,
                         "code": <AsyncCallInfo>{
                             "app": app.name,
                             "type": "conn_update",
@@ -3456,7 +3640,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         on_error {
             DataProviderActionCatalog::reportInitializationFailure("app", app.name, NOTHING, $1,
                 TypeScriptActionInterface::getModulePath());
-            # the reason is logged once; see finishAppInit()
+            # the reason is logged once; see initAppUnchecked()
             TSAI::debug("%s", TSAI::getExceptionText($1));
         }
 
@@ -3708,11 +3892,9 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         if (conn.scheme_name) {
             samap{conn.scheme_name} = app;
         }
-        # an app without own options has an empty entry
+        # first here and set last: a connection that another thread creates meanwhile is refused without this entry, and
+        # with it finds all the others (see getRestConfig())
         remove armap{appname};
-        if (exists conn.rest_options) {
-            armap{appname} = conn.rest_options;
-        }
         remove aumap{appname};
         if (exists conn.url) {
             aumap{appname} = conn.url;
@@ -3727,6 +3909,10 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         TypeScriptActionInterface::setMapEntry(\app_ping_response_error_map, appname, conn.ping_response_errors);
         TypeScriptActionInterface::setMapEntry(\aws_app_map, appname, conn.aws);
         TypeScriptActionInterface::setMapEntry(\atmap, appname, conn.url_template_options);
+        # an app without own options has an empty entry
+        if (exists conn.rest_options) {
+            armap{appname} = conn.rest_options;
+        }
     }
 
     #! Sets an entry of a map of the module, or removes it if the value is missing or empty
@@ -3738,18 +3924,39 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         }
     }
 
-    #! Makes an app pending again whose load was stopped or failed
-    /** The next start loads the app again, which gives the module the actions again
+    #! Makes an app pending again whose load was stopped or failed; does nothing if another thread starts the app
+    /** The next start loads the app again, which gives the module the actions again; it does this first if the end of
+        the failed start left it to this one.  This is one step for other threads, as they need the lock for a step of
+        their own; it waits for a step that another thread has begun.  The entry of @ref app_loads goes last: if this
+        is interrupted, the next start does it again
     */
-    private:internal static restorePendingApp(string app, hash<AppInfo> info) {
-        AppChangeHelper ach(app);
-        if (TypeScriptActionInterface::isCurrentStart(app)) {
-            appmap{app} = info;
-            # an action that other code registered for the app stays
-            app_init_lock.lock();
-            on_exit app_init_lock.unlock();
-            map remove actionmap{app}{$1.key}, actionmap{app}.pairIterator(), $1.value.loaded;
+    private:internal static restorePendingApp(string app) {
+        TypeScriptActionInterface::dropEndedMarks(app);
+        int tid = gettid();
+        bool locked = True;
+        app_init_lock.lock();
+        on_exit if (locked) {
+            app_init_lock.unlock();
         }
+        while (True) {
+            TypeScriptActionInterface::dropEndedMarksLocked(app);
+            *int owner = app_changes{app} ?? (map $1, action_stores{app}.iterator(), $1 != tid)[0];
+            if (!owner || owner == tid) {
+                break;
+            }
+            app_init_cond.wait(app_init_lock);
+        }
+        if ((app_init_inprogress{app} ?? tid) == tid && (*hash<auto> load = app_loads{app})) {
+            # not if the app was removed since
+            if (load.removals == (app_removal_counts{app} ?? 0)) {
+                appmap{app} = load.info;
+                # an action that other code registered for the app stays
+                map remove actionmap{app}{$1.key}, actionmap{app}.pairIterator(), $1.value.loaded;
+            }
+            remove app_loads{app};
+        }
+        locked = False;
+        app_init_lock.unlock();
     }
 
     #! Returns False if the app was removed since this thread's start of it began
@@ -3790,19 +3997,68 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         does not wait for the change listeners that the catalogue calls then on that thread: the caller can hold a lock
         that one of them needs, such as that of a JavaScript program
 
+        @param app the app
+        @param owner the object that the step belongs to
+
         @return @ref False if this thread is in such a step already
     */
-    private:internal static bool beginAppChange(string app) {
+    private:internal static bool beginAppChange(string app, object owner) {
+        TypeScriptActionInterface::dropEndedMarks(app);
         app_init_lock.lock();
         on_exit app_init_lock.unlock();
-        while (*int owner = app_changes{app} ?? (map $1, action_stores{app}.iterator(), $1 != gettid())[0]) {
-            if (owner == gettid()) {
+        while (True) {
+            TypeScriptActionInterface::dropEndedMarksLocked(app);
+            *int tid = app_changes{app} ?? (map $1, action_stores{app}.iterator(), $1 != gettid())[0];
+            if (!tid) {
+                break;
+            }
+            if (tid == gettid()) {
                 return False;
             }
             app_init_cond.wait(app_init_lock);
         }
+        app_mark_owners.change{app} := owner;
         app_changes{app} = gettid();
         return True;
+    }
+
+    #! Removes the marks of an app that nothing belongs to any more
+    /** The call that sets a mark removes it at its end.  The mark of a call that has ended does not count: a thread
+        that uses the app later does not wait for it, and does not take it for its own.
+
+        Also called before a section that calls dropEndedMarksLocked(): an error which that call raises for a caller can
+        be raised here, where the lock is not held
+    */
+    private:internal static dropEndedMarks(string app) {
+        if (!(map 1, app_mark_owners.iterator(), $1.hasKey(app))) {
+            return;
+        }
+        app_init_lock.lock();
+        on_exit app_init_lock.unlock();
+        TypeScriptActionInterface::dropEndedMarksLocked(app);
+    }
+
+    #! Removes the marks of an app that nothing belongs to any more; called with @ref app_init_lock held
+    /** A thread that waits for a mark calls it each time before it looks at the marks: the call that set the mark can
+        have ended meanwhile.  The objects have no destructor, and nothing else is called here
+    */
+    private:internal static dropEndedMarksLocked(string app) {
+        bool ended = False;
+        # only if a mark is removed, and also if a stop of this thread ends the loop then
+        on_exit if (ended) {
+            app_init_cond.broadcast();
+        }
+        foreach string mark in (keys app_mark_owners) {
+            if (app_mark_owners{mark}.hasKey(app) && !app_mark_owners{mark}{app}.valid) {
+                ended = True;
+                switch (mark) {
+                    case "start": remove app_init_inprogress{app}; break;
+                    case "removal": remove app_removals{app}; break;
+                    case "change": remove app_changes{app}; break;
+                }
+                remove app_mark_owners{mark}{app};
+            }
+        }
     }
 
     #! Begins to store an action that was taken out of the waiting ones, unless its app was removed since
@@ -3820,6 +4076,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         @throw ACTION-OVERTAKEN the app was removed, or another thread is removing it
     */
     private:internal static *string beginActionStore(string app, int removals) {
+        TypeScriptActionInterface::dropEndedMarks(app);
         app_init_lock.lock();
         on_exit app_init_lock.unlock();
         TypeScriptActionInterface::checkNotOvertaken(app, removals);
@@ -3861,7 +4118,10 @@ TypeScriptActionInterface::registerDiscoveryInventory((
     private:internal static endAppChange(string app) {
         app_init_lock.lock();
         on_exit app_init_lock.unlock();
-        remove app_changes{app};
+        if (app_changes{app} == gettid()) {
+            remove app_changes{app};
+            remove app_mark_owners.change{app};
+        }
         app_init_cond.broadcast();
     }
 
@@ -4322,6 +4582,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         @throw APP-ERROR the action waits already
     */
     private:internal static *int enterAction(string app, string action, hash<ActionInfo> info, *bool hand_over) {
+        TypeScriptActionInterface::dropEndedMarks(app);
         app_init_lock.lock();
         on_exit app_init_lock.unlock();
         if (*hash<ActionInfo> other = actionmap{app}{action}) {
@@ -4476,7 +4737,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         # the app is not removed between the check and the store: what the catalogue does there needs no lock that a
         # removing thread can hold, if it has its worker; see design/lazy-app-loading.md
         *ActionStoreHelper ash = first_use ? new ActionStoreHelper(action.app, info.removals) : NOTHING;
-        # known before the action can be used: a tenant's call never runs another function for an action of the host
+        # the record is made before the catalogue stores the action
         hash<auto> old = defer_thread_cancel(\TypeScriptActionInterface::setHostAction(), action.app, action.action,
             info.host);
         on_error defer_thread_cancel(\TypeScriptActionInterface::restoreHostAction(), action.app, action.action, old,
@@ -4630,6 +4891,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
             reference<*hash<auto>> registered, *int removals) {
         TypeScriptActionAppDataProvider prov = TypeScriptActionInterface::getSharedAppDataProvider(app);
         if (exists removals) {
+            TypeScriptActionInterface::dropEndedMarks(app);
             # after the lookup: a newer version gets its provider after the removal was counted
             app_init_lock.lock();
             on_exit app_init_lock.unlock();
@@ -5257,7 +5519,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
             } catch (hash<ExceptionInfo> ex) {
                 # this is no fault of the definition: the registration has to fail, or the functions would be missing
                 # as long as the process runs
-                if (inlist(ex.err, StopErrors)) {
+                if (inlist(ex.err, TsaiProcessState::StopErrors)) {
                     rethrow;
                 }
                 TSAI::debug("app %y action %y override option %y: %s: %s", app, action, i.key, ex.err, ex.desc);
@@ -7074,9 +7336,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
     #! Returns REST options for the given app
     static hash<auto> getRestConfig(string app, *hash<auto> config) {
         string appname = app.lwr();
-        if ((*string url = aumap{appname}).val()) {
-            config.url = url;
-        }
+        # read first: setConnectionMaps() stores this entry after those of the other maps
         *hash<auto> opts = armap{appname};
         if (!opts) {
             # the registered apps are listed only for trusted code (qoretechnologies/qore#6749)
@@ -7085,6 +7345,9 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
             }
             throw "TYPESCRIPT-APP-ERROR", sprintf("Cannot find any REST options for app %y (apps with REST options "
                 "registered: %y)", app, keys armap);
+        }
+        if ((*string url = aumap{appname}).val()) {
+            config.url = url;
         }
         *hash<auto> conn_opts = config.opts;
         config.opts = (map {$1.key: $1.value}, opts.pairIterator(), exists $1.value) + conn_opts;
@@ -7280,7 +7543,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
           with \c "<masked>"; if the regex has no capture group, everything from the start of the match to the
           end of the path is replaced with \c "<masked>"; if the regex does not match or raises a regex error,
           masking fails closed to \c "/<masked>"
-        - @ref False: explicitly disables automatic masking
+        - @ref False "False": explicitly disables automatic masking
     */
     static auto getSecretUrlPathForApp(string app) {
         return app_secret_url_path_map{app.lwr()};
@@ -7540,37 +7803,67 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 args[0].opts = req;
             }
         }
-        foreach hash<auto> i in (info.fields.pairIterator()) {
-            if (i.value.type == "hash" && i.value.fields) {
-                postProcessDynamicTypeInfoIntern(logger, call, args, \info{i.key});
-            }
+        postProcessTypeFields(logger, call, args, \info.fields);
+    }
+
+    #! Replaces the functions of the fields, and of the fields in their types, with the values that they return
+    /** The functions exist only in the program that returned the type: a type that leaves it has the values
+    */
+    private:internal static postProcessTypeFields(*LoggerInterface logger, hash<AsyncCallInfo> call,
+            *softlist<auto> args, reference<*hash<auto>> fields) {
+        foreach hash<auto> i in (fields.pairIterator()) {
+            postProcessFieldType(logger, call, args, \fields{i.key});
             if (i.value.get_allowed_values.callp()) {
-                code c = remove info.fields{i.key}.get_allowed_values;
+                code c = remove fields{i.key}.get_allowed_values;
                 hash<AsyncCallInfo> new_call = call;
                 new_call.type = "get_allowed_values";
                 new_call.label = sprintf("Ad-hoc reference data function for app %y action %y option %y field %y",
                     call.app, call.action, call.key, i.key),
                 new_call.async_call = c;
-                info.fields{i.key}.allowed_values = callFieldFunction(logger, new_call, args);
+                fields{i.key}.allowed_values = callFieldFunction(logger, new_call, args);
             }
             if (i.value.get_element_allowed_values.callp()) {
-                code c = remove info.fields{i.key}.get_element_allowed_values;
+                code c = remove fields{i.key}.get_element_allowed_values;
                 hash<AsyncCallInfo> new_call = call;
                 new_call.type = "get_element_allowed_values";
                 new_call.label = sprintf("Ad-hoc element reference data function for app %y action %y option %y "
                     "field %y", call.app, call.action, call.key, i.key),
                 new_call.async_call = c;
-                info.fields{i.key}.element_allowed_values = callFieldFunction(logger, new_call, args);
+                fields{i.key}.element_allowed_values = callFieldFunction(logger, new_call, args);
             }
             if (i.value.get_default_value.callp()) {
-                code c = remove info.fields{i.key}.get_default_value;
+                code c = remove fields{i.key}.get_default_value;
                 hash<AsyncCallInfo> new_call = call;
                 new_call.type = "get_default_value";
                 new_call.label = sprintf("Ad-hoc default value function for app %y action %y option %y field %y",
                     call.app, call.action, call.key, i.key),
                 new_call.async_call = c;
-                info.fields{i.key}.default_value = callFieldFunction(logger, new_call, args);
+                fields{i.key}.default_value = callFieldFunction(logger, new_call, args);
             }
+        }
+    }
+
+    #! Replaces the functions in the type and in the element type of a description, if they have fields
+    /** As for TypeScriptActionInterface::getType(), a type is a name, a description with the name in \c type, or a hash
+        of fields
+    */
+    private:internal static postProcessFieldType(*LoggerInterface logger, hash<AsyncCallInfo> call,
+            *softlist<auto> args, reference<auto> desc) {
+        if (desc.typeCode() != NT_HASH) {
+            return;
+        }
+        foreach string key in (("type", "element_type")) {
+            if (desc{key}.typeCode() != NT_HASH) {
+                continue;
+            }
+            if (desc{key}.type.typeCode() != NT_STRING) {
+                postProcessTypeFields(logger, call, args, \desc{key});
+                continue;
+            }
+            if (desc{key}.fields.typeCode() == NT_HASH) {
+                postProcessTypeFields(logger, call, args, \desc{key}.fields);
+            }
+            postProcessFieldType(logger, call, args, \desc{key});
         }
     }
 
@@ -8015,6 +8308,38 @@ class TSAI inherits TypeScriptActionInterface {
         }
     }
 
+    #! The error of a search while a call of it runs, and after one that ended before its own error could be kept
+    const SearchEndedError = {
+        "err": "SEARCH-ERROR",
+        "desc": "another call of this search is running, or the last one did not end normally; start the search again",
+    };
+
+    #! The error of a search after a call that ended as its thread was cancelled or its program was stopped
+    const SearchCancelledError = {
+        "err": "SEARCH-ERROR",
+        "desc": "an earlier call of this search was cancelled or stopped; start the search again",
+    };
+
+    #! Returns the error that every further call of a search raises after the given one: its code and its text
+    /** The data of errors are left out.  A cancelled thread and a stopped program concern only the call that they ended:
+        the code would tell a later caller that it is cancelled itself
+    */
+    static hash<auto> getSearchFailure(hash<ExceptionInfo> ex) {
+        if (ex.err == "THREAD-CANCELLED" || ex.err == "PROGRAM-INTERRUPTED") {
+            return SearchCancelledError;
+        }
+        ex = TypeScriptProxy::withoutErrorData(TSAI::withoutChildData(ex));
+        return {"err": ex.err, "desc": ex.desc};
+    }
+
+    #! Raises the error of a search that has ended with one; if the calling thread is cancelled, that comes first
+    static throwSearchFailure(hash<auto> failure) {
+        if (thread_cancelled()) {
+            throw "THREAD-CANCELLED", "the thread was cancelled while it read the records of a search";
+        }
+        throw failure.err, failure.desc;
+    }
+
     #! The codes of errors whose text has names only, and is kept in the error of a type; see rethrowTypeError()
     const TypeErrorsKept = {
         "APP-ERROR": True,
@@ -8094,7 +8419,7 @@ class TSAI inherits TypeScriptActionInterface {
 
         Each string of the arguments, also in their lists and hashes, is cut at its first line before the message is
         formatted, as a format such as \c "%y" can write a line break of a string escaped, which keeps the text after
-        it on the message's first line
+        it on the message's first line; only as much of the arguments is copied as the message can have
 
         In a thread that was stopped (see isStopped()) the message is not written if the logging raises an error, and
         the code after the message runs; any other error of the logging is raised
@@ -8130,7 +8455,8 @@ class TSAI inherits TypeScriptActionInterface {
     private:internal static writeMessage(Logger::LoggerLevel level, string fmt, *list<auto> args, File out) {
         if (TSAI::forTenant()) {
             # the arguments are summarized first (see argsSummary()): the message is formatted whatever the level
-            string msg = vsprintf(fmt, TSAI::firstLines(TSAI::argsSummary(args)));
+            int left = MaxTenantMessage + 1;
+            string msg = vsprintf(fmt, TSAI::firstLines(TSAI::argsSummary(args), \left));
             msg = TSAI::firstLine(msg);
             if (msg.length() > MaxTenantMessage) {
                 msg = msg.substr(0, MaxTenantMessage) + "...";
@@ -8209,22 +8535,43 @@ class TSAI inherits TypeScriptActionInterface {
     }
 
     #! Returns the value with each string, also in its lists and hashes (keys included), cut at its first line
-    private:internal static auto firstLines(auto v) {
+    /** @param v the value
+        @param left the number of characters that the message still takes: each value has at least one; what comes
+        after them is left out
+    */
+    private:internal static auto firstLines(auto v, reference<int> left) {
         switch (v.typeCode()) {
             case NT_STRING: {
-                return TSAI::firstLine(v);
+                v = TSAI::firstLine(v.substr(0, MaxTenantMessage + 1));
+                left -= v.length() + 1;
+                return v;
             }
             case NT_LIST: {
-                return map TSAI::firstLines($1), v;
+                list<auto> rv = ();
+                foreach auto e in (v) {
+                    if (left <= 0) {
+                        break;
+                    }
+                    push rv, TSAI::firstLines(e, \left);
+                }
+                --left;
+                return rv;
             }
             case NT_HASH: {
                 hash<auto> rv = {};
                 foreach hash<auto> i in (v.pairIterator()) {
-                    rv{TSAI::firstLine(i.key)} = TSAI::firstLines(i.value);
+                    if (left <= 0) {
+                        break;
+                    }
+                    string key = TSAI::firstLine(i.key.substr(0, MaxTenantMessage + 1));
+                    left -= key.length();
+                    rv{key} = TSAI::firstLines(i.value, \left);
                 }
+                --left;
                 return rv;
             }
         }
+        --left;
         return v;
     }
 

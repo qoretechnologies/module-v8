@@ -4,6 +4,8 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { getPayPalErrorMessage, PAYPAL_APP_NAME, PayPalError } from '../constants';
 import { payPalApiClient } from '../helpers/constants';
 import { PayPalCurrencyCodesAllowedValues } from '../helpers/get-currency.allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
+import { getGivenOption } from '../../../global/helpers/given-option';
 
 const options = {
   capture_id: {
@@ -40,6 +42,9 @@ const options = {
 
 const action = 'refund_payment';
 
+const hasText = (value: unknown): boolean =>
+  (typeof value === 'string' || typeof value === 'number') && !!String(value).trim();
+
 const refundPayment = QoreAppCreator.createLocalizedAction<typeof options>({
   app: PAYPAL_APP_NAME,
   action,
@@ -55,8 +60,13 @@ const refundPayment = QoreAppCreator.createLocalizedAction<typeof options>({
 
     const refundBody: Record<string, any> = {};
 
-    if (obj?.amount) {
-      refundBody.amount = obj.amount;
+    // PayPal refunds the whole payment if it gets no amount
+    const amount = getGivenOption(obj, 'amount', 'refund the whole payment', PayPalError);
+    if (amount !== undefined) {
+      if (!hasText(amount.currency_code) || !hasText(amount.value)) {
+        throw new PayPalError('The option "amount" needs a currency code and a value');
+      }
+      refundBody.amount = amount;
     }
 
     if (obj?.note_to_payer) {
@@ -69,7 +79,7 @@ const refundPayment = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const response = await payPalApiClient<Record<string, any>>({
-        path: `v2/payments/captures/${capture_id}/refund`,
+        path: apiPath`v2/payments/captures/${capture_id}/refund`,
         method: 'POST',
         body: Object.keys(refundBody).length > 0 ? refundBody : undefined,
         token,

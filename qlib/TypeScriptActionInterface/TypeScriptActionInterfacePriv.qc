@@ -78,6 +78,17 @@ class TypeScriptActionInterfacePriv {
         */
         static *LoggerInterface logger;
 
+        #! The errors of reading a file that is damaged or cannot be read; any other error is not the file's
+        const MapReadErrors = (
+            "FILE-OPEN2-ERROR", "FILE-READ-ERROR", "INVALID-ENCODING", "ENCODING-CONVERSION-ERROR",
+        );
+
+        #! The errors of parse_yaml() for data that it refuses: no YAML, a limit of the parser, and a wrong tagged value
+        const MapParseErrors = ("YAML-PARSER-ERROR", "YAML-LIMIT-ERROR", "BASE64-PARSE-ERROR");
+
+        #! The errors of File::sync() on a file system that does not support it
+        const SyncNotSupported = (EINVAL, ENOSYS, EOPNOTSUPP);
+
         #! Default code in each JavaScriptProgram object, after the script's file name and directory
         /** @see getDefaultCode()
         */
@@ -124,6 +135,154 @@ async function runWithTimeout(promise, delay) {
 function setenv(vr, value) {
   process.env[vr] = value;
 }
+";
+
+        #! The code that precedes each action script of the main system: the rule for redirects
+        /** A redirect to another server (another scheme, host or port) gets no login: the headers that carry one are
+            removed for the rest of the redirects, and a request that would repeat its body there fails.  It is the
+            rule of the bridge of the tenants' programs (TenantActionRunner::doRequest(), keepsCredentials()), which
+            do not get this code.  It runs before the script, so that the script and its packages cannot take a
+            reference to a function without the rule.
+
+            @see createPool()
+        */
+        const RedirectCode = "// The rule for redirects: no login goes to another server
+(() => {
+  const message = 'The service redirected the request to another server. Enter the final address of the service in ' +
+    'the connection.';
+  const names = new Set(['host', 'cookie', 'set-cookie', 'ocp-apim-subscription-key', 'x-key']);
+  // true for a header that names or authenticates the server (HTTPClient::isOriginBoundHeader()), or a proxy
+  const isLogin = (name) => /token|secret|api-?key|password|auth/i.test(name) || names.has(name.toLowerCase());
+  const drop = (headers, match) => {
+    for (const name of Object.keys(headers || {})) {
+      if (match(name)) delete headers[name];
+    }
+  };
+  const port = (url) => url.port || (url.protocol === 'https:' ? '443' : '80');
+  // true at the same server, and from http with the port 80 to https with the port 443 at the same host
+  const keeps = (from, to) => from.hostname === to.hostname && (
+    (from.protocol === to.protocol && port(from) === port(to)) ||
+    (from.protocol === 'http:' && port(from) === '80' && to.protocol === 'https:' && port(to) === '443'));
+
+  // fetch(): follows the redirects itself
+  const nativeFetch = globalThis.fetch;
+  const statuses = new Set([301, 302, 303, 307, 308]);
+  const fields = ['method', 'headers', 'body', 'mode', 'credentials', 'cache', 'integrity', 'keepalive', 'signal',
+    'window', 'duplex', 'referrer', 'referrerPolicy', 'priority', 'dispatcher'];
+  const failed = (text) => new TypeError('fetch failed', { cause: new Error(text) });
+  const follow = async (input, request, init) => {
+    // the fields are read as fetch() reads them: the argument can be an object with getters, such as a Request
+    const given = {};
+    for (const name of fields) {
+      if (init?.[name] !== undefined) given[name] = init[name];
+    }
+    // the body of a Request can be read once: this copy is for a redirect that repeats it
+    const copy = request?.body && given.body == null ? request.clone() : undefined;
+    let body = given.body ?? undefined;
+    let hasBody = body !== undefined || copy !== undefined;
+    let method = given.method ?? request?.method ?? 'GET';
+    const headers = new Headers(given.headers ?? request?.headers);
+    // the argument can be an iterator, which was read here: the first request gets what was read
+    if (given.headers) given.headers = headers;
+    let response = await nativeFetch(input, { ...given, redirect: 'manual' });
+    let url = new URL(request ? request.url : input);
+    for (let count = 0; ; ++count) {
+      let location = response.headers.get('location');
+      // a status such as 308 with no location is an answer
+      if (!statuses.has(response.status) || !location) {
+        copy?.body?.cancel().catch(() => {});
+        if (count) Object.defineProperty(response, 'redirected', { value: true, configurable: true });
+        return response;
+      }
+      response.body?.cancel().catch(() => {});
+      if (count === 20) throw failed('redirect count exceeded');
+      if (/[^ -~]/.test(location)) location = Buffer.from(location, 'latin1').toString('utf8');
+      if (!URL.canParse(location, url)) throw failed('invalid redirect URL');
+      const next = new URL(location, url);
+      if (!/^https?:$/.test(next.protocol)) throw failed('URL scheme must be a HTTP(S) scheme');
+      const other = !keeps(url, next);
+      if (next.username || next.password) {
+        if (other) throw failed('the redirect URL has user information');
+        next.username = next.password = '';
+      }
+      const verb = method.toUpperCase();
+      if ((response.status === 303 && verb !== 'GET' && verb !== 'HEAD') ||
+          ((response.status === 301 || response.status === 302) && verb === 'POST')) {
+        method = 'GET';
+        hasBody = false;
+        for (const name of [...headers.keys()]) {
+          if (name.startsWith('content-')) headers.delete(name);
+        }
+      }
+      if (other) {
+        if (hasBody) throw new Error(message);
+        for (const name of [...headers.keys()]) {
+          if (isLogin(name)) headers.delete(name);
+        }
+      }
+      if (hasBody) {
+        if (copy && body === undefined) body = await copy.arrayBuffer();
+        // a stream, of Node.js or of the web
+        if (body[Symbol.asyncIterator]) throw failed('the body of the request can be sent only once');
+      }
+      url = next;
+      response = await nativeFetch(next, { ...given, method, headers, body: hasBody ? body : undefined,
+        signal: given.signal ?? request?.signal, redirect: 'manual' });
+    }
+  };
+  globalThis.fetch = function fetch(input, init) {
+    const request = input instanceof Request ? input : undefined;
+    return (init?.redirect ?? request?.redirect ?? 'follow') === 'follow' ? follow(input, request, init)
+      : nativeFetch(input, init);
+  };
+
+  // axios and other users of the package follow-redirects, whose functions get the rule when it is loaded
+  const patched = new WeakSet();
+  const patch = (protocol) => {
+    if (!protocol || !Object.hasOwn(protocol, 'request') || patched.has(protocol)) return;
+    patched.add(protocol);
+    const native = protocol.request;
+    protocol.request = function (input, options, callback) {
+      const direct = typeof input !== 'string' && !(input instanceof URL);
+      if (direct || typeof options === 'function') {
+        callback = options;
+        options = direct ? input : undefined;
+      }
+      let request;
+      let left = false;
+      const rule = {
+        ...options,
+        beforeRedirect(target, response, source) {
+          // what is given here is the address of the service also when a proxy is used
+          const other = !keeps(new URL(source.url), new URL(target.href));
+          if (other) {
+            left = true;
+            // without its internal list, each method that can have a body counts as one with a body
+            const parts = request?._requestBodyBuffers;
+            if (parts ? parts.some((i) => i.data.length) : !/^(GET|HEAD)$/i.test(target.method)) {
+              throw new Error(message);
+            }
+            drop(target.headers, isLogin);
+            delete target.auth;
+          }
+          options?.beforeRedirect?.(target, response, source);
+          // the login of the option \"auth\", which is removed at each redirect
+          if (!left && options?.auth && !target.auth) target.auth = options.auth;
+          else if (left) delete target.auth;
+        },
+      };
+      request = direct ? native.call(this, rule, callback) : native.call(this, input, rule, callback);
+      return request;
+    };
+  };
+  const Module = require('module');
+  const load = Module._load;
+  Module._load = function (name, ...args) {
+    const rv = load.call(this, name, ...args);
+    if (/(^|[\\\\/])follow-redirects([\\\\/]|$)/.test(name)) [rv, rv?.http, rv?.https].forEach(patch);
+    return rv;
+  };
+})();
 ";
     }
 
@@ -284,7 +443,8 @@ function setenv(vr, value) {
             on_exit if (dir.val()) {
                 chdir(cwd);
             }
-            JavaScriptProgramPool pool(getDefaultCode(path, dir) + File::readTextFile(basename(path)), path, init);
+            JavaScriptProgramPool pool(getDefaultCode(path, dir) + RedirectCode
+                + File::readTextFile(basename(path)), path, init);
             pstore{TsaiProcessState::Internal.poolUniqueHash(pool)} = pool;
             TsaiProcessState::Internal.clearDiscoverySourceFailure(path);
             return pool;
@@ -352,15 +512,113 @@ function setenv(vr, value) {
                 string map_data = make_yaml(dirmap);
                 # Packages can ship this generated map in a read-only catalogue directory.
                 # Preserve identical maps instead of opening an installed resource for writing.
-                if (is_readable(map_file) && File::readTextFile(map_file) == map_data) {
+                if (TypeScriptActionInterfacePriv::hasData(map_file, map_data)) {
                     return;
                 }
-                File f();
-                f.open2(map_file, O_CREAT | O_WRONLY | O_TRUNC, 0644);
-                f.write(map_data);
+                TypeScriptActionInterfacePriv::replaceFile(map_file, map_data);
             } catch (hash<ExceptionInfo> ex) {
                 TSAI::error("Failed to write app-dir map %y: %s: %s", map_file, ex.err, ex.desc);
             }
+        }
+    }
+
+    #! Reads the map of a catalogue's app directories: directory name -> app name
+    /** A map that cannot be read or parsed, or that is not a hash of app names, is logged and counts as no map: the
+        apps are then loaded from their directories, and the complete load writes the map anew.  Without this, such a
+        map would keep the module from loading in every process until somebody removes it.
+
+        Any other error is raised, such as the one of a thread that was cancelled, as it says nothing about the map
+
+        @return @ref nothing if there is no map that can be used
+    */
+    static *hash<string, string> readAppDirMap(string map_file) {
+        if (!hstat(map_file)) {
+            return;
+        }
+        string reason;
+        try {
+            auto dirmap = parse_yaml(ReadOnlyFile::readTextFile(map_file));
+            if (dirmap.typeCode() == NT_HASH && dirmap
+                && !(select dirmap.iterator(), $1.typeCode() != NT_STRING || !$1.val())) {
+                return cast<hash<string, string>>(map {$1.key: $1.value}, dirmap.pairIterator());
+            }
+            reason = "it is not a hash of app names";
+        } catch (hash<ExceptionInfo> ex) {
+            if (!inlist(ex.err, MapReadErrors + MapParseErrors)) {
+                rethrow;
+            }
+            reason = ex.err + ": " + ex.desc;
+        }
+        TSAI::warn("Ignoring the app-dir map %y, which cannot be used: %s", map_file, reason);
+    }
+
+    #! Returns True if a file can be read and has exactly the given data
+    private static bool hasData(string path, string file_data) {
+        if (!is_readable(path)) {
+            return False;
+        }
+        try {
+            # the bytes are compared, as a damaged file can have some that are no text
+            return ReadOnlyFile::readBinaryFile(path) == binary(file_data);
+        } catch (hash<ExceptionInfo> ex) {
+            if (!inlist(ex.err, MapReadErrors)) {
+                rethrow;
+            }
+        }
+        return False;
+    }
+
+    #! Replaces a file, or creates it, so that other processes read the previous data or the new data, never a part
+    /** The data is written to a new file in the same directory, which then takes the file's name; if that fails, the
+        file is left as it was and the new one is removed.
+
+        Only if the permissions do not allow a new file in the directory, and the file exists and can be written, the
+        data is written to the file itself; another process can then read a part of it.  This is decided before
+        anything is written, and never for another error: a full disk must not cost the previous data.
+    */
+    private static replaceFile(string path, string file_data) {
+        string new_path = path + "." + UUID::get();
+        {
+            File f();
+            if (f.open(new_path, O_CREAT | O_EXCL | O_WRONLY, 0644)) {
+                int err = errno();
+                if ((err == EACCES || err == EPERM || err == EROFS) && is_writable(path)) {
+                    f.open2(path, O_WRONLY | O_TRUNC);
+                    TypeScriptActionInterfacePriv::writeAndClose(f, file_data, path);
+                    return;
+                }
+                throw "FILE-OPEN2-ERROR", sprintf("cannot create %y: %s", new_path, strerror(err)), err;
+            }
+            on_error unlink(new_path);
+            # the data must be on the disk before the name leads to it
+            TypeScriptActionInterfacePriv::writeAndClose(f, file_data, new_path);
+        }
+        on_error unlink(new_path);
+        rename(new_path, path);
+    }
+
+    #! Writes data to an open file, waits until it is on the disk, and closes the file
+    /** A file system can report a full disk only when the data is synchronized or the file is closed; File::sync() and
+        File::close() return this error and raise no exception, unlike File::write()
+
+        A file system that does not support the synchronization reports nothing about the data: this is not an error,
+        as no file could ever be written there otherwise (see @ref SyncNotSupported)
+
+        @throw FILE-WRITE-ERROR the data could not be written
+        @throw FILE-SYNC-ERROR the data may not be on the disk
+        @throw FILE-CLOSE-ERROR the file could not be closed without an error
+    */
+    private static writeAndClose(File f, string file_data, string path) {
+        f.write(file_data);
+        if (f.sync()) {
+            int err = errno();
+            if (!inlist(err, SyncNotSupported)) {
+                throw "FILE-SYNC-ERROR", sprintf("cannot write %y to the disk: %s", path, strerror(err)), err;
+            }
+        }
+        if (f.close()) {
+            int err = errno();
+            throw "FILE-CLOSE-ERROR", sprintf("cannot close %y: %s", path, strerror(err)), err;
         }
     }
 
@@ -628,7 +886,23 @@ function setenv(vr, value) {
     too, uses this class.
 */
 class TsaiProcessState {
+    private:internal {
+        #! Starts the process server in a thread of the module, which no code of a caller governs; see waitForServer()
+        static *code server_start = TsaiProcessState::initServerStart();
+    }
+
     public {
+        #! The option with which the module creates a client that it finishes itself
+        /** Not given to \c RestClient; see TypeScriptAppRestClient::finishCreated()
+        */
+        const FinishClient = "tsai_finish_client";
+
+        #! The errors that stop the running code whatever it does: a cancellation, an interruption, a limit of a sandbox
+        const StopErrors = (
+            "THREAD-CANCELLED", "PROGRAM-INTERRUPTED", "SANDBOX-TIMEOUT", "SANDBOX-MEMORY-LIMIT",
+            "STACK-LIMIT-EXCEEDED",
+        );
+
         #! The interface that the JavaScript app catalogues register their apps with
         /** @see TypeScriptActionInterface::getInterface()
         */
@@ -664,6 +938,89 @@ class TsaiProcessState {
 
         #! On-demand server flag
         static bool on_demand;
+
+        #! Set when the process ends (see exitHook()): the server is not started again
+        static bool process_ending;
+
+        #! Set when the process ends if the server was running then, or a start of it was under way (see exitHook())
+        static bool server_at_end;
+
+        #! The number of servers that shutdownServer() is deleting, after it has released the server lock
+        /** No server is started while one is being deleted: the deletion ends every proxy of the process, also those
+            of a server started meanwhile (see startServerIntern())
+        */
+        static int server_closing = 0;
+
+        #! The process in which @ref server_closing was raised: a child process created with \c fork() during a
+        #! deletion does not delete that server (see closingCount())
+        static int closing_pid;
+
+        #! The child process created with \c fork() that started @ref server, or is starting it; set and read with
+        #! @ref child_lock held (see exitHook())
+        static int server_pid;
+
+        #! Orders the start of a server in a child process created with \c fork() and the end of that process
+        /** Taken only in a child process (never in the process that loaded the module), for two steps on each side:
+            a start notes its process and reads @ref process_ending, the exit hook sets @ref process_ending and reads
+            @ref server_pid; so either the start sees the end, or the hook sees the start
+        */
+        static Mutex child_lock();
+
+        #! Signalled with the server lock held when @ref server_closing becomes 0
+        static Condition closing_cond();
+
+        #! Test hook called in debug mode by shutdownServer() with the server lock held, each time before it waits for
+        #! the deletion of a server in another thread (see
+        #! TypeScriptActionInterface::TypeScriptActionInterface::setTestServerShutdownWaitHook())
+        static *code test_shutdown_wait_hook;
+
+        #! Test hook: called in debug mode by exitHook() before it takes the locks (see
+        #! TypeScriptActionInterface::TypeScriptActionInterface::setTestServerEndHook())
+        static *code test_end_hook;
+
+        #! Test hook: called in debug mode by a start of the server and by the callers that wait for it (see
+        #! TypeScriptActionInterface::TypeScriptActionInterface::setTestServerStartHook())
+        static *code test_start_hook;
+
+        #! The process whose state this is: a child process created with \c fork() has another PID (see exitHook())
+        static int owner_pid = getpid();
+
+        #! Protects the state of the start in the module's own thread; no call of an app needs it
+        static Mutex start_lock();
+
+        #! Woken when the start has ended
+        static Condition start_cond();
+
+        #! True while the module's own thread starts the server
+        static bool start_running = False;
+
+        #! The number of the last start
+        static int start_no = 0;
+
+        #! The process of the last start
+        static int start_pid = 0;
+
+        #! The process that loaded the module; see markServerEnd()
+        static int start_owner_pid = getpid();
+
+        #! Orders the first call and the end of a child process created with \c fork(); see markServerEnd()
+        /** @ref start_pid is set there with this lock held in addition to @ref start_lock.  Taken only in a child
+            process, so that no child gets it from the process that loaded the module while a thread of that process has
+            it
+        */
+        static Mutex start_child_lock();
+
+        #! True if a caller of the next start needs the server also if it does not start on demand
+        static *bool start_always;
+
+        #! True when the process ends
+        static bool start_stopped = False;
+
+        #! The number of the last start after which the server ran
+        static int start_done = 0;
+
+        #! The error of the last start, by its number, if it failed
+        static hash<string, hash<ExceptionInfo>> start_errors();
 
         #! In-process pool for concurrent access without IPC overhead
         static JavaScriptInProcessPool in_process_server;
@@ -896,52 +1253,415 @@ class TsaiProcessState {
     }
 
     #! Starts the process server if it has not been started and it starts on demand
+    /** @return True if the server runs; False if the calls of the process run in this process, as no server is used
+
+        @throw TS-SERVER-ERROR the process is ending (see exitHook()) and its calls went to the server: the server
+        started on demand, or it ran when the process began to end.  Such a call is refused, as the server is not
+        started again; it does not run in this process instead, where the code of the apps would run outside of their
+        own processes, and where an event that it starts would keep the process from ending
+    */
     static bool checkServer() {
         if (server) {
             return True;
         }
-        if (!on_demand) {
+        # the host can stop the server again before this thread goes on: the call must not run in the host's process then
+        while (on_demand && !process_ending) {
+            TsaiProcessState::waitForServer();
+            if (server) {
+                return True;
+            }
+        }
+        if (!process_ending && !start_stopped) {
             return False;
         }
 
-        # lock and check everything again in case of contention
+        # set by exitHook() with the lock held, or by markServerEnd() before that
         sm.lock();
         on_exit sm.unlock();
-        if (server) {
-            return True;
+        if (on_demand || server_at_end) {
+            throw "TS-SERVER-ERROR", "the process is ending; the TypeScript action process server is shut down "
+                "and is not started again";
         }
-        if (on_demand) {
-            TsaiProcessState::startServerIntern();
-            return True;
-        }
-
         return False;
     }
 
-    #! Starts the process server; must be called with the server lock held
-    static startServerIntern() {
-        server = new JavaScriptThreadProcessPool();
-        # the handlers are the module's own, so that they also run when no trusted code is on the stack
-        set_signal_handler(SIGTERM, \TsaiProcessState::shutdownServer());
-        set_signal_handler(SIGINT, \TsaiProcessState::shutdownServer());
-        set_signal_handler(SIGHUP, \TsaiProcessState::shutdownServer());
-        set_signal_handler(SIGUSR2, \TsaiProcessState::shutdownServer());
+    #! Creates the capability that starts the process server in the module's own thread, and the hook that ends it
+    /** Called when the module is loaded, in the context of the code that loads it
 
+        @return the capability, or @ref NOTHING if that code may not create it
+    */
+    private:internal static *code initServerStart() {
+        try {
+            code start = call_static_method("SandboxManager", "createSystemThreadCall",
+                \TsaiProcessState::serverStartMain());
+            register_exit_hook(\TsaiProcessState::stopServerStart());
+            return start;
+        } catch (hash<ExceptionInfo> ex) {
+            # the main system's sandboxed code can use the process server only after the host has started it
+        }
+    }
+
+    #! Returns @ref True if the next call starts the process server
+    static bool needsServerStart() {
+        return !server && on_demand && !process_ending && !in_process_server && !in_process_on_demand;
+    }
+
+    #! Starts the process server, unless it runs already, and waits until it runs
+    /** The server and its threads would keep the restrictions of the code whose call starts them, also if the call
+        runs as trusted code.  So the module's own thread starts the server, and gets nothing from the caller.  A
+        caller can be cancelled and interrupted while it waits, which does not stop the start.  All callers that wait
+        get the result of the same start; the next call after a failed start tries again.
+
+        @param always @ref False "False": only if the server starts on demand
+
+        @throw THREAD-CREATION-FAILURE the thread cannot be started
+        @throw TS-SERVER-START-ERROR the process ends, or a call of sandboxed code needs the server and the module
+        cannot start a thread of its own
+
+        A failed start raises its error; for a call of the main system's sandboxed code only the error's code with a
+        fixed text: the reason is in the module's log.
+    */
+    static waitForServer(*bool always) {
+        if (!server_start && !start_stopped) {
+            # the module was loaded by code that may not create the capability
+            if (_ts_host_call || SandboxManager::isSandboxed()) {
+                throw "TS-SERVER-START-ERROR", "the process server cannot be started for sandboxed code";
+            }
+            TsaiProcessState::startServerNow(always);
+            return;
+        }
+        start_lock.lock();
+        on_exit start_lock.unlock();
+        # a child process has none of the threads of its parent
+        int pid = getpid();
+        if (start_pid != pid) {
+            if (pid == start_owner_pid) {
+                start_pid = pid;
+            } else {
+                AutoLock al(start_child_lock);
+                start_pid = pid;
+            }
+            start_running = False;
+        }
+        # the host can stop the server before the caller runs again
+        while (!server && (always || on_demand)) {
+            if (start_stopped) {
+                throw "TS-SERVER-START-ERROR", "the process server was not started: the process ends";
+            }
+            if (!start_running) {
+                TsaiProcessState::startServerThread(always);
+            } else if (always) {
+                start_always = True;
+            }
+            int no = start_no;
+            while (start_running && start_no == no && !start_stopped) {
+                start_cond.wait(start_lock);
+            }
+            @debug {
+                if (*code hook = test_start_hook) {
+                    start_lock.unlock();
+                    on_exit start_lock.lock();
+                    hook("woken");
+                }
+            }
+            if (*hash<ExceptionInfo> ex = start_errors{no}) {
+                if (_ts_host_call || SandboxManager::isSandboxed()) {
+                    throw ex.err, "the process server could not be started; the reason is in the log";
+                }
+                throw ex.err, ex.desc, ex.arg;
+            }
+            # a caller that only asked for the start has got it, also if the server has been stopped since; a call
+            # needs the server and tries again
+            if (always && start_done >= no) {
+                return;
+            }
+        }
+    }
+
+    #! Starts the module's own thread that starts the server; called with @ref start_lock held
+    /** @param always @ref False "False": only if the server starts on demand; the thread reads it without the lock, so
+        it is set before the thread exists, and an earlier start leaves nothing for this one
+    */
+    private:internal static startServerThread(*bool always) {
+        code start = server_start;
+        ++start_no;
+        start_always = always;
+        start_running = True;
+        on_error {
+            start_running = False;
+            remove start_always;
+        }
+        try {
+            start();
+        } catch (hash<ExceptionInfo> ex) {
+            # raised once the exit hooks of the process have started to run
+            if (ex.err == "SANDBOX-CAPABILITY-ERROR") {
+                throw "TS-SERVER-START-ERROR", "the process server was not started: the process ends";
+            }
+            rethrow;
+        }
+    }
+
+    #! The module's own thread: starts the process server
+    private:internal static serverStartMain() {
+        *hash<ExceptionInfo> err;
+        bool started = False;
+        @debug {
+            if (*code hook = test_start_hook) {
+                hook("begun");
+            }
+        }
+        try {
+            started = TsaiProcessState::startServerNow(remove start_always);
+        } catch (hash<ExceptionInfo> ex) {
+            err = ex;
+            TSAI::error("the process server could not be started: %s", TSAI::getExceptionText(ex));
+        }
+        defer_thread_cancel(\TsaiProcessState::endServerStart(), started, err);
+        @debug {
+            if (*code hook = test_start_hook) {
+                hook("ended");
+            }
+        }
+    }
+
+    #! Tells the waiting callers the result of the start
+    private:internal static endServerStart(bool started, *hash<ExceptionInfo> ex) {
+        {
+            AutoLock al(start_lock);
+            # only the last result is kept: a caller that waited for an older one checks the server again.  The callers
+            # of a start that fails after the process has begun to end get the error of the end
+            start_errors = (ex && !start_stopped) ? {start_no: ex} : {};
+            if (started) {
+                start_done = start_no;
+            }
+            start_running = False;
+            start_cond.broadcast();
+            if (!start_stopped) {
+                return;
+            }
+        }
+        # started while the process ended
+        TsaiProcessState::shutdownServer();
+    }
+
+    #! Starts the process server in the calling thread, unless it runs already
+    /** @return @ref True if the server runs
+    */
+    private:internal static bool startServerNow(*bool always) {
+        sm.lock();
+        on_exit sm.unlock();
+        if (!server && (always || on_demand)) {
+            TsaiProcessState::startServerIntern();
+        }
+        return server ? True : False;
+    }
+
+    #! Exit hook: see markServerEnd()
+    /** The hook runs in the thread that ends the program, with the cancellation of that thread deferred, so that it
+        always runs to its end
+    */
+    private:internal static stopServerStart() {
+        defer_thread_cancel(\TsaiProcessState::markServerEnd());
+    }
+
+    #! No start begins anymore, and no caller waits; called with the cancellation of the thread deferred
+    /** In a child process created with \c fork(), a thread of the parent, which does not exist in the child, could have
+        held the lock when the process was copied; nothing in the child can take the lock then.  The hook takes it there
+        only if a thread of the child has taken it (see waitForServer()): otherwise no caller waits for a start.  The
+        end is marked and @ref start_pid is read with @ref start_child_lock held, which waitForServer() takes to set
+        @ref start_pid before it looks for the end: so either the hook sees the call, or the call sees the end
+    */
+    private:internal static markServerEnd() {
+        int pid = getpid();
+        if (pid != start_owner_pid) {
+            AutoLock al(start_child_lock);
+            start_stopped = True;
+            if (start_pid != pid) {
+                return;
+            }
+        }
+        AutoLock al(start_lock);
+        # the thread of a start that is under way shuts its server down itself, maybe before exitHook() can see it
+        if (start_running) {
+            server_at_end = True;
+        }
+        start_stopped = True;
+        start_cond.broadcast();
+    }
+
+    #! Starts the process server; must be called with the server lock held
+    /** No signal handler is set: the signals of the process are the host's (see
+        @ref typescriptactioninterface_process_server).  A child process ends when its host ends, as it sees the end
+        of its command channel, and the server is shut down before the library waits for the threads of the process
+        when the program ends (see registerExitHook())
+    */
+    static startServerIntern() {
+        bool ending;
+        int pid = getpid();
+        if (pid != owner_pid) {
+            # in a child process created with fork(): the exit hook sees this start, or the start sees the end
+            child_lock.lock();
+            on_exit child_lock.unlock();
+            server_pid = pid;
+            if (process_ending) {
+                ending = True;
+            }
+        } else if (process_ending) {
+            ending = True;
+        }
+        if (ending) {
+            throw "TS-SERVER-ERROR", "the process is ending; the TypeScript action process server cannot be started";
+        }
+        if (TsaiProcessState::closingCount()) {
+            throw "TS-SERVER-ERROR", "the TypeScript action process server is being shut down; it cannot be started "
+                "until its shutdown is complete";
+        }
+        server = new JavaScriptThreadProcessPool();
         DataProvider::registerShutdownHandler(server.uniqueHash(), \TsaiProcessState::shutdownServer());
     }
 
-    #! Shuts the process server down if it's running
-    static shutdownServer(*int signal) {
-        sm.lock();
-        on_exit sm.unlock();
+    #! Registers the exit hook that shuts the process server down; called when the module is initialized
+    /** The server's master listener thread runs until the server is shut down, and the library waits for every
+        thread of the process before the process ends: without the hook, a program that started the server and did not
+        shut it down would never end.  The hook runs before the library waits for the threads
+        (see register_exit_hook())
+    */
+    static registerExitHook() {
+        register_exit_hook(\TsaiProcessState::exitHook());
+    }
 
-        *JavaScriptThreadProcessPool srv = remove server;
-        if (!srv) {
-            return;
+    #! Shuts the process server down when the process ends
+    /** The server is not started again afterwards: the exit hooks of the module's other threads, such as the thread
+        that starts failed apps again, can run after this one, and a server started then would keep the process from
+        ending.  A start that is under way when the hook runs holds the server lock, and the hook shuts down the server
+        that it started.  The library still waits for the program's threads after the hook: a call that they make then,
+        which would have gone to the server, is refused (see checkServer())
+
+        The hook runs with the cancellation of its thread deferred: the thread that runs the exit hooks can have a
+        pending cancellation (a program whose main thread was cancelled ends with it), and the hook's locks are
+        cancellation check points; without the deferral, the hook would end there, the server would not be shut down,
+        and the process would not end.  A pending cancellation is left to the thread
+
+        In a child process created with \c fork() that has not started a server of its own, the hook takes no server
+        lock (only @ref child_lock): a thread of the parent, which does not exist in the child, could have held the
+        server lock when the process was copied.  The child only marks its end: a server that it has is the parent's,
+        with the parent's proxies (see JavaScriptProgramProxy::shutdown()).  A child that started a server of its own,
+        or whose thread is starting one (it could take the lock then), shuts it down as the parent does: the hook marks
+        the end before it reads whether the child has started a server, and a start notes its process before it checks
+        for the end, each side with @ref child_lock held (see startServerIntern()), so a start under way when the child
+        ends either is refused or is waited for
+
+        The callers that wait for a start are released first (see markServerEnd()): they get their error at once, and do
+        not wait with the hook for the start that is under way.  The hook that initServerStart() registers can run after
+        this one, which would be too late for them
+    */
+    private:internal static exitHook() {
+        defer_thread_cancel(\TsaiProcessState::exitHookIntern());
+    }
+
+    #! Shuts the process server down when the process ends; see exitHook()
+    private:internal static exitHookIntern() {
+        TsaiProcessState::markServerEnd();
+        @debug {
+            if (*code hook = test_end_hook) {
+                hook();
+            }
         }
+        int pid = getpid();
+        if (pid != owner_pid) {
+            bool started;
+            {
+                child_lock.lock();
+                on_exit child_lock.unlock();
+                process_ending = True;
+                started = (server_pid == pid);
+            }
+            if (!started) {
+                return;
+            }
+        }
+        {
+            sm.lock();
+            on_exit sm.unlock();
+            process_ending = True;
+            if (server) {
+                server_at_end = True;
+            }
+        }
+        TsaiProcessState::shutdownServer();
+    }
 
+    #! Shuts the process server down if it's running
+    /** The server is taken out of @ref server with the server lock held and deleted after the lock is released: its
+        deletion waits for the threads of its proxies, such as the thread that gives an event to its observers, and an
+        observer can make a call that takes the lock.  Such a call gets its answer meanwhile: a call that would start
+        the server is refused with \c TS-SERVER-ERROR until the deletion is complete (see startServerIntern()), and
+        other calls run as without the server.
+
+        A call made while another thread deletes the server, also the one of the exit hook, waits for that deletion
+        without the lock, so that the server's processes have ended when any call returns.  The deletion waits for the
+        observers of the server's events, so an observer must not call this method itself: it would wait for its own
+        return
+
+        The shutdown is not ended in the middle when the thread is cancelled (a cancellation is delivered afterwards):
+        the count of deletions is always lowered again, and a waiting call waits until the deletion is complete
+
+        @param signal ignored; kept for the callers of the public method
+        TypeScriptActionInterface::TypeScriptActionInterface::shutdownServer()
+    */
+    static shutdownServer(*int signal) {
+        defer_thread_cancel(\TsaiProcessState::shutdownServerIntern());
+    }
+
+    #! Returns the number of deletions of the server under way in this process; must be called with the server lock held
+    /** In a child process created with \c fork() during a deletion, the deletion's thread does not exist: the count
+        that it raised is cleared
+    */
+    static int closingCount() {
+        if (server_closing && closing_pid != getpid()) {
+            server_closing = 0;
+        }
+        return server_closing;
+    }
+
+    #! Shuts the process server down if it's running; see shutdownServer()
+    private:internal static shutdownServerIntern() {
+        JavaScriptThreadProcessPool srv;
+        {
+            sm.lock();
+            on_exit sm.unlock();
+
+            *JavaScriptThreadProcessPool s = remove server;
+            if (!s) {
+                # another thread deletes the server: wait for it, without the lock
+                while (TsaiProcessState::closingCount()) {
+                    @debug {
+                        if (*code hook = test_shutdown_wait_hook) {
+                            hook();
+                        }
+                    }
+                    closing_cond.wait(sm);
+                }
+                return;
+            }
+            srv = s;
+            if (!TsaiProcessState::closingCount()) {
+                closing_pid = getpid();
+            }
+            ++server_closing;
+        }
+        # also when the deletion raises an error: a server can be started again afterwards
+        on_exit {
+            sm.lock();
+            on_exit sm.unlock();
+            if (!--server_closing) {
+                closing_cond.broadcast();
+            }
+        }
+        # deleted also if the shutdown handler cannot be deregistered
+        on_exit delete srv;
         DataProvider::deregisterShutdownHandler(srv.uniqueHash());
-        delete srv;
     }
 
     #! Returns the in-process pool if active, starting it on demand if configured
@@ -1010,8 +1730,11 @@ class TsaiProcessState {
     }
 
     #! Returns the connection update options of an app, if any
-    static *hash<auto> getConnectionUpdateOptions(string app) {
-        return app_conn_update_map{app.lwr()};
+    /** @param app the name of the app of a connection; a connection that is not one of an app has none, and has no such
+        options
+    */
+    static *hash<auto> getConnectionUpdateOptions(*string app) {
+        return app ? app_conn_update_map{app.lwr()} : NOTHING;
     }
 
     #! Returns the names of the apps that a catalogue registered, or that are registered from the index
@@ -1178,6 +1901,9 @@ class TsaiProcessState {
     }
 }
 }
+
+# set while a call of the main system's sandboxed code runs as trusted code: it gets no details of the host's errors
+thread_local *bool _ts_host_call;
 
 namespace Priv {
 thread_local *bool _app_ignore_dup;
@@ -1453,6 +2179,14 @@ class AppStartHelper {
     }
 }
 
+#! What a mark of an app belongs to; see TypeScriptActionInterface::app_mark_owners
+class AppMarkOwner {
+    public {
+        #! @ref True as long as the object exists; read through a weak reference
+        bool valid = True;
+    }
+}
+
 #! Changes the registration of an app in one step: no other thread starts, registers or removes the app meanwhile
 /** The thread of the step can use the class again for the same app, as a listener of the catalogue can that runs in the
     step.  A step is short and runs no code of an app: a stop of a thread that waits for one is deferred
@@ -1461,11 +2195,12 @@ class AppChangeHelper {
     private {
         string app;
         bool claimed;
+        AppMarkOwner owner();
     }
 
     constructor(string app) {
         self.app = app;
-        claimed = defer_thread_cancel(TsaiProcessState::Internal.beginAppChange, app);
+        claimed = defer_thread_cancel(TsaiProcessState::Internal.beginAppChange, app, owner);
     }
 
     destructor() {

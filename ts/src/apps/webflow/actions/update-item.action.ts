@@ -1,14 +1,16 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { omit } from 'lodash';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { checkPathId } from '../../../global/helpers/path-id';
 import { WEBFLOW_APP_NAME, WebflowError } from '../constants';
-import { createWebflowClient } from '../helpers/constants';
+import { createWebflowClient, webflowWrite } from '../helpers/constants';
 import { getWebflowItemUpdateOptions } from '../helpers/get-item-dependent-options';
 import { getWebflowItemAllowedValues } from '../helpers/get-item-id-allowed-values';
 import { getWebflowItemFieldsResponseType } from '../helpers/get-item-response-type';
 import { getWebflowCmsLocaleIdAllowedValues } from '../helpers/get-locale-id-allowed-values';
 import { getWebflowCollectionAllowedValues } from '../helpers/get-collection-allowed-values';
 import { getWebflowSiteIdAllowedValues } from '../helpers/get-site-id-allowed-values';
+import { getGivenOption } from '../../../global/helpers/given-option';
 
 const action = 'update_item';
 const options = {
@@ -66,7 +68,12 @@ const updateItem = QoreAppCreator.createLocalizedAction<typeof options>({
 
       const isArchived = obj?.isArchived;
       const isDraft = obj?.isDraft;
-      const cmsLocaleId = obj?.cmsLocaleId;
+      const cmsLocaleId = getGivenOption(
+        obj,
+        'cmsLocaleId',
+        'use the primary locale',
+        WebflowError
+      );
 
       const data = omit(obj, ['collection', 'isArchived', 'isDraft', 'cmsLocaleId']) as Record<
         string,
@@ -76,12 +83,22 @@ const updateItem = QoreAppCreator.createLocalizedAction<typeof options>({
         slug: string;
       };
 
-      const response = await client.collections.items.updateItem(collection, item, {
-        ...(data && { fieldData: data }),
-        ...(isArchived !== undefined && { isArchived }),
-        ...(isDraft !== undefined && { isDraft }),
-        ...(cmsLocaleId && { cmsLocaleId }),
-      });
+      const collectionId = checkPathId(collection, 'collection', WebflowError);
+      const itemId = checkPathId(item, 'item', WebflowError);
+
+      const response = await webflowWrite((once) =>
+        client.collections.items.updateItem(
+          collectionId,
+          itemId,
+          {
+            ...(data && { fieldData: data }),
+            ...(isArchived !== undefined && { isArchived }),
+            ...(isDraft !== undefined && { isDraft }),
+            ...(cmsLocaleId && { cmsLocaleId }),
+          },
+          once
+        )
+      );
 
       return response;
     } catch (error) {

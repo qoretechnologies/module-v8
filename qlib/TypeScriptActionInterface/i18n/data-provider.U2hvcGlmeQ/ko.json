@@ -4008,8 +4008,8 @@
           "message": "이행 주문 내 항목"
         },
         "app.U2hvcGlmeQ.action.Y3JlYXRlLWZ1bGZpbGxtZW50.option.ZnVsZmlsbG1lbnRPcmRlckxpbmVJdGVtcw.desc": {
-          "source": "Specific line items within the fulfillment order",
-          "message": "이행 주문 내의 특정 품목"
+          "source": "The line items to fulfill. If no list is given, all items of the fulfillment order are fulfilled; an empty list is an error.",
+          "message": "처리할 품목입니다. 목록을 지정하지 않으면 주문 처리의 모든 품목이 처리되며, 빈 목록은 오류입니다."
         },
         "app.U2hvcGlmeQ.action.Y3JlYXRlLWZ1bGZpbGxtZW50.option.ZnVsZmlsbG1lbnRPcmRlckxpbmVJdGVtcw.field.aWQ.display_name": {
           "source": "Line item ID",

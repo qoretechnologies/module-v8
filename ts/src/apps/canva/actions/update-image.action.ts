@@ -2,6 +2,7 @@ import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnolog
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
 import { CANVA_APP_NAME, CanvaError } from '../constants';
 import { canvaApiClient } from '../helpers/constants';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'update_image';
 
@@ -33,7 +34,7 @@ const updateImage = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const res = await canvaApiClient<{ asset: Record<string, any> }>({
-        path: `assets/${id}`,
+        path: apiPath`assets/${id}`,
         method: 'PATCH',
         token,
         body: payload,

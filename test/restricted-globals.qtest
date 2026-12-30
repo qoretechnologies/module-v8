@@ -1,0 +1,555 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+
+%requires qore >= 3.0
+%requires QUnit
+%requires FsUtil
+%requires v8
+%requires json
+
+%exec-class RestrictedGlobalsTest
+
+#! The globals of a restricted JavaScript program
+/** Restricted programs have no global that loads Node's own HTTP client: their fetch() and their http and https modules
+    make their requests through the host's bridge
+*/
+class RestrictedGlobalsTest inherits QUnit::Test {
+    public {
+        #! the globals that a restricted program does not have
+        const Removed = ("WebSocket", "EventSource", "MessageEvent", "CloseEvent", "ErrorEvent", "MessageChannel",
+            "MessagePort", "Worker", "BroadcastChannel", "postMessage", "module", "qore");
+
+        #! the globals that load the client when they are read in an ordinary program, in every version
+        const Loading = ("WebSocket", "MessageEvent", "FormData");
+
+        #! what loads the client in an ordinary program, by its name in Source, and its result in a restricted program
+        const LoadingWays = {
+            "portMessage": "ReferenceError",
+            "broadcast": "ReferenceError",
+            "streamTransfer": "QORE_TENANT_DENIED_BUILTIN",
+            "signalTransfer": "QORE_TENANT_DENIED_BUILTIN",
+            "compileStreaming": "TypeError",
+            "instantiateStreaming": "TypeError",
+            "compileResponse": "TypeError",
+        };
+
+        #! what does not load the client in any program
+        const OtherWays = ("events", "signals", "webStreams", "nodeStreams", "eventsModule", "timersPromises",
+            "utilSignals", "blobs", "compression", "timing", "navigator", "channel", "webAssembly", "plainClone",
+            "nestedClone");
+
+        #! the code of the main script and of a module: the same functions run in both
+        const Source = "
+const given = {};
+for (const n of %BUILTINS%) given[n] = require(n);
+const CLIENT = /^undici\\.globalDispatcher/;
+// the keys of the client in the global object: none, unless the library is loaded
+const clients = () => Object.getOwnPropertySymbols(globalThis).filter((s) => CLIENT.test(s.description));
+// reads each property of an object and of its prototypes, and those of the values to the given depth
+const readAll = (o, depth, seen) => {
+    let n = 0;
+    for (let p = o; p !== null && (typeof p === 'object' || typeof p === 'function') && !seen.has(p); p = Object.getPrototypeOf(p)) {
+        seen.add(p);
+        for (const k of Reflect.ownKeys(p)) {
+            let v;
+            try { v = o[k]; } catch (e) { continue; }
+            ++n;
+            if (depth && v !== globalThis) n += readAll(v, depth - 1, seen);
+        }
+    }
+    return n;
+};
+const nextRound = () => new Promise((resolve) => setImmediate(resolve));
+const collect = async (rs) => { let s = ''; const r = rs.getReader(); for (;;) { const { done, value } = await r.read(); if (done) return s; s += typeof value === 'string' ? value : given.buffer.Buffer.from(value).toString(); } };
+const refusal = (f) => { try { return 'ok: ' + f(); } catch (e) { return (e.code === 25 ? e.name : e.code || e.name) + (e instanceof Error ? '' : ' of another realm'); } };
+const stream = () => new ReadableStream({start(c) { c.enqueue('a'); c.close(); }});
+// a request to a server with a client of the library: the error code, if there is one
+const request = (client, port) => new Promise((resolve) => {
+    const done = () => resolve('sent');
+    try {
+        client.dispatch({origin: 'http://127.0.0.1:' + port, path: '/client', method: 'GET'}, {onConnect() {}, onHeaders() { return true; },
+            onData() { return true; }, onComplete: done, onError: (e) => resolve(e.code), onRequestStart() {}, onResponseStart() {},
+            onResponseData() {}, onResponseEnd: done, onResponseError: (c, e) => resolve(e.code)});
+    } catch (e) { resolve(e.code); }
+});
+const ways = {
+    portMessage: () => new Promise((resolve) => {
+        const { port1, port2 } = new MessageChannel();
+        port2.onmessage = (ev) => { port1.close(); resolve(ev.data); };
+        port1.postMessage('hello');
+    }),
+    broadcast: () => new Promise((resolve) => {
+        const a = new BroadcastChannel('qore-test'), b = new BroadcastChannel('qore-test');
+        b.onmessage = (ev) => { a.close(); b.close(); resolve(ev.data); };
+        a.postMessage('hello');
+    }),
+    streamTransfer: () => { const s = stream(); return collect(structuredClone(s, {transfer: [s]})); },
+    signalTransfer: () => new Promise((resolve) => {
+        const c = given.util.transferableAbortController();
+        structuredClone(c.signal, {transfer: [c.signal]}).onabort = () => resolve('aborted');
+        c.abort();
+    }),
+    compileStreaming: () => WebAssembly.compileStreaming(Promise.resolve({})).catch((e) => e.code),
+    instantiateStreaming: () => WebAssembly.instantiateStreaming(Promise.resolve({})).catch((e) => e.code),
+    events: () => { let n = 0; const t = new EventTarget(); t.addEventListener('message', () => { ++n; }); t.dispatchEvent(new Event('message')); t.dispatchEvent(new CustomEvent('message', {detail: 1})); return n; },
+    signals: async () => {
+        const c = new AbortController(); let n = 0; c.signal.addEventListener('abort', () => { ++n; });
+        const any = AbortSignal.any([c.signal]); c.abort();
+        // the timer of the signal does not keep the event loop
+        const keep = setInterval(() => {}, 1000); const t = AbortSignal.timeout(1); await new Promise((resolve) => { t.onabort = resolve; }); clearInterval(keep);
+        return [n, any.aborted, t.aborted, AbortSignal.abort().aborted].join();
+    },
+    webStreams: async () => {
+        const [a, b] = ReadableStream.from(['a', 'b']).tee();
+        const up = new TransformStream({transform(v, c) { c.enqueue(v.toUpperCase()); }});
+        return [await collect(a), await collect(b.pipeThrough(up)),
+            await collect(stream().pipeThrough(new TextEncoderStream()).pipeThrough(new TextDecoderStream()))].join();
+    },
+    nodeStreams: async () => {
+        const { Readable } = given.stream;
+        let s = '';
+        for await (const v of Readable.fromWeb(Readable.toWeb(Readable.from(['a', 'b'])))) s += v;
+        return s;
+    },
+    eventsModule: async () => {
+        const { once, on } = given.events; const t = new EventTarget();
+        const o = once(t, 'message'); t.dispatchEvent(new Event('message'));
+        const i = on(t, 'message'); t.dispatchEvent(new Event('message'));
+        return [(await o)[0].type, (await i.next()).value[0].type].join();
+    },
+    timersPromises: async () => { const t = given['timers/promises']; await t.setTimeout(1); await t.setImmediate(); await t.scheduler.wait(1); await t.scheduler.yield(); for await (const v of t.setInterval(1, 'i')) return v; },
+    utilSignals: async () => {
+        const c = given.util.transferableAbortController(); const s = given.util.transferableAbortSignal(new AbortController().signal);
+        const o = {}; const p = given.util.aborted(c.signal, o); c.abort(); await p; return [c.signal.aborted, s.aborted, typeof o].join();
+    },
+    blobs: async () => {
+        const b = new File(['a', new Blob(['b'])], 'f'); const u = URL.createObjectURL(b); const r = given.buffer.resolveObjectURL(u);
+        const s = await r.text() + await collect(b.stream()) + given.buffer.Buffer.from(await b.arrayBuffer()) + await b.slice(1).text();
+        URL.revokeObjectURL(u); return s;
+    },
+    compression: () => collect(stream().pipeThrough(new TextEncoderStream()).pipeThrough(new CompressionStream('gzip')).pipeThrough(new DecompressionStream('gzip'))),
+    timing: () => {
+        const p = given.perf_hooks.performance; p.mark('m'); p.measure('d', 'm');
+        const { PerformanceObserver } = given.perf_hooks; const o = new PerformanceObserver(() => {}); o.observe({entryTypes: ['resource', 'mark']}); o.disconnect();
+        try { p.markResourceTiming({startTime: 1, endTime: 2, finalServerTimingHeaders: [], encodedBodySize: 0, decodedBodySize: 0, finalConnectionTimingInfo: {}}, 'http://a', 'x', globalThis, '', {}, 200, ''); } catch (e) {}
+        const n = p.getEntriesByType('mark').length; p.clearMarks(); p.clearMeasures(); p.clearResourceTimings(); return n;
+    },
+    navigator: async () => { readAll(navigator, 1, new Set()); return navigator.locks ? navigator.locks.request('qore-test', () => 'ok') : 'ok'; },
+    channel: () => { let n = 0; const c = given.diagnostics_channel.channel('qore-test'); const f = () => { ++n; }; c.subscribe(f); c.publish({}); c.unsubscribe(f); return n; },
+    webAssembly: async () => {
+        const like = {headers: new Map([['content-type', 'application/wasm']]), arrayBuffer: async () => new ArrayBuffer(8), ok: true, status: 200};
+        const r = []; for (const f of ['compile', 'instantiate']) r.push(await WebAssembly[f](like).then(() => 'compiled', (e) => e.name)); return r.join();
+    },
+    compileResponse: () => WebAssembly.compile(new Response('x')).catch((e) => e.name),
+    // a client of the program's own, made with a class of the library, and given to what makes requests
+    ownClient: (port) => request(new (globalThis[clients()[0]].constructor)(), port),
+    ownClientFetch: (port) => globalThis.fetch('http://127.0.0.1:' + port + '/client', {dispatcher: new (globalThis[clients()[0]].constructor)()}).then(() => 'sent', (e) => (e.cause || e).code),
+    ownClientSocket: (port) => new Promise((resolve) => { const w = new WebSocket('ws://127.0.0.1:' + port + '/client', {dispatcher: new (globalThis[clients()[0]].constructor)()}); w.onopen = () => resolve('sent'); w.onerror = () => resolve('failed'); }),
+    // the classes of the library that make requests themselves
+    libraryFetch: (port) => globalThis.fetch('http://127.0.0.1:' + port + '/client').then(() => 'sent', (e) => (e.cause || e).code),
+    webSocket: (port) => new Promise((resolve) => { const w = new WebSocket('ws://127.0.0.1:' + port + '/client'); w.onopen = () => resolve('sent'); w.onerror = () => resolve('failed'); }),
+    eventSource: (port) => new Promise((resolve) => { const s = new EventSource('http://127.0.0.1:' + port + '/client'); s.onopen = () => { s.close(); resolve('sent'); }; s.onerror = () => { s.close(); resolve('failed'); }; }),
+    plainClone: () => structuredClone({a: new Map([[1, new Date(0)]]), b: new Uint8Array(4)}).b.length,
+    // objects that Node transfers with a port, in the value only: Node refuses them
+    nestedClone: () => [stream(), new WritableStream(), new TransformStream(), given.util.transferableAbortController().signal].map((o) => refusal(() => structuredClone({a: [o]}))).join(),
+};
+exports.t = {
+    version: () => process.versions.node.split('.')[0],
+    names: () => JSON.stringify({globals: Object.getOwnPropertyNames(globalThis), ...Object.fromEntries(Object.keys(given).map((n) => [n, Object.getOwnPropertyNames(given[n])]))}),
+    symbols: () => Object.getOwnPropertySymbols(globalThis).map((s) => s.description).sort().join(),
+    clients: () => clients().length,
+    // the place of the client: whether one that only refuses holds it, for good
+    place: () => {
+        const l = clients(); if (!l.length) return 'none';
+        return [...new Set(l.map((s) => {
+            const d = Object.getOwnPropertyDescriptor(globalThis, s), c = d.value;
+            if (d.writable || d.enumerable || d.configurable || !Object.isFrozen(c) || Object.getPrototypeOf(c) !== null || Reflect.ownKeys(c).join() !== 'dispatch') return 'open';
+            if (!Object.isFrozen(c.dispatch) || Reflect.ownKeys(c.dispatch).sort().join() !== 'length,name' || Object.getPrototypeOf(c.dispatch) !== Function.prototype || c.dispatch.constructor.constructor !== Function) return 'open';
+            if (Reflect.defineProperty(globalThis, s, {value: {}}) || Reflect.deleteProperty(globalThis, s) || Reflect.set(globalThis, s, {}) || globalThis[s] !== c) return 'replaced';
+            for (const args of [[{origin: 'http://127.0.0.1', path: '/', method: 'GET'}, {}], []]) {
+                try { c.dispatch(...args); return 'open'; } catch (e) {
+                    if (!(e instanceof Error) || e.constructor !== Error || e.code !== 'QORE_TENANT_DENIED_BUILTIN' || Reflect.ownKeys(e).sort().join() !== 'builtin,code,message,stack') return 'open';
+                }
+            }
+            return 'refuses';
+        }))].join() + l.length;
+    },
+    // reads the given globals and everything that the given modules have
+    read: (names) => {
+        const seen = new Set();
+        let n = 0;
+        for (const k of names) n += 1 + readAll(globalThis[k], globalThis[k] === globalThis ? 0 : 1, globalThis[k] === globalThis ? new Set([globalThis]) : seen);
+        for (const k of Object.keys(given)) n += readAll(given[k], 2, seen);
+        return n;
+    },
+    typeOf: (n) => typeof globalThis[n],
+    inChain: (n) => { for (let p = globalThis; p; p = Object.getPrototypeOf(p)) { if (Reflect.ownKeys(p).includes(n)) return true; } return false; },
+    fromFunction: (n) => new Function('return typeof ' + n)(),
+    wasm: () => ['compileStreaming', 'instantiateStreaming'].map((k) => typeof WebAssembly[k] + (k in WebAssembly)).join(),
+    way: async (n, port) => { let r; try { r = String(await ways[n](port)); } catch (e) { r = e.code || e.name; } await nextRound(); return r; },
+    // structuredClone() with the option transfer
+    cloneShape: () => { const d = Object.getOwnPropertyDescriptor(globalThis, 'structuredClone'); return [d.value.name, d.value.length, d.writable, d.enumerable, d.configurable].join(); },
+    cloneBuffer: () => { const b = new ArrayBuffer(8); const c = structuredClone({b}, {transfer: [b]}); return [b.byteLength, c.b.byteLength].join(); },
+    cloneOptions: () => [undefined, null, {}, {transfer: undefined}, {transfer: []}, {transfer: new Set()}].map((o) => structuredClone(7, o)).join(),
+    cloneErrors: () => [() => structuredClone(), () => structuredClone(() => {})].map(refusal).join(),
+    cloneNoList: () => { try { structuredClone(1, {transfer: 5}); return 'ok'; } catch (e) { return e instanceof TypeError; } },
+    cloneOthers: () => [new SharedArrayBuffer(8), Object.create(ArrayBuffer.prototype), new Proxy(new ArrayBuffer(8), {}), new Uint8Array(4), stream(), {}, null].map((o) => refusal(() => structuredClone(1, {transfer: [o]}))).join(),
+    // options that answer with a buffer first and with a stream then: [the result, the number of reads]
+    cloneGetter: () => { let n = 0; const s = stream(); const r = refusal(() => typeof structuredClone(1, {get transfer() { return n++ ? [s] : [new ArrayBuffer(8)]; }})); return [r, n, s.locked].join(); },
+    cloneProxy: () => { let n = 0; const s = stream(); const r = refusal(() => typeof structuredClone(1, new Proxy({}, {get: (t, k) => (k === 'transfer' ? (n++ ? [s] : [new ArrayBuffer(8)]) : undefined)}))); return [r, n, s.locked].join(); },
+    cloneListProxy: () => { let n = 0; const s = stream(); const r = refusal(() => typeof structuredClone(1, {transfer: new Proxy([new ArrayBuffer(8)], {get: (t, k) => (k === '0' ? (n++ ? s : t[0]) : t[k])})})); return [r, n, s.locked].join(); },
+    cloneIterator: () => { let n = 0; const s = stream(); const r = refusal(() => typeof structuredClone(1, {transfer: {[Symbol.iterator]: function* () { yield n++ ? s : new ArrayBuffer(8); }}})); return [r, n, s.locked].join(); },
+    // the same with changed prototypes and functions: the first list is read with the changed iterator, once
+    cloneChanged: () => {
+        const s = stream(); const b = new ArrayBuffer(8); let n = 0;
+        const proto = Array.prototype, it = proto[Symbol.iterator], next = Object.getPrototypeOf([][Symbol.iterator]()), nx = next.next;
+        const bl = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, 'byteLength'), ap = Reflect.apply, cl = Function.prototype.call;
+        const r = [];
+        try {
+            proto[Symbol.iterator] = function () { return n++ ? ap(it, [s], []) : ap(it, this, []); };
+            r.push(refusal(() => typeof structuredClone(1, {transfer: [b]})), b.byteLength, n);
+            proto[Symbol.iterator] = it;
+            Object.defineProperty(ArrayBuffer.prototype, 'byteLength', {configurable: true, get: () => 8});
+            Reflect.apply = () => 8; Function.prototype.call = () => 8;
+            r.push(refusal(() => typeof structuredClone(1, {transfer: [s]})));
+        } finally {
+            proto[Symbol.iterator] = it; Object.defineProperty(ArrayBuffer.prototype, 'byteLength', bl); Reflect.apply = ap; Function.prototype.call = cl; next.next = nx;
+        }
+        return r.concat(s.locked).join();
+    },
+    // a request with each client that the global object has
+    send: (port) => Promise.all(clients().map((s) => request(globalThis[s], port))).then((l) => l.join()),
+    fetch: (port) => fetch('http://127.0.0.1:' + port + '/fetch').then((r) => r.text()),
+    // a package that looks for the event classes, as the ones that have a browser form do
+    looksForEvents: () => { const Ev = typeof MessageEvent === 'function' ? MessageEvent : class MessageEvent extends Event {}; return new Ev('message').type; },
+};
+";
+    }
+
+    private {
+        string dir;
+
+        #! the names of the globals and of the properties of the modules that a restricted program is given
+        hash<auto> known;
+
+        string source;
+    }
+
+    constructor() : QUnit::Test("restricted-globals", "1.0", \ARGV) {
+        addTestCase("the globals and the modules of a restricted program have known names only", \knownTest());
+        addTestCase("the removed globals cannot be reached", \removedTest());
+        addTestCase("nothing that a restricted program reads loads Node's own HTTP client", \readTest());
+        addTestCase("nothing that a restricted program uses loads Node's own HTTP client", \useTest());
+        addTestCase("the same loads the client in an ordinary program", \ordinaryTest());
+        addTestCase("structuredClone() transfers array buffers only", \cloneTest());
+        addTestCase("a request reaches the host's bridge only", \requestTest());
+        addTestCase("the client that refuses keeps its place when the library is loaded", \placeTest());
+        addTestCase("a client of the library opens no connection when the network is closed", \closedClientTest());
+        addTestCase("a request of the client reaches a server in an ordinary program", \controlTest());
+        addTestCase("a module that looks for the event classes loads", \eventClassTest());
+        # Node.js warns that its punycode module is deprecated
+        setenv("NODE_NO_WARNINGS", "1");
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        known = parse_json(File::readTextFile(get_script_dir() + "/restricted-globals-names.json"));
+        source = replace(Source, "%BUILTINS%", make_json((map $1, keys known.common, $1 != "globals")));
+        dir = make_tmp_dir("v8-globals-");
+        File f();
+        f.open2(dir + "/mod.js", O_CREAT | O_WRONLY | O_TRUNC);
+        f.write(source);
+        f.close();
+    }
+
+    globalTearDown() {
+        if (dir) {
+            remove_tree(dir);
+        }
+    }
+
+    #! a restricted program whose main script and module have the same functions
+    private V8::JavaScriptProgram restricted(bool sealed, *code bridge) {
+        hash<auto> opts = {"restricted": True, "roots": (dir,)};
+        if (bridge) {
+            opts.bridge = bridge;
+        }
+        # the main script's own names are in a function, so that the global object has only one more
+        V8::JavaScriptProgram p("var tested = {}; ((exports) => {" + source + "tested.script = exports.t; })({}); "
+            "tested.module = require('./mod').t;\n", dir + "/main.js", opts);
+        if (sealed) {
+            p.seal();
+        }
+        return p;
+    }
+
+    #! an ordinary program with the same functions, which first runs the given code
+    private V8::JavaScriptProgram ordinary(*string first) {
+        return new V8::JavaScriptProgram((first ?? "") + "var tested = {}; ((exports) => {" + source
+            + "tested.script = exports.t; })({});\n", "globals-ordinary.js");
+    }
+
+    #! calls a function of the script or of the module; returns the result of a promise that it returns
+    private auto call(V8::JavaScriptProgram p, string place, string name, *softlist<auto> args) {
+        auto v = p.getGlobal().getProperty("tested").getProperty(place).getProperty(name)
+            .callAsFunctionArgs(NOTHING, args ?? ());
+        if (v instanceof V8::JavaScriptPromise) {
+            v.wait();
+            return v.getResult();
+        }
+        return v;
+    }
+
+    #! runs the code for the script and for the module, each in a program of its own, before and after the seal
+    private forEach(code c) {
+        foreach bool sealed in ((False, True)) {
+            foreach string place in (("script", "module")) {
+                c(restricted(sealed), place, sprintf("in a %s, %s", place, sealed ? "sealed" : "not sealed"));
+            }
+        }
+    }
+
+    #! Node's own HTTP client is not in the program: a client that refuses every request has its place
+    private assertNoClient(V8::JavaScriptProgram p, string place, string label) {
+        assertEq("Symbol.toStringTag,qore.restricted.control,undici.globalDispatcher.1,undici.globalDispatcher.2",
+            call(p, place, "symbols"), label);
+        assertEq("refuses2", call(p, place, "place"), label);
+    }
+
+    knownTest() {
+        forEach(sub (V8::JavaScriptProgram p, string place, string label) {
+            string version = call(p, place, "version");
+            assertTrue(exists known{version}, "Node.js " + version + " has a list of names");
+            hash<auto> names = parse_json(call(p, place, "names"));
+            assertEq(keys known.common, keys names, label);
+            foreach hash<auto> i in (names.pairIterator()) {
+                # every function has the first ones
+                hash<string, bool> ok = {"length": True, "name": True, "prototype": True, "arguments": True,
+                    "caller": True} + (map {$1: True}, known.common{i.key})
+                    + (map {$1: True}, known{version}{i.key} ?? ());
+                if (i.key == "globals") {
+                    ok = (map {$1: True}, known.common.globals) + (map {$1: True}, known{version}.globals ?? ())
+                        + {"tested": True};
+                }
+                # a new name is looked at before it is added to the list: what it loads, and what it reaches
+                assertEq((), (map $1, i.value, !ok{$1}), sprintf("unknown names of %y, %s", i.key, label));
+            }
+        });
+    }
+
+    removedTest() {
+        forEach(sub (V8::JavaScriptProgram p, string place, string label) {
+            foreach string n in (Removed) {
+                assertEq("undefined", call(p, place, "typeOf", n), n + " " + label);
+                assertFalse(call(p, place, "inChain", n), n + " " + label);
+                assertEq("undefined", call(p, place, "fromFunction", n), n + " " + label);
+            }
+            assertEq("undefinedfalse,undefinedfalse", call(p, place, "wasm"), label);
+            assertNoClient(p, place, label);
+        });
+    }
+
+    readTest() {
+        forEach(sub (V8::JavaScriptProgram p, string place, string label) {
+            list<string> names = parse_json(call(p, place, "names")).globals;
+            assertGt(1000, call(p, place, "read", (names,)), label);
+            assertNoClient(p, place, label);
+        });
+    }
+
+    useTest() {
+        forEach(sub (V8::JavaScriptProgram p, string place, string label) {
+            foreach hash<auto> i in (LoadingWays.pairIterator()) {
+                assertEq(i.value, call(p, place, "way", i.key), i.key + " " + label);
+                assertNoClient(p, place, i.key + " " + label);
+            }
+            # the results are the ones of an ordinary program
+            V8::JavaScriptProgram o = ordinary();
+            foreach string n in (OtherWays) {
+                string expected = call(o, "script", "way", n);
+                assertFalse(n != "webAssembly" && n != "nestedClone" && expected =~ /Error/, n + ": " + expected);
+                assertEq(0, call(o, "script", "clients"), n + " in an ordinary program");
+                assertEq(expected, call(p, place, "way", n), n + " " + label);
+                assertNoClient(p, place, n + " " + label);
+            }
+        });
+    }
+
+    ordinaryTest() {
+        foreach string n in (Loading) {
+            V8::JavaScriptProgram o = ordinary();
+            assertEq(0, call(o, "script", "clients"), n);
+            assertEq("function", call(o, "script", "typeOf", n), n);
+            assertGt(0, call(o, "script", "clients"), n);
+        }
+        foreach string n in (keys LoadingWays) {
+            V8::JavaScriptProgram o = ordinary();
+            assertEq(0, call(o, "script", "clients"), n);
+            call(o, "script", "way", n);
+            assertGt(0, call(o, "script", "clients"), n);
+        }
+    }
+
+    cloneTest() {
+        V8::JavaScriptProgram o = ordinary();
+        forEach(sub (V8::JavaScriptProgram p, string place, string label) {
+            foreach string n in (("cloneShape", "cloneBuffer", "cloneOptions", "cloneErrors")) {
+                assertEq(call(o, "script", n), call(p, place, n), n + " " + label);
+            }
+            assertEq("0,8", call(p, place, "cloneBuffer"), label);
+            assertTrue(call(p, place, "cloneNoList"), label);
+            string refused = "QORE_TENANT_DENIED_BUILTIN";
+            assertEq((foldl $1 + "," + $2, (map refused, xrange(0, 7))), call(p, place, "cloneOthers"), label);
+            # what the options answer the second time is never asked
+            foreach string n in (("cloneGetter", "cloneProxy", "cloneListProxy", "cloneIterator")) {
+                assertEq("ok: number,1,false", call(p, place, n), n + " " + label);
+            }
+            assertEq("ok: number,0,1," + refused + ",false", call(p, place, "cloneChanged"), label);
+            assertNoClient(p, place, label);
+        });
+    }
+
+    #! a server that listens on a loopback port
+    private Socket listen() {
+        Socket server();
+        server.bindINET("127.0.0.1", "0", True);
+        server.listen();
+        return server;
+    }
+
+    #! the first connection that the server gets is the test's own: nothing else made one before
+    private assertNoConnection(Socket server, *string label) {
+        Socket own();
+        own.connectINET("127.0.0.1", server.getSocketInfo().port, 20s);
+        own.send("GET /own HTTP/1.1\r\n\r\n");
+        Socket c = server.accept(20s);
+        assertRegex("^GET /own ", c.readHTTPHeaderString(20s), label);
+        c.close();
+        own.close();
+    }
+
+    requestTest() {
+        Socket server = listen();
+        int port = server.getSocketInfo().port;
+        list<string> urls = ();
+        code bridge = string sub (string json) {
+            urls += parse_json(json).url;
+            return make_json({"status": 200, "headers": {"Content-Type": "text/plain"},
+                "body_b64": make_base64_string("from the bridge")});
+        };
+        V8::JavaScriptProgram p = restricted(True, bridge);
+        foreach string place in (("script", "module")) {
+            call(p, place, "read", (parse_json(call(p, place, "names")).globals,));
+            map call(p, place, "way", $1), keys LoadingWays;
+            map call(p, place, "way", $1), OtherWays;
+            assertEq("ReferenceError", call(p, place, "way", ("webSocket", port)));
+            assertEq("ReferenceError", call(p, place, "way", ("eventSource", port)));
+            assertEq("QORE_TENANT_DENIED_BUILTIN,QORE_TENANT_DENIED_BUILTIN", call(p, place, "send", port));
+        }
+        assertEq((), urls);
+        assertEq("from the bridge", call(p, "script", "fetch", port));
+        assertEq((sprintf("http://127.0.0.1:%d/fetch", port),), urls);
+        assertNoConnection(server);
+    }
+
+    #! the code of a function of the bootstrap that a restricted program starts with, to run it in an ordinary program
+    private string getBootstrap(string name) {
+        string boot = File::readTextFile(get_script_dir() + "/../src/restricted-bootstrap.js");
+        string rv = "(() => { const { apply, defineProperty, ownKeys } = Reflect; const { freeze } = Object; const denied = "
+            "(what) => { const err = new Error(`${what} is not available`); err.code = 'QORE_TENANT_DENIED_BUILTIN'; "
+            "err.builtin = what; return err; };\n";
+        foreach string n in (("fix", name)) {
+            int start = boot.find("    const " + n + " = (");
+            assertGt(0, start, n + " is in the bootstrap");
+            string code_text = boot.substr(start);
+            rv += code_text.substr(0, code_text.find("\n    };\n") + 8);
+        }
+        return rv + name + "(); })();\n";
+    }
+
+    #! each line of defence alone, in an ordinary program, which has every global: the client's place
+    placeTest() {
+        string take = getBootstrap("takeClientPlace");
+        Socket server = listen();
+        int port = server.getSocketInfo().port;
+        foreach string way in (Loading + keys LoadingWays) {
+            V8::JavaScriptProgram p = ordinary(take);
+            if (LoadingWays{way}) {
+                # the way itself works as without the client
+                assertEq(call(ordinary(), "script", "way", way), call(p, "script", "way", way), way);
+            } else {
+                assertEq("function", call(p, "script", "typeOf", way), way);
+            }
+            assertEq("refuses2", call(p, "script", "place"), way);
+            assertEq("QORE_TENANT_DENIED_BUILTIN,QORE_TENANT_DENIED_BUILTIN", call(p, "script", "send", port), way);
+        }
+        # what makes requests with the client of the place
+        V8::JavaScriptProgram p = ordinary(take);
+        assertEq("QORE_TENANT_DENIED_BUILTIN", call(p, "script", "way", ("libraryFetch", port)));
+        assertEq("failed", call(p, "script", "way", ("webSocket", port)));
+        # the client of the place has no class
+        assertEq("TypeError", call(p, "script", "way", ("ownClient", port)));
+        assertNoConnection(server);
+    }
+
+    #! each line of defence alone: the native types that open sockets, for the clients of the library
+    closedClientTest() {
+        string close = getBootstrap("closeNetwork");
+        Socket server = listen();
+        int port = server.getSocketInfo().port;
+        foreach string way in (Loading + keys LoadingWays) {
+            V8::JavaScriptProgram p = ordinary(close);
+            if (LoadingWays{way}) {
+                assertEq(call(ordinary(), "script", "way", way), call(p, "script", "way", way), way);
+            } else {
+                assertEq("function", call(p, "script", "typeOf", way), way);
+            }
+            # the library has made its client
+            assertRegex("open", call(p, "script", "place"), way);
+            assertRegex("^QORE_TENANT_DENIED_BUILTIN(,QORE_TENANT_DENIED_BUILTIN)?$", call(p, "script", "send", port), way);
+            assertEq("QORE_TENANT_DENIED_BUILTIN", call(p, "script", "way", ("ownClient", port)), way);
+            assertEq("QORE_TENANT_DENIED_BUILTIN", call(p, "script", "way", ("ownClientFetch", port)), way);
+            assertEq("failed", call(p, "script", "way", ("ownClientSocket", port)), way);
+        }
+        V8::JavaScriptProgram p = ordinary(close);
+        assertEq("QORE_TENANT_DENIED_BUILTIN", call(p, "script", "way", ("libraryFetch", port)));
+        assertEq("failed", call(p, "script", "way", ("webSocket", port)));
+        assertNoConnection(server);
+    }
+
+    #! in an ordinary program, the client that the library makes sends the request
+    controlTest() {
+        foreach string way in (("send", "libraryFetch", "webSocket", "ownClient", "ownClientFetch",
+            "ownClientSocket")) {
+            Socket server = listen();
+            int port = server.getSocketInfo().port;
+            Queue q();
+            background sub () {
+                try {
+                    Socket c = server.accept(20s);
+                    q.push(c.readHTTPHeaderString(20s));
+                    c.close();
+                } catch (hash<ExceptionInfo> ex) {
+                    q.push(ex.err);
+                }
+            }();
+            V8::JavaScriptProgram o = ordinary();
+            if (way == "send") {
+                call(o, "script", "typeOf", "MessageEvent");
+                call(o, "script", "send", port);
+            } else {
+                call(o, "script", "typeOf", "MessageEvent");
+                call(o, "script", "way", (way, port));
+            }
+            assertRegex("^GET /client ", q.get(30s), way);
+        }
+    }
+
+    eventClassTest() {
+        forEach(sub (V8::JavaScriptProgram p, string place, string label) {
+            assertEq("message", call(p, place, "looksForEvents"), label);
+        });
+    }
+}

@@ -1,0 +1,836 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# The shipped Google apps for a tenant and for the host: actions, value lists and triggers; Google Analytics only for a
+# tenant, as its libraries use gRPC for the host; and the upload of Baserow, which sends a FormData object.
+# Run with QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT set to the built catalogue (ts/dist/index.js).
+
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires QUnit
+%requires FsUtil
+%requires HttpServer
+%requires Mime
+%requires json
+%requires v8
+%requires ConnectionProvider
+%requires DataProvider
+%requires TypeScriptActionInterface
+%exec-class TenantGoogleAppsTest
+
+#! Stands in for the services: keeps each request; one answer has all that the apps read
+class GoogleService inherits AbstractHttpRequestHandler {
+    public {
+        #! the number of entries in each list
+        int entries = 1;
+        #! the status of each answer
+        int status = 200;
+        #! the export of a document is refused
+        bool refuse_export = False;
+
+        #! the values of a video that can be set
+        const Video = {
+            "snippet": {
+                "title": "t",
+                "description": "Popis ž",
+                "tags": ("a", "b"),
+                "categoryId": "22",
+                "defaultLanguage": "cs",
+                "defaultAudioLanguage": "cs",
+            },
+            "status": {
+                "privacyStatus": "unlisted",
+                "license": "creativeCommon",
+                "embeddable": False,
+                "publicStatsViewable": False,
+                "selfDeclaredMadeForKids": False,
+            },
+        };
+    }
+
+    private {
+        #! the first requests wait for each other here before they are answered
+        *Counter together;
+        int waiting = 0;
+        Mutex m();
+        list<hash<auto>> requests = ();
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        {
+            AutoLock al(m);
+            requests += {
+                "request": hdr.method + " " + cx.raw_path,
+                "type": hdr."content-type",
+                "authorization": hdr.authorization,
+                "length": hdr."content-length",
+                "data": body ? binary(body) : NOTHING,
+                "body": body ? binary_to_string(binary(body), "UTF-8") : NOTHING,
+            };
+        }
+        *Counter c;
+        {
+            AutoLock al(m);
+            # an action can make more requests than its first one
+            if (together && waiting) {
+                --waiting;
+                c = together;
+            }
+        }
+        if (c) {
+            c.dec();
+            c.waitForZero(30s);
+        }
+        if (status != 200) {
+            return makeResponse(status, make_json({"error": {"code": status, "message": "refused by the service"}}),
+                {"Content-Type": MimeTypeJson});
+        }
+        if (refuse_export && cx.raw_path =~ /\/export/) {
+            return makeResponse(403, make_json({"error": {"code": 403, "message": "the export is too large"}}),
+                {"Content-Type": MimeTypeJson});
+        }
+        if (cx.raw_path =~ /alt=media|\/export/) {
+            return makeResponse(200, "exported žluť", {"Content-Type": MimeTypeText});
+        }
+        return makeResponse(200, make_json(answer(cx.raw_path, hdr.authorization)), {"Content-Type": MimeTypeJson});
+    }
+
+    #! lets the next requests arrive before the first of them is answered
+    setTogether(int n) {
+        AutoLock al(m);
+        waiting = n;
+        together = new Counter(n);
+    }
+
+    #! returns the requests that arrived since the last call
+    list<hash<auto>> take() {
+        AutoLock al(m);
+        on_exit requests = ();
+        return requests;
+    }
+
+    private hash<auto> answer(string path, string authorization) {
+        if (path =~ /^\/youtube\/v3\/videos\?.*id=keep/) {
+            return {"items": ({"id": "keep"} + Video,)};
+        }
+        if (path =~ /^\/v1(alpha|beta)\/(properties\/|accountSummaries)/) {
+            return analyticsAnswer(path);
+        }
+        # xrange() leaves out the end
+        list<hash<auto>> l = map entry($1), xrange(1, entries + 1);
+        if (path =~ /^\/youtube\/v3\/search/) {
+            l = map $1 + {"id": {"videoId": $1.id, "channelId": $1.id}}, l;
+        }
+        hash<auto> rv = l[0] + {
+            "title": authorization,
+            "properties": {"title": "t"},
+            "info": {"title": authorization},
+            "body": {"content": ({"paragraph": {"elements": ({"textRun": {"content": "Dear {{name}}"}},)}},)},
+            "sheets": (map sheet($1), xrange(1, entries + 1)),
+            "values": (("name", "value"),) + (map ("n" + $1, "v" + $1), xrange(1, entries + 1)),
+            "rows": (("2026-12-01", 1),),
+        };
+        foreach string key in ("files", "items", "connections", "contactGroups", "responses", "conferenceRecords",
+            "recordings", "transcripts", "participants") {
+            rv{key} = l;
+        }
+        rv.results = map {"person": $1}, l;
+        return rv;
+    }
+
+    #! the answers of Google Analytics
+    private static hash<auto> analyticsAnswer(string path) {
+        hash<auto> field = {"apiName": "country", "uiName": "Country", "description": "d", "category": "c"};
+        hash<auto> report = {
+            "dimensionHeaders": ({"name": "country"},),
+            "metricHeaders": ({"name": "activeUsers", "type": "TYPE_INTEGER"},),
+            "rows": ({"dimensionValues": ({"value": "Žatec"},), "metricValues": ({"value": "12"},)},),
+            "rowCount": 1,
+            "metadata": {"currencyCode": "CZK", "timeZone": "Europe/Prague"},
+        };
+        switch (path) {
+            case =~ /accountSummaries/:
+                return {"accountSummaries": ({"displayName": "a", "propertySummaries": (
+                    {"property": "properties/1", "displayName": "p"},)},)};
+            case =~ /:batchRunReports/:
+                return {"reports": (report, report)};
+            case =~ /:checkCompatibility/:
+                return {"dimensionCompatibilities": ({"dimensionMetadata": field, "compatibility": "COMPATIBLE"},),
+                    "metricCompatibilities": ({"metricMetadata": field, "compatibility": "INCOMPATIBLE"},)};
+            case =~ /metadata/:
+                return {"name": "properties/1/metadata", "dimensions": (field,), "metrics": (field,)};
+        }
+        return report;
+    }
+
+    private static hash<auto> sheet(int i) {
+        return {"properties": {"sheetId": i, "title": "Sheet" + i, "gridProperties": {"rowCount": 9, "columnCount": 2}}};
+    }
+
+    private static hash<auto> entry(int i) {
+        string id = "id" + i;
+        string time = sprintf("2026-12-24T00:00:%02dZ", i);
+        hash<auto> h = {"id": id, "name": "conferenceRecords/c/x/" + id, "title": "t" + i, "kind": "k",
+            "resourceName": "people/" + id, "etag": "e", "documentId": id, "spreadsheetId": id, "formId": id, "responseId": id,
+            "itemId": id, "webViewLink": "http://x.example/" + id, "mimeType": "application/vnd.google-apps.document"};
+        h += map {$1: time}, ("createdTime", "modifiedTime", "createTime", "lastSubmittedTime", "startTime", "endTime",
+            "completed", "updated");
+        return h + {
+            "status": "completed",
+            "state": "FILE_GENERATED",
+            "metadata": {"sources": ({"type": "CONTACT", "id": id, "updateTime": time},)},
+            "names": ({"displayName": "n" + i},),
+            "questionItem": {"question": {"questionId": id, "textQuestion": {}}},
+            "contentDetails": {"relatedPlaylists": {"uploads": "u"}, "videoId": id},
+            "snippet": {
+                "title": "t" + i,
+                "assignable": True,
+                "publishedAt": time,
+                "channelId": "c",
+                "liveBroadcastContent": "live",
+                "resourceId": {"videoId": id, "channelId": id},
+                "topLevelComment": {"id": id, "snippet": {"publishedAt": time}},
+            },
+        };
+    }
+}
+
+class TenantGoogleAppsTest inherits QUnit::Test {
+    private {
+        #! the apps, and the directories of the catalogue
+        const Apps = {
+            "GoogleSheets": "google-sheets",
+            "GoogleDocs": "google-docs",
+            "GoogleContacts": "google-contacts",
+            "GoogleForms": "google-forms",
+            "GoogleMeet": "google-meet",
+            "GoogleTasks": "google-tasks",
+            "YouTube": "youtube",
+        };
+
+        #! an app whose libraries use gRPC for the host: only the calls of tenants reach the test's server
+        const AnalyticsApp = {"GoogleAnalytics": "google-analytics"};
+
+        const Report = {
+            "metrics": ({"name": "activeUsers"},),
+            "dimensions": ({"name": "country"},),
+        };
+
+        #! the actions of that app: the options, the request, and a part of the result
+        const AnalyticsActions = {
+            "get_metadata": {
+                "opts": {},
+                "request": "GET /v1beta/properties/1/metadata",
+                "result": {"name": "properties/1/metadata", "dimension_count": 1, "metric_count": 1},
+            },
+            "run_report": {
+                "opts": Report + {"date_ranges": ({"start_date": "7daysAgo", "end_date": "today"},)},
+                "request": "POST /v1beta/properties/1:runReport",
+                "result": {"row_count": 1, "rows": ({"country": "Žatec", "activeUsers": 12},)},
+            },
+            "run_realtime_report": {
+                "opts": Report,
+                "request": "POST /v1beta/properties/1:runRealtimeReport",
+                "result": {"row_count": 1, "rows": ({"country": "Žatec", "activeUsers": 12},)},
+            },
+            "batch_run_reports": {
+                "opts": {"requests": (Report + {"date_ranges": ({"start_date": "7daysAgo", "end_date": "today"},)},)},
+                "request": "POST /v1beta/properties/1:batchRunReports",
+                "result": {"report_count": 2},
+            },
+            "check_compatibility": {
+                "opts": Report,
+                "request": "POST /v1beta/properties/1:checkCompatibility",
+                "result": {"summary": {
+                    "total_dimensions": 1,
+                    "compatible_dimensions": 1,
+                    "incompatible_dimensions": 0,
+                    "total_metrics": 1,
+                    "compatible_metrics": 0,
+                    "incompatible_metrics": 1,
+                    "all_compatible": False,
+                }},
+            },
+        };
+
+        #! an app that sends a form with its own HTTP client
+        const FormApp = {"Baserow": "baserow"};
+
+        const Content = {"name": "š.txt", "mime_type": "text/plain", "content": "c29tZSBieXRlcw=="};
+
+        #! an action that reads and one that writes of each app, and all that send a file
+        const Actions = {
+            "GoogleSheets": {
+                "search_spreadsheets": {"filename": "a"},
+                "create_spreadsheet": {"title": "t"},
+            },
+            "GoogleDocs": {
+                "get_document_by_id": {"document_id": "d1"},
+                "create_document_from_text": {"document_name": "n", "document_content": "Text ž", "export_format": "pdf"},
+                "upload_document": {"file": Content},
+            },
+            "GoogleContacts": {
+                "list_groups": {},
+                "create_group": {"name": "g"},
+            },
+            "GoogleForms": {
+                "get_form": {"form_id": "f1"},
+                "create_form": {"title": "t"},
+            },
+            "GoogleMeet": {
+                "list_conferences": {},
+            },
+            "GoogleTasks": {
+                "list_tasks_lists": {},
+                "create_task_list": {"title": "t"},
+            },
+            "YouTube": {
+                "list_categories": {},
+                "create_playlist": {"title": "t", "privacy": "private"},
+                "upload_video": {"title": "t", "video": Content, "category": "1", "privacy": "private"},
+            },
+        };
+
+        #! the options that the value lists and the triggers read
+        const Options = {
+            "spreadsheet_id": "s1", "sheet_id": "1", "source_spreadsheet_id": "s1", "source_sheet_id": "1",
+            "destination_spreadsheet_id": "s2", "document_id": "d1", "template_id": "d1", "form_id": "f1",
+            "conference": "conferenceRecords/c", "transcript": "conferenceRecords/c/transcripts/t", "taskList": "l1",
+            "task": "t1", "playlist": "p1", "playlistId": "p1", "channel": "c1", "video": "v1", "videoId": "v1", "q": "q",
+            "query": "q",
+        };
+
+        #! an app of the catalogue, with a name of its own as the catalogue has the app too
+        const App = "
+const app_function = require('%s/apps/%s').default;
+exports.default = (locale) => {
+    const app = app_function(locale);
+    const name = '%sTest';
+    return {...app, name, rest: {...app.rest, url: 'tsrest-%stest://www.googleapis.com'},
+        actions: app.actions.map((action) => ({...action, app: name}))};
+};
+";
+
+        #! an action that returns the error of the export, which the shipped actions only log
+        const ExportError = "
+const { exportGoogleDocsDocument } = require('%s/apps/google-docs/helpers/export-document.helper');
+const { createGoogleDriveClient } = require('%s/apps/google-drive/helpers/constants');
+const exportError = (action) => ({...action, action: 'export_error', api_function: async (obj, opts, context) => {
+    try {
+        await exportGoogleDocsDocument(createGoogleDriveClient(context.conn_opts.token), 'd1', 'n', 'pdf');
+        return {message: 'exported'};
+    } catch (e) {
+        return {message: e.message};
+    }
+}});
+";
+
+        #! the catalogue of the apps; the test's server takes the place of the services
+        const Catalogue = "
+(() => {
+    const local = (url) => String(url).replace(/^https:\\/\\/([a-z.]+\\.)?googleapis\\.com(:443)?\\//, '%s/');
+    if (Symbol.for('qore.restricted.control') in globalThis) {
+        const send = globalThis.fetch;
+        globalThis.fetch = (url, opts) => url instanceof Request ? send(url, opts) : send(local(url), opts);
+    } else {
+        const https = require('https');
+        const http = require('http');
+        const send = https.request;
+        https.request = (url, ...args) => (local(url) === String(url) ? send : http.request)(local(url), ...args);
+    }
+    const catalogue = require('%s/index.js').actionsCatalogue;
+    exports.actionsCatalogue = {
+        registerAppActions(api) {
+            for (const app of %s) {
+                catalogue.loadAppFromPath(api, '%s/' + app + '.js');
+            }
+        },
+    };
+})();
+";
+
+        #! the code of a tenant
+        const TenantCode = "
+%requires TypeScriptActionInterface
+auto sub action(object conn, string name, auto opts) {
+    return conn.getDataProvider().getChildProviderEx(name).doRequest(opts);
+}
+hash<auto> sub values(object conn, string name, auto opts) {
+    object prov = conn.getDataProvider().getChildProviderEx(name);
+    # only the options of the action itself: tenants have no value lists for the options of a table and for the fields
+    # inside an option, whatever the app
+    return (map {$1: prov.getReferenceData($1, opts)}, keys prov.getSupportedReferenceData(),
+        $1 !~ /^(search_options_|create_options_|provider-schema-)/)
+        + (map {'element ' + $1: prov.getElementReferenceData($1, opts)}, keys prov.getSupportedElementReferenceData());
+}
+auto sub example(object conn, string name, auto opts) {
+    DataProvider::DataProviderDataContextHelper dch(opts);
+    object prov = conn.getDataProvider().getChildProviderEx(name);
+    return prov.getExampleEventData(prov.getEventTypes().firstKey());
+}
+string sub start(auto ctx, string app, string name, auto opts, auto checkpoint) {
+    return TypeScriptActionInterface::TenantActionRunner::startEvents(ctx, app, name, opts, checkpoint);
+}
+";
+
+        *string dist;
+        TmpDir tmp();
+        HttpServer server;
+        GoogleService service();
+        JavaScriptProgramPool pool;
+        #! the connections by app and name
+        hash<string, hash<string, TypeScriptAppRestConnection>> conns;
+        Program host_code;
+        hash<string, Program> tenant_code;
+    }
+
+    constructor() : QUnit::Test("TenantGoogleApps", "1.0", \ARGV) {
+        dist = ENV.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT ? dirname(ENV.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT) : NOTHING;
+        if (!dist || !is_dir(dist + "/apps/google-tasks")) {
+            dist = NOTHING;
+        }
+        addTestCase("the shipped apps are available", \availableTest());
+        addTestCase("the apps are set up", \setUpTest());
+        foreach string app in (keys Apps) {
+            addTestCase(app + ": actions", \actionsTest(), app);
+            addTestCase(app + ": value lists", \valuesTest(), app);
+            addTestCase(app + ": triggers", \triggersTest(), app);
+        }
+        addTestCase("an update keeps the values that are not given", \keepTest());
+        addTestCase("the actions of Google Analytics", \analyticsTest());
+        addTestCase("the properties of Google Analytics", \analyticsValuesTest());
+        addTestCase("a refused token of Google Analytics", \analyticsRefusedTest());
+        addTestCase("a file arrives whole", \fileTest());
+        addTestCase("the service's reason of a refused export", \exportTest());
+        addTestCase("a form of an app with another HTTP client", \formTest());
+        addTestCase("a large file in a form", \largeFormTest());
+        addTestCase("a refused token", \refusedTest());
+        addTestCase("calls of two connections at the same time", \togetherTest());
+        set_return_value(main());
+    }
+
+    globalTearDown() {
+        delete server;
+    }
+
+    private static writeFile(string file, string content) {
+        File f();
+        f.open2(file, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+        f.write(content);
+    }
+
+    private checkCatalogue() {
+        if (!dist) {
+            testSkip("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT is not set to a built catalogue");
+        }
+    }
+
+    #! the scan of the apps: which can be built for tenants
+    availableTest() {
+        checkCatalogue();
+        list<string> available = keys Apps + keys AnalyticsApp + ("GoogleAds",);
+        map TypeScriptActionInterface::initApp($1, True), available;
+        hash<string, hash<auto>> r = TenantActionRunner::probeApps(available);
+        foreach string app in (available) {
+            assertEq({"available": True}, r{app}{"available", "builtin", "package", "error"} - (select
+                ("builtin", "package", "error"), !exists r{app}{$1}), app);
+            assertEq((), keys (r{app}.unavailable_actions ?? {}), app);
+        }
+    }
+
+    setUpTest() {
+        checkCatalogue();
+        server = new HttpServer(<HttpServerOptionInfo>{});
+        server.setDefaultHandler("service", service);
+        string url = sprintf("http://127.0.0.1:%d", server.addListener(<HttpListenerOptionInfo>{
+            "node": "127.0.0.1", "service": 0}).port);
+        string script = tmp.path + "/catalogue.js";
+        string source = sprintf(Catalogue, url, dist, make_json(keys Apps + keys AnalyticsApp + keys FormApp),
+            tmp.path);
+        writeFile(script, source);
+        foreach hash<auto> i in ((Apps + AnalyticsApp + FormApp).pairIterator()) {
+            string code_text = sprintf(App, dist, i.value, i.key, i.key.lwr());
+            if (i.key == "GoogleDocs") {
+                code_text = sprintf(ExportError, dist, dist) + replace(code_text, "actions: app.actions.map",
+                    "actions: app.actions.concat(app.actions.filter((a) => a.action === 'create_document_from_text')"
+                    ".map(exportError)).map");
+            }
+            writeFile(sprintf("%s/%s.js", tmp.path, i.key), code_text);
+        }
+        # the host's calls need the timer of the time limit, as in the module's own code: it keeps the event loop running
+        pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { let t; try { "
+            "return await Promise.race([typeof p === 'function' ? p() : p, new Promise((r, j) => { "
+            "t = setTimeout(() => j(new Error('time limit')), d); })]); } finally { clearTimeout(t); } }\n" + source,
+            script, sub (JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (tmp.path, dist, realpath(dirname(dist) + "/node_modules")), pool);
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            return conn.name == "host" ? NOTHING : TenantGoogleAppsTest::getContext(conn);
+        });
+        foreach string app in (keys Apps + keys AnalyticsApp) {
+            TypeScriptActionInterface::initApp(app + "Test", True);
+            foreach string name in ("host", "7-a", "7-b", "8-a") {
+                conns{app}{name} = new TypeScriptAppRestConnection({
+                    "name": name,
+                    "url": sprintf("tsrest-%stest://www.googleapis.com", app.lwr()),
+                    "opts": {"token": "made-up-" + name, "oauth2_client_id": "made-up", "oauth2_client_secret": "made-up"},
+                } + (name == "host" ? {"sandboxed": False} : {}));
+            }
+        }
+        TypeScriptActionInterface::initApp("BaserowTest", True);
+        foreach string name in ("host", "7-a") {
+            conns.Baserow{name} = new TypeScriptAppRestConnection({
+                "name": name,
+                "url": "tsrest-baserowtest://www.googleapis.com",
+                "opts": {"token": "made-up-" + name, "url": url + "/baserow"},
+            } + (name == "host" ? {"sandboxed": False} : {}));
+        }
+        host_code = new Program(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        host_code.parse(TenantCode, "host");
+        foreach string tenant in ("7", "8") {
+            Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+            p.parse(TenantCode, "tenant " + tenant);
+            SandboxManager sm();
+            sm.setNetworkDefaultPolicy(True);
+            if (V8::SandboxCapture::hasIsolationDomains()) {
+                call_object_method(sm, "setIsolationDomain", tenant);
+            }
+            p.setSandboxManager(sm);
+            tenant_code{tenant} = p;
+        }
+    }
+
+    static hash<auto> getContext(AbstractConnection conn) {
+        return {"tenant": conn.name.split("-")[0], "connection": conn.name,
+            "conn_opts": {"url": conn.real_url} + conn.getRealOptions()};
+    }
+
+    #! runs a function of TenantCode with a connection
+    private auto run(string function, string app, string name, auto action, auto opts) {
+        Program p = name == "host" ? host_code : tenant_code{name.split("-")[0]};
+        return p.callFunction(function, conns{app}{name}, action, opts);
+    }
+
+    #! a request without what differs from one to the next
+    private static hash<auto> normalize(hash<auto> r) {
+        *string boundary = (r.type =~ x/boundary="?([^";]+)/)[0];
+        if (boundary) {
+            r.type = replace(r.type, boundary, "BOUNDARY");
+            r.body = replace(r.body, boundary, "BOUNDARY");
+        }
+        r -= ("length", "data");
+        r.authorization = regex_subst(r.authorization, "made-up-.*$", "made-up");
+        # the times that a trigger or a report asks for
+        r.request = withoutTimes(r.request);
+        return r;
+    }
+
+    private static string withoutTimes(string str) {
+        return regex_subst(str, "20[0-9]{2}-[0-9]{2}-[0-9]{2}(T[0-9%A:.]+Z)?", "TIME", RE_Global);
+    }
+
+    #! the requests in a fixed order: some are made at the same time
+    private static list<string> normalize(list<hash<auto>> l) {
+        return sort(map make_json(TenantGoogleAppsTest::normalize($1)), l);
+    }
+
+    #! runs a function for a tenant and for the host: both get the same, and make the same requests
+    private hash<auto> compare(string function, string app, string action, auto opts) {
+        string label = sprintf("%s %s %s", app, function, action);
+        hash<auto> results;
+        hash<string, list<hash<auto>>> requests;
+        foreach string name in ("7-a", "host") {
+            service.take();
+            try {
+                results{name} = make_json(run(function, app, name, action, opts));
+            } catch (hash<ExceptionInfo> ex) {
+                results{name} = sprintf("FAILED: %s: %s", ex.err, ex.desc);
+            }
+            results{name} = replace(results{name}, "made-up-" + name, "made-up");
+            requests{name} = service.take();
+            assertEq((), (select requests{name}, $1.authorization != "Bearer made-up-" + name), label);
+        }
+        assertFalse(results."7-a" =~ /^FAILED/, label + ": " + results."7-a");
+        assertEq(withoutTimes(results.host), withoutTimes(results."7-a"), label);
+        assertEq(normalize(requests.host), normalize(requests."7-a"), label);
+        return {"result": parse_json(results."7-a"), "requests": requests."7-a"};
+    }
+
+    actionsTest(string app) {
+        checkCatalogue();
+        foreach hash<auto> i in (Actions{app}.pairIterator()) {
+            hash<auto> h = compare("action", app, i.key, i.value);
+            assertGt(0, h.requests.size(), i.key);
+        }
+    }
+
+    valuesTest(string app) {
+        checkCatalogue();
+        object prov = conns{app}.host.getDataProvider();
+        int lists;
+        foreach string action in (prov.getChildProviderNames()) {
+            object child = prov.getChildProviderEx(action);
+            if (child.getSupportedReferenceData() || child.getSupportedElementReferenceData()) {
+                hash<auto> h = compare("values", app, action, Options);
+                foreach hash<auto> i in (h.result.pairIterator()) {
+                    assertGt(0, i.value.size(), sprintf("%s %s %s", app, action, i.key));
+                    ++lists;
+                }
+            }
+        }
+        assertGt(0, lists, app);
+    }
+
+    triggersTest(string app) {
+        checkCatalogue();
+        object prov = conns{app}.host.getDataProvider();
+        int triggers;
+        foreach string action in (prov.getChildProviderNames()) {
+            if (!(prov.getChildProviderEx(action) instanceof TypeScriptActionEventDataProvider)) {
+                continue;
+            }
+            ++triggers;
+            string label = app + " " + action;
+            hash<auto> h = compare("example", app, action, Options);
+            assertEq(NT_HASH, h.result.typeCode(), label);
+            assertGt(0, h.requests.size(), label);
+
+            # the first run keeps what there is; the next one reports what is new
+            hash<TsTenantContext> ctx = cast<hash<TsTenantContext>>(getContext(conns{app}."7-a"));
+            on_exit service.entries = 1;
+            hash<auto> first = events(ctx, app, action);
+            assertEq((), first.events, label);
+            service.entries = 2;
+            hash<auto> second = events(ctx, app, action, first.checkpoint);
+            if (action == "new_video_by_search") {
+                # the ID of a search result is an object: the trigger knows none of them again
+                assertGt(0, second.events.size(), label);
+            } else {
+                assertEq(1, second.events.size(), label);
+            }
+        }
+        assertGt(0, triggers, app);
+    }
+
+    #! runs a trigger until it stored its state
+    private hash<auto> events(hash<TsTenantContext> ctx, string app, string action, auto checkpoint) {
+        string id = tenant_code."7".callFunction("start", ctx, app + "Test", action, Options, checkpoint);
+        on_exit TenantActionRunner::stopEvents(ctx, id);
+        list<auto> l = ();
+        while (True) {
+            hash<auto> h = TenantActionRunner::pollEvents(ctx, id, 100, 20s);
+            l += h.events;
+            if (h.checkpoint) {
+                return {"events": l, "checkpoint": h.checkpoint};
+            }
+            if (!h.events || !h.running) {
+                throw "NO-STATE", sprintf("%s %s: %y", app, action, h);
+            }
+        }
+    }
+
+    #! an update keeps the values that are not given; YouTube replaces a part of a video as a whole, so they are sent too
+    keepTest() {
+        checkCatalogue();
+        foreach hash<auto> i in ((
+            {"opts": {"title": "New"}, "part": "snippet", "values": {"title": "New"}},
+            {"opts": {"privacy": "private"}, "part": "status", "values": {"privacyStatus": "private"}},
+            {"opts": {"forKids": True}, "part": "status", "values": {"selfDeclaredMadeForKids": True}},
+        )) {
+            string label = (keys i.opts)[0];
+            # the same requests for a tenant and for the host
+            list<hash<auto>> l = compare("action", "YouTube", "update_video_details", i.opts + {"video": "keep"})
+                .requests;
+            assertEq(("GET", "PUT"), (map $1.request.split(" ")[0], l), label);
+            assertEq({"id": "keep", i.part: GoogleService::Video{i.part} + i.values}, parse_json(l[1].body), label);
+        }
+        # only the given values are sent, without a default value of another option
+        list<hash<auto>> l = compare("action", "GoogleTasks", "update_task",
+            {"taskList": "l1", "task": "t1", "title": "New"}).requests;
+        assertEq(("PATCH",), (map $1.request.split(" ")[0], l));
+        assertEq({"id": "t1", "title": "New"}, parse_json(l[0].body));
+        # an option that is not there, and one that is passed without a value
+        foreach hash<auto> opts in (({}, {"wrap_text": NOTHING})) {
+            l = compare("action", "GoogleSheets", "format_spreadsheet_rows",
+                {"spreadsheet_id": "s1", "sheet_id": "1", "rows": (2,), "font_size": 12} + opts).requests;
+            hash<auto> cell = parse_json(l.last().body).requests[0].repeatCell;
+            assertEq("userEnteredFormat.textFormat.fontSize", cell.fields, sprintf("%y", opts));
+            assertEq({"userEnteredFormat": {"textFormat": {"fontSize": 12}}}, cell.cell, sprintf("%y", opts));
+        }
+    }
+
+    #! each action of Google Analytics makes its request with the program's own fetch()
+    analyticsTest() {
+        checkCatalogue();
+        object prov = conns.GoogleAnalytics.host.getDataProvider();
+        # without the provider for calls of the API
+        assertEq(sort(keys AnalyticsActions), sort((select prov.getChildProviderNames(), $1 != "__call__")));
+        foreach hash<auto> i in (AnalyticsActions.pairIterator()) {
+            service.take();
+            hash<auto> rv = run("action", "GoogleAnalytics", "7-a", i.key,
+                i.value.opts + {"property_id": "properties/1"});
+            list<hash<auto>> l = service.take();
+            assertEq(1, l.size(), i.key);
+            assertEq(i.value.request, l[0].request.split("?")[0], i.key);
+            assertEq("Bearer made-up-7-a", l[0].authorization, i.key);
+            if (i.value.opts) {
+                hash<auto> body = parse_json(l[0].body);
+                hash<auto> report = body.requests[0] ?? body;
+                assertEq(Report, report{keys Report}, i.key);
+            }
+            assertEq(i.value.result, rv{keys i.value.result}, i.key);
+        }
+    }
+
+    analyticsValuesTest() {
+        checkCatalogue();
+        service.take();
+        hash<auto> h = run("values", "GoogleAnalytics", "7-a", "run_report", {});
+        list<hash<auto>> l = service.take();
+        assertEq(("GET /v1alpha/accountSummaries",), (map $1.request.split("?")[0], l));
+        assertEq("Bearer made-up-7-a", l[0].authorization);
+        assertEq(("properties/1",), (map $1.value, h.property_id));
+    }
+
+    #! the reason of the service arrives, and nothing asks for another token
+    analyticsRefusedTest() {
+        checkCatalogue();
+        service.status = 401;
+        on_exit service.status = 200;
+        service.take();
+        assertThrows("TS-TENANT-ACTION-ERROR", "refused by the service", \run(), ("action", "GoogleAnalytics", "7-a",
+            "run_realtime_report", Report + {"property_id": "properties/1"}));
+        assertEq(("Bearer made-up-7-a",), (map $1.authorization, service.take()));
+    }
+
+    fileTest() {
+        checkCatalogue();
+        service.take();
+        run("action", "YouTube", "7-a", "upload_video", Actions.YouTube.upload_video);
+        hash<auto> r = service.take()[0];
+        assertRegex("^multipart/related; boundary=", r.type);
+        assertRegex("\r\n\r\nsome bytes\r\n--", r.body);
+
+        run("action", "GoogleDocs", "7-a", "create_document_from_text", Actions.GoogleDocs.create_document_from_text);
+        list<hash<auto>> l = select service.take(), $1.type =~ /^multipart/;
+        assertEq(2, l.size());
+        assertRegex("\r\n\r\nText ž\r\n--", l[0].body);
+        assertRegex("\r\n\r\nexported žluť\r\n--", l[1].body);
+    }
+
+    exportTest() {
+        checkCatalogue();
+        service.refuse_export = True;
+        on_exit service.refuse_export = False;
+        foreach string name in ("7-a", "host") {
+            assertRegex("the export is too large", run("action", "GoogleDocs", name, "export_error",
+                Actions.GoogleDocs.create_document_from_text).message ?? "", name);
+        }
+    }
+
+    #! a file near the limit of a request fits into the memory of a call
+    largeFormTest() {
+        checkCatalogue();
+        service.take();
+        # the server keeps the body as text
+        int size = 63 * 1024 * 1024;
+        run("action", "Baserow", "7-a", "upload_file", {"file": Content + {
+            "content": make_base64_string(binary(strmul("x", size))),
+        }});
+        list<hash<auto>> l = service.take();
+        assertEq(1, l.size());
+        assertTrue(l[0].body.size() > size);
+        assertTrue(l[0].body.size() < size + 1024);
+    }
+
+    formTest() {
+        checkCatalogue();
+        # a text, and each byte value: a file that is no text
+        binary bytes = parse_hex_string(foldl $1 + $2, (map sprintf("%02x", $1 % 256), xrange(1024)));
+        list<hash<auto>> files = (Content, {
+            "name": "photo 1.png",
+            "mime_type": "image/png",
+            "content": make_base64_string(bytes),
+        });
+        foreach hash<auto> file in (files) {
+            foreach string name in ("7-a", "host") {
+                string label = file.name + " " + name;
+                service.take();
+                hash<auto> answer = run("action", "Baserow", name, "upload_file", {"file": file});
+                assertEq("Token made-up-" + name, answer.title, label);
+                list<hash<auto>> l = service.take();
+                assertEq(1, l.size(), label);
+                assertEq("POST /baserow/api/user-files/upload-file/", l[0].request, label);
+                assertEq("Token made-up-" + name, l[0].authorization, label);
+                *string boundary = (l[0].type =~ x/^multipart\/form-data; boundary=(.+)$/)[0];
+                assertTrue(boundary.val(), label);
+                assertEq(binary("--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\""
+                    + file.name + "\"\r\nContent-Type: " + file.mime_type + "\r\n\r\n")
+                    + parse_base64_string(file.content) + binary("\r\n--" + boundary + "--\r\n"), l[0].data, label);
+                # the server gets the length of the whole body
+                assertEq(l[0].data.size(), int(l[0].length), label);
+            }
+        }
+    }
+
+    refusedTest() {
+        checkCatalogue();
+        service.status = 401;
+        on_exit service.status = 200;
+        foreach string app in ("GoogleTasks", "YouTube", "GoogleSheets") {
+            string action = Actions{app}.firstKey();
+            hash<string, string> errors;
+            foreach string name in ("7-a", "host") {
+                service.take();
+                try {
+                    run("action", app, name, action, Actions{app}{action});
+                } catch (hash<ExceptionInfo> ex) {
+                    errors{name} = ex.desc;
+                }
+                # the token is given once, and nothing asks for another one
+                assertEq(("Bearer made-up-" + name,), (map $1.authorization, service.take()), app + " " + name);
+            }
+            assertRegex("refused by the service", errors."7-a", app);
+            assertRegex("refused by the service", errors.host, app);
+        }
+    }
+
+    #! runs an action and pushes its result
+    private push(Queue results, string app, string name, string action) {
+        try {
+            results.push({"name": name, "rv": make_json(run("action", app, name, action, Actions{app}{action}))});
+        } catch (hash<ExceptionInfo> ex) {
+            results.push({"name": name, "rv": ex.err + ": " + ex.desc});
+        }
+    }
+
+    togetherTest() {
+        checkCatalogue();
+        # each answer has the token of its request
+        foreach list<string> names in ((("7-a", "7-b"), ("7-a", "8-a"))) {
+            foreach hash<auto> i in ({"GoogleTasks": "create_task_list", "GoogleForms": "get_form",
+                "YouTube": "create_playlist"}.pairIterator()) {
+                string app = i.key;
+                string action = i.value;
+                service.take();
+                service.setTogether(names.size());
+                Queue results();
+                foreach string name in (names) {
+                    background push(results, app, name, action);
+                }
+                for (int i = 0; i < names.size(); ++i) {
+                    hash<auto> r = results.get(60s);
+                    string other = r.name == names[0] ? names[1] : names[0];
+                    assertRegex("made-up-" + r.name, r.rv, app);
+                    assertNRegex("made-up-" + other, r.rv, app);
+                }
+                hash<string, bool> given = map {$1.authorization: True}, service.take();
+                assertEq(sort(map "Bearer made-up-" + $1, names), sort(keys given), app);
+            }
+        }
+    }
+}

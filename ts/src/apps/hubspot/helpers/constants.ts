@@ -5,6 +5,10 @@ import { IQoreAllowedValue, QorusRequest } from '@qoretechnologies/ts-toolkit';
 import { delay } from '../../../global/helpers';
 import { Debugger } from '../../../utils/Debugger';
 import { Client } from '@hubspot/api-client';
+// The client loads these files, and the ones they need, only when "client.crm.schemas" is used for the first time. A
+// tenant's program can load no file by then, so they are loaded with the app.
+import '@hubspot/api-client/lib/src/discovery/crm/CrmDiscovery';
+import '@hubspot/api-client/lib/src/discovery/crm/schemas/SchemasDiscovery';
 
 export const HUBSPOT_ALLOWED_VALUES_TIMEOUT = 60_000;
 export const HUBSPOT_ALLOWED_VALUES_FETCH_DELAY = 300;

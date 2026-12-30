@@ -53,6 +53,10 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                 # createRoot() takes no argument, and "create_root" is private to the class and set only where it is
                 # declared, so that no caller can give another code
                 "call_function(create_root);": "the creation of the root provider, as a trusted build",
+                # appRetryMain() takes no argument, and "app_retry_start" is private to the class and set only where it
+                # is declared, so that no caller can give another code.  The thread is told only which app to start
+                # again, and when; the code whose use of the app failed passes no function or value into the call
+                "call_function(app_retry_start);": "the start of the module's own thread that starts failed apps again",
             },
             "TypeScriptActionApiWithSchemaDataProvider.qc": {
                 # the module's own functions as trusted builds, with names only (qoretechnologies/qore#9872)
@@ -62,6 +66,8 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
             },
             "TypeScriptAppRestConnection.qc": {
                 "cache{key} = call_function_args(get, argv);": "the caller's own code",
+                "call_function(set_created_mask, client);":
+                    "the module's own mask for a client that it has just created",
                 "ctx = call_function(resolver, conn);": "the host's tenant context resolver",
             },
             "TenantActionRunner.qc": {
@@ -69,6 +75,11 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                 # its arguments are the plain-data copy of the caller's (qoretechnologies/qore#9266)
                 "return call_function_args(api.async_call, call_args);": "the runner's own closure over a search's "
                     "records",
+                "\"args\": call_function(get_args),": "the runner's own closure that copies the arguments of a call",
+                "hash<auto> v = call_function(get_values);": "the runner's own closure that copies the values of "
+                    "a call",
+                "hash<auto> work = call_function(get_work);": "the runner's own closure that copies the values of a "
+                    "call, or gives those that it copied",
                 "call_function(handler, conn, update);": "the host's connection update handler",
                 "*hash<auto> ctx = call_function(resolver, conn);": "the host's tenant context resolver",
                 "return call_function(resolver, conn);": "the host's tenant context resolver",
@@ -83,6 +94,15 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                 "return call_function(host_post_auth_call, app, type, args);":
                     "the function of an app that is called while the host's own code creates a connection of the host; "
                     "refused to restricted code and to a tenant's code first",
+                "return call_function(host_call, src, call, call_args);":
+                    "the call of the main system's own code; the function is the registered one",
+                "return call_function(host_records_call, call,":
+                    "the runner's own closure over the records of a search of the main system's own code",
+                "return call_function(host_block_call, search);":
+                    "the next records of a search of the main system's own code in the process server; refused to a "
+                    "tenant's code first",
+                "call_function(host_release_call, search);":
+                    "the trusted end of a search in the process server, which runs no code of the app",
                 "call_function(leave_call, src);":
                     "the trusted end of an event source's request, which runs no code of the app",
                 "string id = call_function(poll_call, {":
@@ -91,8 +111,20 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                 "JavaScriptObject catalogue = pgm.getGlobal().exports.actionsCatalogue;": "the load of a tenant's program",
                 "call_function(egress_meter, call.tenant, call.connection, bytes_out, bytes_in);": "the host's meter",
                 "if (!call_function(egress_policy, call.tenant, call.connection, ui, ips)) {": "the host's hook",
-                "V8::SandboxCapture capture = call_function(host_sandbox, tctx,":
-                    "the host's sandbox for the tenant calls of trusted code, which takes its capture",
+                "return call_function(host_sandbox, ctx, auto sub () {":
+                    "the host's sandbox for a tenant's connection that trusted code uses: the module's own closure "
+                    "takes its capture for a call, or creates the client of the connection; a function of the app that "
+                    "the connection needs is called through execAsyncValueArgs()",
+            },
+        };
+
+        #! the reviewed uses of the full runtime's servers for the main system's own code, which a sandbox can govern:
+        #! the functions run as trusted code, and only for a caller that isHostCaller() accepts (see dispatchTest())
+        const ServerBranches = {
+            "TenantActionRunner.qc": {
+                "if (TSAI::checkInProcessServer()) {": "private:internal static auto execHostCall(",
+                "if (TSAI::checkInProcessServer() || TenantActionRunner::isTenantSource(src) || !TSAI::checkServer()) {":
+                    "private:internal static *TypeScriptBulkRecordProxyInterface startHostSearch(",
             },
         };
 
@@ -136,6 +168,7 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
         addTestCase("the full runtime's server branches are taken only for code that is not sandboxed",
             \serverBranchTest());
         addTestCase("the module reads the data context of the thread only at the reviewed sites", \dataContextTest());
+        addTestCase("a call restores the state of the thread that it sets", \restoreTest());
         set_return_value(main());
     }
 
@@ -152,9 +185,29 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                 && trim($1) !~ /^(#|\*)/ && $1 !~ /DataProvider::DataProviderDataContextHelper\)/;
         }
         assertEq((
-            "TenantActionRunner.qc: : {\"args\": work.args}) + {\"data_context\": DataProviderDataContextHelper::get()});",
+            "TenantActionRunner.qc: : {\"args\": work.args}) + {\"data_context\": DataProviderDataContextHelper::get()}, "
+                "lim.heap_limit);",
             "TypeScriptActionInterface.qc: auto rv = DataProviderDataContextHelper::get();",
         ), sort(found), "use TSAI::getDataContext() or TSAI::getDataContextHash()");
+    }
+
+    #! a call can be made while the thread serves another one, whose state must be there again when the call ends
+    restoreTest() {
+        list<string> l = lines("TenantActionRunner.qc");
+        # the number of places that set each one for the time of a call
+        foreach hash<auto> i in ({"_tenant_call": 2, "_ts_tenant_calls": 1}.pairIterator()) {
+            string var = i.key;
+            int set = 0;
+            foreach string line in (l) {
+                if (line.find("on_exit remove " + var) >= 0) {
+                    fail(var + " is removed: " + line);
+                }
+                if (line.find("on_exit " + var + " = old_call") >= 0) {
+                    ++set;
+                }
+            }
+            assertEq(i.value, set, var);
+        }
     }
 
     sitesTest() {
@@ -218,8 +271,15 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
         assertGt(-1, start);
         int check = src.find("TenantActionRunner::checkDispatchAccess();", start);
         assertGt(-1, check);
+        # only the main system's own code, whose calls are made as trusted code's, does without the check; a function of the
+        # app can also give the address of the request
+        assertRegex("if \\(\\(request_data_converter \\|\\| response_data_converter "
+            "\\|\\| hasConnectionUpdate\\(req\\)\\)\\s+"
+            "&& !TsaiProcessState::Internal\\.runnerIsHostCaller\\(\\)\\) \\{\\s*(#[^\\n]*\\s*)*$",
+            src.substr(start, check - start));
         # nothing of the request is prepared before it
-        foreach string step in ("checkDataProviderIntern();", "conn.get();", "getAsyncValue(", "prov.doRequest(") {
+        foreach string step in ("checkDataProviderIntern();", "TenantActionRunner::getConnectionClient(",
+            "checkUpdateRestOptions(", "getAsyncValue(", "prov.doRequest(") {
             assertGt(check, src.find(step, start), step);
         }
     }
@@ -239,6 +299,21 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
         list<string> before = src.substr(start, disp - start).split("\n");
         assertRegex("if \\(SandboxManager::isSandboxed\\(\\)\\) \\{\\s*$", before[-2]);
         assertRegex("if \\(!_ts_tenant_calls\\) \\{\\s*$", before[-3]);
+        # the main system's own code comes first; the entry for it checks its caller itself
+        int host = src.find("if (!_ts_tenant_calls && TsaiProcessState::Internal.runnerIsHostCaller()) {\n"
+            "            return TsaiProcessState::Internal.runnerDispatchHost(logger, api, args);\n        }\n", start);
+        assertGt(start, host);
+        assertGt(host, disp);
+        string runner = ReadOnlyFile::readTextFile(dir + "/TenantActionRunner.qc");
+        int entry = runner.find("private:internal static auto dispatchHost(");
+        assertGt(-1, entry);
+        assertRegex("^[^\\n]*\\{\\s*if \\(!TenantActionRunner::isHostCaller\\(\\)\\) \\{\\s*throw ",
+            runner.substr(entry, 400));
+        # a search in the process server is started only for the main system's own code, with a connection
+        entry = runner.find("private:internal static *AbstractDataProviderBulkRecordInterface searchHost(");
+        assertGt(-1, entry);
+        assertRegex("^[^{]*\\{\\s*if \\(!conn \\|\\| _ts_tenant_calls \\|\\| !TenantActionRunner::isHostCaller\\(\\)\\) \\{"
+            "\\s*return;", runner.substr(entry, 600));
         # sandboxed code is refused before a function of the tenant's program is called without dispatch()
         int tenant_call = src.find("if (_ts_tenant_calls) {", start);
         int refused = src.find("if (SandboxManager::isSandboxed()\n                || (!(logger instanceof "
@@ -275,6 +350,14 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                         gated = True;
                         break;
                     }
+                }
+                if (*string func = ServerBranches{name}{trim(line)}) {
+                    # the last function that begins before the line
+                    int j = $#;
+                    while (j >= 0 && l[j] !~ /^    (private|static|public).*\(/) {
+                        --j;
+                    }
+                    gated = trim(l[j]).startsWith(func);
                 }
                 if (!gated) {
                     unguarded += sprintf("%s:%d: %s", name, $# + 1, trim(line));

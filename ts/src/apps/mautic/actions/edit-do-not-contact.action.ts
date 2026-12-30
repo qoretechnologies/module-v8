@@ -8,6 +8,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { MAUTIC_APP_NAME, MauticError } from '../constants';
 import { mauticClient } from '../client';
 import { getMauticContactsAllowedValues } from '../helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'edit_do_not_contact';
 
@@ -65,20 +66,26 @@ const editDoNotContact = QoreAppCreator.createLocalizedAction<typeof options>({
   options,
   response_type: responseType,
   api_function: async (obj, _opts, context) => {
-    const { instance_url, username, password, contact, channel, operation } = getQoreContextRequiredValues({
-      context: { ...context, opts: obj },
-      connectionFields: ['instance_url', 'username', 'password'],
-      optionFields: ['contact', 'channel', 'operation'],
-      ErrorClass: MauticError,
-    });
+    const { instance_url, username, password, contact, channel, operation } =
+      getQoreContextRequiredValues({
+        context: { ...context, opts: obj },
+        connectionFields: ['instance_url', 'username', 'password'],
+        optionFields: ['contact', 'channel', 'operation'],
+        ErrorClass: MauticError,
+      });
 
     const { reason, comments } = obj || {};
+
+    // a contact must not be taken from the list by a mistake in the name
+    if (operation !== 'add' && operation !== 'remove') {
+      throw new MauticError('The option "operation" must be "add" or "remove"');
+    }
 
     try {
       const endpoint =
         operation === 'add'
-          ? `contacts/${contact}/dnc/${channel}/add`
-          : `contacts/${contact}/dnc/${channel}/remove`;
+          ? apiPath`contacts/${contact}/dnc/${channel}/add`
+          : apiPath`contacts/${contact}/dnc/${channel}/remove`;
 
       await mauticClient.post(
         endpoint,

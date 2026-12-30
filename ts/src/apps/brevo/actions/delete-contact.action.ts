@@ -3,6 +3,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { BREVO_APP_NAME, BrevoError, extractBrevoError } from '../constants';
 import { createBrevoClient } from '../helpers/constants';
 import { getBrevoContactAllowedValues } from '../helpers/get-contact-allowed-values';
+import { checkPathId } from '../../../global/helpers/path-id';
 
 const action = 'delete_contact';
 
@@ -36,7 +37,7 @@ const deleteContact = QoreAppCreator.createLocalizedAction<typeof options>({
     const client = createBrevoClient(token);
 
     try {
-      await client.contactsClient.deleteContact(identifier);
+      await client.contactsClient.deleteContact(checkPathId(identifier, 'identifier', BrevoError));
 
       return { success: true };
     } catch (error) {

@@ -94209,7 +94209,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​p​e​c​i​f​i​c​ ​l​i​n​e​ ​i​t​e​m​s​ ​w​i​t​h​i​n​ ​t​h​e​ ​f​u​l​f​i​l​l​m​e​n​t​ ​o​r​d​e​r
+							 * T​h​e​ ​l​i​n​e​ ​i​t​e​m​s​ ​t​o​ ​f​u​l​f​i​l​l​.​ ​I​f​ ​n​o​ ​l​i​s​t​ ​i​s​ ​g​i​v​e​n​,​ ​a​l​l​ ​i​t​e​m​s​ ​o​f​ ​t​h​e​ ​f​u​l​f​i​l​l​m​e​n​t​ ​o​r​d​e​r​ ​a​r​e​ ​f​u​l​f​i​l​l​e​d​;​ ​a​n​ ​e​m​p​t​y​ ​l​i​s​t​ ​i​s​ ​a​n​ ​e​r​r​o​r​.
 							 */
 							longDesc: string
 							type: {
@@ -108631,11 +108631,11 @@ type RootTranslation = {
 							 */
 							displayName: string
 							/**
-							 * T​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​m​e​s​s​a​g​e​ ​t​o​ ​u​n​p​i​n​ ​(​l​e​a​v​e​ ​e​m​p​t​y​ ​t​o​ ​u​n​p​i​n​ ​a​l​l​)
+							 * T​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​m​e​s​s​a​g​e​ ​t​o​ ​u​n​p​i​n​;​ ​w​i​t​h​o​u​t​ ​t​h​i​s​ ​o​p​t​i​o​n​,​ ​a​l​l​ ​p​i​n​n​e​d​ ​m​e​s​s​a​g​e​s​ ​a​r​e​ ​u​n​p​i​n​n​e​d
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​s​p​e​c​i​f​i​c​ ​m​e​s​s​a​g​e​ ​t​o​ ​u​n​p​i​n​.​ ​L​e​a​v​e​ ​e​m​p​t​y​ ​t​o​ ​u​n​p​i​n​ ​a​l​l​ ​p​i​n​n​e​d​ ​m​e​s​s​a​g​e​s
+							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​s​p​e​c​i​f​i​c​ ​m​e​s​s​a​g​e​ ​t​o​ ​u​n​p​i​n​.​ ​W​i​t​h​o​u​t​ ​t​h​i​s​ ​o​p​t​i​o​n​,​ ​a​l​l​ ​p​i​n​n​e​d​ ​m​e​s​s​a​g​e​s​ ​a​r​e​ ​u​n​p​i​n​n​e​d​;​ ​a​n​ ​e​m​p​t​y​ ​v​a​l​u​e​ ​i​s​ ​a​n​ ​e​r​r​o​r​.
 							 */
 							longDesc: string
 						}
@@ -116207,7 +116207,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​n​d​ ​t​o​ ​a​ ​s​p​e​c​i​f​i​c​ ​d​e​v​i​c​e​ ​n​a​m​e​,​ ​o​r​ ​l​e​a​v​e​ ​b​l​a​n​k​ ​t​o​ ​s​e​n​d​ ​t​o​ ​a​l​l​ ​d​e​v​i​c​e​s​.​ ​M​u​l​t​i​p​l​e​ ​d​e​v​i​c​e​s​ ​c​a​n​ ​b​e​ ​s​e​p​a​r​a​t​e​d​ ​b​y​ ​c​o​m​m​a​s​.
+							 * S​e​n​d​ ​t​o​ ​a​ ​s​p​e​c​i​f​i​c​ ​d​e​v​i​c​e​ ​n​a​m​e​.​ ​W​i​t​h​o​u​t​ ​t​h​i​s​ ​o​p​t​i​o​n​,​ ​t​h​e​ ​n​o​t​i​f​i​c​a​t​i​o​n​ ​g​o​e​s​ ​t​o​ ​a​l​l​ ​d​e​v​i​c​e​s​;​ ​a​n​ ​e​m​p​t​y​ ​v​a​l​u​e​ ​i​s​ ​a​n​ ​e​r​r​o​r​.​ ​M​u​l​t​i​p​l​e​ ​d​e​v​i​c​e​s​ ​c​a​n​ ​b​e​ ​s​e​p​a​r​a​t​e​d​ ​b​y​ ​c​o​m​m​a​s​.
 							 */
 							longDesc: string
 						}
@@ -116397,7 +116397,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​n​d​ ​t​o​ ​a​ ​s​p​e​c​i​f​i​c​ ​d​e​v​i​c​e​ ​n​a​m​e​,​ ​o​r​ ​l​e​a​v​e​ ​b​l​a​n​k​ ​t​o​ ​s​e​n​d​ ​t​o​ ​a​l​l​ ​d​e​v​i​c​e​s​.
+							 * S​e​n​d​ ​t​o​ ​a​ ​s​p​e​c​i​f​i​c​ ​d​e​v​i​c​e​ ​n​a​m​e​.​ ​W​i​t​h​o​u​t​ ​t​h​i​s​ ​o​p​t​i​o​n​,​ ​t​h​e​ ​n​o​t​i​f​i​c​a​t​i​o​n​ ​g​o​e​s​ ​t​o​ ​a​l​l​ ​d​e​v​i​c​e​s​;​ ​a​n​ ​e​m​p​t​y​ ​v​a​l​u​e​ ​i​s​ ​a​n​ ​e​r​r​o​r​.
 							 */
 							longDesc: string
 						}
@@ -213939,7 +213939,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Specific line items within the fulfillment order
+							 * The line items to fulfill. If no list is given, all items of the fulfillment order are fulfilled; an empty list is an error.
 							 */
 							longDesc: () => LocalizedString
 							type: {
@@ -226132,7 +226132,7 @@ export type TranslationFunctions = {
 					 */
 					shortDesc: () => LocalizedString
 					/**
-					 * Update the metadata of an existing YouTube video including title, description, privacy settings, and other properties
+					 * Update the metadata of an existing YouTube video including title, description, privacy settings, and other properties. Values that are not set are kept
 					 */
 					longDesc: () => LocalizedString
 					options: {
@@ -226146,7 +226146,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Optional new title for the video (leave empty to keep current title)
+							 * Optional new title for the video
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -226202,7 +226202,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Optional new description for the video (leave empty to keep current description)
+							 * Optional new description for the video (if it is not set, the current description is kept; an empty text removes it)
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -226336,7 +226336,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Optional setting to indicate if the video is specifically made for children (default is false)
+							 * Optional declaration of whether the video is made specifically for children (if it is not set, no declaration is sent)
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -228361,11 +228361,11 @@ export type TranslationFunctions = {
 							 */
 							displayName: () => LocalizedString
 							/**
-							 * The ID of the message to unpin (leave empty to unpin all)
+							 * The ID of the message to unpin; without this option, all pinned messages are unpinned
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The unique identifier of the specific message to unpin. Leave empty to unpin all pinned messages
+							 * The unique identifier of the specific message to unpin. Without this option, all pinned messages are unpinned; an empty value is an error.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -235937,7 +235937,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Send to a specific device name, or leave blank to send to all devices. Multiple devices can be separated by commas.
+							 * Send to a specific device name. Without this option, the notification goes to all devices; an empty value is an error. Multiple devices can be separated by commas.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -236127,7 +236127,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Send to a specific device name, or leave blank to send to all devices.
+							 * Send to a specific device name. Without this option, the notification goes to all devices; an empty value is an error.
 							 */
 							longDesc: () => LocalizedString
 						}

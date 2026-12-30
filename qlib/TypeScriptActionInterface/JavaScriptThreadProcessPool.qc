@@ -304,7 +304,8 @@ public class JavaScriptThreadProcessPool {
         # do not create the proxy object with the lock locked; each thread will need its own object in any case
         m.unlock();
         # also when the thread is cancelled: the caller releases the lock
-        on_exit defer_thread_cancel(\m.lock());
+        # in code of the module: a call reference to builtin code is refused if the caller may not control threads
+        on_exit defer_thread_cancel(sub () { m.lock(); });
 
         hash<ProxyCacheInfo> info = <ProxyCacheInfo>{
             "p": new JavaScriptProgramProxy(),

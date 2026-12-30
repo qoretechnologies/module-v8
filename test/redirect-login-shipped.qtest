@@ -1,0 +1,168 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# When the user's server redirects a request of a shipped app to another server, the login is not sent there.
+# Run with QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT set to the built catalogue (ts/dist/index.js).
+%modern
+%requires qore >= 3.0
+%requires QUnit
+%requires Mime
+%requires json
+%requires v8
+%requires TypeScriptActionInterface
+%requires HttpServer
+%requires ConnectionProvider
+%requires DataProvider
+%exec-class RedirectLoginShippedTest
+
+#! Redirects the requests of the actions, answers the others, and records what arrives
+class ShippedRedirectHandler inherits AbstractHttpRequestHandler {
+    private {
+        Mutex m();
+        list<hash<auto>> received = ();
+        int status;
+        string location;
+        string match;
+    }
+
+    #! Sets which requests are redirected, and where to
+    redirect(int status, string location, string match) {
+        AutoLock al(m);
+        self.status = status;
+        self.location = location;
+        self.match = match;
+        received = ();
+    }
+
+    list<hash<auto>> take() {
+        AutoLock al(m);
+        on_exit received = ();
+        return received;
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        AutoLock al(m);
+        string text = (body ?? "").toString();
+        received += {"port": cx."socket-info".port, "path": hdr.path, "method": hdr.method, "body": text,
+            "login": (map $1.value, hdr.pairIterator(), $1.value.typeCode() == NT_STRING && $1.value =~ /made-up/)
+                ?? ()};
+        if (hdr.path !~ /landed/ && regex(hdr.method + " " + hdr.path, match)) {
+            return makeResponse(status, "moved", {"Location": location});
+        }
+        # what the apps ask for before the request of the action
+        auto rv = {"list": ({"id": "t", "title": "t"},), "count": 3, "items": (), "access_token": "made-up-2",
+            "dtable_uuid": "u", "metadata": {"tables": ({"_id": "t", "name": "t", "columns": ()},)}, "result": 1};
+        if (hdr.path =~ /fields/) {
+            rv = ({"id": 1, "name": "note", "type": "text", "primary": True, "read_only": False},);
+        }
+        return makeResponse(200, make_json(rv), {"Content-Type": MimeTypeJson});
+    }
+}
+
+class RedirectLoginShippedTest inherits QUnit::Test {
+    public {
+        const Advice = "The service redirected the request to another server. Enter the final address of the service "
+            "in the connection.";
+
+        #! the option with the server, the other options of the connection, an action, and its request
+        const Apps = {
+            "NocoDB": {"server": "url", "opts": {"token": "made-up"}, "action": "count_records",
+                "options": {"workspaceId": "w", "baseId": "b", "table": "t"}, "match": "count"},
+            "Craft": {"server": "url", "opts": {"token": "made-up"}, "action": "list_documents", "match": "documents"},
+            "Baserow": {"server": "url", "opts": {"token": "made-up"}, "action": "create_row",
+                "options": {"table": 1, "data": {"note": "made-up"}}, "match": "^POST", "write": True},
+            "Odoo": {"server": "base_url", "opts": {"username": "u", "password": "made-up", "database": "d"},
+                "action": "list_companies", "match": "jsonrpc", "write": True},
+        };
+        #! the limit of the start of the helper process: a guard against a hang only
+        const HangGuard = 2m;
+    }
+
+    private {
+        HttpServer server;
+        ShippedRedirectHandler handler();
+        int own;
+        int other;
+    }
+
+    constructor() : QUnit::Test("RedirectLoginShipped", "1.0", \ARGV) {
+        foreach bool helper in ((False, True)) {
+            bool h = helper;
+            foreach string app in (keys Apps) {
+                addTestCase(sprintf("%s in %s", app, h ? "a helper process" : "this process"), \appTest(), (app, h));
+            }
+        }
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        server = new HttpServer(<HttpServerOptionInfo>{});
+        server.setDefaultHandler("redirect", handler);
+        own = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port;
+        other = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port;
+        setenv("PATH", get_script_dir() + "/../bin:" + getenv("PATH"));
+        setenv("QORE_MODULE_DIR", get_script_dir() + "/../qlib"
+            + ((*string md = getenv("QORE_MODULE_DIR")).val() ? ":" + md : ""));
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+        if (server) {
+            server.stop();
+        }
+    }
+
+    appTest(string app, bool helper) {
+        try {
+            TypeScriptActionInterface::initApp(app, True);
+            DataProviderActionCatalog::getApp(app);
+        } catch (hash<ExceptionInfo> ex) {
+            if (ex.err != "APP-ERROR") {
+                rethrow;
+            }
+            testSkip("the catalogue with the app is not loaded (QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT)");
+        }
+        if (helper && !TypeScriptActionInterface::checkServer()) {
+            JavaScriptProgramProxy::setStartupTimeout(HangGuard);
+            assertTrue(TypeScriptActionInterface::startServer());
+        }
+        assertEq(helper, TypeScriptActionInterface::checkServer());
+
+        hash<auto> info = Apps{app};
+        string url = sprintf("http://127.0.0.1:%d", own);
+        # the server of a Craft connection is in its URL as well
+        TypeScriptAppRestConnection conn({"name": "own", "url": "tsrest-" + app.lwr() + "://"
+            + (app == "Craft" ? url.split("://")[1] : ""), "opts": info.opts + {info.server: url}});
+        AbstractDataProvider prov = conn.getDataProvider().getChildProviderEx(info.action);
+        foreach int status in ((302, 307, 308)) {
+            foreach bool same in ((False, True)) {
+                string what = sprintf("%s %d %s", app, status, same ? "same server" : "another server");
+                handler.redirect(status, same ? "/landed" : sprintf("http://127.0.0.1:%d/landed", other), info.match);
+                *hash<auto> error;
+                try {
+                    prov.doRequest(info.options);
+                } catch (hash<ExceptionInfo> ex) {
+                    # the answer of this server is not the service's, so that only the advice is checked
+                    error = ex;
+                }
+                list<hash<auto>> l = handler.take();
+                list<hash<auto>> landed = select l, $1.path =~ /landed/;
+                assertTrue((select l, $1.port == own && regex($1.method + " " + $1.path, info.match)).size() > 0,
+                    what + sprintf(": the action made its request: %y, %y", l, error.desc));
+                bool refused = info.write && status > 302 && !same;
+                # each request arrives where it is redirected to; Odoo's login is a request of its own
+                hash<string, bool> ports = map {$1.port.toString(): True}, landed;
+                assertEq(refused ? {} : {(same ? own : other).toString(): True}, ports,
+                    what + sprintf(": %y, %y", l, error.desc));
+                assertEq(refused, (error.desc ?? "").contains(Advice), what + sprintf(": %y", error.desc));
+                if (!same) {
+                    assertEq((), (select l, $1.port == other && ($1.login || $1.body.val())), what);
+                } else {
+                    # Odoo has its login in the body, which goes with each status but 302
+                    assertEq(app != "Odoo" || status > 302, landed[0].login || landed[0].body =~ /made-up/, what);
+                }
+            }
+        }
+    }
+}

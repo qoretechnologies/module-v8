@@ -8,6 +8,7 @@ import { MONDAY_APP_NAME } from '../constants';
 import { callMondayAPI } from '../helpers/constants';
 import { getMondayBoardIdAllowedValues } from '../helpers/get-board-id-allowed-values';
 import { getMondayRecordIdAllowedValues } from '../helpers/get-record-id-allowed-values';
+import { getMondayMutationResult } from '../helpers/mutation-result';
 
 const ArchiveRecordOptions = {
   board_id: {
@@ -59,20 +60,13 @@ const ArchiveRecord = QoreAppCreator.createLocalizedAction({
     }
   `;
 
-    const response = await callMondayAPI<{
-      data: {
-        archive_item: {
-          id: string;
-          name: string;
-        };
-      };
-    }>({
+    const response = await callMondayAPI({
       query,
       variables: { recordId },
       token,
     });
 
-    return response.data?.archive_item;
+    return getMondayMutationResult(response, 'archive record', 'archive_item', 'archived', token);
   },
   options: ArchiveRecordOptions,
   response_type: ArchiveRecordResponseType,

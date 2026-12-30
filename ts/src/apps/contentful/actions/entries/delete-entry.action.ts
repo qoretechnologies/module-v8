@@ -4,6 +4,9 @@ import { getContentfulScopedClient } from '../../client';
 import { CONTENTFUL_APP_NAME, ContentfulError } from '../../constants';
 import { getContentfulEntryAllowedValues } from '../../helpers/get-entry-allowed-values';
 import { contentfulBaseWithContentTypeOptions } from '../../helpers/shared-options';
+import { isUnconfirmedRequest } from '../../../../global/helpers/unconfirmed-request';
+import { encodePathId } from '../../../../global/helpers/path-id';
+import { getGivenOption } from '../../../../global/helpers/given-option';
 
 const action = 'delete_entry';
 
@@ -36,22 +39,30 @@ const DeleteEntry = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: ContentfulError,
     });
 
-    const environmentId = obj?.environment_id || 'master';
+    const environmentId =
+      getGivenOption(obj, 'environment_id', 'use "master"', ContentfulError) || 'master';
 
     try {
       const client = getContentfulScopedClient(context, space_id, environmentId);
 
       // Unpublish if published before deleting
       try {
-        const entry = await client.entry.get({ entryId: entry_id });
+        const entry = await client.entry.get({
+          entryId: encodePathId(entry_id, 'entry_id', ContentfulError),
+        });
         if ((entry.sys as any).publishedVersion) {
-          await client.entry.unpublish({ entryId: entry_id });
+          await client.entry.unpublish({
+            entryId: encodePathId(entry_id, 'entry_id', ContentfulError),
+          });
         }
-      } catch {
+      } catch (error) {
+        if (isUnconfirmedRequest(error)) {
+          throw error;
+        }
         // Entry may already be unpublished
       }
 
-      await client.entry.delete({ entryId: entry_id });
+      await client.entry.delete({ entryId: encodePathId(entry_id, 'entry_id', ContentfulError) });
 
       return { id: entry_id, deleted: true };
     } catch (error) {

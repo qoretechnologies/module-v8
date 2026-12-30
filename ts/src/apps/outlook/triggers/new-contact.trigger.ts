@@ -1,9 +1,10 @@
 import { EQoreAppActionCode, QoreAppCreator } from '@qoretechnologies/ts-toolkit';
 import { OUTLOOK_APP_NAME } from '../constants';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
-import { Client, PageCollection } from '@microsoft/microsoft-graph-client';
+import { PageCollection } from '@microsoft/microsoft-graph-client';
 import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
 import { Contact } from '@microsoft/microsoft-graph-types';
+import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
 
 const OutlookNewContactTrigger = QoreAppCreator.createLocalizedTrigger({
   app: OUTLOOK_APP_NAME,
@@ -95,11 +96,7 @@ const OutlookNewContactTrigger = QoreAppCreator.createLocalizedTrigger({
 });
 
 const getLastOutlookContacts = async (token: string) => {
-  const client = Client.initWithMiddleware({
-    authProvider: {
-      getAccessToken: () => Promise.resolve(token!),
-    },
-  });
+  const client = createMicrosoftGraphClient(token!);
 
   try {
     const response: PageCollection = await client

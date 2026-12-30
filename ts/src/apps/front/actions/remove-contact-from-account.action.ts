@@ -9,6 +9,7 @@ import { frontClient } from '../client';
 import { FRONT_APP_NAME, FrontError } from '../constants';
 import { getFrontAccountAllowedValues } from '../helpers/get-account-allowed-values';
 import { getFrontContactAllowedValues } from '../helpers/get-contact-allowed-values';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'remove_contact_from_account';
 
@@ -49,10 +50,13 @@ const removeFrontContactFromAccount = QoreAppCreator.createLocalizedAction<typeo
     });
 
     try {
-      await frontClient.delete(`accounts/${accountId}/contacts`, {
-        token,
-        body: { contact_ids: contactIds },
-      });
+      await frontClient.delete(
+        `accounts/${encodePathId(accountId, 'accountId', FrontError)}/contacts`,
+        {
+          token,
+          body: { contact_ids: contactIds },
+        }
+      );
 
       return {
         success: true,

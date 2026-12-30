@@ -72,7 +72,12 @@ const updateDocument = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: FirestoreError,
     });
 
-    const merge = obj?.merge !== undefined ? obj.merge : true;
+    const merge = obj && 'merge' in obj && obj.merge !== undefined ? obj.merge : true;
+    if (typeof merge !== 'boolean') {
+      // without a value, the fields that are not given would be removed from the document
+      throw new FirestoreError('The option "merge" must be true or false if it is given');
+    }
+
     const additional_data = obj?.additional_data || {};
 
     try {
@@ -92,6 +97,13 @@ const updateDocument = QoreAppCreator.createLocalizedAction<typeof options>({
         ...data,
         ...(Object.keys(additional_data).length && additional_data),
       };
+
+      if (merge && !Object.keys(combinedData).length) {
+        // without the name of a field, the request would replace the whole document with an empty one
+        throw new FirestoreError(
+          'At least one field to update is required in "data" or "additional_data"'
+        );
+      }
 
       const fields = jsObjectToFirestoreFields(combinedData);
 

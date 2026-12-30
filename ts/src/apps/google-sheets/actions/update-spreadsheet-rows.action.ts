@@ -1,12 +1,14 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { checkPathId } from '../../../global/helpers/path-id';
 import { GOOGLE_SHEETS_APP_NAME, GoogleSheetsError } from '../constants';
+import { checkGoogleSheetsColumns } from '../helpers/check-columns';
+import { checkRowNumbers } from '../helpers/check-row-numbers';
 import { createGoogleSheetsClient } from '../helpers/constants';
 import { getGoogleDriveFileIdAllowedValues } from '../helpers/get-drive-file-id-allowed-values';
 import { getGoogleSheetIdAllowedValues } from '../helpers/get-sheet-id-allowed-values';
 import { getSheetRowsOptions } from '../helpers/get-sheet-rows-options';
-import { toColumnLetter } from './constants';
-import { Debugger } from '../../../utils/Debugger';
+import { quoteSheetTitle, toColumnLetter } from './constants';
 
 const options = {
   spreadsheet_id: {
@@ -90,6 +92,8 @@ const updateSpreadsheetRows = QoreAppCreator.createLocalizedAction<
         );
       }
     });
+    checkPathId(spreadsheet_id, 'spreadsheet_id', GoogleSheetsError);
+    checkRowNumbers(rows.map((row) => row.row_index));
 
     try {
       const sheetsClient = createGoogleSheetsClient(token);
@@ -114,7 +118,7 @@ const updateSpreadsheetRows = QoreAppCreator.createLocalizedAction<
 
       const headerResponse = await sheetsClient.spreadsheets.values.get({
         spreadsheetId: spreadsheet_id,
-        range: `${sheetTitle}!1:1`,
+        range: `${quoteSheetTitle(sheetTitle)}!1:1`,
       });
 
       const headers = headerResponse.data.values?.[0] || [];
@@ -123,9 +127,11 @@ const updateSpreadsheetRows = QoreAppCreator.createLocalizedAction<
         throw new GoogleSheetsError('No headers found in the first row of the sheet');
       }
 
+      checkGoogleSheetsColumns(rows, headers, sheetTitle, ['row_index']);
+
       const dataResponse = await sheetsClient.spreadsheets.values.get({
         spreadsheetId: spreadsheet_id,
-        range: sheetTitle,
+        range: quoteSheetTitle(sheetTitle),
       });
 
       const allRows = dataResponse.data.values || [];
@@ -148,14 +154,14 @@ const updateSpreadsheetRows = QoreAppCreator.createLocalizedAction<
           const headerIndex = headers.indexOf(key);
 
           if (headerIndex === -1) {
-            Debugger.log(`Header "${key}" not found in spreadsheet, skipping this update`);
+            // only a key without a value is left here
             continue;
           }
 
           const columnLetter = toColumnLetter(headerIndex + 1);
 
           batchUpdateRequests.push({
-            range: `${sheetTitle}!${columnLetter}${rowIndex}`,
+            range: `${quoteSheetTitle(sheetTitle)}!${columnLetter}${rowIndex}`,
             values: [[rowData[key]]],
           });
         }

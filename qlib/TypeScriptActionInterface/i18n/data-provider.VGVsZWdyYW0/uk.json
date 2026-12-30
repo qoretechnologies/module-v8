@@ -952,12 +952,12 @@
           "message": "Ідентифікатор повідомлення"
         },
         "app.VGVsZWdyYW0.action.dW5waW5fY2hhdF9tZXNzYWdl.option.bWVzc2FnZV9pZA.short_desc": {
-          "source": "The ID of the message to unpin (leave empty to unpin all)",
-          "message": "ID повідомлення для відкріплення (залиште порожнім, щоб відкріпити всі)"
+          "source": "The ID of the message to unpin; without this option, all pinned messages are unpinned",
+          "message": "ID повідомлення для відкріплення; без цього параметра відкріплюються всі закріплені повідомлення"
         },
         "app.VGVsZWdyYW0.action.dW5waW5fY2hhdF9tZXNzYWdl.option.bWVzc2FnZV9pZA.desc": {
-          "source": "The unique identifier of the specific message to unpin. Leave empty to unpin all pinned messages",
-          "message": "Унікальний ідентифікатор конкретного повідомлення для відкріплення. Залиште порожнім, щоб відкріпити всі закріплені повідомлення"
+          "source": "The unique identifier of the specific message to unpin. Without this option, all pinned messages are unpinned; an empty value is an error.",
+          "message": "Унікальний ідентифікатор конкретного повідомлення для відкріплення. Без цього параметра відкріплюються всі закріплені повідомлення; порожнє значення є помилкою."
         },
         "app.VGVsZWdyYW0.action.ZGVsZXRlX21lc3NhZ2U.display_name": {
           "source": "Delete message",

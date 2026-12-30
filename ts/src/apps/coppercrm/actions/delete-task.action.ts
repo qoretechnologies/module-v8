@@ -3,6 +3,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { COPPER_CRM_APP_NAME, CopperCrmError } from '../constants';
 import { copperCrmApiClient } from '../helpers/constants';
 import { getCopperCrmTaskAllowedValues } from '../helpers/get-task-allowed-values';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'delete_task';
 
@@ -34,7 +35,7 @@ const DeleteTask = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const response = await copperCrmApiClient<TDeleteTaskResponse>({
-        path: `tasks/${task_id}`,
+        path: `tasks/${encodePathId(task_id, 'task_id', CopperCrmError)}`,
         method: 'DELETE',
         token,
       });

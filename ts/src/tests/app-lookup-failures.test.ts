@@ -45,6 +45,7 @@ for (const [module, names] of factoryMocks) {
 }
 jest.doMock('@typeform/api-client', () => ({ createClient: () => sdk }));
 jest.doMock('@microsoft/microsoft-graph-client', () => ({
+  ...jest.requireActual('@microsoft/microsoft-graph-client'),
   Client: { initWithMiddleware: () => sdk },
 }));
 jest.doMock('facebook-nodejs-business-sdk', () => ({
@@ -127,7 +128,6 @@ const fixtures: Array<[string, string]> = [
   ['hubspot/helpers/get-object-properties', 'getHubspotUserPropertiesTypeOptional'],
   ['hubspot/helpers/get-object-properties', 'getHubspotCustomObjectPropertiesType'],
   ['jira/helpers/get-comment-id-allowed-values', 'getJiraCommentIdAllowedValues'],
-  ['jira/helpers/get-default-description-value', 'getJiraIssueDescriptionDefaultValue'],
   ['jira/helpers/get-issue-id-allowed-values', 'getJiraIssueIdAllowedValues'],
   ['jira/helpers/get-worklog-id-allowed-values', 'getJiraWorklogIdAllowedValues'],
   ['netsuite/helpers/get-record-type-allowed-values', 'getNetsuiteRecordTypesAllowedValues'],

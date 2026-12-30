@@ -21,7 +21,7 @@ type AccountBasedLineItem = TQoreMappedOptions<typeof accountBasedLineItems>['li
 type ItemBasedLineItem = TQoreMappedOptions<typeof itemBasedLineItems>['line_items'][number];
 
 const lineItemsCommonOptions = {
-  amount: { required: true, type: 'number', default_value: 1 },
+  amount: { required: true, type: 'number' },
   description: {
     type: 'string',
     required: false,
@@ -87,12 +87,10 @@ const itemBasedLineItems = {
           quantity: {
             type: 'number',
             required: false,
-            default_value: 1,
           },
           unit_price: {
             type: 'number',
             required: false,
-            default_value: 0,
           },
           ...lineItemsCommonOptions,
         },
@@ -199,11 +197,11 @@ const updateBill = QoreAppCreator.createLocalizedAction<
             DetailType: line_item_type,
             ...(item.description && { Description: item.description }),
             ItemBasedExpenseLineDetail: {
-              AccountRef: {
+              ItemRef: {
                 value: item.item_id,
               },
-              ...(item.quantity && { Qty: item.quantity }),
-              ...(item.unit_price && { UnitPrice: item.unit_price }),
+              ...(item.quantity != null && { Qty: item.quantity }),
+              ...(item.unit_price != null && { UnitPrice: item.unit_price }),
               ...(item.tax_code_id && { TaxCodeRef: { value: item.tax_code_id } }),
               ...(item.class_id && { ClassRef: { value: item.class_id } }),
               ...(item.customer_id && { CustomerRef: { value: item.customer_id } }),

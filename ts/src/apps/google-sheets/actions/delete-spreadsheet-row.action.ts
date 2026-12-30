@@ -1,8 +1,10 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { checkPathId } from '../../../global/helpers/path-id';
 import { GOOGLE_SHEETS_APP_NAME, GoogleSheetsError } from '../constants';
 import { getGoogleDriveFileIdAllowedValues } from '../helpers/get-drive-file-id-allowed-values';
 import { getGoogleSheetIdAllowedValues } from '../helpers/get-sheet-id-allowed-values';
+import { checkRowNumbers } from '../helpers/check-row-numbers';
 import { createGoogleSheetsClient } from '../helpers/constants';
 
 const options = {
@@ -23,7 +25,6 @@ const options = {
   row_index: {
     required: true,
     type: 'integer',
-    default_value: 1,
   },
 } satisfies TQoreOptions;
 
@@ -45,19 +46,32 @@ const deleteRow = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: GoogleSheetsError,
     });
 
-    if (row_index < 1) {
-      throw new GoogleSheetsError('Row index must be at least 1');
-    }
+    checkPathId(spreadsheet_id, 'spreadsheet_id', GoogleSheetsError);
+    checkRowNumbers([row_index]);
 
     try {
       const sheetsClient = createGoogleSheetsClient(token);
+
+      const spreadsheet = await sheetsClient.spreadsheets.get({
+        spreadsheetId: spreadsheet_id,
+        fields: 'sheets.properties',
+      });
+
+      // the API takes a request without a valid ID as one for the sheet with the ID 0
+      const sheet = spreadsheet.data.sheets?.find(
+        (s) => s.properties?.sheetId?.toString() === sheet_id
+      )?.properties;
+
+      if (typeof sheet?.sheetId !== 'number') {
+        throw new GoogleSheetsError(`Sheet with ID ${sheet_id} not found in spreadsheet`);
+      }
 
       const zeroBasedRowIndex = row_index - 1;
 
       const deleteRequest = {
         deleteDimension: {
           range: {
-            sheetId: parseInt(sheet_id),
+            sheetId: sheet.sheetId,
             dimension: 'ROWS',
             startIndex: zeroBasedRowIndex,
             endIndex: zeroBasedRowIndex + 1,
@@ -72,21 +86,7 @@ const deleteRow = QoreAppCreator.createLocalizedAction<typeof options>({
         },
       });
 
-      const sheetDetails = await sheetsClient.spreadsheets.get({
-        spreadsheetId: spreadsheet_id,
-        ranges: [],
-        fields: 'sheets.properties',
-      });
-
-      const sheet = sheetDetails.data.sheets?.find(
-        (s) => s.properties?.sheetId?.toString() === sheet_id
-      );
-
-      if (!sheet) {
-        throw new GoogleSheetsError(`Could not find sheet with ID ${sheet_id}`);
-      }
-
-      const sheetTitle = sheet.properties?.title || '';
+      const sheetTitle = sheet.title || '';
 
       return {
         success: true,

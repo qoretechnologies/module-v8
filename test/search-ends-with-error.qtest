@@ -1,0 +1,406 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# A search of an app's records that failed stays failed: every further call raises the error again and asks for nothing
+# more, with and without the process server
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%requires TypeScriptActionInterface
+%requires ConnectionProvider
+%requires DataProvider
+%requires HttpServer
+%requires Mime
+%requires json
+%exec-class SearchEndsWithErrorTest
+
+#! A service with pages of two records; a page can fail, or be answered only when the test lets it
+class PagesHandler inherits AbstractHttpRequestHandler {
+    public {
+        const Pages = 5;
+        const PageSize = 2;
+    }
+
+    private {
+        Mutex m();
+        #! the requests of each app
+        hash<string, list<int>> requests;
+        *int fail_page;
+        *int hold_page;
+        #! above zero while a held page is not answered
+        Counter hold();
+        #! the held requests that have arrived
+        Queue held();
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        (*string kind, *string number) = (hdr.path =~ x/(pages|cursor)\/([0-9]+)$/) ?? ();
+        int page = number.toInt();
+        bool fail;
+        bool wait;
+        {
+            AutoLock al(m);
+            requests{kind} = (requests{kind} ?? ()) + page;
+            fail = exists fail_page && page == fail_page;
+            wait = exists hold_page && page == hold_page;
+        }
+        if (fail) {
+            return makeResponse(500, "{}", {"Content-Type": MimeTypeJson});
+        }
+        if (wait) {
+            held.push(kind);
+            hold.waitForZero();
+        }
+        # the end of the range is not a part of it
+        list<int> ids = page > Pages ? cast<list<int>>(())
+            : (map $1, xrange((page - 1) * PageSize + 1, page * PageSize + 1));
+        return makeResponse(200, make_json({"ids": ids, "next": page < Pages ? (page + 1).toString() : NOTHING}),
+            {"Content-Type": MimeTypeJson});
+    }
+
+    reset(*int fail_page, *int hold_page) {
+        AutoLock al(m);
+        requests = {};
+        held.clear();
+        self.fail_page = fail_page;
+        self.hold_page = hold_page;
+        if (hold_page) {
+            hold.inc();
+        }
+    }
+
+    release() {
+        hold.dec();
+    }
+
+    string waitHeld(date limit) {
+        return held.get(limit);
+    }
+
+    list<int> getRequests(string kind) {
+        AutoLock al(m);
+        return requests{kind} ?? ();
+    }
+}
+
+class SearchEndsWithErrorTest inherits QUnit::Test {
+    public {
+        #! The time limit of a call, as in the module's own programs
+        const DefaultCode = "var exports = {};
+function promiseState(promise) {
+  const pendingState = { status: 'pending' };
+  return Promise.race([promise, pendingState]).then((value) => value, () => pendingState);
+}
+async function runWithTimeout(promise, delay) {
+  if (typeof promise === 'function') {
+    promise = promise();
+  }
+  if (!(promise instanceof Promise)) {
+    return promise;
+  }
+  // as in the module: the wait for a promise that is settled at once does not last until the timer ends
+  await promiseState(promise);
+  let timeout;
+  const top = new Promise((_, reject) => (timeout = setTimeout(() => reject(new Error('Request timed out')), delay)));
+  return Promise.race([promise, top]).finally(() => clearTimeout(timeout));
+}
+";
+
+        #! only a guard against a hang
+        const HangGuard = 2m;
+
+        const Kinds = ("pages", "cursor");
+
+        #! all records of the service
+        const All = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+    }
+
+    private {
+        JavaScriptProgramPool pool;
+        HttpServer server;
+        PagesHandler handler();
+        string service;
+        Program workspace;
+    }
+
+    constructor() : QUnit::Test("SearchEndsWithError", "1.0", \ARGV) {
+        foreach string mode in ("direct", "server", "in-process") {
+            addTestCase(mode + ": start", \startModeTest(), mode);
+            foreach string kind in (Kinds) {
+                addTestCase(sprintf("%s: %s: all records", mode, kind), \allRecordsTest(), (mode, kind));
+                addTestCase(sprintf("%s: %s: an error of a later page", mode, kind), \laterErrorTest(), kind);
+                addTestCase(sprintf("%s: %s: an error of the first page", mode, kind), \firstErrorTest(), kind);
+                addTestCase(sprintf("%s: %s: the caller's record limit", mode, kind), \maxRecordsTest(), kind);
+                addTestCase(sprintf("%s: %s: a cancelled call", mode, kind), \cancelledTest(), kind);
+                addTestCase(sprintf("%s: %s: a workspace's connection", mode, kind), \workspaceTest(), kind);
+            }
+            addTestCase(mode + ": an answer after the time limit", \lateAnswerTest());
+            if (mode == "server") {
+                map addTestCase("server: " + $1 + ": the helper process does not answer in time",
+                    \helperTimeoutTest(), $1), Kinds;
+            }
+            addTestCase(mode + ": stop", \stopModeTest(), mode);
+        }
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        server = new HttpServer();
+        server.setDefaultHandler("pages", handler);
+        service = sprintf("http://127.0.0.1:%d",
+            server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port);
+
+        string script = get_script_dir() + "/search-ends-catalogue.js";
+        # the server's child processes load the apps from the script
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        setenv("PATH", get_script_dir() + "/../bin:" + getenv("PATH"));
+        pool = new JavaScriptProgramPool(DefaultCode + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), pool);
+        map TypeScriptActionInterface::initApp("search-ends-" + $1, True), Kinds;
+
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            if (!conn.internal_info.group_namespace) {
+                return NOTHING;
+            }
+            return {"tenant": string(conn.internal_info.group_namespace), "connection": conn.name,
+                "conn_opts": conn.getRealOptions() + {"url": conn.real_url}};
+        });
+        workspace = new Program(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        workspace.parse("auto sub run(code c) { return call_function(c); }", "workspace");
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            call_object_method(sm, "setIsolationDomain", "7");
+        }
+        workspace.setSandboxManager(sm);
+        TenantActionRunner::setTrustedCallSandbox(auto sub (hash<TsTenantContext> ctx, code call) {
+            return workspace.callFunction("run", call);
+        });
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+        TypeScriptActionInterface::shutdownInProcessServer();
+        delete server;
+    }
+
+    startModeTest(string mode) {
+        switch (mode) {
+            case "server":
+                JavaScriptProgramProxy::setStartupTimeout(HangGuard);
+                assertTrue(TypeScriptActionInterface::startServer());
+                break;
+            case "in-process":
+                TypeScriptActionInterface::setInProcessServer(new JavaScriptInProcessPool(pool, 2));
+                break;
+        }
+        assertEq(mode == "server", TypeScriptActionInterface::checkServer());
+        assertEq(mode == "in-process", exists TypeScriptActionInterface::checkInProcessServer());
+    }
+
+    stopModeTest(string mode) {
+        switch (mode) {
+            case "server":
+                TypeScriptActionInterface::shutdownServer();
+                break;
+            case "in-process":
+                TypeScriptActionInterface::shutdownInProcessServer();
+                break;
+        }
+        assertFalse(TypeScriptActionInterface::checkServer());
+        assertNothing(TypeScriptActionInterface::checkInProcessServer());
+    }
+
+    #! Starts a search of the host's own connection, or of a workspace's
+    private AbstractDataProviderBulkRecordInterface search(string kind, *hash<auto> opts, *bool group) {
+        hash<auto> config = {"name": group ? "group" : "host", "url": sprintf("tsrest-search-ends-%s://x.example.com",
+            kind), "opts": {"token": "x", "service": service}};
+        config += group ? {"sandboxed": True, "group_namespace": 7} : {"sandboxed": False};
+        TypeScriptAppRestConnection c(config);
+        if (group) {
+            # as a host marks the connection that it created
+            c.internal_info += {"sandboxed": True, "group_namespace": 7};
+        }
+        return c.getDataProvider().getChildProviderPath("tables/items").searchRecordsBulk(PagesHandler::PageSize,
+            NOTHING, opts);
+    }
+
+    private static list<auto> readAll(AbstractDataProviderBulkRecordInterface i) {
+        list<auto> ids = ();
+        while (*hash<auto> h = i.getValue()) {
+            ids += h.id;
+        }
+        return ids;
+    }
+
+    private static *hash<ExceptionInfo> getError(code call) {
+        try {
+            call();
+        } catch (hash<ExceptionInfo> ex) {
+            return ex;
+        }
+    }
+
+    #! Further calls raise the given error, and no request is made
+    private checkEnded(string kind, AbstractDataProviderBulkRecordInterface i, string err, string text) {
+        list<int> requests = handler.getRequests(kind);
+        for (int n = 0; n < 2; ++n) {
+            *hash<ExceptionInfo> ex = SearchEndsWithErrorTest::getError(\i.getValue());
+            assertEq(err, ex.err, kind);
+            # the message is the same; the rest of the text can have the place of the call
+            assertRegex(text, ex.desc, kind);
+            assertFalse(ex.desc =~ /tok-5a91/, kind);
+            assertNothing(ex.arg, kind);
+        }
+        assertEq(requests, handler.getRequests(kind), kind + ": no further request");
+        assertEq(True, i.valid(), "it has not ended as after the last record");
+    }
+
+    allRecordsTest(string mode, string kind) {
+        handler.reset();
+        AbstractDataProviderBulkRecordInterface i = search(kind);
+        assertEq(mode == "server", i instanceof TypeScriptBulkRecordProxyInterface);
+        assertEq(All, SearchEndsWithErrorTest::readAll(i));
+        assertNothing(i.getValue());
+    }
+
+    laterErrorTest(string kind) {
+        handler.reset(3);
+        AbstractDataProviderBulkRecordInterface i = search(kind);
+        assertEq((1, 2), i.getValue().id);
+        assertEq((3, 4), i.getValue().id);
+        *hash<ExceptionInfo> ex = SearchEndsWithErrorTest::getError(\i.getValue());
+        assertRegex("the service answered 500", ex.desc);
+        # also when the service answers again
+        handler.reset();
+        checkEnded(kind, i, ex.err, "the service answered 500");
+        assertEq((), handler.getRequests(kind));
+        # another search is not affected
+        assertEq(All, SearchEndsWithErrorTest::readAll(search(kind)));
+    }
+
+    firstErrorTest(string kind) {
+        handler.reset(1);
+        *AbstractDataProviderBulkRecordInterface i;
+        # with the process server, the first block is read when the search is made
+        *hash<ExceptionInfo> ex = SearchEndsWithErrorTest::getError(sub () {
+            i = search(kind);
+            i.getValue();
+        });
+        assertRegex("the service answered 500", ex.desc);
+        assertEq(TypeScriptActionInterface::checkServer(), !i);
+        if (i) {
+            handler.reset();
+            checkEnded(kind, i, ex.err, "the service answered 500");
+        }
+    }
+
+    maxRecordsTest(string kind) {
+        handler.reset();
+        hash<auto!> opts = {"max_records": 3};
+        AbstractDataProviderBulkRecordInterface i = search(kind, opts);
+        assertEq((1, 2), i.getValue().id);
+        assertThrows("MAX-RECORDS-EXCEEDED", \i.getValue());
+    }
+
+    cancelledTest(string kind) {
+        handler.reset(NOTHING, 2);
+        AbstractDataProviderBulkRecordInterface i = search(kind);
+        assertEq((1, 2), i.getValue().id);
+        Queue result();
+        int tid = background sub () {
+            # the thread is still cancelled at its further calls; getValue() has a loop, which can end such a call
+            # itself, getShapedValue() has none
+            list<auto> errors = (SearchEndsWithErrorTest::getError(\i.getShapedValue()),);
+            push errors, SearchEndsWithErrorTest::getError(\i.getShapedValue());
+            push errors, SearchEndsWithErrorTest::getError(\i.getValue());
+            result.push(errors);
+        }();
+        string cancelled = "an earlier call of this search was cancelled";
+        {
+            on_exit handler.release();
+            assertEq(kind, handler.waitHeld(HangGuard));
+            # another thread cannot read the search while the call runs
+            checkEnded(kind, i, "SEARCH-ERROR", "another call of this search is running");
+            cancel_thread(tid);
+            assertEq(("THREAD-CANCELLED", "THREAD-CANCELLED", "THREAD-CANCELLED"),
+                (map $1.err, result.get(HangGuard)));
+            assertEq((1, 2), handler.getRequests(kind), "the further calls made no request");
+            # this thread is not cancelled
+            checkEnded(kind, i, "SEARCH-ERROR", cancelled);
+        }
+        checkEnded(kind, i, "SEARCH-ERROR", cancelled);
+    }
+
+    #! The records of a workspace's connection are read when the search is made, also for the main system
+    workspaceTest(string kind) {
+        code whole = auto sub () {
+            return SearchEndsWithErrorTest::readAll(search(kind, NOTHING, True));
+        };
+        foreach code call in ((whole, auto sub () { return SandboxManager::callGoverned(whole, workspace); })) {
+            handler.reset(3);
+            *hash<ExceptionInfo> ex = SearchEndsWithErrorTest::getError(call);
+            assertEq("TS-TENANT-ACTION-ERROR", ex.err);
+            assertEq((1, 2, 3), handler.getRequests(kind));
+            handler.reset();
+            assertEq(All, call());
+        }
+    }
+
+    #! The wait for the helper process ends before the call in it, and the process is ended with its search
+    helperTimeoutTest(string kind) {
+        # the limit can be set in a debug build only
+        bool debug;
+        @debug {
+            debug = True;
+        }
+        if (!debug) {
+            testSkip("the time limit can be set only with debugging enabled");
+        }
+        handler.reset(NOTHING, 2);
+        AbstractDataProviderBulkRecordInterface i = search(kind);
+        assertEq((1, 2), i.getValue().id);
+        *hash<ExceptionInfo> ex;
+        {
+            on_exit handler.release();
+            setenv("TS_PROXY_TEST_RESPONSE_TIMEOUT_MS", "1000");
+            on_exit unsetenv("TS_PROXY_TEST_RESPONSE_TIMEOUT_MS");
+            ex = SearchEndsWithErrorTest::getError(\i.getValue());
+        }
+        assertTrue(ex.err.val());
+        assertNeq("SEARCH-ERROR", ex.err);
+        checkEnded(kind, i, ex.err, ".");
+    }
+
+    #! The answer to a call that has ended moves the place of the search on, which nothing tells the caller
+    lateAnswerTest() {
+        handler.reset(NOTHING, 2);
+        hash<string, AbstractDataProviderBulkRecordInterface> searches = map {$1: search($1)}, Kinds;
+        Queue results();
+        # at the same time, as each one lasts until the time limit
+        foreach string kind in (Kinds) {
+            AbstractDataProviderBulkRecordInterface i = searches{kind};
+            assertEq((1, 2), i.getValue().id, kind);
+            background sub (string k, AbstractDataProviderBulkRecordInterface s) {
+                results.push({k: SearchEndsWithErrorTest::getError(\s.getValue())});
+            }(kind, i);
+        }
+        hash<auto> errors;
+        {
+            on_exit handler.release();
+            map errors += results.get(HangGuard), Kinds;
+            # while the request is still open
+            map checkEnded($1, searches{$1}, errors{$1}.err, "timed out"), Kinds;
+        }
+        # and after its answer
+        map checkEnded($1, searches{$1}, errors{$1}.err, "timed out"), Kinds;
+        map assertEq((1, 2), handler.getRequests($1), $1), Kinds;
+    }
+}

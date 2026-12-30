@@ -1037,7 +1037,8 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
     */
     private auto makeSchemaRequest(auto req, *hash<auto> request_options) {
         TsaiProcessState::Internal.baseCheckCallerAccess(self);
-        if (request_data_converter || response_data_converter) {
+        if ((request_data_converter || response_data_converter || hasConnectionUpdate(req))
+            && !TsaiProcessState::Internal.runnerIsHostCaller()) {
             # code that may not run the app's code is refused before the login of the connection is renewed and before
             # the service acts, not when its answer is converted
             TenantActionRunner::checkDispatchAccess();
@@ -1047,9 +1048,13 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
         # schema's request provider with the call, which is shared by every provider and connection of the API path
         # and is never changed for a call, so that concurrent calls cannot use each other's client and credentials
         # (qoretechnologies/qore#7185)
-        RestClient client = conn.get();
+        #
+        # the client, its address and the values of the request are for the same connection, also if the provider gets
+        # another one meanwhile
+        RestConnection conn = self.conn;
+        RestClient client = cast<RestClient>(TenantActionRunner::getConnectionClient(conn, False, True, self));
         if (req && req.typeCode() == NT_HASH) {
-            checkUpdateRestOptions(client, req);
+            checkUpdateRestOptions(client, req, conn);
         }
         if (exists (*string base_path = conn.orig_opts.openapi_base_path ?? conn.orig_opts.swagger_base_path)) {
             request_options.base_path = base_path;
@@ -1079,7 +1084,7 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
 
         *hash<DataContextInfo> ctxinfo;
         if (request_data_converter) {
-            ctxinfo = getCallContextInfo();
+            ctxinfo = getConnectionContextInfo(conn);
             req = getAsyncValue(request_data_converter, req, ctxinfo);
             debug("REST request for action after conversion %y: %y", getName(), TypeScriptProxy::valueNames(req));
         }
@@ -1099,7 +1104,7 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
         }
         if (response_data_converter) {
             if (!ctxinfo) {
-                ctxinfo = getCallContextInfo();
+                ctxinfo = getConnectionContextInfo(conn);
             }
             rv = getAsyncValue(response_data_converter, rv, ctxinfo);
             debug("REST response for action after conversion %y: %y", getName(), TypeScriptProxy::valueNames(rv));

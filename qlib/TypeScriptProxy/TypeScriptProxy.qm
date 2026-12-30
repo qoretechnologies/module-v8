@@ -30,7 +30,7 @@
 %requires yaml
 
 module TypeScriptProxy {
-    version = "1.1";
+    version = "1.2";
     desc = "User module providing definitions for a TypeScript proxy API";
     author = "David Nichols <david@qore.org>";
     url = "http://qore.org";
@@ -53,6 +53,10 @@ module TypeScriptProxy {
 */
 
 /** @page typescriptproxyreleasenotes TypeScriptProxy Release Notes
+
+    @section TypeScriptProxy_v1_2 TypeScriptProxy v1.2
+    - the command @ref TypeScriptProxy::PC_APP_CALL "PC_APP_CALL" makes a call with the directory of the app from the
+      registration in the parent process; it replaces @ref TypeScriptProxy::PC_CALL "PC_CALL"
 
     @section TypeScriptProxy_v1_1 TypeScriptProxy v1.1
     - @ref TypeScriptProxy::TypeScriptProxy::valueNames() "valueNames()",

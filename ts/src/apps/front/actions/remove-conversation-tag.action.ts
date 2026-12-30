@@ -9,6 +9,7 @@ import { frontClient } from '../client';
 import { FRONT_APP_NAME, FrontError } from '../constants';
 import { getFrontConversationAllowedValues } from '../helpers/get-conversation-allowed-values';
 import { getFrontTagAllowedValues } from '../helpers/get-tag-allowed-values';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'remove_conversation_tag';
 
@@ -49,10 +50,13 @@ const removeFrontConversationTag = QoreAppCreator.createLocalizedAction<typeof o
     });
 
     try {
-      await frontClient.delete(`conversations/${conversationId}/tags`, {
-        token,
-        body: { tag_ids: tagIds },
-      });
+      await frontClient.delete(
+        `conversations/${encodePathId(conversationId, 'conversationId', FrontError)}/tags`,
+        {
+          token,
+          body: { tag_ids: tagIds },
+        }
+      );
 
       return {
         success: true,

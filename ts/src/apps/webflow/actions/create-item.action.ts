@@ -1,13 +1,14 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
 import { WEBFLOW_APP_NAME, WebflowError } from '../constants';
-import { createWebflowClient } from '../helpers/constants';
+import { createWebflowClient, webflowWrite } from '../helpers/constants';
 import { getWebflowItemCreationOptions } from '../helpers/get-item-dependent-options';
 import { getWebflowItemFieldsResponseType } from '../helpers/get-item-response-type';
 import { omit } from 'lodash';
 import { getWebflowCmsLocaleIdAllowedValues } from '../helpers/get-locale-id-allowed-values';
 import { getWebflowCollectionAllowedValues } from '../helpers/get-collection-allowed-values';
 import { getWebflowSiteIdAllowedValues } from '../helpers/get-site-id-allowed-values';
+import { getGivenOption } from '../../../global/helpers/given-option';
 
 const action = 'create_item';
 const options = {
@@ -56,7 +57,7 @@ const createItem = QoreAppCreator.createLocalizedAction<typeof options>({
 
     const isArchived = obj?.isArchived || false;
     const isDraft = obj?.isDraft || true;
-    const cmsLocaleId = obj?.cmsLocaleId;
+    const cmsLocaleId = getGivenOption(obj, 'cmsLocaleId', 'use the primary locale', WebflowError);
     const data = omit(obj, ['collection', 'isArchived', 'isDraft', 'cmsLocaleId']) as Record<
       string,
       any
@@ -68,12 +69,18 @@ const createItem = QoreAppCreator.createLocalizedAction<typeof options>({
     try {
       const client = createWebflowClient(token);
 
-      const response = await client.collections.items.createItem(collection, {
-        fieldData: data,
-        isArchived,
-        isDraft,
-        ...(cmsLocaleId && { cmsLocaleId }),
-      });
+      const response = await webflowWrite((once) =>
+        client.collections.items.createItem(
+          collection,
+          {
+            fieldData: data,
+            isArchived,
+            isDraft,
+            ...(cmsLocaleId && { cmsLocaleId }),
+          },
+          once
+        )
+      );
 
       return response;
     } catch (error) {

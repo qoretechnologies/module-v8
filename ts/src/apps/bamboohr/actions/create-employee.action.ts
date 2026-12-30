@@ -19,6 +19,7 @@ import {
   transformBambooHRResponseToOutput,
 } from '../helpers/dynamic-types';
 import { getAllFieldsString } from '../helpers/get-fields';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'create_employee';
 
@@ -84,7 +85,7 @@ const createEmployee = QoreAppCreator.createLocalizedAction<typeof options>({
       // Fetch the created employee to return full data
       const fieldsParam = await getAllFieldsString(connectionOptions);
       const createdEmployee = await bambooHRClient.get<IBambooHREmployee>(
-        `employees/${employeeId}`,
+        apiPath`employees/${employeeId}`,
         {
           token,
           connectionOptions: { company_domain },

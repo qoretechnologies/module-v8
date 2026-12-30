@@ -40,6 +40,11 @@ export const CUSTOM_FIELD_PREFIX = 'cf_';
 export const MAX_PAGE_SIZE = 100;
 
 /**
+ * Maximum pages of the list of tickets (Freshdesk limitation)
+ */
+export const MAX_TICKET_PAGES = 300;
+
+/**
  * Maximum pages for search endpoints (Freshdesk limitation)
  */
 export const MAX_SEARCH_PAGES = 10;

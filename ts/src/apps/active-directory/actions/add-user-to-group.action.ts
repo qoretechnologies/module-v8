@@ -4,6 +4,7 @@ import { ACTIVE_DIRECTORY_APP_NAME, ActiveDirectoryError } from '../constants';
 import { createActiveDirectoryClient } from '../helpers/constants';
 import { getActiveDirectoryGroupAllowedValues } from '../helpers/get-group-allowed-values';
 import { getActiveDirectoryUserAllowedValues } from '../helpers/get-user-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'add_user_to_group';
 
@@ -36,8 +37,8 @@ const addUserToGroup = QoreAppCreator.createLocalizedAction<typeof options>({
     const client = createActiveDirectoryClient(token);
 
     try {
-      await client.api(`/groups/${group_id}/members/$ref`).post({
-        '@odata.id': `https://graph.microsoft.com/v1.0/users/${user_id}`,
+      await client.api(apiPath`/groups/${group_id}/members/$ref`).post({
+        '@odata.id': apiPath`https://graph.microsoft.com/v1.0/users/${user_id}`,
       });
     } catch (error) {
       throw new ActiveDirectoryError(`Failed to ${humanizeNameTitle(action)}: ${error.message}`);

@@ -8,6 +8,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { MAUTIC_APP_NAME, MauticError } from '../constants';
 import { mauticClient } from '../client';
 import { getMauticContactsAllowedValues } from '../helpers';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'delete_contact';
 
@@ -42,9 +43,12 @@ const deleteContact = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     try {
-      await mauticClient.delete(`contacts/${contact}/delete`, {
-        connectionOptions: { instance_url, username, password },
-      });
+      await mauticClient.delete(
+        `contacts/${encodePathId(contact, 'contact', MauticError)}/delete`,
+        {
+          connectionOptions: { instance_url, username, password },
+        }
+      );
 
       return {
         success: true,

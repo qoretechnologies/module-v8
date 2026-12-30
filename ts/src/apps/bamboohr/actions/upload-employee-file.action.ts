@@ -12,6 +12,7 @@ import { bambooHRClient } from '../client';
 import { BAMBOOHR_APP_NAME, BambooHRError } from '../constants';
 import { TQoreFile } from '../types';
 import { getEmployeeFileCategoriesAllowedValues } from '../helpers/get-file-categories';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'upload_employee_file';
 
@@ -78,7 +79,7 @@ const uploadEmployeeFile = QoreAppCreator.createLocalizedAction<typeof options>(
 
     try {
       const result = await bambooHRClient.uploadFile<{ id?: string; message: string }>(
-        `employees/${employee_id}/files`,
+        apiPath`employees/${employee_id}/files`,
         fileData,
         formFields,
         {

@@ -4,6 +4,7 @@ import { FIGMA_APP_NAME, FigmaError } from '../constants';
 import { figmaApiClient } from '../helpers/constants';
 import { getFigmaProjectAllowedValues } from '../helpers/get-project-allowed-values';
 import { getFigmaProjectFilesAllowedValues } from '../helpers/get-project-files-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'create_comment';
 
@@ -55,7 +56,7 @@ const createComment = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const response = await figmaApiClient({
-        path: `files/${key}/comments`,
+        path: apiPath`files/${key}/comments`,
         method: 'POST',
         token,
         body: {

@@ -1,4 +1,3 @@
-import { Client } from '@microsoft/microsoft-graph-client';
 import {
   EQoreAppActionCode,
   QoreAppCreator,
@@ -8,6 +7,9 @@ import {
 import { TEAMS_APP_NAME } from '../constants';
 import { getTeamsMeetingIdAllowedValues } from '../helpers/get-meeting-id-allowed-values';
 import { TeamsMeetingSourceOption } from '../triggers/constants';
+import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
+import { isUnconfirmedRequest } from '../../../global/helpers/unconfirmed-request';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const options = {
   meetingId: {
@@ -61,20 +63,16 @@ const DeleteTeamsMeeting = QoreAppCreator.createLocalizedAction<
       throw new Error('Team ID is required to delete team meetings');
     }
 
-    const client = Client.initWithMiddleware({
-      authProvider: {
-        getAccessToken: () => Promise.resolve(token),
-      },
-    });
+    const client = createMicrosoftGraphClient(token);
 
     try {
       const headers: Record<string, string> = {};
       let endpoint = '';
 
       if (meetingSource === 'personal') {
-        endpoint = `/me/events/${meetingId}`;
+        endpoint = `/me/events/${encodePathId(meetingId, 'meetingId')}`;
       } else if (meetingSource === 'team') {
-        endpoint = `/groups/${teamId}/events/${meetingId}`;
+        endpoint = `/groups/${encodePathId(teamId, 'teamId')}/events/${encodePathId(meetingId, 'meetingId')}`;
       }
 
       await client.api(endpoint).headers(headers).delete();
@@ -84,6 +82,9 @@ const DeleteTeamsMeeting = QoreAppCreator.createLocalizedAction<
         error: '',
       };
     } catch (error) {
+      if (isUnconfirmedRequest(error)) {
+        throw new Error(`Failed to delete Teams meeting: ${error.message}`);
+      }
       return {
         success: false,
         error: `Failed to delete Teams meeting: ${error.message}`,

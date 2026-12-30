@@ -1,5 +1,4 @@
 import { messageFormats } from '../../../global/models/message-formats';
-import { Client } from '@microsoft/microsoft-graph-client';
 import {
   EQoreAppActionCode,
   QoreAppCreator,
@@ -14,6 +13,7 @@ import {
   IOutlookRecipient,
   mapOutlookRecipientToAddress,
 } from '../helpers/get-recepient-allowed-values';
+import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
 
 const options = {
   toRecipients: {
@@ -182,11 +182,7 @@ const SendOutlookEmail = QoreAppCreator.createLocalizedAction<typeof options>({
       );
     }
 
-    const client = Client.initWithMiddleware({
-      authProvider: {
-        getAccessToken: () => Promise.resolve(token!),
-      },
-    });
+    const client = createMicrosoftGraphClient(token!);
 
     try {
       const request = client.api('/me/sendMail');

@@ -1,4 +1,4 @@
-import { Client, PageCollection } from '@microsoft/microsoft-graph-client';
+import { PageCollection } from '@microsoft/microsoft-graph-client';
 import { Event } from '@microsoft/microsoft-graph-types';
 import {
   EQoreAppActionCode,
@@ -8,6 +8,7 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { OUTLOOK_APP_NAME } from '../constants';
 import { getOutlookCalendarIdAllowedValues } from '../helpers/get-calendar-id-allowed-values';
+import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
 
 const options = {
   calendarId: {
@@ -126,11 +127,7 @@ const ListOutlookEvents = QoreAppCreator.createLocalizedAction<typeof options>({
       );
     }
 
-    const client = Client.initWithMiddleware({
-      authProvider: {
-        getAccessToken: () => Promise.resolve(token!),
-      },
-    });
+    const client = createMicrosoftGraphClient(token!);
 
     const result: Event[] = [];
 
@@ -159,14 +156,14 @@ const ListOutlookEvents = QoreAppCreator.createLocalizedAction<typeof options>({
         .orderby('start/dateTime');
 
       if (startDateTime && endDateTime) {
-        const start = startDateTime.toISOString();
-        const end = endDateTime.toISOString();
+        const start = new Date(startDateTime).toISOString();
+        const end = new Date(endDateTime).toISOString();
         request = request.filter(`start/dateTime ge '${start}' and end/dateTime le '${end}'`);
       } else if (startDateTime) {
-        const start = startDateTime.toISOString();
+        const start = new Date(startDateTime).toISOString();
         request = request.filter(`start/dateTime ge '${start}'`);
       } else if (endDateTime) {
-        const end = endDateTime.toISOString();
+        const end = new Date(endDateTime).toISOString();
         request = request.filter(`end/dateTime le '${end}'`);
       }
 

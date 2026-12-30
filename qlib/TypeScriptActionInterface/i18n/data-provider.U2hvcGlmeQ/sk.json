@@ -4008,8 +4008,8 @@
           "message": "Položky v objednávke na vybavenie"
         },
         "app.U2hvcGlmeQ.action.Y3JlYXRlLWZ1bGZpbGxtZW50.option.ZnVsZmlsbG1lbnRPcmRlckxpbmVJdGVtcw.desc": {
-          "source": "Specific line items within the fulfillment order",
-          "message": "Konkrétne položky v rámci objednávky na vybavenie"
+          "source": "The line items to fulfill. If no list is given, all items of the fulfillment order are fulfilled; an empty list is an error.",
+          "message": "Riadkové položky na vybavenie. Ak zoznam nie je zadaný, vybavia sa všetky položky objednávky na vybavenie; prázdny zoznam je chyba."
         },
         "app.U2hvcGlmeQ.action.Y3JlYXRlLWZ1bGZpbGxtZW50.option.ZnVsZmlsbG1lbnRPcmRlckxpbmVJdGVtcw.field.aWQ.display_name": {
           "source": "Line item ID",

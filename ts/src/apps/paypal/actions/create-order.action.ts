@@ -4,6 +4,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { getPayPalErrorMessage, PAYPAL_APP_NAME, PayPalError } from '../constants';
 import { payPalApiClient } from '../helpers/constants';
 import { PayPalCurrencyCodesAllowedValues } from '../helpers/get-currency.allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'create_order';
 
@@ -409,7 +410,7 @@ const createOrder = QoreAppCreator.createLocalizedAction<typeof options>({
       const orderId = response.id;
 
       const order = await payPalApiClient<Record<string, any>>({
-        path: `v2/checkout/orders/${orderId}`,
+        path: apiPath`v2/checkout/orders/${orderId}`,
         environment,
         token,
       });

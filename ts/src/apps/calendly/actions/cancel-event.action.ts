@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { encodePathId } from '../../../global/helpers/path-id';
 import { CALENDLY_APP_NAME, CalendlyError } from '../constants';
 import { fetchCalendlyData } from '../helpers/constants';
 import { getCalendlyEventIdAllowedValues } from '../helpers/get-event-id-allowed-values';
@@ -35,7 +36,7 @@ const cancelEvent = QoreAppCreator.createLocalizedAction<typeof options>({
     try {
       const response = await fetchCalendlyData<{ resource: Record<string, any> }>({
         token,
-        path: `scheduled_events/${event_id}/cancellation`,
+        path: `scheduled_events/${encodePathId(event_id, 'event_id', CalendlyError)}/cancellation`,
         method: 'POST',
         ...(reason && { body: { reason } }),
       });

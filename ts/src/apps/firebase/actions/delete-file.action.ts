@@ -4,6 +4,7 @@ import { FIREBASE_APP_NAME, FirebaseError, getFirebaseErrorMessage } from '../co
 import { firebaseApiClient, FIREBASE_STORAGE_URL } from '../helpers/constants';
 import { getFirebaseProjectIdAllowedValues } from '../helpers/get-project-id-allowed-values';
 import { getFirebaseBucketAllowedValues } from '../helpers/get-bucket-allowed-values';
+import { checkPathId, encodePathId } from '../../../global/helpers/path-id';
 
 const options = {
   project_id: {
@@ -42,7 +43,7 @@ const deleteFile = QoreAppCreator.createLocalizedAction<typeof options>({
     try {
       await firebaseApiClient<void>({
         token,
-        path: `/storage/v1/b/${bucket}/o/${encodeURIComponent(file_path)}`,
+        path: `/storage/v1/b/${encodePathId(bucket, 'bucket', FirebaseError)}/o/${encodeURIComponent(checkPathId(file_path, 'file_path', FirebaseError))}`,
         method: 'DELETE',
         baseUrl: FIREBASE_STORAGE_URL,
       });

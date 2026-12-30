@@ -1,0 +1,131 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+
+%modern
+
+%requires qore >= 3.0
+%requires QUnit
+%requires FsUtil
+%requires json
+
+%exec-class TenantProbeFaultsTest
+
+#! A fault in the files of one app takes only that app out of the scan of TenantActionRunner::probeApps()
+/** Each app is a script of its own with a package.  The module reads the scripts from the environment when it is
+    initialized, so it is loaded after the scripts have been written.
+*/
+class TenantProbeFaultsTest inherits QUnit::Test {
+    private {
+        const Catalogue = "exports.f = () => require('dep');
+exports.actionsCatalogue = {registerAppActions: (api) => {
+    api.registerApp({name: %s, display_name: 'A', short_desc: 'A', desc: 'A', groups: ['Other'], logo: 'PHN2Zy8+',
+        logo_file_name: 'test.svg', logo_mime_type: 'image/svg+xml', rest: {data: 'json', url: 'https://x.invalid'}});
+    api.registerAction({app: %s, action: 'go', display_name: 'go', short_desc: 'go', desc: 'go', action_code: 2,
+        api_function: async () => ({})});
+}};
+";
+
+        const Probe = "%modern
+%requires TypeScriptActionInterface
+hash<auto> sub probe(list<string> apps) {
+    return TenantActionRunner::probeApps(apps);
+}
+hash<auto> sub info(string app) {
+    return TenantActionRunner::getActionInfo(<TsTenantContext>{\"tenant\": \"t\"}, app, \"go\");
+}
+";
+
+        #! a package whose package.json names a file that needs something tenants do not get; its index file does not
+        const Named = {
+            "package.json": "{\"exports\": \"./named.js\"}",
+            "named.js": "exports.f = () => require('fs');",
+        };
+
+        #! more levels than the JavaScript stack has
+        const Levels = 100000;
+    }
+
+    constructor() : QUnit::Test("tenant-probe-faults", "1.0", \ARGV) {
+        addTestCase("a fault of one app takes only that app out of the scan", \faultTest());
+        set_return_value(main());
+    }
+
+    faultTest() {
+        TmpDir tmp();
+        # the package of each app: its files, and the reason why the app is not available, if it is not
+        hash<string, hash<auto>> apps = {
+            "a-good": {"files": {"package.json": "{}"}},
+            # the scan and the program ignore such a package.json, and use the index file
+            "b-damaged": {"files": {"package.json": "{\"main\": "}},
+            "c-main-loop": {"files": {"package.json": "{\"main\": \".\"}"}},
+            "d-deep-exports": {
+                "files": {"package.json": "{\"exports\": " + strmul("{\"node\": ", Levels) + "\"./index.js\""
+                    + strmul("}", Levels) + "}"},
+                "error": "RangeError",
+            },
+            "e-deep-source": {
+                "files": {"package.json": "{}", "index.js": "exports.x = " + strmul("[", Levels)
+                    + strmul("]", Levels) + ";"},
+                "error": "RangeError",
+            },
+            "f-bad-source": {"files": {"package.json": "{}", "index.js": "exports.x = ;"}, "error": "SyntaxError"},
+            "h-refused": {"files": {"package.json": "{}", "index.js": "exports.f = () => require('fs');"},
+                "builtin": "fs"},
+            # the control of "g-unreadable": the file that this package.json names is used, not the index file
+            "i-readable": {"files": Named, "builtin": "fs"},
+            "z-good": {"files": {"package.json": "{}"}},
+        };
+        # a package.json that cannot be read has no fields either, so the index file is used
+        if (geteuid()) {
+            apps."g-unreadable" = {"files": Named, "mode": 0};
+        } else {
+            printf("NOT TESTED as root, which can read every file: the app \"g-unreadable\"\n");
+        }
+        foreach hash<auto> i in (apps.pairIterator()) {
+            string pkg = sprintf("%s/%s/node_modules/dep", tmp.path, i.key);
+            mkdir_ex(pkg, 0755, True);
+            map write(pkg + "/" + $1.key, $1.value), ({"index.js": "exports.x = 1;"} + i.value.files).pairIterator();
+            if (exists i.value.mode) {
+                chmod(pkg + "/package.json", i.value.mode);
+            }
+            write(sprintf("%s/%s/catalogue.js", tmp.path, i.key),
+                sprintf(Catalogue, make_json(i.key), make_json(i.key)));
+        }
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", foldl $1 + ":" + $2, (map sprintf("%s/%s/catalogue.js", tmp.path, $1),
+            keys apps));
+        on_exit unsetenv("QORE_TYPESCRIPT_ACTION_SCRIPTS");
+        unsetenv("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT");
+        Program p(PO_NEW_STYLE);
+        p.parse(Probe, "probe");
+
+        list<string> names = sort(keys apps);
+        hash<auto> found = p.callFunction("probe", names);
+        assertEq(names, keys found);
+        foreach string app in (names) {
+            hash<auto> r = found{app};
+            *string error = apps{app}.error;
+            *string builtin = apps{app}.builtin;
+            assertEq(!error && !builtin, r.available, sprintf("%s: %y", app, r));
+            assertEq(builtin, r.builtin, app);
+            if (error) {
+                assertTrue((r.error ?? "").find(error) >= 0, sprintf("%s: %y", app, r.error));
+            } else {
+                assertNothing(r.error, app);
+            }
+            assertEq(r.available, p.callFunction("info", app).tenant_available, app);
+        }
+        # the scan can be repeated, and a repaired app is available again
+        write(tmp.path + "/f-bad-source/node_modules/dep/index.js", "exports.x = 1;");
+        found = p.callFunction("probe", ("f-bad-source", "e-deep-source"));
+        assertEq({"f-bad-source": True, "e-deep-source": False}, map {$1.key: $1.value.available}, found.pairIterator());
+        assertEq(True, p.callFunction("info", "f-bad-source").tenant_available);
+    }
+
+    private static write(string path, string text) {
+        File f();
+        f.open2(path, O_CREAT | O_WRONLY | O_TRUNC);
+        f.write(text);
+    }
+}

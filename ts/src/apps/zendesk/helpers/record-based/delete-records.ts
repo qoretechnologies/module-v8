@@ -8,6 +8,7 @@ import { TZendeskTable } from './get-table-list';
 import { isCustomZendeskObject, pollZendeskJobResults } from './constants';
 import { getRecordIds } from './shared-utils';
 import { ZENDESK_BULK_DELETE_LIMIT } from './types';
+import { encodePathId } from '../../../../global/helpers/path-id';
 
 export const deleteZendeskRecords: TQoreDeleteRecordsFunction = async (
   context,
@@ -109,7 +110,7 @@ const deleteCustomObjectRecords = async (options: {
   for (const recordId of recordIds) {
     try {
       await zendeskApiClient<void>({
-        path: `custom_objects/${tableName}/records/${recordId}`,
+        path: `custom_objects/${encodePathId(tableName, 'table', ZendeskError)}/records/${recordId}`,
         method: 'DELETE',
         token,
         url,

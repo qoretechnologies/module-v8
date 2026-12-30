@@ -4,6 +4,8 @@ import { getContentfulScopedClient } from '../../client';
 import { CONTENTFUL_APP_NAME, ContentfulError } from '../../constants';
 import { contentfulBaseOptions } from '../../helpers/shared-options';
 import { getContentfulAssetAllowedValues } from '../../helpers/get-asset-allowed-values';
+import { encodePathId } from '../../../../global/helpers/path-id';
+import { getGivenOption } from '../../../../global/helpers/given-option';
 
 const action = 'archive_asset';
 
@@ -40,16 +42,21 @@ const ArchiveAsset = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: ContentfulError,
     });
 
-    const environmentId = obj?.environment_id || 'master';
+    const environmentId =
+      getGivenOption(obj, 'environment_id', 'use "master"', ContentfulError) || 'master';
     const shouldArchive = obj?.archive !== false;
 
     try {
       const client = getContentfulScopedClient(context, space_id, environmentId);
 
       if (shouldArchive) {
-        await client.asset.archive({ assetId: asset_id });
+        await client.asset.archive({
+          assetId: encodePathId(asset_id, 'asset_id', ContentfulError),
+        });
       } else {
-        await client.asset.unarchive({ assetId: asset_id });
+        await client.asset.unarchive({
+          assetId: encodePathId(asset_id, 'asset_id', ContentfulError),
+        });
       }
 
       return { id: asset_id, archived: shouldArchive };

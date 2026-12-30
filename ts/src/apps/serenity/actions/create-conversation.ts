@@ -8,6 +8,7 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { SERENITY_APP_NAME } from '../constants';
 import { getSerenityConversationAgentAllowedValues } from '../helpers/get-agent-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const options = {
   agentCode: {
@@ -85,7 +86,7 @@ const CreateSerenityConversation = QoreAppCreator.createLocalizedAction<typeof o
       data: TQoreMappedOptions<typeof response_type.fields>;
     }>(
       {
-        path: `/api/v2/agent/${agentCode}/conversation`,
+        path: apiPath`/api/v2/agent/${agentCode}/conversation`,
         data: body,
         headers: {
           'Content-Type': 'application/json',

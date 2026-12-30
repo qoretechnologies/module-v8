@@ -1,6 +1,9 @@
+import { TQoreRequestDataConverterFunction } from '@qoretechnologies/ts-toolkit';
 import { buildAppSchemaActions } from '../../../schema-cache/app-actions';
 import { TAppAllowedPaths } from '../../../global/helpers';
 import { ZOOM_APP_NAME, ZOOM_UUID_OPTION_DESCRIPTIONS } from '../constants';
+import { checkZoomOccurrenceId } from '../helpers/check-occurrence-id';
+import { convertZoomEventTimes } from '../helpers/dates';
 import { getZoomMeetingIDAllowedValues } from '../helpers/get-meeting-id-allowed-values';
 import { getZoomWebinarIdAllowedValues } from '../helpers/get-webinar-id-allowed-values';
 import { ZoomTimezoneAllowedValues } from '../helpers/get-timezone-allowed-values';
@@ -9,6 +12,10 @@ import { getZoomMeetingOccurrenceIdAllowedValues } from '../helpers/get-meeting-
 import { getZoomWebinarTemplateIdAllowedValues } from '../helpers/get-webinar-template-allowed-values';
 import { getZoomWebinarOccurrenceIdAllowedValues } from '../helpers/get-webinar-occurrence-id-allowed-values';
 import { getZoomWebinarTrackingSourceIdAllowedValues } from '../helpers/get-webinar-tracking-source-allowed-values';
+
+/** An update of a meeting or a webinar: of one occurrence if one is given, never of the series by an empty ID */
+const convertZoomEventChange: TQoreRequestDataConverterFunction = (request, context) =>
+  convertZoomEventTimes(checkZoomOccurrenceId(request), context);
 
 export const ZOOM_MEETINGS_ALLOWED_PATHS = {
   '/users/{userId}/recordings': {
@@ -27,6 +34,7 @@ export const ZOOM_MEETINGS_ALLOWED_PATHS = {
   // Meetings
   '/users/{userId}/meetings': {
     POST: {
+      request_data_converter: convertZoomEventTimes,
       override_options: {
         userId: {
           default_value: 'me',
@@ -67,6 +75,7 @@ export const ZOOM_MEETINGS_ALLOWED_PATHS = {
       },
     },
     PATCH: {
+      request_data_converter: convertZoomEventChange,
       override_options: {
         meetingId: {
           get_allowed_values: getZoomMeetingIDAllowedValues,
@@ -85,6 +94,7 @@ export const ZOOM_MEETINGS_ALLOWED_PATHS = {
       },
     },
     DELETE: {
+      request_data_converter: checkZoomOccurrenceId,
       override_options: {
         meetingId: {
           get_allowed_values: getZoomMeetingIDAllowedValues,
@@ -187,6 +197,7 @@ export const ZOOM_MEETINGS_ALLOWED_PATHS = {
   // Webinars
   '/users/{userId}/webinars': {
     POST: {
+      request_data_converter: convertZoomEventTimes,
       override_options: {
         userId: {
           default_value: 'me',
@@ -222,6 +233,7 @@ export const ZOOM_MEETINGS_ALLOWED_PATHS = {
       },
     },
     PATCH: {
+      request_data_converter: convertZoomEventChange,
       override_options: {
         webinarId: {
           get_allowed_values: getZoomWebinarIdAllowedValues,
@@ -237,6 +249,7 @@ export const ZOOM_MEETINGS_ALLOWED_PATHS = {
       },
     },
     DELETE: {
+      request_data_converter: checkZoomOccurrenceId,
       override_options: {
         webinarId: {
           get_allowed_values: getZoomWebinarIdAllowedValues,

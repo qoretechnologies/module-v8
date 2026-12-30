@@ -1,0 +1,1152 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+%modern
+%no-child-restrictions
+%requires qore >= 3.0
+%requires QUnit
+%requires FsUtil
+%requires Mime
+%requires json
+%requires v8
+%requires TypeScriptActionInterface
+%requires HttpServer
+%requires ConnectionProvider
+%requires DataProvider
+%requires Logger
+%exec-class TenantTlsOptionsTest
+
+#! records each request with the client certificate; "/to/<the location in hexadecimal>" redirects
+/** "/size/<number>" answers with a compressed body that has the number of bytes when it is unpacked
+*/
+class TlsHandler inherits AbstractHttpRequestHandler {
+    public {
+        static list<string> received = ();
+        static Mutex lck();
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        {
+            AutoLock al(lck);
+            received += sprintf("%s://%s%s", cx.ssl ? "https" : "http", hdr.host,
+                cx."client-cert" ? " with a certificate" : "");
+        }
+        if (*list<*string> m = (hdr.path =~ x/\/?to\/([0-9a-f]+)$/)) {
+            return makeResponse(302, "moved", {"Location": binary_to_string(parse_hex_string(m[0]))});
+        }
+        if (*list<*string> m = (hdr.path =~ x/\/?size\/([0-9]+)$/)) {
+            return makeResponse(200, packed(m[0].toInt()), {"Content-Type": MimeTypeText, "Content-Encoding": "gzip"});
+        }
+        if (hdr.path =~ /token$/) {
+            return makeResponse(200, make_json({"access_token": get_random_string(), "refresh_token": "made-up",
+                "token_type": "Bearer", "expires_in": 3600}), {"Content-Type": MimeTypeJson});
+        }
+        return makeResponse(200, "end", {"Content-Type": MimeTypeText});
+    }
+
+    #! returns a compressed body that has the given size when it is unpacked
+    private static binary packed(int size) {
+        BinaryOutputStream bos();
+        TransformOutputStream tos(bos, get_compressor("gzip"));
+        binary part = binary(strmul(" ", 1024 * 1024));
+        for (int left = size; left > 0; left -= part.size()) {
+            tos.write(left < part.size() ? part.substr(0, left) : part);
+        }
+        tos.close();
+        return bos.getData();
+    }
+
+    static list<string> take() {
+        AutoLock al(lck);
+        on_exit received = ();
+        return received;
+    }
+}
+
+#! a logger that refuses each entry from warnings on
+class RefusingLogger inherits Logger {
+    public {
+        int count = 0;
+        string err;
+    }
+
+    constructor(string err = "TEST-LOGGER-ERROR") : Logger("refusing", LoggerLevel::LevelWarn) {
+        self.err = err;
+    }
+
+    logArgs(LoggerLevel level, string message, *softlist<auto> args) {
+        if (level.isGreaterOrEqual(LoggerLevel::LevelWarn)) {
+            ++count;
+            throw err, "the entry is refused";
+        }
+    }
+}
+
+#! a connection with the client of the HubSpot app, which is chosen by the name of the app
+class HubspotClientConnection inherits TypeScriptAppRestConnection {
+    constructor(hash<auto> config) : TypeScriptAppRestConnection(config) {
+        app = "hubspot";
+    }
+}
+
+#! The requests to a connection's own address use the TLS options of the connection, and no other request does
+class TenantTlsOptionsTest inherits QUnit::Test {
+    public {
+        const App = "tls-test";
+
+        #! a sandboxed tenant's code
+        const TenantSource = "%modern
+%requires TypeScriptActionInterface
+hash<auto> sub call(string what, hash<auto> ctx, *list<auto> args) {
+    try {
+        hash<TypeScriptActionInterface::TsTenantContext> c = cast<hash<TypeScriptActionInterface::TsTenantContext>>(ctx);
+        switch (what) {
+            case \"exec\": return {\"result\": TypeScriptActionInterface::TenantActionRunner::exec(c, args[0], args[1], args[2])};
+            case \"start\": return {\"result\": TypeScriptActionInterface::TenantActionRunner::startEvents(c, args[0], args[1], args[2])};
+            case \"poll\": return {\"result\": TypeScriptActionInterface::TenantActionRunner::pollEvents(c, args[0], 10, 30s)};
+            case \"single\": {
+                string id = TypeScriptActionInterface::TenantActionRunner::startPoll(c, args[0], args[1], args[2],
+                    NOTHING, <TypeScriptActionInterface::TsTenantPollOptions>{\"timeout\": 2m});
+                return {\"result\": TypeScriptActionInterface::TenantActionRunner::waitPoll(c, id)};
+            }
+            case \"stop\": TypeScriptActionInterface::TenantActionRunner::stopEvents(c, args[0]); return {};
+        }
+    } catch (hash<ExceptionInfo> ex) {
+        return {\"err\": ex.err, \"desc\": ex.desc};
+    }
+}
+hash<auto> sub provider(TypeScriptActionInterface::TypeScriptAppRestConnection conn, hash<auto> req) {
+    return conn.getDataProvider().getChildProviderEx(\"raw\").doRequest(req);
+}
+";
+        #! what a request that the client's verification refuses ends with
+        const Refused = "the certificate of the server(?: that the request was redirected to)? was refused: ";
+
+        #! the app with a post-auth function
+        const AuthApps = ("tls-auth-test", "tls-auth-one", "tls-auth-code");
+
+        #! the connections with clients of their own classes: the app and the options that it needs
+        const ClientConnections = {
+            "TypeScriptAppRestConnection": {"app": "tls-test"},
+            "HubspotClientConnection": {"app": "tls-test"},
+            "TypeScriptAwsAppRestConnection": {"app": "tls-aws-test", "opts": {"region": "us-east-1",
+                "access_key_id": "made-up", "secret_access_key": "made-up"}},
+        };
+
+        #! options that turn the check of the server off in a client of Qore
+        const Off = {"ssl_verify_cert": False, "ssl_verify_mode": 0, "accept_all_certs": True};
+    }
+
+    private {
+        # static: the host's code that the module keeps must not hold the test object
+        static JavaScriptProgramPool catalogue_pool;
+
+        HttpServer server;
+        #! the address of the connection: its certificate is signed by itself
+        string own;
+        #! the same host with another port, and another host, with the same certificate
+        string other_port;
+        string other_host;
+        #! the host of the connection without TLS
+        string plain;
+        #! a server with a certificate that the client trusts by default
+        string trusted;
+        #! a server whose certificate is for another host name
+        string misnamed;
+        #! the certificates and the keys in PEM format, by name
+        hash<string, hash<auto>> pem = {};
+        #! the directory that the tenant's sandbox can read, and one that it cannot
+        string dir;
+        string host_dir;
+        *string old_cert_file;
+    }
+
+    constructor() : QUnit::Test("TenantTlsOptions", "1.0", \ARGV) {
+        addTestCase("without options the server is verified", \defaultTest());
+        addTestCase("the reason of a refused certificate", \reasonTest());
+        addTestCase("each option at the connection's own address", \ownTest());
+        addTestCase("the size limit of a response at the connection's own address", \sizeTest());
+        addTestCase("the requests of a single poll", \singlePollTest());
+        addTestCase("no option at another address", \otherTest());
+        addTestCase("a redirect to another address", \redirectTest());
+        addTestCase("a certificate that does not match", \wrongTest());
+        addTestCase("no option of the connection turns the check off", \offTest());
+        addTestCase("no mode of the process turns the check off", \modeTest());
+        addTestCase("a certificate for another host name", \misnamedTest());
+        addTestCase("the name of a server and its address", \nameTest());
+        addTestCase("the TLS options that an app's function returns", \returnedTest());
+        addTestCase("the log of the TLS options that an app returns", \returnedLogTest());
+        addTestCase("a logger that refuses the entry on the TLS options that an app returns", \returnedRefusedTest());
+        addTestCase("an address that an app's function returns", \returnedAddressTest());
+        addTestCase("what an app writes into the request for the host", \keysTest());
+        addTestCase("the client certificate", \clientTest());
+        addTestCase("a request and the app's code cannot give options", \requestTest());
+        addTestCase("the files of the options", \fileTest());
+        addTestCase("options that cannot be used", \invalidTest());
+        addTestCase("the connection's data provider and an event source", \entryTest());
+        addTestCase("the connection's own clients", \clientsTest());
+        addTestCase("the log has no value of an option", \logTest());
+        addTestCase("options of a connection without an https address", \unusedTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        dir = make_tmp_dir("v8-tls-");
+        host_dir = make_tmp_dir("v8-tls-host-");
+        foreach string name in (("own", "trusted", "unknown", "client", "misnamed", "named")) {
+            string text = backquote("openssl req -config /dev/null -x509 -newkey rsa:2048 -keyout /dev/stdout "
+                "-out /dev/stdout -days 1 -nodes -subj /CN=" + name
+                + " -addext subjectAltName="
+                + ({"misnamed": "DNS:other.example", "named": "DNS:localhost"}{name}
+                    ?? "IP:127.0.0.1,IP:127.0.0.2") + " 2>/dev/null");
+            pem{name} = {
+                "cert": (text =~ x/(-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----)/)[0] + "\n",
+                "key": (text =~ x/(-----BEGIN PRIVATE KEY-----[\s\S]+?-----END PRIVATE KEY-----)/)[0] + "\n",
+            };
+            foreach string d in ((dir, host_dir)) {
+                write(sprintf("%s/%s.pem", d, name), pem{name}.cert);
+                write(sprintf("%s/%s.key", d, name), pem{name}.key);
+            }
+        }
+        write(dir + "/bad.pem", "no certificate");
+        # a certificate that a CA signed which the client does not know, alone and with that CA in the chain
+        backquote(sprintf("cd %s && openssl req -config /dev/null -x509 -newkey rsa:2048 -keyout ca.key -out ca.crt -days 1 "
+            "-nodes -subj /CN=ca -addext basicConstraints=critical,CA:TRUE 2>/dev/null && openssl req -config /dev/null "
+            "-newkey rsa:2048 -keyout leaf.key -out leaf.csr -nodes -subj /CN=leaf 2>/dev/null", host_dir));
+        write(host_dir + "/leaf.ext", "subjectAltName=IP:127.0.0.1\n");
+        backquote(sprintf("cd %s && openssl x509 -req -in leaf.csr -CA ca.crt -CAkey ca.key -set_serial 1 -days 1 "
+            "-extfile leaf.ext -out leaf.crt 2>/dev/null", host_dir));
+        hash<string, string> f = map {$1: ReadOnlyFile::readTextFile(host_dir + "/" + $1)}, ("ca.crt", "leaf.crt",
+            "leaf.key");
+        pem.leaf = {"cert": f."leaf.crt", "key": f."leaf.key"};
+        pem.chain = {"cert": f."leaf.crt" + f."ca.crt", "key": f."leaf.key"};
+        # a directory of CA certificates
+        string ca_name = trim(backquote(sprintf("openssl x509 -noout -hash -in %s/own.pem", dir))) + ".0";
+        foreach string d in ((dir, host_dir)) {
+            mkdir(d + "/ca");
+            write(sprintf("%s/ca/%s", d, ca_name), pem.own.cert);
+        }
+
+        old_cert_file = ENV.SSL_CERT_FILE;
+        write(dir + "/default.pem", pem.trusted.cert + pem.named.cert);
+        setenv("SSL_CERT_FILE", dir + "/default.pem");
+
+        server = new HttpServer(<HttpServerOptionInfo>{});
+        server.setDefaultHandler("tls", new TlsHandler());
+        own = listen("127.0.0.1", "own");
+        other_port = listen("127.0.0.1", "own");
+        other_host = listen("127.0.0.2", "own");
+        trusted = listen("127.0.0.1", "trusted");
+        misnamed = listen("127.0.0.1", "misnamed");
+        plain = listen("127.0.0.1");
+
+        string script = get_script_dir() + "/tenant-tls-options.js";
+        catalogue_pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), catalogue_pool);
+        TypeScriptActionInterface::initApp(App, True);
+        map TypeScriptActionInterface::initApp($1, True), AuthApps;
+        TypeScriptActionInterface::initApp("tls-aws-test", True);
+        setTrusted(dir);
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            return {"tenant": "a", "connection": conn.name,
+                "conn_opts": conn.getRealOptions() + {"url": conn.real_url}};
+        });
+    }
+
+    globalTearDown() {
+        if (server) {
+            server.stop();
+        }
+        if (exists old_cert_file) {
+            setenv("SSL_CERT_FILE", old_cert_file);
+        } else {
+            unsetenv("SSL_CERT_FILE");
+        }
+        map remove_tree($1), (dir, host_dir), $1;
+    }
+
+    setUp() {
+        TlsHandler::take();
+    }
+
+    private static write(string path, string text) {
+        File f();
+        f.open2(path, O_CREAT | O_WRONLY | O_TRUNC);
+        f.write(text);
+    }
+
+    private string listen(string node, *string cert, int port = 0) {
+        hash<HttpListenerOptionInfo> opts = <HttpListenerOptionInfo>{"node": node, "service": port};
+        if (cert) {
+            opts += {
+                "cert": new SSLCertificate(pem{cert}.cert),
+                "key": new SSLPrivateKey(pem{cert}.key),
+                "enable_h3": False,
+                "get_remote_certs": True,
+            };
+        }
+        return sprintf("%s://%s:%d", cert ? "https" : "http", node, server.addListener(opts).port);
+    }
+
+    #! returns the address of a server that is reached by the name localhost, whichever address that is
+    private string listenName(string cert) {
+        string url = listen("127.0.0.1", cert);
+        int port = (url =~ x/([0-9]+)$/)[0].toInt();
+        try {
+            listen("::1", cert, port);
+        } catch (hash<ExceptionInfo> ex) {
+            # a system without IPv6
+        }
+        return "https://localhost:" + port;
+    }
+
+    #! returns the host and the port of an address
+    private static string host(string url) {
+        return regex_subst(url, "^https?://", "");
+    }
+
+    private static string redirect(string from, string to) {
+        return sprintf("%s/to/%s", from, make_hex_string(to));
+    }
+
+    #! returns a tenant's Program whose sandbox can read the files of one directory
+    private Program tenant(int po = 0) {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS | po);
+        p.parse(TenantSource, "tenant");
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        sm.setFilesystemDefaultPolicy(False);
+        sm.addFilesystemAllowedPath(dir, QSEC_READ);
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            call_object_method(sm, "setIsolationDomain", "a");
+        }
+        p.setSandboxManager(sm);
+        return p;
+    }
+
+    #! returns the Program of a workspace as a host makes it: with the restrictions of such a program, without modules
+    /** Two differences: the policy lets it reach the servers of the test, which are private addresses, and it does not
+        have PO_NO_PROCESS_CONTROL, PO_NO_EXTERNAL_PROCESS, PO_NO_UNCONTROLLED_APIS and PO_NO_EMBEDDED_LOGIC, with
+        which an app's function cannot be called
+    */
+    private static Program workspace() {
+        # a program made here must not get the restrictions of this one
+        Program p(PO_MODERN | PO_REQUIRE_OUR | PO_NO_TOP_LEVEL_STATEMENTS | PO_NO_THREAD_CONTROL
+            | PO_NO_INHERIT_USER_FUNC_VARIANTS | PO_NO_INHERIT_GLOBAL_VARS
+            | PO_NO_INHERIT_USER_CLASSES | PO_NO_INHERIT_USER_HASHDECLS | PO_ALLOW_WEAK_REFERENCES
+            | PO_NO_INHERIT_PROGRAM_DATA
+            | (PO_LOCKDOWN & ~(PO_NO_MODULES | PO_NO_THREAD_CLASSES | PO_NO_NETWORK | PO_NO_DATABASE
+                | PO_NO_PROCESS_CONTROL | PO_NO_EXTERNAL_PROCESS | PO_NO_UNCONTROLLED_APIS | PO_NO_EMBEDDED_LOGIC))
+            | PO_NO_CHILD_PO_RESTRICTIONS);
+        SandboxManager sm();
+        sm.setEnforcementLevel(QSEL_TENANT_ISOLATION);
+        sm.setRawDatasourcePolicy(False);
+        sm.setFilesystemDefaultPolicy(False);
+        sm.setNetworkDefaultPolicy(True);
+        sm.setIsolationDomain("a");
+        p.setSandboxManager(sm);
+        p.setParseOptions(PO_NO_MODULES);
+        p.disableParseOptions(PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse("hash<auto> sub provider(object conn, hash<auto> req) {
+    return conn.getDataProvider().getChildProviderEx(\"raw\").doRequest(req);
+}", "workspace");
+        return p;
+    }
+
+    private hash<auto> ctx(hash<auto> tls, *string url) {
+        return {"tenant": "a", "connection": "c", "conn_opts": tls + {"url": url ?? own}};
+    }
+
+    #! makes a request for a connection with the TLS options; returns the answer or the error
+    private hash<auto> run(hash<auto> tls, string url, hash<auto> req = {}, *Program p, *string address) {
+        hash<auto> rv = (p ?? tenant()).callFunction("call", "exec", ctx(tls, address ?? own),
+            (App, "raw", {"url": url} + req));
+        assertFalse(exists rv.err, sprintf("%y", rv));
+        # an error does not say whose certificate the server has
+        assertNRegex("CN=|SSL_connect", rv.result.error ?? "");
+        return rv.result;
+    }
+
+    #! the options that make the client accept the server of the connection
+    private hash<string, hash<auto>> accepting() {
+        return {
+            "ssl_ca_cert_data": {"ssl_ca_cert_data": pem.own.cert},
+            "ssl_ca_file": {"ssl_ca_file": dir + "/own.pem"},
+            "ssl_ca_path": {"ssl_ca_path": dir + "/ca"},
+            "ssl_pinned_cert": {"ssl_pinned_cert": pem.own.cert},
+        };
+    }
+
+    defaultTest() {
+        foreach hash<auto> tls in (({}, {"ssl_verify_cert": True}, {"ssl_ca_file": "", "ssl_pinned_cert": ""})) {
+            assertRegex(Refused, run(tls, own).error ?? "no error", sprintf("%y", tls));
+            assertEq((), TlsHandler::take());
+            assertEq("end", run(tls, trusted).text);
+            assertEq((trusted,), TlsHandler::take());
+        }
+    }
+
+    ownTest() {
+        foreach hash<auto> i in (accepting().pairIterator()) {
+            foreach string via in (("fetch", "http")) {
+                assertEq("end", run(i.value, own + "/x", {"via": via}).text, i.key + " " + via);
+                assertEq((own,), TlsHandler::take(), i.key);
+            }
+            # the scheme is not case-sensitive
+            assertEq("end", run(i.value, regex_subst(own, "^https", "HTTPS")).text, i.key);
+            TlsHandler::take();
+        }
+    }
+
+    #! The request has the options of the connection and the size limit of the response
+    sizeTest() {
+        string too_large = sprintf("%s/size/%d", own, TenantActionRunner::MaxResponseBytes + 1);
+        foreach hash<auto> i in (accepting().pairIterator()) {
+            foreach string via in ("fetch", "http") {
+                string label = i.key + " " + via;
+                assertEq(1000, run(i.value, own + "/size/1000", {"via": via}).text.size(), label);
+                hash<auto> rv = run(i.value, too_large, {"via": via});
+                assertRegex("TS-TENANT-LIMIT: the response exceeds the size limit$", rv.error ?? "no error", label);
+                assertNRegex(Refused, rv.error ?? "", label);
+                assertEq((own, own), TlsHandler::take(), label);
+            }
+            # also after a redirect
+            assertRegex("TS-TENANT-LIMIT: the response exceeds the size limit$",
+                run(i.value, redirect(own, too_large)).error ?? "no error", i.key);
+            assertEq((own, own), TlsHandler::take(), i.key);
+        }
+        # the server is verified before anything is received
+        assertRegex(Refused, run({}, too_large).error ?? "no error");
+        assertEq((), TlsHandler::take());
+    }
+
+    #! Runs a single poll that makes a request to each URL, and returns the answers
+    private list<hash<auto>> poll(hash<auto> tls, list<string> urls) {
+        hash<auto> rv = tenant().callFunction("call", "single", ctx(tls), (App, "single", {"urls": urls}));
+        assertNothing(rv.err, sprintf("%y", rv));
+        assertEq(urls.size(), rv.result.events.lsize(), sprintf("%y", rv));
+        return rv.result.events ?? ();
+    }
+
+    singlePollTest() {
+        foreach hash<auto> i in (accepting().pairIterator()) {
+            # each request of the poll, also a later one and one after a redirect
+            assertEq(("end", "end", "end"), (map $1.text, poll(i.value, (own, own + "/2", redirect(own, own)))), i.key);
+            assertEq((own, own, own, own), TlsHandler::take(), i.key);
+            # no option at another address
+            list<hash<auto>> l = poll(i.value, (other_port, other_host, redirect(own, other_port), own));
+            assertEq((Refused, Refused, Refused, "end"),
+                (map $1.text ?? (regex($1.error ?? "", Refused) ? Refused : $1.error), l), i.key);
+            assertEq((own, own), TlsHandler::take(), i.key);
+        }
+        assertRegex(Refused, poll({}, (own,))[0].error ?? "no error");
+        assertEq((), TlsHandler::take());
+    }
+
+    otherTest() {
+        foreach hash<auto> i in (accepting().pairIterator()) {
+            foreach string other in ((other_port, other_host)) {
+                assertRegex(Refused, run(i.value, other).error ?? "no error", i.key + " " + other);
+                assertEq((), TlsHandler::take(), i.key);
+            }
+            # another server is verified as without the options
+            assertEq("end", run(i.value, trusted).text, i.key);
+            TlsHandler::take();
+            # the address of the connection is another scheme
+            hash<auto> rv = tenant().callFunction("call", "exec",
+                ctx(i.value, regex_subst(own, "^https", "http")), (App, "raw", {"url": own}));
+            assertRegex(Refused, rv.result.error ?? "no error", sprintf("%s: %y", i.key, rv));
+            assertEq((), TlsHandler::take(), i.key);
+        }
+    }
+
+    reasonTest() {
+        hash<string, string> reasons = {
+            own: "self-signed certificate",
+            listen("127.0.0.1", "leaf"): "it was issued by an unknown CA (unable to get local issuer certificate)",
+            listen("127.0.0.1", "chain"):
+                "it was issued by an unknown CA (self-signed certificate in certificate chain)",
+        };
+        foreach hash<auto> i in (reasons.pairIterator()) {
+            foreach string via in (("fetch", "http")) {
+                # not the connection's own address
+                assertEq("SOCKET-SSL-ERROR: the certificate of the server was refused: " + i.value,
+                    run({}, i.key, {"via": via}, NOTHING, plain).error, via);
+                assertEq("SOCKET-SSL-ERROR: the certificate of the server that the request was redirected to was refused: "
+                    + i.value, run({}, redirect(plain, i.key), {"via": via}, NOTHING, plain).error, via);
+                assertEq((plain,), TlsHandler::take(), via);
+            }
+            checkAdvice(run({}, i.key, {}, NOTHING, i.key).error, i.value);
+        }
+        assertRegex("^SOCKET-SSL-ERROR: the certificate of the server was refused: it was issued for another host \\(IP "
+            "address mismatch\\)\\.  To use", run({"ssl_ca_cert_data": pem.misnamed.cert}, misnamed, {}, NOTHING,
+            misnamed).error);
+    }
+
+    redirectTest() {
+        foreach hash<auto> i in (accepting().pairIterator()) {
+            foreach string other in ((other_port, other_host)) {
+                assertRegex(Refused, run(i.value, redirect(own, other)).error ?? "no error", i.key + " " + other);
+                assertEq((own,), TlsHandler::take(), i.key);
+            }
+            assertEq("end", run(i.value, redirect(own, trusted)).text, i.key);
+            assertEq((own, trusted), TlsHandler::take(), i.key);
+            # to the connection's own address
+            assertEq("end", run(i.value, redirect(own, own)).text, i.key);
+            assertEq((own, own), TlsHandler::take(), i.key);
+            assertEq("end", run(i.value, redirect(plain, own)).text, i.key);
+            assertEq((plain, own), TlsHandler::take(), i.key);
+        }
+    }
+
+    wrongTest() {
+        foreach hash<auto> tls in ((
+            {"ssl_ca_cert_data": pem.unknown.cert},
+            {"ssl_ca_file": dir + "/unknown.pem"},
+            # the CA certificates replace the default ones
+            {"ssl_ca_cert_data": pem.trusted.cert},
+            {"ssl_pinned_cert": pem.trusted.cert},
+        )) {
+            hash<auto> r = run(tls, own);
+            assertRegex(tls.ssl_pinned_cert ? "pinned" : Refused, r.error, sprintf("%y", keys tls));
+            assertEq((), TlsHandler::take());
+        }
+        # a server that is trusted by default is refused with another CA or pin at the connection's own address
+        foreach string opt in (("ssl_ca_cert_data", "ssl_pinned_cert")) {
+            hash<auto> rv = tenant().callFunction("call", "exec", ctx({(opt): pem.own.cert}, trusted),
+                (App, "raw", {"url": trusted}));
+            assertTrue(exists rv.result.error, sprintf("%s: %y", opt, rv));
+            assertEq((), TlsHandler::take());
+        }
+    }
+
+    #! an error at the connection's own address says what to do
+    private checkAdvice(*string error, string label) {
+        assertRegex(Refused, error ?? "no error", label);
+        assertRegex("option ssl_pinned_cert, or .* ssl_ca_cert_data\\.  The option ssl_verify_cert is not used", error ?? "",
+            label);
+        assertNRegex("v8-tls-|BEGIN", error ?? "", label);
+    }
+
+    offTest() {
+        foreach hash<auto> i in (Off.pairIterator()) {
+            hash<auto> tls = {(i.key): i.value};
+            foreach string via in (("fetch", "http")) {
+                checkAdvice(run(tls, own, {"via": via}).error, i.key + " " + via);
+            }
+            assertRegex(Refused, run(tls, other_port).error ?? "no error", i.key);
+            # also not with a certificate that does not match
+            assertRegex(Refused, run(tls + {"ssl_ca_cert_data": pem.unknown.cert}, own).error ?? "no error", i.key);
+            assertRegex("pinned", run(tls + {"ssl_pinned_cert": pem.unknown.cert}, own).error ?? "no error", i.key);
+            assertEq((), TlsHandler::take(), i.key);
+            # and the options that give the certificate work with it
+            foreach hash<auto> a in (accepting().pairIterator()) {
+                assertEq("end", run(tls + a.value, own).text, i.key + " " + a.key);
+            }
+            TlsHandler::take();
+        }
+        # the advice is for the connection's own address only
+        assertNRegex("ssl_", run({}, redirect(plain, other_port)).error);
+        hash<auto> rv = tenant().callFunction("call", "exec", ctx({}), (App, "raw", {"url": other_port}));
+        assertRegex(Refused, rv.result.error);
+        assertNRegex("ssl_", rv.result.error);
+        TlsHandler::take();
+        # a connection of an app
+        TypeScriptAppRestConnection conn({"name": "c", "url": "tsrest-tls-test://",
+            "opts": {"server": host(own), "ssl_verify_cert": False}});
+        assertEq(False, conn.getRealOptions().ssl_verify_cert);
+        checkAdvice(workspace().callFunction("provider", conn, {"url": own}).error, "a saved connection");
+        assertEq((), TlsHandler::take());
+    }
+
+    modeTest() {
+        TlsVerifyMode mode = get_global_tls_verify_mode();
+        on_exit set_global_tls_verify_mode(mode);
+        set_global_tls_verify_mode(TlsVerifyMode::Tolerant);
+        # a client without options does not verify the server in this mode
+        HTTPClient hc({"url": own});
+        assertEq(200, hc.send(NOTHING, "GET", "/").status_code);
+        TlsHandler::take();
+
+        foreach string via in (("fetch", "http")) {
+            checkAdvice(run({}, own, {"via": via}).error, via);
+            checkAdvice(run(Off, own, {"via": via}).error, via);
+            assertRegex(Refused, run({}, other_port, {"via": via}).error ?? "no error", via);
+        }
+        assertRegex(Refused, run({"ssl_ca_cert_data": pem.unknown.cert}, own).error ?? "no error");
+        assertRegex("pinned", run({"ssl_pinned_cert": pem.unknown.cert}, own).error ?? "no error");
+        assertEq((), TlsHandler::take());
+        assertRegex(Refused, run({}, redirect(plain, own)).error ?? "no error");
+        assertEq((plain,), TlsHandler::take());
+        assertEq("end", run({}, trusted).text);
+        TlsHandler::take();
+    }
+
+    nameTest() {
+        foreach string via in (("fetch", "http")) {
+            # the certificate is trusted, but it is for the address only
+            assertEq("SOCKET-SSL-ERROR: the certificate of the server was refused: it was issued for another host "
+                "(hostname mismatch)", run({}, listenName("trusted"), {"via": via}).error, via);
+            assertEq((), TlsHandler::take(), via);
+            assertEq("end", run({}, listenName("named"), {"via": via}).text, via);
+            TlsHandler::take();
+        }
+    }
+
+    misnamedTest() {
+        hash<auto> pin = {"ssl_pinned_cert": pem.misnamed.cert};
+        checkAdvice(run({}, misnamed, {}, NOTHING, misnamed).error, "no option");
+        checkAdvice(run({"ssl_ca_cert_data": pem.misnamed.cert}, misnamed, {}, NOTHING, misnamed).error, "ssl_ca_cert_data");
+        assertEq((), TlsHandler::take());
+        assertEq("end", run(pin, misnamed, {}, NOTHING, misnamed).text);
+        assertEq((misnamed,), TlsHandler::take());
+    }
+
+    #! the options of a connection that gets a token
+    private hash<auto> oauth() {
+        return {"oauth2_grant_type": "client_credentials", "oauth2_client_id": "c",
+            "oauth2_client_secret": "made-up", "oauth2_token_url": plain + "/token"};
+    }
+
+    #! creates a connection of the app whose post-auth function returns the given options
+    private TypeScriptAppRestConnection authConnection(hash<auto> returned, hash<auto> opts = {}) {
+        # an option that is not a string: the options can take a value of any type
+        return new TypeScriptAppRestConnection({"name": "c", "url": "tsrest-tls-auth-test://",
+            "opts": {"server": host(own), "timeout": 30000, "returned": make_json(returned)} + opts});
+    }
+
+    #! creates a connection of a class of ClientConnections
+    private static AbstractConnection clientConnection(string cls, string address, hash<auto> opts) {
+        hash<auto> info = ClientConnections{cls};
+        return cast<AbstractConnection>(create_object(cls, {"name": "c", "url": "tsrest-" + info.app + "://",
+            "opts": {"server": TenantTlsOptionsTest::host(address)} + info.opts + opts}));
+    }
+
+    #! returns the error of a request of each client of a connection
+    private static hash<string, string> clientErrors(string cls, string address, hash<auto> opts) {
+        AbstractConnection conn = TenantTlsOptionsTest::clientConnection(cls, address, opts);
+        hash<string, string> rv = {};
+        foreach hash<auto> i in ({"get": "get", "getAsync": "restGet"}.pairIterator()) {
+            try {
+                call_object_method(call_object_method(conn, i.key, False), i.value, "/x");
+                rv{i.key} = "";
+            } catch (hash<ExceptionInfo> ex) {
+                rv{i.key} = ex.err + ": " + ex.desc;
+            }
+        }
+        return rv;
+    }
+
+    #! the clients that the connection creates for its login, its ping and the calls of the server
+    clientsTest() {
+        const string Failed = "certificate verify failed";
+        foreach string cls in (keys ClientConnections) {
+            hash<auto> cases = accepting() + {
+                "a location": {"ssl_ca_file": "file://" + dir + "/own.pem"},
+                "ssl_verify_cert": {"ssl_verify_cert": False},
+            };
+            foreach hash<auto> i in (cases.pairIterator()) {
+                assertEq({"get": "", "getAsync": ""}, clientErrors(cls, own, i.value), cls + " " + i.key);
+                assertEq((own, own), TlsHandler::take(), cls + " " + i.key);
+            }
+            # the certificates replace the default ones, and one that does not match is not enough
+            foreach hash<auto> i in ({
+                "no option": (own, {}),
+                "another certificate": (own, {"ssl_ca_cert_data": pem.unknown.cert}),
+                "the default ones": (trusted, {"ssl_ca_cert_data": pem.own.cert}),
+                "another host": (misnamed, {"ssl_ca_cert_data": pem.misnamed.cert}),
+            }.pairIterator()) {
+                map assertRegex(Failed, $1.value, sprintf("%s %s %s", cls, i.key, $1.key)),
+                    clientErrors(cls, i.value[0], i.value[1]).pairIterator();
+                assertEq((), TlsHandler::take(), cls + " " + i.key);
+            }
+            # with a client certificate
+            assertEq({"get": "", "getAsync": ""}, clientErrors(cls, own, accepting().ssl_ca_cert_data
+                + {"ssl_cert_data": pem.client.cert, "ssl_key_data": pem.client.key}), cls);
+            assertEq((own + " with a certificate", own + " with a certificate"), TlsHandler::take(), cls);
+        }
+
+        # the login, at a server with such a certificate, and the request after it
+        hash<auto> login = oauth() + {"oauth2_token_url": own + "/token"};
+        assertEq({"get": "", "getAsync": ""}, clientErrors("TypeScriptAppRestConnection", own,
+            login + accepting().ssl_ca_cert_data));
+        assertEq((own, own, own, own), TlsHandler::take());
+        map assertRegex(Failed, $1.value, $1.key),
+            clientErrors("TypeScriptAppRestConnection", own, login).pairIterator();
+        assertEq((), TlsHandler::take());
+
+        # a login at another host, whose certificate a default CA signed: the option replaces the default ones there too,
+        # and can have the certificates of both
+        login.oauth2_token_url = trusted + "/token";
+        map assertRegex(Failed, $1.value, $1.key), clientErrors("TypeScriptAppRestConnection", own,
+            login + accepting().ssl_ca_cert_data).pairIterator();
+        assertEq((), TlsHandler::take());
+        assertEq({"get": "", "getAsync": ""}, clientErrors("TypeScriptAppRestConnection", own,
+            login + {"ssl_ca_cert_data": pem.own.cert + pem.trusted.cert}));
+        assertEq((trusted, own, trusted, own), TlsHandler::take());
+        # no certificate: such a connection is not created
+        assertThrows("CONNECTION-OPTION-ERROR", \TenantTlsOptionsTest::clientConnection(),
+            ("TypeScriptAppRestConnection", own, {"ssl_ca_cert_data": "made-up"}));
+        assertEq((), TlsHandler::take());
+
+        # the ping
+        assertTrue(clientConnection("TypeScriptAppRestConnection", own, accepting().ssl_ca_cert_data).ping().ok);
+        assertFalse(clientConnection("TypeScriptAppRestConnection", own, {}).ping().ok);
+        TlsHandler::take();
+    }
+
+    #! the calls for a connection without an https address work, and a warning names the options that are not used
+    unusedTest() {
+        string path = host_dir + "/unused.log";
+        {
+            Logger logger("tls", LoggerLevel::LevelWarn);
+            LoggerAppenderFile appender("tls", new LoggerLayoutPattern("%p %m%n"), path);
+            appender.open();
+            logger.addAppender(appender);
+            DataProvider::setGlobalLogger(logger);
+        }
+        on_exit DataProvider::setGlobalLogger();
+        hash<auto> tls = {"ssl_ca_cert_data": pem.own.cert, "ssl_pinned_cert": pem.own.cert,
+            "ssl_key_password": "made-up-phrase", "ssl_ca_file": ""};
+        int seen = 0;
+        # returns the lines that the call logs
+        code logged = list<string> sub (auto address, hash<auto> opts, string url) {
+            hash<TsTenantContext> c = <TsTenantContext>{"tenant": "a", "connection": "c",
+                "conn_opts": opts + {"url": address}};
+            auto rv = TenantActionRunner::exec(c, App, "raw", {"url": url});
+            assertEq("end", rv.text, sprintf("%y: %y", address, rv));
+            list<string> lines = select ReadOnlyFile::readTextFile(path).split("\n"), $1.val();
+            int start = seen;
+            seen = lines.size();
+            return seen > start ? extract lines, start : ();
+        };
+        # the address without TLS, addresses that are not known before the login, and what is no address
+        foreach auto address in ((plain, "https://auto", "https://{{server}}", "https://www.example.{{location}}/v2",
+            "https://", "https://made-up-user:made-up-word@", "", NOTHING)) {
+            foreach string url in ((plain, trusted)) {
+                string label = sprintf("%y %s", address, url);
+                list<string> lines = logged(address, tls, url);
+                assertEq(1, lines.size(), label);
+                assertRegex("^WARN .*\"c\" of app \"" + App + "\": the TLS options .* are not used", lines[0], label);
+                foreach string name in (keys tls) {
+                    assertEq(name != "ssl_ca_file", lines[0].find(name) >= 0, label + " " + name);
+                }
+                assertNRegex("made-up|CERTIFICATE|https?://", lines[0], label);
+            }
+        }
+        # an option that names a file or a directory: the name of the option only
+        foreach string name in ("ssl_ca_file", "ssl_ca_path", "ssl_cert_path", "ssl_key_path") {
+            list<string> lines = logged(plain, {name: host_dir + "/made-up.pem"}, plain);
+            assertEq(1, lines.size(), name);
+            assertRegex(name, lines[0]);
+            assertNRegex("made-up|" + host_dir, lines[0], name);
+        }
+        # no warning without options, and none if they are used
+        assertEq((), logged(plain, {}, plain));
+        assertEq((), logged(plain, {"ssl_ca_file": "", "ssl_verify_cert": True}, plain));
+        assertEq((), logged(own, accepting().ssl_ca_cert_data, own));
+        # a logger that refuses the entry does not make the call fail, also not one that the host does not share with
+        # the tenant's code, for which the logger's member cannot be changed
+        RefusingLogger refusing();
+        DataProvider::setGlobalLogger(refusing);
+        assertEq("end", TenantActionRunner::exec(<TsTenantContext>{"tenant": "a", "connection": "c",
+            "conn_opts": tls + {"url": plain}}, App, "raw", {"url": plain}).text);
+        assertEq(1, refusing.count);
+        assertEq("end", run(tls, plain, NOTHING, NOTHING, plain).text);
+        # the stop of a call is no error of the logger
+        foreach string err in ("THREAD-CANCELLED", "PROGRAM-INTERRUPTED") {
+            RefusingLogger stopped(err);
+            DataProvider::setGlobalLogger(stopped);
+            assertThrows(err, "the entry is refused", \TenantActionRunner::exec(), (<TsTenantContext>{"tenant": "a",
+                "connection": "c", "conn_opts": tls + {"url": plain}}, App, "raw", {"url": plain}));
+        }
+        TlsHandler::take();
+    }
+
+    #! runs the calls of trusted code for a tenant in a sandboxed Program
+    private static setTrusted(string dir) {
+        Program p(PO_NEW_STYLE);
+        p.parse("auto sub run(code c) { return call_function(c); }", "host-sandbox");
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        sm.setFilesystemDefaultPolicy(False);
+        sm.addFilesystemAllowedPath(dir, QSEC_READ);
+        p.setSandboxManager(sm);
+        TenantActionRunner::setTrustedCallSandbox(auto sub (hash<TsTenantContext> ctx, code call) {
+            return p.callFunction("run", call);
+        });
+    }
+
+    returnedTest() {
+        # each option of the connections that has to do with TLS; http_version only mentions it
+        *list<string> names = map $1.key, HttpConnection::ConnectionScheme.options.pairIterator(),
+            $1.key != "http_version" && ($1.key + " " + $1.value.short_desc + " " + $1.value.desc) =~ /ssl|tls|certificate/i;
+        foreach string name in (("ssl_verify_cert", "ssl_ca_cert_data", "ssl_pinned_cert", "ssl_cert_data")) {
+            assertTrue(inlist(name, names), name);
+        }
+        hash<auto> returned = (map {$1: "made-up"}, names) + Off + {"ssl_ca_cert_data": pem.own.cert, "tls_later": "x",
+            "ping_path": "/made-up"};
+
+        # when the connection is created
+        TypeScriptAppRestConnection conn = authConnection(returned);
+        hash<auto> opts = conn.getRealOptions();
+        assertEq("/made-up", opts.ping_path);
+        assertEq((), (select keys opts, $1 != "ping_path" && exists returned{$1}) ?? ());
+        assertRegex(Refused, workspace().callFunction("provider", conn, {"url": own}).error ?? "no error");
+        assertEq((), TlsHandler::take());
+
+        # the owner's own options stay
+        conn = authConnection(Off + {"ssl_ca_cert_data": pem.unknown.cert}, accepting().ssl_ca_cert_data);
+        assertEq(pem.own.cert, conn.getRealOptions().ssl_ca_cert_data);
+        assertEq("end", workspace().callFunction("provider", conn, {"url": own}).text);
+        TlsHandler::take();
+
+        # when the connection gets its token
+        conn = authConnection(returned, oauth());
+        *hash<auto> update = conn.processOAuth2TokenResponse({"access_token": "made-up", "token_type": "Bearer"});
+        assertEq("/made-up", update.ping_path);
+        assertEq((), (select keys update, $1 != "ping_path" && exists returned{$1}) ?? ());
+
+        # at the first login of a client
+        conn = authConnection(returned, oauth());
+        list<hash<auto>> updates = ();
+        conn.setUpdateOptionsCode(sub (hash<auto> new_opts) { updates += new_opts; });
+        conn.get(False).getToken();
+        try {
+            conn.get();
+        } catch (hash<ExceptionInfo> ex) {
+            # the server of the connection has a certificate that the client refuses
+            assertRegex("certificate verify failed", ex.desc);
+        }
+        assertTrue(updates.val());
+        update = foldl $1 + $2, updates;
+        assertEq("/made-up", update.ping_path);
+        assertEq((), (select keys update, $1 != "ping_path" && exists returned{$1}) ?? ());
+
+        # a connection update of an action
+        hash<auto> given;
+        TenantActionRunner::setConnectionUpdateHandler(sub (AbstractConnection c, hash<auto> h) { given = h; });
+        conn = new TypeScriptAppRestConnection({"name": "c", "url": "tsrest-tls-test://", "opts": {"server": host(own)}});
+        hash<auto> req = {"update": Off + accepting().ssl_ca_cert_data + {"token": "made-up"}};
+        conn.getDataProvider().getChildProviderEx("update").doRequest(req);
+        assertEq({"token": "made-up"}, given);
+        hash<auto> rv = tenant().callFunction("call", "exec", ctx({}), (App, "update", req));
+        assertEq({"token": "made-up"}, rv.result.connection_update, sprintf("%y", rv));
+        TlsHandler::take();
+    }
+
+    #! the log names a few of the options, which the app can name as it likes, and gives their number
+    returnedLogTest() {
+        string path = host_dir + "/returned.log";
+        {
+            Logger logger("tls", LoggerLevel::LevelWarn);
+            LoggerAppenderFile appender("tls", new LoggerLayoutPattern("%p %m%n"), path);
+            appender.open();
+            logger.addAppender(appender);
+            DataProvider::setGlobalLogger(logger);
+        }
+        on_exit DataProvider::setGlobalLogger();
+        int seen = 0;
+        # returns the line that a call logs whose app returns the options
+        code logged = string sub (hash<auto> options) {
+            hash<auto> rv = TenantActionRunner::exec(cast<hash<TsTenantContext>>(ctx({})), App, "update", {"update": options + {"token": "made-up"}});
+            assertEq({"token": "made-up"}, rv.connection_update);
+            list<string> lines = select ReadOnlyFile::readTextFile(path).split("\n"), $1.val();
+            assertEq(seen + 1, lines.size());
+            seen = lines.size();
+            return lines.last();
+        };
+        # many long names
+        string line = logged(map {sprintf("ssl_%03d_", $1) + strmul("x", 2000): "x"}, xrange(1, 201));
+        assertRegex("and 195 more$", line.substr(-40));
+        assertTrue(line.length() < 600, sprintf("the entry has %d characters", line.length()));
+        assertTrue(line.find("ssl_001_xxx") > 0);
+        # few short names are all in the log
+        line = logged(map {"ssl_" + $1: "x"}, xrange(1, 6));
+        assertEq((), (select xrange(1, 6), line.find("ssl_" + $1) < 0) ?? (), line);
+        assertNRegex("more", line);
+        line = logged(map {"ssl_" + $1: "x"}, xrange(1, 7));
+        assertRegex("and 1 more$", line);
+        # a name is counted in characters, not in bytes
+        line = logged({"tls_" + strmul("\u00e4", 60): "x"});
+        assertEq(60, line.length() - replace(line, "\u00e4", "").length(), line);
+        assertNRegex("\\.\\.\\.", line);
+    }
+
+    #! the TLS options are removed also if the logger refuses the entry, and the call goes on
+    returnedRefusedTest() {
+        on_exit DataProvider::setGlobalLogger();
+        hash<auto> req = {"update": Off + accepting().ssl_ca_cert_data + {"token": "made-up"}};
+        {
+            RefusingLogger refusing();
+            DataProvider::setGlobalLogger(refusing);
+            assertEq({"token": "made-up"}, TenantActionRunner::exec(cast<hash<TsTenantContext>>(ctx({})), App, "update", req).connection_update);
+            assertEq(1, refusing.count);
+        }
+        # the function after a login
+        {
+            TypeScriptAppRestConnection conn = authConnection(Off + {"ping_path": "/made-up"}, oauth());
+            RefusingLogger refusing();
+            DataProvider::setGlobalLogger(refusing);
+            *hash<auto> update = conn.processOAuth2TokenResponse({"access_token": "made-up", "token_type": "Bearer"});
+            assertEq("/made-up", update.ping_path);
+            assertEq((), (select keys update, $1 != "ping_path" && Off.hasKey($1)) ?? ());
+            assertTrue(refusing.count > 0);
+        }
+        # the stop of a call is no error of the logger
+        foreach string err in (("THREAD-CANCELLED", "PROGRAM-INTERRUPTED")) {
+            RefusingLogger refusing(err);
+            DataProvider::setGlobalLogger(refusing);
+            assertThrows(err, \TenantActionRunner::exec(), (cast<hash<TsTenantContext>>(ctx({})), App, "update", req));
+        }
+    }
+
+    returnedAddressTest() {
+        hash<auto> client = {"ssl_cert_data": pem.client.cert, "ssl_key_data": pem.client.key};
+        # the function's address is one of the connection from then on
+        TypeScriptAppRestConnection conn = authConnection({"url": other_port}, oauth());
+        *hash<auto> update = conn.processOAuth2TokenResponse({"access_token": "made-up", "token_type": "Bearer"});
+        assertEq(host(other_port), regex_subst(update.url, "^.*://", ""));
+
+        foreach string opt in (("ssl_ca_cert_data", "ssl_pinned_cert")) {
+            hash<auto> tls = accepting(){opt} + client;
+            # the server must match the owner's certificate, and the client certificate is not offered
+            foreach string address in ((other_port, own)) {
+                foreach string app in (AuthApps) {
+                    hash<auto> rv = tenant().callFunction("call", "exec", ctx(tls, address), (app, "raw",
+                        {"url": address}));
+                    assertEq("end", rv.result.text, sprintf("%s %s: %y", app, opt, rv));
+                    assertEq((address,), TlsHandler::take(), app + " " + opt);
+                }
+            }
+            # an app without such a function
+            assertEq("end", run(tls, own).text, opt);
+            assertEq((own + " with a certificate",), TlsHandler::take(), opt);
+        }
+        hash<auto> rv = tenant().callFunction("call", "exec", ctx({"ssl_ca_cert_data": pem.unknown.cert}, other_port),
+            ("tls-auth-test", "raw", {"url": other_port}));
+        assertRegex(Refused, rv.result.error ?? "no error");
+        assertEq((), TlsHandler::take());
+    }
+
+    #! an app can write what its program gives to the host for a request
+    keysTest() {
+        string cert = pem.own.cert;
+        # the program's text for the host is changed: the request goes to the address given there
+        assertEq("end", run({}, own, {"keys": {"url": trusted}}).text);
+        assertEq((trusted,), TlsHandler::take());
+        hash<auto> all = {
+            "ssl_verify_cert": False, "ssl_verify_mode": 0, "accept_all_certs": True, "rejectUnauthorized": False,
+            "ssl_ca_cert_data": cert, "ssl_pinned_cert": cert, "ca": cert,
+        };
+        list<hash<auto>> sets = ();
+        foreach string key in (keys all) {
+            sets += {(key): all{key}};
+        }
+        # with the names of what the host keeps for the call
+        hash<UrlInfo> ui = parse_url(own);
+        sets += ({"tls": {"origin": ("https", ui.host, ui.port), "opts": all}},
+            {"call": {"tls": {"opts": all}}, "conn_opts": all + {"url": own}, "opts": all});
+        foreach hash<auto> h in (sets) {
+            foreach string via in (("fetch", "http")) {
+                assertRegex(Refused, run({}, own, {"keys": h, "via": via}).error ?? "no error",
+                    sprintf("%y %s", keys h, via));
+                assertEq((), TlsHandler::take());
+            }
+        }
+        # the connection's own certificate is not replaced, and its options are not used elsewhere
+        assertRegex("pinned", run({"ssl_pinned_cert": pem.trusted.cert}, own, {"keys": all}).error ?? "no error");
+        assertRegex(Refused, run(accepting().ssl_ca_cert_data, other_port, {"keys": all}).error ?? "no error");
+        assertEq((), TlsHandler::take());
+    }
+
+    clientTest() {
+        hash<string, hash<auto>> forms = {
+            "data": {"ssl_cert_data": pem.client.cert, "ssl_key_data": pem.client.key},
+            "files": {"ssl_cert_path": dir + "/client.pem", "ssl_key_path": dir + "/client.key"},
+            # the data is used, and the files are not read
+            "both": {"ssl_cert_data": pem.client.cert, "ssl_key_data": pem.client.key,
+                "ssl_cert_path": host_dir + "/client.pem", "ssl_key_path": host_dir + "/client.key"},
+        };
+        foreach hash<auto> i in (forms.pairIterator()) {
+            hash<auto> tls = i.value + {"ssl_ca_cert_data": pem.own.cert};
+            assertEq("end", run(tls, own).text, i.key);
+            assertEq((own + " with a certificate",), TlsHandler::take(), i.key);
+            assertEq("end", run(tls, trusted).text, i.key);
+            assertEq((trusted,), TlsHandler::take(), i.key);
+            assertEq("end", run(tls, redirect(own, trusted)).text, i.key);
+            assertEq((own + " with a certificate", trusted), TlsHandler::take(), i.key);
+        }
+    }
+
+    requestTest() {
+        hash<auto> given = Off + accepting().ssl_ca_cert_data;
+        foreach hash<auto> req in ((
+            given,
+            {"set": given},
+            {"set": {"ssl_verify_cert": False}, "via": "http"},
+            {"init": {"rejectUnauthorized": False, "ca": pem.own.cert} + given},
+            {"init": {"rejectUnauthorized": False, "ca": pem.own.cert} + given, "via": "http"},
+        )) {
+            assertRegex(Refused, run({}, own, req).error ?? "no error", sprintf("%y", keys req));
+            assertEq((), TlsHandler::take());
+        }
+        # the options and the address of the connection stay as they are
+        assertEq("end", run(accepting().ssl_ca_cert_data, own, {"set": {"ssl_ca_cert_data": pem.unknown.cert}}).text);
+        assertRegex(Refused, run(accepting().ssl_ca_cert_data, other_port, {"set": {"url": other_port}}).error ?? "no error");
+        # an option of the action
+        hash<auto> rv = tenant().callFunction("call", "exec", ctx({}) + {"opts": {"url": own} + given},
+            (App, "go", {}));
+        assertRegex(Refused, rv.result.error ?? "no error", sprintf("%y", rv));
+    }
+
+    #! an error names the option, and neither the file nor what is in it
+    private checkError(*string error, string opt, string label) {
+        assertRegex(opt, error ?? "no error", label);
+        assertNRegex("v8-tls-|PRIVATE KEY|BEGIN|made-up", error ?? "", label);
+    }
+
+    fileTest() {
+        hash<auto> files = {"ssl_ca_file": "own.pem", "ssl_ca_path": "ca", "ssl_cert_path": "client.pem",
+            "ssl_key_path": "client.key"};
+        hash<auto> others = accepting().ssl_ca_cert_data + {"ssl_cert_data": pem.client.cert,
+            "ssl_key_data": pem.client.key};
+        foreach hash<auto> i in (files.pairIterator()) {
+            hash<auto> tls = others - (i.key == "ssl_cert_path" ? "ssl_cert_data" : "ssl_key_data")
+                - (i.key =~ /^ssl_ca_/ ? ("ssl_cert_data", "ssl_ca_cert_data") : ("x",));
+            hash<auto> allowed = tls + {(i.key): dir + "/" + i.value};
+            assertEq("end", run(allowed, own).text, i.key);
+            TlsHandler::take();
+            # a file of the host that the tenant cannot read: the same error whether the file is there or not
+            string denied = run(tls + {(i.key): host_dir + "/" + i.value}, own).error;
+            checkError(denied, i.key, i.key);
+            assertEq(denied, run(tls + {(i.key): host_dir + "/none"}, own).error, i.key);
+            # a location with a scheme
+            checkError(run(tls + {(i.key): "file://" + dir + "/" + i.value}, own).error, i.key, "a location");
+            # a caller that cannot use the file system, whatever its sandbox allows
+            checkError(run(allowed, own, {}, tenant(PO_NO_FILESYSTEM)).error, i.key, "PO_NO_FILESYSTEM");
+            # the host's own code, with no sandbox: no file is read for the tenant
+            hash<auto> r = TenantActionRunner::exec(cast<hash<TsTenantContext>>(ctx(allowed)), App, "raw",
+                {"url": own});
+            checkError(r.error, i.key, "no sandbox");
+            assertEq((), TlsHandler::take(), i.key);
+            # the option is not used for another server, so nothing is refused there
+            assertEq("end", run(tls + {(i.key): host_dir + "/" + i.value}, trusted).text, i.key);
+            TlsHandler::take();
+        }
+        # CA certificates in a file and in data
+        hash<auto> two = {"ssl_ca_file": dir + "/unknown.pem"} + accepting().ssl_ca_cert_data;
+        assertEq("end", run(two, own).text);
+        TlsHandler::take();
+        checkError(run(two + {"ssl_ca_file": host_dir + "/unknown.pem"}, own).error, "ssl_ca_file", "a denied file");
+        checkError(run(two, own, {}, tenant(PO_NO_FILESYSTEM)).error, "ssl_ca_file", "PO_NO_FILESYSTEM");
+        assertEq((), TlsHandler::take());
+        # the data is used in the place of the files of the client certificate, also with no sandbox
+        hash<auto> r = TenantActionRunner::exec(cast<hash<TsTenantContext>>(ctx(accepting().ssl_ca_cert_data
+            + others{"ssl_cert_data", "ssl_key_data"} + {"ssl_cert_path": dir + "/client.pem",
+            "ssl_key_path": dir + "/client.key"})), App, "raw", {"url": own});
+        assertEq("end", r.text, sprintf("%y", r));
+        assertEq((own + " with a certificate",), TlsHandler::take());
+        # data needs no file system
+        assertEq("end", run(accepting().ssl_ca_cert_data, own, {}, tenant(PO_NO_FILESYSTEM)).text);
+        assertEq("end", TenantActionRunner::exec(cast<hash<TsTenantContext>>(
+            ctx(accepting().ssl_ca_cert_data)), App, "raw", {"url": own}).text);
+    }
+
+    invalidTest() {
+        foreach hash<auto> tls in ((
+            {"ssl_ca_cert_data": "made-up"},
+            {"ssl_ca_cert_data": pem.own.key},
+            {"ssl_ca_file": dir + "/bad.pem"},
+            {"ssl_ca_file": 1},
+            {"ssl_pinned_cert": "made-up"},
+            {"ssl_cert_data": "made-up"},
+            {"ssl_cert_data": pem.client.cert, "ssl_key_data": "made-up"},
+        )) {
+            hash<auto> r = run(tls, own);
+            if (tls.ssl_ca_file && tls.ssl_ca_file.typeCode() == NT_STRING) {
+                # an empty set of CA certificates
+                assertTrue(exists r.error);
+                assertNRegex("v8-tls-|no certificate", r.error);
+            } else {
+                checkError(r.error, tls.lastKey(), sprintf("%y", keys tls));
+            }
+            assertEq((), TlsHandler::take(), sprintf("%y", keys tls));
+        }
+        # a URL that is refused is not reported as a problem of the options
+        foreach string user in ("x@", "x:y@") {
+            foreach string via in ("fetch", "http") {
+                hash<auto> r = run(accepting().ssl_ca_cert_data, replace(own, "://", "://" + user), {"via": via});
+                assertNRegex("TLS options", r.error ?? "", user + " " + via);
+            }
+        }
+        TlsHandler::take();
+        # an address that no request can have
+        foreach auto url in ((NOTHING, 1, "", "https://", "x")) {
+            hash<auto> rv = tenant().callFunction("call", "exec",
+                {"tenant": "a", "conn_opts": accepting().ssl_ca_cert_data + {"url": url}}, (App, "raw", {"url": own}));
+            assertRegex(Refused, rv.result.error ?? "no error", sprintf("%y: %y", url, rv));
+        }
+    }
+
+    #! the calls for a tenant's connection log the names of its options, at the debug level too
+    logTest() {
+        # the host's code calls for the tenant (setTrusted()): a tenant's own code cannot write to a logger of the host
+        string path = host_dir + "/log";
+        {
+            Logger logger("tls", LoggerLevel::LevelAll);
+            LoggerAppenderFile appender("tls", new LoggerLayoutPattern("%m%n"), path);
+            appender.open();
+            logger.addAppender(appender);
+            DataProvider::setGlobalLogger(logger);
+        }
+        on_exit DataProvider::setGlobalLogger();
+        hash<string, hash<auto>> forms = {
+            "data": {"ssl_cert_data": pem.client.cert, "ssl_key_data": pem.client.key},
+            "files": {"ssl_cert_path": dir + "/client.pem", "ssl_key_path": dir + "/client.key"},
+        };
+        # the text of the key, its password and the directory of the files
+        list<string> values = (pem.client.key.split("\n")[1], "made-up-phrase", "v8-tls-");
+        foreach hash<auto> i in (forms.pairIterator()) {
+            hash<auto> tls = i.value + {"ssl_ca_cert_data": pem.own.cert, "ssl_key_password": "made-up-phrase"};
+            TypeScriptAppRestConnection conn({"name": "c", "url": "tsrest-tls-test://", "opts": tls + {"server": own}});
+            assertEq("end", conn.getDataProvider().getChildProviderEx("raw").doRequest({"url": own}).text, i.key);
+            # a request that fails
+            assertRegex(Refused, conn.getDataProvider().getChildProviderEx("raw").doRequest({"url": other_port}).error
+                ?? "no error", i.key);
+            list<string> lines = ReadOnlyFile::readTextFile(path).split("\n");
+            assertTrue((select lines, $1 =~ /ssl_key_password/).val(), i.key + ": the names are in the log");
+            foreach string value in (values) {
+                assertEq((), (map substr($1, 0, 200), lines, $1.find(value) >= 0), i.key);
+            }
+        }
+        TlsHandler::take();
+    }
+
+    entryTest() {
+        foreach hash<auto> i in (accepting().pairIterator()) {
+            Program p = tenant();
+            TypeScriptAppRestConnection conn({"name": "c", "url": "tsrest-tls-test://",
+                "opts": i.value + {"server": own}});
+            assertEq(own, regex_subst(conn.real_url, "/$", ""));
+            assertEq("end", p.callFunction("provider", conn, {"url": own}).text, i.key);
+            assertRegex(Refused, p.callFunction("provider", conn, {"url": other_port}).error ?? "no error", i.key);
+
+            foreach hash<auto> e in (({"url": own, "text": "end"}, {"url": other_port})) {
+                hash<auto> c = ctx(i.value);
+                hash<auto> start = p.callFunction("call", "start", c, (App, "events", {"url": e.url}));
+                assertFalse(exists start.err, sprintf("%y", start));
+                on_exit p.callFunction("call", "stop", c, (start.result,));
+                hash<auto> rv = p.callFunction("call", "poll", c, (start.result,));
+                assertEq(e.text, rv.result.events[0].text, sprintf("%s: %y", i.key, rv));
+                if (!e.text) {
+                    assertRegex(Refused, rv.result.events[0].error ?? "no error", i.key);
+                }
+            }
+        }
+    }
+}

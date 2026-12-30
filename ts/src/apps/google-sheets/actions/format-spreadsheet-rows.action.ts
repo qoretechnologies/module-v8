@@ -5,11 +5,15 @@ import {
   TQoreRgbColor,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { checkPathId } from '../../../global/helpers/path-id';
 import { GOOGLE_SHEETS_APP_NAME, GoogleSheetsError } from '../constants';
+import { quoteSheetTitle } from './constants';
 import { getGoogleDriveFileIdAllowedValues } from '../helpers/get-drive-file-id-allowed-values';
 import { getGoogleSheetIdAllowedValues } from '../helpers/get-sheet-id-allowed-values';
+import { checkRowNumbers } from '../helpers/check-row-numbers';
 import { createGoogleSheetsClient } from '../helpers/constants';
 
+// no option has a default value: Qore would send it as given, and it would replace the format of the rows
 const options = {
   spreadsheet_id: {
     required: true,
@@ -43,22 +47,18 @@ const options = {
   bold: {
     required: false,
     type: 'bool',
-    default_value: false,
   },
   italic: {
     required: false,
     type: 'bool',
-    default_value: false,
   },
   strikethrough: {
     required: false,
     type: 'bool',
-    default_value: false,
   },
   underline: {
     required: false,
     type: 'bool',
-    default_value: false,
   },
   horizontal_alignment: {
     required: false,
@@ -86,10 +86,18 @@ const options = {
   wrap_text: {
     required: false,
     type: 'bool',
-    default_value: false,
     desc: 'Whether to wrap text in cells',
   },
 } satisfies TQoreOptions;
+
+/**
+ * Returns the names of the values that are set.  The values of textFormat are named one by one: if textFormat itself is
+ * named, the service resets those that are not given.
+ */
+const getFormatFields = ({ textFormat = {}, ...format }: Record<string, any>): string =>
+  [...Object.keys(format), ...Object.keys(textFormat).map((name) => `textFormat.${name}`)]
+    .map((name) => `userEnteredFormat.${name}`)
+    .join(',');
 
 const formatSpreadsheetRows = QoreAppCreator.createLocalizedAction<typeof options>({
   app: GOOGLE_SHEETS_APP_NAME,
@@ -107,6 +115,9 @@ const formatSpreadsheetRows = QoreAppCreator.createLocalizedAction<typeof option
     if (!rows || !Array.isArray(rows) || rows.length === 0) {
       throw new GoogleSheetsError('At least one row number must be provided');
     }
+
+    checkPathId(spreadsheet_id, 'spreadsheet_id', GoogleSheetsError);
+    checkRowNumbers(rows);
 
     try {
       const sheetsClient = createGoogleSheetsClient(token);
@@ -131,7 +142,7 @@ const formatSpreadsheetRows = QoreAppCreator.createLocalizedAction<typeof option
 
       const dataResponse = await sheetsClient.spreadsheets.values.get({
         spreadsheetId: spreadsheet_id,
-        range: sheetTitle,
+        range: quoteSheetTitle(sheetTitle),
       });
 
       const sheetData = dataResponse.data.values || [];
@@ -184,7 +195,8 @@ const formatSpreadsheetRows = QoreAppCreator.createLocalizedAction<typeof option
             userEnteredFormat.textFormat.fontSize = fontSize;
           }
 
-          if (wrapText !== undefined) {
+          // an option passed without a value arrives as null
+          if (wrapText !== undefined && wrapText !== null) {
             userEnteredFormat.wrapStrategy = wrapText ? 'WRAP' : 'OVERFLOW_CELL';
           }
 
@@ -195,7 +207,7 @@ const formatSpreadsheetRows = QoreAppCreator.createLocalizedAction<typeof option
           return {
             repeatCell: {
               range: {
-                sheetId: parseInt(sheet_id),
+                sheetId: targetSheet.properties!.sheetId!,
                 startRowIndex: zeroBasedRowIndex,
                 endRowIndex: zeroBasedRowIndex + 1,
                 startColumnIndex: 0,
@@ -204,7 +216,7 @@ const formatSpreadsheetRows = QoreAppCreator.createLocalizedAction<typeof option
               cell: {
                 userEnteredFormat: userEnteredFormat,
               },
-              fields: 'userEnteredFormat(' + Object.keys(userEnteredFormat).join(',') + ')',
+              fields: getFormatFields(userEnteredFormat),
             },
           };
         })

@@ -8,6 +8,7 @@ import { getNocoDBRecordAllowedValues } from '../helpers/get-record-allowed-valu
 import { getNocoDBTableIdAllowedValues } from '../helpers/get-table-allowed-values';
 import { getNocoDBTableColumnsResponseType } from '../helpers/get-table-columns';
 import { getNocoDBWorkspaceAllowedValues } from '../helpers/get-workspace-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'upload_attachment';
 
@@ -80,7 +81,7 @@ const UploadAttachment = QoreAppCreator.createLocalizedAction<typeof options>({
       // v3 API endpoint: POST /api/v3/data/{baseId}/{tableId}/records/{recordId}/fields/{fieldId}/upload
       // Request body: { contentType, file (base64), filename }
       const response = await nocodbClient.post<NocoDBV3Record>(
-        `data/${baseId}/${table}/records/${recordId}/fields/${attachmentField}/upload`,
+        apiPath`data/${baseId}/${table}/records/${recordId}/fields/${attachmentField}/upload`,
         {
           contentType: typedFile.mime_type,
           file: typedFile.content,

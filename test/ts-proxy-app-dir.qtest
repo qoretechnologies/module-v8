@@ -1,0 +1,403 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires v8
+%requires yaml
+%requires FsUtil
+%requires DataProvider
+%requires ConnectionProvider
+%requires Util
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires TypeScriptActionInterface
+%requires TypeScriptProxy
+%endif
+
+%exec-class TsProxyAppDirTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! Gets no event
+class NoEventObserver inherits Observer {
+    update(string event_id, hash<auto> data_) {
+    }
+}
+
+#! The process server gets the directory of a dynamic app from the registration of the app
+/** The directory comes from the registration, not from the arguments of the function.  Each case makes its call as the
+    first one of a new process server, which does not have the app yet.  The master catalogue of the test writes down
+    each directory from which a process loads an app.  The test runs itself again in a child process with this master
+    catalogue, so that it registers only its own apps.
+*/
+class TsProxyAppDirTest inherits QUnit::Test {
+    public {
+        #! Safety ceiling for each wait: no wait is expected to take it
+        const Guard = 5m;
+
+        #! the environment variable that marks the child process
+        const ChildEnv = "QORE_V8_TEST_PROXY_APP_DIR_CHILD";
+
+        #! the environment variable with the file where the master catalogue writes the directories that it loads
+        const LoadLogEnv = "QORE_V8_TEST_PROXY_APP_DIR_LOG";
+
+        #! the environment variables that give the module an app catalogue to load when it is initialized
+        const CatalogueEnv = ("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT", "QORE_TYPESCRIPT_ACTION_SCRIPTS",
+            "QORE_TYPESCRIPT_ACTION_TEST_SCRIPTS", "QORE_DATA_PROVIDERS", "QORE_CONNECTION_PROVIDERS",
+            "QORE_DATASOURCE_PROVIDERS", "QORE_PROVIDER_INDEX_DIR");
+
+        #! an app with a table, without its name; "received" tells what the function of the app got
+        const TableApp = "{
+    display_name: name, desc: name, short_desc: name, logo: 'PHN2Zy8+', logo_file_name: 't.svg',
+    logo_mime_type: 'image/svg+xml', name, groups: ['Other'],
+    rest: { data: 'json', url: 'https://127.0.0.1:1', oauth2_grant_type: 'none' },
+    get_table_list: async () => ['items'],
+    get_record_type: async () => ({ type: 'hash', fields: {
+        name: { display_name: 'name', short_desc: 'name', desc: 'name', type: '*string' },
+        received: { display_name: 'received', short_desc: 'received', desc: 'received', type: '*string' },
+    } }),
+    search_records: async () => async () => undefined,
+    create_records: async (ctx, records, options) => ({
+        received: records.name.map(() => Object.keys(options).join(',')),
+    }),
+    actions: [],
+}";
+
+        #! an app with a webhook; its deregistration writes down what it got
+        const HookApp = "{
+    display_name: name, desc: name, short_desc: name, logo: 'PHN2Zy8+', logo_file_name: 't.svg',
+    logo_mime_type: 'image/svg+xml', name, groups: ['Other'],
+    rest: { data: 'json', url: 'https://127.0.0.1:1', oauth2_grant_type: 'none' },
+    actions: [{
+        app: name, action: 'hook', display_name: 'hook', short_desc: 'hook', desc: 'hook', action_code: 1,
+        options: { answer: { type: 'string', display_name: 'answer', short_desc: 'answer', desc: 'answer' } },
+        event_info: { desc: 'hook', type: {
+            id: { type: 'string', display_name: 'id', short_desc: 'id', desc: 'id' } } },
+        webhook_method: 'POST', webhook_auth: 0, webhook_perms: null,
+        webhook_register: async (ctx, url) => ({ subscription: 'sub-1', dynamic_path: ctx.opts.answer }),
+        webhook_deregister: async (ctx, url, reginfo) => {
+            require('fs').appendFileSync(process.env." + LoadLogEnv + ",
+                JSON.stringify({ pid: process.pid, deregistered: reginfo }) + '\\n');
+        },
+    }],
+}";
+
+        #! the master catalogue: one app of its own, "ShippedTable", and the dynamic apps of a directory
+        const Master = "const fs = require('fs');
+const path = require('path');
+function registerOne(api, app) {
+    const { actions, ...rest } = app;
+    api.registerDiscoveryInventory([{ app: app.name },
+        ...actions.map((action) => ({ app: action.app, action: action.action }))]);
+    api.registerApp(rest);
+    actions.forEach((action) => api.registerAction(action));
+}
+exports.actionsCatalogue = {
+    registerAppActions: function(api) {
+        const name = 'ShippedTable';
+        registerOne(api, " + TableApp + ");
+    },
+    getNewAppDirs: function() { return []; },
+    registerCustomApp: function(api, appFolder) {
+        fs.appendFileSync(process.env." + LoadLogEnv + ",
+            JSON.stringify({ pid: process.pid, loaded: appFolder }) + '\\n');
+        registerOne(api, require(path.join(appFolder, 'index.js')).default);
+    },
+};
+";
+    }
+
+    private {
+        #! the temporary directory of the test
+        TmpDir tmp;
+
+        #! the directory of the dynamic apps
+        string dir;
+
+        #! an empty directory that is not the directory of any app
+        string other;
+    }
+
+    constructor() : Test("the directory of an app in the process server", "1.0") {
+        if (!ENV{ChildEnv}) {
+            set_return_value(runChild());
+            return;
+        }
+        addTestCase("the registration of a webhook is the first call", \registerTest());
+        addTestCase("the deregistration of a webhook is the first call", \deregisterTest());
+        addTestCase("the creation of a record is the first call", \createTest());
+        addTestCase("an option of the creation of records that the app does not have", \optionTest());
+        addTestCase("an app of the catalogue", \catalogueTest());
+        addTestCase("the command CALL, which has no directory", \refusedCommandTest());
+        addTestCase("a call without a directory", \noDirectoryTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        if (!ENV{ChildEnv}) {
+            return;
+        }
+        tmp = new TmpDir();
+        dir = tmp.path + "/dynamic";
+        other = tmp.path + "/other";
+        mkdir(dir);
+        mkdir(other);
+        TypeScriptActionInterface::registerWebhookCreateDestroyApis(
+            hash<auto> sub (hash<auto> info) { return {"url": "https://127.0.0.1:1/hook"}; },
+            sub (hash<auto> info) {}
+        );
+    }
+
+    globalTearDown() {
+        if (ENV{ChildEnv}) {
+            TypeScriptActionInterface::shutdownServer();
+        }
+    }
+
+    #! runs this test in a child process with the master catalogue of the test; returns its exit code
+    private int runChild() {
+        TmpDir cat();
+        File f();
+        f.open2(cat.path + "/index.js", O_CREAT | O_WRONLY | O_TRUNC, 0644);
+        f.write(Master);
+        f.close();
+        hash<auto> env = ENV - CatalogueEnv;
+        env.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT = cat.path + "/index.js";
+        env{ChildEnv} = "1";
+        env{LoadLogEnv} = cat.path + "/loaded";
+        # the process server is the one of this source tree, and loads the module of it
+        env.PATH = get_script_dir() + "/../bin:" + env.PATH;
+        string module_dir = ENV.QORE_V8_TEST_QMOD_DIR ?? (get_script_dir() + "/../qlib");
+        env.QORE_MODULE_DIR = module_dir + ((*string md = ENV.QORE_MODULE_DIR).val() ? ":" + md : "");
+        hash<auto> result = Process::run(Process::getExecutablePath(), QORE_ARGV[1..], {"env": env});
+        print(result.stdout);
+        stderr.print(result.stderr);
+        return result.exit_code;
+    }
+
+    registerTest() {
+        string app = "DynamicHook";
+        register(app, HookApp);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        startNewServer();
+        AbstractDataProvider prov = registerWebhook(app);
+        assertLoaded(app, "registration");
+        cast<DelayedObservable>(prov).stopEvents();
+    }
+
+    #! The directory comes from the registration, not from the arguments of the function
+    deregisterTest() {
+        string app = "DynamicOtherHook";
+        register(app, HookApp);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        # without a server the test's own process registers the webhook
+        TypeScriptActionInterface::shutdownServer();
+        AbstractDataProvider prov = registerWebhook(app);
+
+        # an error of the deregistration is raised or logged; the function of the app writes down that it ran
+        startNewServer();
+        cast<DelayedObservable>(prov).stopEvents();
+        list<hash<auto>> lines = getServerLines();
+        assertEq(({"subscription": "sub-1", "dynamic_path": other},),
+            (map $1.deregistered, lines, $1.deregistered), "the app got its own answer");
+        # the only directory from which the server loaded an app is the one of the app
+        assertLoaded(app, "deregistration");
+        assertEq((), getEntries(other));
+    }
+
+    #! Registers the webhook of the app
+    private AbstractDataProvider registerWebhook(string app) {
+        AbstractDataProvider prov = TypeScriptActionInterface::getDataProvider(app.lwr(), getConnection(app))
+            .getChildProviderEx("hook");
+        NoEventObserver o();
+        cast<Observable>(prov).registerObserver(o);
+        # the options of the event
+        DataProviderDataContextHelper dch({"answer": other});
+        cast<DelayedObservable>(prov).observersReady();
+        return prov;
+    }
+
+    createTest() {
+        string app = "DynamicTable";
+        register(app, TableApp);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        createRecord(app);
+        assertLoaded(app, "creation");
+    }
+
+    optionTest() {
+        string app = "DynamicOption";
+        register(app, TableApp);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        AbstractDataProvider prov = getTable(app);
+        startNewServer();
+        assertThrows("CREATE-RECORD-ERROR", "CREATE-OPTION-ERROR.*invalid options.*dynamic_path", \prov.createRecord(),
+            ({"name": "n"}, {"dynamic_path": other}));
+        # the server got no call
+        assertEq((), getServerLines());
+    }
+
+    catalogueTest() {
+        TypeScriptActionInterface::initApp("ShippedTable", True);
+        createRecord("ShippedTable");
+        # the server has the app from its catalogue
+        assertEq((), getServerLines());
+    }
+
+    #! The server refuses the command without a directory
+    refusedCommandTest() {
+        string app = "DynamicRefused";
+        register(app, TableApp);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        list<hash<auto>> answers = sendCommands((
+            {"cmd": PC_CALL, "args": (app, NOTHING, "key", (NOTHING, NOTHING, NOTHING))},
+            {"cmd": PC_CALL, "args": (app, NOTHING, "key", (NOTHING, NOTHING, {"dynamic_path": getAppDir(app)}))},
+        ));
+        assertEq((), getLines(), "nothing is loaded");
+        assertEq((CC_ERR, CC_ERR), (map $1.cmd, answers));
+        assertEq(("PROTOCOL-ERROR", "PROTOCOL-ERROR"), (map $1.ex.err, answers));
+    }
+
+    #! The directory comes from the registration, not from the arguments of the function
+    noDirectoryTest() {
+        string app = "DynamicNoDirectory";
+        register(app, TableApp);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        list<hash<auto>> answers = sendCommands(({"cmd": PC_APP_CALL,
+            "args": (app, NOTHING, NOTHING, "key", (NOTHING, NOTHING, {"dynamic_path": getAppDir(app)}))},));
+        assertEq((), getLines(), "nothing is loaded");
+        assertEq((CC_ERR,), (map $1.cmd, answers));
+        assertEq(("APP-ERROR",), (map $1.ex.err, answers));
+    }
+
+    #! Returns the directory of a registered dynamic app
+    private string getAppDir(string app) {
+        string rv = dir + "/" + app;
+        assertTrue(is_dir(rv), rv);
+        return rv;
+    }
+
+    #! Sends commands to a server of their own and returns its answers
+    private list<hash<auto>> sendCommands(list<hash<auto>> cmds) {
+        TmpDir sdir();
+        string sock_path = sdir.path + "/s";
+        Socket listener();
+        listener.bindUNIX(sock_path);
+        listener.listen();
+        clearLog();
+        Process proc(TsProxyAppDirTest::getQore(), ("--enable-debug", get_script_dir() + "/../bin/ts-proxy",
+            "-s=" + sock_path), {"env": ENV + {"TS_PROXY_PROCESS_KEY": "app-dir"}, "close_fds": True});
+        on_exit {
+            if (proc.running()) {
+                proc.terminate();
+            }
+            proc.wait();
+        }
+        Socket sock = listener.accept(Guard);
+        assertEq(CC_STARTED, receive(sock).cmd);
+        list<hash<auto>> rv;
+        foreach hash<auto> cmd in (cmds) {
+            string yaml = make_yaml(cmd + {"no": 1});
+            sock.sendi8(yaml.size());
+            sock.send(yaml);
+            rv += receive(sock);
+        }
+        return rv;
+    }
+
+    private hash<auto> receive(Socket sock) {
+        int size = sock.recvi8(Guard);
+        return parse_yaml(sock.recv(size, Guard));
+    }
+
+    #! The interpreter: this one, unless this test runs as an executable that qcc compiled
+    static string getQore() {
+        return ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+    }
+
+    #! Creates a record as the first call of a new server
+    private createRecord(string app) {
+        AbstractDataProvider prov = getTable(app);
+        startNewServer();
+        # "received" has the options that the app got
+        assertEq({"name": "n", "received": "table"}, prov.createRecord({"name": "n"}), app);
+    }
+
+    #! Returns the provider of the table of an app, which has the type of its records already
+    private AbstractDataProvider getTable(string app) {
+        TypeScriptActionInterface::shutdownServer();
+        AbstractDataProvider prov = getConnection(app).getDataProvider().getChildProviderEx("tables")
+            .getChildProviderEx("items");
+        assertEq(("name", "received"), keys prov.getCreateRecordTypeWithOptions(), app);
+        return prov;
+    }
+
+    private static TypeScriptAppRestConnection getConnection(string app) {
+        return new TypeScriptAppRestConnection({"name": "conn", "url": "tsrest-" + app.lwr() + "://127.0.0.1:1"});
+    }
+
+    #! Starts a server that did not run any call; the log has only what is loaded from now on
+    private startNewServer() {
+        TypeScriptActionInterface::shutdownServer();
+        clearLog();
+        assertTrue(TypeScriptActionInterface::startServer());
+    }
+
+    private clearLog() {
+        File f();
+        f.open2(ENV{LoadLogEnv}, O_CREAT | O_WRONLY | O_TRUNC);
+    }
+
+    #! Returns what the catalogues and the apps of all processes wrote down
+    private list<hash<auto>> getLines() {
+        return cast<list<hash<auto>>>((map parse_yaml($1), ReadOnlyFile::readTextFile(ENV{LoadLogEnv}).split("\n"),
+            $1.val()) ?? ());
+    }
+
+    #! Returns what the server wrote down; the test's own process must not have loaded or called anything
+    private list<hash<auto>> getServerLines() {
+        list<hash<auto>> lines = getLines();
+        assertEq((), (select lines, $1.pid == getpid()), "calls in the test's own process");
+        return lines;
+    }
+
+    #! Asserts that the server loaded the app once, from its own directory
+    private assertLoaded(string app, string label) {
+        list<auto> loaded = map $1.loaded, getServerLines(), $1.loaded;
+        assertEq(1, loaded.size(), label);
+        # the source is loaded from a new directory below the directory of the app
+        assertEq(dir + "/" + app, dirname(loaded[0] ?? ""), label);
+    }
+
+    private list<string> getEntries(string path) {
+        Dir d();
+        d.chdir(path);
+        return d.list() ?? ();
+    }
+
+    #! Registers a dynamic app while the process runs
+    private register(string app, string src) {
+        TypeScriptActionInterface::registerDynamicAppsFromJavaScript(dir,
+            sprintf("const name = '%s';\nmodule.exports.default = %s;\n", app, src));
+    }
+}
+%else
+class TsProxyAppDirTest inherits QUnit::Test {
+    constructor() : Test("the directory of an app in the process server", "1.0") {
+        addTestCase("skipped", \skipped());
+        set_return_value(main());
+    }
+
+    skipped() {
+        testSkip("the process module is not available");
+    }
+}
+%endif

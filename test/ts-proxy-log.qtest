@@ -81,7 +81,7 @@ class TsProxyLogTest inherits QUnit::Test {
         assertGt(-1, written."parent.log".find("stderr: <the output could not be checked for logins>"));
         # the code of the error is there
         assertGt(-1, written."parent.log".find(
-            "Error running \"CALL\": JAVASCRIPT-ASYNC-ERROR: <the text could not be checked for logins>"));
+            "Error running \"APP-CALL\": JAVASCRIPT-ASYNC-ERROR: <the text could not be checked for logins>"));
         assertEq((), found(written, token));
     }
 
@@ -240,8 +240,8 @@ class TsProxyLogTest inherits QUnit::Test {
         }
         assertEq(-1, written."parent.log".find("could not be checked"));
         assertGt(-1, written."parent.log".find(
-            "Error running \"CALL\": JAVASCRIPT-EXCEPTION: <the text is too long to be checked for logins>"));
-        checkErrors(written."parent.log", (": Error running \"CALL\": ", "ERROR User exception: "));
+            "Error running \"APP-CALL\": JAVASCRIPT-EXCEPTION: <the text is too long to be checked for logins>"));
+        checkErrors(written."parent.log", (": Error running \"APP-CALL\": ", "ERROR User exception: "));
         # each line is whole, except for the last one of a stream when the process was killed
         list<string> lines = select written."parent.log".split("\n"), $1.find("app fill") >= 0;
         assertGt(100, lines.size());
