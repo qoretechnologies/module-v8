@@ -122,7 +122,7 @@ class TsPostAuthStateTest inherits QUnit::Test {
         };
         const Apps = ("state-two", "state-one", "state-code", "state-url", "state-template", "state-nothing",
             "state-first-nothing", "state-second-nothing", "state-fail", "state-none", "state-oauth", "state-fixed",
-            "state-server", "state-answer", "state-option", "state-rules");
+            "state-server", "state-answer", "state-option", "state-rules", "state-due", "state-due-open");
         const OAuth2Options = {
             "oauth2_client_id": "id",
             "oauth2_client_secret": "s",
@@ -183,6 +183,12 @@ class TsPostAuthStateTest inherits QUnit::Test {
         addTestCase("a restored connection has the app's templates in its URLs", \urlTemplateTest());
         addTestCase("a restored connection of an app that is being removed", \removedAppTest());
         addTestCase("a connection created while its app is removed", \removedWhileCreatedTest());
+        addTestCase("a login while the app is removed", \removedLoginTest());
+        addTestCase("the app's functions are due", \dueTest());
+        addTestCase("the app's functions are due for two threads", \dueThreadsTest());
+        addTestCase("a mark in stored options", \storedMarkTest());
+        addTestCase("the public safe URL of a restored connection", \restoredSafeUrlTest());
+        addTestCase("a restored connection saved again before its first use", \savedAgainTest());
         addTestCase("connections when the scheme of a starting app gets visible", \startOrderTest());
         addTestCase("a connection created while its app starts", \duringStartTest());
         addTestCase("a mark of the caller", \callerMarkTest());
@@ -360,6 +366,202 @@ class TsPostAuthStateTest inherits QUnit::Test {
     /** The lookup of the app's scheme runs the initialization of a pending scheme, which is the point here where the
         name of the app goes after the constructor has found it.  The rules go at the same point or are gone already
     */
+    #! Runs the code while the app is not registered, as for an app that is being replaced
+    private static auto withoutApp(string app, code call) {
+        Class cls = Class::forName("TypeScriptActionInterface::TypeScriptActionInterface");
+        hash<string, hash<auto>> saved = map {$1: cls.getStaticMember($1).getValue()},
+            ("appcasemap", "app_secret_url_path_map", "atmap");
+        on_exit {
+            map cls.getStaticMember($1.key).setValue($1.value), saved.pairIterator();
+        }
+        map cls.getStaticMember($1.key).setValue($1.value - app), saved.pairIterator();
+        return call();
+    }
+
+    #! Returns a connection whose updates of its stored options are added to the list
+    private static TypeScriptAppRestConnection makeRecorded(reference<list<hash<auto>>> updates, string app,
+            *hash<auto> opts) {
+        TypeScriptAppRestConnection c = make(app, opts);
+        c.setUpdateOptionsCode(sub (hash<auto> h) { push updates, h; });
+        return c;
+    }
+
+    #! The options that a host stores after a login whose answer arrived while the app was removed
+    private static hash<auto> getStoredDue(auto answer) {
+        return OAuth2Options + {"token": "new", "oauth2_refresh_token": "r", "post_auth_due": answer};
+    }
+
+    removedLoginTest() {
+        const hash<auto> Answer = {"access_token": "new", "token_type": "bearer", "refresh_token": "r",
+            "instance_url": "https://site.example.com", "id_token": "invented-id"};
+        # an app without functions: the token is taken, and nothing is due
+        list<hash<auto>> updates = ();
+        TypeScriptAppRestConnection c = makeRecorded(\updates, "state-rules", OAuth2Options + {"site": "invented-site"});
+        hash<auto> rv = withoutApp("state-rules", auto sub () { return c.processOAuth2TokenResponse(Answer); });
+        assertEq(("new", "r", False), (rv.token, rv.oauth2_refresh_token, rv.hasKey("post_auth_due")));
+        assertEq(1, updates.size());
+        assertFalse(updates[0].hasKey("post_auth_due"));
+
+        # an app with a function: the token and the mark in one update; the mark has the answer without the tokens
+        updates = ();
+        c = makeRecorded(\updates, "state-due", OAuth2Options);
+        rv = withoutApp("state-due", auto sub () { return c.processOAuth2TokenResponse(Answer); });
+        assertEq(1, updates.size());
+        assertEq(("new", "r"), (updates[0].token, updates[0].oauth2_refresh_token));
+        hash<auto> mark = {"token_type": "bearer", "instance_url": "https://site.example.com", "id_token": "invented-id"};
+        assertEq(mark, updates[0].post_auth_due);
+        assertEq(mark, rv.post_auth_due);
+
+        # a failed function: the token is stored with the mark first, then the error is raised
+        updates = ();
+        c = makeRecorded(\updates, "state-due", OAuth2Options);
+        assertThrows("TYPESCRIPT-POST-AUTH-ERROR", \c.processOAuth2TokenResponse(), Answer + {"fail": True});
+        assertEq(1, updates.size());
+        assertEq(("new", mark + {"fail": True}), (updates[0].token, updates[0].post_auth_due));
+
+        # a new login replaces the mark of an earlier one
+        updates = ();
+        c = makeRecorded(\updates, "state-due", getStoredDue(mark));
+        rv = c.processOAuth2TokenResponse(Answer + {"access_token": "newer"});
+        assertEq(("newer", "https://site.example.com", True), (rv.token, rv.second, rv.hasKey("post_auth_due")));
+        assertEq(NOTHING, rv.post_auth_due);
+        assertEq(NOTHING, updates[0].post_auth_due);
+    }
+
+    dueTest() {
+        list<hash<auto>> updates = ();
+        TypeScriptAppRestConnection c = makeRecorded(\updates, "state-due",
+            getStoredDue({"token_type": "bearer", "instance_url": "https://site.example.com"}));
+        # without the app, no request is sent: no client is made
+        assertThrows("APP-ERROR", "post-auth functions are due", \TsPostAuthStateTest::withoutApp(),
+            ("state-due", auto sub () { return c.get(False); }));
+        assertEq((), updates);
+        assertTrue(exists c.opts.post_auth_due);
+        # with the app back, the first client calls the function, with the tokens of the options in the answer; the
+        # URL that it gives is the option's value with the app's scheme, as after a login
+        string url = c.get(False).getURL();
+        assertEq("rest.example.com", parse_url(url).host);
+        assertEq(("https://site.example.com", "new/r", False), (c.opts.second, c.opts.any,
+            c.opts.hasKey("post_auth_due")));
+        string first = c.opts.first;
+        assertEq(1, updates.size());
+        assertEq({"first": first, "second": "https://site.example.com", "any": "new/r",
+            "url": "tsrest-state-due://site.example.com", "post_auth_due": NOTHING}, updates[0]);
+        # the next client calls it no more
+        assertEq(url, c.get(False).getURL());
+        assertEq((first, 1), (c.opts.first, updates.size()));
+        # an app without a URL of its own: the clients have the URL that the function gave
+        c = make("state-due-open", getStoredDue({"instance_url": "https://site.example.com"}));
+        assertEq("tsrest-state-due-open://conn.example.com", c.url);
+        assertEq("https://site.example.com", c.get(False).getURL());
+
+        # a failure keeps the mark, and the next client tries again
+        updates = ();
+        c = makeRecorded(\updates, "state-due", getStoredDue({"fail": True}));
+        foreach int i in (1, 2) {
+            assertThrows("TYPESCRIPT-POST-AUTH-ERROR", \c.get(), False, "try " + i);
+            assertEq(({"fail": True}, ()), (c.opts.post_auth_due, updates), "try " + i);
+        }
+    }
+
+    dueThreadsTest() {
+        list<hash<auto>> updates = ();
+        TypeScriptAppRestConnection c = makeRecorded(\updates, "state-due",
+            getStoredDue({"instance_url": "https://site.example.com"}));
+        Counter ready(2);
+        Counter go(1);
+        Counter done(2);
+        list<string> urls = ();
+        list<string> errors = ();
+        Mutex m();
+        foreach int i in (1, 2) {
+            background sub () {
+                on_exit done.dec();
+                try {
+                    ready.dec();
+                    go.waitForZero();
+                    string url = c.get(False).getURL();
+                    m.lock();
+                    on_exit m.unlock();
+                    push urls, url;
+                } catch (hash<ExceptionInfo> ex) {
+                    m.lock();
+                    on_exit m.unlock();
+                    push errors, ex.err + ": " + ex.desc;
+                }
+            }();
+        }
+        ready.waitForZero();
+        go.dec();
+        done.waitForZero();
+        assertEq((), errors);
+        assertEq(2, urls.size());
+        assertEq(urls[0], urls[1]);
+        # one call: one update
+        assertEq(1, updates.size());
+        assertEq(updates[0].first, c.opts.first);
+    }
+
+    storedMarkTest() {
+        # a mark that names another host: the app's own URL is used, as after a login with that answer
+        TypeScriptAppRestConnection c = make("state-due", getStoredDue({"instance_url": "https://other.example.org"}));
+        string url = c.get(False).getURL();
+        assertEq("rest.example.com", parse_url(url).host);
+        assertEq("https://other.example.org", c.opts.second);
+        # a mark of another type, or with tokens, is no mark of the module
+        foreach auto mark in ("text", 1, ("list",), {"access_token": "x"}, {"refresh_token": "x"}) {
+            assertThrows("CONNECTION-OPTION-ERROR", "post_auth_due", \TsPostAuthStateTest::make(),
+                ("state-due", getStoredDue(mark)), sprintf("%y", mark));
+        }
+        # the option is the module's: sensitive and read-only in the description of the app's connections
+        hash<ConnectionOptionInfo> option = ConnectionSchemeCache::getSchemeEx("tsrest-state-due").options.post_auth_due;
+        assertEq(("hash", True, True), (option.type, option.sensitive, option.readonly));
+        # the information leaves it out, as the token
+        hash<auto> shown = make("state-due", getStoredDue({"id_token": "invented-id"})).getInfo().opts;
+        assertEq((False, False, "id"), (shown.hasKey("token"), shown.hasKey("post_auth_due"), shown.oauth2_client_id));
+    }
+
+    restoredSafeUrlTest() {
+        TypeScriptAppRestConnection c = TsPostAuthStateTest::makeWithRules();
+        string masked = "tsrest-state-rules://conn.example.com/links/<masked>/api";
+        assertEq(masked, c.safe_url);
+        # data from a version of the app without the rule
+        hash<SerializationInfo> data = c.serializeToData();
+        string key = data._data._index;
+        string base = (select keys data._index{key}._class_data, $1 =~ /::AbstractConnection$/)[0];
+        string cls = (select keys data._index{key}._class_data, $1 =~ /::TypeScriptAppRestConnection$/)[0];
+        data._index{key}._class_data{base}.safe_url = "tsrest-state-rules://conn.example.com/links/invented-part/api";
+        remove data._index{key}._class_data{cls}.secret_url_path;
+        TypeScriptAppRestConnection r = Serializable::deserialize(data);
+        # the whole path until the app's rule is known, as the information shows it
+        assertEq("tsrest-state-rules://conn.example.com/<masked>", r.safe_url);
+        TypeScriptAppRestConnection copy = r.copy();
+        assertEq(r.safe_url, copy.safe_url);
+        assertEq(masked, r.getInfo().url);
+        assertEq(masked, r.safe_url);
+        # a copy that was made before gets the rule with its own first use
+        assertEq(masked, copy.getInfo().url);
+        assertEq(masked, copy.safe_url);
+        # a copy of a constructed connection keeps its safe URL
+        assertEq(masked, c.copy().safe_url);
+    }
+
+    savedAgainTest() {
+        TypeScriptAppRestConnection c = TsPostAuthStateTest::makeWithRules();
+        TypeScriptAppRestConnection r = Serializable::deserialize(c.serialize());
+        # the data of a restored connection that has not been used have the members of the constructed one's
+        hash<auto> written;
+        foreach TypeScriptAppRestConnection conn in ((c, r)) {
+            hash<SerializationInfo> data = conn.serializeToData();
+            string key = data._data._index;
+            string cls = (select keys data._index{key}._class_data, $1 =~ /::TypeScriptAppRestConnection$/)[0];
+            hash<auto> h = data._index{key}._class_data{cls};
+            written{conn == c ? "constructed" : "restored"} = (keys h, h.secret_url_path, h.info.typeCode());
+        }
+        assertEq(written.constructed, written.restored);
+        assertEq("/links/([^/]+)", written.restored[1]);
+    }
+
     removedWhileCreatedTest() {
         const string App = "state-rules";
         const string Scheme = "tsrest-state-rules";

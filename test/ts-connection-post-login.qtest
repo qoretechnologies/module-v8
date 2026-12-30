@@ -174,7 +174,7 @@ class TsConnectionPostLoginTest inherits QUnit::Test {
                 case "released": opts = getOptionsOf(getClient(path)); break;
                 default: opts = getConnection(path).processOAuth2TokenResponse(Answer); break;
             }
-            rv = {"runtime": opts.code_marker};
+            rv = {"runtime": opts.code_marker, "due": opts.hasKey("post_auth_due")};
         } catch (hash<ExceptionInfo> ex) {
             rv = ex{"err", "desc"};
         }
@@ -215,12 +215,18 @@ class TsConnectionPostLoginTest inherits QUnit::Test {
         binary data = oauth().serialize();
         assertEq("full", getClientOptions(oauth()).code_marker);
         foreach string client in ("", "client") {
-            assertEq("full", runChild(data, get_script_dir() + "/tenant-direct-catalogue.js", client).runtime);
-            # another catalogue, without the app: the function is not left out
-            hash<auto> rv = runChild(data, get_script_dir() + "/ts-own-server-url.js", client);
-            assertEq("APP-ERROR", rv.err);
-            assertRegex("tenant-direct-oauth", rv.desc);
-            assertNothing(rv.runtime);
+            hash<auto> rv = runChild(data, get_script_dir() + "/tenant-direct-catalogue.js", client);
+            assertEq(("full", False), (rv.runtime, rv.due ?? False), client);
+            # another catalogue, without the app: the function is not left out; a login keeps its token, and the
+            # function is due (see ts-post-auth-state.qtest); a client is refused
+            rv = runChild(data, get_script_dir() + "/ts-own-server-url.js", client);
+            assertNothing(rv.runtime, client);
+            if (client) {
+                assertEq("APP-ERROR", rv.err);
+                assertRegex("tenant-direct-oauth", rv.desc);
+            } else {
+                assertEq((NOTHING, True), (rv.err, rv.due));
+            }
         }
     }
 
@@ -441,7 +447,8 @@ class TsConnectionPostLoginTest inherits QUnit::Test {
             "scheme": "tsrest-no-such-app",
             "url": "tsrest-no-such-app://example.com",
         }));
-        assertThrows("APP-ERROR", "no-such-app", \c.processOAuth2TokenResponse(), Answer);
+        # the login keeps its token, and the functions of the app are due; the description needs the app
+        assertEq(Answer - ("access_token", "refresh_token"), c.processOAuth2TokenResponse(Answer).post_auth_due);
         assertThrows("APP-ERROR", "no-such-app", \c.getConnectionSchemeInfo());
         # the information does not fail, as a list has that of all connections, and it shows no value of an option
         hash<string, code<hash<auto>()>> calls = {

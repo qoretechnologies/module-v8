@@ -2119,6 +2119,19 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         /** The initial value is also assigned after deserialization, whatever the data has
         */
         transient bool info_known = False;
+        #! @ref True if a constructor made the connection while its app had no post-auth function
+        /** A login then calls no function, also if the app is not registered any more when its answer arrives; a copy
+            keeps it, and a restored connection does not know it
+        */
+        transient bool no_post_auth = False;
+        #! serializes the calls of the app's functions that are due for the last login; see callDueFunctions()
+        transient Mutex due_lock();
+        #! the URL that the app's functions gave when they were due, for the clients; see callDueFunctions()
+        transient *string due_url;
+        #! the safe URL in the data of a restored connection, which the app's rule masks when it is known
+        /** Declared before \c data_checked, whose initial value sets it
+        */
+        transient *string restored_safe_url;
         #! checks a restored connection
         /** The initial value is made after the other members have been restored; a connection that is being created has
             no names yet, and a copy has those of its original
@@ -2175,6 +2188,11 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         static binary state_key = get_random_bytes(32);
         #! the key of a constructor's own variable that markConfig() sets
         const PostAuthMark = "post_auth_mark";
+
+        #! the option that says that the app's post-auth functions are due for the last login; see callDueFunctions()
+        const PostAuthDue = "post_auth_due";
+        #! the tokens of a login answer, which the options have, and \c post_auth_due does not
+        const DueTokenNames = ("access_token", "refresh_token");
     }
 
     #! Creates the object
@@ -2197,6 +2215,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
                 "opts": options,
             }, \options), attributes) {
         constructed = True;
+        no_post_auth = !TypeScriptAppRestConnection::hasPostAuthCalls(app);
         setPostAuthState(options);
     }
 
@@ -2233,6 +2252,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             : RestConnection(TypeScriptAppRestConnection::markConfig(config, \config), attr) {
         owner = config{"sandboxed", "group_namespace"};
         constructed = True;
+        no_post_auth = !TypeScriptAppRestConnection::hasPostAuthCalls(app);
         creation_tenant = TypeScriptAppRestConnection::getCreationTenant(config);
         setPostAuthState(config);
     }
@@ -2999,12 +3019,95 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             keys new_opts);
         # only execute post_auth when the token changes
         if (new_opts && (new_opts.token != real_opts.token)) {
-            foreach hash<AsyncCallInfo> call in (TypeScriptAppRestConnection::getPostAuthCalls(app)) {
-                new_opts += makePostAuthCall(call, new_opts, resp);
+            # a new login replaces the mark of an earlier one
+            if (exists real_opts{PostAuthDue}) {
+                new_opts{PostAuthDue} = NOTHING;
+            }
+            *list<hash<AsyncCallInfo>> calls = getLoginCalls();
+            if (!exists calls) {
+                # the token is kept: the service can have replaced the refresh token already
+                LoggerWrapper::warn("Connection %y app %y: the app is not registered; the token of the login is "
+                    "kept, and the app's post-auth functions are called before the next request", name, app);
+                return new_opts + {"post_auth_due": resp - DueTokenNames};
+            }
+            hash<auto> token_opts = new_opts;
+            try {
+                foreach hash<AsyncCallInfo> call in (calls) {
+                    new_opts += makePostAuthCall(call, new_opts, resp);
+                }
+            } catch (hash<ExceptionInfo> ex) {
+                # the token is stored first, with the mark, in one update; then the error is raised
+                doUpdateOptions(self, token_opts + {"post_auth_due": resp - DueTokenNames});
+                rethrow;
             }
         }
         LoggerWrapper::debug("Connection %y app %y post-auth options: %y", name, app, keys new_opts);
         return new_opts;
+    }
+
+    #! Returns the app's post-auth functions for a login, or @ref nothing if they are due: the app is not registered
+    /** @return an empty list also if a constructor made the connection while its app had no function: nothing is left
+        out then
+    */
+    private:internal *list<hash<AsyncCallInfo>> getLoginCalls() {
+        try {
+            return TypeScriptAppRestConnection::getPostAuthCalls(app);
+        } catch (hash<ExceptionInfo> ex) {
+            if (ex.err != "APP-ERROR") {
+                rethrow;
+            }
+            return no_post_auth ? () : NOTHING;
+        }
+    }
+
+    #! Returns @ref True if the app has a post-auth function in this process
+    private:internal static bool hasPostAuthCalls(string app) {
+        return exists TsaiProcessState::getPostAuthCall(app) || exists TsaiProcessState::getPostAuthCodeCall(app);
+    }
+
+    #! Calls the app's post-auth functions for the last login if they are due (option \c post_auth_due)
+    /** They are due if the app was not registered when the login's answer arrived, or a function failed: the token was
+        kept with the mark.  They are called once for the connection, before its first client is made, with the answer
+        of the mark and the tokens of the options.  Their options become the connection's, and its clients get the URL
+        that the app's rules make of them, as after the login of a client; the host's \c update_options callback gets
+        the options with the mark removed in one update.  A failure keeps the mark, so the next client calls them again
+
+        @throw APP-ERROR the app is not registered: no request is sent without the options of its functions
+    */
+    private:internal callDueFunctions() {
+        if (!exists real_opts{PostAuthDue}) {
+            return;
+        }
+        AutoLock al(due_lock);
+        # another thread can have called them meanwhile
+        if (!exists real_opts{PostAuthDue}) {
+            return;
+        }
+        *list<hash<AsyncCallInfo>> calls = getLoginCalls();
+        if (!exists calls) {
+            throw "APP-ERROR", sprintf("connection %y: app %y is not registered; the options of its post-auth "
+                "functions are due for the last login, and no request is sent without them", name, appname);
+        }
+        # the answer of the login, with the tokens that the options have
+        hash<auto> answer = real_opts{PostAuthDue} + {"access_token": real_opts.token};
+        if (real_opts.oauth2_refresh_token.val()) {
+            answer.refresh_token = real_opts.oauth2_refresh_token;
+        }
+        hash<auto> new_opts = {};
+        foreach hash<AsyncCallInfo> call in (calls) {
+            new_opts += makePostAuthCall(call, new_opts, answer);
+        }
+        # the app's rules for its URLs, as after the login of a client (TypeScriptAppRestClient::makePostAuthCall())
+        hash<auto> config = TypeScriptActionInterface::getRestConfig(app, {
+            "url": new_opts.url ?? real_url,
+            "opts": (real_opts - PostAuthDue) + new_opts,
+        });
+        if (config.url.val()) {
+            due_url = AbstractConnection::getRealUrl(config.url, getSchemeInfo(), scheme);
+        }
+        real_opts = (real_opts - PostAuthDue) + new_opts;
+        opts = (opts - PostAuthDue) + new_opts;
+        doUpdateOptions(self, new_opts + {"post_auth_due": NOTHING});
     }
 
     #! Returns the post-auth functions of an app in the order of their calls
@@ -3063,6 +3166,12 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         setupTs(options.app);
         # the required options of a probe (getProbe()) are not checked: the app's function gives its own error for them
         hash<auto> rv = RestConnection::validateOptions(options - "app", check_required && !_tsrc_probe);
+        # the mark is data of the host's store: a login answer without the tokens that the options have
+        if (exists rv{PostAuthDue} && (rv{PostAuthDue}.typeCode() != NT_HASH || rv{PostAuthDue}{DueTokenNames})) {
+            throw "CONNECTION-OPTION-ERROR", sprintf("connection option %y is set by the module: a hash of the answer "
+                "of a login without the tokens %y (type given: %y)", PostAuthDue, DueTokenNames,
+                rv{PostAuthDue}.type());
+        }
         # The clients send the connection's token in the header that "token_api_key_header" names.  A header of
         # that name among the ping's headers would be sent in its place, with the token of the time it was stored:
         # the Shopify app kept its token's header there until it named it with the option
@@ -3124,6 +3233,9 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         self.info = info;
         url_template_options = templates;
         secret_url_path = secret;
+        if (exists restored_safe_url) {
+            safe_url = TypeScriptSecretUrlScrubber::maskSafeUrl(restored_safe_url, secret);
+        }
         info_known = True;
         return True;
     }
@@ -3237,7 +3349,13 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         that the secret cannot be used with; the description names the setting and what to do
     */
     private:hierarchy hash<auto> getClientCreationOptions(*hash<auto> rtopts) {
+        # no request is sent without the options of the app's functions
+        callDueFunctions();
         hash<auto> rv = RestConnection::getClientCreationOptions(rtopts);
+        if (due_url) {
+            rv.url = due_url;
+        }
+        rv -= PostAuthDue;
         # the operator's client secret goes only into sealed credentials for the app's own token address; checked with
         # the connection's own CA options, before they become a trust store
         TypeScriptOperatorOAuth2::seal(app, name, \rv, isWorkspaceConnection(), getUrlTemplateOptions());
@@ -3473,6 +3591,12 @@ public class TypeScriptAppRestConnection inherits RestConnection {
                 TypeScriptAppRestConnection::getShortText(scheme),
                 # no other part of the URL, which can have user information
                 TypeScriptAppRestConnection::getShortText((url =~ x/^(tsrest-[^:]*):/i)[0]));
+        }
+        # the public safe URL of the data is masked by the app's rule when it is known (setSchemeInfo()), and as a
+        # whole path until then, as getShownUrl() shows it; a copy has it already
+        if (!exists restored_safe_url && !constructed && safe_url.val()) {
+            restored_safe_url = safe_url;
+            safe_url = TypeScriptSecretUrlScrubber::maskSafeUrl(safe_url, True);
         }
         return True;
     }

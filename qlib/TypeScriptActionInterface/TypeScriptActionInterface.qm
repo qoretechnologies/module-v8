@@ -920,6 +920,31 @@ rest_modifiers: {
     reads it with \c getOAuth2AnswerValue() or \c getOAuth2AnswerId() (\c ts/src/global/helpers/oauth2-answer.ts) and
     checks its form before it is used in a URL.
 
+    @section typescriptactioninterface_post_auth_due Post-Auth Functions That Are Due
+
+    The token of a login is never dropped because the app's post-auth functions cannot give their options for it: the
+    service can have replaced the refresh token already, and only the user could log in again.  If the app is not
+    registered when the token answer arrives (\c processOAuth2TokenResponse(); it is being replaced, or it was removed),
+    the options that the connection gives the host's \c update_options callback have the token and the option
+    \c post_auth_due in one update; if a function fails, the callback gets the same update first, and then the error
+    is raised.  The option holds the answer without its access and refresh tokens, which the options have already; an
+    ID token and every other value of the answer stay in it, and it is sensitive, so the information of the connection
+    leaves it out.  The module sets it, never a user: its description in the app's connection scheme says so, and it is
+    read-only there.  A connection that a constructor made while its app had no post-auth function has nothing that
+    is due: the token is taken without a mark.
+
+    A connection that has \c post_auth_due, also one created from the stored options, calls the functions before its
+    first client is made, which every request of the connection needs: once for the connection, also if several
+    threads make clients, with the answer of the option and the tokens of the options.  Their options become the
+    connection's, and its clients get the URL that the app's rules make of them, as after the login of a client: an
+    app with a URL of its own keeps it, and the values of URL templates can name only the parts of a host name that the
+    template allows.  The host's callback then gets the options of the functions with \c post_auth_due removed in one
+    update.  If the app is not registered, \c APP-ERROR is raised and no request is sent; if a function fails, its error
+    is raised, the option stays, and the next client calls the functions again.  The next login replaces the option.
+
+    A refresh of the token never makes functions due: after a refresh, the function \c set_options_post_auth is not
+    called, and \c set_options_post_auth_code is, but its failure is logged and the connection keeps its options.
+
     @section typescriptactioninterface_operator_secret The Client Secret of the Operator
 
     Six apps of the shipped catalogue (DocuSign eSignature, HubSpot, Jira, NetSuite, Pipedrive and Zoom) can use a
@@ -1014,6 +1039,11 @@ rest_modifiers: {
       (<a href="https://github.com/qoretechnologies/qore/issues/10082">issue 10082</a>)
     - a cancellation or an interrupt in the pass of the event loop before a call was ignored, and the call waited
       again: it now ends the call (<a href="https://github.com/qoretechnologies/qore/issues/10082">issue 10082</a>)
+    - A token that a service has renewed is kept if the app was removed in the meantime: the app's post-auth functions
+      are due then, with the new connection option \c post_auth_due, and are called before the next request of the
+      connection (see @ref typescriptactioninterface_post_auth_due)
+    - the public \c safe_url of a restored TypeScriptAppRestConnection is masked by the app's rule for the secret parts
+      of its URLs, and as a whole path until the rule is known, as the information of the connection shows it
 
     @section TypeScriptActionInterface_v1_6 TypeScriptActionInterface v1.6
     - the module requires DataProvider 3.71

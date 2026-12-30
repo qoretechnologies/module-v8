@@ -216,9 +216,28 @@ public class TypeScriptActionInterface {
             "validation_regex_desc",
         );
 
-        const TypeScriptAppRestConnectionOptions = RestConnection::ConnectionScheme.options;
+        #! The option of every app's connections that says that the app's post-auth functions are due
+        /** Set by the module, never by a user: the answer of the last login without its access and refresh tokens, while
+            the app's functions have not given their options for it, as the app was not registered when the answer
+            arrived or a function failed; the functions are called with it before the next request (see
+            @ref typescriptactioninterface_post_auth_due)
+        */
+        const PostAuthDueOption = <ConnectionOptionInfo>{
+            "display_name": "Post-Auth Functions Due",
+            "short_desc": "Set by the module: the app's post-auth functions are due for the last login",
+            "desc": "Set by the module, not by a user: the answer of the last login without its tokens, while the "
+                "app's post-auth functions have not given their options for it; they are called with it before the "
+                "next request",
+            "type": "hash",
+            "sensitive": True,
+            "readonly": True,
+        };
 
-        const TypeScriptAwsAppRestConnectionOptions = TypeScriptAwsAppRestConnection::ConnectionScheme.options;
+        const TypeScriptAppRestConnectionOptions = RestConnection::ConnectionScheme.options
+            + {"post_auth_due": PostAuthDueOption};
+
+        const TypeScriptAwsAppRestConnectionOptions = TypeScriptAwsAppRestConnection::ConnectionScheme.options
+            + {"post_auth_due": PostAuthDueOption};
 
         #! This provides all supported REST connection option names
         const TypeScriptAppRestOptionKeys = (
