@@ -157,7 +157,9 @@ public hashdecl TsTenantLimits {
         error; the same body can never be sent with this limit.  The call can go on with other requests.  A refusal is
         logged as a warning, once for a call.
 
-        A change needs no restart: it applies at the latest from the next call on
+        A change needs no restart: it applies at the latest from the next call on.  A greater limit applies to an event
+        source from its next start on: until then, a body over the earlier limit is refused with the error
+        \c JAVASCRIPT-PROGRAM-ERROR
 
         @since TypeScriptActionInterface 1.5.2
     */
@@ -4621,6 +4623,22 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         hash<TsTenantLimits> lim = TenantActionRunner::getLimits();
         # before anything is taken, as this can fail; it ends with the request, or here if the request is refused
         CancellationScope scope();
+        # also in a cancelled thread: what is taken and its record are one step
+        hash<auto> rv = defer_thread_cancel(\TenantActionRunner::takeRequestIntern(), bridge_key, body, size, lim,
+            scope);
+        if (*hash<auto> refused = rv.refused) {
+            # not deferred, as the host's logger can take long
+            TenantActionRunner::logRefused(app, refused);
+            throw ErrorLimit, refused.desc, refused.arg;
+        }
+        return rv;
+    }
+
+    #! Takes a request (see takeRequest()); called with the cancellation of the thread deferred
+    /** @return as takeRequest(), or a hash with \c refused, the refusal of the body
+    */
+    private:internal static hash<auto> takeRequestIntern(string bridge_key, int body, int size,
+            hash<TsTenantLimits> lim, CancellationScope scope) {
         *hash<auto> refused;
         {
             AutoLock al(bridge_lock);
@@ -4652,8 +4670,7 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
                 return {"id": id, "scope": scope, "call": call};
             }
         }
-        TenantActionRunner::logRefused(app, refused);
-        throw ErrorLimit, refused.desc, refused.arg;
+        return {"refused": refused};
     }
 
     #! Ends a request that takeRequest() took, and gives back the room for its body
@@ -4688,8 +4705,9 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
     }
 
     #! Cancels the requests of a program that run; for trusted code
-    /** Only the request is cancelled (see CancellationScope), not what its thread does after it.  Called by the watchdog of a call or an event source, and when a call has ended: no request needs a thread or a
-        timer of its own for its end
+    /** Only the request is cancelled (see CancellationScope), not what its thread does after it.  Called by the
+        watchdog of a call or an event source, and when a call has ended: no request needs a thread or a timer of its
+        own for its end
 
         @param bridge_key the key of the program's bridge
         @param now cancel only the requests whose latest time is before this time; if not given, all
@@ -5101,8 +5119,8 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
                 }
             } catch (hash<ExceptionInfo> ex) {
                 if (src) {
-                    # the stop's cancellation ends at once, before any other wait of the thread.  The call is deferred so
-                    # that the request is left also if the tenant's sandbox is interrupted
+                    # the stop's cancellation ends at once, before any other wait of the thread.  The call is deferred
+                    # so that the request is left also if the tenant's sandbox is interrupted
                     defer_thread_cancel(leave_call, src);
                     # any other cancellation, of the request (see cutRequests()) or by other code, goes on
                     if (stop.isOwn(ex)) {
