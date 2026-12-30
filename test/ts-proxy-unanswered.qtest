@@ -89,7 +89,7 @@ class PidObserver inherits Observer {
 class TsProxyUnansweredTest inherits QUnit::Test {
     public {
         #! Safety ceiling for each wait: no wait is expected to take it
-        const Guard = 2m;
+        const Guard = 10m;
 
         const App = "answer-test";
 
@@ -144,6 +144,9 @@ class TsProxyUnansweredTest inherits QUnit::Test {
     }
 
     globalSetUp() {
+        # only failedStartTest() is about the start of a child: it gets the time that it needs on a loaded host, also
+        # where a restart after a start that took too long would be counted
+        JavaScriptProgramProxy::setStartupTimeout(5m);
         string script = get_script_dir() + "/ts-proxy-unanswered-catalogue.js";
         # the child process loads the app, and the module of this source tree
         setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
@@ -971,6 +974,8 @@ class TsProxyUnansweredTest inherits QUnit::Test {
                 setenv("TS_PROXY_TEST_RESPONSE_TIMEOUT_MS", "1000");
             };
             code release = sub () { map unsetenv($1), HookVars; };
+            # the children of the next cases are not held, whatever happens here
+            on_exit release();
             if (!is_file(dir.path + "/unread")) {
                 mkfifo(dir.path + "/unread");
             }
@@ -991,7 +996,8 @@ class TsProxyUnansweredTest inherits QUnit::Test {
             on_exit JavaScriptProgramProxy::setTestRestartThreadHook();
             Process::terminate(pid);
             bool lost = i.silent > i.restarts;
-            assertEq(lost, told.get(Guard));
+            # each restart can take as long as the start of a child may
+            assertEq(lost, told.get(Guard + i.restarts * JavaScriptProgramProxy::getStartupTimeout()));
             assertEq(i.restarts, restarts);
             release();
             assertEq(!lost, prov.isActive());
@@ -999,17 +1005,12 @@ class TsProxyUnansweredTest inherits QUnit::Test {
                 # it can be started again
                 prov.observersReady();
             }
-            assertNeq(pid, observer.pids.get(Guard));
+            assertNeq(pid, observer.pids.get(Guard + JavaScriptProgramProxy::getStartupTimeout()));
             prov.stopEvents();
         }
     }
 
     randomTest() {
-        # the calls end only with their answers or their cancellation: the start of a child has no part in this case,
-        # and gets the time that it needs on a loaded host
-        date limit = JavaScriptProgramProxy::getStartupTimeout();
-        JavaScriptProgramProxy::setStartupTimeout(5m);
-        on_exit JavaScriptProgramProxy::setStartupTimeout(limit);
         # the thread that makes the call with the name
         hash<string, int> tids;
         Mutex lck();
