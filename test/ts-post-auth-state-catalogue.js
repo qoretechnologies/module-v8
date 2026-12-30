@@ -115,7 +115,7 @@ exports.actionsCatalogue = {
             }
             return {"first": String(++due_calls), "second": String(ctx.oauth2_answer.instance_url),
                 "any": ctx.oauth2_answer.access_token + "/" + ctx.oauth2_answer.refresh_token,
-                "url": ctx.oauth2_answer.instance_url};
+                "url": ctx.oauth2_answer.instance_url, "headers": {"X-Due": "1"}};
         }}, {
             "url": "https://rest.example.com",
             "oauth2_grant_type": "authorization_code",

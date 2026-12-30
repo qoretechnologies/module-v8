@@ -930,15 +930,17 @@ rest_modifiers: {
     is raised.  The option holds the answer without its access and refresh tokens, which the options have already; an
     ID token and every other value of the answer stay in it, and it is sensitive, so the information of the connection
     leaves it out.  The module sets it, never a user: its description in the app's connection scheme says so, and it is
-    read-only there.  A connection that a constructor made while its app had no post-auth function has nothing that
-    is due: the token is taken without a mark.
+    read-only there.  A connection that a constructor made while its app was registered without a post-auth function
+    has nothing that is due: the token is taken without a mark.
 
     A connection that has \c post_auth_due, also one created from the stored options, calls the functions before its
-    first client is made, which every request of the connection needs: once for the connection, also if several
-    threads make clients, with the answer of the option and the tokens of the options.  Their options become the
-    connection's, and its clients get the URL that the app's rules make of them, as after the login of a client: an
-    app with a URL of its own keeps it, and the values of URL templates can name only the parts of a host name that the
-    template allows.  The host's callback then gets the options of the functions with \c post_auth_due removed in one
+    first client is made, which every request of the connection needs, and before a poll request or a ping
+    (\c startPollRequest(), \c startPollConnect()): once for the connection, also if several threads make clients,
+    with the answer of the option and the tokens of the options.  Their options become the connection's, as those of a
+    connection that the host makes from the options and the URL that it stores then: its clients and the actions of
+    the app get them.  The URL that they give is the connection's after the app's rules, as after the login of a
+    client: an app with a URL of its own keeps it, and the values of URL templates can name only the parts of a host
+    name that the template allows.  The host's callback then gets the options of the functions with \c post_auth_due removed in one
     update.  If the app is not registered, \c APP-ERROR is raised and no request is sent; if a function fails, its error
     is raised, the option stays, and the next client calls the functions again.  The next login replaces the option.
 

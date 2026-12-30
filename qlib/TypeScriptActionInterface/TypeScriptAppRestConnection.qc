@@ -2126,8 +2126,6 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         transient bool no_post_auth = False;
         #! serializes the calls of the app's functions that are due for the last login; see callDueFunctions()
         transient Mutex due_lock();
-        #! the URL that the app's functions gave when they were due, for the clients; see callDueFunctions()
-        transient *string due_url;
         #! the safe URL in the data of a restored connection, which the app's rule masks when it is known
         /** Declared before \c data_checked, whose initial value sets it
         */
@@ -2215,7 +2213,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
                 "opts": options,
             }, \options), attributes) {
         constructed = True;
-        no_post_auth = !TypeScriptAppRestConnection::hasPostAuthCalls(app);
+        no_post_auth = TypeScriptAppRestConnection::hadNoPostAuthCalls(app);
         setPostAuthState(options);
     }
 
@@ -2252,7 +2250,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             : RestConnection(TypeScriptAppRestConnection::markConfig(config, \config), attr) {
         owner = config{"sandboxed", "group_namespace"};
         constructed = True;
-        no_post_auth = !TypeScriptAppRestConnection::hasPostAuthCalls(app);
+        no_post_auth = TypeScriptAppRestConnection::hadNoPostAuthCalls(app);
         creation_tenant = TypeScriptAppRestConnection::getCreationTenant(config);
         setPostAuthState(config);
     }
@@ -2868,6 +2866,8 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         if (SandboxManager::isRestricted()) {
             checkSandboxAccess(True);
         }
+        # the ping's options are taken before its client is made
+        callDueFunctions();
         return RestConnection::startPollConnect(logger);
     }
 
@@ -2888,6 +2888,8 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         if (SandboxManager::isRestricted()) {
             checkSandboxAccess(True);
         }
+        # no request is sent without the options of the app's functions
+        callDueFunctions();
         return RestConnection::startPollRequest(method, path, body, headers, logger);
     }
 
@@ -3060,17 +3062,33 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         }
     }
 
-    #! Returns @ref True if the app has a post-auth function in this process
-    private:internal static bool hasPostAuthCalls(string app) {
-        return exists TsaiProcessState::getPostAuthCall(app) || exists TsaiProcessState::getPostAuthCodeCall(app);
+    #! Returns @ref True if the app is registered in this process without a post-auth function
+    /** The functions are read first: the deregistration of an app takes its name out before its functions
+        (TypeScriptActionInterface::deregisterDynamicAppIntern()), so an app that is registered after they were read had
+        none.  An app that was taken out meanwhile can have had one: @ref False then
+    */
+    private:internal static bool hadNoPostAuthCalls(string app) {
+        if (exists TsaiProcessState::getPostAuthCall(app) || exists TsaiProcessState::getPostAuthCodeCall(app)) {
+            return False;
+        }
+        try {
+            TypeScriptActionInterface::getCamelCaseAppName(app.lwr());
+        } catch (hash<ExceptionInfo> ex) {
+            if (ex.err != "APP-ERROR") {
+                rethrow;
+            }
+            return False;
+        }
+        return True;
     }
 
     #! Calls the app's post-auth functions for the last login if they are due (option \c post_auth_due)
     /** They are due if the app was not registered when the login's answer arrived, or a function failed: the token was
         kept with the mark.  They are called once for the connection, before its first client is made, with the answer
-        of the mark and the tokens of the options.  Their options become the connection's, and its clients get the URL
-        that the app's rules make of them, as after the login of a client; the host's \c update_options callback gets
-        the options with the mark removed in one update.  A failure keeps the mark, so the next client calls them again
+        of the mark and the tokens of the options.  Their options become the connection's, as those of a connection that
+        the host makes from the options and the URL that it stores then; the URL that they give is the connection's after
+        the app's rules, as after the login of a client.  The host's \c update_options callback gets the options with the
+        mark removed in one update.  A failure keeps the mark, so the next client calls them again
 
         @throw APP-ERROR the app is not registered: no request is sent without the options of its functions
     */
@@ -3097,16 +3115,22 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         foreach hash<AsyncCallInfo> call in (calls) {
             new_opts += makePostAuthCall(call, new_opts, answer);
         }
-        # the app's rules for its URLs, as after the login of a client (TypeScriptAppRestClient::makePostAuthCall())
+        # the URL is the connection's, as a host stores it (see the post_auth_done key of the constructor): the clients,
+        # the poll requests and the ping use it after the app's rules, as after the login of a client
+        # (TypeScriptAppRestClient::makePostAuthCall())
         hash<auto> config = TypeScriptActionInterface::getRestConfig(app, {
             "url": new_opts.url ?? real_url,
             "opts": (real_opts - PostAuthDue) + new_opts,
         });
         if (config.url.val()) {
-            due_url = AbstractConnection::getRealUrl(config.url, getSchemeInfo(), scheme);
+            real_url = AbstractConnection::getRealUrl(config.url, getSchemeInfo(), scheme);
         }
-        real_opts = (real_opts - PostAuthDue) + new_opts;
-        opts = (opts - PostAuthDue) + new_opts;
+        # the other options are the connection's, as those of one made from the stored options; the clients and the
+        # actions get them from orig_opts (getConnectionOptions(), getRealOptions())
+        hash<auto> conn_opts = new_opts - "url";
+        orig_opts = (orig_opts - PostAuthDue) + conn_opts;
+        real_opts = (real_opts - PostAuthDue) + conn_opts;
+        opts = (opts - PostAuthDue) + conn_opts;
         doUpdateOptions(self, new_opts + {"post_auth_due": NOTHING});
     }
 
@@ -3352,9 +3376,6 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         # no request is sent without the options of the app's functions
         callDueFunctions();
         hash<auto> rv = RestConnection::getClientCreationOptions(rtopts);
-        if (due_url) {
-            rv.url = due_url;
-        }
         rv -= PostAuthDue;
         # the operator's client secret goes only into sealed credentials for the app's own token address; checked with
         # the connection's own CA options, before they become a trust store

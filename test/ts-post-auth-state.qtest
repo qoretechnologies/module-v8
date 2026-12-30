@@ -15,6 +15,25 @@
 %requires TypeScriptActionInterface
 %exec-class TsPostAuthStateTest
 
+#! A connection whose app is taken out while its constructor runs, after its options were checked
+class RemovingConnection inherits TypeScriptAppRestConnection {
+    public {
+        #! takes the app out; called once
+        static *code take;
+    }
+
+    constructor(hash<auto> config) : TypeScriptAppRestConnection(config) {
+    }
+
+    private hash<auto> validateOptions(hash<auto> options, bool check_required = True) {
+        hash<auto> rv = TypeScriptAppRestConnection::validateOptions(options, check_required);
+        if (*code take = remove RemovingConnection::take) {
+            take();
+        }
+        return rv;
+    }
+}
+
 #! A connection that creates another one while its own constructor runs, after the app's functions were called
 class NestingConnection inherits TypeScriptAppRestConnection {
     public {
@@ -189,6 +208,9 @@ class TsPostAuthStateTest inherits QUnit::Test {
         addTestCase("a mark in stored options", \storedMarkTest());
         addTestCase("the public safe URL of a restored connection", \restoredSafeUrlTest());
         addTestCase("a restored connection saved again before its first use", \savedAgainTest());
+        addTestCase("the options of the due functions for the clients and the actions", \dueOptionsTest());
+        addTestCase("poll operations while the functions are due", \duePollTest());
+        addTestCase("an app taken out while a connection is made", \removedWhileMadeTest());
         addTestCase("connections when the scheme of a starting app gets visible", \startOrderTest());
         addTestCase("a connection created while its app starts", \duringStartTest());
         addTestCase("a mark of the caller", \callerMarkTest());
@@ -362,10 +384,6 @@ class TsPostAuthStateTest inherits QUnit::Test {
         assertEq("https://invented-site.example.com/token", restored.getOAuth2Options().oauth2_token_url);
     }
 
-    #! No connection is created without the rules of its app if the app is removed at the same time
-    /** The lookup of the app's scheme runs the initialization of a pending scheme, which is the point here where the
-        name of the app goes after the constructor has found it.  The rules go at the same point or are gone already
-    */
     #! Runs the code while the app is not registered, as for an app that is being replaced
     private static auto withoutApp(string app, code call) {
         Class cls = Class::forName("TypeScriptActionInterface::TypeScriptActionInterface");
@@ -386,9 +404,126 @@ class TsPostAuthStateTest inherits QUnit::Test {
         return c;
     }
 
+    #! Returns the options of a client of the connection, without the logger and the callback
+    private static hash<auto> getCreationOptions(TypeScriptAppRestConnection c) {
+        NormalMethodVariant v = cast<NormalMethodVariant>(
+            Class::forName("TypeScriptActionInterface::TypeScriptAppRestConnection")
+            .getNormalMethod("getClientCreationOptions").getVariants()[0]);
+        return v.call(c, NOTHING) - ("logger", "update_options");
+    }
+
     #! The options that a host stores after a login whose answer arrived while the app was removed
     private static hash<auto> getStoredDue(auto answer) {
         return OAuth2Options + {"token": "new", "oauth2_refresh_token": "r", "post_auth_due": answer};
+    }
+
+    dueOptionsTest() {
+        foreach string app in ("state-due", "state-due-open") {
+            list<hash<auto>> updates = ();
+            hash<auto> stored = getStoredDue({"token_type": "bearer", "instance_url": "https://site.example.com"});
+            TypeScriptAppRestConnection c = makeRecorded(\updates, app, stored);
+            hash<auto> first = getCreationOptions(c);
+            assertEq(1, updates.size(), app);
+            assertEq("https://site.example.com", first.second, app);
+            # the same as those of the connection that the host makes from what it has stored then: the URL that the
+            # function gave is the connection's (see the key post_auth_done of the constructor)
+            TypeScriptAppRestConnection made = new TypeScriptAppRestConnection(getConfig(app, (stored - "post_auth_due")
+                + (updates[0] - ("post_auth_due", "url"))) + {"url": updates[0].url});
+            assertEq(getCreationOptions(made), first, app);
+            assertEq(first, getCreationOptions(c), app + " again");
+            assertEq(made.getRealOptions(), c.getRealOptions(), app);
+            assertEq((False, False), (first.hasKey("post_auth_due"), c.getRealOptions().hasKey("post_auth_due")), app);
+            assertEq(made.getInfo().opts, c.getInfo().opts, app);
+            # the first and the second client send the header that the function gave, to the same address
+            string url = made.get(False).getURL();
+            foreach int i in (1, 2) {
+                RestClient client = c.get(False);
+                assertEq(("1", url), (client.getDefaultHeaders()."X-Due", client.getURL()), app + " client " + i);
+            }
+            # restored from its data, the connection has them too, without the mark, and its client the same address
+            TypeScriptAppRestConnection restored = Serializable::deserialize(c.serialize());
+            assertEq(made.getRealOptions(), restored.getRealOptions(), app);
+            assertEq((False, False), (restored.opts.hasKey("post_auth_due"),
+                restored.getRealOptions().hasKey("post_auth_due")), app);
+            RestClient client = restored.get(False);
+            assertEq(("1", url), (client.getDefaultHeaders()."X-Due", client.getURL()), app + " restored");
+        }
+    }
+
+    duePollTest() {
+        hash<auto> stored = getStoredDue({"token_type": "bearer", "instance_url": "https://site.example.com"});
+        list<hash<auto>> updates = ();
+        TypeScriptAppRestConnection c = makeRecorded(\updates, "state-due", stored);
+        # without the app, neither starts
+        assertThrows("APP-ERROR", "post-auth functions are due", \TsPostAuthStateTest::withoutApp(),
+            ("state-due", auto sub () { return c.startPollRequest("GET", "/x", NOTHING, NOTHING, NOTHING); }));
+        assertThrows("APP-ERROR", "post-auth functions are due", \TsPostAuthStateTest::withoutApp(),
+            ("state-due", auto sub () { return c.startPollConnect(NOTHING); }));
+        assertEq((), updates);
+        # with the app, the functions are called first, and the request goes to the URL that the app's rules make
+        LinesAppender capture();
+        Logger logger("poll", LoggerLevel::getLevelInfo());
+        logger.addAppender(capture);
+        capture.open();
+        AbstractPollOperation op = c.startPollRequest("GET", "/x", NOTHING, NOTHING, logger);
+        assertEq((1, False), (updates.size(), c.getRealOptions().hasKey("post_auth_due")));
+        assertEq("https://site.example.com", c.getRealOptions().second);
+        *string line = (map $1, capture.lines, $1 =~ /HttpRequest async start/)[0];
+        assertEq("rest.example.com", parse_url((line =~ x/url="([^"]+)"/)[0] ?? "").host, line);
+        delete op;
+        # the ping of a connection with a ping method: its options are those of the functions
+        updates = ();
+        c = makeRecorded(\updates, "state-due", stored + {"ping_method": "GET", "ping_path": "/p"});
+        op = c.startPollConnect(NOTHING);
+        assertEq((1, "https://site.example.com"), (updates.size(), c.getRealOptions().second));
+    }
+
+    removedWhileMadeTest() {
+        const hash<auto> Answer = {"access_token": "new", "token_type": "bearer", "instance_url": "https://site.example.com"};
+        # a dynamic app with a function, which this case removes as a host does
+        string app = "state-dyn-" + get_random_string(8).lwr();
+        string dir = tmp_location() + DirSep + "ts-post-auth-dyn-" + get_random_string(8);
+        mkdir(dir, 0700);
+        on_exit rmdir(dir);
+        string src = sprintf("module.exports.default = {
+  name: '%s', display_name: 'dyn', short_desc: 'dyn', desc: 'dyn', groups: ['Other'],
+  logo: 'PHN2Zy8+', logo_file_name: 'test.svg', logo_mime_type: 'image/svg+xml',
+  rest: {data: 'json', url: 'https://rest.example.com', oauth2_grant_type: 'authorization_code',
+    oauth2_auth_url: 'https://auth.example.com/authorize', oauth2_token_url: 'https://auth.example.com/token'},
+  rest_modifiers: {
+    options: {second: {type: 'string', display_name: 'second', short_desc: 'second', desc: 'second'}},
+    set_options_post_auth: async (ctx) => ({second: String(ctx.oauth2_answer.instance_url)}),
+  },
+  actions: [],
+};
+", app);
+        TypeScriptActionInterface::registerDynamicAppsFromJavaScript(dir, src);
+        bool registered = True;
+        on_exit if (registered) {
+            TypeScriptActionInterface::deregisterDynamicApp(app);
+        }
+        assertTrue(exists TypeScriptActionInterface::getPostAuthCall(app));
+        hash<auto> config = {"name": "own", "url": "tsrest-" + app + "://conn.example.com", "opts": {"token": "x"}
+            + OAuth2Options};
+        # the app goes after the base class has found it, before the constructor has read its functions
+        RemovingConnection::take = sub () {
+            TypeScriptActionInterface::deregisterDynamicApp(app);
+            registered = False;
+        };
+        TypeScriptAppRestConnection c = new RemovingConnection(config);
+        assertEq((NOTHING, False), (RemovingConnection::take, registered));
+        # the app had a function: a login while it is gone keeps the token, and the function is due
+        list<hash<auto>> updates = ();
+        c.setUpdateOptionsCode(sub (hash<auto> h) { push updates, h; });
+        hash<auto> rv = c.processOAuth2TokenResponse(Answer);
+        assertEq(("new", Answer - ("access_token",)), (rv.token, rv.post_auth_due));
+        assertEq(1, updates.size());
+        # registered again, the connection that the host makes from the stored options calls it before its first client
+        TypeScriptActionInterface::registerDynamicAppsFromJavaScript(dir, src);
+        registered = True;
+        TypeScriptAppRestConnection made = new TypeScriptAppRestConnection(config + {"opts": config.opts + updates[0]});
+        made.get(False);
+        assertEq(("https://site.example.com", False), (made.opts.second, made.opts.hasKey("post_auth_due")));
     }
 
     removedLoginTest() {
@@ -446,7 +581,8 @@ class TsPostAuthStateTest inherits QUnit::Test {
         string first = c.opts.first;
         assertEq(1, updates.size());
         assertEq({"first": first, "second": "https://site.example.com", "any": "new/r",
-            "url": "tsrest-state-due://site.example.com", "post_auth_due": NOTHING}, updates[0]);
+            "url": "tsrest-state-due://site.example.com", "headers": {"X-Due": "1"}, "post_auth_due": NOTHING},
+            updates[0]);
         # the next client calls it no more
         assertEq(url, c.get(False).getURL());
         assertEq((first, 1), (c.opts.first, updates.size()));
@@ -562,6 +698,10 @@ class TsPostAuthStateTest inherits QUnit::Test {
         assertEq("/links/([^/]+)", written.restored[1]);
     }
 
+    #! No connection is created without the rules of its app if the app is removed at the same time
+    /** The lookup of the app's scheme runs the initialization of a pending scheme, which is the point here where the
+        name of the app goes after the constructor has found it.  The rules go at the same point or are gone already
+    */
     removedWhileCreatedTest() {
         const string App = "state-rules";
         const string Scheme = "tsrest-state-rules";
