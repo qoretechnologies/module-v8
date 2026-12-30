@@ -70,8 +70,10 @@
     - what Node.js itself writes to \c process.stdout and \c process.stderr is silent as well: its warnings, and the
       message for a promise rejection that nobody handles.  The module writes nothing about such a rejection either; it
       counts them all and keeps the first 10 until the host reads them (see
-      @ref V8::JavaScriptProgram::takeUnhandledRejections() "JavaScriptProgram::takeUnhandledRejections()").  An error
-      that a callback throws reaches the host as an exception
+      @ref V8::JavaScriptProgram::takeUnhandledRejections() "JavaScriptProgram::takeUnhandledRejections()").  The
+      TypeScriptActionInterface module reads them for the apps that it runs for tenants and always writes a line with
+      their number, as a warning and at most once a minute for an app and an action, to standard error if it has no
+      logger; this line cannot be switched off.  An error that a callback throws reaches the host as an exception
     - it has the host's time zone and locale, as its dates and \c Intl show them (and \c navigator.language): they
       are set for the whole process, so code that needs another time zone or language for a caller passes it to
       \c Intl and to its own formatting itself

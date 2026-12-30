@@ -29,7 +29,7 @@
 //! A promise rejection of a restricted program that nothing handled
 /** @see @ref V8::JavaScriptProgram::takeUnhandledRejections() "JavaScriptProgram::takeUnhandledRejections()"
 
-    @since v8 2.3
+    @since v8 2.4
 */
 hashdecl V8::JavaScriptRejectionInfo {
     //! The class of the error if it is one of JavaScript's own, \c "Error" for any other error, and \c "other" for a
@@ -292,7 +292,7 @@ static int JavaScriptProgram::getDataSize(auto data) [flags=RET_VALUE_ONLY] {
 
     @note the text of a rejection can have data of the program or its caller: do not write it to a common log
 
-    @since v8 2.3
+    @since v8 2.4
 */
 list<hash<JavaScriptRejectionInfo>> JavaScriptProgram::takeUnhandledRejections() {
     return jsp->takeUnhandledRejections(xsink);
@@ -308,7 +308,7 @@ list<hash<JavaScriptRejectionInfo>> JavaScriptProgram::takeUnhandledRejections()
 
     @see takeUnhandledRejections()
 
-    @since v8 2.3
+    @since v8 2.4
 */
 int JavaScriptProgram::getUnhandledRejectionCount(bool at_start = False) {
     return jsp->getUnhandledRejectionCount(xsink, at_start);

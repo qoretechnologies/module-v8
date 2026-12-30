@@ -624,7 +624,8 @@ const _qoreR = (() => {
     };
 
     // an error of the package node-fetch about a header names the reason in fixed words, as in the main system
-    // (TypeScriptActionInterfacePriv::RequestErrorCode).  Its functions and classes use these methods
+    // (TypeScriptActionInterfacePriv::RequestErrorCode).  Its functions and classes use these methods.  Every error
+    // of the native method gets this text, also one that the toString() of the value throws
     const guardHeaders = (type) => {
         const names = ['append', 'set'];
         for (let i = 0; i < names.length; ++i) {

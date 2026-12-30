@@ -52,13 +52,13 @@
 %requires json
 # 2.3.0: the streams of a process are ended by one thread at a time
 %requires process >= 2.3.0
-# the functions of the module that this version uses came without a new version number before
-%requires v8 >= 2.3.0
+# 2.4.0: JavaScriptProgram::takeUnhandledRejections()
+%requires v8 >= 2.4.0
 %requires yaml
 %requires uuid
 
 module TypeScriptActionInterface {
-    version = "1.5";
+    version = "1.5.1";
     desc = "User module providing an API for Qore DataProvider app actions in TypeScript";
     author = "David Nichols <david@qore.org>";
     url = "http://qore.org";
@@ -340,7 +340,9 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     or no process can run it, the action fails with \c RESPONSE-CONVERSION-ERROR. The service has already carried out
     the request, so check the service before you repeat the action: the description has the HTTP status, and the ID in
     the answer if it is a number. A cancellation keeps its code, and so do the \c TS-TENANT-* errors of tenants and the
-    errors after a request that only reads, such as \c GET.
+    errors after a request that only reads, such as \c GET. The member \c may_have_completed in the argument of a
+    \c TS-TENANT-TIMEOUT is @ref True if the limit was reached after the answer to such a request. After a request that
+    only reads, it is @ref False if the converter has not started.
 
     @anchor TypeScriptActionInterface_relnotes
 
@@ -506,16 +508,15 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()".
       @ref TypeScriptActionInterface::TenantActionRunner::getActionInfo() "getActionInfo()" reports it unavailable once
       \c probeApps() has found it.  An app that needs a builtin of Node.js that tenants do not get while it loads is
-      also reported so once a call has tried to load it; an app that cannot be loaded for another reason, such as
-      Google Ads, is reported as available until \c probeApps() has run, as the reason can pass.
+      also reported so once a call has tried to load it; an app that cannot be loaded for another reason is reported as
+      available until \c probeApps() has run, as the reason can pass.
       A refusal while an action or an event function runs is for that call only: other calls are not refused for it, and
       the app is still reported as available.  With a host that does not call \c probeApps(), each call of such an app
       is refused by itself
-    - @anchor typescriptactioninterface_tenants_unavailable tenants can't use these yet:
-      - Google Ads: its library has a module format that a tenant's program cannot load (\c TS-TENANT-APP-UNSUPPORTED)
-      .
-      If the host calls \c probeApps(), Contentful's actions are refused for tenants too, although they work without
-      the probe
+    - @anchor typescriptactioninterface_tenants_unavailable if the host calls \c probeApps(), the actions of Azure
+      DevOps, Contentful and the Amazon apps (CloudFront, CloudWatch, EC2, Lambda, SES, SNS and SQS) are refused for
+      tenants, although they work without the probe: a package of theirs names a builtin of Node.js that tenants do not
+      get, but these actions do not use it
     - the apps of the master catalogue and of the scripts of \c QORE_TYPESCRIPT_ACTION_SCRIPTS run for tenants with no
       call of the host: the module records the catalogue that registered each app.  The host must trust such a script:
       its code runs with full access while it loads
@@ -900,6 +901,7 @@ rest_modifiers: {
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
     @section TypeScriptActionInterface_v1_5_1 TypeScriptActionInterface v1.5.1
+    - the module requires version 2.4 or newer of the v8 module
     - Twilio's actions, value lists and polling triggers run for tenants; before, each request failed with
       \c TS-TENANT-APP-UNSUPPORTED
     - Azure DevOps' actions and value lists run for tenants; before, they failed with \c TS-TENANT-APP-UNSUPPORTED
@@ -907,7 +909,7 @@ rest_modifiers: {
     - the actions and the polling triggers of the Amazon apps (CloudFront, CloudWatch, EC2, Lambda, SES, SNS and SQS) run
       for tenants; before, they failed with \c TS-TENANT-APP-UNSUPPORTED
     - an app that tenants can't use is always refused with \c TS-TENANT-APP-UNSUPPORTED; before, one whose code could not
-      be loaded, such as Google Ads, was refused with \c TS-TENANT-ACTION-ERROR
+      be loaded was refused with \c TS-TENANT-ACTION-ERROR
     - \c DataProviderActionCatalog::getInitializationFailures() gives the code of the error of an app that cannot be
       started, and the reason is in the log only; see @ref typescriptactioninterface_failed_apps
     - the argument of \c TS-TENANT-APP-UNSUPPORTED no longer has \c package, and has \c builtin only for a refusal while
@@ -1368,7 +1370,7 @@ rest_modifiers: {
       provider set its client
     - an observer of an event that is added while the setup of the event fails gets its events from a new child process
       or is told that they have ended
-    - tenants can't use the Amazon apps, Google Ads, Twilio and the actions of Azure DevOps yet
+    - tenants can't use the Amazon apps, Twilio and the actions of Azure DevOps yet
       (see @ref typescriptactioninterface_tenants_unavailable "Running Actions for Tenants")
     - an action whose request or answer is converted by a function of the app is refused before anything is sent if the
       calling code may not run the app's functions; before, the service had acted when the call failed with

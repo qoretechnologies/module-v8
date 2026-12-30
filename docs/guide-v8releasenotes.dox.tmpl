@@ -4,7 +4,13 @@
 
     @tableofcontents
 
-    @section v8_2_3_1 v8 Module Version 2.3.1
+    @section v8_2_4 v8 Module Version 2.4
+    - the host reads the promise rejections of a @ref v8restricted "restricted program" that nothing handled with
+      @ref V8::JavaScriptProgram::takeUnhandledRejections() "JavaScriptProgram::takeUnhandledRejections()"; the
+      TypeScriptActionInterface module logs their number for the apps that it runs for tenants (see
+      @ref TypeScriptActionInterface::TenantActionRunner::setRejectionTextLogging() "setRejectionTextLogging()"); the
+      line with the number is always written, as a warning and at most once a minute for an app and an action, to
+      standard error if the module has no logger; it cannot be switched off
     - a connection of a TypeScript app that was restored from serialized data can be serialized again; before, the
       description of the app's connections in its data raised \c OBJECT-INCOMPATIBLE when the restored connection was
       serialized before its first use.  The description is no part of the data any more, as it is looked up by the app
@@ -86,10 +92,6 @@
     - Outlook: "manage email" deletes or moves the message that the call names, also one that is not in the list of
       the newest messages, and refuses a move without a target folder before anything is sent
     - Google Sheets: "create worksheet" and "copy worksheet" also succeed if the new worksheet has the ID 0
-    - the host reads the promise rejections of a @ref v8restricted "restricted program" that nothing handled with
-      @ref V8::JavaScriptProgram::takeUnhandledRejections() "JavaScriptProgram::takeUnhandledRejections()"; the
-      TypeScriptActionInterface module logs their number for the apps that it runs for tenants (see
-      @ref TypeScriptActionInterface::TenantActionRunner::setRejectionTextLogging() "setRejectionTextLogging()")
     - in a @ref v8restricted "restricted program", \c blob() of an answer, and of a \c Response made from a stream,
       gives the data
     - @b Behaviour @b change: \c fetch() in a @ref v8restricted "restricted program" sends a form, a \c Blob or a

@@ -174,7 +174,8 @@ function setenv(vr, value) {
     if (/header|ByteString/i.test(error.message) || hasInvalidHeaders(init)) return new TypeError(headerText);
     return /URL/.test(error.message) ? new TypeError(addressText) : error;
   };
-  // the methods of the class get the rule where they are, so that every object has it
+  // the methods of the class get the rule where they are, so that every object has it; every error of the native method
+  // becomes the text about a header, also one that the toString() of the value throws
   const guardMethods = (type) => {
     for (const name of ['append', 'set']) {
       const native = type.prototype[name];

@@ -99,9 +99,8 @@ public class TypeScriptBulkRecordInterface inherits AbstractDataProviderBulkReco
           out of it.  After a call that was cancelled or stopped, the code is \c SEARCH-ERROR, unless the calling thread
           is cancelled
         - \c MAX-RECORDS-EXCEEDED and \c NO-DATA are raised after this call, by
-          AbstractDataProviderBulkRecordInterface, and are not kept: a further call can ask the app for the next block
-          and raises the error again.  When the app has no more records, a search that raised \c MAX-RECORDS-EXCEEDED
-          ends as if it had given all of them.  A search that raised one of the two must not be continued
+          AbstractDataProviderBulkRecordInterface, and are not kept here: a search that raised one of the two has ended
+          and must not be continued
         - A search is for one caller at a time: there is no lock, and a call during another one normally raises
           \c SEARCH-ERROR, but this is not guaranteed
     */
