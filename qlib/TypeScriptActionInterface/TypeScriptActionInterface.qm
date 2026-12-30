@@ -695,6 +695,23 @@ billing: { model: 'metered', unit: 'page', source: 'https://vendor.example.com/t
     \c UNCONTROLLED_API) can read and write files whatever its file-system restriction, so a host that restricts code
     from the file system restricts it from \c EMBEDDED_LOGIC as well (\c PO_NO_EMBEDDED_LOGIC)
 
+    @section typescriptactioninterface_app_errors Errors of an App's Functions
+
+    A function of an app fails when it throws, when its promise is rejected, and when it returns an error, or its promise
+    is fulfilled with one: an error that is returned or fulfilled is an error of the app.  A value is an error by its
+    kind (\c Error.isError()): an \c Error of any subclass, also of another realm and without a message; a plain
+    object with the properties \c name, \c message and \c stack, such as an entry of an error tracker, is data, and so
+    is an error in a property of a result.
+
+    The call raises \c JAVASCRIPT-ASYNC-ERROR, whose text says how the error came, for example
+    <tt>Error in async request (promise rejected)</tt>, <tt>(promise fulfilled with an error)</tt> or
+    <tt>(returned an error)</tt>; a workspace gets \c TS-TENANT-ACTION-ERROR with the app's message.  The argument of
+    the exception has only checked values of the error: \c name and \c message (if it has a message), \c status,
+    \c err, \c option and the records that the call created.
+
+    @note An error does not mean that nothing was done: the app can have carried out the request, or a part of it,
+    before its function failed
+
     @section typescriptactioninterface_connection_errors Connection Errors of Apps
 
     An app's post-auth functions (\c set_options_post_auth and \c set_options_post_auth_code in its REST modifiers)
@@ -797,6 +814,11 @@ rest_modifiers: {
     - an error of an app's library is given with its class, message and status: the argument of the exception has only
       \c name, \c message, \c status, \c err and \c option, each one if the error has it, and the records that a call
       created, also if the process server runs: a refused connection option then has its own error code there as well
+    - @b Behaviour @b change: an error that a function of an app returns without a promise is an error of the app, and
+      an error is one by its kind (\c Error.isError()), also without a message; a plain object with the properties
+      \c name, \c message and \c stack is data; before, a returned error and one without a message were taken as
+      data, and such an object was taken as an error; see @ref typescriptactioninterface_app_errors
+
     @section TypeScriptActionInterface_v1_5_1 TypeScriptActionInterface v1.5.1
     - a function of an app whose promise is fulfilled with an error object fails with this error, as if the promise
       were rejected; before, the call succeeded without a result

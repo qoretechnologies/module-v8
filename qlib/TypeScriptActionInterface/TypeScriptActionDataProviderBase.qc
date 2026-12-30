@@ -785,17 +785,13 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 v = run(v, ms);
             }
             Queue q();
+            # taken before the promise is waited for: a value is an error by its kind, see isErrorValue()
+            JavaScriptObject is_error = TypeScriptActionDataProviderBase::getErrorKind(js);
             code push_val = sub (string w, auto v) {
-                if (w != "then" || TypeScriptActionDataProviderBase::isErrorValue(v)) {
-                    # the parts of an error are read one by one, can have the same text and are copied for the error
-                    # that is raised: together they are in the program's limit
-                    if (js.isRestricted()) {
-                        js.setConversionLimit(js.getConversionLimit() / 8 ?: 1);
-                    }
+                if (w != "then" || TypeScriptActionDataProviderBase::isErrorValue(is_error, v)) {
                     q.push({
                         "where": w,
-                        # a property that cannot be read must not replace the error by another one
-                        "err": TypeScriptActionDataProviderBase::getErrorValues(v),
+                        "err": TypeScriptActionDataProviderBase::getQueuedError(js, v),
                     });
                 } else {
                     q.push({
@@ -849,26 +845,31 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 } else {
                     # a promise that is fulfilled with an error is an error of the app, as if it were rejected; its
                     # result would be lost otherwise, and the call would seem to have succeeded without one
-                    errloc = rv."where" == "then" ? "fulfilled with an error" : rv."where";
+                    errloc = "promise " + (rv."where" == "then" ? "fulfilled with an error" : rv."where");
                     err = rv.err;
                 }
             } catch (hash<ExceptionInfo> ex) {
                 TSAI::error("Error waiting for async JavaScript request %y: %s", api.label, TSAI::getExceptionText(ex));
                 rethrow;
             }
-
-            if (exists err) {
-                string desc;
-                hash<auto> arg;
-                TypeScriptActionDataProviderBase::processError(\desc, \arg, errloc, err);
-                # not the data of the error, which can have the request with its credentials
-                TSAI::error("JAVASCRIPT-ASYNC-ERROR: Async JavaScript request returned an error %y (%s): %s", api.label,
-                    errloc,
-                    TypeScriptActionDataProviderBase::getLoggedText(TypeScriptProxy::errorText(err), args, api.app));
-                throw "JAVASCRIPT-ASYNC-ERROR", desc, arg;
-            }
+        } else if (v instanceof JavaScriptObject && TypeScriptActionDataProviderBase::isErrorValue(
+                TypeScriptActionDataProviderBase::getErrorKind(v.getProgram()), v)) {
+            # an error that a function returns without a promise is an error of the app as well
+            errloc = "returned an error";
+            err = TypeScriptActionDataProviderBase::getQueuedError(v.getProgram(), v);
         } else {
             rv = v;
+        }
+
+        if (exists err) {
+            string desc;
+            hash<auto> arg;
+            TypeScriptActionDataProviderBase::processError(\desc, \arg, errloc, err);
+            # not the data of the error, which can have the request with its credentials
+            TSAI::error("JAVASCRIPT-ASYNC-ERROR: Async JavaScript request returned an error %y (%s): %s", api.label,
+                errloc,
+                TypeScriptActionDataProviderBase::getLoggedText(TypeScriptProxy::errorText(err), args, api.app));
+            throw "JAVASCRIPT-ASYNC-ERROR", desc, arg;
         }
 
         if (rv instanceof JavaScriptObject) {
@@ -1154,7 +1155,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         }
         desc = "Error in async request";
         if (exists errloc) {
-            desc += sprintf(" (promise %s)", errloc);
+            desc += sprintf(" (%s)", errloc);
         }
         if (exists stack) {
             desc += sprintf(" detail: %s", stack);
@@ -1165,14 +1166,39 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         }
     }
 
-    #! Returns True if a value that a promise gives is an error
-    private:internal static bool isErrorValue(auto v) {
-        foreach string key in (("name", "message", "stack")) {
-            if (!TypeScriptActionDataProviderBase::getErrorProperty(v, key)) {
-                return False;
-            }
+    #! Returns the function \c Error.isError() of a program, for isErrorValue()
+    /** It is taken before the program runs the app's code again, which cannot replace it then; a program whose code has
+        removed it raises an exception here, before the result of the call is read
+    */
+    private:internal static JavaScriptObject getErrorKind(JavaScriptProgram js) {
+        auto f = js.getGlobal().Error.isError;
+        if (!(f instanceof JavaScriptObject) || !f.isCallable()) {
+            throw "JAVASCRIPT-ASYNC-ERROR", "the program of the app has no function Error.isError()";
         }
-        return True;
+        return f;
+    }
+
+    #! Returns True if a value of an app is an error of JavaScript
+    /** A value is an error by its kind: an \c Error, of any subclass and of any realm (\c Error.isError()), also
+        with an empty message; a plain object with the properties \c name, \c message and \c stack is data
+
+        @param is_error the function of getErrorKind()
+        @param v the value
+    */
+    private:internal static bool isErrorValue(JavaScriptObject is_error, auto v) {
+        return v instanceof JavaScriptObject && is_error.callAsFunction(NOTHING, v);
+    }
+
+    #! Returns the parts of an error of an app for processError()
+    /** A property that cannot be read must not replace the error by another one, see getErrorValues()
+    */
+    private:internal static hash<auto> getQueuedError(JavaScriptProgram js, auto v) {
+        # the parts of an error are read one by one, can have the same text and are copied for the error that is
+        # raised: together they are in the program's limit
+        if (js.isRestricted()) {
+            js.setConversionLimit(js.getConversionLimit() / 8 ?: 1);
+        }
+        return TypeScriptActionDataProviderBase::getErrorValues(v);
     }
 
     #! Returns what processError() needs of a thrown value; never raises an exception for a property

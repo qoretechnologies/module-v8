@@ -3,7 +3,8 @@
 # Copyright 2026 Qore Technologies, s.r.o.
 # SPDX-License-Identifier: MIT
 #
-# A promise of an app that is fulfilled with an error is an error of the app, as a rejected one is
+# An error that a promise of an app is fulfilled with, or that an app returns, is an error of the app, as a rejected
+# promise is; an error is one by its kind, not by its properties
 %prepend-module-path "${SCRIPT_DIR}/../qlib"
 
 %requires QUnit
@@ -32,6 +33,24 @@ public class AppFulfilledErrorTest inherits QUnit::Test {
 
         #! the message of the app's error
         const Own = "the app's own message";
+
+        #! the tables whose call fails, with the part of the text of the error after "Error in async request "
+        const ErrorTexts = {
+            "fulfilled-error": "(promise fulfilled with an error) detail: Error: " + Own,
+            "fulfilled-other-realm": "(promise fulfilled with an error) detail: Error: " + Own,
+            "fulfilled-subclass": "(promise fulfilled with an error) detail: AppError: " + Own,
+            "fulfilled-empty-message": "(promise fulfilled with an error) detail: Error\n",
+            "rejected": "(promise rejected) detail: Error: " + Own,
+            "returned-error": "(returned an error) detail: Error: " + Own,
+            "returned-other-realm": "(returned an error) detail: Error: " + Own,
+        };
+
+        #! the tables whose call gives a result
+        const ResultTables = ("fulfilled-undefined", "fulfilled-null", "fulfilled-error-field", "fulfilled-error-like",
+            "returned-error-like");
+
+        #! a plain object with the properties of an error, as the app gives it
+        const ErrorLike = {"name": "Error", "message": "an entry of a tracker", "stack": "Error: an entry\n    at x"};
     }
 
     private {
@@ -42,8 +61,17 @@ public class AppFulfilledErrorTest inherits QUnit::Test {
 
     constructor() : Test("AppFulfilledError", "1.0") {
         foreach string c in ("host", "workspace", "process") {
-            addTestCase(c + ": a promise that is fulfilled with an error", \errorTest(), c);
-            addTestCase(c + ": a promise that is fulfilled with a value", \resultTest(), c);
+            foreach hash<auto> i in (ErrorTexts.pairIterator()) {
+                # the programs of tenants have no module vm
+                if (c == "workspace" && i.key =~ /other-realm/) {
+                    continue;
+                }
+                addTestCase(sprintf("%s: %s is an error", c, i.key), \errorTest(), (c, i.key, i.value));
+            }
+            foreach string t in (ResultTables) {
+                addTestCase(sprintf("%s: %s is a result", c, t), \resultTest(), (c, t));
+            }
+            addTestCase(c + ": a program without Error.isError() fails the call", \removedTest(), c);
         }
         set_return_value(main());
     }
@@ -78,39 +106,72 @@ public class AppFulfilledErrorTest inherits QUnit::Test {
         TypeScriptActionInterface::shutdownServer();
     }
 
-    #! An error that a promise is fulfilled with fails the call as a rejected one does; its text says how it came
-    errorTest(string c) {
+    #! An error that a promise is fulfilled with, or that is returned, fails the call as a rejected promise does; its
+    #! text says how it came
+    errorTest(string c, string table, string text) {
         start(c);
-        hash<string, string> places = {
-            "fulfilled-error": "fulfilled with an error",
-            "rejected": "rejected",
-        };
-        # the programs of tenants have no module vm
-        if (c != "workspace") {
-            places."fulfilled-other-realm" = "fulfilled with an error";
-        }
-        foreach hash<auto> i in (places.pairIterator()) {
-            hash<ExceptionInfo> ex = fail(i.key);
-            if (c == "workspace") {
-                assertEq("TS-TENANT-ACTION-ERROR", ex.err, i.key + ": " + ex.desc);
-                assertTrue(ex.desc.equalPartial(Own + " (context: "), i.key + ": " + ex.desc);
-                continue;
+        hash<ExceptionInfo> ex = fail(table);
+        if (c == "workspace") {
+            assertEq("TS-TENANT-ACTION-ERROR", ex.err, ex.desc);
+            # the message of the app, if it has one, is the start of the text that a workspace gets
+            if (table != "fulfilled-empty-message") {
+                assertTrue(ex.desc.equalPartial(Own + " (context: "), ex.desc);
             }
-            assertEq("JAVASCRIPT-ASYNC-ERROR", ex.err, i.key + ": " + ex.desc);
-            assertTrue(ex.desc.find(sprintf("Error in async request (promise %s) detail: Error: %s", i.value, Own)) >= 0,
-                i.key + ": " + ex.desc);
+            return;
+        }
+        assertEq("JAVASCRIPT-ASYNC-ERROR", ex.err, ex.desc);
+        assertTrue(ex.desc.find("Error in async request " + text) >= 0, ex.desc);
+        if (table == "fulfilled-empty-message") {
+            # name and message are given only with a message (getErrorArgument()); the process server sends no empty
+            # argument
+            assertEq(0, ex.arg.size());
+        } else {
+            assertEq(table == "fulfilled-subclass" ? "AppError" : "Error", ex.arg.name);
+            assertEq(Own, ex.arg.message);
         }
     }
 
-    #! A value without an error, and an error in a field of a value, are results
-    resultTest(string c) {
+    #! A value without an error, an error in a field of a value, and a plain object with the properties of an error are
+    #! results
+    resultTest(string c, string table) {
         start(c);
         hash<auto> recs = {"name": ("a", "b")};
+        auto rv = create(table, recs);
+        switch (table) {
+            case "fulfilled-undefined":
+            case "fulfilled-null":
+                # the records that the call was given
+                assertEq(recs, rv);
+                break;
+            case "fulfilled-error-field":
+                assertEq(1, rv.id);
+                assertEq(NT_HASH, rv.failure.typeCode());
+                break;
+            default:
+                assertEq(ErrorLike, rv);
+        }
+    }
+
+    #! A program whose own code has removed Error.isError() cannot tell an error from data: the call fails, also the
+    #! next one in the same program, until the program has the function again; a workspace's call has a program of
+    #! its own, which is discarded after the call
+    removedTest(string c) {
+        start(c);
+        on_exit {
+            assertEq({"id": 3}, create("restore-is-error", {}));
+        }
+        hash<ExceptionInfo> ex = fail("removed-is-error");
+        assertEq(c == "workspace" ? "TS-TENANT-ACTION-ERROR" : "JAVASCRIPT-ASYNC-ERROR", ex.err, ex.desc);
+        assertTrue(ex.desc =~ /has no function Error.isError\(\)/, ex.desc);
+        hash<auto> recs = {"name": ("a", "b")};
+        if (c == "workspace") {
+            assertEq(recs, create("fulfilled-undefined", recs));
+            return;
+        }
+        ex = fail("fulfilled-undefined");
+        assertTrue(ex.desc =~ /has no function Error.isError\(\)/, ex.desc);
+        assertEq({"id": 3}, create("restore-is-error", {}));
         assertEq(recs, create("fulfilled-undefined", recs));
-        assertEq(recs, create("fulfilled-null", recs));
-        hash<auto> rv = create("fulfilled-error-field", recs);
-        assertEq(1, rv.id);
-        assertEq(NT_HASH, rv.failure.typeCode());
     }
 
     #! Returns the error of the app that a call raises
