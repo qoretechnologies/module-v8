@@ -75,7 +75,8 @@ export const ESIGNATURE_PATHS = {
         const { body, ...rest } = request;
         const { documents, ...restBody } = body;
 
-        const convertedDocuments = documents.map((document: TQoreFile, index: number) => {
+        // an envelope can have no documents of its own, for example if it is made from a template
+        const convertedDocuments = documents?.map((document: TQoreFile, index: number) => {
           const fileExtension = mime.extension(document.mime_type);
 
           return {
@@ -90,7 +91,7 @@ export const ESIGNATURE_PATHS = {
           ...rest,
           body: {
             ...restBody,
-            documents: convertedDocuments,
+            ...(convertedDocuments && { documents: convertedDocuments }),
           },
         };
       },
@@ -274,6 +275,10 @@ export const ESIGNATURE_PATHS = {
       override_options: {
         accountId: GetAccountIdConfig,
         envelopeId: GetEnvelopeIdAllowedValues,
+        // a new document needs its content; the type is shared with the step that deletes documents
+        'documents.documentBase64': {
+          required: true,
+        },
       },
     },
     GET: {

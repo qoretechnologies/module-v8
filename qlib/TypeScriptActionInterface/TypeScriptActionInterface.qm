@@ -752,6 +752,40 @@ rest_modifiers: {
 
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
+    @section TypeScriptActionInterface_v1_5_2 TypeScriptActionInterface v1.5.2
+    - the triggers "New organization issue" and "New project issue" of Sentry, "New user" of Active Directory and "New
+      spreadsheet row" of Google Sheets declare the fields of the one item that they deliver; before, they declared a
+      list or fields that no event has, so a field that was chosen from them had no value.  The columns of the chosen
+      sheet are fields of a new row now, and "New reaction" of Slack declares its unique ID as well.  A Qog that uses
+      one of the former fields needs the field chosen again
+    - Trello "Get a Member", "Remove a Member from an Organization" and "Update a Member of an Organization" take an
+      ID, as their lists of values offer it; before, they refused each ID and took only names.  The API description of
+      Trello is corrected when it is imported: <b>a description that was stored before is refused</b>, and the actions
+      of the app report \c APP-SCHEMAS-UNAVAILABLE until it is imported again with \c "qore-app-schemas update trello"
+      or \c "qore-app-schemas import trello FILE"
+    - QuickBooks "Update customer" changes only the fields that are filled in; before, QuickBooks emptied the other
+      fields of the customer.  An address is still replaced as a whole
+    - QuickBooks "Create item" sends the start date of an inventory item; before, it was left out.  The date is text
+      in the form now, \c YYYY-MM-DD, so it is the same day in all time zones.  <b>Behaviour change:</b> an inventory
+      item needs a start date, which QuickBooks requires.  An action that was saved before with a start date still
+      runs, but its day can be off by one, as the form stored it: enter the date again
+    - Google Tasks "Create task" creates a subtask if a parent task is chosen; before, the task was created at the top
+      level
+    - DocuSign "Delete documents" needs only the IDs of the documents; before, it asked for the content of each
+      document as well.  "Create envelopes" works without documents too, for example with a template; before, it failed
+    - Front "Reply to conversation" with "Save as draft" saves a draft that all teammates with access to the
+      conversation see; before, the reply was sent.  A draft needs the channel, which is the new option \c channelId,
+      and the permission \c drafts:write of the connection.  <b>Behaviour change:</b> an action that was saved with
+      "Save as draft" stops with an error, and nothing is sent, until a channel is chosen
+    - Front "Reply to conversation", "Add comment to conversation", "Add tag to conversation" and "Add conversation
+      followers" work for a conversation that was merged into another one: the reply, the comment, the tags or the
+      followers go to that other conversation.  Before, these actions ended as a success, but nothing was sent or added.
+      The actions for tags and followers return the ID of the conversation that was changed
+    - YouTube "Create playlist" no longer sends tags: YouTube has no tags for playlists any more.  Saved actions that
+      have a value for \c tags run as before
+    - the warning for a polling trigger that fails names the HTTP status of the service's last answer, for example
+      "HTTP 401"; before, it did so only for a few apps, and only for answers in a form that Qorus uses
+
     @section TypeScriptActionInterface_v1_5 TypeScriptActionInterface v1.5
     - a connection that code creates while another thread starts its app for the first time has all of the app's
       connection settings, or is refused with the same error as before the start

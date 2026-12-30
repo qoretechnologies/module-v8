@@ -5,11 +5,12 @@ import {
   TQoreOptions,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../../global/helpers';
+import { getDay } from '../../../../global/helpers/day';
 import { QUICKBOOKS_APP_NAME, QuickbooksError } from '../../constants';
 import { createQuickbooksClient, getQuickbooksErrorMessage } from '../../helpers/constants';
 import { getQuickbooksAccountIdAllowedValues } from '../../helpers/get-account-id-allowed-values';
 
-const invenotyItemOptions = {
+const inventoryItemOptions = {
   account_id: {
     type: 'string',
     required: true,
@@ -24,8 +25,8 @@ const invenotyItemOptions = {
     required: false,
   },
   inventory_start_date: {
-    type: 'date',
-    required: false,
+    type: 'string',
+    required: true,
   },
 } satisfies TQoreOptions;
 
@@ -46,25 +47,7 @@ const options = {
       const type = context?.opts?.type;
 
       if (type === 'Inventory') {
-        return {
-          account_id: {
-            type: 'string',
-            required: true,
-            get_allowed_values: getQuickbooksAccountIdAllowedValues,
-          },
-          quantity_on_hand: {
-            type: 'number',
-            required: true,
-          },
-          track_quantity_on_hand: {
-            type: 'bool',
-            required: false,
-          },
-          inventory_start_date: {
-            type: 'date',
-            required: false,
-          },
-        };
+        return inventoryItemOptions;
       }
 
       return {} as Record<string, TQoreAppActionOption>;
@@ -83,7 +66,7 @@ const options = {
 } satisfies TQoreOptions;
 
 const createItem = QoreAppCreator.createLocalizedAction<
-  typeof options & Partial<typeof invenotyItemOptions>
+  typeof options & Partial<typeof inventoryItemOptions>
 >({
   app: QUICKBOOKS_APP_NAME,
   action: 'create_item',
@@ -106,6 +89,9 @@ const createItem = QoreAppCreator.createLocalizedAction<
     if (type === 'Inventory' && !accountId) {
       throw new QuickbooksError('Account ID is required for Inventory items.');
     }
+    if (type === 'Inventory' && !obj?.inventory_start_date) {
+      throw new QuickbooksError('Inventory start date is required for Inventory items.');
+    }
 
     const client = createQuickbooksClient({
       token,
@@ -127,7 +113,7 @@ const createItem = QoreAppCreator.createLocalizedAction<
           AssetAccountRef: { value: accountId! },
           TrackQtyOnHand: trackQuantityOnHand,
           QtyOnHand: quantityOnHand,
-          InventoryStartDate: obj?.inventory_start_date,
+          InvStartDate: getDay(obj!.inventory_start_date, 'Inventory start date', QuickbooksError),
         }),
       });
 

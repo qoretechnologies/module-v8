@@ -630,7 +630,7 @@ const QuickbooksAppEn = {
       displayName: 'Update customer',
       shortDesc: 'Update an existing customer in QuickBooks',
       longDesc:
-        'Modify an existing customer record with updated personal information, contact details, and addresses',
+        'Modify an existing customer record with updated personal information, contact details, and addresses. Fields that are left empty keep their values.',
       options: {
         customer_id: {
           displayName: 'Customer ID',
@@ -680,7 +680,8 @@ const QuickbooksAppEn = {
         billing_address: {
           displayName: 'Billing address',
           shortDesc: 'The billing address of the customer',
-          longDesc: 'The address where bills should be sent for this customer',
+          longDesc:
+            'The address where bills should be sent for this customer. It replaces the whole billing address.',
           type: {
             fields: {
               Line1: {
@@ -719,7 +720,8 @@ const QuickbooksAppEn = {
         shipping_address: {
           displayName: 'Shipping address',
           shortDesc: 'The shipping address of the customer',
-          longDesc: 'The address where products should be shipped for this customer',
+          longDesc:
+            'The address where products should be shipped for this customer. It replaces the whole shipping address.',
           type: {
             fields: {
               Line1: {
@@ -1278,7 +1280,8 @@ const QuickbooksAppEn = {
         inventory_start_date: {
           displayName: 'Inventory start date',
           shortDesc: 'The date when inventory tracking begins',
-          longDesc: 'The date from which inventory tracking for this item should begin',
+          longDesc:
+            'The date from which inventory tracking for this item should begin. Enter the day as `YYYY-MM-DD`, for example `2026-12-31`.',
         },
       },
     },

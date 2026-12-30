@@ -1146,6 +1146,8 @@ describe('poll warnings', () => {
     const { QorusRequest } = await import('@qoretechnologies/ts-toolkit');
     const replies = [401, 401, 503, 200, 200, 0, 0, 200, 401];
     const attempts = replies.length;
+    // as outside services answer: JSON of their own, text, HTML, and nothing
+    const bodies = ['{"error":"private detail"}', '[1]', 'private detail', '<h1>Error</h1>', ''];
     let polls = 0;
     const server = createServer((req, res) => {
       const status = replies.shift();
@@ -1154,7 +1156,7 @@ describe('poll warnings', () => {
         return;
       }
       res.writeHead(status, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ status, desc: 'private upstream detail', err: 'request failed' }));
+      res.end(status === 200 ? '[]' : bodies[replies.length % bodies.length]);
     });
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     try {

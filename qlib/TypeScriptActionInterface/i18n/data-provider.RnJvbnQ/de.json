@@ -1804,8 +1804,20 @@
           "message": "Als Entwurf speichern statt zu senden"
         },
         "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.aXNEcmFmdA.desc": {
-          "source": "If true, the message will be saved as a draft instead of being sent immediately. Default is false.",
-          "message": "Wenn true, wird die Nachricht als Entwurf gespeichert, anstatt sofort gesendet zu werden. Standardwert ist false."
+          "source": "If true, the reply is saved as a draft and not sent. All teammates with access to the conversation see the draft in Front. A draft needs a channel, and the connection needs the permission `drafts:write`. Default is false.",
+          "message": "Wenn true, wird die Antwort als Entwurf gespeichert und nicht gesendet. Alle Teammitglieder mit Zugriff auf die Unterhaltung sehen den Entwurf in Front. Ein Entwurf braucht einen Kanal, und die Verbindung braucht die Berechtigung `drafts:write`. Standardwert ist false."
+        },
+        "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.Y2hhbm5lbElk.display_name": {
+          "source": "Channel",
+          "message": "Kanal"
+        },
+        "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.Y2hhbm5lbElk.short_desc": {
+          "source": "The channel that sends the reply",
+          "message": "Der Kanal, der die Antwort sendet"
+        },
+        "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.Y2hhbm5lbElk.desc": {
+          "source": "The channel from which the reply is sent. It is required if the reply is saved as a draft. Select it or enter its ID.",
+          "message": "Der Kanal, über den die Antwort gesendet wird. Er ist erforderlich, wenn die Antwort als Entwurf gespeichert wird. Wählen Sie ihn aus oder geben Sie seine ID ein."
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl9jb21tZW50.display_name": {
           "source": "Add comment to conversation",

@@ -72,6 +72,10 @@ const ReactionEventType = {
       type: 'string',
       short_desc: 'Event timestamp',
     },
+    unique_id: {
+      type: 'string',
+      short_desc: 'ID of the reaction, from its channel, message, emoji and user',
+    },
   },
 } satisfies TQoreResponseType;
 

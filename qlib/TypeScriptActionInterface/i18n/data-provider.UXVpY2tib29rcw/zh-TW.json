@@ -2340,8 +2340,8 @@
           "message": "在 QuickBooks 中更新現有客戶"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.desc": {
-          "source": "Modify an existing customer record with updated personal information, contact details, and addresses",
-          "message": "修改現有客戶記錄，更新個人資訊、聯絡方式與地址"
+          "source": "Modify an existing customer record with updated personal information, contact details, and addresses. Fields that are left empty keep their values.",
+          "message": "修改現有客戶記錄，更新個人資訊、聯絡方式與地址。留空的欄位會保留原有的值。"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.Y3VzdG9tZXJfaWQ.display_name": {
           "source": "Customer ID",
@@ -2460,8 +2460,8 @@
           "message": "客戶的帳單地址"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.YmlsbGluZ19hZGRyZXNz.desc": {
-          "source": "The address where bills should be sent for this customer",
-          "message": "應向此客戶寄送帳單的地址"
+          "source": "The address where bills should be sent for this customer. It replaces the whole billing address.",
+          "message": "應向此客戶寄送帳單的地址。它會取代整個帳單地址。"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.YmlsbGluZ19hZGRyZXNz.field.Q2l0eQ.display_name": {
           "source": "City",
@@ -2544,8 +2544,8 @@
           "message": "客戶的送貨地址"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.c2hpcHBpbmdfYWRkcmVzcw.desc": {
-          "source": "The address where products should be shipped for this customer",
-          "message": "應將產品運送給該客戶的地址"
+          "source": "The address where products should be shipped for this customer. It replaces the whole shipping address.",
+          "message": "應將產品運送給該客戶的地址。它會取代整個送貨地址。"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.c2hpcHBpbmdfYWRkcmVzcw.field.Q2l0eQ.display_name": {
           "source": "City",
