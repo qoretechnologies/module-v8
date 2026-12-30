@@ -6,6 +6,9 @@
  * the order of a request does not decide come in another order for each request.
  */
 
+import http from 'node:http';
+import { AddressInfo } from 'node:net';
+import { inspect } from 'node:util';
 import { QorusRequest } from '@qoretechnologies/ts-toolkit';
 import { clearFieldCache } from '../apps/netsuite/helpers/record-based/constants';
 import { searchNetsuiteRecords } from '../apps/netsuite/helpers/record-based/search-records';
@@ -499,5 +502,66 @@ describe('NetSuite: the order between pages', () => {
     expect(await read(searchNetsuiteRecords, { ...table, limit })).toHaveLength(limit);
     expect(described).toHaveBeenCalledTimes(limit > 1000 ? 1 : 0);
     expect(queries[0]).toBe(`SELECT * FROM customer${limit > 1000 ? ' ORDER BY id ASC' : ''}`);
+  });
+});
+
+describe('A login that a request cannot have', () => {
+  const realFetch = globalThis.fetch;
+  const searches: Array<[string, any, any]> = [
+    ['Supabase', searchSupabaseRecords, { table: 'own' }],
+    ['NetSuite', searchNetsuiteRecords, { table: 'customer' }],
+  ];
+  const sent: Array<string | undefined> = [];
+  const server = http.createServer((request, response) => {
+    sent.push(request.headers.authorization);
+    request.resume();
+    response.setHeader('Content-Type', 'application/json');
+    response.setHeader('Content-Range', '*/0');
+    response.end(request.method === 'POST' ? '{"items":[],"hasMore":false}' : '[]');
+  });
+
+  beforeAll(() => new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve)));
+  afterAll(() => new Promise((resolve) => server.close(resolve)));
+  beforeEach(() => {
+    sent.length = 0;
+    const { port } = server.address() as AddressInfo;
+    // the real fetch() makes every request, but only to the server above
+    jest.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
+      const { pathname, search } = new URL(String(input));
+      return realFetch(`http://127.0.0.1:${port}${pathname}${search}`, init);
+    });
+  });
+
+  const readWith = async (search: any, token: string, options: any) => {
+    const own: any = { conn_opts: { ...context.conn_opts, token } };
+    return (await search(own, undefined, options))(own, 1000);
+  };
+
+  describe.each(searches)('%s', (_app, search, options) => {
+    it.each([
+      ['a line break', '\n'],
+      ['a return and a line break', '\r\n'],
+      ['a character with the code 0', '\0'],
+      ['a control character', '\x01'],
+      ['a character above 255', '\u2019'],
+    ])('gives the reason in fixed words for %s, and sends nothing', async (_what, character) => {
+      const token = `invented-first${character}invented-second`;
+      const error = await readWith(search, token, options).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(Error);
+      expect(error.message).toBe(
+        'The login of the connection holds a character that is not allowed in a request'
+      );
+      // the text, the stack, every cause and all other values of the error
+      expect(inspect(error, { depth: 20, showHidden: true })).not.toMatch(
+        /invented-(first|second)/
+      );
+      expect(sent).toEqual([]);
+    });
+
+    it('sends a login with a line break at its end without it', async () => {
+      await readWith(search, 'invented\n', options);
+      expect(sent.length).toBeGreaterThan(0);
+      expect(new Set(sent)).toEqual(new Set(['Bearer invented']));
+    });
   });
 });

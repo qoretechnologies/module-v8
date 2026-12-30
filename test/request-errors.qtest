@@ -1,0 +1,366 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# The error of a request whose headers or address are not valid names the reason in fixed words, for the action's caller
+# and in the log.  The rows with node-fetch, airtable and QorusRequest need QORE_V8_TEST_NODE_MODULES, a node_modules
+# directory with them; those with Supabase and NetSuite the built catalogue (QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT).
+%modern
+%no-child-restrictions
+%append-module-path "${SCRIPT_DIR}"
+%requires qore >= 3.0
+%requires RequestErrorsEnv
+%requires QUnit
+%requires FsUtil
+%requires Logger
+%requires Mime
+%requires json
+%requires v8
+%requires TypeScriptActionInterface
+%requires HttpServer
+%requires ConnectionProvider
+%requires DataProvider
+%exec-class RequestErrorsTest
+
+#! Keeps all messages of a logger
+class RequestErrorsAppender inherits LoggerAppenderWithLayout {
+    private {
+        list<string> lines = ();
+        Mutex m();
+    }
+
+    constructor() : LoggerAppenderWithLayout("capture", new LoggerLayoutPattern("%m")) {
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG) {
+            AutoLock al(m);
+            lines += params;
+        }
+    }
+
+    string take() {
+        AutoLock al(m);
+        on_exit lines = ();
+        return (foldl $1 + "\n" + $2, lines) ?? "";
+    }
+}
+
+#! Records the login of each request, and answers as a service without records
+class RequestErrorsHandler inherits AbstractHttpRequestHandler {
+    private {
+        list<auto> logins = ();
+        Mutex m();
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        {
+            AutoLock al(m);
+            push logins, hdr.authorization;
+        }
+        return makeResponse(200, hdr.method == "POST" ? "{\"items\": [], \"hasMore\": false}" : "[]",
+            {"Content-Type": MimeTypeJson, "Content-Range": "*/0"});
+    }
+
+    list<auto> take() {
+        AutoLock al(m);
+        on_exit logins = ();
+        return logins;
+    }
+}
+
+class RequestErrorsTest inherits QUnit::Test {
+    public {
+        const App = "request-errors";
+
+        const HeaderText = "The login of the connection, or another header of the request, has a character or a form "
+            "that is not allowed in a request";
+        const AddressText = "The address of the request is not valid, or has a user name or a password in it";
+        #! the text of a search that reads the description of a table first
+        const SearchText = "The login of the connection holds a character that is not allowed in a request";
+
+        #! the ways to make a request that every program has
+        const Clients = ("fetch", "fetch, POST", "fetch, manual redirects", "fetch, entries that are read once",
+            "Request", "Headers", "Headers.set", "Headers.append", "a class that extends Headers",
+            "an app that wraps the error");
+        #! the ones of a package
+        const PackageClients = ("node-fetch", "node-fetch, Request", "node-fetch, Headers", "airtable");
+        #! the ones of the catalogue
+        const CatalogueClients = ("QorusRequest", "Supabase, more than a page", "Supabase, within a page",
+            "NetSuite, more than a page", "NetSuite, within a page");
+
+        #! invented logins with a character that a header cannot have
+        const Logins = {
+            "a line break": "invented-first\ninvented-second",
+            "a return and a line break": "invented-first\r\ninvented-second",
+            "a character above 255": "invented-first\u2019invented-second",
+        };
+
+        #! the code of a tenant that makes the request
+        const Source = "%modern
+%requires TypeScriptActionInterface
+auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
+    return conn.getDataProvider().getChildProviderEx(\"go\").doRequest();
+}
+";
+        #! the limit of the start of the helper process: a guard against a hang only
+        const HangGuard = 2m;
+    }
+
+    private {
+        # static: the host's code that the module keeps must not hold the test object
+        static JavaScriptProgramPool pool;
+        #! True while the connections are a tenant's
+        static bool tenant = False;
+
+        HttpServer server;
+        RequestErrorsHandler handler();
+        RequestErrorsAppender capture();
+        TmpDir log_dir();
+        string own;
+        #! a socket that is only bound: each connection to its port is refused
+        Socket closed();
+        string refused;
+        #! the program of the tenant
+        Program program;
+        bool process = False;
+        int log_size = 0;
+    }
+
+    constructor() : QUnit::Test("RequestErrors", "1.0", \ARGV) {
+        foreach string mode in ("this process", "the in-process pool", "a helper process") {
+            string m = mode;
+            addTestCase("start: " + m, \startTest(), (m,));
+            foreach string client in (Clients + PackageClients + CatalogueClients) {
+                addTestCase(sprintf("%s: %s", m, client), \headerTest(), (client,));
+            }
+            addTestCase(m + ": the name of a header", \nameTest());
+            addTestCase(m + ": an address", \addressTest());
+            addTestCase(m + ": other errors stay as they are", \otherErrorTest());
+            addTestCase(m + ": the classes stay as they are", \classTest());
+            addTestCase("stop: " + m, \stopTest(), (m,));
+        }
+        # a tenant's program has no headers that are read once
+        foreach string client in ((select Clients, $1 !~ /read once/) + PackageClients) {
+            addTestCase("a workspace: " + client, \tenantTest(), (client,));
+        }
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        server = new HttpServer(<HttpServerOptionInfo>{});
+        server.setDefaultHandler("service", handler);
+        own = sprintf("http://127.0.0.1:%d", server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1",
+            "service": 0}).port);
+        closed.bindINET("127.0.0.1", "0");
+        refused = sprintf("http://127.0.0.1:%d", closed.getSocketInfo().port);
+
+        # the helper process loads the script as this one did (see RequestErrorsEnv.qm)
+        setenv("PATH", get_script_dir() + "/../bin:" + getenv("PATH"));
+        setenv("QORE_MODULE_DIR", get_script_dir() + "/../qlib"
+            + ((*string md = getenv("QORE_MODULE_DIR")).val() ? ":" + md : ""));
+        setenv("TS_PROXY_LOGDIR", log_dir.path);
+        capture.open();
+        Logger logger("request-errors", LoggerLevel::LevelAll);
+        logger.addAppender(capture);
+        DataProvider::setGlobalLogger(logger);
+
+        pool = TypeScriptActionInterface::getFirstPool();
+        list<string> roots = (get_script_dir(),);
+        if (*string node_modules = ENV.QORE_V8_TEST_NODE_MODULES) {
+            roots += node_modules;
+        }
+        TenantActionRunner::setCatalogue(get_script_dir() + "/request-errors.js", roots, pool);
+        TypeScriptActionInterface::initApp(App, True);
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            return RequestErrorsTest::tenant
+                ? {"tenant": "a", "connection": conn.name,
+                    "conn_opts": conn.getRealOptions() + {"url": "https://conn.example.com"}}
+                : NOTHING;
+        });
+
+        program = new Program(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        program.parse(Source, "tenant");
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        sm.setIsolationDomain("a");
+        program.setSandboxManager(sm);
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+        TypeScriptActionInterface::shutdownInProcessServer();
+        if (server) {
+            server.stop();
+        }
+    }
+
+    setUp() {
+        handler.take();
+        takeLog();
+    }
+
+    private static TypeScriptAppRestConnection conn(hash<auto> request) {
+        return new TypeScriptAppRestConnection({"name": "c", "url": "tsrest-request-errors://conn.example.com",
+            "opts": {"token": "x", "request": make_json(request)}});
+    }
+
+    private auto go(hash<auto> request) {
+        return tenant
+            ? program.callFunction("run", conn(request))
+            : conn(request).getDataProvider().getChildProviderEx("go").doRequest();
+    }
+
+    #! Returns what this process and the helper process have logged since the last call
+    private string takeLog() {
+        string rv = capture.take();
+        if (process) {
+            string text = "";
+            Dir d();
+            d.chdir(log_dir.path);
+            map text += ReadOnlyFile::readTextFile(log_dir.path + DirSep + $1), sort(d.listFiles());
+            rv += text.substr(log_size);
+            log_size = text.size();
+        }
+        return rv;
+    }
+
+    #! No part of an invented login is in the text; the text is not shown
+    private checkText(string text, string info) {
+        assertEq(NOTHING, (text =~ x/(invented-(?:first|second))/)[0], info);
+    }
+
+    #! Makes a request that has to fail, and returns the description of the error
+    private hash<auto> getError(string via, string token, string info, *string url) {
+        hash<auto> request = {"via": via, "token": token, "url": url ?? own};
+        hash<auto> rv = go(request);
+        if (rv.missing) {
+            testSkip("not available: " + via);
+        }
+        assertFalse(exists rv.done, info + ": the request fails");
+        checkText(rv.all ?? "", info + ": the error with its stack and its causes");
+
+        # what the caller of the action gets
+        *hash<ExceptionInfo> ex;
+        try {
+            go(request + {"mode": "raise"});
+        } catch (hash<ExceptionInfo> ex0) {
+            ex = ex0;
+        }
+        assertTrue(exists ex, info + ": the action fails");
+        checkText(sprintf("%s\n%s\n%N\n%N", ex.err, ex.desc, ex.arg, ex.next), info + ": the exception");
+        checkText(takeLog(), info + ": the log");
+        assertEq((), handler.take(), info + ": nothing is sent");
+        return rv + {"desc": ex.desc};
+    }
+
+    startTest(string mode) {
+        switch (mode) {
+            case "a helper process":
+                JavaScriptProgramProxy::setStartupTimeout(HangGuard);
+                assertTrue(TypeScriptActionInterface::startServer());
+                process = True;
+                break;
+            case "the in-process pool":
+                TypeScriptActionInterface::setInProcessServer(new JavaScriptInProcessPool(pool, 2));
+                break;
+        }
+        assertEq(mode == "a helper process", TypeScriptActionInterface::checkServer());
+        assertEq(mode == "the in-process pool", exists TypeScriptActionInterface::checkInProcessServer());
+    }
+
+    stopTest(string mode) {
+        switch (mode) {
+            case "a helper process":
+                TypeScriptActionInterface::shutdownServer();
+                break;
+            case "the in-process pool":
+                TypeScriptActionInterface::shutdownInProcessServer();
+                break;
+        }
+        assertFalse(TypeScriptActionInterface::checkServer());
+        assertNothing(TypeScriptActionInterface::checkInProcessServer());
+        # with what the helper process wrote last
+        checkText(takeLog(), "the rest of the log");
+        process = False;
+    }
+
+    headerTest(string client) {
+        string expected = client =~ /more than a page/ ? SearchText : HeaderText;
+        foreach hash<auto> i in (Logins.pairIterator()) {
+            hash<auto> rv = getError(client, i.value, i.key);
+            assertTrue(rv.error.contains(expected), i.key + ": the text of the error");
+            assertTrue(rv.desc.contains(expected), i.key + ": the text of the exception");
+            if (inlist(client, Clients) && client !~ /wraps/) {
+                # an app knows by this that nothing was sent
+                assertEq(("TypeError", True, False, False), (rv.name, rv.type, rv.has_cause, rv.has_code), i.key);
+            }
+        }
+        # a valid login is sent, also in the next request after an error
+        assertEq({"done": True}, go({"via": client, "token": "valid", "url": own}));
+        list<auto> logins = handler.take();
+        assertGt(0, logins.size());
+        assertEq((), (select logins, $1 != "Bearer valid"));
+        if (client !~ /^(node-fetch|airtable)/) {
+            # fetch() removes a line break at the end
+            assertEq({"done": True}, go({"via": client, "token": "valid\n", "url": own}));
+            logins = handler.take();
+            assertGt(0, logins.size());
+            assertEq((), (select logins, $1 != "Bearer valid"));
+        }
+    }
+
+    nameTest() {
+        foreach hash<auto> i in (Logins.pairIterator()) {
+            assertEq(HeaderText, getError("name", i.value, i.key).error, i.key);
+        }
+    }
+
+    addressTest() {
+        foreach string via in (("user in the address", "invalid address", "invalid address with the word header",
+            "invalid address of a Request")) {
+            assertEq(AddressText, getError(via, "invented-first", via).error, via);
+        }
+    }
+
+    otherErrorTest() {
+        hash<auto> rv = go({"via": "refused", "url": refused});
+        assertEq(("fetch failed", "TypeError", True, "ECONNREFUSED"), (rv.error, rv.name, rv.type, rv.cause_code));
+        rv = go({"via": "method", "url": own});
+        assertEq(("TypeError", True), (rv.name, rv.type));
+        assertRegex("GET/HEAD method cannot have body", rv.error);
+        # the reason that the app gives itself
+        rv = go({"via": "stopped", "url": own});
+        assertEq(("no header of the URL", "TypeError"), (rv.error, rv.name));
+        rv = go({"via": "node-fetch, refused", "url": refused});
+        if (!rv.missing) {
+            assertEq("FetchError", rv.name);
+            assertRegex("ECONNREFUSED", rv.error);
+        }
+        assertEq((), handler.take());
+    }
+
+    classTest() {
+        assertEq({"headers": True, "own": True, "request": True, "response": True, "answer": True,
+            "answer_headers": True, "constructor": True, "json": {"a": 1}, "trimmed": "b"},
+            go({"mode": "classes", "url": own}));
+    }
+
+    #! A program of a tenant has other classes, and Qore's client makes the requests
+    tenantTest(string client) {
+        tenant = True;
+        on_exit tenant = False;
+        bool package = inlist(client, PackageClients);
+        # Qore's client refuses a line break; only the package checks a character above 255
+        foreach hash<auto> i in (select Logins.pairIterator(), package || $1.key =~ /line break/) {
+            hash<auto> rv = getError(client, i.value, i.key);
+            if (package) {
+                assertTrue(rv.error.contains(HeaderText), i.key + ": the text of the error");
+            }
+        }
+        assertEq({"done": True}, go({"via": client, "token": "valid", "url": own}));
+        list<auto> logins = handler.take();
+        assertGt(0, logins.size());
+        assertEq((), (select logins, $1 != "Bearer valid"));
+    }
+}
