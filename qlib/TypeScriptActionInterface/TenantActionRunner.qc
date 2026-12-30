@@ -633,15 +633,13 @@ public class TenantActionRunner {
         #! created when the module is initialized
         static code stop_call;
 
-        #! ends a request of a tenant's event source as trusted code (it clears the cancellation of the stop); created
-        #! when the module is initialized
+        #! ends a request of a tenant's event source as trusted code; created when the module is initialized
         static code leave_call;
 
         #! cancels the requests of a program as trusted code; created when the module is initialized
         static code cut_call;
 
-        #! takes a request from the ones that can be cancelled as trusted code (it clears the cancellation of a cut);
-        #! created when the module is initialized
+        #! takes a request from the ones that can be cut as trusted code; created when the module is initialized
         static code leave_request_call;
 
         #! runs a call of the main system's own code as trusted code; created when the module is initialized
@@ -697,8 +695,8 @@ public class TenantActionRunner {
         #! the room kept per tenant, and the part of all of it that counts for the process; under bridge_lock
         static hash<string, int> tenant_bodies = {};
         static int process_bodies = 0;
-        #! the requests that run, by the key of the bridge and their ID: a hash with \c tid (the thread), \c end (the
-        #! latest time) and \c cut (if it was cancelled for it); under bridge_lock
+        #! the requests that run, by the key of the bridge and their ID: a hash with \c tid (the thread, 0 when it has
+        #! left the request), \c end (the latest time) and \c scope (what cutRequests() cancels); under bridge_lock
         static hash<string, hash<string, hash<auto>>> requests = {};
         static int request_seq = 0;
 
@@ -797,8 +795,7 @@ public class TenantActionRunner {
         # an event source's thread is started as trusted code too, so that it inherits no sandbox of the caller
         events_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::startEventThread());
         stop_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::stopSource());
-        # a request runs under the caller's sandbox, where the thread cannot clear the cancellation of the stop, which
-        # is a request of trusted code
+        # a request runs under the caller's sandbox, which has no part in the runner's own record of the request
         leave_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::leaveSourceRequest());
         # the same for a request that is cut (see cutRequests())
         cut_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::cutRequests());
@@ -3010,8 +3007,9 @@ public class TenantActionRunner {
 
     #! Runs a single poll; the thread of the poll
     private:internal static runPoll(TenantPoll p, string key, hash<DataContextInfo> dctx, hash<auto> call) {
-        # the program and the call are given back before the end is announced: the tenant's next poll finds both
-        on_exit p.finish();
+        # the program and the call are given back before the end is announced: the tenant's next poll finds both.  It is
+        # announced also if this thread is cancelled, as the caller waits for it
+        on_exit defer_thread_cancel(\p.finish());
         on_exit TenantActionRunner::releaseConcurrencyInternal(p.tenant);
         try {
             hash<auto> pgm = TenantActionRunner::getProgram(p.tenant, p.app);
@@ -3037,8 +3035,8 @@ public class TenantActionRunner {
             p.runFunction(api, dctx, call);
             p.end();
         } catch (hash<ExceptionInfo> ex) {
-            p.end(TenantActionRunner::mapErrorInternal(p.app, ex, TsaiProcessState::acmap{key}.action,
-                call.capture.isSandboxed()));
+            defer_thread_cancel(\p.end(), TenantActionRunner::mapErrorInternal(p.app, ex,
+                TsaiProcessState::acmap{key}.action, call.capture.isSandboxed()));
         }
     }
 
@@ -4570,7 +4568,8 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             }
             return TenantActionRunner::doRequest(req, body, call, bridge_key, place.id);
         } catch (hash<ExceptionInfo> ex) {
-            if (ex.err == "THREAD-CANCELLED" && defer_thread_cancel(leave_request_call, bridge_key, place.id)) {
+            # only the cut of this request; a cancellation by other code stays what it is
+            if (place.scope.isOwn(ex)) {
                 throw ErrorTimeout, "the request was ended: it ran until the end of its call or for the longest time "
                     "of a call";
             }
@@ -4608,14 +4607,17 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         @param body the size in bytes of the body
         @param size the size in bytes of the rest of the request, its URL and its headers
 
-        @return a hash with \c id (the ID of the request, for endRequest()) and \c call, the call that the program
-        serves; there is no call while the program is built
+        @return a hash with \c id (the ID of the request, for endRequest()), \c scope (the scope of the request on this
+        thread, see cutRequests()) and \c call, the call that the program serves; there is no call while the program is
+        built
 
         @throw TS-TENANT-EGRESS-DENIED the program serves no call
         @throw TS-TENANT-LIMIT the body or the rest of the request is too large, or there is no room for the body
     */
     private:internal static hash<auto> takeRequest(string bridge_key, string app, int body, int size) {
         hash<TsTenantLimits> lim = TenantActionRunner::getLimits();
+        # before anything is taken, as this can fail; it ends with the request, or here if the request is refused
+        CancellationScope scope();
         *hash<auto> refused;
         {
             AutoLock al(bridge_lock);
@@ -4638,12 +4640,13 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
                     "tid": gettid(),
                     "body": call ? body : 0,
                     "end": call.deadline ?? (now_us() + lim.max_timeout),
+                    "scope": scope,
                 };
                 # an error of the call that comes later has another reason
                 if (call.refused_body) {
                     remove program_calls{bridge_key}.refused_body;
                 }
-                return {"id": id, "call": call};
+                return {"id": id, "scope": scope, "call": call};
             }
         }
         TenantActionRunner::logRefused(app, refused);
@@ -4667,30 +4670,22 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         }
     }
 
-    #! Takes a request from the ones that can be cancelled; runs as trusted code (see init())
-    /** Called on the thread of the request, with its cancellation deferred.  A cut is made under the same lock and once
-        for a request, so that none can reach the thread later, in its next request or in other code; only the
-        cancellation of a cut is cleared
-
-        @return @ref True if the request was cut
+    #! Takes a request from the ones that can be cut; runs as trusted code (see init())
+    /** Called on the thread of the request, with its cancellation deferred.  The scope of the request ends here, and
+        with it a cut that was made: none can reach the thread later, in its next request or in other code.  A
+        cancellation of the thread by other code, such as the host's, stays pending
     */
-    private:internal static bool leaveRequest(string bridge_key, string id) {
+    private:internal static leaveRequest(string bridge_key, string id) {
         AutoLock al(bridge_lock);
-        *hash<auto> req = requests{bridge_key}{id};
-        if (!req) {
-            return False;
-        }
-        if (req.tid) {
+        if (requests{bridge_key}{id}.tid) {
             requests{bridge_key}{id}.tid = 0;
-            if (req.cut) {
-                clear_thread_cancel();
-            }
+            CancellationScope scope = requests{bridge_key}{id}.scope;
+            scope.release();
         }
-        return req.cut ?? False;
     }
 
-    #! Cancels the threads that run requests of a program; for trusted code
-    /** Called by the watchdog of a call or an event source, and when a call has ended: no request needs a thread or a
+    #! Cancels the requests of a program that run; for trusted code
+    /** Only the request is cancelled (see CancellationScope), not what its thread does after it.  Called by the watchdog of a call or an event source, and when a call has ended: no request needs a thread or a
         timer of its own for its end
 
         @param bridge_key the key of the program's bridge
@@ -4700,12 +4695,12 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         AutoLock al(bridge_lock);
         foreach hash<auto> i in (requests{bridge_key}.pairIterator()) {
             hash<auto> req = i.value;
-            if (!req.tid || req.cut || req.tid == gettid() || (now && now <= req.end)) {
+            if (!req.tid || req.tid == gettid() || (now && now <= req.end)) {
                 continue;
             }
-            # marked first: the thread clears only a cancellation that is marked
-            requests{bridge_key}{i.key}.cut = True;
-            cancel_thread(req.tid, "the request reached the end of its time");
+            CancellationScope scope = req.scope;
+            # nothing happens if it was cancelled before
+            scope.cancel("the request reached the end of its time");
         }
     }
 
@@ -5063,7 +5058,9 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             if (src) {
                 TenantActionRunner::checkStack();
             }
-            if (src && !src.enterRequest()) {
+            # what a stop of the event source cancels
+            *CancellationScope stop;
+            if (src && !(stop = src.enterRequest())) {
                 throw ErrorContext, "the event source was stopped";
             }
             try {
@@ -5080,14 +5077,11 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
                 }
             } catch (hash<ExceptionInfo> ex) {
                 if (src) {
-                    # the stop's cancellation request is cleared at once, before any other wait of the thread.  The
-                    # call is deferred so that the request is left also if the tenant's sandbox is interrupted: a later
-                    # stop would cancel this thread otherwise
+                    # the stop's cancellation ends at once, before any other wait of the thread.  The call is deferred so
+                    # that the request is left also if the tenant's sandbox is interrupted
                     defer_thread_cancel(leave_call, src);
-                    if (ex.err == "THREAD-CANCELLED") {
-                        if (defer_thread_cancel(leave_request_call, bridge_key, id)) {
-                            rethrow;
-                        }
+                    # any other cancellation, of the request (see cutRequests()) or by other code, goes on
+                    if (stop.isOwn(ex)) {
                         throw ErrorContext, "the event source was stopped";
                     }
                 }
@@ -5492,9 +5486,8 @@ class TenantEventSource {
         int queued_size = 0;
         bool running = False;
         bool stop_flag = False;
-        bool in_request = False;
-        #! the thread that makes the function's request now, while in_request
-        int request_tid = 0;
+        #! what a stop cancels: the request that the function makes now, if any
+        *CancellationScope request_scope;
         *hash<ExceptionInfo> error;
         Counter done();
         int tid;
@@ -5603,40 +5596,37 @@ class TenantEventSource {
         TsaiProcessState::Internal.runnerNoteRejections(app, pgm.action, pgm);
     }
 
-    #! Called by the bridge before a request of the function: returns False if the source is stopped
-    bool enterRequest() {
+    #! Called by the bridge before a request of the function, on the thread that makes it
+    /** This can be another thread than the function's own (code that an await resumed)
+
+        @return the scope of the request on this thread, which a stop cancels, or @ref nothing if the source is stopped
+    */
+    *CancellationScope enterRequest() {
+        CancellationScope scope();
         m.lock();
         on_exit m.unlock();
-        if (stop_flag) {
-            return False;
-        }
-        in_request = True;
-        # the request can be made on another thread than the function's own (code that an await resumed)
-        request_tid = gettid();
-        return True;
+        return mayRequestLocked() ? (request_scope = scope) : NOTHING;
     }
 
-    #! Called by the bridge after a request of the function, as trusted code: clears the cancellation of a stop
-    /** A stop cancels the thread at most once, and only as long as it is in a request.  The cancellation can come at
-        any time before the lock is taken here, also when the request has just ended by itself; one that stays pending
-        would fail the next wait of the thread, and so its cleanup, which gives back the program and the call of the
-        tenant
+    #! Returns if the function can make a request; the caller holds the lock
+    private:internal bool mayRequestLocked() {
+        return !stop_flag;
+    }
+
+    #! Called by the bridge after a request of the function, on the thread that made it, as trusted code
+    /** A stop cancels only the request.  Its cancellation can come at any time until here, also when the request has
+        just ended by itself, and ends with the scope, before the lock is waited for; a cancellation of the thread by
+        other code, such as the host's, stays pending
     */
     leaveRequest() {
-        clear_thread_cancel();
-        try {
-            m.lock();
-        } catch (hash<ExceptionInfo> ex) {
-            if (ex.err != "THREAD-CANCELLED") {
-                rethrow;
-            }
-            clear_thread_cancel();
-            m.lock();
+        # set and removed only by the thread that makes the request
+        *CancellationScope scope = request_scope;
+        if (scope) {
+            scope.release();
         }
+        m.lock();
         on_exit m.unlock();
-        in_request = False;
-        request_tid = 0;
-        clear_thread_cancel();
+        remove request_scope;
     }
 
     #! Called by the bridge with the status of an answer that is an error, or with none if a request got no answer
@@ -5772,8 +5762,8 @@ class TenantEventSource {
             stop_flag = True;
             V8::JavaScriptProgram js = pgm.pgm;
             js.terminate();
-            if (in_request && request_tid) {
-                cancel_thread(request_tid, "the tenant's event source was stopped");
+            if (request_scope) {
+                request_scope.cancel("the tenant's event source was stopped");
             }
         }
         cond.broadcast();
@@ -5853,19 +5843,11 @@ class TenantPoll inherits TenantEventSource {
         return True;
     }
 
-    #! Called by the bridge before a request of the function: returns False if the poll is ended
-    /** As for an event source, a stop cancels the thread that makes the request (see leaveRequest()); a poll that has
-        ended makes no request
+    #! Returns if the function can make a request; the caller holds the lock
+    /** A poll that has ended makes no request
     */
-    bool enterRequest() {
-        m.lock();
-        on_exit m.unlock();
-        if (stop_flag || ended) {
-            return False;
-        }
-        in_request = True;
-        request_tid = gettid();
-        return True;
+    private:internal bool mayRequestLocked() {
+        return !stop_flag && !ended;
     }
 
     #! Runs the event function; called in the thread's trusted call
@@ -6184,8 +6166,8 @@ class TenantPoll inherits TenantEventSource {
         stop_flag = True;
         if (*V8::JavaScriptProgram js = pgm.pgm) {
             js.terminate();
-            if (in_request && request_tid) {
-                cancel_thread(request_tid, "the poll was ended");
+            if (request_scope) {
+                request_scope.cancel("the poll was ended");
             }
         }
         cond.broadcast();

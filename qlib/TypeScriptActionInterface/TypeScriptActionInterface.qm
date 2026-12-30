@@ -923,6 +923,8 @@ rest_modifiers: {
       @ref TypeScriptActionInterface::TsTenantLimits::max_process_request_bodies "max_process_request_bodies")
     - @b Behaviour @b change: a request of a tenant ends with its call at the latest, and one of an event source after the
       longest time of a call
+    - when the host cancels a thread that makes a request of a tenant, the cancellation stays pending after the request,
+      also if the request has reached the end of its time or its event source is stopped at the same time
     - the host can read the room that is kept for request bodies with
       @ref TypeScriptActionInterface::TenantActionRunner::getRequestBodyUsage() "getRequestBodyUsage()"
 

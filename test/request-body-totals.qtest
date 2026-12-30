@@ -336,6 +336,8 @@ public class RequestBodyTotalsTest inherits QUnit::Test {
         #! it was called and waits
         static *Counter meter_called;
         static *Counter meter_wait;
+        #! if given, gets the reason of the cancellation that is pending when the meter is called
+        static *Queue meter_reasons;
         #! by path: is counted down when the thread that makes the request has ended
         static hash<string, Counter> thread_ends;
         #! by path: the thread that makes the request
@@ -377,6 +379,12 @@ public class RequestBodyTotalsTest inherits QUnit::Test {
         addTestCase("a cancelled call leaves another call of its tenant alone", \otherCallTest());
         addTestCase("the end of a call never reaches a request that has just ended", \leftRequestTest());
         addTestCase("the end of a request never reaches the next one", \nextRequestTest());
+        addTestCase("the host cancels the thread of a request that is cut", \hostCancelTest());
+        foreach string kind in ("event source", "single poll") {
+            addTestCase("the host cancels the thread of a request whose " + kind + " is stopped", \hostCancelStopTest(),
+                kind == "single poll");
+        }
+        addTestCase("the host cancels the thread of a single poll", \hostCancelPollTest());
         foreach string end in (Ends) {
             addTestCase("given back: an event source, " + end, \sourceTest(), end);
             addTestCase("given back: a single poll, " + end, \pollTest(), end);
@@ -459,6 +467,10 @@ public class RequestBodyTotalsTest inherits QUnit::Test {
     }
 
     static meter(string tenant, *string connection, int bytes_out, int bytes_in) {
+        if (meter_reasons) {
+            # called on the thread of the request, when nothing ends it any more
+            meter_reasons.push(thread_cancel_info().reason ?? "none");
+        }
         if (meter_called) {
             meter_called.dec();
             try {
@@ -785,6 +797,121 @@ public class RequestBodyTotalsTest inherits QUnit::Test {
             assertFalse(thread_cancelled());
             assertEq(200, send("a", "send", "/now", 1000));
         }
+    }
+
+    #! Replaces a call of the runner with one that waits until the host has cancelled the thread
+    /** @param name the name of the runner's member with the call
+        @param reached is counted down when the thread of the request makes the call for the first time
+        @param cancelled is counted down when the host has cancelled the thread
+
+        @return the code that puts the runner's own call back
+    */
+    private code holdCall(string name, Counter reached, Counter cancelled) {
+        StaticMember m = Class::forName("TypeScriptActionInterface::TenantActionRunner").getStaticMember(name);
+        code trusted = m.getValue();
+        m.setValue(auto sub () {
+            if (reached.getCount()) {
+                reached.dec();
+            }
+            # the thread is cancelled
+            defer_thread_cancel(sub () { RequestBodyTotalsTest::waitFor(cancelled, "the host's cancellation"); });
+            return call_function_args(trusted, argv);
+        });
+        return sub () { m.setValue(trusted); };
+    }
+
+    #! The cancellation of the host comes after the cut and before the thread has left the request
+    hostCancelTest() {
+        Counter reached(1);
+        Counter cancelled(1);
+        code restore = holdCall("leave_request_call", reached, cancelled);
+        on_exit restore();
+        string path = server.newPath();
+        # fetch() makes the request on the thread of the call
+        BackgroundCall c(hash<auto> sub () {
+            string err = "none";
+            try {
+                send("a", "send", path, Body, 1s);
+            } catch (hash<ExceptionInfo> ex) {
+                err = ex.err;
+            }
+            return {"err": err, "reason": thread_cancel_info().reason};
+        });
+        on_error {
+            server.answer(1, path);
+            c.wait();
+        }
+        server.waitBodies(1, path);
+        # nothing else ends the request: the cut was made
+        RequestBodyTotalsTest::waitFor(reached, "the end of the request");
+        assertTrue(cancel_thread(c.tid, "the host"));
+        cancelled.dec();
+        hash<auto> r = c.wait();
+        assertNothing(r.err, r.desc);
+        assertNeq("none", r.result.err);
+        assertEq("the host", r.result.reason, r.result.err);
+        assertEq(NoUsage, TenantActionRunner::getRequestBodyUsage());
+    }
+
+    #! Starts a trigger whose request waits for its answer, and returns its ID and the thread of the request
+    private hash<auto> startHeldTrigger(hash<TsTenantContext> ctx, string path, bool poll) {
+        Counter ended = RequestBodyTotalsTest::watchThread(path);
+        hash<auto> opts = getTriggerOptions("send, held", path, Body);
+        string id = poll
+            ? TenantActionRunner::startPoll(ctx, App, "watch", opts, NOTHING, <TsTenantPollOptions>{"timeout": 10m})
+            : TenantActionRunner::startEvents(ctx, App, "watch", opts);
+        server.waitBodies(1, path);
+        AutoLock al(thread_ends_lock);
+        return {"id": id, "ended": ended, "tid": remove request_tids{path}};
+    }
+
+    #! The cancellation of the host comes after the stop and before the thread has left the request
+    hostCancelStopTest(bool poll) {
+        meter_reasons = new Queue();
+        on_exit remove meter_reasons;
+        Counter reached(1);
+        Counter cancelled(1);
+        code restore = holdCall("leave_call", reached, cancelled);
+        on_exit restore();
+        hash<TsTenantContext> ctx = <TsTenantContext>{"tenant": "a"};
+        string path = server.newPath();
+        hash<auto> h = startHeldTrigger(ctx, path, poll);
+        BackgroundCall stop(sub () { TenantActionRunner::stopEvents(ctx, h.id); });
+        on_error {
+            server.answer(1, path);
+            stop.wait();
+        }
+        RequestBodyTotalsTest::waitFor(reached, "the end of the request");
+        assertTrue(cancel_thread(h.tid, "the host"));
+        cancelled.dec();
+        assertEq("the host", meter_reasons.get(60s));
+        # the cancelled thread gives everything back, and the stop does not wait longer than for it
+        hash<auto> r = stop.wait();
+        assertNothing(r.err, r.desc);
+        RequestBodyTotalsTest::waitFor(h.ended, "the end of the thread");
+        assertEq(NoUsage, TenantActionRunner::getRequestBodyUsage());
+        assertEq(200, send("a", "send", "/now", Body));
+    }
+
+    #! Whoever waits for the result gets it also if the thread of the poll stays cancelled
+    hostCancelPollTest() {
+        meter_reasons = new Queue();
+        on_exit remove meter_reasons;
+        hash<TsTenantContext> ctx = <TsTenantContext>{"tenant": "a"};
+        string path = server.newPath();
+        hash<auto> h = startHeldTrigger(ctx, path, True);
+        on_error {
+            server.answer(1, path);
+            inTime(sub () { TenantActionRunner::stopEvents(ctx, h.id); });
+        }
+        assertTrue(cancel_thread(h.tid, "the host"));
+        assertEq("the host", meter_reasons.get(60s));
+        hash<auto> r = inTime(auto sub () { return TenantActionRunner::waitPoll(ctx, h.id); });
+        assertTrue(exists r.err);
+        assertNeq("TEST-TIMEOUT", r.err);
+        RequestBodyTotalsTest::waitFor(h.ended, "the end of the thread");
+        assertEq(NoUsage, TenantActionRunner::getRequestBodyUsage());
+        assertEq(200, send("a", "send", "/now", Body));
     }
 
     private hash<auto> getTriggerOptions(string way, string path, int size) {

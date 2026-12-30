@@ -200,7 +200,7 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
             "exec_call": "static hash<auto> execCall(V8::JavaScriptProgram js, hash<auto> work, int to_ms, *date end,\n"
                 "            int heap_limit) {",
             "cut_call": "static cutRequests(string bridge_key, *date now) {",
-            "leave_request_call": "static bool leaveRequest(string bridge_key, string id) {",
+            "leave_request_call": "static leaveRequest(string bridge_key, string id) {",
         }.pairIterator()) {
             string func = (i.value =~ x/ (\w+)\(/)[0];
             string set = sprintf("        %s = SandboxManager::createTrustedBuildCall(\\TenantActionRunner::%s());\n",
