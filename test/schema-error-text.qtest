@@ -90,6 +90,27 @@ class SchemaErrorTextTest inherits QUnit::Test {
         #! What a caller other than the host gets
         const Public = "could not be read; the reason is in the server's log";
 
+        #! Why an app cannot be started: the code and the schema metadata that the app gives
+        const StartErrors = {
+            "an error of its own": {
+                "err": "INVENTED-ERROR",
+                "metadata": sprintf("{initialization_error: {err: 'INVENTED-ERROR', desc: %s}}", make_json(Text)),
+            },
+            "an exception": {
+                "err": "JAVASCRIPT-EXCEPTION",
+                "metadata": sprintf("(() => { throw new Error(%s); })()", make_json(Text)),
+            },
+            "an error with the code of a stopped thread": {
+                "err": "APP-ERROR",
+                "metadata": sprintf("{initialization_error: {err: 'THREAD-CANCELLED', desc: %s}}", make_json(Text)),
+            },
+            "an error with the code of a stopped program": {
+                "err": "APP-ERROR",
+                "metadata": sprintf("{initialization_error: {err: 'PROGRAM-INTERRUPTED', desc: %s}}",
+                    make_json(Text)),
+            },
+        };
+
         KeepingAppender appender();
     }
 
@@ -106,6 +127,12 @@ class SchemaErrorTextTest inherits QUnit::Test {
 
         addTestCase("a missing schema", \missingSchemaTest());
         addTestCase("a schema that cannot be loaded", \schemaLoadTest());
+        foreach string cause in (keys StartErrors) {
+            foreach string who in ("the host", "the start of all apps", "the catalogue") {
+                addTestCase(sprintf("an app that cannot be started: %s, by %s", cause, who), \startErrorTest(),
+                    (cause, who));
+            }
+        }
         addTestCase("a source of the discovery inventory", \discoverySourceTest());
 %endif
         set_return_value(main());
@@ -143,16 +170,8 @@ class SchemaErrorTextTest inherits QUnit::Test {
         assertNothing(ex.arg, "restricted code: no argument");
 
         # the catalogue
-        list<hash<DataProviderInitializationFailureInfo>> failures = p.callFunction("run", auto sub () {
-            return DataProviderActionCatalog::getInitializationFailures((app,));
-        });
-        assertEq(1, failures.size(), "the catalogue: one failure");
-        assertEq("APP-SCHEMAS-UNAVAILABLE", failures[0].error, "the catalogue: the code");
-        assertEq("get-pet", failures[0].action, "the catalogue: the action");
-        assertTrue(failures[0].description.find(Public) >= 0, "the catalogue: the text");
-        assertFalse(SchemaErrorTextTest::hasSetting(failures), "the catalogue: nothing of the setting");
-        assertEq(failures, DataProviderActionCatalog::getInitializationFailures((app,)),
-            "the catalogue: the same for the host");
+        checkFailures(app, ("action", "APP-SCHEMAS-UNAVAILABLE", sprintf("the schemas of app %y %s", app, Public),
+            NOTHING), "get-pet");
     }
 
     #! An error while an app's schema loads: the caller and the catalogue get the code and the app
@@ -191,6 +210,68 @@ class SchemaErrorTextTest inherits QUnit::Test {
             = DataProviderActionCatalog::getInitializationFailures((app,));
         assertFalse(SchemaErrorTextTest::hasSetting(failures), "the catalogue: nothing of the setting");
         assertEq((ex.err,), (map $1.error, failures, !$1.action), "the catalogue: the code of the app's failure");
+    }
+
+    #! An app that cannot be started: the catalogue gets the code and the app, whoever starts it
+    startErrorTest(string cause, string who) {
+        string app = "StartError-" + get_random_string(8);
+        JavaScriptProgramPool pool = getPool(app, StartErrors{cause}.metadata);
+        on_exit {
+            try {
+                TypeScriptActionInterface::deregisterDynamicApp(app);
+            } catch (hash<ExceptionInfo> ex) {
+                # the failed start of the host has removed the app
+                assertEq("APP-ERROR", ex.err, "the app was removed by its failed start");
+            }
+        }
+        switch (who) {
+            case "the host": {
+                hash<ExceptionInfo> ex = getError(NOTHING, sub () { TypeScriptActionInterface::initApp(app); });
+                assertEq(StartErrors{cause}.err, ex.err, "the host: the code");
+                assertTrue(ex.desc.find(Text) >= 0, "the host: the text");
+                break;
+            }
+            case "the start of all apps": {
+                TypeScriptActionInterface::initAllApps(False);
+                break;
+            }
+            case "the catalogue": {
+                assertNothing(DataProviderActionCatalog::getApp(app), "the catalogue: no app");
+                break;
+            }
+        }
+        assertTrue((map $1, appender.messages, $1.find(app) >= 0 && $1.find(Text) >= 0) ? True : False,
+            "the host's log");
+
+        checkFailures(app, ("app", StartErrors{cause}.err, sprintf("app %y could not be started; the reason is in the "
+            "server's log", app), NOTHING));
+    }
+
+    #! Checks the only failure that the catalogue has for an app
+    /** The host gets the code and the short text.  Restricted code gets at most that: a newer DataProvider module gives
+        it a general code and text, and no failure of an app that it cannot use
+
+        @param app the app
+        @param expected the failure's kind, code, text and argument for the host
+        @param action the action that failed, if it is not the app
+    */
+    private checkFailures(string app, list<auto> expected, *string action) {
+        code<list<auto>(hash<DataProviderInitializationFailureInfo>)> get
+            = list<auto> sub (hash<DataProviderInitializationFailureInfo> f) {
+                return (f.kind, f.error, f.description, f.argument);
+            };
+        list<hash<DataProviderInitializationFailureInfo>> failures
+            = DataProviderActionCatalog::getInitializationFailures((app,));
+        assertEq((expected,), (map get($1), failures), "the catalogue: the failure for the host");
+        assertEq(action, failures[0].action, "the catalogue: the action");
+
+        failures = SchemaErrorTextTest::sandboxed().callFunction("run", auto sub () {
+            return DataProviderActionCatalog::getInitializationFailures((app,));
+        });
+        assertFalse(SchemaErrorTextTest::hasSetting(map $1 - "error", failures),
+            "the catalogue: restricted code gets nothing of the text");
+        assertEq((), (select failures, $1.kind != expected[0] || $1.app != app || $1.action != action
+            || exists $1.argument), "the catalogue: restricted code gets the app and no argument");
     }
 
     #! A source of the discovery inventory that failed: only the host gets the source and its text

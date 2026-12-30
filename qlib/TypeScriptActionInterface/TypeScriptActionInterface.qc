@@ -933,7 +933,8 @@ TypeScriptActionInterface::setCallTimeout(1h);
                 # Action initialization already retains the exact action failure; do not mark a successfully
                 # initialized app as failed. Also cover errors before publishApp(), such as lazy loads.
                 if (!initmap{app}) {
-                    DataProviderActionCatalog::reportInitializationFailure("app", app, NOTHING, ex,
+                    DataProviderActionCatalog::reportInitializationFailure("app", app, NOTHING,
+                        TypeScriptActionInterface::getPublicStartError(app, ex),
                         TypeScriptActionInterface::getModulePath());
                 }
             }
@@ -2792,10 +2793,11 @@ TypeScriptActionInterface::registerDiscoveryInventory((
 
     #! Returns True if an error is that of a thread or a program that was stopped
     /** The text of an error does not count: the app chooses it, and an app whose error looks like a stop would stay
-        pending in the catalogue, which then refuses restricted code every app of the module.  An app cannot choose the
-        code: an error out of JavaScript always has the code \c JAVASCRIPT-EXCEPTION.  A limit that was reached and an
-        access that was refused are failures of the app, as the app can cause them each time: only this app is closed,
-        and the module starts it again
+        pending in the catalogue, which then refuses restricted code every app of the module.  An app cannot choose one
+        of these codes: an error out of JavaScript always has the code \c JAVASCRIPT-EXCEPTION, and prepareApp()
+        refuses them in the app's own \c initialization_error.  A limit that was reached and an access that was refused
+        are failures of the app, as the app can cause them each time: only this app is closed, and the module starts it
+        again
     */
     private:internal static bool isStopError(hash<ExceptionInfo> ex) {
         return thread_cancelled() || ex.err == "THREAD-CANCELLED" || ex.err == "PROGRAM-INTERRUPTED";
@@ -3300,6 +3302,12 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                     || ex.desc.typeCode() != NT_STRING || !ex.desc.val()) {
                 throw "APP-ERROR", sprintf("Invalid initialization_error for app %y", app.name);
             }
+            # the code of a stopped thread or program is not the app's to give: the app would count as stopped, not as
+            # failed, and stay pending (see isStopError())
+            if (ex.err == "THREAD-CANCELLED" || ex.err == "PROGRAM-INTERRUPTED") {
+                throw "APP-ERROR", sprintf("app %y gives its own error the code %y, which is that of a stopped thread "
+                    "or program: %s", app.name, ex.err, ex.desc);
+            }
             # HubSpot's catalogue predates the shared schema cache and retains its own error code.
             if (ex.err != "APP-SCHEMAS-UNAVAILABLE" && ex.err != "HUBSPOT-SCHEMAS-UNAVAILABLE") {
                 throw ex.err, ex.desc;
@@ -3702,7 +3710,8 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         hash<auto> app = info.app;
         on_success TSAI::debug("TypeScriptActionInterface: registered app %y", app.name);
         on_error {
-            DataProviderActionCatalog::reportInitializationFailure("app", app.name, NOTHING, $1,
+            DataProviderActionCatalog::reportInitializationFailure("app", app.name, NOTHING,
+                TypeScriptActionInterface::getPublicStartError(app.name, $1),
                 TypeScriptActionInterface::getModulePath());
             # the reason is logged once; see initAppUnchecked()
             TSAI::debug("%s", TSAI::getExceptionText($1));
@@ -3840,6 +3849,12 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         app_catalogue_entries{app} = {};
         on_error remove app_catalogue_entries{app};
         DataProviderActionCatalog::registerPendingApp(app, sub () {
+            # the catalogue keeps the error.  Its code stays, also that of a stopped caller, but never its text: an app
+            # can give its own error any code
+            on_error {
+                hash<ExceptionInfo> ex = TypeScriptActionInterface::getPublicStartError(app, $1);
+                rethrow ex.err, ex.desc, NOTHING;
+            }
             TypeScriptActionInterface::initAppUnchecked(app);
         }, TypeScriptActionInterface::getModulePath());
     }
@@ -3891,8 +3906,25 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         if (TypeScriptActionInterface::getCatalogueApp(app) && !TypeScriptActionInterface::ownsCatalogueEntry(app)) {
             return;
         }
-        DataProviderActionCatalog::reportInitializationFailure("app", app, NOTHING, ex,
-            TypeScriptActionInterface::getModulePath());
+        DataProviderActionCatalog::reportInitializationFailure("app", app, NOTHING,
+            TypeScriptActionInterface::getPublicStartError(app, ex), TypeScriptActionInterface::getModulePath());
+    }
+
+    #! Returns the error that an app could not be started, for the catalogue
+    /** The catalogue gives its failures to any caller, and the text and the argument of such an error can name the
+        host's files and quote what the app's code raised: the catalogue gets the error's code and the app; the full
+        text is in the host's log
+
+        @param app the app
+        @param ex the error with its full text
+
+        @return the error without its text and argument
+    */
+    private:internal static hash<ExceptionInfo> getPublicStartError(string app, hash<ExceptionInfo> ex) {
+        return <ExceptionInfo>{
+            "err": ex.err,
+            "desc": sprintf("app %y could not be started; the reason is in the server's log", app),
+        };
     }
 
     #! Takes back what the last step of a start registered of an app's connection when the catalogue refused the app

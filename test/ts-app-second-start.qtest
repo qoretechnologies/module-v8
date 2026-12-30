@@ -183,12 +183,13 @@ class AppSecondStartTest inherits AppStoppedStartTestBase {
                 assertEq((), DataProviderActionCatalog::getActions(app) ?? (), label);
                 # a refused use does not load the code again
                 assertEq(2, AppSecondStartTest::getLoads(app), label);
-                # the reason is in the log and in the catalogue's list of failures
+                # the reason is in the log, and the catalogue's list of failures has the code
                 list<hash<DataProviderInitializationFailureInfo>> failures
                     = DataProviderActionCatalog::getInitializationFailures((app,));
                 assertEq(("app",), (map $1.kind, failures), label);
                 assertEq("JAVASCRIPT-EXCEPTION", failures[0].error, label);
-                assertRegex("made-up fault", failures[0].description, label);
+                assertEq(sprintf("app %y could not be started; the reason is in the server's log", app),
+                    failures[0].description, label);
                 assertEq(1, (select KeepingLogger::messages, $1 =~ /could not be started: JAVASCRIPT-EXCEPTION/
                     && $1 =~ /made-up fault/ && $1.find(sprintf("app %y ", app)) >= 0).size(), label);
                 # the end of the cause alone changes nothing; the host starts the app

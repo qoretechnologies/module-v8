@@ -193,7 +193,8 @@ api.registerApp({ ...myApp, external_io: true });
     @section typescriptactioninterface_failed_apps Apps That Cannot Be Started
 
     An app that cannot be started does not make the other apps unavailable.  The app itself is refused by its name, and
-    the reason is in the log.  Trusted code can start it again at any time with
+    the reason is in the log; \c DataProviderActionCatalog::getInitializationFailures() gives the error's code and the
+    app without the reason.  Trusted code can start it again at any time with
     @ref TypeScriptActionInterface::TypeScriptActionInterface::initApp() "TypeScriptActionInterface::initApp()".
     Making a client of the app in trusted code starts it again as well, and gives the error of that start if it fails.
 
@@ -907,6 +908,8 @@ rest_modifiers: {
       for tenants; before, they failed with \c TS-TENANT-APP-UNSUPPORTED
     - an app that tenants can't use is always refused with \c TS-TENANT-APP-UNSUPPORTED; before, one whose code could not
       be loaded, such as Google Ads, was refused with \c TS-TENANT-ACTION-ERROR
+    - \c DataProviderActionCatalog::getInitializationFailures() gives the code of the error of an app that cannot be
+      started, and the reason is in the log only; see @ref typescriptactioninterface_failed_apps
     - the argument of \c TS-TENANT-APP-UNSUPPORTED no longer has \c package, and has \c builtin only for a refusal while
       a function runs in a call that no sandbox governs; and
       @ref TypeScriptActionInterface::TenantActionRunner::getActionInfo() "getActionInfo()" gives

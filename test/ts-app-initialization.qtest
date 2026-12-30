@@ -182,11 +182,12 @@ class AppInitializationTest inherits QUnit::Test {
                 assertEq("app", failures[0].kind);
                 assertEq(names[1], failures[0].app);
                 assertEq("FIXTURE-UNAVAILABLE", failures[0].error);
-                assertEq("Install the fixture resource", failures[0].description);
+                assertEq(AppInitializationTest::getStartErrorText(names[1]), failures[0].description);
                 assertEq("app", failures[1].kind);
                 assertEq(names[3], failures[1].app);
                 assertEq("FIXTURE-CALLBACK-ERROR", failures[1].error);
-                assertEq({"fixture": names[3]}, failures[1].argument);
+                assertEq(AppInitializationTest::getStartErrorText(names[3]), failures[1].description);
+                assertNothing(failures[1].argument, "the argument can have values of the host");
                 assertTrue(failures[1].module_context.val());
             }
             assertThrows("FIXTURE-UNAVAILABLE", sub () {
@@ -695,7 +696,12 @@ class AppInitializationTest inherits QUnit::Test {
         assertEq("app", data.failures[0].kind);
         assertEq(names[1], data.failures[0].app);
         assertEq("FIXTURE-LOAD-ERROR", data.failures[0].error);
-        assertEq("Install the app resource", data.failures[0].description);
+        assertEq(AppInitializationTest::getStartErrorText(names[1]), data.failures[0].description);
+    }
+
+    #! Returns the text that the catalogue has for an app that could not be started
+    private static string getStartErrorText(string app) {
+        return sprintf("app %y could not be started; the reason is in the server's log", app);
     }
 
     #! Registers the actions of an app, which are initialized when they are used, and returns their names in order
