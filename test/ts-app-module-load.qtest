@@ -33,6 +33,9 @@ class AppModuleLoadTest inherits QUnit::Test {
         #! what the code of a sandbox gets for the module of the action if Qore does not give it the reason
         const NotLoaded = "LOAD-MODULE-ERROR: module 'RestClientDataProvider' cannot be loaded because its "
             "initialization failed";
+
+        #! the environment variable with the directory of the provider index, which is read when a module is loaded
+        const IndexEnv = "QORE_PROVIDER_INDEX_DIR";
     }
 
     private {
@@ -43,6 +46,7 @@ class AppModuleLoadTest inherits QUnit::Test {
         addTestCase("by the host", \plainTest());
         addTestCase("a stop in the load of the generic action's module", \stopTest());
         addTestCase("the generic action's module was stopped before", \earlierTest());
+        addTestCase("a provider index in the environment", \indexTest());
         addTestCase("for restricted code", \restrictedTest());
         addTestCase("the generic action's module has an error", \errorTest());
         addTestCase("the generic action's module had an error before", \earlierErrorTest());
@@ -75,6 +79,17 @@ class AppModuleLoadTest inherits QUnit::Test {
             assertTrue(rv.second.find(reason) >= 0, rv.second);
             checkWithout(rv, reason);
         }
+    }
+
+    #! With an index, the module of the action can be loaded before the place where the rows stop its load
+    indexTest() {
+        *string saved = getenv(IndexEnv);
+        on_exit saved ? setenv(IndexEnv, saved) : unsetenv(IndexEnv);
+        setenv(IndexEnv, tmp.path);
+        hash<auto> rv = run("plain");
+        assertFalse(rv.index, "the child does not get the index");
+        assertEq(tmp.path, getenv(IndexEnv), "the environment of this process is kept");
+        checkComplete(rv);
     }
 
     restrictedTest() {
@@ -180,6 +195,11 @@ class AppModuleLoadTest inherits QUnit::Test {
     private hash<auto> run(string how, *string module_dir, bool more = True) {
         *string saved = getenv("QORE_MODULE_DIR");
         on_exit saved ? setenv("QORE_MODULE_DIR", saved) : unsetenv("QORE_MODULE_DIR");
+        *string index = getenv(IndexEnv);
+        on_exit if (index) {
+            setenv(IndexEnv, index);
+        }
+        unsetenv(IndexEnv);
         if (module_dir) {
             setenv("QORE_MODULE_DIR", module_dir + (more && saved ? ":" + saved : ""));
         }
