@@ -686,7 +686,8 @@ public class RequestBodyTotalsTest inherits QUnit::Test {
         cancel_thread(c.tid, "test");
         hash<auto> r = c.wait();
         assertLt(30s, now_us() - start);
-        assertRegex("THREAD-CANCELLED", r.err + ": " + r.desc);
+        # the error of the stop, not the app's error with its text
+        assertEq("THREAD-CANCELLED", r.err, r.desc);
         assertEq(NoUsage, TenantActionRunner::getRequestBodyUsage());
     }
 

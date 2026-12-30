@@ -3751,7 +3751,8 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             if (rv.error.err == ErrorLimit) {
                 throw rv.error.err, rv.error.desc, rv.error.arg;
             }
-            # a stop that ended the call is raised as it is
+            # a stop that ended the call is raised as it is: the wait for the function's result checks for a stop before
+            # it takes a result, so that the error of a request that the stop ended does not come here in its place
             if (StopErrors{rv.error.err} && TSAI::isStopped()) {
                 throw rv.error.err, rv.error.desc;
             }
