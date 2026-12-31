@@ -354,7 +354,8 @@ const CopperCrmAppEn = {
         primary_contact_id: {
           displayName: 'Primary contact',
           shortDesc: 'Main contact person',
-          longDesc: 'The primary contact person associated with this opportunity',
+          longDesc:
+            'The primary contact person associated with this opportunity. The list of choices has at most the first 600 people; for another one, type its ID. Check it: a wrong ID can hit another person',
         },
         assignee_id: {
           displayName: 'Assignee',
@@ -699,7 +700,8 @@ const CopperCrmAppEn = {
         company_id: {
           displayName: 'Company',
           shortDesc: 'Company to delete',
-          longDesc: 'Select the company you want to delete from CopperCRM',
+          longDesc:
+            'Select the company you want to delete from CopperCRM. The list of choices has at most the first 600 companies; for another one, type its ID. Check it: a wrong ID can hit another company',
         },
       },
     },
@@ -712,7 +714,8 @@ const CopperCrmAppEn = {
         lead_id: {
           displayName: 'Lead',
           shortDesc: 'Lead to delete',
-          longDesc: 'Select the lead you want to delete from CopperCRM',
+          longDesc:
+            'Select the lead you want to delete from CopperCRM. The list of choices has at most the first 600 leads; for another one, type its ID. Check it: a wrong ID can hit another lead',
         },
       },
     },
@@ -726,7 +729,8 @@ const CopperCrmAppEn = {
         opportunity_id: {
           displayName: 'Opportunity',
           shortDesc: 'Opportunity to delete',
-          longDesc: 'Select the opportunity you want to delete from CopperCRM',
+          longDesc:
+            'Select the opportunity you want to delete from CopperCRM. The list of choices has at most the first 600 opportunities; for another one, type its ID. Check it: a wrong ID can hit another opportunity',
         },
       },
     },
@@ -740,7 +744,8 @@ const CopperCrmAppEn = {
         person_id: {
           displayName: 'Person',
           shortDesc: 'Person to delete',
-          longDesc: 'Select the person contact you want to delete from CopperCRM',
+          longDesc:
+            'Select the person contact you want to delete from CopperCRM. The list of choices has at most the first 600 people; for another one, type its ID. Check it: a wrong ID can hit another person',
         },
       },
     },
@@ -753,7 +758,8 @@ const CopperCrmAppEn = {
         task_id: {
           displayName: 'Task',
           shortDesc: 'Task to delete',
-          longDesc: 'Select the task you want to delete from CopperCRM',
+          longDesc:
+            'Select the task you want to delete from CopperCRM. The list of choices has at most the first 600 tasks; for another one, type its ID. Check it: a wrong ID can hit another task',
         },
       },
     },
@@ -767,7 +773,8 @@ const CopperCrmAppEn = {
         company_id: {
           displayName: 'Company',
           shortDesc: 'Company to retrieve',
-          longDesc: 'Select the company you want to retrieve from CopperCRM',
+          longDesc:
+            'Select the company you want to retrieve from CopperCRM. The list of choices has at most the first 600 companies; for another one, type its ID',
         },
       },
     },
@@ -781,7 +788,8 @@ const CopperCrmAppEn = {
         lead_id: {
           displayName: 'Lead',
           shortDesc: 'Lead to retrieve',
-          longDesc: 'Select the lead you want to retrieve from CopperCRM',
+          longDesc:
+            'Select the lead you want to retrieve from CopperCRM. The list of choices has at most the first 600 leads; for another one, type its ID',
         },
       },
     },
@@ -795,7 +803,8 @@ const CopperCrmAppEn = {
         opportunity_id: {
           displayName: 'Opportunity',
           shortDesc: 'Opportunity to retrieve',
-          longDesc: 'Select the opportunity you want to retrieve from CopperCRM',
+          longDesc:
+            'Select the opportunity you want to retrieve from CopperCRM. The list of choices has at most the first 600 opportunities; for another one, type its ID',
         },
       },
     },
@@ -809,7 +818,8 @@ const CopperCrmAppEn = {
         person_id: {
           displayName: 'Person',
           shortDesc: 'Person to retrieve',
-          longDesc: 'Select the person contact you want to retrieve from CopperCRM',
+          longDesc:
+            'Select the person contact you want to retrieve from CopperCRM. The list of choices has at most the first 600 people; for another one, type its ID',
         },
       },
     },
@@ -823,7 +833,8 @@ const CopperCrmAppEn = {
         task_id: {
           displayName: 'Task',
           shortDesc: 'Task to retrieve',
-          longDesc: 'Select the task you want to retrieve from CopperCRM',
+          longDesc:
+            'Select the task you want to retrieve from CopperCRM. The list of choices has at most the first 600 tasks; for another one, type its ID',
         },
       },
     },
@@ -1492,7 +1503,8 @@ const CopperCrmAppEn = {
         company_id: {
           displayName: 'Company',
           shortDesc: 'Company to update',
-          longDesc: 'Select the company you want to update',
+          longDesc:
+            'Select the company you want to update. The list of choices has at most the first 600 companies; for another one, type its ID. Check it: a wrong ID can hit another company',
         },
         name: {
           displayName: 'Company name',
@@ -1643,7 +1655,8 @@ const CopperCrmAppEn = {
         lead_id: {
           displayName: 'Lead',
           shortDesc: 'Lead to update',
-          longDesc: 'Select the lead you want to update',
+          longDesc:
+            'Select the lead you want to update. The list of choices has at most the first 600 leads; for another one, type its ID. Check it: a wrong ID can hit another lead',
         },
         first_name: {
           displayName: 'First name',
@@ -1828,7 +1841,8 @@ const CopperCrmAppEn = {
         opportunity_id: {
           displayName: 'Opportunity',
           shortDesc: 'Opportunity to update',
-          longDesc: 'Select the opportunity you want to update',
+          longDesc:
+            'Select the opportunity you want to update. The list of choices has at most the first 600 opportunities; for another one, type its ID. Check it: a wrong ID can hit another opportunity',
         },
         name: {
           displayName: 'Opportunity name',
@@ -1922,7 +1936,8 @@ const CopperCrmAppEn = {
         person_id: {
           displayName: 'Person',
           shortDesc: 'Person to update',
-          longDesc: 'Select the person you want to update',
+          longDesc:
+            'Select the person you want to update. The list of choices has at most the first 600 people; for another one, type its ID. Check it: a wrong ID can hit another person',
         },
         name: {
           displayName: 'Name',
@@ -2110,7 +2125,8 @@ const CopperCrmAppEn = {
         task_id: {
           displayName: 'Task',
           shortDesc: 'Task to update',
-          longDesc: 'Select the task you want to update',
+          longDesc:
+            'Select the task you want to update. The list of choices has at most the first 600 tasks; for another one, type its ID. Check it: a wrong ID can hit another task',
         },
         name: {
           displayName: 'Task name',

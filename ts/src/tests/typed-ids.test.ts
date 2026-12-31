@@ -112,7 +112,9 @@ const page = (first: number, count: number) =>
     return { id, orderId: `${id}`, name: `n${id}`, emailType: 'list', fields: {}, fieldData: {} };
   });
 const TOTAL = 100000;
-const PAGES: Record<string, (query: URLSearchParams) => unknown> = {
+/** The answer of each service to a request for a page; "number" counts the pages, for the ones that ask in the body */
+const PAGES: Record<string, (query: URLSearchParams, number: number) => unknown> = {
+  coppercrm: (_query, number) => page(number * 200, 200),
   mautic: (query) => {
     const items = page(Number(query.get('start')), Number(query.get('limit')));
     const byId = Object.fromEntries(items.map((item) => [item.id, item]));
@@ -130,6 +132,11 @@ const PAGES: Record<string, (query: URLSearchParams) => unknown> = {
 
     return { items, orders: items, pagination: { total: TOTAL } };
   },
+};
+
+/** The headers of these answers */
+const HEADERS: Record<string, Record<string, string>> = {
+  coppercrm: { 'x-pw-total': `${TOTAL}` },
 };
 
 const service = new StandInService();
@@ -204,9 +211,12 @@ describe('A required field with a list of choices that is not complete', () => {
         conn_opts: inventedConnection,
         opts: inventedOptions(field.item.options, true),
       };
+      let count = 0;
       const { result, error } = await service.run(
         {
-          answer: (_method, url) => PAGES[field.app](new URL(url, 'http://localhost').searchParams),
+          answer: (_method, url) =>
+            PAGES[field.app](new URL(url, 'http://localhost').searchParams, count++),
+          headers: HEADERS[field.app],
         },
         () => field.get(context)
       );

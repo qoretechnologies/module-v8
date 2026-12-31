@@ -69,19 +69,24 @@
     },
     "coppercrm": {
       "getCopperCrmCompanyAllowedValues": {
-        "limit": 500
+        "limit": 600,
+        "says": "The list of choices has at most the first 600 companies; for another one, type its ID"
       },
       "getCopperCrmLeadAllowedValues": {
-        "limit": 500
+        "limit": 600,
+        "says": "The list of choices has at most the first 600 leads; for another one, type its ID"
       },
       "getCopperCrmOpportunityAllowedValues": {
-        "limit": 500
+        "limit": 600,
+        "says": "The list of choices has at most the first 600 opportunities; for another one, type its ID"
       },
       "getCopperCrmPersonAllowedValues": {
-        "limit": 500
+        "limit": 600,
+        "says": "The list of choices has at most the first 600 people; for another one, type its ID"
       },
       "getCopperCrmTaskAllowedValues": {
-        "limit": 500
+        "limit": 600,
+        "says": "The list of choices has at most the first 600 tasks; for another one, type its ID"
       }
     },
     "front": {
@@ -258,24 +263,6 @@
       "new_thread_reply/design"
     ],
     "clickup": ["delete_task/task", "get_task/task", "update_task/task"],
-    "coppercrm": [
-      "create_opportunity/primary_contact_id",
-      "delete_company/company_id",
-      "delete_lead/lead_id",
-      "delete_opportunity/opportunity_id",
-      "delete_person/person_id",
-      "delete_task/task_id",
-      "get_company/company_id",
-      "get_lead/lead_id",
-      "get_opportunity/opportunity_id",
-      "get_person/person_id",
-      "get_task/task_id",
-      "update_company/company_id",
-      "update_lead/lead_id",
-      "update_opportunity/opportunity_id",
-      "update_person/person_id",
-      "update_task/task_id"
-    ],
     "front": [
       "add_contact_note/authorId",
       "add_contact_note/contactId",

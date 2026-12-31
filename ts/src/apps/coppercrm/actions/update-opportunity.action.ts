@@ -7,6 +7,7 @@ import {
 import { omit } from 'lodash';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
 import { COPPER_CRM_APP_NAME, CopperCrmError } from '../constants';
+import { apiPath } from '../../../global/helpers/path-id';
 import { copperCrmApiClient } from '../helpers/constants';
 import { getCopperCrmCompanyAllowedValues } from '../helpers/get-company-allowed-values';
 import {
@@ -25,7 +26,7 @@ import { getCopperCrmPipelineStageAllowedValues } from '../helpers/get-pipeline-
 import { getCopperCrmTagAllowedValues } from '../helpers/get-tag-allowed-values';
 import { getCopperCrmUserAllowedValues } from '../helpers/get-user-allowed-values';
 import { CopperCrmOpportunityResponseType } from '../response-types/opportunity';
-import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'update_opportunity';
 
@@ -34,6 +35,7 @@ const options = {
     type: 'number',
     required: true,
     get_allowed_values: getCopperCrmOpportunityAllowedValues,
+    allowed_values_creatable: true,
   },
   name: {
     type: 'string',
@@ -148,7 +150,7 @@ const UpdateOpportunity = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const response = await copperCrmApiClient<TUpdateOpportunityResponse>({
-        path: apiPath`opportunities/${opportunity_id}`,
+        path: apiPath`opportunities/${typedId(opportunity_id, 'opportunity_id')}`,
         method: 'PUT',
         token,
         body,

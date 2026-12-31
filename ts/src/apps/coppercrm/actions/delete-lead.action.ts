@@ -1,9 +1,10 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
 import { COPPER_CRM_APP_NAME, CopperCrmError } from '../constants';
+import { apiPath } from '../../../global/helpers/path-id';
 import { copperCrmApiClient } from '../helpers/constants';
 import { getCopperCrmLeadAllowedValues } from '../helpers/get-lead-allowed-values';
-import { encodePathId } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'delete_lead';
 
@@ -12,6 +13,7 @@ const options = {
     type: 'number',
     required: true,
     get_allowed_values: getCopperCrmLeadAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -35,7 +37,7 @@ const DeleteLead = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const response = await copperCrmApiClient<TDeleteLeadResponse>({
-        path: `leads/${encodePathId(lead_id, 'lead_id', CopperCrmError)}`,
+        path: apiPath`leads/${typedId(lead_id, 'lead_id')}`,
         method: 'DELETE',
         token,
       });

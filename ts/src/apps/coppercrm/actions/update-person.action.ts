@@ -7,6 +7,7 @@ import {
 import { omit } from 'lodash';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
 import { COPPER_CRM_APP_NAME, CopperCrmError } from '../constants';
+import { apiPath } from '../../../global/helpers/path-id';
 import { copperCrmApiClient } from '../helpers/constants';
 import { getCopperCrmCompanyAllowedValues } from '../helpers/get-company-allowed-values';
 import { getCopperCrmContactTypeAllowedValues } from '../helpers/get-contact-type-allowed-values';
@@ -21,7 +22,7 @@ import { getCopperCrmPersonAllowedValues } from '../helpers/get-person-allowed-v
 import { getCopperCrmUserAllowedValues } from '../helpers/get-user-allowed-values';
 import CopperCrmPersonResponseType from '../response-types/person';
 import { getCopperCrmTagAllowedValues } from '../helpers/get-tag-allowed-values';
-import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'update_person';
 
@@ -30,6 +31,7 @@ const options: TQoreOptions = {
     type: 'number',
     required: true,
     get_allowed_values: getCopperCrmPersonAllowedValues,
+    allowed_values_creatable: true,
   },
   name: {
     type: 'string',
@@ -227,7 +229,7 @@ const UpdatePerson = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const response = await copperCrmApiClient<TUpdatePersonResponse>({
-        path: apiPath`people/${person_id}`,
+        path: apiPath`people/${typedId(person_id, 'person_id')}`,
         method: 'PUT',
         token,
         body,

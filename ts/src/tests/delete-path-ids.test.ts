@@ -378,36 +378,6 @@ const ROWS: TRow[] = [
     (id) => `PUT /spaces/sp/environments/master/entries/${id}/archived`
   ),
   row(
-    'coppercrm',
-    'delete_company',
-    (id) => ({ company_id: id }),
-    (id) => `DELETE /developer_api/v1/companies/${id}`
-  ),
-  row(
-    'coppercrm',
-    'delete_lead',
-    (id) => ({ lead_id: id }),
-    (id) => `DELETE /developer_api/v1/leads/${id}`
-  ),
-  row(
-    'coppercrm',
-    'delete_opportunity',
-    (id) => ({ opportunity_id: id }),
-    (id) => `DELETE /developer_api/v1/opportunities/${id}`
-  ),
-  row(
-    'coppercrm',
-    'delete_person',
-    (id) => ({ person_id: id }),
-    (id) => `DELETE /developer_api/v1/people/${id}`
-  ),
-  row(
-    'coppercrm',
-    'delete_task',
-    (id) => ({ task_id: id }),
-    (id) => `DELETE /developer_api/v1/tasks/${id}`
-  ),
-  row(
     'craft',
     'delete_collection_items',
     (id) => ({ collectionId: id, itemIds: ['i'] }),
@@ -694,6 +664,36 @@ const ROWS: TRow[] = [
 // a slash separates the names in the name of a message
 // the IDs of these apps are whole numbers
 const NUMBER_ROWS: TRow[] = [
+  row(
+    'coppercrm',
+    'delete_company',
+    (id) => ({ company_id: id }),
+    (id) => `DELETE /developer_api/v1/companies/${id}`
+  ),
+  row(
+    'coppercrm',
+    'delete_lead',
+    (id) => ({ lead_id: id }),
+    (id) => `DELETE /developer_api/v1/leads/${id}`
+  ),
+  row(
+    'coppercrm',
+    'delete_opportunity',
+    (id) => ({ opportunity_id: id }),
+    (id) => `DELETE /developer_api/v1/opportunities/${id}`
+  ),
+  row(
+    'coppercrm',
+    'delete_person',
+    (id) => ({ person_id: id }),
+    (id) => `DELETE /developer_api/v1/people/${id}`
+  ),
+  row(
+    'coppercrm',
+    'delete_task',
+    (id) => ({ task_id: id }),
+    (id) => `DELETE /developer_api/v1/tasks/${id}`
+  ),
   row(
     'mautic',
     'delete_company',

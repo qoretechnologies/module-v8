@@ -1,9 +1,10 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
 import { COPPER_CRM_APP_NAME, CopperCrmError } from '../constants';
+import { apiPath } from '../../../global/helpers/path-id';
 import { copperCrmApiClient } from '../helpers/constants';
 import { getCopperCrmPersonAllowedValues } from '../helpers/get-person-allowed-values';
-import { encodePathId } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'delete_person';
 
@@ -12,6 +13,7 @@ const options: TQoreOptions = {
     type: 'number',
     required: true,
     get_allowed_values: getCopperCrmPersonAllowedValues,
+    allowed_values_creatable: true,
   },
 };
 
@@ -35,7 +37,7 @@ const DeletePerson = QoreAppCreator.createLocalizedAction({
 
     try {
       const response = await copperCrmApiClient<TDeletePersonResponse>({
-        path: `people/${encodePathId(person_id, 'person_id', CopperCrmError)}`,
+        path: apiPath`people/${typedId(person_id, 'person_id')}`,
         method: 'DELETE',
         token,
       });
