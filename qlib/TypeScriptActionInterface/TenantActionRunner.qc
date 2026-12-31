@@ -214,6 +214,9 @@ public hashdecl TsTenantLimits {
 
     #! the maximum time limit of a call
     /** An integer is a number of milliseconds (\c 30 is 30 milliseconds; \c 30s is 30 seconds)
+
+        It is also the longest time of a single request of an app's code, including one that the code makes while its
+        program is built, for no call
     */
     timeout max_timeout = 30m;
 
@@ -5998,8 +6001,10 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
     */
     private:internal static hash<auto> takeRequest(string bridge_key, string app, int body, int size) {
         hash<TsTenantLimits> lim = TenantActionRunner::getLimits();
-        # before anything is taken, as this can fail; it ends with the request, or here if the request is refused
-        CancellationScope scope();
+        # before anything is taken, as this can fail; it ends with the request, or here if the request is refused.  It
+        # has the longest time of a call as its own limit: while a program is built there is no call, and so no watchdog
+        # that ends its requests (see cutRequests()); the end of a call comes at the same time or before
+        CancellationScope scope(lim.max_timeout, "the request reached the end of its time");
         # also in a cancelled thread: what is taken and its record are one step
         hash<auto> rv = defer_thread_cancel(\TenantActionRunner::takeRequestIntern(), bridge_key, body, size, lim,
             scope);
@@ -6083,8 +6088,8 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
 
     #! Cancels the requests of a program that run; for trusted code
     /** Only the request is cancelled (see CancellationScope), not what its thread does after it.  Called by the
-        watchdog of a call or an event source, and when a call has ended: no request needs a thread or a timer of its
-        own for its end
+        watchdog of a call or an event source, and when a call has ended.  A request that no call has ends with the
+        limit of its scope (see takeRequest())
 
         @param bridge_key the key of the program's bridge
         @param now cancel only the requests whose latest time is before this time; if not given, all
