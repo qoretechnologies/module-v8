@@ -140,6 +140,12 @@ hash<auto> sub attempt(code c) {
 sub updateEvents(DataProvider::AbstractDataProvider prov, object conn) {
     prov.updateConnectionObjects(conn, conn.get(False));
 }
+hash<auto> sub updateConnection(DataProvider::AbstractDataProvider prov, object conn, object client) {
+    return attempt(auto sub () {
+        prov.updateConnectionObjects(conn, client);
+        return prov.isActive();
+    });
+}
 hash<auto> sub call(DataProvider::AbstractDataProvider prov, auto req) {
     return attempt(auto sub () { return prov.doRequest(req); });
 }
@@ -386,6 +392,10 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
             addTestCase(mode + ": a workspace's code with the right to control processes", \ownProgramTest());
             addTestCase(mode + ": the main system's code creates connections", \createTest());
             addTestCase(mode + ": code that no sandbox governs creates connections", \ungovernedCreateTest());
+            addTestCase(mode + ": the main system's code gives a running event provider a connection",
+                \mainEventConnectionTest());
+            addTestCase(mode + ": code with limits gives a running event provider a connection",
+                \limitedEventConnectionTest());
             addTestCase(mode + ": the main system's code with the right to control processes",
                 \processControlTest());
             # the second sandbox allows uncontrolled APIs, so that only its isolation domain refuses the calls
@@ -958,6 +968,92 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
         hash<auto> h = main_system.callFunction("callEntry", prov);
         assertEq("full", h.v.where, sprintf("%y", h));
         assertEq(before + 1, requests());
+    }
+
+    #! The events of a provider go on with the connection that the main system's code gives it
+    mainEventConnectionTest() {
+        object events = provider("events");
+        EventObserver observer();
+        events.registerObserver(observer);
+        events.observersReady();
+        on_exit events.stopEvents();
+        assertEq("host", observer.next().conn);
+        # an observer of a workspace, whose code a sandbox with an isolation domain governs, gets the events as well
+        Program workspace(ServerOptions);
+        workspace.loadModule("DataProvider");
+        workspace.parse("class OwnObserver inherits DataProvider::Observer { public { Queue q(); } "
+            "update(string event_id, hash<auto> data_) { q.push(data_); } } "
+            "object sub ownObserver() { return new OwnObserver(); }", "workspace");
+        workspace.setSandboxManager(trustedSandbox("a"));
+        object own_observer = workspace.callFunction("ownObserver");
+        events.registerObserver(own_observer);
+        int no = 0;
+        foreach hash<auto> i in ({
+            "a service": main_system,
+            "a workflow": workflow,
+            "options that refuse external processes":
+                others."the main system's code whose options refuse external processes",
+            "options that refuse embedded logic": others."the main system's code whose options refuse embedded logic",
+            "options that refuse uncontrolled APIs":
+                others."the main system's code whose options refuse uncontrolled APIs",
+            "no sandbox": others."code that no sandbox governs",
+            "no sandbox, options that refuse the network and files": caller(ServerOptions | PO_NO_NETWORK
+                | PO_NO_FILESYSTEM),
+        }.pairIterator()) {
+            string name = "update-" + ++no;
+            TypeScriptAppRestConnection conn = connection(name);
+            hash<auto> h = i.value.callFunction("updateConnection", events, conn, conn.get(False));
+            assertEq({"v": True}, h, i.key);
+            assertTrue(events.getConnection() == conn, i.key);
+            while (observer.next().conn != name) {
+                # the queue still has events of the run before, which has ended
+            }
+            # one run goes on: the numbers of its events have no gap
+            hash<auto> event = observer.next();
+            assertEq({"n": event.n + 1, "conn": name}, observer.next(){"n", "conn"}, i.key);
+            while (own_observer.q.get(1m).conn != name) {
+                # as above
+            }
+        }
+
+        # a workspace's connection is refused as for the host: the error is raised, and the events have ended
+        TypeScriptAppRestConnection own = connection("own");
+        hash<auto> h = main_system.callFunction("updateConnection", events, own, own.get(False));
+        assertEq("EVENT-ERROR", h.err, h.desc);
+        assertRegex("events are not available for a tenant's connection", h.desc);
+        assertTrue(events.getConnection() == own);
+        assertFalse(events.isActive());
+        # a further update starts them again
+        TypeScriptAppRestConnection last = connection("last");
+        assertEq({"v": True}, main_system.callFunction("updateConnection", events, last, last.get(False)));
+        while (observer.next().conn != "last") {
+            # as above
+        }
+    }
+
+    #! Code whose sandbox or options limit its I/O changes neither the connection nor the running events
+    limitedEventConnectionTest() {
+        object events = provider("events");
+        EventObserver observer();
+        events.registerObserver(observer);
+        events.observersReady();
+        on_exit events.stopEvents();
+        object before = events.getConnection();
+        TypeScriptAppRestConnection conn = connection("other");
+        foreach string name in ("options refuse the network", "options refuse files", "sandbox denies the network",
+                "sandbox denies private networks", "sandbox denies binds", "sandbox denies files",
+                "sandbox denies a path", "sandbox has a root directory", "sandbox has a list of paths",
+                "sandbox has a list of addresses", "sandbox has a list of ports") {
+            Program p = others{"the main system's code whose " + name};
+            hash<auto> h = p.callFunction("updateConnection", events, conn, conn.get(False));
+            assertEq("TS-TENANT-ERROR", h.err, name + ": " + h.desc);
+            assertRegex("outside the limits of the calling code; the host can update", h.desc, name);
+            assertTrue(events.getConnection() == before, name);
+            assertTrue(events.isActive(), name);
+            # the same run goes on: the numbers of its events have no gap
+            int n = observer.next().n;
+            assertEq({"n": n + 1, "conn": "host"}, observer.next(){"n", "conn"}, name);
+        }
     }
 
     #! A workspace changes neither the connection of an event provider that it was lent nor the running events

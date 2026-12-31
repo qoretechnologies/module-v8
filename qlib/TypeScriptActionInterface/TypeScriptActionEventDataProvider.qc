@@ -200,6 +200,10 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
             it waits for the event listener of the proxy, which stores the checkpoints of a separate process
         */
         *TypeScriptEventCheckpointCommit current_commit;
+
+        #! Runs restartEvents() as the module's own code for the host's own code that a sandbox governs
+        static code restart_events
+            = SandboxManager::createTrustedBuildCall(\TypeScriptActionEventDataProvider::restartEvents());
     }
 
     #! Creates the object from the arguments
@@ -406,9 +410,15 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
     /** @param conn the new AbstractConnection object
         @param connobj the new connection object itself (ex: RestClient for a "rest" connection)
 
-        The event function is started again with the new connection, which sandboxed code cannot do.  So a tenant's
-        code is refused before anything changes, whatever connection it gives: the provider keeps its connection, and
-        its events go on.  Such code gets a provider with a connection of its own from copyForConnection()
+        The event function is started again with the new connection, and no sandbox governs it then.  The host's own
+        code can update the connection also when a sandbox governs it, if that sandbox does not limit connections,
+        binds or the file system, and the parse options of the code allow the network and the file system.  Other
+        sandboxed code is refused before anything changes, whatever connection it gives: the provider keeps its
+        connection, and its events go on.  A tenant's code gets a provider with a connection of its own from
+        copyForConnection()
+
+        If the events cannot be stopped or started again, the error is raised.  The provider has the new connection
+        then, and no events: a further update or observersReady() starts them
 
         Updates of the provider in several threads run one after the other in the order of the calls, so that the
         provider has one event source with the connection of the last one.  An update that fails or whose thread is
@@ -422,7 +432,9 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         that thread
 
         @throw TS-TENANT-ERROR the calling code is a tenant's (it is restricted, or its sandbox has an isolation
-        domain); the host updates the connection
+        domain), or it is sandboxed and has limits that the event function would not have; nothing has been changed,
+        and the host can update the connection
+        @throw EVENT-ERROR the events could not be stopped or started again; the provider has the new connection
         @throw UPDATE-CONNECTION-ERROR \a connobj is no RestClient object, the method is called by code that an
         update in the same thread calls or by an observer that handles an event of the provider, or the provider is
         being deleted
@@ -430,6 +442,13 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
     updateConnectionObjects(object conn, object connobj) {
         if (TenantActionRunner::isTenantCode()) {
             throw "TS-TENANT-ERROR", "sandboxed code cannot update the connection of an event data provider";
+        }
+        # decided here, as no sandbox is seen in the restart
+        bool sandboxed = SandboxManager::isSandboxed();
+        if (sandboxed && !TsaiProcessState::Internal.runnerIsHostWithoutLimits()) {
+            throw "TS-TENANT-ERROR", sprintf("the calling code cannot update the connection of event data provider %y: "
+                "the update starts the event function again, which would run outside the limits of the calling code; "
+                "the host can update the connection", name);
         }
         if (!(connobj instanceof RestClient)) {
             throw "UPDATE-CONNECTION-ERROR", sprintf("Data provider %y requires a \"RestClient\" object; got "
@@ -439,24 +458,38 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         on_exit endTurn();
         changeConnection(cast<RestConnection>(conn), cast<RestClient>(connobj));
         resetConnectionData();
-        # keeps the place of a running event source between its stop and its start: no other one can take it
-        EventSourcePlace place();
         try {
-            # also when the start is not reached, or runs the event function without a child process
-            on_exit place.giveUp();
-            stopIntern(NOTHING, NOTHING, NOTHING, place);
-            @debug {
-                # TEST: holds the update before the new start (see test/ts-child-processes.qtest)
-                *code hook = test_stop_hook;
-                if (hook) {
-                    hook("stopped");
-                }
+            if (sandboxed) {
+                call_function(restart_events, self, ends);
+            } else {
+                TypeScriptActionEventDataProvider::restartEvents(self, ends);
             }
-            # the restarted event function runs until the provider is stopped again
-            startEvent(True, place, ends);
         } catch (hash<ExceptionInfo> ex) {
             error("EVENT-ERROR", "Exception restarting event listener: %s", TSAI::getExceptionText(ex));
         }
+    }
+
+    #! Stops the event function of a provider and starts it again, for updateConnectionObjects()
+    /** Called in the turn of the update
+
+        @param prov the provider, which has the new connection already
+        @param ends the number of ends of the events when the update was called; see startEvent()
+    */
+    private:internal static restartEvents(TypeScriptActionEventDataProvider prov, int ends) {
+        # keeps the place of a running event source between its stop and its start: no other one can take it
+        EventSourcePlace place();
+        # also when the start is not reached, or runs the event function without a child process
+        on_exit place.giveUp();
+        prov.stopIntern(NOTHING, NOTHING, NOTHING, place);
+        @debug {
+            # TEST: holds the update before the new start (see test/ts-child-processes.qtest)
+            *code hook = test_stop_hook;
+            if (hook) {
+                hook("stopped");
+            }
+        }
+        # the restarted event function runs until the provider is stopped again
+        prov.startEvent(True, place, ends);
     }
 
     #! Is this object still generating events

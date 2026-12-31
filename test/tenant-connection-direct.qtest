@@ -1553,11 +1553,12 @@ async function runWithTimeout(promise, delay) {
                     ("set", p, c));
                 trusted_code.callFunction("set", p, c);
                 assertTrue(p.getConnection() == c);
-                c = host();
-                # the provider has the connection; the event function is not started by code that a sandbox governs
-                assertThrows("EVENT-ERROR", "an event data provider cannot be used by sandboxed code",
-                    \host_code.callFunction(), ("update", p, c, c.get(False)));
+                # its sandbox has limits for connections, which an event function would not have: nothing changes
+                TypeScriptAppRestConnection other = host();
+                assertThrows("TS-TENANT-ERROR", "outside the limits of the calling code", \host_code.callFunction(),
+                    ("update", p, other, other.get(False)));
                 assertTrue(p.getConnection() == c);
+                assertFalse(p.isActive());
             }
             # it creates a connection of the host of an app with a post-auth function, which is called once, as the
             # host's: other code can use the connection too

@@ -376,8 +376,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
                 "changes (ts-event-checkpoint-proxy.qtest: refusedStopTest())",
             "TypeScriptActionEventDataProvider::stopEvents": "calls stop()",
             "TypeScriptActionEventDataProvider::terminated": "the caller's own provider",
-            "TypeScriptActionEventDataProvider::updateConnectionObjects": "refuses a tenant's code before anything "
-                "changes",
+            "TypeScriptActionEventDataProvider::updateConnectionObjects": "refuses a tenant's code, and other "
+                "sandboxed code with limits, before anything changes (host-direct-calls.qtest)",
             "TypeScriptActionEventDataProvider::getSourceOrdering": "a constant of the provider",
             # the capability with which a run of an event function stores the provider's checkpoints
             # (qoretechnologies/qore#7940): persistEventCheckpoint() accepts only the object that the provider made for

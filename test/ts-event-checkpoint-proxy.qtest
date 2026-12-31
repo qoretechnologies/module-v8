@@ -7,6 +7,7 @@
 %modern
 %prepend-module-path "${SCRIPT_DIR}/../qlib"
 
+%requires ConnectionProvider
 %requires FsUtil
 %requires QUnit
 %try-module json
@@ -98,6 +99,8 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
         addTestCase("stopping while the event function ends in the child", \stopWhileEndingTest());
         addTestCase("stopping while the event listener handles the end of the event function",
             \stopDuringTerminatedTest());
+        addTestCase("the host's code under a sandbox updates the connection of a running provider",
+            \sandboxedUpdateTest());
         # last, as it uses up the thread IDs of the process
         addTestCase("the release of an event source leaves the proxy of a thread alone", \threadIdTest());
         set_return_value(main());
@@ -422,6 +425,32 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
         assertEq({"first/alpha": 11}, a.observer.getNames());
         assertEq({"second/beta": 1000001}, b.observer.getNames());
         assertEq(1, children.created());
+    }
+
+    #! The host's own code, which a sandbox without limits governs, updates a provider: it goes on from its position
+    sandboxedUpdateTest() {
+        # the host's own code under a sandbox is known only with a resolver; no connection here is a tenant's
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) { return NOTHING; });
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse("sub update(object prov, object conn, object client) { prov.updateConnectionObjects(conn, client); }",
+            "host");
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        sm.setFilesystemDefaultPolicy(True);
+        sm.setUncontrolledApiPolicy(True);
+        p.setSandboxManager(sm);
+
+        Source a(getProvider(getConnection("first")), "alpha", 10);
+        a.waitForMore(2);
+        TypeScriptAppRestConnection conn = getConnection("third");
+        p.callFunction("update", a.prov, conn, conn.get(False));
+        assertTrue(a.prov.isActive());
+        a.observer.waitForName("third/alpha");
+        a.waitForMore(2);
+        a.prov.stopEvents();
+        assertEq(("first/alpha", "third/alpha"), keys a.observer.getNames());
+        assertGt(11, a.observer.getNames(){"third/alpha"}, "the run with the new connection goes on from the position");
+        checkContiguous(a.saver.get(), "a", 10);
     }
 
     #! Returns the error that sandboxed code gets from a method of the object

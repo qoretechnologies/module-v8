@@ -133,7 +133,12 @@ for the running one. A stop waits for the event listener, so an observer that up
 handles one of its events is refused as well: `delivering` has the threads that give events to the observers.
 
 Sandboxed code cannot stop an event source that runs in a child process, and `stop()` refuses it also while an update
-is between the stop and the start, when the provider has no proxy.
+is between the stop and the start, when the provider has no proxy. An update by sandboxed code is refused before
+anything changes, as no sandbox governs the event function that it starts again. The exception is the host's own code
+without limits for its I/O (`TenantActionRunner::isHostWithoutLimits()`): its update stops and starts the event source
+as the module's own code (`restartEvents()`, called as a trusted build), so the checks for the caller's sandbox pass.
+The interrupt of that sandbox is not seen during the restart: the wait for the event function to return is limited in a
+child process (90 seconds), and has no limit in the current process, as for an update by code that no sandbox governs.
 
 `updateConnectionObjects()` stops the event source and starts it again. It gives the release an `EventSourcePlace`
 object, which gets the place in the same section in which the proxy becomes unused, so that no other start can take it,

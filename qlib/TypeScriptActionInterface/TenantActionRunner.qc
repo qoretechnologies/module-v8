@@ -832,6 +832,7 @@ public class TenantActionRunner {
             "runnerCutRequests": \TenantActionRunner::cutRequests(),
             "runnerIsHostCode": \TenantActionRunner::isHostCode(),
             "runnerIsHostCaller": \TenantActionRunner::isHostCaller(),
+            "runnerIsHostWithoutLimits": \TenantActionRunner::isHostWithoutLimits(),
             "runnerDispatchHost": \TenantActionRunner::dispatchHost(),
             "runnerSearchHost": \TenantActionRunner::searchHost(),
             "runnerIsTenantSource": \TenantActionRunner::isTenantSource(),
@@ -1622,9 +1623,18 @@ public class TenantActionRunner {
         from the host's, so no code is the main system's then.
     */
     private:internal static bool isHostCaller() {
+        return TenantActionRunner::isHostWithoutLimits()
+            && !SandboxManager::isLentToRestricted(DOM_UNCONTROLLED_API | DOM_EMBEDDED_LOGIC | DOM_EXTERNAL_PROCESS);
+    }
+
+    #! Returns @ref True if the calling code is the host's own, a sandbox governs it, and it has no limits for its I/O
+    /** The limits are those of each sandbox that governs the code, for connections, binds and the file system, and the
+        parse options that refuse the network or the file system.  The other parse options do not count here; see
+        isHostCaller() for the code whose calls are made as those of trusted code
+    */
+    private:internal static bool isHostWithoutLimits() {
         if (!TenantActionRunner::isHostCode() || !V8::SandboxCapture::hasIsolationDomains()
-            || SandboxManager::isLentToRestricted(DOM_UNCONTROLLED_API | DOM_EMBEDDED_LOGIC | DOM_EXTERNAL_PROCESS
-                | DOM_NETWORK | DOM_FILESYSTEM)) {
+            || SandboxManager::isLentToRestricted(DOM_NETWORK | DOM_FILESYSTEM)) {
             return False;
         }
         foreach hash<auto> policy in (SandboxManager::getGoverningPolicies()) {
