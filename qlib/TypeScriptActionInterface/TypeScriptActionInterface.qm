@@ -948,11 +948,12 @@ rest_modifiers: {
     - a required field whose list of choices has only the first entries of the service also takes a typed ID; its
       description says how many entries the list has, and warns if the request changes, deletes or sends the item.
       The form of the ID is checked before any request; the service answers whether the ID exists.  In this version:
-      Baserow (rows), Copper (companies, leads, opportunities, people and tasks), Mautic (companies, contacts,
-      campaigns, segments and emails), Odoo (leads, partners, products, purchase orders, sales orders and transfers),
-      SurveyMonkey (surveys, collectors, contacts and contact lists) and Webflow (items and orders)
-    - Baserow, Copper, Mautic, SurveyMonkey and Webflow: every ID is one encoded name in the address, also in
-      the actions that read data and in the examples of the triggers
+      ActiveCampaign (accounts, campaigns, contacts, deals, forms, lists, tags, tasks and users), Baserow (rows), Copper
+      (companies, leads, opportunities, people and tasks), Mautic (companies, contacts, campaigns, segments and emails),
+      Odoo (leads, partners, products, purchase orders, sales orders and transfers), SurveyMonkey (surveys, collectors,
+      contacts and contact lists) and Webflow (items and orders)
+    - ActiveCampaign, Baserow, Copper, Mautic, SurveyMonkey and Webflow: every ID is one encoded name in the address,
+      also in the actions that read data and in the examples of the triggers
     - ActiveCampaign: the list of the tags to remove from a contact shows the names of these tags
     - Baserow: more than 200 records can be created, updated or deleted at once; they are sent in several requests, and
       an error of a later one says how many records the earlier ones have changed

@@ -36,7 +36,8 @@ Both credentials can be found in the same location within your ActiveCampaign De
         list: {
           displayName: 'List',
           shortDesc: 'The list to monitor for new contacts',
-          longDesc: 'Select the specific list that you want to monitor for new contact additions',
+          longDesc:
+            'Select the specific list that you want to monitor for new contact additions. The list of choices has at most the first 500 lists; for another one, type its ID',
         },
       },
     },
@@ -69,7 +70,8 @@ Both credentials can be found in the same location within your ActiveCampaign De
         list: {
           displayName: 'List',
           shortDesc: 'The list to monitor for new contact notes',
-          longDesc: 'Select the specific list to monitor for when notes are added to contacts',
+          longDesc:
+            'Select the specific list to monitor for when notes are added to contacts. The list of choices has at most the first 500 lists; for another one, type its ID',
         },
       },
     },
@@ -86,7 +88,8 @@ Both credentials can be found in the same location within your ActiveCampaign De
         list: {
           displayName: 'List',
           shortDesc: 'The list to monitor for deal note additions',
-          longDesc: 'Select the specific list to monitor for when notes are added to deals',
+          longDesc:
+            'Select the specific list to monitor for when notes are added to deals. The list of choices has at most the first 500 lists; for another one, type its ID',
         },
       },
     },
@@ -98,7 +101,8 @@ Both credentials can be found in the same location within your ActiveCampaign De
         list: {
           displayName: 'List',
           shortDesc: 'The list to monitor for new deals',
-          longDesc: 'Select the specific list to monitor for when new deals are created',
+          longDesc:
+            'Select the specific list to monitor for when new deals are created. The list of choices has at most the first 500 lists; for another one, type its ID',
         },
       },
     },
@@ -118,7 +122,8 @@ Both credentials can be found in the same location within your ActiveCampaign De
         contact: {
           displayName: 'Contact',
           shortDesc: 'The contact to add the note to',
-          longDesc: 'Select the contact that you want to add the note to',
+          longDesc:
+            'Select the contact that you want to add the note to. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact',
         },
       },
     },
@@ -131,12 +136,14 @@ Both credentials can be found in the same location within your ActiveCampaign De
         account: {
           displayName: 'Account',
           shortDesc: 'The account to associate the contact with',
-          longDesc: 'Select the account that you want to associate the contact with',
+          longDesc:
+            'Select the account that you want to associate the contact with. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account',
         },
         contact: {
           displayName: 'Contact',
           shortDesc: 'The contact to associate with the account',
-          longDesc: 'Select the contact that you want to associate with the account',
+          longDesc:
+            'Select the contact that you want to associate with the account. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact',
         },
         jobTitle: {
           displayName: 'Job title',
@@ -159,7 +166,8 @@ Both credentials can be found in the same location within your ActiveCampaign De
         deal: {
           displayName: 'Deal',
           shortDesc: 'The deal to add the note to',
-          longDesc: 'Select the deal that you want to add the note to',
+          longDesc:
+            'Select the deal that you want to add the note to. The list of choices has at most the first 500 deals; for another one, type its ID. Check it: a wrong ID can hit another deal',
         },
       },
     },
@@ -173,12 +181,14 @@ Both credentials can be found in the same location within your ActiveCampaign De
         tag: {
           displayName: 'Tag',
           shortDesc: 'The tag to add to the contact',
-          longDesc: 'Select the tag that you want to apply to the contact',
+          longDesc:
+            'Select the tag that you want to apply to the contact. The list of choices has at most the first 500 tags; for another one, type its ID. Check it: a wrong ID can hit another tag',
         },
         contact: {
           displayName: 'Contact',
           shortDesc: 'The contact to add the tag to',
-          longDesc: 'Select the contact that you want to add the tag to',
+          longDesc:
+            'Select the contact that you want to add the tag to. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact',
         },
       },
     },
@@ -316,7 +326,8 @@ Both credentials can be found in the same location within your ActiveCampaign De
         id: {
           displayName: 'Account ID',
           shortDesc: 'The ID of the account to retrieve',
-          longDesc: 'Select the account that you want to get detailed information for',
+          longDesc:
+            'Select the account that you want to get detailed information for. The list of choices has at most the first 500 accounts; for another one, type its ID',
         },
       },
     },
@@ -329,7 +340,8 @@ Both credentials can be found in the same location within your ActiveCampaign De
         id: {
           displayName: 'Campaign ID',
           shortDesc: 'The ID of the campaign to retrieve',
-          longDesc: 'Select the campaign that you want to get detailed information for',
+          longDesc:
+            'Select the campaign that you want to get detailed information for. The list of choices has at most the first 500 campaigns; for another one, type its ID',
         },
       },
     },
@@ -343,7 +355,8 @@ Both credentials can be found in the same location within your ActiveCampaign De
         id: {
           displayName: 'Contact ID',
           shortDesc: 'The ID of the contact to retrieve',
-          longDesc: 'Select the contact that you want to get detailed information for',
+          longDesc:
+            'Select the contact that you want to get detailed information for. The list of choices has at most the first 500 contacts; for another one, type its ID',
         },
       },
     },
@@ -356,7 +369,8 @@ Both credentials can be found in the same location within your ActiveCampaign De
         id: {
           displayName: 'Deal ID',
           shortDesc: 'The ID of the deal to retrieve',
-          longDesc: 'Select the deal that you want to get detailed information for',
+          longDesc:
+            'Select the deal that you want to get detailed information for. The list of choices has at most the first 500 deals; for another one, type its ID',
         },
       },
     },
@@ -370,7 +384,8 @@ Both credentials can be found in the same location within your ActiveCampaign De
         id: {
           displayName: 'Form ID',
           shortDesc: 'The ID of the form to retrieve',
-          longDesc: 'Select the form that you want to get detailed information for',
+          longDesc:
+            'Select the form that you want to get detailed information for. The list of choices has at most the first 500 forms; for another one, type its ID',
         },
       },
     },
@@ -384,7 +399,8 @@ Both credentials can be found in the same location within your ActiveCampaign De
         id: {
           displayName: 'List ID',
           shortDesc: 'The ID of the list to retrieve',
-          longDesc: 'Select the list that you want to get detailed information for',
+          longDesc:
+            'Select the list that you want to get detailed information for. The list of choices has at most the first 500 lists; for another one, type its ID',
         },
       },
     },
@@ -397,7 +413,8 @@ Both credentials can be found in the same location within your ActiveCampaign De
         id: {
           displayName: 'Task ID',
           shortDesc: 'The ID of the task to retrieve',
-          longDesc: 'Select the task that you want to get detailed information for',
+          longDesc:
+            'Select the task that you want to get detailed information for. The list of choices has at most the first 500 tasks; for another one, type its ID',
         },
       },
     },
@@ -410,7 +427,8 @@ Both credentials can be found in the same location within your ActiveCampaign De
         id: {
           displayName: 'User ID',
           shortDesc: 'The ID of the user to retrieve',
-          longDesc: 'Select the user that you want to get detailed information for',
+          longDesc:
+            'Select the user that you want to get detailed information for. The list of choices has at most the first 500 users; for another one, type its ID',
         },
       },
     },
@@ -727,7 +745,8 @@ Both credentials can be found in the same location within your ActiveCampaign De
         contact: {
           displayName: 'Contact',
           shortDesc: 'The contact to remove the tag from',
-          longDesc: 'Select the contact that you want to remove the tag from',
+          longDesc:
+            'Select the contact that you want to remove the tag from. The list of choices has at most the first 500 contacts; for another one, type its ID',
         },
       },
     },
@@ -740,7 +759,8 @@ Both credentials can be found in the same location within your ActiveCampaign De
         id: {
           displayName: 'Account ID',
           shortDesc: 'The ID of the account to update',
-          longDesc: 'Select the account that you want to update',
+          longDesc:
+            'Select the account that you want to update. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account',
         },
         name: {
           displayName: 'Account name',
@@ -774,7 +794,8 @@ Both credentials can be found in the same location within your ActiveCampaign De
         id: {
           displayName: 'Contact ID',
           shortDesc: 'The ID of the contact to update',
-          longDesc: 'Select the contact that you want to update',
+          longDesc:
+            'Select the contact that you want to update. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact',
         },
         email: {
           displayName: 'Email address',
@@ -812,7 +833,8 @@ Both credentials can be found in the same location within your ActiveCampaign De
         id: {
           displayName: 'Deal ID',
           shortDesc: 'The ID of the deal to update',
-          longDesc: 'Select the deal that you want to update',
+          longDesc:
+            'Select the deal that you want to update. The list of choices has at most the first 500 deals; for another one, type its ID. Check it: a wrong ID can hit another deal',
         },
         title: {
           displayName: 'Deal title',

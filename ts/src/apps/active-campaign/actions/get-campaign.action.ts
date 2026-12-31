@@ -4,6 +4,8 @@ import { ACTIVE_CAMPAIGN_APP_NAME, ActiveCampaignError } from '../constants';
 import { activeCampaignClient } from '../helpers/constants';
 import { getActiveCampaignCampaignAllowedValues } from '../helpers/get-campaign-allowed-values';
 import { CampaignResponseType } from '../response-types';
+import { typedId } from '../helpers/typed-id';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'get_campaign';
 
@@ -11,6 +13,7 @@ const options = {
   id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getActiveCampaignCampaignAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -29,7 +32,8 @@ const getCampaign = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     try {
-      const response = await activeCampaignClient.get<{ campaign: Record<string, any> }>(`campaigns/${id}`, {
+      const path = apiPath`campaigns/${typedId(id, 'id')}`;
+      const response = await activeCampaignClient.get<{ campaign: Record<string, any> }>(path, {
         token,
         baseUrl: instance_url,
       });

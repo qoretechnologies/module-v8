@@ -29,6 +29,7 @@ import {
   TActiveCampaignRecordType,
   transformToRecord,
 } from './constants';
+import { apiPath } from '../../../../global/helpers/path-id';
 
 /**
  * Fetch custom field values for contacts in a batch
@@ -43,7 +44,7 @@ const fetchContactFieldValues = async (
   for (const contactId of contactIds) {
     const response = await activeCampaignClient.get<{
       fieldValues: Array<{ contact: string; field: string; value: string }>;
-    }>(`contacts/${contactId}/fieldValues`, {
+    }>(apiPath`contacts/${contactId}/fieldValues`, {
       token,
       baseUrl: instanceUrl,
     });
@@ -75,7 +76,7 @@ const fetchDealCustomFieldValues = async (
         customFieldId: number;
         fieldValue: string;
       }>;
-    }>(`deals/${dealId}/dealCustomFieldData`, {
+    }>(apiPath`deals/${dealId}/dealCustomFieldData`, {
       token,
       baseUrl: instanceUrl,
     });

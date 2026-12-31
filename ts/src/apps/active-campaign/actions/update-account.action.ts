@@ -7,6 +7,7 @@ import { mapActiveCampaignAccountCustomFieldsToQoreOptions } from '../helpers/ge
 import { getActiveCampaignUserAllowedValues } from '../helpers/get-user-id-allowed-values';
 import { AccountResponseType } from '../response-types';
 import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'update_account';
 
@@ -14,6 +15,7 @@ const options = {
   id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getActiveCampaignAccountAllowedValues,
   },
   name: {
@@ -76,7 +78,8 @@ const updateAccount = QoreAppCreator.createLocalizedAction<typeof options>({
     }));
 
     try {
-      const response = await activeCampaignClient.put<{ account: Record<string, any> }>(apiPath`accounts/${id}`, {
+      const path = apiPath`accounts/${typedId(id, 'id')}`;
+      const response = await activeCampaignClient.put<{ account: Record<string, any> }>(path, {
         account: {
           ...(name && { name }),
           ...(accountUrl && { accountUrl }),

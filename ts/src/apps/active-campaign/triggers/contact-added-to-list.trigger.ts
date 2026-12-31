@@ -4,6 +4,8 @@ import { ACTIVE_CAMPAIGN_APP_NAME, ActiveCampaignError } from '../constants';
 import { activeCampaignClient } from '../helpers/constants';
 import { getActiveCampaignListAllowedValues } from '../helpers/get-list-id-allowed-values';
 import { ContactAddedToListEventResponseType } from '../response-types/webhook-events';
+import { typedId } from '../helpers/typed-id';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const trigger = 'contact_added_to_list';
 
@@ -11,6 +13,7 @@ const options = {
   list: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getActiveCampaignListAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -34,7 +37,7 @@ const ActiveCampaignContactAddedToList = QoreAppCreator.createLocalizedTrigger<t
           url,
           events: ['subscribe'],
           sources: ['public', 'admin', 'api', 'system'],
-          listid: list,
+          listid: typedId(list, 'list'),
           }, {
         token,
         baseUrl: instance_url,
@@ -53,7 +56,7 @@ const ActiveCampaignContactAddedToList = QoreAppCreator.createLocalizedTrigger<t
       throw new ActiveCampaignError('Webhook ID is required for deregistration.');
     }
 
-    await activeCampaignClient.delete(`webhooks/${webhookId}`, {
+    await activeCampaignClient.delete(apiPath`webhooks/${webhookId}`, {
         token,
         baseUrl: instance_url,
       });

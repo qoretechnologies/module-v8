@@ -4,6 +4,8 @@ import { ACTIVE_CAMPAIGN_APP_NAME, ActiveCampaignError } from '../constants';
 import { activeCampaignClient } from '../helpers/constants';
 import { getActiveCampaignTaskAllowedValues } from '../helpers/get-task-id-allowed-values';
 import { TaskResponseType } from '../response-types';
+import { typedId } from '../helpers/typed-id';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'get_task';
 
@@ -11,6 +13,7 @@ const options = {
   id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getActiveCampaignTaskAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -29,7 +32,8 @@ const getTask = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     try {
-      const response = await activeCampaignClient.get<{ dealTask: Record<string, any> }>(`dealTasks/${id}`, {
+      const path = apiPath`dealTasks/${typedId(id, 'id')}`;
+      const response = await activeCampaignClient.get<{ dealTask: Record<string, any> }>(path, {
         token,
         baseUrl: instance_url,
       });

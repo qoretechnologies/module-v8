@@ -4,6 +4,8 @@ import { ACTIVE_CAMPAIGN_APP_NAME, ActiveCampaignError } from '../constants';
 import { activeCampaignClient } from '../helpers/constants';
 import { getActiveCampaignListAllowedValues } from '../helpers/get-list-id-allowed-values';
 import { ListResponseType } from '../response-types';
+import { typedId } from '../helpers/typed-id';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'get_list';
 
@@ -11,6 +13,7 @@ const options = {
   id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getActiveCampaignListAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -29,7 +32,8 @@ const getList = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     try {
-      const response = await activeCampaignClient.get<{ list: Record<string, any> }>(`lists/${id}`, {
+      const path = apiPath`lists/${typedId(id, 'id')}`;
+      const response = await activeCampaignClient.get<{ list: Record<string, any> }>(path, {
         token,
         baseUrl: instance_url,
       });

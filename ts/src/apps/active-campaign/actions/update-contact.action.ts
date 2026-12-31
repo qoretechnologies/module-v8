@@ -7,6 +7,7 @@ import { getActiveCampaignContactAllowedValues } from '../helpers/get-contact-id
 import { mapActiveCampaignContactCustomFieldsToQoreOptions } from '../helpers/get-custom-field-type';
 import { CreateUpdateContactResponseType } from '../response-types';
 import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'update_contact';
 
@@ -14,6 +15,7 @@ const options = {
   id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getActiveCampaignContactAllowedValues,
   },
   email: {
@@ -84,7 +86,7 @@ const updateContact = QoreAppCreator.createLocalizedAction<typeof options>({
       const response = await activeCampaignClient.put<{
         fieldValues: Record<string, any>[];
         contact: { links: Record<string, any> };
-      }>(apiPath`contacts/${id}`, {
+      }>(apiPath`contacts/${typedId(id, 'id')}`, {
         contact: {
           ...(email && { email }),
           ...(firstName && { firstName }),

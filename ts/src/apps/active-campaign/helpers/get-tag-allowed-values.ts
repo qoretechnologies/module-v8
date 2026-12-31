@@ -2,6 +2,8 @@ import { IQoreAllowedValue, TQoreGetAllowedValuesFunction } from '@qoretechnolog
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { ACTIVE_CAMPAIGN_CONN_OPTIONS, ActiveCampaignError } from '../constants';
 import { activeCampaignClient } from './constants';
+import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from './typed-id';
 type ActiveCampaignItem = {
   id: string;
   tag: string;
@@ -60,7 +62,7 @@ export const getActiveCampaignContactTagAllowedValues: TQoreGetAllowedValuesFunc
   const allTags = await getActiveCampaignTagAllowedValues(context);
 
   return await activeCampaignClient.fetchAllowedValues<ActiveCampaignItem>({
-    path: `contacts/${contact}/contactTags`,
+    path: apiPath`contacts/${typedId(contact, 'contact')}/contactTags`,
     token,
     baseUrl: instance_url,
     itemsPath: 'contactTags',

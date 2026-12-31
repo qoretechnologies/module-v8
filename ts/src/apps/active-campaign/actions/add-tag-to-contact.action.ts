@@ -5,6 +5,7 @@ import { activeCampaignClient } from '../helpers/constants';
 import { getActiveCampaignContactAllowedValues } from '../helpers/get-contact-id-allowed-values';
 import { getActiveCampaignTagAllowedValues } from '../helpers/get-tag-allowed-values';
 import { ContactTagResponseType } from '../response-types';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'add_tag_to_contact';
 
@@ -12,11 +13,13 @@ const options = {
   tag: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getActiveCampaignTagAllowedValues,
   },
   contact: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getActiveCampaignContactAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -37,8 +40,8 @@ const addTagToContact = QoreAppCreator.createLocalizedAction<typeof options>({
     try {
       const response = await activeCampaignClient.post<{ contactTag: Record<string, any> }>(`contactTags`, {
         contactTag: {
-          contact,
-          tag,
+          contact: typedId(contact, 'contact'),
+          tag: typedId(tag, 'tag'),
         },
       }, {
         token,

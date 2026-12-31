@@ -41,6 +41,8 @@ const LOCALES = 'cs de es fr it ja ko pl sk uk zh-Hant zh-TW'.split(' ');
 const TEXT = { id: 'typed/1?x#y', sent: /typed%2F1%3Fx%23y|"typed\/1\?x#y"/, raw: 'typed/1' };
 /** A number that is no ID of a list; its form in an address and in a body, where it is no text */
 const NUMBER = { id: '1234567', sent: /(?<![\w"-])1234567(?![\w".-])/, raw: undefined };
+/** The same in a field for a text */
+const NUMBER_TEXT = { ...NUMBER, sent: /"1234567"|(?<![\w"-])1234567(?![\w".-])/ };
 /** Texts that are no ID: in an address they lead to another one */
 const NO_TEXTS = ['..', '.', ' ', 'a/../b', '%2e%2e'];
 const NO_NUMBERS = ['0', '-1', '1.5', '1e3', '0x1', 'a', '1/2', ...NO_TEXTS];
@@ -94,8 +96,12 @@ const fieldsOf = (app: string): IField[] => {
 const entryOf = ({ item, path }: IField) => `${item.action}/${path.join('.')}`;
 const nameOf = (field: IField) => `${field.app}/${entryOf(field)}`;
 const limitOf = ({ app, getter }: IField): IIncomplete | undefined => incomplete[app]?.[getter];
-const isNumber = ({ option, several }: IField) =>
+const hasNumber = ({ option, several }: IField) =>
   /number|int/.test(JSON.stringify(several ? option.type.element_type : option.type));
+/** The IDs of a service can be whole numbers although its fields take a text */
+const isNumber = (field: IField) => hasNumber(field) || !!SERVICES[field.app].numbers;
+const typedOf = (field: IField) =>
+  hasNumber(field) ? NUMBER : isNumber(field) ? NUMBER_TEXT : TEXT;
 const table = (list: IField[]) => list.map((field) => [nameOf(field), field] as const);
 
 const apps = readdirSync(APPS).filter((app) => existsSync(join(APPS, app, 'index.ts')));
@@ -119,6 +125,8 @@ interface IService {
   headers?: Record<string, string>;
   /** the answer to the requests of an action or a trigger; not given for a service that needs no special one */
   answer?: (url: URL) => unknown;
+  /** the IDs in fields for a text are whole numbers, too */
+  numbers?: boolean;
   /** values of optional fields, for an update that needs something to change */
   opts?: Record<string, unknown>;
   /** the requests that only read, for a service that gets them as POST requests */
@@ -144,6 +152,16 @@ const ODOO_FIELDS = Object.fromEntries(
 );
 
 const SERVICES: Record<string, IService> = {
+  'active-campaign': {
+    page: ({ pathname, searchParams }) => ({
+      [pathname.split('/').pop()!]: page(
+        Number(searchParams.get('offset')),
+        Number(searchParams.get('limit'))
+      ),
+      meta: { total: `${TOTAL}` },
+    }),
+    numbers: true,
+  },
   baserow: {
     page: ({ searchParams }) => {
       const size = Number(searchParams.get('size'));
@@ -207,7 +225,7 @@ afterAll(() => service.stop());
 const run = async (field: IField, text: string) => {
   const { app, item, path, several } = field;
   // a field for a number gets a number
-  const id = isNumber(field) && /^-?\d+(\.\d+)?$/.test(text) ? Number(text) : text;
+  const id = hasNumber(field) && /^-?\d+(\.\d+)?$/.test(text) ? Number(text) : text;
   const more = Object.entries(SERVICES[app].opts ?? {}).filter(([name]) => name in item.options);
   const opts = { ...inventedOptions(item.options, true), ...Object.fromEntries(more) };
   const last = path[path.length - 1];
@@ -377,7 +395,7 @@ describe('A typed ID', () => {
   it.each(table(sent))(
     'of %s is one name in the address, or a value in the body, and the text warns of a wrong one',
     async (_name, field) => {
-      const typed = isNumber(field) ? NUMBER : TEXT;
+      const typed = typedOf(field);
       const calls = await run(field, typed.id);
       expect(calls.map(({ error }) => error)).toEqual(calls.map(() => undefined));
       const requests = calls.flatMap((call) => call.requests);
@@ -399,7 +417,7 @@ describe('A typed ID', () => {
       (isNumber(field) ? NO_NUMBERS : NO_TEXTS).map((id) => [nameOf(field), id, field] as const)
     )
   )('of %s that is no ID is refused before any request: "%s"', async (_name, id, field) => {
-    const typed = isNumber(field) ? NUMBER : TEXT;
+    const typed = typedOf(field);
     // an example that a trigger makes without a request is no matter here
     const sends = (await run(field, typed.id)).map(({ requests }) => requests.length > 0);
     expect(sends).toContain(true);

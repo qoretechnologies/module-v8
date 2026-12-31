@@ -2,31 +2,40 @@
   "incomplete": {
     "active-campaign": {
       "getActiveCampaignAccountAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 accounts; for another one, type its ID"
       },
       "getActiveCampaignCampaignAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 campaigns; for another one, type its ID"
       },
       "getActiveCampaignContactAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 contacts; for another one, type its ID"
       },
       "getActiveCampaignDealAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 deals; for another one, type its ID"
       },
       "getActiveCampaignFormAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 forms; for another one, type its ID"
       },
       "getActiveCampaignListAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 lists; for another one, type its ID"
       },
       "getActiveCampaignTagAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 tags; for another one, type its ID"
       },
       "getActiveCampaignTaskAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 tasks; for another one, type its ID"
       },
       "getActiveCampaignUserAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 users; for another one, type its ID"
       }
     },
     "attio": {
@@ -220,30 +229,6 @@
     }
   },
   "open": {
-    "active-campaign": [
-      "add_contact_note/contact",
-      "add_contact_to_account/account",
-      "add_contact_to_account/contact",
-      "add_deal_note/deal",
-      "add_tag_to_contact/contact",
-      "add_tag_to_contact/tag",
-      "contact_added_to_list/list",
-      "deal_note_added/list",
-      "get_account/id",
-      "get_campaign/id",
-      "get_contact/id",
-      "get_deal/id",
-      "get_form/id",
-      "get_list/id",
-      "get_task/id",
-      "get_user/id",
-      "new_contact_note/list",
-      "new_deal/list",
-      "remove_tag_from_contact/contact",
-      "update_account/id",
-      "update_contact/id",
-      "update_deal/id"
-    ],
     "attio": [
       "create_list_entry/list",
       "create_list_entry/parent_record_id",
@@ -329,7 +314,8 @@
   "not_sent": {
     "survey-monkey/update_collector/survey_id": "it only chooses the list of the collectors; the address has the collector",
     "survey-monkey/delete_collector/survey_id": "it only chooses the list of the collectors; the address has the collector",
-    "odoo/validate_transfer/quantities.product_id": "it finds the move of the transfer, and a product that is not in the transfer is refused"
+    "odoo/validate_transfer/quantities.product_id": "it finds the move of the transfer, and a product that is not in the transfer is refused",
+    "active-campaign/remove_tag_from_contact/contact": "it only chooses the list of the tags"
   },
   "first_page": {
     "active-directory": [

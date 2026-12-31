@@ -1,27 +1,6 @@
 {
   "open": {
-    "active-campaign/actions/get-account.action.ts": 1,
-    "active-campaign/actions/get-campaign.action.ts": 1,
-    "active-campaign/actions/get-contact.action.ts": 1,
-    "active-campaign/actions/get-deal.action.ts": 1,
-    "active-campaign/actions/get-form.action.ts": 1,
-    "active-campaign/actions/get-list.action.ts": 1,
-    "active-campaign/actions/get-task.action.ts": 1,
-    "active-campaign/actions/get-user.action.ts": 1,
     "active-campaign/client.ts": 1,
-    "active-campaign/helpers/get-tag-allowed-values.ts": 1,
-    "active-campaign/helpers/record-based/delete-records.ts": 1,
-    "active-campaign/helpers/record-based/search-records.ts": 2,
-    "active-campaign/helpers/record-based/update-records.ts": 1,
-    "active-campaign/triggers/contact-added-to-list.trigger.ts": 1,
-    "active-campaign/triggers/contact-updated.trigger.ts": 1,
-    "active-campaign/triggers/new-campaign-bounce.trigger.ts": 1,
-    "active-campaign/triggers/new-campaign-link-click.trigger.ts": 1,
-    "active-campaign/triggers/new-campaign-reply.trigger.ts": 1,
-    "active-campaign/triggers/new-contact-note.trigger.ts": 1,
-    "active-campaign/triggers/new-contact.trigger.ts": 1,
-    "active-campaign/triggers/new-deal-note.trigger.ts": 1,
-    "active-campaign/triggers/new-deal.trigger.ts": 1,
     "active-directory/actions/get-group.action.ts": 1,
     "active-directory/actions/get-user.action.ts": 1,
     "active-directory/actions/list-users.action.ts": 1,
@@ -458,6 +437,18 @@
     "twilio/actions/create-call-with-tts.action.ts": 1
   },
   "as_it_is": {
+    "active-campaign/helpers/record-based/delete-records.ts": {
+      "rawPath(entityConfig.apiPath)": {
+        "uses": 1,
+        "why": "the name of the kind of records in the address, a constant of the app"
+      }
+    },
+    "active-campaign/helpers/record-based/update-records.ts": {
+      "rawPath(entityConfig.apiPath)": {
+        "uses": 1,
+        "why": "the name of the kind of records in the address, a constant of the app"
+      }
+    },
     "attio/actions/update-list-entry.action.ts": {
       "rawPath(ATTIO_APP_API_URL)": {
         "uses": 1,
