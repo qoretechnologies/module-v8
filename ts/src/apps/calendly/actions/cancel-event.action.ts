@@ -10,6 +10,7 @@ const options = {
     type: 'string',
     required: true,
     get_allowed_values: getCalendlyEventIdAllowedValues,
+    allowed_values_creatable: true,
   },
   reason: {
     type: 'string',

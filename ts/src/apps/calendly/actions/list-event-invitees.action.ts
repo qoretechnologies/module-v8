@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { encodePathId } from '../../../global/helpers/path-id';
 import { CALENDLY_APP_NAME, CalendlyError } from '../constants';
 import { fetchCalendlyData } from '../helpers/constants';
 import { getCalendlyEventIdAllowedValues } from '../helpers/get-event-id-allowed-values';
@@ -9,6 +10,7 @@ const options = {
     type: 'string',
     required: true,
     get_allowed_values: getCalendlyEventIdAllowedValues,
+    allowed_values_creatable: true,
   },
   count: {
     type: 'number',
@@ -98,7 +100,7 @@ const listEventInvitees = QoreAppCreator.createLocalizedAction<typeof options>({
       return await fetchCalendlyData({
         token,
         params,
-        path: `scheduled_events/${event_id}/invitees`,
+        path: `scheduled_events/${encodePathId(event_id, 'event_id', CalendlyError)}/invitees`,
       });
     } catch (error) {
       throw new CalendlyError(`Failed to list events: ${error}`);

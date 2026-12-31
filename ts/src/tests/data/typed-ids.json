@@ -112,19 +112,24 @@
     },
     "calendly": {
       "getCalendlyEventIdAllowedValues": {
-        "limit": 200
+        "limit": 200,
+        "says": "The list of choices has at most the first 200 events; for another one, type its ID"
       },
       "getCalendlyEventInviteeIdAllowedValues": {
-        "limit": 200
+        "limit": 200,
+        "says": "The list of choices has at most the first 200 invitees; for another one, type its ID"
       },
       "getCalendlyEventTypeAllowedValues": {
-        "limit": 200
+        "limit": 200,
+        "says": "The list of choices has at most the first 200 event types; for another one, type its ID"
       },
       "getCalendlyEventTypeIdAllowedValues": {
-        "limit": 200
+        "limit": 200,
+        "says": "The list of choices has at most the first 200 event types; for another one, type its ID"
       },
       "getCalendlyGroupIdAllowedValues": {
-        "limit": 200
+        "limit": 200,
+        "says": "The list of choices has at most the first 200 groups; for another one, type its ID"
       }
     },
     "canva": {
@@ -509,16 +514,6 @@
     }
   },
   "open": {
-    "calendly": [
-      "cancel_event/event_id",
-      "create_scheduling_link/event_type",
-      "get_event/event_id",
-      "get_event_invitee/event_id",
-      "get_event_invitee/invitee",
-      "get_event_type/event_type_id",
-      "get_group/group_id",
-      "list_event_invitees/event_id"
-    ],
     "helpscout": [
       "add_tags/conversationId",
       "create_conversation/mailboxId",

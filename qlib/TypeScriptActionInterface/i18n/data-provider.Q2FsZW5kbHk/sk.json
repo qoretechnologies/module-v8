@@ -360,8 +360,8 @@
           "message": "ID udalosti"
         },
         "app.Q2FsZW5kbHk.action.bGlzdF9ldmVudF9pbnZpdGVlcw.option.ZXZlbnRfaWQ.desc": {
-          "source": "Select the event for which you want to list all invitees.",
-          "message": "Vyberte udalosť, pre ktorú chcete zobraziť všetkých pozvaných."
+          "source": "Select the event for which you want to list all invitees. The list of choices has at most the first 200 events; for another one, type its ID.",
+          "message": "Vyberte udalosť, pre ktorú chcete zobraziť všetkých pozvaných. Ponuka obsahuje najviac prvých 200 udalostí; pre inú zadajte jej ID."
         },
         "app.Q2FsZW5kbHk.action.bGlzdF9ldmVudF9pbnZpdGVlcw.option.Y291bnQ.display_name": {
           "source": "Count",
@@ -696,8 +696,8 @@
           "message": "ID udalosti"
         },
         "app.Q2FsZW5kbHk.action.Z2V0X2V2ZW50X2ludml0ZWU.option.ZXZlbnRfaWQ.desc": {
-          "source": "Select the event for which you want to retrieve invitee information.",
-          "message": "Vyberte udalosť, pre ktorú chcete získať informácie o pozvanom účastníkovi."
+          "source": "Select the event for which you want to retrieve invitee information. The list of choices has at most the first 200 events; for another one, type its ID.",
+          "message": "Vyberte udalosť, pre ktorú chcete získať informácie o pozvanom účastníkovi. Ponuka obsahuje najviac prvých 200 udalostí; pre inú zadajte jej ID."
         },
         "app.Q2FsZW5kbHk.action.Z2V0X2V2ZW50X2ludml0ZWU.option.aW52aXRlZQ.display_name": {
           "source": "Invitee",
@@ -708,8 +708,8 @@
           "message": "Pozvaný účastník, pre ktorého chcete získať podrobnosti"
         },
         "app.Q2FsZW5kbHk.action.Z2V0X2V2ZW50X2ludml0ZWU.option.aW52aXRlZQ.desc": {
-          "source": "Select the specific invitee whose information you want to retrieve.",
-          "message": "Vyberte konkrétneho pozvaného účastníka, ktorého informácie chcete získať."
+          "source": "Select the specific invitee whose information you want to retrieve. The list of choices has at most the first 200 invitees; for another one, type its ID.",
+          "message": "Vyberte konkrétneho pozvaného účastníka, ktorého informácie chcete získať. Ponuka obsahuje najviac prvých 200 pozvaných; pre iného zadajte jeho ID."
         },
         "app.Q2FsZW5kbHk.action.Z2V0X2V2ZW50.display_name": {
           "source": "Get event",
@@ -732,8 +732,8 @@
           "message": "ID udalosti, ktorú chcete získať"
         },
         "app.Q2FsZW5kbHk.action.Z2V0X2V2ZW50.option.ZXZlbnRfaWQ.desc": {
-          "source": "Select the specific event whose details you want to retrieve.",
-          "message": "Vyberte konkrétnu udalosť, ktorej podrobnosti chcete získať."
+          "source": "Select the specific event whose details you want to retrieve. The list of choices has at most the first 200 events; for another one, type its ID.",
+          "message": "Vyberte konkrétnu udalosť, ktorej podrobnosti chcete získať. Ponuka obsahuje najviac prvých 200 udalostí; pre inú zadajte jej ID."
         },
         "app.Q2FsZW5kbHk.action.Z2V0X2dyb3Vw.display_name": {
           "source": "Get group",
@@ -756,8 +756,8 @@
           "message": "ID skupiny, ktorú chcete získať"
         },
         "app.Q2FsZW5kbHk.action.Z2V0X2dyb3Vw.option.Z3JvdXBfaWQ.desc": {
-          "source": "Select the specific group whose details you want to retrieve from your organization.",
-          "message": "Vyberte konkrétnu skupinu z vašej organizácie, ktorej podrobnosti chcete získať."
+          "source": "Select the specific group whose details you want to retrieve from your organization. The list of choices has at most the first 200 groups; for another one, type its ID.",
+          "message": "Vyberte konkrétnu skupinu z vašej organizácie, ktorej podrobnosti chcete získať. Ponuka obsahuje najviac prvých 200 skupín; pre inú zadajte jej ID."
         },
         "app.Q2FsZW5kbHk.action.bGlzdF9ldmVudF90eXBlcw.display_name": {
           "source": "List event types",
@@ -936,8 +936,8 @@
           "message": "ID typu udalosti, ktorý chcete získať"
         },
         "app.Q2FsZW5kbHk.action.Z2V0X2V2ZW50X3R5cGU.option.ZXZlbnRfdHlwZV9pZA.desc": {
-          "source": "Select the specific event type whose details you want to retrieve.",
-          "message": "Vyberte konkrétny typ udalosti, ktorého podrobnosti chcete získať."
+          "source": "Select the specific event type whose details you want to retrieve. The list of choices has at most the first 200 event types; for another one, type its ID.",
+          "message": "Vyberte konkrétny typ udalosti, ktorého podrobnosti chcete získať. Ponuka obsahuje najviac prvých 200 typov udalostí; pre iný zadajte jeho ID."
         },
         "app.Q2FsZW5kbHk.action.Y3JlYXRlX3NjaGVkdWxpbmdfbGluaw.display_name": {
           "source": "Create scheduling link",
@@ -972,8 +972,8 @@
           "message": "Typ udalosti, pre ktorý sa má vytvoriť odkaz na plánovanie"
         },
         "app.Q2FsZW5kbHk.action.Y3JlYXRlX3NjaGVkdWxpbmdfbGluaw.option.ZXZlbnRfdHlwZQ.desc": {
-          "source": "Select the event type that people will be able to book when using this scheduling link.",
-          "message": "Vyberte typ udalosti, ktorý si ľudia budú môcť rezervovať pomocou tohto odkazu na plánovanie."
+          "source": "Select the event type that people will be able to book when using this scheduling link. The list of choices has at most the first 200 event types; for another one, type its ID. Check it: a wrong ID can hit another event type.",
+          "message": "Vyberte typ udalosti, ktorý si ľudia budú môcť rezervovať pomocou tohto odkazu na plánovanie. Ponuka obsahuje najviac prvých 200 typov udalostí; pre iný zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iný typ udalosti."
         },
         "app.Q2FsZW5kbHk.action.bGlzdF9vcmdhbml6YXRpb25fbWVtYmVycw.display_name": {
           "source": "List organization members",
@@ -1056,8 +1056,8 @@
           "message": "ID udalosti, ktorá sa má zrušiť"
         },
         "app.Q2FsZW5kbHk.action.Y2FuY2VsX2V2ZW50.option.ZXZlbnRfaWQ.desc": {
-          "source": "Select the specific event that you want to cancel from your scheduled events.",
-          "message": "Vyberte konkrétnu udalosť, ktorú chcete zrušiť zo svojich naplánovaných udalostí."
+          "source": "Select the specific event that you want to cancel from your scheduled events. The list of choices has at most the first 200 events; for another one, type its ID. Check it: a wrong ID can hit another event.",
+          "message": "Vyberte konkrétnu udalosť, ktorú chcete zrušiť zo svojich naplánovaných udalostí. Ponuka obsahuje najviac prvých 200 udalostí; pre inú zadajte jej ID. Skontrolujte ho: nesprávne ID môže zasiahnuť inú udalosť."
         },
         "app.Q2FsZW5kbHk.action.Y2FuY2VsX2V2ZW50.option.cmVhc29u.display_name": {
           "source": "Cancellation reason",

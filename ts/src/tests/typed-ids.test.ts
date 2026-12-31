@@ -394,6 +394,42 @@ const SERVICES: Record<string, IService> = {
       raw: 'd?1',
     }),
   },
+  calendly: {
+    page: ({ pathname, searchParams }) => {
+      if (pathname === '/users/me') {
+        return {
+          resource: {
+            uri: 'https://api.calendly.com/users/1',
+            current_organization: 'https://api.calendly.com/organizations/1',
+          },
+        };
+      }
+      const start = Number(searchParams.get('page_token') ?? 0);
+      const size = Number(searchParams.get('count') ?? 100);
+      const next = start + size;
+      const collection = page(start, size).map((item) => ({
+        uri: `https://api.calendly.com${pathname}/${item.id}`,
+        name: item.name,
+        start_time: '2026-01-01T00:00:00Z',
+        event_memberships: [{ user_name: 'U', user_email: 'u@example.com' }],
+        email: `u${item.id}@example.com`,
+        kind: 'solo',
+        member_count: 1,
+      }));
+      return {
+        collection,
+        pagination: {
+          count: collection.length,
+          ...(next < TOTAL ? { next_page_token: String(next) } : {}),
+        },
+      };
+    },
+    answer: () => ({
+      resource: { uri: 'https://api.calendly.com/scheduled_events/1', name: 'E' },
+      collection: [],
+      pagination: { count: 0 },
+    }),
+  },
   canva: {
     page: (_url, number) => ({
       items: page(number * 100, 100).map((item) => ({
@@ -1263,6 +1299,23 @@ describe('An optional field with a list of choices that is not complete', () => 
       );
       expect(error?.message).toContain(field.path[field.path.length - 1]);
     }
+  });
+
+  it('Calendly create_scheduling_link builds an event_type URI from a bare ID and keeps a full URI', async () => {
+    const field = typedFields.find((f) => nameOf(f) === 'calendly/create_scheduling_link/event_type');
+    expect(field).toBeDefined();
+
+    const bareCalls = await run(field!, 'abc-123');
+    const bareReqs = bareCalls.flatMap(({ requests }) => requests);
+    expect(bareReqs.length).toBeGreaterThan(0);
+    expect(bareReqs.join('\n')).toContain('https://api.calendly.com/event_types/abc-123');
+
+    const uri = 'https://api.calendly.com/event_types/full-uri-456';
+    const uriCalls = await run(field!, uri);
+    const uriReqs = uriCalls.flatMap(({ requests }) => requests);
+    expect(uriReqs.length).toBeGreaterThan(0);
+    expect(uriReqs.join('\n')).toContain(uri);
+    expect(uriReqs.join('\n')).not.toContain('event_types/https');
   });
 });
 

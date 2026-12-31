@@ -89,7 +89,8 @@ const CalendlyAppEn = {
         event_id: {
           displayName: 'Event ID',
           shortDesc: 'The ID of the event to cancel',
-          longDesc: 'Select the specific event that you want to cancel from your scheduled events.',
+          longDesc:
+            'Select the specific event that you want to cancel from your scheduled events. The list of choices has at most the first 200 events; for another one, type its ID. Check it: a wrong ID can hit another event.',
         },
         reason: {
           displayName: 'Cancellation reason',
@@ -109,7 +110,7 @@ const CalendlyAppEn = {
           displayName: 'Group ID',
           shortDesc: 'The ID of the group to retrieve',
           longDesc:
-            'Select the specific group whose details you want to retrieve from your organization.',
+            'Select the specific group whose details you want to retrieve from your organization. The list of choices has at most the first 200 groups; for another one, type its ID.',
         },
       },
     },
@@ -129,7 +130,7 @@ const CalendlyAppEn = {
           displayName: 'Event type',
           shortDesc: 'The type of event to create a scheduling link for',
           longDesc:
-            'Select the event type that people will be able to book when using this scheduling link.',
+            'Select the event type that people will be able to book when using this scheduling link. The list of choices has at most the first 200 event types; for another one, type its ID. Check it: a wrong ID can hit another event type.',
         },
       },
     },
@@ -142,7 +143,8 @@ const CalendlyAppEn = {
         event_id: {
           displayName: 'Event ID',
           shortDesc: 'The ID of the event to retrieve',
-          longDesc: 'Select the specific event whose details you want to retrieve.',
+          longDesc:
+            'Select the specific event whose details you want to retrieve. The list of choices has at most the first 200 events; for another one, type its ID.',
         },
       },
     },
@@ -155,12 +157,14 @@ const CalendlyAppEn = {
         event_id: {
           displayName: 'Event ID',
           shortDesc: 'The ID of the event',
-          longDesc: 'Select the event for which you want to retrieve invitee information.',
+          longDesc:
+            'Select the event for which you want to retrieve invitee information. The list of choices has at most the first 200 events; for another one, type its ID.',
         },
         invitee: {
           displayName: 'Invitee',
           shortDesc: 'The invitee to retrieve details for',
-          longDesc: 'Select the specific invitee whose information you want to retrieve.',
+          longDesc:
+            'Select the specific invitee whose information you want to retrieve. The list of choices has at most the first 200 invitees; for another one, type its ID.',
         },
       },
     },
@@ -173,7 +177,8 @@ const CalendlyAppEn = {
         event_type_id: {
           displayName: 'Event type ID',
           shortDesc: 'The ID of the event type to retrieve',
-          longDesc: 'Select the specific event type whose details you want to retrieve.',
+          longDesc:
+            'Select the specific event type whose details you want to retrieve. The list of choices has at most the first 200 event types; for another one, type its ID.',
         },
       },
     },
@@ -186,7 +191,8 @@ const CalendlyAppEn = {
         event_id: {
           displayName: 'Event ID',
           shortDesc: 'The ID of the event',
-          longDesc: 'Select the event for which you want to list all invitees.',
+          longDesc:
+            'Select the event for which you want to list all invitees. The list of choices has at most the first 200 events; for another one, type its ID.',
         },
         count: {
           displayName: 'Count',

@@ -360,8 +360,8 @@
           "message": "活動的 ID"
         },
         "app.Q2FsZW5kbHk.action.bGlzdF9ldmVudF9pbnZpdGVlcw.option.ZXZlbnRfaWQ.desc": {
-          "source": "Select the event for which you want to list all invitees.",
-          "message": "選擇您要列出所有受邀者的活動。"
+          "source": "Select the event for which you want to list all invitees. The list of choices has at most the first 200 events; for another one, type its ID.",
+          "message": "選擇您要列出所有受邀者的活動。選項最多包含前 200 個事件；如需其他事件，請輸入其 ID。"
         },
         "app.Q2FsZW5kbHk.action.bGlzdF9ldmVudF9pbnZpdGVlcw.option.Y291bnQ.display_name": {
           "source": "Count",
@@ -696,8 +696,8 @@
           "message": "活動的 ID"
         },
         "app.Q2FsZW5kbHk.action.Z2V0X2V2ZW50X2ludml0ZWU.option.ZXZlbnRfaWQ.desc": {
-          "source": "Select the event for which you want to retrieve invitee information.",
-          "message": "選擇您想要擷取受邀者資訊的活動。"
+          "source": "Select the event for which you want to retrieve invitee information. The list of choices has at most the first 200 events; for another one, type its ID.",
+          "message": "選擇您想要擷取受邀者資訊的活動。選項最多包含前 200 個事件；如需其他事件，請輸入其 ID。"
         },
         "app.Q2FsZW5kbHk.action.Z2V0X2V2ZW50X2ludml0ZWU.option.aW52aXRlZQ.display_name": {
           "source": "Invitee",
@@ -708,8 +708,8 @@
           "message": "要擷取其詳細資料的受邀者"
         },
         "app.Q2FsZW5kbHk.action.Z2V0X2V2ZW50X2ludml0ZWU.option.aW52aXRlZQ.desc": {
-          "source": "Select the specific invitee whose information you want to retrieve.",
-          "message": "選擇您想要擷取其資訊的特定受邀者。"
+          "source": "Select the specific invitee whose information you want to retrieve. The list of choices has at most the first 200 invitees; for another one, type its ID.",
+          "message": "選擇您想要擷取其資訊的特定受邀者。選項最多包含前 200 位受邀者；如需其他受邀者，請輸入其 ID。"
         },
         "app.Q2FsZW5kbHk.action.Z2V0X2V2ZW50.display_name": {
           "source": "Get event",
@@ -732,8 +732,8 @@
           "message": "要擷取的活動 ID"
         },
         "app.Q2FsZW5kbHk.action.Z2V0X2V2ZW50.option.ZXZlbnRfaWQ.desc": {
-          "source": "Select the specific event whose details you want to retrieve.",
-          "message": "選擇您想要擷取其詳細資料的特定活動。"
+          "source": "Select the specific event whose details you want to retrieve. The list of choices has at most the first 200 events; for another one, type its ID.",
+          "message": "選擇您想要擷取其詳細資料的特定活動。選項最多包含前 200 個事件；如需其他事件，請輸入其 ID。"
         },
         "app.Q2FsZW5kbHk.action.Z2V0X2dyb3Vw.display_name": {
           "source": "Get group",
@@ -756,8 +756,8 @@
           "message": "要擷取的群組 ID"
         },
         "app.Q2FsZW5kbHk.action.Z2V0X2dyb3Vw.option.Z3JvdXBfaWQ.desc": {
-          "source": "Select the specific group whose details you want to retrieve from your organization.",
-          "message": "從您的組織中選擇您想要擷取其詳細資料的特定群組。"
+          "source": "Select the specific group whose details you want to retrieve from your organization. The list of choices has at most the first 200 groups; for another one, type its ID.",
+          "message": "從您的組織中選擇您想要擷取其詳細資料的特定群組。選項最多包含前 200 個群組；如需其他群組，請輸入其 ID。"
         },
         "app.Q2FsZW5kbHk.action.bGlzdF9ldmVudF90eXBlcw.display_name": {
           "source": "List event types",
@@ -936,8 +936,8 @@
           "message": "要擷取的活動類型 ID"
         },
         "app.Q2FsZW5kbHk.action.Z2V0X2V2ZW50X3R5cGU.option.ZXZlbnRfdHlwZV9pZA.desc": {
-          "source": "Select the specific event type whose details you want to retrieve.",
-          "message": "選擇您想要擷取其詳細資料的特定活動類型。"
+          "source": "Select the specific event type whose details you want to retrieve. The list of choices has at most the first 200 event types; for another one, type its ID.",
+          "message": "選擇您想要擷取其詳細資料的特定活動類型。選項最多包含前 200 個事件類型；如需其他事件類型，請輸入其 ID。"
         },
         "app.Q2FsZW5kbHk.action.Y3JlYXRlX3NjaGVkdWxpbmdfbGluaw.display_name": {
           "source": "Create scheduling link",
@@ -972,8 +972,8 @@
           "message": "要為其建立排程連結的活動類型"
         },
         "app.Q2FsZW5kbHk.action.Y3JlYXRlX3NjaGVkdWxpbmdfbGluaw.option.ZXZlbnRfdHlwZQ.desc": {
-          "source": "Select the event type that people will be able to book when using this scheduling link.",
-          "message": "選擇人員在使用此排程連結時能夠預約的活動類型。"
+          "source": "Select the event type that people will be able to book when using this scheduling link. The list of choices has at most the first 200 event types; for another one, type its ID. Check it: a wrong ID can hit another event type.",
+          "message": "選擇人員在使用此排程連結時能夠預約的活動類型。選項最多包含前 200 個事件類型；如需其他事件類型，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他事件類型。"
         },
         "app.Q2FsZW5kbHk.action.bGlzdF9vcmdhbml6YXRpb25fbWVtYmVycw.display_name": {
           "source": "List organization members",
@@ -1056,8 +1056,8 @@
           "message": "要取消的事件 ID"
         },
         "app.Q2FsZW5kbHk.action.Y2FuY2VsX2V2ZW50.option.ZXZlbnRfaWQ.desc": {
-          "source": "Select the specific event that you want to cancel from your scheduled events.",
-          "message": "從已排定的事件中選擇您要取消的特定事件。"
+          "source": "Select the specific event that you want to cancel from your scheduled events. The list of choices has at most the first 200 events; for another one, type its ID. Check it: a wrong ID can hit another event.",
+          "message": "從已排定的事件中選擇您要取消的特定事件。選項最多包含前 200 個事件；如需其他事件，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他事件。"
         },
         "app.Q2FsZW5kbHk.action.Y2FuY2VsX2V2ZW50.option.cmVhc29u.display_name": {
           "source": "Cancellation reason",

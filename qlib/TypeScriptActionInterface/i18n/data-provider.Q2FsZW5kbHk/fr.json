@@ -360,8 +360,8 @@
           "message": "L'ID de l'événement"
         },
         "app.Q2FsZW5kbHk.action.bGlzdF9ldmVudF9pbnZpdGVlcw.option.ZXZlbnRfaWQ.desc": {
-          "source": "Select the event for which you want to list all invitees.",
-          "message": "Sélectionnez l'événement pour lequel vous souhaitez lister tous les invités."
+          "source": "Select the event for which you want to list all invitees. The list of choices has at most the first 200 events; for another one, type its ID.",
+          "message": "Sélectionnez l'événement pour lequel vous souhaitez lister tous les invités. La liste propose au maximum les 200 premiers événements ; pour un autre, saisissez son ID."
         },
         "app.Q2FsZW5kbHk.action.bGlzdF9ldmVudF9pbnZpdGVlcw.option.Y291bnQ.display_name": {
           "source": "Count",
@@ -696,8 +696,8 @@
           "message": "L'ID de l'événement"
         },
         "app.Q2FsZW5kbHk.action.Z2V0X2V2ZW50X2ludml0ZWU.option.ZXZlbnRfaWQ.desc": {
-          "source": "Select the event for which you want to retrieve invitee information.",
-          "message": "Sélectionnez l'événement pour lequel vous souhaitez récupérer les informations de l'invité."
+          "source": "Select the event for which you want to retrieve invitee information. The list of choices has at most the first 200 events; for another one, type its ID.",
+          "message": "Sélectionnez l'événement pour lequel vous souhaitez récupérer les informations de l'invité. La liste propose au maximum les 200 premiers événements ; pour un autre, saisissez son ID."
         },
         "app.Q2FsZW5kbHk.action.Z2V0X2V2ZW50X2ludml0ZWU.option.aW52aXRlZQ.display_name": {
           "source": "Invitee",
@@ -708,8 +708,8 @@
           "message": "L'invité dont vous souhaitez récupérer les détails"
         },
         "app.Q2FsZW5kbHk.action.Z2V0X2V2ZW50X2ludml0ZWU.option.aW52aXRlZQ.desc": {
-          "source": "Select the specific invitee whose information you want to retrieve.",
-          "message": "Sélectionnez l'invité spécifique dont vous souhaitez récupérer les informations."
+          "source": "Select the specific invitee whose information you want to retrieve. The list of choices has at most the first 200 invitees; for another one, type its ID.",
+          "message": "Sélectionnez l'invité spécifique dont vous souhaitez récupérer les informations. La liste propose au maximum les 200 premiers invités ; pour un autre, saisissez son ID."
         },
         "app.Q2FsZW5kbHk.action.Z2V0X2V2ZW50.display_name": {
           "source": "Get event",
@@ -732,8 +732,8 @@
           "message": "L'ID de l'événement à récupérer"
         },
         "app.Q2FsZW5kbHk.action.Z2V0X2V2ZW50.option.ZXZlbnRfaWQ.desc": {
-          "source": "Select the specific event whose details you want to retrieve.",
-          "message": "Sélectionnez l'événement spécifique dont vous souhaitez récupérer les détails."
+          "source": "Select the specific event whose details you want to retrieve. The list of choices has at most the first 200 events; for another one, type its ID.",
+          "message": "Sélectionnez l'événement spécifique dont vous souhaitez récupérer les détails. La liste propose au maximum les 200 premiers événements ; pour un autre, saisissez son ID."
         },
         "app.Q2FsZW5kbHk.action.Z2V0X2dyb3Vw.display_name": {
           "source": "Get group",
@@ -756,8 +756,8 @@
           "message": "L'ID du groupe à récupérer"
         },
         "app.Q2FsZW5kbHk.action.Z2V0X2dyb3Vw.option.Z3JvdXBfaWQ.desc": {
-          "source": "Select the specific group whose details you want to retrieve from your organization.",
-          "message": "Sélectionnez le groupe spécifique dont vous souhaitez récupérer les détails au sein de votre organisation."
+          "source": "Select the specific group whose details you want to retrieve from your organization. The list of choices has at most the first 200 groups; for another one, type its ID.",
+          "message": "Sélectionnez le groupe spécifique dont vous souhaitez récupérer les détails au sein de votre organisation. La liste propose au maximum les 200 premiers groupes ; pour un autre, saisissez son ID."
         },
         "app.Q2FsZW5kbHk.action.bGlzdF9ldmVudF90eXBlcw.display_name": {
           "source": "List event types",
@@ -936,8 +936,8 @@
           "message": "L'ID du type d'événement à récupérer"
         },
         "app.Q2FsZW5kbHk.action.Z2V0X2V2ZW50X3R5cGU.option.ZXZlbnRfdHlwZV9pZA.desc": {
-          "source": "Select the specific event type whose details you want to retrieve.",
-          "message": "Sélectionnez le type d'événement spécifique dont vous souhaitez récupérer les détails."
+          "source": "Select the specific event type whose details you want to retrieve. The list of choices has at most the first 200 event types; for another one, type its ID.",
+          "message": "Sélectionnez le type d'événement spécifique dont vous souhaitez récupérer les détails. La liste propose au maximum les 200 premiers types d'événement ; pour un autre, saisissez son ID."
         },
         "app.Q2FsZW5kbHk.action.Y3JlYXRlX3NjaGVkdWxpbmdfbGluaw.display_name": {
           "source": "Create scheduling link",
@@ -972,8 +972,8 @@
           "message": "Le type d'événement pour lequel créer un lien de planification"
         },
         "app.Q2FsZW5kbHk.action.Y3JlYXRlX3NjaGVkdWxpbmdfbGluaw.option.ZXZlbnRfdHlwZQ.desc": {
-          "source": "Select the event type that people will be able to book when using this scheduling link.",
-          "message": "Sélectionnez le type d'événement que les personnes pourront réserver lors de l'utilisation de ce lien de planification."
+          "source": "Select the event type that people will be able to book when using this scheduling link. The list of choices has at most the first 200 event types; for another one, type its ID. Check it: a wrong ID can hit another event type.",
+          "message": "Sélectionnez le type d'événement que les personnes pourront réserver lors de l'utilisation de ce lien de planification. La liste propose au maximum les 200 premiers types d'événement ; pour un autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher un autre type d'événement."
         },
         "app.Q2FsZW5kbHk.action.bGlzdF9vcmdhbml6YXRpb25fbWVtYmVycw.display_name": {
           "source": "List organization members",
@@ -1056,8 +1056,8 @@
           "message": "L'ID de l'événement à annuler"
         },
         "app.Q2FsZW5kbHk.action.Y2FuY2VsX2V2ZW50.option.ZXZlbnRfaWQ.desc": {
-          "source": "Select the specific event that you want to cancel from your scheduled events.",
-          "message": "Sélectionnez l'événement spécifique que vous souhaitez annuler parmi vos événements planifiés."
+          "source": "Select the specific event that you want to cancel from your scheduled events. The list of choices has at most the first 200 events; for another one, type its ID. Check it: a wrong ID can hit another event.",
+          "message": "Sélectionnez l'événement spécifique que vous souhaitez annuler parmi vos événements planifiés. La liste propose au maximum les 200 premiers événements ; pour un autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher un autre événement."
         },
         "app.Q2FsZW5kbHk.action.Y2FuY2VsX2V2ZW50.option.cmVhc29u.display_name": {
           "source": "Cancellation reason",

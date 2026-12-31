@@ -208,7 +208,7 @@ export const fetchCalendlyRecords = async <
     }
   } while (next || pageToken);
 
-  return items;
+  return items.slice(0, maxResults);
 };
 
 export const fetchCalendlyData = async <ItemType = unknown, ResponseKey extends string = ''>(
