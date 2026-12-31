@@ -219,6 +219,7 @@ class TypeScriptOperatorOAuth2 {
 
     #! Returns the operator's client secret for an introspection request to the app's own introspection address
     /** @param app the app of the connection
+        @param conn_name the name of the connection, for the text of an error
         @param introspection_url the address of the request
         @param opts the options of the connection, with the app's defaults
         @param workspace @ref True for a connection that restricted code (a workspace) owns
