@@ -457,7 +457,9 @@ that is kept is a weak one to the promise of a kept record, to mark it when the 
 The command line option has precedence over `NODE_OPTIONS`, so its modes change nothing.
 
 Node.js reports rejections when it has processed its queue of ticks. What the loading rejects last is
-therefore reported with what the first call rejects, and such records have `at_start` set. `TenantActionRunner`
+therefore reported in the first turn of the event loop, and such records have `at_start` set. A call that is the
+first turn has its own rejections among them; the TypeScriptActionInterface module makes a pass of the event loop
+before each call (`JavaScriptProgram::spinFunctionOnce()`), so that a call's are its own. `TenantActionRunner`
 logs these for the app and the others for the action, at most one line in a minute for each (a sum that is
 due is written when any program is built or released, or when the runner is closed); it reads them when a
 program is released and with each poll of an event source. Tests: `test/restricted-rejections.qtest`,

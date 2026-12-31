@@ -658,7 +658,10 @@ class TenantHostScopeTest inherits QUnit::Test {
         }
         assertTrue(lines.size() > 0, "the host's log gets the failure");
         assertEq((), (map $1, lines, $1.find("injected-line-2") >= 0) ?? (), "the tenant's second line");
-        assertEq((), (map $1.length(), lines, $1.length() > 1024) ?? (), "the length of the tenant's text");
+        # the module's own thread can log an error of the host meanwhile, with its call stack: the app of
+        # initErrorTest() is started again
+        assertEq((), (map $1.length(), lines, $1.length() > 1024
+            && ($1.find("tenant call:") >= 0 || $1.find("xxxxxxxx") >= 0)) ?? (), "the length of the tenant's text");
     }
 
     localLookupTest() {

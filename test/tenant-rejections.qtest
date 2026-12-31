@@ -361,10 +361,11 @@ string sub setting() {
         on_exit setCatalogue(0);
         exec("reject", 1);
         assertEq((startLine(2), line("reject", 1)), appender.take());
-        # a call that rejects at once: nothing tells its rejections from those of the loading
+        # a call that rejects at once: the event loop makes a pass before the call, so that its rejections are not
+        # counted as those of the loading
         TenantActionRunner::setTestRejectionLogTime(0);
         exec("at-once", 3);
-        assertEq((startLine(5),), appender.take());
+        assertEq((startLine(2), line("at-once", 3)), appender.take());
         # the text is that of the same line
         TenantActionRunner::setRejectionTextLogging(True);
         on_exit TenantActionRunner::setRejectionTextLogging(False);
