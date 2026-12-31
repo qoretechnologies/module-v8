@@ -528,8 +528,8 @@
           "message": "目標任務"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX3Rhc2tfY29tbWVudA.option.dGFzaw.desc": {
-          "source": "The ClickUp task to add the comment to",
-          "message": "要新增留言的 ClickUp 任務"
+          "source": "The ClickUp task to add the comment to. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "要新增留言的 ClickUp 任務。選項最多包含前 500 個任務；如需其他任務，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他任務"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX3Rhc2tfY29tbWVudA.option.Y29tbWVudF90ZXh0.display_name": {
           "source": "Comment text",
@@ -1320,8 +1320,8 @@
           "message": "要刪除的任務"
         },
         "app.Q2xpY2tVcA.action.ZGVsZXRlX3Rhc2s.option.dGFzaw.desc": {
-          "source": "The ClickUp task to be deleted",
-          "message": "要刪除的 ClickUp 任務"
+          "source": "The ClickUp task to be deleted. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "要刪除的 ClickUp 任務。選項最多包含前 500 個任務；如需其他任務，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他任務"
         },
         "app.Q2xpY2tVcA.action.Z2V0X2RvY3VtZW50.display_name": {
           "source": "Get document",
@@ -1536,8 +1536,8 @@
           "message": "目標任務"
         },
         "app.Q2xpY2tVcA.action.Z2V0X3Rhc2s.option.dGFzaw.desc": {
-          "source": "The ClickUp task to retrieve",
-          "message": "要檢索的 ClickUp 任務"
+          "source": "The ClickUp task to retrieve. The list of choices has at most the first 500 tasks; for another one, type its ID",
+          "message": "要檢索的 ClickUp 任務。選項最多包含前 500 個任務；如需其他任務，請輸入其 ID"
         },
         "app.Q2xpY2tVcA.action.Z2V0X3Rhc2s.option.aW5jbHVkZV9tYXJrZG93bl9kZXNjcmlwdGlvbg.display_name": {
           "source": "Include markdown description",
@@ -2376,8 +2376,8 @@
           "message": "目標任務"
         },
         "app.Q2xpY2tVcA.action.dXBkYXRlX3Rhc2s.option.dGFzaw.desc": {
-          "source": "The ClickUp task to update",
-          "message": "要更新的 ClickUp 任務"
+          "source": "The ClickUp task to update. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "要更新的 ClickUp 任務。選項最多包含前 500 個任務；如需其他任務，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他任務"
         },
         "app.Q2xpY2tVcA.action.dXBkYXRlX3Rhc2s.option.bmFtZQ.display_name": {
           "source": "Task name",

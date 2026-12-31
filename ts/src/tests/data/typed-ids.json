@@ -78,7 +78,8 @@
     },
     "clickup": {
       "getClickUpTaskIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 tasks; for another one, type its ID"
       }
     },
     "coppercrm": {
@@ -241,7 +242,6 @@
     }
   },
   "open": {
-    "clickup": ["delete_task/task", "get_task/task", "update_task/task"],
     "front": [
       "add_contact_note/authorId",
       "add_contact_note/contactId",

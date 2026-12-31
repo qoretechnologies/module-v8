@@ -37356,7 +37356,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​C​l​i​c​k​U​p​ ​t​a​s​k​ ​t​o​ ​a​d​d​ ​t​h​e​ ​c​o​m​m​e​n​t​ ​t​o
+							 * T​h​e​ ​C​l​i​c​k​U​p​ ​t​a​s​k​ ​t​o​ ​a​d​d​ ​t​h​e​ ​c​o​m​m​e​n​t​ ​t​o​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​t​a​s​k​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​t​a​s​k
 							 */
 							longDesc: string
 						}
@@ -38310,7 +38310,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​C​l​i​c​k​U​p​ ​t​a​s​k​ ​t​o​ ​b​e​ ​d​e​l​e​t​e​d
+							 * T​h​e​ ​C​l​i​c​k​U​p​ ​t​a​s​k​ ​t​o​ ​b​e​ ​d​e​l​e​t​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​t​a​s​k​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​t​a​s​k
 							 */
 							longDesc: string
 						}
@@ -38452,7 +38452,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​C​l​i​c​k​U​p​ ​t​a​s​k​ ​t​o​ ​r​e​t​r​i​e​v​e
+							 * T​h​e​ ​C​l​i​c​k​U​p​ ​t​a​s​k​ ​t​o​ ​r​e​t​r​i​e​v​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​t​a​s​k​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D
 							 */
 							longDesc: string
 						}
@@ -39288,7 +39288,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​C​l​i​c​k​U​p​ ​t​a​s​k​ ​t​o​ ​u​p​d​a​t​e
+							 * T​h​e​ ​C​l​i​c​k​U​p​ ​t​a​s​k​ ​t​o​ ​u​p​d​a​t​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​t​a​s​k​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​t​a​s​k
 							 */
 							longDesc: string
 						}
@@ -157170,7 +157170,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The ClickUp task to add the comment to
+							 * The ClickUp task to add the comment to. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -158124,7 +158124,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The ClickUp task to be deleted
+							 * The ClickUp task to be deleted. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -158266,7 +158266,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The ClickUp task to retrieve
+							 * The ClickUp task to retrieve. The list of choices has at most the first 500 tasks; for another one, type its ID
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -159102,7 +159102,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The ClickUp task to update
+							 * The ClickUp task to update. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task
 							 */
 							longDesc: () => LocalizedString
 						}

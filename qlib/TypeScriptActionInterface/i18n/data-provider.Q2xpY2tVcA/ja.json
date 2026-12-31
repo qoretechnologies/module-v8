@@ -528,8 +528,8 @@
           "message": "対象のタスク"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX3Rhc2tfY29tbWVudA.option.dGFzaw.desc": {
-          "source": "The ClickUp task to add the comment to",
-          "message": "コメントを追加する ClickUp タスク"
+          "source": "The ClickUp task to add the comment to. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "コメントを追加する ClickUp タスク。選択肢に表示されるのは最初の 500 件までのタスクです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のタスクに影響することがあります"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX3Rhc2tfY29tbWVudA.option.Y29tbWVudF90ZXh0.display_name": {
           "source": "Comment text",
@@ -1320,8 +1320,8 @@
           "message": "削除するタスク"
         },
         "app.Q2xpY2tVcA.action.ZGVsZXRlX3Rhc2s.option.dGFzaw.desc": {
-          "source": "The ClickUp task to be deleted",
-          "message": "削除する ClickUp タスク"
+          "source": "The ClickUp task to be deleted. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "削除する ClickUp タスク。選択肢に表示されるのは最初の 500 件までのタスクです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のタスクに影響することがあります"
         },
         "app.Q2xpY2tVcA.action.Z2V0X2RvY3VtZW50.display_name": {
           "source": "Get document",
@@ -1536,8 +1536,8 @@
           "message": "対象のタスク"
         },
         "app.Q2xpY2tVcA.action.Z2V0X3Rhc2s.option.dGFzaw.desc": {
-          "source": "The ClickUp task to retrieve",
-          "message": "取得する ClickUp タスク"
+          "source": "The ClickUp task to retrieve. The list of choices has at most the first 500 tasks; for another one, type its ID",
+          "message": "取得する ClickUp タスク。選択肢に表示されるのは最初の 500 件までのタスクです。それ以外は ID を入力してください"
         },
         "app.Q2xpY2tVcA.action.Z2V0X3Rhc2s.option.aW5jbHVkZV9tYXJrZG93bl9kZXNjcmlwdGlvbg.display_name": {
           "source": "Include markdown description",
@@ -2376,8 +2376,8 @@
           "message": "対象のタスク"
         },
         "app.Q2xpY2tVcA.action.dXBkYXRlX3Rhc2s.option.dGFzaw.desc": {
-          "source": "The ClickUp task to update",
-          "message": "更新する ClickUp タスク"
+          "source": "The ClickUp task to update. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "更新する ClickUp タスク。選択肢に表示されるのは最初の 500 件までのタスクです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のタスクに影響することがあります"
         },
         "app.Q2xpY2tVcA.action.dXBkYXRlX3Rhc2s.option.bmFtZQ.display_name": {
           "source": "Task name",

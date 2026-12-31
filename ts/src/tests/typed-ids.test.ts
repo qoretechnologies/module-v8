@@ -255,6 +255,19 @@ const SERVICES: Record<string, IService> = {
     }),
     answer: () => ({ id: '1', reply: { id: '1' }, thread: { id: '1' }, items: [{ id: '1' }] }),
   },
+  clickup: {
+    page: ({ searchParams }) => {
+      const number = Number(searchParams.get('page') ?? 0);
+      const size = Number(searchParams.get('limit') ?? 100);
+      const items = page(number * size, size).map((item) => ({
+        ...item,
+        id: `${item.id}`,
+        status: 'open',
+      }));
+
+      return { tasks: items, last_page: (number + 1) * size >= TOTAL };
+    },
+  },
   coppercrm: {
     page: (_url, number) => page(number * 200, 200),
     headers: { 'x-pw-total': `${TOTAL}` },
@@ -432,7 +445,7 @@ describe('A required field with a list of choices that is not complete', () => {
       expect(field.option.desc).toContain(`. ${says}`);
       const context = {
         conn_opts: inventedConnection,
-        opts: inventedOptions(field.item.options, true),
+        opts: inventedOptions(field.item.options),
       };
       let count = 0;
       const { result, error } = await service.run(

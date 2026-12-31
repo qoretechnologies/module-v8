@@ -528,8 +528,8 @@
           "message": "Цільове завдання"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX3Rhc2tfY29tbWVudA.option.dGFzaw.desc": {
-          "source": "The ClickUp task to add the comment to",
-          "message": "Завдання ClickUp, до якого потрібно додати коментар"
+          "source": "The ClickUp task to add the comment to. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "Завдання ClickUp, до якого потрібно додати коментар. Для вибору доступні щонайбільше перші 500 завдань; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого завдання"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX3Rhc2tfY29tbWVudA.option.Y29tbWVudF90ZXh0.display_name": {
           "source": "Comment text",
@@ -1320,8 +1320,8 @@
           "message": "Завдання для видалення"
         },
         "app.Q2xpY2tVcA.action.ZGVsZXRlX3Rhc2s.option.dGFzaw.desc": {
-          "source": "The ClickUp task to be deleted",
-          "message": "Завдання ClickUp, яке потрібно видалити"
+          "source": "The ClickUp task to be deleted. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "Завдання ClickUp, яке потрібно видалити. Для вибору доступні щонайбільше перші 500 завдань; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого завдання"
         },
         "app.Q2xpY2tVcA.action.Z2V0X2RvY3VtZW50.display_name": {
           "source": "Get document",
@@ -1536,8 +1536,8 @@
           "message": "Цільове завдання"
         },
         "app.Q2xpY2tVcA.action.Z2V0X3Rhc2s.option.dGFzaw.desc": {
-          "source": "The ClickUp task to retrieve",
-          "message": "Завдання ClickUp для отримання"
+          "source": "The ClickUp task to retrieve. The list of choices has at most the first 500 tasks; for another one, type its ID",
+          "message": "Завдання ClickUp для отримання. Для вибору доступні щонайбільше перші 500 завдань; для іншого введіть його ID"
         },
         "app.Q2xpY2tVcA.action.Z2V0X3Rhc2s.option.aW5jbHVkZV9tYXJrZG93bl9kZXNjcmlwdGlvbg.display_name": {
           "source": "Include markdown description",
@@ -2376,8 +2376,8 @@
           "message": "Цільове завдання"
         },
         "app.Q2xpY2tVcA.action.dXBkYXRlX3Rhc2s.option.dGFzaw.desc": {
-          "source": "The ClickUp task to update",
-          "message": "Завдання ClickUp для оновлення"
+          "source": "The ClickUp task to update. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "Завдання ClickUp для оновлення. Для вибору доступні щонайбільше перші 500 завдань; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого завдання"
         },
         "app.Q2xpY2tVcA.action.dXBkYXRlX3Rhc2s.option.bmFtZQ.display_name": {
           "source": "Task name",

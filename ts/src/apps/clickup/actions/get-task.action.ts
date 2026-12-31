@@ -7,6 +7,8 @@ import { getClickUpListIdAllowedValues } from '../helpers/get-list-id-allowed-va
 import { getClickUpSpaceIdAllowedValues } from '../helpers/get-space-id-allowed-values';
 import { getClickUpTaskIdAllowedValues } from '../helpers/get-task-id-allowed-values';
 import { getClickUpWorkspaceIdAllowedValues } from '../helpers/get-workspace-id-allowed-values';
+import { typedId } from '../helpers/typed-id';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const options = {
   workspace: {
@@ -43,6 +45,7 @@ const options = {
   task: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getClickUpTaskIdAllowedValues,
   },
   include_markdown_description: {
@@ -71,7 +74,7 @@ const getTask = QoreAppCreator.createLocalizedAction<typeof options>({
     const { include_markdown_description = false, subtasks = false } = obj || {};
 
     try {
-      return await clickUpClient.get(`task/${task}`, {
+      return await clickUpClient.get(apiPath`task/${typedId(task, 'task')}`, {
         token,
         params: {
           include_markdown_description: include_markdown_description === true ? 'true' : 'false',
