@@ -14,6 +14,7 @@
 %requires ConnectionProvider
 %requires DataProvider
 %requires Logger
+%requires reflection
 %exec-class TenantTlsOptionsTest
 
 #! records each request with the client certificate; "/to/<the location in hexadecimal>" redirects
@@ -178,7 +179,8 @@ hash<auto> sub provider(TypeScriptActionInterface::TypeScriptAppRestConnection c
         addTestCase("the log of the TLS options that an app returns", \returnedLogTest());
         addTestCase("a logger that refuses the entry on the TLS options that an app returns", \returnedRefusedTest());
         addTestCase("an address that an app's function returns", \returnedAddressTest());
-        addTestCase("what an app writes into the request for the host", \keysTest());
+        addTestCase("an app that replaces the function for the text of a request", \keysTest());
+        addTestCase("the host's own check of the text of a request", \hostTextTest());
         addTestCase("the client certificate", \clientTest());
         addTestCase("a request and the app's code cannot give options", \requestTest());
         addTestCase("the files of the options", \fileTest());
@@ -933,12 +935,23 @@ hash<auto> sub provider(TypeScriptActionInterface::TypeScriptAppRestConnection c
         assertEq((), TlsHandler::take());
     }
 
-    #! an app can write what its program gives to the host for a request
+    #! an app that replaces JSON.stringify() does not change what its program gives to the host for a request
     keysTest() {
+        foreach string via in (("fetch", "http")) {
+            hash<auto> rv = run(accepting().ssl_ca_cert_data, own, {"keys": {"url": trusted}, "via": via});
+            assertEq("end", rv.text, via);
+            # the function was replaced, and the request goes to the address that the app's code gave to the client
+            assertEq(trusted, rv.changed.url, via);
+            assertEq((own,), TlsHandler::take(), via);
+        }
+    }
+
+    #! the host takes nothing on trust from the text that a program gives it for a request, whatever is in it
+    /** Each text goes to the host's own function for the requests of a program, in a call that the runner made.  Beside
+        each text that is refused, the same text is accepted with other options of the connection, so it did arrive
+    */
+    hostTextTest() {
         string cert = pem.own.cert;
-        # the program's text for the host is changed: the request goes to the address given there
-        assertEq("end", run({}, own, {"keys": {"url": trusted}}).text);
-        assertEq((trusted,), TlsHandler::take());
         hash<auto> all = {
             "ssl_verify_cert": False, "ssl_verify_mode": 0, "accept_all_certs": True, "rejectUnauthorized": False,
             "ssl_ca_cert_data": cert, "ssl_pinned_cert": cert, "ca": cert,
@@ -951,17 +964,81 @@ hash<auto> sub provider(TypeScriptActionInterface::TypeScriptAppRestConnection c
         hash<UrlInfo> ui = parse_url(own);
         sets += ({"tls": {"origin": ("https", ui.host, ui.port), "opts": all}},
             {"call": {"tls": {"opts": all}}, "conn_opts": all + {"url": own}, "opts": all});
-        foreach hash<auto> h in (sets) {
-            foreach string via in (("fetch", "http")) {
-                assertRegex(Refused, run({}, own, {"keys": h, "via": via}).error ?? "no error",
-                    sprintf("%y %s", keys h, via));
-                assertEq((), TlsHandler::take());
+        hash<auto> accepted = accepting().ssl_ca_cert_data;
+        foreach string via in (("fetch", "http")) {
+            hash<auto> text = hostText(via, own);
+            # the request goes to the address in the text
+            assertEq("end", runText({}, text + {"url": trusted}).text, via);
+            assertEq((trusted,), TlsHandler::take(), via);
+            foreach hash<auto> h in (sets) {
+                string label = sprintf("%y %s", keys h, via);
+                assertRegex(Refused, runText({}, text + h).error ?? "no error", label);
+                assertEq((), TlsHandler::take(), label);
+                assertEq("end", runText(accepted, text + h).text, label);
+                assertEq((own,), TlsHandler::take(), label);
             }
+            # the connection's own certificate is not replaced
+            assertRegex("pinned", runText({"ssl_pinned_cert": pem.trusted.cert}, text + all).error ?? "no error", via);
+            assertEq((), TlsHandler::take(), via);
+            assertEq("end", runText({"ssl_pinned_cert": cert}, text + all).text, via);
+            assertEq((own,), TlsHandler::take(), via);
+            # and its options are not used elsewhere
+            hash<auto> other = hostText(via, other_port) + all;
+            assertRegex(Refused, runText(accepted, other).error ?? "no error", via);
+            assertEq((), TlsHandler::take(), via);
+            assertEq("end", runText(accepted, other, other_port).text, via);
+            assertEq((other_port,), TlsHandler::take(), via);
         }
-        # the connection's own certificate is not replaced, and its options are not used elsewhere
-        assertRegex("pinned", run({"ssl_pinned_cert": pem.trusted.cert}, own, {"keys": all}).error ?? "no error");
-        assertRegex(Refused, run(accepting().ssl_ca_cert_data, other_port, {"keys": all}).error ?? "no error");
-        assertEq((), TlsHandler::take());
+    }
+
+    #! returns what a restricted program gives to the host for a request that is made in the given way
+    private hash<auto> hostText(string via, string url) {
+        list<string> texts = ();
+        string script = get_script_dir() + "/tenant-tls-options.js";
+        JavaScriptProgram js("var exports = {};\n" + ReadOnlyFile::readTextFile(script)
+            + "\nexports.t = {\"fetch\": viaFetch, \"http\": viaHttp};\n", script, {
+                "restricted": True,
+                "roots": (get_script_dir(),),
+                "bridge": string sub (string json) {
+                    texts += json;
+                    return make_json({"status": 200, "headers": {}, "body_b64": make_base64_string("end")});
+                },
+            });
+        js.seal();
+        auto v = js.getGlobal().getProperty("exports").getProperty("t").getProperty(via)
+            .callAsFunctionArgs(NOTHING, (url, {}));
+        assertTrue(v instanceof JavaScriptPromise, via);
+        cast<JavaScriptPromise>(v).wait();
+        assertEq(1, texts.size(), via);
+        hash<auto> rv = parse_json(texts[0]);
+        assertEq(url, regex_subst(rv.url, "/$", ""), via);
+        return rv;
+    }
+
+    #! gives the text of a request to the host in place of the app's program, in a call for a connection
+    /** @return the answer or the error, as run()
+    */
+    private hash<auto> runText(hash<auto> tls, hash<auto> text, *string address) {
+        Class runner = Class::forName("TypeScriptActionInterface::TenantActionRunner");
+        StaticMethodVariant bridge = runner.getStaticMethod("bridge").getVariants()[0];
+        StaticMember exec_call = runner.getStaticMember("exec_call");
+        auto old = exec_call.getValue();
+        # as the module's own function: trusted code, which gives the request back to the sandbox of the call
+        exec_call.setValue(SandboxManager::createTrustedBuildCall(hash<auto> sub (JavaScriptProgram js,
+                hash<auto> work, int to_ms, *date end, int heap_limit) {
+            on_exit js.terminate();
+            try {
+                hash<auto> answer = parse_json(bridge.call(make_json(text), NOTHING, work.bridge_key, App));
+                return {"result": {
+                    "status": answer.status,
+                    "text": binary_to_string(parse_base64_string(answer.body_b64)),
+                }};
+            } catch (hash<ExceptionInfo> ex) {
+                return {"result": {"error": ex.err + ": " + ex.desc}};
+            }
+        }));
+        on_exit exec_call.setValue(old);
+        return run(tls, own, NOTHING, NOTHING, address);
     }
 
     clientTest() {
