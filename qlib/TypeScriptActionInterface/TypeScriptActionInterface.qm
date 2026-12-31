@@ -52,13 +52,13 @@
 %requires json
 # 2.3.0: the streams of a process are ended by one thread at a time
 %requires process >= 2.3.0
-# 2.4.0: JavaScriptProgram::takeUnhandledRejections()
-%requires v8 >= 2.4.0
+# 2.4.1: JavaScriptProgram::spinFunctionOnce()
+%requires v8 >= 2.4.1
 %requires yaml
 %requires uuid
 
 module TypeScriptActionInterface {
-    version = "1.5.1";
+    version = "1.5.2";
     desc = "User module providing an API for Qore DataProvider app actions in TypeScript";
     author = "David Nichols <david@qore.org>";
     url = "http://qore.org";
@@ -146,6 +146,12 @@ public sub ASSERT(*softbool b) {}
     TypeScript catalogue. Slack pagination rejects transport errors, HTTP errors, API errors and incomplete scans
     that exceed the timeout; it never returns a failed scan as an empty or partial successful result. Pages with no
     items still advance when Slack supplies a continuation cursor. The configured result limit still applies.
+
+    Slack list and history actions and message search return \c has_more when results were omitted. The search
+    count limits matches across all pages. Channel and user choices read all pages before filtering. The new
+    message and app mention triggers start with the latest page and resume after the stored message timestamp.
+    Channel creation uses the channel ID and creation time. Channel creation and new reaction triggers replace
+    their old checkpoints on the first successful poll.
 
     Slack read requests retry HTTP 429 responses up to three times, using Slack's \c Retry-After delay. Each scan
     shares a sixty-second budget by default across requests, page delays and retries. If the requested retry delay
@@ -237,6 +243,36 @@ api.registerApp({ ...myApp, external_io: true });
     A connection that the application marked as invalid because its app could not be started stays invalid until the
     application loads it again.
 
+    @section typescriptactioninterface_left_out_apps Apps That Are Left Out of the Catalogue
+
+    Two kinds of apps are registered when the module is loaded, and not when they are first used.  Such an app is left
+    out if it cannot be registered; all other apps of the catalogue are registered:
+    - an app whose data provider comes from another module, such as Business Central, which needs the
+      \c CdsRestDataProvider module: it is left out if this module is missing or broken.  If the app itself is
+      registered and one of its actions fails, only this action is missing
+    - a custom app, which is loaded from the directory that the \c CUSTOM_APPS_DIR environment variable names: it is
+      left out as a whole if its code cannot be loaded, or if the app or one of its actions is refused.  A custom app
+      can register only its own actions, and it cannot take the name of another custom app or of an app that comes from
+      another module, unless that app was left out.  Names are compared without regard to case.  A custom app with the
+      name of any other app of the catalogue takes its place
+
+    The error is logged once.  For an app of another module it is also given by
+    @ref DataProvider::DataProviderActionCatalog::getInitializationFailures()
+    "DataProviderActionCatalog::getInitializationFailures()":
+    @code{.py}
+%modern
+%requires DataProvider
+%requires TypeScriptActionInterface
+
+map printf("%s: %s: %s\n", $1.app, $1.error, $1.description),
+    DataProviderActionCatalog::getInitializationFailures(("BusinessCentral",));
+    @endcode
+
+    Unlike an app that cannot be started (see @ref typescriptactioninterface_failed_apps), an app that was left out is
+    not tried again: install the module or correct the custom app, and then restart the program.
+    A registration that is stopped leaves no app out: a cancelled thread, an interrupted program, or a limit of the
+    caller's sandbox (time, memory or stack) ends the caller's load with its error, and is not recorded for the app.
+
     @section typescriptactioninterface_process_server The Process Server and Signals
 
     @ref TypeScriptActionInterface::TypeScriptActionInterface::startServer() "TypeScriptActionInterface::startServer()"
@@ -309,17 +345,18 @@ set_signal_handler(SIGTERM, sub (int sig) {
     Without child processes, a slow block keeps the app's JavaScript program busy, so other calls of trusted code that
     use this program wait.
 
-    A call, or a block of a search, returns at once when its thread is cancelled. The request of the app is not
-    stopped: without child processes it keeps the app's JavaScript program busy until the service answers or the limit
-    is reached. Without a pool of programs in the current process, the next calls of trusted code for the app wait
-    until then; with one (@ref TypeScriptActionInterface::JavaScriptInProcessPool "JavaScriptInProcessPool"), a later
-    call can get this program and wait as well. A tenant's program is ended with its call. The interrupt of a sandbox
-    is seen by the main system's own code only when the call has ended. It ends a request that a tenant's call waits
-    for, but not a wait for anything else, such as a timer.
+    A call, or a block of a search, returns at once when its thread is cancelled. A request that a call of trusted code
+    makes is not stopped: without child processes it keeps the app's JavaScript program busy until the service answers
+    or the limit is reached. Without a pool of programs in the current process, the next calls of trusted code for the
+    app wait until then; with one (@ref TypeScriptActionInterface::JavaScriptInProcessPool "JavaScriptInProcessPool"),
+    a later call can get this program and wait as well. A tenant's program is ended with its call. The interrupt of a
+    sandbox is seen by the main system's own code only when the call has ended. It ends a request that a tenant's call
+    waits for, but not a wait for anything else, such as a timer.
 
     When a tenant's call has ended, a request of its app that has not been sent yet is not sent, and no redirect is
-    followed. A request that is being sent when the call is cancelled cannot be called back: the service can have
-    carried it out although the caller gets the error of the cancellation.
+    followed. A request that is being sent, or that waits for its answer, ends with the call: its connection is
+    closed. The service can still have carried it out, although the caller gets the error of the cancellation or
+    of the time limit.
 
     When apps run in \c ts-proxy child processes, each child applies the limit that is set when it is started. A
     new child has 60 seconds to start; a child that has not started by then is terminated, and the action fails
@@ -480,6 +517,19 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     - a response with a body of more than 64 MiB is refused with \c TS-TENANT-LIMIT at the limit: while it is received,
       and a compressed one while it is unpacked (see
       @ref TypeScriptActionInterface::TenantActionRunner::MaxResponseBytes "TenantActionRunner::MaxResponseBytes")
+    - the body of a request has a limit (@ref TypeScriptActionInterface::TsTenantLimits::max_request_body
+      "max_request_body", by default 64 MiB): a larger body is refused while the app's code collects it.  The URL and
+      the headers of a request can have 1 MiB together, and so can the body of a request that is made while the app is
+      loaded.  The error names the limit and the option; if the app fails with an error of its own after that, the error
+      of the call is \c TS-TENANT-LIMIT and has the app's text as well
+    - the bodies of all requests that the calls of a tenant hold at a time have a limit together (@ref
+      TypeScriptActionInterface::TsTenantLimits::max_request_bodies "max_request_bodies", by default 128 MiB), and so
+      have those of all tenants (@ref TypeScriptActionInterface::TsTenantLimits::max_process_request_bodies
+      "max_process_request_bodies", by default 256 MiB per process: each server process counts for itself).  A request
+      without room is refused at once, and a later try can work; a small request of a tenant that has no large body is
+      never refused for the bodies of others
+    - a request ends with its call at the latest, also if its server goes on sending; a request of an event source ends
+      after the longest time of a call (@ref TypeScriptActionInterface::TsTenantLimits::max_timeout "max_timeout")
     - every request of a call is made with the call's own context (its sandbox, the host's egress policy and meter,
       and its stop), on whichever thread the program's code makes it: code that an \c await, a timer or a promise
       resumes runs on other threads than the call's own; a request of a program that serves no call is refused
@@ -899,6 +949,63 @@ rest_modifiers: {
 */
 
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
+
+    @section TypeScriptActionInterface_v1_5_2 TypeScriptActionInterface v1.5.2
+    - version 2.4.1 of the v8 module is needed
+    - a call after an idle time makes a new connection if the server has closed the one that was kept open
+    - a custom app (\c CUSTOM_APPS_DIR) that cannot be loaded or registered is skipped with an error in the log; before,
+      no app of the catalogue was available; see @ref typescriptactioninterface_left_out_apps
+    - an app that another module provides (Business Central) and that cannot be registered, as its module is missing or
+      broken, is left out with an error in the log, and its failure is given by
+      @ref DataProvider::DataProviderActionCatalog::getInitializationFailures()
+      "DataProviderActionCatalog::getInitializationFailures()"; before, no app of the catalogue was available
+      (<a href="https://github.com/qoretechnologies/qore/issues/10091">qore issue 10091</a>)
+    - Slack list, history and search results indicate when more entries are available. Search count applies across
+      pages. Channel creation and reaction triggers take a new baseline, and message triggers resume by timestamp.
+    - the triggers "New organization issue" and "New project issue" of Sentry, "New user" of Active Directory and "New
+      spreadsheet row" of Google Sheets declare the fields of the one item that they deliver; before, they declared a
+      list or fields that no event has, so a field that was chosen from them had no value.  The columns of the chosen
+      sheet are fields of a new row now, and "New reaction" of Slack declares its unique ID as well.  A Qog that uses
+      one of the former fields needs the field chosen again
+    - Trello "Get a Member", "Remove a Member from an Organization" and "Update a Member of an Organization" take an
+      ID, as their lists of values offer it; before, they refused each ID and took only names.  The API description of
+      Trello is corrected when it is imported: <b>a description that was stored before is refused</b>, and the actions
+      of the app report \c APP-SCHEMAS-UNAVAILABLE until it is imported again with \c "qore-app-schemas update trello"
+      or \c "qore-app-schemas import trello FILE"
+    - QuickBooks "Update customer" changes only the fields that are filled in; before, QuickBooks emptied the other
+      fields of the customer.  An address is still replaced as a whole
+    - QuickBooks "Create item" sends the start date of an inventory item; before, it was left out.  The date is text
+      in the form now, \c YYYY-MM-DD, so it is the same day in all time zones.  <b>Behaviour change:</b> an inventory
+      item needs a start date, which QuickBooks requires.  An action that was saved before with a start date still
+      runs, but its day can be off by one, as the form stored it: enter the date again
+    - Google Tasks "Create task" creates a subtask if a parent task is chosen; before, the task was created at the top
+      level
+    - DocuSign "Delete documents" needs only the IDs of the documents; before, it asked for the content of each
+      document as well.  "Create envelopes" works without documents too, for example with a template; before, it failed
+    - Front "Reply to conversation" with "Save as draft" saves a draft that all teammates with access to the
+      conversation see; before, the reply was sent.  A draft needs the channel, which is the new option \c channelId,
+      and the permission \c drafts:write of the connection.  <b>Behaviour change:</b> an action that was saved with
+      "Save as draft" stops with an error, and nothing is sent, until a channel is chosen
+    - Front "Reply to conversation", "Add comment to conversation", "Add tag to conversation" and "Add conversation
+      followers" work for a conversation that was merged into another one: the reply, the comment, the tags or the
+      followers go to that other conversation.  Before, these actions ended as a success, but nothing was sent or added.
+      The actions for tags and followers return the ID of the conversation that was changed
+    - YouTube "Create playlist" no longer sends tags: YouTube has no tags for playlists any more.  Saved actions that
+      have a value for \c tags run as before
+    - the warning for a polling trigger that fails names the HTTP status of the service's last answer, for example
+      "HTTP 401"; before, it did so only for a few apps, and only for answers in a form that Qorus uses
+    - @b Behaviour @b change: the body of a request of a tenant's call has a limit that the host sets (@ref
+      TypeScriptActionInterface::TsTenantLimits::max_request_body "max_request_body"); a request whose body, or whose
+      URL and headers, are over their limit is refused with \c TS-TENANT-LIMIT
+    - @b Behaviour @b change: the request bodies that the calls of a tenant, and of all tenants of the process, hold at a
+      time have limits (@ref TypeScriptActionInterface::TsTenantLimits::max_request_bodies "max_request_bodies" and
+      @ref TypeScriptActionInterface::TsTenantLimits::max_process_request_bodies "max_process_request_bodies")
+    - @b Behaviour @b change: a request of a tenant ends with its call at the latest, and one of an event source after the
+      longest time of a call
+    - when the host cancels a thread that makes a request of a tenant, the cancellation stays pending after the request,
+      also if the request has reached the end of its time or its event source is stopped at the same time
+    - the host can read the room that is kept for request bodies with
+      @ref TypeScriptActionInterface::TenantActionRunner::getRequestBodyUsage() "getRequestBodyUsage()"
 
     @section TypeScriptActionInterface_v1_5_1 TypeScriptActionInterface v1.5.1
     - the module requires version 2.4 or newer of the v8 module

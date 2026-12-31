@@ -1804,8 +1804,20 @@
           "message": "Enregistrer comme brouillon au lieu d'envoyer"
         },
         "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.aXNEcmFmdA.desc": {
-          "source": "If true, the message will be saved as a draft instead of being sent immediately. Default is false.",
-          "message": "Si vrai, le message sera enregistré comme brouillon au lieu d'être envoyé immédiatement. La valeur par défaut est faux."
+          "source": "If true, the reply is saved as a draft and not sent. All teammates with access to the conversation see the draft in Front. A draft needs a channel, and the connection needs the permission `drafts:write`. Default is false.",
+          "message": "Si la valeur est true, la réponse est enregistrée comme brouillon et n'est pas envoyée. Tous les membres de l'équipe ayant accès à la conversation voient le brouillon dans Front. Un brouillon nécessite un canal, et la connexion nécessite l'autorisation `drafts:write`. La valeur par défaut est false."
+        },
+        "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.Y2hhbm5lbElk.display_name": {
+          "source": "Channel",
+          "message": "Canal"
+        },
+        "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.Y2hhbm5lbElk.short_desc": {
+          "source": "The channel that sends the reply",
+          "message": "Le canal qui envoie la réponse"
+        },
+        "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.Y2hhbm5lbElk.desc": {
+          "source": "The channel from which the reply is sent. It is required if the reply is saved as a draft. Select it or enter its ID.",
+          "message": "Le canal depuis lequel la réponse est envoyée. Il est obligatoire si la réponse est enregistrée comme brouillon. Sélectionnez-le ou saisissez son ID."
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl9jb21tZW50.display_name": {
           "source": "Add comment to conversation",

@@ -51,6 +51,9 @@ public:
         return nullptr;
     }
 
+    //! Makes one non-blocking pass of the event loop of the function's program; returns true if it was made
+    DLLLOCAL bool spinBeforeCall(ExceptionSink* xsink) const;
+
     //! Returns the JavaScriptProgram object of the function for value-aware registration checks
     DLLLOCAL QoreListNode* getValuesForCheck() const;
 

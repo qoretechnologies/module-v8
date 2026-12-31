@@ -23,14 +23,17 @@ const go = async (r, ctx) => {
         Object.assign(ctx.conn_opts, r.set);
     }
     const stringify = JSON.stringify;
+    let changed;
     if (r.keys) {
-        // the program's text for the host is made with the function that the app can replace
+        // the program's text for the host is not made with the function that the app can replace
         JSON.stringify = (v, ...args) => stringify(v && v.url ? {...v, ...r.keys} : v, ...args);
+        // what the replaced function gives for the address
+        changed = {"changed": JSON.parse(JSON.stringify({"url": r.url}))};
     }
     try {
-        return await (r.via === "http" ? viaHttp : viaFetch)(r.url, r.init || {});
+        return {...await (r.via === "http" ? viaHttp : viaFetch)(r.url, r.init || {}), ...changed};
     } catch (e) {
-        return {"error": String(e.message)};
+        return {"error": String(e.message), ...changed};
     } finally {
         JSON.stringify = stringify;
     }

@@ -4,7 +4,6 @@ import {
   TQoreOptions,
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
-import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { slackClient } from '../client';
 import { SLACK_APP_NAME, SlackError } from '../constants';
@@ -72,6 +71,10 @@ const ReactionEventType = {
       type: 'string',
       short_desc: 'Event timestamp',
     },
+    unique_id: {
+      type: 'string',
+      short_desc: 'ID of the reaction, from its channel, message, emoji and user',
+    },
   },
 } satisfies TQoreResponseType;
 
@@ -102,30 +105,25 @@ const fetchRecentReactions = async (
   channel?: string
 ): Promise<TReactionItem[]> => {
   try {
-    const response = await slackClient.post<{
-      ok: boolean;
-      items?: Array<{
-        type: string;
-        channel?: string;
-        message?: {
-          ts?: string;
-          user?: string;
-          reactions?: Array<{ name: string; users?: string[] }>;
-        };
-      }>;
-    }>(
-      'reactions.list',
-      { limit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT, full: true },
-      { token: userToken }
-    );
-
-    if (!response.items) {
-      return [];
-    }
+    const items = await slackClient.fetchPaginatedPost<{
+      type: string;
+      channel?: string;
+      message?: {
+        ts?: string;
+        user?: string;
+        reactions?: Array<{ name: string; users?: string[] }>;
+      };
+    }>({
+      path: 'reactions.list',
+      itemsPath: 'items',
+      token: userToken,
+      params: { full: true },
+      allPages: true,
+    });
 
     const reactionEvents: TReactionItem[] = [];
 
-    for (const item of response.items) {
+    for (const item of items) {
       if (item.type !== 'message') continue;
 
       // Filter by channel if specified
@@ -182,6 +180,8 @@ const NewReaction = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: `slack_${action}`,
+      retainListed: true,
+      keyVersion: 2,
       uniqueField: 'unique_id',
       getItems,
       update,

@@ -2340,8 +2340,8 @@
           "message": "Aktualizovať existujúceho zákazníka v službe QuickBooks"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.desc": {
-          "source": "Modify an existing customer record with updated personal information, contact details, and addresses",
-          "message": "Upraviť existujúci záznam zákazníka s aktualizovanými osobnými údajmi, kontaktnými informáciami a adresami"
+          "source": "Modify an existing customer record with updated personal information, contact details, and addresses. Fields that are left empty keep their values.",
+          "message": "Upraviť existujúci záznam zákazníka s aktualizovanými osobnými údajmi, kontaktnými informáciami a adresami. Polia, ktoré zostanú prázdne, si ponechajú svoje hodnoty."
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.Y3VzdG9tZXJfaWQ.display_name": {
           "source": "Customer ID",
@@ -2460,8 +2460,8 @@
           "message": "Fakturačná adresa zákazníka"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.YmlsbGluZ19hZGRyZXNz.desc": {
-          "source": "The address where bills should be sent for this customer",
-          "message": "Adresa, na ktorú sa majú tomuto zákazníkovi posielať faktúry"
+          "source": "The address where bills should be sent for this customer. It replaces the whole billing address.",
+          "message": "Adresa, na ktorú sa majú tomuto zákazníkovi posielať faktúry. Nahradí celú fakturačnú adresu."
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.YmlsbGluZ19hZGRyZXNz.field.Q2l0eQ.display_name": {
           "source": "City",
@@ -2544,8 +2544,8 @@
           "message": "Dodacia adresa zákazníka"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.c2hpcHBpbmdfYWRkcmVzcw.desc": {
-          "source": "The address where products should be shipped for this customer",
-          "message": "Adresa, na ktorú majú byť tomuto zákazníkovi odoslané produkty"
+          "source": "The address where products should be shipped for this customer. It replaces the whole shipping address.",
+          "message": "Adresa, na ktorú majú byť tomuto zákazníkovi odoslané produkty. Nahradí celú dodaciu adresu."
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.c2hpcHBpbmdfYWRkcmVzcw.field.Q2l0eQ.display_name": {
           "source": "City",

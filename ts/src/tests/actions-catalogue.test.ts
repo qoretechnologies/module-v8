@@ -55,6 +55,8 @@ describe('Qorus Apps Catalogue tests', () => {
       },
       registerApp: (app) => checkAppBatch(app.name),
       registerExistingApp: (app) => checkAppBatch(app.name),
+      registerOrSkipApp: (_folder, register) => register(),
+      registerOrSkipExistingApp: (_name, register) => register(),
       registerAction: (action) => {
         expect(declared).toContain(`${action.app}/${action.action}`);
       },
@@ -69,6 +71,8 @@ describe('Qorus Apps Catalogue tests', () => {
       registerApp: jest.fn(),
       registerExistingApp: jest.fn(),
       registerAction: jest.fn(),
+      registerOrSkipApp: jest.fn(),
+      registerOrSkipExistingApp: jest.fn(),
     };
     for (const version of [undefined, 1, 2, 4, null, '3']) {
       const incompatible = { ...api, getCatalogueProtocolVersion: version === undefined
@@ -83,6 +87,8 @@ describe('Qorus Apps Catalogue tests', () => {
     expect(api.registerAction).not.toHaveBeenCalled();
     expect(api.registerDiscoveryInventory).not.toHaveBeenCalled();
     expect(() => assertQoreApi(api)).not.toThrow();
+    expect(() => assertQoreApi({ ...api, registerOrSkipExistingApp: undefined } as unknown as IQoreApi))
+      .toThrow(/callback registerOrSkipExistingApp/);
     expect(() => assertQoreApi({ ...api, registerAction: undefined } as unknown as IQoreApi))
       .toThrow(/callback registerAction/);
     expect(() => assertQoreApi({ getCatalogueProtocolVersion: api.getCatalogueProtocolVersion } as IQoreApi))
@@ -273,6 +279,239 @@ describe('Qorus Apps Catalogue tests', () => {
       catalogue.loadAllNewApps();
       expect(catalogue.apps).toHaveProperty('zendesk');
     });
+  });
+
+  it('Registers each custom app by itself, and reports one that cannot be loaded only to its own registration', () => {
+    const root = mkdtempSync(join(tmpdir(), 'custom-apps-'));
+    const app = (name: string): string =>
+      `exports.default = { name: '${name}', actions: [{ app: '${name}', action: 'echo' }] };`;
+    const files = {
+      'a-first': app('First'),
+      'b-syntax': 'exports.default = {',
+      'c-throws': "throw new Error('made-up load error');",
+      'd-no-export': 'exports.other = 1;',
+      'e-getter': "exports.default = { get name() { throw new Error('made-up getter error'); } };",
+      'f-refused': app('Refused'),
+      'g-last': app('Last'),
+    };
+    try {
+      forEach(files, (text, folder) => {
+        mkdirSync(join(root, folder));
+        writeFileSync(join(root, folder, 'index.js'), text);
+      });
+      withCustomAppsDir(root, () => {
+        const catalogue = freshCatalogue();
+        const registered: string[] = [];
+        const skipped: Record<string, string> = {};
+        catalogue.registerAppActions({
+          getCatalogueProtocolVersion: () => CATALOGUE_PROTOCOL_VERSION,
+          registerDiscoveryInventory: () => undefined,
+          registerApp: (item) => {
+            if (item.name === 'Refused') {
+              throw new Error('made-up refusal');
+            }
+            registered.push(item.name);
+          },
+          registerExistingApp: () => undefined,
+          registerAction: (action) => registered.push(`${action.app}/${action.action}`),
+          registerOrSkipExistingApp: (_name, register) => register(),
+          registerOrSkipApp: (folder, register) => {
+            try {
+              register();
+            } catch (error) {
+              skipped[folder] = String(error);
+            }
+          },
+        });
+        // each app once, not again with the apps of the catalogue
+        expect(registered.filter((name) => /^(First|Refused|Last)/.test(name)))
+          .toEqual(['First', 'First/echo', 'Last', 'Last/echo']);
+        expect(skipped).toEqual({
+          [join(root, 'b-syntax')]: expect.stringContaining('SyntaxError'),
+          [join(root, 'c-throws')]: expect.stringContaining('made-up load error'),
+          [join(root, 'd-no-export')]: expect.stringContaining('has no app as its default export'),
+          [join(root, 'e-getter')]: expect.stringContaining('made-up getter error'),
+          [join(root, 'f-refused')]: expect.stringContaining('made-up refusal'),
+        });
+      });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('Registers the app of the catalogue if a custom app with its folder name cannot be loaded', () => {
+    const root = mkdtempSync(join(tmpdir(), 'custom-apps-'));
+    try {
+      forEach(
+        { slack: 'exports.default = {', trello: "exports.default = { name: 'Own', actions: [] };" },
+        (text, folder) => {
+          mkdirSync(join(root, folder));
+          writeFileSync(join(root, folder, 'index.js'), text);
+        }
+      );
+      withCustomAppsDir(root, () => {
+        const catalogue = freshCatalogue();
+        catalogue.loadAllNewApps();
+        const registered: string[] = [];
+        const skipped: string[] = [];
+        catalogue.registerAppActions({
+          getCatalogueProtocolVersion: () => CATALOGUE_PROTOCOL_VERSION,
+          registerDiscoveryInventory: () => undefined,
+          registerApp: (app) => registered.push(app.name),
+          registerExistingApp: () => undefined,
+          registerAction: () => undefined,
+          registerOrSkipExistingApp: (_name, register) => register(),
+          registerOrSkipApp: (folder, register) => {
+            try {
+              register();
+            } catch {
+              skipped.push(folder);
+            }
+          },
+        });
+        expect(skipped).toEqual([join(root, 'slack')]);
+        expect(registered.filter((name) => /^(Slack|Trello|Own)$/i.test(name))).toEqual(['Own', 'Slack']);
+      });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it.each(['BusinessCentral', 'businesscentral'])(
+    'Refuses a custom app with the name %s of an existing app, and not the existing app',
+    (name) => {
+      const root = mkdtempSync(join(tmpdir(), 'custom-apps-'));
+      try {
+        mkdirSync(join(root, 'same'));
+        writeFileSync(join(root, 'same', 'index.js'), `exports.default = { name: '${name}', actions: [] };`);
+        withCustomAppsDir(root, () => {
+          const catalogue = freshCatalogue();
+          const taken = new Set<string>();
+          const calls: string[] = [];
+          // the module refuses a name that is taken, in any case, for each kind of app
+          const register = (kind: string) => (app: { name: string }): void => {
+            if (taken.has(app.name.toLowerCase())) {
+              throw new Error(`App "${app.name}" has already been registered`);
+            }
+            taken.add(app.name.toLowerCase());
+            calls.push(`${kind} ${app.name}`);
+          };
+          const skipped: string[] = [];
+          catalogue.registerAppActions({
+            getCatalogueProtocolVersion: () => CATALOGUE_PROTOCOL_VERSION,
+            registerDiscoveryInventory: () => undefined,
+            registerApp: register('app'),
+            registerExistingApp: register('existing'),
+            registerAction: () => undefined,
+            registerOrSkipExistingApp: (_name, registerExisting) => registerExisting(),
+            registerOrSkipApp: (folder, registerCustom) => {
+              try {
+                registerCustom();
+              } catch (error) {
+                skipped.push(`${folder}: ${String(error)}`);
+              }
+            },
+          });
+          expect(calls).toEqual(['existing BusinessCentral']);
+          expect(skipped).toEqual([expect.stringContaining('already been registered')]);
+        });
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    }
+  );
+
+  it('Registers all other apps if an existing app cannot be registered, also a custom app with its name', () => {
+    const root = mkdtempSync(join(tmpdir(), 'custom-apps-'));
+    try {
+      forEach({ good: 'Good', same: 'BusinessCentral' }, (name, folder) => {
+        mkdirSync(join(root, folder));
+        writeFileSync(
+          join(root, folder, 'index.js'),
+          `exports.default = { name: '${name}', actions: [{ app: '${name}', action: 'echo' }] };`
+        );
+      });
+      withCustomAppsDir(root, () => {
+        const catalogue = freshCatalogue();
+        catalogue.loadAllNewApps();
+        const registered: string[] = [];
+        const actions: string[] = [];
+        const left: string[] = [];
+        catalogue.registerAppActions({
+          getCatalogueProtocolVersion: () => CATALOGUE_PROTOCOL_VERSION,
+          registerDiscoveryInventory: () => undefined,
+          registerApp: (app) => registered.push(app.name),
+          registerExistingApp: () => {
+            throw new Error('made-up missing module');
+          },
+          registerAction: (action) => actions.push(`${action.app}/${action.action}`),
+          registerOrSkipApp: (_folder, register) => register(),
+          registerOrSkipExistingApp: (name, register) => {
+            try {
+              register();
+            } catch (error) {
+              left.push(`${name}: ${String(error)}`);
+            }
+          },
+        });
+        expect(left).toEqual(['BusinessCentral: Error: made-up missing module']);
+        expect(registered.slice(0, 2)).toEqual(['Good', 'BusinessCentral']);
+        expect(registered).toContain('Slack');
+        // the actions of the app that is left out are not registered for the custom app
+        expect(actions.filter((name) => name.startsWith('BusinessCentral/'))).toEqual(['BusinessCentral/echo']);
+      });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it.each([
+    ['a broken folder', 'exports.default = {', ['Package']],
+    ['a good folder', "exports.default = { name: 'Own', actions: [] };", ['Package', 'Own']],
+  ])('Registers a custom app of the package beside %s with its name in CUSTOM_APPS_DIR', (_what, text, expected) => {
+    const root = mkdtempSync(join(tmpdir(), 'custom-apps-'));
+    const packageDir = join(__dirname, '..', 'customApps');
+    try {
+      mkdirSync(join(root, 'same'));
+      writeFileSync(join(root, 'same', 'index.js'), text);
+      withCustomAppsDir(root, () => {
+        // the package ships no custom app: one is made up in its folder
+        const actual = jest.requireActual<typeof import('fs')>('fs');
+        const made = [join(packageDir, 'same'), join(packageDir, 'same', 'index.js')];
+        const fake = {
+          ...actual,
+          readdirSync: (dir: string) => (dir === packageDir ? ['same'] : actual.readdirSync(dir)),
+          statSync: (file: string) => actual.statSync(file === made[0] ? root : file),
+          existsSync: (file: string) => made.includes(file) || actual.existsSync(file),
+        };
+        jest.doMock('fs', () => ({ __esModule: true, ...fake, default: fake }));
+        jest.doMock(made[1], () => ({ default: { name: 'Package', actions: [] } }), { virtual: true });
+        try {
+          const registered: string[] = [];
+          freshCatalogue().registerAppActions({
+            getCatalogueProtocolVersion: () => CATALOGUE_PROTOCOL_VERSION,
+            registerDiscoveryInventory: () => undefined,
+            registerApp: (app) => registered.push(app.name),
+            registerExistingApp: () => undefined,
+            registerAction: () => undefined,
+            registerOrSkipExistingApp: (_name, register) => register(),
+            registerOrSkipApp: (_folder, register) => {
+              try {
+                register();
+              } catch {
+                // the broken folder is left out
+              }
+            },
+          });
+          expect(registered).toEqual(expected);
+        } finally {
+          jest.dontMock('fs');
+          jest.dontMock(made[1]);
+        }
+      });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   describe('A custom apps folder that cannot be read is an error, not "no apps"', () => {

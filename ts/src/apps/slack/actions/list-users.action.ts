@@ -1,8 +1,4 @@
-import {
-  EQoreAppActionCode,
-  QoreAppCreator,
-  TQoreOptions,
-} from '@qoretechnologies/ts-toolkit';
+import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { slackClient } from '../client';
 import { SLACK_APP_NAME, SlackError } from '../constants';
@@ -32,17 +28,18 @@ const ListUsers = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: SlackError,
     });
 
-    const limit = obj?.limit || 200;
+    const limit = obj?.limit ?? 200;
 
+    if (limit <= 0) throw new SlackError('Limit must be positive');
     try {
-      const members = await slackClient.fetchPaginatedPost<TSlackUser>({
+      const { items: members, has_more } = await slackClient.fetchWithStatus<TSlackUser>({
         token,
         path: 'users.list',
         itemsPath: 'members',
         maxResults: limit,
       });
 
-      return { members };
+      return { members, has_more };
     } catch (error) {
       throw new SlackError(`Failed to list users: ${error.message || error}`);
     }

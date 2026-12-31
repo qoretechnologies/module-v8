@@ -34,7 +34,8 @@ export const getSlackArchivedChannelsAllowedValues: TQoreGetAllowedValuesFunctio
           types: 'public_channel,private_channel',
           exclude_archived: false,
         },
-        maxResults: 2000,
+        limit: 999,
+        allPages: true,
       });
 
       return channels

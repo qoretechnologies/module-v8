@@ -303,18 +303,34 @@ QoreV8Program::QoreV8Program(const QoreString& source_code, const QoreString& so
             }
             restricted_roots.push_back(root->c_str());
         }
-        QoreValue bridge = opts.getKeyValue("bridge");
-        if (!bridge.isNothing()) {
-            const ResolvedCallReferenceNode* call = bridge.getType() == NT_FUNCREF
-                || bridge.getType() == NT_RUNTIME_CLOSURE
-                ? bridge.get<const ResolvedCallReferenceNode>() : nullptr;
-            if (!call) {
-                xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "the option \"bridge\" must be a call reference "
-                    "or a closure");
+        // the code of the host that the program calls
+        for (auto [name, code] : {std::pair("bridge", &restricted_bridge),
+                std::pair("body_account", &restricted_body_account)}) {
+            QoreValue v = opts.getKeyValue(name);
+            if (v.isNothing()) {
+                continue;
+            }
+            if (v.getType() != NT_FUNCREF && v.getType() != NT_RUNTIME_CLOSURE) {
+                xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "the option \"%s\" must be a call reference or a "
+                    "closure", name);
                 valid = false;
                 return;
             }
-            restricted_bridge = call->refRefSelf();
+            *code = v.get<const ResolvedCallReferenceNode>()->refRefSelf();
+        }
+        for (auto [name, size] : {std::pair("max_request_size", &restricted_max_request_size),
+                std::pair("max_body_size", &restricted_max_body_size)}) {
+            QoreValue v = opts.getKeyValue(name);
+            if (v.isNothing()) {
+                continue;
+            }
+            if (v.getType() != NT_INT || v.getAsBigInt() <= 0) {
+                xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "the option \"%s\" must be an integer greater than 0",
+                    name);
+                valid = false;
+                return;
+            }
+            *size = v.getAsBigInt();
         }
     }
 
@@ -1111,9 +1127,12 @@ QoreV8Program::QoreV8Program(ExceptionSink* xsink, const QoreV8Program& old, Qor
     restricted = old.restricted;
     conversion_limit.store(old.conversion_limit.load());
     restricted_roots = old.restricted_roots;
+    restricted_max_request_size = old.restricted_max_request_size;
+    restricted_max_body_size = old.restricted_max_body_size;
     {
         std::lock_guard<std::mutex> guard(old.values_m);
         restricted_bridge = old.restricted_bridge ? old.restricted_bridge->refRefSelf() : nullptr;
+        restricted_body_account = old.restricted_body_account ? old.restricted_body_account->refRefSelf() : nullptr;
     }
 
     if (!initProgram(xsink)) {
@@ -1734,6 +1753,18 @@ int QoreV8Program::setBootstrapData(ExceptionSink* xsink, const v8::TryCatch& tr
         return -1;
     }
 
+    // before any code of the program runs, which can replace the global
+    v8::Local<v8::Value> process_val;
+    if (!context->Global()->Get(context, v8::String::NewFromUtf8Literal(isolate, "process")).ToLocal(&process_val)
+            || !process_val->IsObject()) {
+        if (!checkException(xsink, tryCatch)) {
+            xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "cannot get the process object of the JavaScript "
+                "program");
+        }
+        return -1;
+    }
+    node_process.Reset(isolate, process_val.As<v8::Object>());
+
     v8::Local<v8::Object> data = v8::Object::New(isolate);
     v8::Local<v8::Symbol> key = v8::Symbol::For(isolate,
         v8::String::NewFromUtf8Literal(isolate, QORE_V8_BOOTSTRAP_KEY));
@@ -1792,24 +1823,70 @@ static void qore_v8_refuse_imports(v8::Isolate* isolate) {
 #endif
 }
 
-//! bridge(json): calls the host bridge of a restricted program with a JSON string and returns its JSON string
-/** Only a string crosses: the host bridge gets no JavaScript object, and the program gets no Qore value; a Qore
-    exception is raised in JavaScript as the string "ERR: desc" (see QoreV8Program::raiseV8Exception())
+//! Returns a copy of the bytes of the body of a request, or nullptr with an exception
+/** The size is read once, and checked before the only copy is made.  The buffer of the bytes can be detached, shorter
+    than when the program gave it, or shared: only what is there when it is copied counts, and the host uses the copy
 */
+static BinaryNode* qore_v8_copy_body(ExceptionSink* xsink, v8::Local<v8::Uint8Array> bytes, int64 max_size) {
+    size_t size = bytes->ByteLength();
+    if (size > static_cast<uint64_t>(max_size)) {
+        xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "the body of the request is larger than the limit of " QLLD
+            " bytes", max_size);
+        return nullptr;
+    }
+    SimpleRefHolder<BinaryNode> body(new BinaryNode);
+    if (!size) {
+        return body.release();
+    }
+    if (body->preallocate(size)) {
+        xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "there is no memory for the body of the request");
+        return nullptr;
+    }
+    size_t copied = bytes->CopyContents(const_cast<void*>(body->getPtr()), size);
+    assert(copied <= size);
+    if (copied < size) {
+        body->setSize(copied);
+    }
+    return body.release();
+}
+
+//! bridge(json, body), bodyAccount(json): calls the host's code with a JSON string and returns its JSON string
+/** The template argument tells which: the bridge for network requests, or the account of the request bodies
+
+    Only a string and a copy of bytes cross: the host gets no JavaScript object, and the program gets no Qore value; a
+    Qore exception is raised in JavaScript as the string "ERR: desc" (see QoreV8Program::raiseV8Exception())
+*/
+template <bool ACCOUNT>
 static void qore_v8_restricted_bridge(const v8::FunctionCallbackInfo<v8::Value>& info) {
     v8::Isolate* isolate = info.GetIsolate();
     ExceptionSink xsink;
     QoreV8Program* pgm = info.Data()->IsExternal()
         ? static_cast<QoreV8Program*>(info.Data().As<v8::External>()->Value()) : nullptr;
-    const ResolvedCallReferenceNode* bridge = pgm ? pgm->getRestrictedBridge() : nullptr;
+    const ResolvedCallReferenceNode* bridge = !pgm ? nullptr
+        : ACCOUNT ? pgm->getRestrictedBodyAccount() : pgm->getRestrictedBridge();
     if (!bridge) {
-        xsink.raiseException("JAVASCRIPT-PROGRAM-ERROR", "the restricted program has no network bridge");
+        xsink.raiseException("JAVASCRIPT-PROGRAM-ERROR", ACCOUNT
+            ? "the restricted program has no account of its request bodies"
+            : "the restricted program has no network bridge");
         QoreV8Program::raiseV8Exception(xsink, isolate);
         return;
     }
+    const char* name = ACCOUNT ? "account of the request bodies" : "network bridge";
     QoreV8CallbackTermination termination(isolate, pgm);
-    if (info.Length() != 1 || !info[0]->IsString()) {
-        xsink.raiseException("JAVASCRIPT-PROGRAM-ERROR", "the network bridge takes one string");
+    // the body of a request comes as bytes only if the host asked for it
+    int64 max_body_size = ACCOUNT ? 0 : pgm->getRestrictedMaxBodySize();
+    bool has_body = max_body_size && info.Length() == 2;
+    if ((info.Length() != 1 && !has_body) || !info[0]->IsString() || (has_body && !info[1]->IsUint8Array())) {
+        xsink.raiseException("JAVASCRIPT-PROGRAM-ERROR", "the %s takes one string%s", name,
+            max_body_size ? ", and the bytes of a body" : "");
+        QoreV8Program::raiseV8Exception(xsink, isolate);
+        return;
+    }
+    // the length of a string is known without its bytes, and its UTF-8 string is never shorter
+    int64 max_size = pgm->getRestrictedMaxRequestSize();
+    if (max_size && info[0].As<v8::String>()->Length() > max_size) {
+        xsink.raiseException("JAVASCRIPT-PROGRAM-ERROR", "the request is larger than the limit of " QLLD " bytes",
+            max_size);
         QoreV8Program::raiseV8Exception(xsink, isolate);
         return;
     }
@@ -1823,19 +1900,27 @@ static void qore_v8_restricted_bridge(const v8::FunctionCallbackInfo<v8::Value>&
     }
     v8::String::Utf8Value json(isolate, info[0]);
     if (!*json) {
-        xsink.raiseException("JAVASCRIPT-PROGRAM-ERROR", "the network bridge's argument cannot be read");
+        xsink.raiseException("JAVASCRIPT-PROGRAM-ERROR", "the argument of the %s cannot be read", name);
         QoreV8Program::raiseV8Exception(xsink, isolate);
         return;
     }
     ReferenceHolder<QoreListNode> args(new QoreListNode(autoTypeInfo), &xsink);
     args->push(new QoreStringNode(*json, json.length(), QCS_UTF8), &xsink);
+    if (has_body) {
+        BinaryNode* body = qore_v8_copy_body(&xsink, info[1].As<v8::Uint8Array>(), max_body_size);
+        if (!body) {
+            QoreV8Program::raiseV8Exception(xsink, isolate);
+            return;
+        }
+        args->push(body, &xsink);
+    }
     ValueHolder rv(bridge->execValue(*args, &xsink), &xsink);
     if (xsink) {
         QoreV8Program::raiseV8Exception(xsink, isolate);
         return;
     }
     if (rv->getType() != NT_STRING) {
-        xsink.raiseException("JAVASCRIPT-PROGRAM-ERROR", "the network bridge must return a string");
+        xsink.raiseException("JAVASCRIPT-PROGRAM-ERROR", "the %s must return a string", name);
         QoreV8Program::raiseV8Exception(xsink, isolate);
         return;
     }
@@ -1885,15 +1970,23 @@ int QoreV8Program::setRestrictedBootstrapData(ExceptionSink* xsink, v8::Local<v8
             .FromMaybe(false)) {
         return -1;
     }
-    // the host bridge of network requests: a function that calls the Qore code that the module gave, which the
-    // program holds for its lifetime
-    if (restricted_bridge) {
-        v8::Local<v8::Function> bridge;
-        if (!v8::Function::New(context, qore_v8_restricted_bridge, v8::External::New(isolate, this)).ToLocal(&bridge)
-            || !data->CreateDataProperty(context, v8::String::NewFromUtf8Literal(isolate, "bridge"), bridge)
-                .FromMaybe(false)) {
-            return -1;
-        }
+    // the host bridge of network requests and the account of their bodies: functions that call the Qore code that the
+    // module gave, which the program holds for its lifetime
+    auto add_function = [&](const char* name, v8::FunctionCallback callback) {
+        v8::Local<v8::Function> f;
+        v8::Local<v8::String> key;
+        return v8::Function::New(context, callback, v8::External::New(isolate, this)).ToLocal(&f)
+            && v8::String::NewFromUtf8(isolate, name).ToLocal(&key)
+            && data->CreateDataProperty(context, key, f).FromMaybe(false);
+    };
+    if ((restricted_bridge && !add_function("bridge", qore_v8_restricted_bridge<false>))
+        || (restricted_body_account && !add_function("bodyAccount", qore_v8_restricted_bridge<true>))) {
+        return -1;
+    }
+    // whether the bridge takes the body of a request as bytes
+    if (!data->CreateDataProperty(context, v8::String::NewFromUtf8Literal(isolate, "bodyBytes"),
+            v8::Boolean::New(isolate, restricted_max_body_size > 0)).FromMaybe(false)) {
+        return -1;
     }
     return 0;
 }
@@ -2288,9 +2381,11 @@ void QoreV8Program::deleteInForkedChild(ExceptionSink* xsink) {
     if (save_ref_callback) {
         save_ref_callback.release()->deref(xsink);
     }
-    if (restricted_bridge) {
-        restricted_bridge->deref(xsink);
-        restricted_bridge = nullptr;
+    for (ResolvedCallReferenceNode** code : {&restricted_bridge, &restricted_body_account}) {
+        if (*code) {
+            (*code)->deref(xsink);
+            *code = nullptr;
+        }
     }
     // the Qore objects referenced by JavaScript are released; the persistent handles of the references are not
     // accessed, so the references themselves are never freed
@@ -2320,6 +2415,7 @@ void QoreV8Program::abandonInForkedChild() {
     forgetHandle(global);
     forgetHandle(env_object);
     forgetHandle(uncaught_error);
+    forgetHandle(node_process);
     for (RejectionPromise& i : rejection_promises) {
         forgetHandle(i.promise);
     }
@@ -2357,6 +2453,7 @@ bool QoreV8Program::deleteIntern(ExceptionSink* xsink, bool wait_done) {
     // thread that waits for the destruction (shutdown()) depends on Qore code
     ReferenceHolder<ResolvedCallReferenceNode> save_ref(xsink);
     ReferenceHolder<ResolvedCallReferenceNode> bridge(xsink);
+    ReferenceHolder<ResolvedCallReferenceNode> body_account(xsink);
     class QoreObjectsHolder {
     public:
         ~QoreObjectsHolder() {
@@ -2428,6 +2525,8 @@ bool QoreV8Program::deleteIntern(ExceptionSink* xsink, bool wait_done) {
         save_ref = save_ref_callback.release();
         bridge = restricted_bridge;
         restricted_bridge = nullptr;
+        body_account = restricted_body_account;
+        restricted_body_account = nullptr;
     }
 
     {
@@ -2559,6 +2658,7 @@ void QoreV8Program::deleteHandles(std::vector<QoreObject*>& qobjs) {
     global.Reset();
     env_object.Reset();
     uncaught_error.Reset();
+    node_process.Reset();
     for (RejectionPromise& i : rejection_promises) {
         i.promise.Reset();
     }
@@ -3130,6 +3230,35 @@ int QoreV8Program::runPromiseJobs(ExceptionSink* xsink) {
     return raiseUncaughtError(xsink) ? -1 : 0;
 }
 
+bool QoreV8Program::spinBeforeCall(ExceptionSink* xsink) {
+    {
+        AutoLocker al(m);
+        // the call that follows raises the error of a program that cannot be used; a thread that runs code of the
+        // program is in a pass of the event loop or in a call already, and libuv does not allow a pass in a pass
+        if (!isolate || qore_v8_forked_child() || checkUsableLocked(nullptr) || v8::Locker::IsLocked(isolate)) {
+            return false;
+        }
+    }
+    spinOnce(xsink);
+    return true;
+}
+
+// Makes the next pass of the event loop a complete one, also if no active handle or request is left.  libuv makes no
+// pass at all then, and Node does not count a connection that is kept open for the next request: its end would not be
+// seen
+static void requestPass(uv_loop_t* loop) {
+    std::unique_ptr<uv_idle_t> idle(new uv_idle_t);
+    if (uv_idle_init(loop, idle.get())) {
+        return;
+    }
+    // the handle ends in the pass: its callback runs before the I/O of the pass, and the closing callbacks after it
+    uv_idle_start(idle.release(), [](uv_idle_t* handle) {
+        uv_close(reinterpret_cast<uv_handle_t*>(handle), [](uv_handle_t* handle) {
+            delete reinterpret_cast<uv_idle_t*>(handle);
+        });
+    });
+}
+
 int QoreV8Program::spinOnce(ExceptionSink* xsink, bool wait) {
     // the event loop needs more stack than a call (see QORE_V8_LOOP_STACK_MARGIN); checked before checkSpinValid(),
     // which counts the program's use when it succeeds
@@ -3174,6 +3303,9 @@ int QoreV8Program::spinOnce(ExceptionSink* xsink, bool wait) {
             // contexts use UV_RUN_ONCE, which blocks until at least one event is processed and then returns so the
             // caller can re-check Promise state and flush microtasks; otherwise use UV_RUN_NOWAIT to drain any ready
             // I/O without blocking (best-effort pump that must never re-introduce the keep-alive stall).
+            if (!wait) {
+                requestPass(loop);
+            }
             uv_run(loop, wait ? UV_RUN_ONCE : UV_RUN_NOWAIT);
 
             rv = 0;
@@ -3227,6 +3359,13 @@ int QoreV8Program::spinEventLoop(ExceptionSink* xsink) {
             tryCatch.SetVerbose(true);
 
             rv = node::SpinEventLoop(env).FromMaybe(1);
+            // Node sets this mark when the loop has ended, as its process ends then: process.nextTick() ignores every
+            // function from then on, and so do streams and requests.  This program can be used again
+            if (!terminated.load()) {
+                v8::TryCatch mark_catch(isolate);
+                [[maybe_unused]] auto ok = node_process.Get(isolate)->Set(ctx.Get(isolate),
+                    v8::String::NewFromUtf8Literal(isolate, "_exiting"), v8::False(isolate));
+            }
 
             // the uncaughtException listeners got any other exception that left a callback
             if (xsink && tryCatch.HasTerminated()) {
@@ -3284,6 +3423,9 @@ QoreListNode* QoreV8Program::getValuesForCheck() const {
         }
         if (restricted_bridge) {
             QoreV8Object::pushReferenced(**rv, [&]() { return QoreValue(restricted_bridge->refRefSelf()); });
+        }
+        if (restricted_body_account) {
+            QoreV8Object::pushReferenced(**rv, [&]() { return QoreValue(restricted_body_account->refRefSelf()); });
         }
         for (const QoreV8ObjectRef* ref : objectRefs) {
             if (ref->qobj) {

@@ -1058,7 +1058,9 @@ obj", "test.js");
             assertTrue(result.ok);
             assertEq(0, result.exit_code, result.stdout + result.stderr);
             assertTrue(index(result.stdout, "rejection-fixture-complete") >= 0, result.stdout);
-            foreach string message in (("write ETIMEDOUT (simulated)", "reported to the program")) {
+            # the second one is made after the event loop has ended for the first time
+            foreach string message in (("write ETIMEDOUT (simulated)", "synchronous rejection",
+                "reported to the program")) {
                 assertTrue(index(result.stderr, "UnhandledPromiseRejectionWarning: Error: " + message) >= 0,
                     result.stderr);
             }
@@ -1075,7 +1077,8 @@ obj", "test.js");
                         line);
                 }
             }
-            assertEq(4, warnings, result.stderr);
+            # two for each rejection
+            assertEq(6, warnings, result.stderr);
 %endif
             return;
         }

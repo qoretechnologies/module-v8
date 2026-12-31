@@ -4,9 +4,8 @@ import {
   TQoreOptions,
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
-import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
-import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import { pollHistory, readHistory } from '../helpers/poll-history';
 import { slackClient } from '../client';
 import { SLACK_APP_NAME, SlackError } from '../constants';
 import { getSlackChannelsAllowedValues, SLACK_CREATE_CHANNEL_METADATA } from '../helpers';
@@ -75,36 +74,21 @@ const getBotUserId = async (token: string): Promise<string> => {
   return response.user_id;
 };
 
-/**
- * Fetch messages that mention the bot
- */
-const fetchAppMentions = async (
-  token: string,
+const selectMentions = (
+  messages: TSlackMessage[],
   channel: string,
   botUserId: string
-): Promise<TAppMentionEvent[]> => {
-  try {
-    const messages = await slackClient.fetchPaginatedPost<TSlackMessage>({
-      token,
-      path: 'conversations.history',
-      itemsPath: 'messages',
-      params: { channel },
-      maxResults: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
-    });
+): TAppMentionEvent[] => {
+  const mentionPattern = `<@${botUserId}>`;
 
-    const mentionPattern = `<@${botUserId}>`;
-
-    return messages
-      .filter((msg) => (!msg.type || msg.type === 'message') && msg.text?.includes(mentionPattern))
-      .map((msg) => ({
-        ...msg,
-        type: 'app_mention',
-        channel,
-        event_ts: msg.ts,
-      }));
-  } catch (error) {
-    throw new SlackError(`Failed to fetch app mentions: ${error.message || error}`);
-  }
+  return messages
+    .filter((msg) => (!msg.type || msg.type === 'message') && msg.text?.includes(mentionPattern))
+    .map((msg) => ({
+      ...msg,
+      type: 'app_mention',
+      channel,
+      event_ts: msg.ts,
+    }));
 };
 
 const AppMention = QoreAppCreator.createLocalizedTrigger({
@@ -121,15 +105,15 @@ const AppMention = QoreAppCreator.createLocalizedTrigger({
     });
 
     const botUserId = await getBotUserId(token);
-    const getItems = () => fetchAppMentions(token, channel, botUserId);
-
-    await pollCreatedItemsForTrigger({
-      trigger_name: `slack_${action}`,
-      uniqueField: 'ts',
-      getItems,
+    await pollHistory(
+      `slack_${action}`,
+      token,
+      channel,
+      (messages) => selectMentions(messages, channel, botUserId),
       update,
       should_stop,
-    });
+      50 // The released trigger stored only mentions among the newest 50 messages.
+    );
   },
   get_example_event_data: async (context) => {
     const { token, channel } = getQoreContextRequiredValues({
@@ -140,7 +124,7 @@ const AppMention = QoreAppCreator.createLocalizedTrigger({
     });
 
     const botUserId = await getBotUserId(token);
-    const mentions = await fetchAppMentions(token, channel, botUserId);
+    const mentions = selectMentions(await readHistory(token, channel), channel, botUserId);
 
     return mentions?.length > 0 ? mentions[0] : null;
   },

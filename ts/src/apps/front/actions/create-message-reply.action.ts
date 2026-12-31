@@ -8,9 +8,9 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { frontClient } from '../client';
 import { FRONT_APP_NAME, FrontError } from '../constants';
 import { formatFrontResponse } from '../helpers/format-response';
+import { getFrontChannelAllowedValues } from '../helpers/get-channel-allowed-values';
 import { getFrontConversationAllowedValues } from '../helpers/get-conversation-allowed-values';
-import { FrontMessageResponseType } from '../response-types/message';
-import { apiPath } from '../../../global/helpers/path-id';
+import { FrontReplyResponseType } from '../response-types/message';
 
 const action = 'create_message_reply';
 
@@ -45,9 +45,15 @@ const options = {
     required: false,
     default_value: false,
   },
+  channelId: {
+    type: 'string',
+    required: false,
+    allowed_values_creatable: true,
+    get_allowed_values: getFrontChannelAllowedValues,
+  },
 } satisfies TQoreOptions;
 
-const responseType = FrontMessageResponseType satisfies TQoreResponseType;
+const responseType = FrontReplyResponseType satisfies TQoreResponseType;
 
 const createFrontMessageReply = QoreAppCreator.createLocalizedAction<typeof options>({
   app: FRONT_APP_NAME,
@@ -63,7 +69,13 @@ const createFrontMessageReply = QoreAppCreator.createLocalizedAction<typeof opti
       ErrorClass: FrontError,
     });
 
-    const { subject, to, cc, bcc, isDraft } = obj || {};
+    const { subject, to, cc, bcc, isDraft, channelId } = obj || {};
+
+    if (isDraft && !channelId) {
+      throw new FrontError(
+        'Nothing was sent: a reply that is saved as a draft needs the channel; choose one in "Channel"'
+      );
+    }
 
     try {
       const requestBody: Record<string, any> = {
@@ -74,15 +86,23 @@ const createFrontMessageReply = QoreAppCreator.createLocalizedAction<typeof opti
       if (to !== undefined && to.length > 0) requestBody.to = to;
       if (cc !== undefined && cc.length > 0) requestBody.cc = cc;
       if (bcc !== undefined && bcc.length > 0) requestBody.bcc = bcc;
-      if (isDraft !== undefined) requestBody.options = { ...requestBody.options, draft: isDraft };
+      if (channelId) requestBody.channel_id = channelId;
+      // the author of the draft is the connection, and a private draft is shown to its author only
+      if (isDraft) requestBody.mode = 'shared';
 
-      const message = await frontClient.post<Record<string, any>>(
-        apiPath`conversations/${conversationId}/messages`,
+      const { answer } = await frontClient.addToConversation(
+        conversationId,
+        // Front sends each message that it gets in "messages", and has no option for a draft there
+        isDraft ? 'drafts' : 'messages',
         requestBody,
         { token }
       );
 
-      return formatFrontResponse(message);
+      if (isDraft && !('id' in answer)) {
+        throw new Error('Front saved no draft');
+      }
+
+      return formatFrontResponse(answer);
     } catch (error) {
       throw new FrontError(`Failed to ${humanizeNameTitle(action)}: ${error.message || error}`);
     }

@@ -396,8 +396,8 @@
           "message": "Create a new YouTube playlist"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.desc": {
-          "source": "Creates a new YouTube playlist with specified title, description, privacy settings, and optional tags",
-          "message": "Creates a new YouTube playlist with specified title, description, privacy settings, and optional tags"
+          "source": "Creates a new YouTube playlist with specified title, description, and privacy settings",
+          "message": "Creates a new YouTube playlist with specified title, description, and privacy settings"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGl0bGU.display_name": {
           "source": "Title",
@@ -448,16 +448,16 @@
           "message": "Unlisted"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.display_name": {
-          "source": "Tags",
-          "message": "Tags"
+          "source": "Tags (no longer used)",
+          "message": "Tags (no longer used)"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.short_desc": {
-          "source": "List of tags for the playlist",
-          "message": "List of tags for the playlist"
+          "source": "YouTube no longer supports tags for playlists",
+          "message": "YouTube no longer supports tags for playlists"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.desc": {
-          "source": "Optional list of tags/keywords to help categorize and make the playlist discoverable",
-          "message": "Optional list of tags/keywords to help categorize and make the playlist discoverable"
+          "source": "YouTube no longer supports tags for playlists, so this value is not sent. The option is there only for actions that were saved with it.",
+          "message": "YouTube no longer supports tags for playlists, so this value is not sent. The option is there only for actions that were saved with it."
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.ZGVmYXVsdExhbmd1YWdl.display_name": {
           "source": "Default language",

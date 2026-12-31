@@ -25,6 +25,7 @@
 #include "QC_JavaScriptProgram.h"
 #include "QC_JavaScriptObject.h"
 #include "QoreV8Environment.h"
+#include "QoreV8CallReference.h"
 
 //! A promise rejection of a restricted program that nothing handled
 /** @see @ref V8::JavaScriptProgram::takeUnhandledRejections() "JavaScriptProgram::takeUnhandledRejections()"
@@ -95,6 +96,19 @@ JavaScriptProgram::constructor(string source_code, string source_label) [flags=N
       after that
     - \c roots: for a restricted program, the directories whose files its code may load (a list of strings)
     - \c bridge: for a restricted program, the code that makes its network requests for it
+    - \c body_account: for a restricted program, code that is asked before the program keeps more bytes of the body of a
+      request, so that a body that is too large is refused while it is collected.  It takes and returns a JSON string:
+      \c body is the size in bytes that the body would have; the answer has \c max, the greatest size of one body, or
+      \c code and \c message of the error that the program's code gets.  A program without it takes 64 MiB of a form, a
+      \c Blob or a stream, and any other body up to the limit of one conversion (see setConversionLimit()).  The size
+      comes from the program: the bridge checks the body that it gets (since v8 2.4.1)
+    - \c max_request_size: for a restricted program, the greatest length in bytes of the text that it gives \c bridge or
+      \c body_account in a call; a longer one is an error in the program before it is copied, and the program goes on.
+      An integer greater than 0 (since v8 2.4.1)
+    - \c max_body_size: for a restricted program, \c bridge gets the body of a request as its second argument, a binary
+      value of at most this size in bytes, or @ref nothing for a request without a body; a longer one is an error in the
+      program before it is copied.  Without this option, the body is a base64 text in the JSON string
+      (\c body_b64), which needs several times more memory.  An integer greater than 0 (since v8 2.4.1)
 
     @throw JAVASCRIPT-PROGRAM-ERROR an option is invalid, or the program cannot be created
 
@@ -375,7 +389,8 @@ JavaScriptProgram::setSaveReferenceCallback(*code save_reference_callback) [dom=
 
 //! Pumps the event loop once, draining any ready I/O without blocking
 /** This performs a single non-blocking pass of the embedded Node/libuv event loop (UV_RUN_NOWAIT): any I/O that
-    is already complete is delivered, but the call does not wait for pending operations.  It deliberately does
+    is already complete is delivered, but the call does not wait for pending operations; the end of a
+    connection that is kept open for the next request is seen too.  It deliberately does
     \b not run the loop to completion, as that would over-run and stall for the keep-alive idle timeout (~15s)
     when an upstream leaves its connection open after the response.  To run the loop until all pending work
     completes, use @ref spinEventLoop() instead.
@@ -384,8 +399,30 @@ int JavaScriptProgram::spinOnce() {
     return jsp->spinOnce(xsink);
 }
 
+//! Makes one non-blocking pass of the event loop of a function's program, as spinOnce() does; for use before a call
+/** Between two calls nothing runs the event loop, so %Node.js does not see that a server has closed a connection that
+    is kept open for the next request, and a call that uses the connection fails.  The pass before the call lets
+    %Node.js see it.  The callbacks that are ready run in the calling thread.
+
+    @param function a function of a JavaScript program; nothing is done for any other function
+
+    @return @ref True if a pass was made; @ref False if \a function is no function of a JavaScript program, if the
+    program can't be used any more, or if the calling thread is running code of the program already
+
+    @throw JAVASCRIPT-PROGRAM-ERROR the program was terminated in the pass
+
+    @note an exception of a callback that ran in the pass is raised here
+
+    @since v8 2.4.1
+*/
+static bool JavaScriptProgram::spinFunctionOnce(code function) {
+    const QoreV8CallReference* ref = dynamic_cast<const QoreV8CallReference*>(function);
+    return ref && ref->spinBeforeCall(xsink);
+}
+
 //! Spins the event loop until all pending work for the program completes
-/**
+/** The listeners of the \c beforeExit and \c exit events of the \c process object are called then, as when a %Node.js
+    process ends.  The program can be used again after the call.
 */
 int JavaScriptProgram::spinEventLoop() {
     return jsp->spinEventLoop(xsink);

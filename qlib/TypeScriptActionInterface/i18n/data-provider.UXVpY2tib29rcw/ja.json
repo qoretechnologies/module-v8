@@ -2340,8 +2340,8 @@
           "message": "QuickBooksの既存の顧客を更新"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.desc": {
-          "source": "Modify an existing customer record with updated personal information, contact details, and addresses",
-          "message": "更新された個人情報、連絡先詳細、住所で既存の顧客レコードを変更"
+          "source": "Modify an existing customer record with updated personal information, contact details, and addresses. Fields that are left empty keep their values.",
+          "message": "更新された個人情報、連絡先詳細、住所で既存の顧客レコードを変更。空のままのフィールドは値が保持されます。"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.Y3VzdG9tZXJfaWQ.display_name": {
           "source": "Customer ID",
@@ -2460,8 +2460,8 @@
           "message": "顧客の請求先住所"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.YmlsbGluZ19hZGRyZXNz.desc": {
-          "source": "The address where bills should be sent for this customer",
-          "message": "この顧客の請求書送付先住所"
+          "source": "The address where bills should be sent for this customer. It replaces the whole billing address.",
+          "message": "この顧客の請求書送付先住所。請求先住所全体が置き換えられます。"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.YmlsbGluZ19hZGRyZXNz.field.Q2l0eQ.display_name": {
           "source": "City",
@@ -2544,8 +2544,8 @@
           "message": "顧客の配送先住所"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.c2hpcHBpbmdfYWRkcmVzcw.desc": {
-          "source": "The address where products should be shipped for this customer",
-          "message": "この顧客向けの商品の配送先住所"
+          "source": "The address where products should be shipped for this customer. It replaces the whole shipping address.",
+          "message": "この顧客向けの商品の配送先住所。配送先住所全体が置き換えられます。"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.c2hpcHBpbmdfYWRkcmVzcw.field.Q2l0eQ.display_name": {
           "source": "City",

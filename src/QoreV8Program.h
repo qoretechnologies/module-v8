@@ -443,6 +443,21 @@ public:
         return restricted_bridge;
     }
 
+    //! Returns the host's account of the request bodies of a restricted program, or nullptr
+    DLLLOCAL const ResolvedCallReferenceNode* getRestrictedBodyAccount() const {
+        return restricted_body_account;
+    }
+
+    //! Returns the greatest length of the text of a request of a restricted program, or 0 for no limit of its own
+    DLLLOCAL int64 getRestrictedMaxRequestSize() const {
+        return restricted_max_request_size;
+    }
+
+    //! Returns the greatest size of a body that a restricted program gives its bridge as bytes, or 0 if it gives a text
+    DLLLOCAL int64 getRestrictedMaxBodySize() const {
+        return restricted_max_body_size;
+    }
+
     DLLLOCAL QoreV8Program(const QoreV8Program& old, QoreProgram* qpgm);
 
     DLLLOCAL QoreV8Program(ExceptionSink* xsink, const QoreV8Program& old, QoreObject* self);
@@ -732,6 +747,15 @@ public:
     */
     DLLLOCAL int spinOnce(ExceptionSink* xsink = nullptr, bool wait = false);
 
+    //! Makes one pass of the event loop before a call, without blocking; for the owner of the program's code
+    /** So the call sees what happened since the last one, ex: that a server has closed an idle connection.
+
+        @param xsink for %Qore-side exceptions
+
+        @return @ref true if the pass was made
+    */
+    DLLLOCAL bool spinBeforeCall(ExceptionSink* xsink);
+
     DLLLOCAL int spinEventLoop(ExceptionSink* xsink = nullptr);
 
     DLLLOCAL void setObject(QoreObject* self) {
@@ -1020,6 +1044,8 @@ protected:
     //! the first exception thrown and not caught in a callback of the program's event loop, until the Qore code that runs
     //! the loop gets it (qoretechnologies/qore#7332)
     v8::Global<v8::Value> uncaught_error;
+    //! the process object of Node.js, also in a restricted program, whose code gets another one; see spinEventLoop()
+    v8::Global<v8::Object> node_process;
 
     //! A rejection that nothing handled: copied data only, no handle to a value of the program
     struct Rejection {
@@ -1089,8 +1115,8 @@ protected:
     QoreReferenceCounter weakRefs;
     QoreThreadLock m;
     //! leaf lock protecting the Qore values and tables read by getValuesForCheck() (self, save_ref_callback,
-    //! restricted_bridge, objectRefs, ownedFunctionDataRefs, to_destroy); never held across Qore code,
-    //! deref(), or the V8 isolate lock (qore#9853)
+    //! restricted_bridge, restricted_body_account, objectRefs, ownedFunctionDataRefs, to_destroy); never held across
+    //! Qore code, deref(), or the V8 isolate lock (qore#9853)
     mutable std::mutex values_m;
 
     // call reference for saving Qore references
@@ -1146,6 +1172,12 @@ protected:
     std::vector<std::string> restricted_roots;
     //! the host bridge of a restricted program's network requests (referenced), or nullptr
     ResolvedCallReferenceNode* restricted_bridge = nullptr;
+    //! the host's account of the request bodies that a restricted program holds (referenced), or nullptr
+    ResolvedCallReferenceNode* restricted_body_account = nullptr;
+    //! the greatest length of the text of a request that a restricted program gives its bridge, or 0
+    int64 restricted_max_request_size = 0;
+    //! the greatest size of the body of a request that a restricted program gives its bridge as bytes, or 0
+    int64 restricted_max_body_size = 0;
     //! set when the program's code is terminated, from another thread (qoretechnologies/qore#6845)
     std::atomic<bool> terminated{false};
     //! the end mark of the program: no foreground task of its isolate is run once it is set (see QoreV8Platform)

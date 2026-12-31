@@ -765,6 +765,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
 
         auto v;
         try {
+            # the function is the app's own only for some calls; see guardCall() and guardTableChange() for the others
+            TsaiProcessState::spinBeforeCall(api.async_call, api.label);
             v = call_function_args(api.async_call, args);
         } catch (hash<ExceptionInfo> ex) {
             TSAI::error("%y: error making async JavaScript request: %s", api.label,

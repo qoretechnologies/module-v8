@@ -44,6 +44,8 @@ interface ICreatedItemsCheckpoint {
   version: 1;
   /** the trigger's `keyVersion` when the checkpoint was stored, if it states one */
   keyVersion?: number;
+  /** ISO start time retained across restarts for triggers that filter by creation time. */
+  since?: string;
   /** the unique values of the items already delivered */
   delivered: (string | number)[];
 }
@@ -114,7 +116,7 @@ const isSince = (timeMs: number, sinceMs: number): boolean =>
  * @returns whether something new was left, and the error that ended the poll. An error before the first delivery is
  * thrown, since there is nothing for the host to store.
  */
-const deliverSinglePoll = async <ItemType>(
+export const deliverSinglePoll = async <ItemType>(
   items: ItemType[],
   poll: ITriggerPoll,
   should_stop: () => boolean,
@@ -157,7 +159,7 @@ const deliverSinglePoll = async <ItemType>(
  *
  * @returns `false` if the trigger was stopped before it had a position.
  */
-const establishPosition = async (
+export const establishPosition = async (
   poll: ReturnType<typeof createPollReporter>,
   should_stop: () => boolean,
   establish: () => Promise<void>
@@ -217,13 +219,21 @@ const uniqueKeyOf = <ItemType extends Record<string, any>>(
 ): string | number => (item[uniqueField] ?? null) as string | number;
 
 /** Drops the least recently added entries once the delivered set outgrows its bound. */
-const pruneDelivered = (delivered: Set<string | number>): Set<string | number> => {
+const pruneDelivered = (
+  delivered: Set<string | number>,
+  listed?: Set<string | number>
+): Set<string | number> => {
   if (delivered.size <= DEFAULT_TRIGGER_SAVED_ITEMS_LIMIT_MAX) {
     return delivered;
   }
 
   // JavaScript sets keep insertion order, so the trailing entries are the most recently added
-  return new Set(Array.from(delivered).slice(-DEFAULT_TRIGGER_SAVED_ITEMS_LIMIT_MAX));
+  const keys = Array.from(delivered);
+  if (!listed) return new Set(keys.slice(-DEFAULT_TRIGGER_SAVED_ITEMS_LIMIT_MAX));
+  return new Set([
+    ...keys.filter((key) => !listed.has(key)).slice(-DEFAULT_TRIGGER_SAVED_ITEMS_LIMIT_MAX),
+    ...keys.filter((key) => listed.has(key)),
+  ]);
 };
 
 /**
@@ -262,6 +272,11 @@ interface IPollCreatedItemsOptions<ItemType extends Record<string, any>> {
   getItems: () => Promise<ItemType[]>;
   orderKey?: (item: ItemType) => number | string;
   createdDateField?: keyof ItemType;
+  /** Exclude items older than the initial position even when they become visible later.
+   * This assumes synchronized clocks. A grace period would report recently unarchived or newly visible items.
+   */
+  createdSeconds?: (item: ItemType) => number;
+  retainListed?: boolean;
   keyVersion?: number;
   updateLastPollTime?: (lastPoll: Date) => void;
   update: (data: ItemType) => void | Promise<void>;
@@ -293,11 +308,17 @@ const pollCreatedItemsOnce = async <ItemType extends Record<string, any>>(
 
   const keyOf = (item: ItemType) => uniqueKeyOf(item, uniqueField);
   const createdMs = (item: ItemType): number =>
-    createdDateField ? toEpochMs(get(item, createdDateField)) : NaN;
+    opts.createdSeconds
+      ? opts.createdSeconds(item) * 1000
+      : createdDateField
+        ? toEpochMs(get(item, createdDateField))
+        : NaN;
 
   // an old item can enter the listed period at any time; these are not stored, which keeps the position small
-  const items = (await getItems()).filter(
-    (item) => !(createdMs(item) < sinceMs - SINGLE_POLL_SINCE_TOLERANCE_MS)
+  const items = (await getItems()).filter((item) =>
+    opts.createdSeconds
+      ? isSince(createdMs(item), sinceMs)
+      : !(createdMs(item) < sinceMs - SINGLE_POLL_SINCE_TOLERANCE_MS)
   );
   const delivered = new Set<string | number>(resumed?.delivered);
 
@@ -388,6 +409,8 @@ const pollCreatedItemsOnce = async <ItemType extends Record<string, any>>(
  * are sorted ascending by it instead of the page simply being reversed.
  * @param opts.createdDateField - Optional field of the item with its creation time, for single polls only; it
  * also orders the items if there is no `orderKey`.
+ * @param opts.retainListed - For complete scans larger than the checkpoint limit, keep every
+ * currently listed key as in single polls. Only keys absent from the scan are subject to eviction.
  * @param opts.keyVersion - The version of the unique key, for a trigger that has ever changed the field
  * it takes the key from; a checkpoint stored under another version is discarded and a fresh baseline
  * taken, so that the change does not replay every current item as new.
@@ -417,11 +440,19 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
   } = opts;
 
   let delivered = new Set<string | number>();
+  let listed: Set<string | number> | undefined;
+  let since = Date.now();
+  const readItems = async () => {
+    const items = await getItems();
+    const created = opts.createdSeconds;
+    return created ? items.filter((item) => isSince(created(item) * 1000, since)) : items;
+  };
 
   const checkpointOf = (): ICreatedItemsCheckpoint => ({
     version: 1,
     ...keyVersionOf(keyVersion),
-    delivered: Array.from(pruneDelivered(delivered)),
+    ...(opts.createdSeconds ? { since: new Date(since).toISOString() } : {}),
+    delivered: Array.from(pruneDelivered(delivered, listed)),
   });
 
   const reporter = createPollReporter();
@@ -433,6 +464,7 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
       // resume where the previous run stopped, so items that arrived while the trigger was down are
       // still delivered rather than silently treated as already handled
       delivered = new Set(restored.delivered);
+      if (opts.createdSeconds && restored.since) since = toEpochMs(restored.since);
     } else {
       if (restored) {
         Debugger.log(describeDiscardedCheckpoint(trigger_name, recognized, restored, keyVersion));
@@ -441,15 +473,19 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
       // no usable durable position: establish a baseline so that a first start does not replay the whole
       // feed, and store it, so that a restart before the first delivery resumes from it (and so that a
       // checkpoint stored under an old key is replaced)
-      const initialItems = await getItems();
+      const initialItems = await readItems();
       delivered = new Set(initialItems.map((item) => uniqueKeyOf(item, uniqueField)));
+      if (opts.retainListed) listed = new Set(delivered);
       await saveTriggerCheckpoint(trigger_name, checkpointOf());
     }
   });
 
   while (established && !should_stop()) {
     try {
-      const latestItems = await getItems();
+      const latestItems = await readItems();
+      if (opts.retainListed) {
+        listed = new Set(latestItems.map((item) => uniqueKeyOf(item, uniqueField)));
+      }
 
       for (const item of orderOldestFirst(latestItems, orderKey)) {
         if (should_stop()) {
@@ -469,7 +505,7 @@ export const pollCreatedItemsForTrigger = async <ItemType extends Record<string,
         await saveTriggerCheckpoint(trigger_name, checkpointOf());
       }
 
-      delivered = pruneDelivered(delivered);
+      delivered = pruneDelivered(delivered, listed);
 
       if (updateLastPollTime) {
         updateLastPollTime(new Date());

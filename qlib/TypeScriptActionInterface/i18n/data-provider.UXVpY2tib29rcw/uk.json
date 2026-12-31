@@ -2340,8 +2340,8 @@
           "message": "Оновити наявного клієнта в QuickBooks"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.desc": {
-          "source": "Modify an existing customer record with updated personal information, contact details, and addresses",
-          "message": "Змініть наявний запис клієнта, оновивши особисту інформацію, контактні дані та адреси"
+          "source": "Modify an existing customer record with updated personal information, contact details, and addresses. Fields that are left empty keep their values.",
+          "message": "Змініть наявний запис клієнта, оновивши особисту інформацію, контактні дані та адреси. Поля, залишені порожніми, зберігають свої значення."
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.Y3VzdG9tZXJfaWQ.display_name": {
           "source": "Customer ID",
@@ -2460,8 +2460,8 @@
           "message": "Платіжна адреса клієнта"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.YmlsbGluZ19hZGRyZXNz.desc": {
-          "source": "The address where bills should be sent for this customer",
-          "message": "Адреса, на яку слід надсилати рахунки для цього клієнта"
+          "source": "The address where bills should be sent for this customer. It replaces the whole billing address.",
+          "message": "Адреса, на яку слід надсилати рахунки для цього клієнта. Вона замінює всю платіжну адресу."
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.YmlsbGluZ19hZGRyZXNz.field.Q2l0eQ.display_name": {
           "source": "City",
@@ -2544,8 +2544,8 @@
           "message": "Адреса доставки клієнта"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.c2hpcHBpbmdfYWRkcmVzcw.desc": {
-          "source": "The address where products should be shipped for this customer",
-          "message": "Адреса, за якою мають доставлятися товари для цього клієнта"
+          "source": "The address where products should be shipped for this customer. It replaces the whole shipping address.",
+          "message": "Адреса, за якою мають доставлятися товари для цього клієнта. Вона замінює всю адресу доставки."
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.c2hpcHBpbmdfYWRkcmVzcw.field.Q2l0eQ.display_name": {
           "source": "City",

@@ -59,6 +59,19 @@ its pending closure fires.
 - `loadAppFromPath(api, appDir)` — `require()` one app dir, map it
   (`processNewApp`) and register its actions on demand.
 - `initializeCatalogue()` only sets up the small custom/existing sets.
+- `registerAppActions()` registers the existing apps (`EXISTING_APPS`) first, so that a custom app with the name of one
+  of them is refused, each with `registerOrSkipExistingApp()`: if the module that provides the app is missing or broken,
+  only this app is left out (qoretechnologies/qore#10091). What this module keeps of it is removed, so that it is not
+  started again and its name is free; the error is logged once and is in `getInitializationFailures()`, and the
+  discovery inventory still has the app, so that a qualification finds it missing. If the app is registered and one of its actions
+  fails, the app stays. Then come the custom apps, each with `registerOrSkipApp()`: one that cannot be loaded or
+  registered is undone as a whole, logged and left out; the others are registered. An app that is registered in one of
+  these two ways can register only its own actions, as the undo removes no others. Every later program of the same pool
+  leaves out the same apps, as a refused duplicate would otherwise give its functions to the app that has the name. A
+  skipped app is not a failed one (see below): nothing is kept for it, and it is not started again. So a stop of the
+  registration, which includes a limit of the caller's sandbox (`TsaiProcessState::StopErrors`), is raised and never
+  leaves an app out: unlike the start of a lazy app below, where a limit is a failure of the app that is tried again.
+  Tests: `test/ts-custom-app-skip.qtest`, `test/ts-existing-app-skip.qtest`, `ts/src/tests/actions-catalogue.test.ts`.
 
 Result: the master is now lightweight (it is loaded only to provide
 `loadAppFromPath`).

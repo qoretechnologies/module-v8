@@ -1,0 +1,369 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+
+%modern
+
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires v8
+%requires FsUtil
+%requires json
+%requires reflection
+%requires DataProvider
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires TypeScriptActionInterface
+%endif
+
+%exec-class TypeScriptExistingAppSkipTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! An app that another module provides does not affect the other apps if it cannot be registered (qore#10091)
+/** The test runs itself again in a child process with a master catalogue that registers its apps as the real one does:
+    the existing apps with \c registerOrSkipExistingApp(), the custom apps with \c registerOrSkipApp(), and then the
+    apps of its \c apps folder, which are loaded one by one.  The child reports the state of the module as JSON, and
+    its log is checked for the apps that were left out.
+*/
+class TypeScriptExistingAppSkipTest inherits QUnit::Test {
+    public {
+        #! the environment variable that marks the child process
+        const ChildEnv = "QORE_V8_TEST_EXISTING_APP_SKIP_CHILD";
+
+        #! precedes the JSON report in the output of the child
+        const ReportPrefix = "EXISTING-APP-REPORT: ";
+
+        #! the environment variables that give the module an app catalogue to load when it is initialized
+        const CatalogueEnv = ("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT", "QORE_TYPESCRIPT_ACTION_SCRIPTS",
+            "QORE_TYPESCRIPT_ACTION_TEST_SCRIPTS", "QORE_DATA_PROVIDERS", "QORE_CONNECTION_PROVIDERS",
+            "QORE_DATASOURCE_PROVIDERS", "QORE_PROVIDER_INDEX_DIR", "CUSTOM_APPS_DIR");
+
+        #! the name of the module whose initialization fails
+        const FailingModule = "ExistingAppSkipFailing";
+
+        #! the source of the module whose initialization fails
+        const FailingModuleSource = "%modern
+module ExistingAppSkipFailing {
+    version = \"1.0\";
+    desc = \"made-up module whose initialization fails\";
+    author = \"Qore Technologies, s.r.o.\";
+    url = \"http://qore.org\";
+    license = \"MIT\";
+    init = sub () {
+        throw \"MADE-UP-ERROR\", \"made-up initialization error\";
+    };
+}
+";
+
+        #! the functions of the catalogues that make and register an app whose actions return the name of its folder
+        const Common = "
+function action(folder, app, name, more) {
+    return { app, action: name, action_code: 2, display_name: name, short_desc: name, desc: name,
+        response_type: 'string', api_function: () => folder, ...more };
+}
+function app(folder, name, actions) {
+    return { name, display_name: name, desc: name, short_desc: name, groups: ['Other'],
+        logo: 'PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4=', logo_file_name: 'fixture.svg',
+        logo_mime_type: 'image/svg+xml', actions: actions || [action(folder, name, 'echo')] };
+}
+function registerOne(api, def, register) {
+    const { actions, ...rest } = def;
+    api.registerDiscoveryInventory([{ app: rest.name },
+        ...actions.map((action) => ({ app: action.app, action: action.action }))]);
+    register(rest);
+    actions.forEach((action) => api.registerAction(action));
+}
+const bad = { billing: { effective_date: new Date('not a date') } };
+";
+
+        #! the master catalogue
+        const Master = Common + "
+const existing = {
+    // no such module
+    MissingApp: { module: 'NoSuchModuleOfTheTest' },
+    // the name is taken by a custom app
+    MissingTaken: { module: 'NoSuchModuleOfTheTest' },
+    // the name is given to a custom app that cannot be registered
+    MissingRefused: { module: 'NoSuchModuleOfTheTest' },
+    // the initialization of the module fails
+    FailingApp: { module: 'ExistingAppSkipFailing' },
+    // the module is there, and the start of the app fails
+    UnstartedApp: { module: 'Util', root_provider: 'NoSuchClassOfTheTest' },
+    // one of the actions of the app fails, and one is for another app
+    BusinessCentral: { module: 'CdsRestDataProvider', actions: [action('existing', 'BusinessCentral', 'test-good'),
+        action('existing', 'BusinessCentral', 'test-bad', bad)] },
+};
+const custom = {
+    first: app('first', 'custom-first'),
+    taken: app('taken', 'MissingTaken'),
+    refused: app('refused', 'MissingRefused', [action('refused', 'MissingRefused', 'echo', bad)]),
+    // the name of an app that is registered
+    duplicate: app('duplicate', 'BusinessCentral'),
+};
+exports.actionsCatalogue = {
+    registerAppActions: function(api) {
+        for (const [name, info] of Object.entries(existing)) {
+            const { actions, ...rest } = info;
+            api.registerOrSkipExistingApp(name, () => registerOne(api,
+                { name, ...rest, actions: actions || [action('existing', name, 'echo')] },
+                (def) => api.registerExistingApp(def)));
+        }
+        // the name of an app that is registered already: that app does not change
+        api.registerOrSkipExistingApp('BusinessCentral', () => registerOne(api,
+            { name: 'BusinessCentral', module: 'NoSuchModuleOfTheTest', actions: [] },
+            (def) => api.registerExistingApp(def)));
+        for (const [folder, def] of Object.entries(custom)) {
+            api.registerOrSkipApp(folder, () => registerOne(api, def, (rest) => api.registerApp(rest)));
+        }
+    },
+    getNewAppDirs: function() { return ['later']; },
+    loadAppFromPath: function(api, dir) {
+        registerOne(api, app(require('path').basename(dir), 'catalogue-later'), (def) => api.registerApp(def));
+        return 'catalogue-later';
+    },
+};
+";
+
+        #! a master catalogue with an existing app that waits for the test and then fails
+        const WaitingMaster = "
+exports.actionsCatalogue = {
+    registerAppActions: function(api) {
+        api.registerOrSkipExistingApp('waiting', () => {
+            require('fs').readFileSync(process.env.QORE_V8_TEST_CUSTOM_APP_PIPE);
+            throw new Error('made-up error');
+        });
+    },
+    getNewAppDirs: function() { return []; },
+};
+";
+
+        #! the apps that are left out: name -> a part of the logged error
+        const Left = {
+            "MissingApp": "NoSuchModuleOfTheTest",
+            "MissingTaken": "NoSuchModuleOfTheTest",
+            "MissingRefused": "NoSuchModuleOfTheTest",
+            "FailingApp": "made-up initialization error",
+            "UnstartedApp": "NoSuchClassOfTheTest",
+            "BusinessCentral": "already been registered",
+        };
+
+        #! the apps with the functions of the catalogue: name -> the folder that they come from
+        const Registered = {
+            "custom-first": "first",
+            "MissingTaken": "taken",
+            "catalogue-later": "later",
+        };
+
+        #! the registered apps that the catalogue registers itself
+        /** The programs of an in-process pool do not have the apps that are loaded from their directories yet; this
+            test makes no statement about them
+        */
+        const InCatalogue = Registered - "catalogue-later";
+    }
+
+    private {
+        #! the report of the child
+        hash<auto> report;
+
+        #! the output of the child, with its log
+        string output;
+    }
+
+    constructor() : Test("TypeScriptExistingAppSkip", "1.0") {
+        if (ENV{ChildEnv}) {
+            printf("%s%s\n", ReportPrefix, make_json(TypeScriptExistingAppSkipTest::getReport()));
+            return;
+        }
+        addTestCase("all other apps are registered", \registered());
+        addTestCase("an app that is left out leaves only its failure and its place in the inventory", \leftOut());
+        addTestCase("each app that is left out is logged once with its error", \logged());
+        addTestCase("an app stays if one of its actions fails", \failedAction());
+        addTestCase("other programs of the catalogue leave out the same apps", \otherPrograms());
+        addTestCase("a stopped registration is no error of the app", \stopped());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        TmpDir cat();
+        mkdir_ex(cat.path + "/apps/later", 0755, True);
+        TypeScriptExistingAppSkipTest::write(cat.path + "/" + FailingModule + ".qm", FailingModuleSource);
+        hash<auto> env = getEnv(cat, Master);
+        env.QORE_MODULE_DIR = cat.path + ":" + env.QORE_MODULE_DIR;
+        env{ChildEnv} = "1";
+        hash<auto> result = Process::run(Process::getExecutablePath(), QORE_ARGV[1..], {"env": env});
+        output = result.stdout + result.stderr;
+        *string json = (output =~ x/EXISTING-APP-REPORT: ([^\n]*)\n/)[0];
+        if (result.exit_code || !json) {
+            throw "CHILD-ERROR", sprintf("the child failed with exit code %d: %s", result.exit_code, output);
+        }
+        report = parse_json(json);
+    }
+
+    #! writes a file
+    private static write(string path, string text) {
+        File f();
+        f.open2(path, O_CREAT | O_WRONLY | O_TRUNC, 0644);
+        f.write(text);
+    }
+
+    #! writes a master catalogue and returns the environment of a child that loads it
+    private hash<auto> getEnv(TmpDir cat, string master) {
+        TypeScriptExistingAppSkipTest::write(cat.path + "/index.js", master);
+        hash<auto> env = ENV - CatalogueEnv;
+        env.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT = cat.path + "/index.js";
+        string module_dir = ENV.QORE_V8_TEST_QMOD_DIR ?? (get_script_dir() + "/../qlib");
+        env.QORE_MODULE_DIR = module_dir + ":" + (ENV.QORE_MODULE_DIR ?? "");
+        return env;
+    }
+
+    registered() {
+        assertEq(sort(keys Registered + ("BusinessCentral",)), report.apps);
+        assertEq(sort(keys Registered), report.catalogue);
+        # each action is the one of its own folder: a custom app that takes a name has no action of the app left out
+        assertEq(Registered, report.first);
+        assertEq((map {$1: ("echo",)}, keys Registered), report.actions);
+    }
+
+    leftOut() {
+        list<string> names = ("FailingApp", "MissingApp", "MissingRefused", "UnstartedApp");
+        assertEq((), report.pending);
+        assertEq((), report.retries);
+        assertEq((), report.start_failures);
+        # the failure is kept, also if a custom app with the name could not be registered either
+        foreach string name in (names) {
+            assertEq((name + "/",), report.failures{name}, name);
+            assertTrue(report.reasons{name}.find(Left{name}) >= 0, sprintf("%s: %s", name, report.reasons{name}));
+            # a qualification of the catalogue finds the app and its action missing
+            assertEq((name + "/", name + "/echo"), report.inventory{name}, name);
+        }
+        assertEq(("MissingTaken/", "MissingTaken/echo"), report.inventory.MissingTaken);
+    }
+
+    logged() {
+        foreach hash<auto> i in (Left.pairIterator()) {
+            list<string> lines = select output.split("\n"), $1.find("The app \"" + i.key + "\" is left out, as") >= 0;
+            assertEq(1, lines.size(), i.key);
+            assertTrue(lines[0].find(i.value) > 0, sprintf("%s: %s", i.key, lines[0]));
+        }
+        assertEq(Left.size(), (select output.split("\n"), $1.find("is left out, as") >= 0).size());
+        assertEq(2, (select output.split("\n"), $1.find("is skipped, as") >= 0).size());
+        # there is no other line but the one of the app without an action
+        assertEq(Left.size() + 3, (select output.split("\n"), $1.find("[ERROR]") >= 0).size(), output);
+    }
+
+    failedAction() {
+        assertTrue(inlist("test-good", report.existing), sprintf("%y", report.existing));
+        assertFalse(inlist("test-bad", report.existing));
+        # neither the custom app nor the second existing app with the name changed the app
+        assertFalse(inlist("echo", report.existing));
+        assertEq("existing", report.existing_call);
+        assertEq(("BusinessCentral/", "BusinessCentral/test-bad", "BusinessCentral/test-good"),
+            report.inventory.BusinessCentral);
+        assertTrue(inlist("BusinessCentral/test-bad", report.failures.BusinessCentral));
+        assertEq(1, (select output.split("\n"),
+            $1.find("The app \"BusinessCentral\" is registered without all of its actions") >= 0).size());
+    }
+
+    otherPrograms() {
+        assertEq(InCatalogue, report.pooled);
+        assertEq(Registered, report.tenant);
+    }
+
+    stopped() {
+        string mode = (select QORE_ARGV, $1 =~ /^--exec-mode=/)[0] ?? "--exec-mode=ir";
+        foreach string how in ("continue", "cancel") {
+            TmpDir cat();
+            string pipe = cat.path + "/pipe";
+            mkfifo(pipe, 0600);
+            hash<auto> env = getEnv(cat, WaitingMaster);
+            env.QORE_V8_TEST_CUSTOM_APP_PIPE = pipe;
+            hash<auto> result = Process::run(Process::getExecutablePath(),
+                (mode, "-b", get_script_dir() + "/ts-custom-app-skip-child.q", pipe, how), {"env": env});
+            string text = result.stdout + result.stderr;
+            assertEq(how == "continue" ? 1 : 0, (select text.split("\n"), $1.find("is left out, as") >= 0).size(),
+                text);
+            # Qore with the change for qoretechnologies/qore#10144 loads the module to its end, and the thread is
+            # cancelled after it; before, the load raises the error.  Only the first result is to be accepted when this
+            # module requires such a Qore
+            string load_result = (text =~ x/LOAD-RESULT: ([^\n]*)/)[0] ?? "";
+            if (how == "cancel") {
+                assertRegex("THREAD-CANCELLED|the thread is cancelled", load_result, text);
+            } else {
+                assertEq("loaded", load_result, text);
+            }
+            assertEq(0, result.exit_code);
+        }
+    }
+
+    #! returns the state of the module in the child
+    static hash<auto> getReport() {
+        list<string> names = keys (Registered + Left);
+        hash<auto> rv = {};
+        rv.apps = sort(select names, exists DataProviderActionCatalog::getApp($1));
+        rv.catalogue = sort(TypeScriptActionInterface::getCatalogueAppNames());
+        rv.first = map {$1: TypeScriptExistingAppSkipTest::call($1, "echo")}, keys Registered;
+        rv.actions = map {$1: sort(map $1.action, DataProviderActionCatalog::getActions($1))}, keys Registered;
+        rv.existing = sort(map $1.action, DataProviderActionCatalog::getActions("BusinessCentral"));
+        rv.existing_call = TypeScriptExistingAppSkipTest::call("BusinessCentral", "test-good");
+        foreach string name in (names) {
+            list<auto> failures = DataProviderActionCatalog::getInitializationFailures((name,));
+            rv.failures{name} = sort(map $1.app + "/" + ($1.action ?? ""), failures) ?? ();
+            rv.reasons{name} = (select failures, !$1.action)[0].description;
+            rv.inventory{name} = sort(map $1.app + "/" + ($1.action ?? ""),
+                TypeScriptActionInterface::getDiscoveryInventory(), $1.app == name) ?? ();
+        }
+        # what the module keeps of an app that it could start later
+        rv.pending = (select keys TypeScriptExistingAppSkipTest::getState("appmap"), Left{$1} && !Registered{$1}) ?? ();
+        rv.retries = keys TypeScriptExistingAppSkipTest::getState("app_retry_times") ?? ();
+        rv.start_failures = keys TypeScriptExistingAppSkipTest::getState("app_start_failures") ?? ();
+        {
+            JavaScriptProgramPool pool = TypeScriptActionInterface::getAppPool("custom-first");
+            JavaScriptInProcessPool in_process(pool, 1);
+            TypeScriptActionInterface::setInProcessServer(in_process);
+            rv.pooled = map {$1: TypeScriptExistingAppSkipTest::call($1, "echo")}, keys InCatalogue;
+        }
+        rv.tenant = map {$1: TypeScriptExistingAppSkipTest::callTenant($1, "echo")}, keys Registered;
+        return rv;
+    }
+
+    #! returns a private static map of the module
+    static hash<auto> getState(string name) {
+        return Class::forName("TypeScriptActionInterface::TypeScriptActionInterface").getStaticMember(name).getValue()
+            ?? {};
+    }
+
+    #! calls an action of an app
+    static auto call(string app, string action) {
+        return TypeScriptActionInterface::getAppDataProvider(app).getChildProviderEx(action).doRequest();
+    }
+
+    #! calls an action of an app in a tenant's program
+    static auto callTenant(string app, string action) {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(sprintf("%%new-style\n%%requires v8\n%%requires TypeScriptActionInterface\n"
+            "auto sub t() { return TypeScriptActionInterface::TenantActionRunner::exec("
+            "<TypeScriptActionInterface::TsTenantContext>{\"tenant\": \"tenant-existing\"}, \"%s\", \"%s\", {}); }\n",
+            app, action), "tenant");
+        SandboxManager sm();
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            call_object_method(sm, "setIsolationDomain", "tenant-existing");
+        }
+        p.setSandboxManager(sm);
+        return p.callFunction("t");
+    }
+}
+%else
+class TypeScriptExistingAppSkipTest inherits QUnit::Test {
+    constructor() : Test("TypeScriptExistingAppSkip", "1.0") {
+        addTestCase("skipped", \skipped());
+        set_return_value(main());
+    }
+
+    skipped() {
+        testSkip("the process module is not available");
+    }
+}
+%endif

@@ -396,8 +396,8 @@
           "message": "Eine neue YouTube-Playlist erstellen"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.desc": {
-          "source": "Creates a new YouTube playlist with specified title, description, privacy settings, and optional tags",
-          "message": "Erstellt eine neue YouTube-Playlist mit angegebenem Titel, Beschreibung, Datenschutzeinstellungen und optionalen Tags"
+          "source": "Creates a new YouTube playlist with specified title, description, and privacy settings",
+          "message": "Erstellt eine neue YouTube-Playlist mit angegebenem Titel, Beschreibung und Datenschutzeinstellungen"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGl0bGU.display_name": {
           "source": "Title",
@@ -448,16 +448,16 @@
           "message": "Nicht gelistet"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.display_name": {
-          "source": "Tags",
-          "message": "Tags"
+          "source": "Tags (no longer used)",
+          "message": "Tags (nicht mehr verwendet)"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.short_desc": {
-          "source": "List of tags for the playlist",
-          "message": "Liste der Tags für die Playlist"
+          "source": "YouTube no longer supports tags for playlists",
+          "message": "YouTube unterstützt keine Tags für Playlists mehr"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.desc": {
-          "source": "Optional list of tags/keywords to help categorize and make the playlist discoverable",
-          "message": "Optionale Liste von Tags/Schlüsselwörtern, um die Playlist zu kategorisieren und auffindbar zu machen"
+          "source": "YouTube no longer supports tags for playlists, so this value is not sent. The option is there only for actions that were saved with it.",
+          "message": "YouTube unterstützt keine Tags für Playlists mehr, daher wird dieser Wert nicht gesendet. Die Option gibt es nur noch für Aktionen, die mit ihr gespeichert wurden."
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.ZGVmYXVsdExhbmd1YWdl.display_name": {
           "source": "Default language",

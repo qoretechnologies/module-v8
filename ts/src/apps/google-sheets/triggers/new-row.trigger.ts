@@ -64,49 +64,74 @@ const GoogleSheetsNewRowTrigger = QoreAppCreator.createLocalizedTrigger({
     type: {
       type: 'hash',
       fields: {
-        rowId: { type: 'string' },
-        values: {
-          type: 'hash',
-        },
-        rowNumber: { type: 'number' },
-        sheetName: { type: 'string' },
-        timestamp: { type: 'string' },
+        row_index: { type: 'number' },
       },
     },
+  },
+  // the columns of the chosen sheet are the fields of its events
+  get_dynamic_type: async (context) => {
+    const { sheet_id, spreadsheet_id, token } = getQoreContextRequiredValues({
+      context,
+      optionFields: ['spreadsheet_id', 'sheet_id'],
+      connectionFields: ['token'],
+      ErrorClass: GoogleSheetsError,
+    });
+
+    try {
+      const { headers } = await fetchHeaders(token, spreadsheet_id, sheet_id);
+
+      return {
+        type: 'hash',
+        fields: {
+          row_index: { type: 'number' },
+          // a cell can be a text, a number or a boolean
+          ...Object.fromEntries(headers.filter(Boolean).map((header) => [header, { type: 'any' }])),
+        },
+      };
+    } catch (error) {
+      throw new GoogleSheetsError(
+        `Failed to fetch the columns of the sheet: ${error.message || error}`
+      );
+    }
   },
 });
 
 export default GoogleSheetsNewRowTrigger;
 
+/** Returns the range and the columns of a sheet, from its first row */
+const fetchHeaders = async (token: string, spreadsheetId: string, sheetId: string) => {
+  const sheetsClient = createGoogleSheetsClient(token);
+
+  const spreadsheet = await sheetsClient.spreadsheets.get({
+    spreadsheetId,
+    fields: 'sheets.properties',
+  });
+
+  const sheets = spreadsheet.data.sheets || [];
+  const targetSheet = sheets.find((s) => s.properties?.sheetId?.toString() === sheetId);
+  if (!targetSheet) {
+    throw new GoogleSheetsError(`Sheet with ID ${sheetId} not found in spreadsheet`);
+  }
+
+  const sheetTitle = targetSheet.properties?.title;
+  if (!sheetTitle) {
+    throw new GoogleSheetsError(`Sheet title not found for sheet ID ${sheetId}`);
+  }
+
+  const sheetRange = quoteSheetTitle(sheetTitle);
+  const headersResponse = await sheetsClient.spreadsheets.values.get({
+    spreadsheetId,
+    range: `${sheetRange}!1:1`,
+    valueRenderOption: 'UNFORMATTED_VALUE',
+  });
+
+  return { sheetsClient, sheetRange, headers: headersResponse.data.values?.[0] || [] };
+};
+
 const fetchLatestRows = async (token: string, spreadsheetId: string, sheetId: string) => {
   const limit = DEFAULT_TRIGGER_POLL_ITEM_LIMIT;
   try {
-    const sheetsClient = createGoogleSheetsClient(token);
-
-    const spreadsheet = await sheetsClient.spreadsheets.get({
-      spreadsheetId,
-      fields: 'sheets.properties',
-    });
-
-    const sheets = spreadsheet.data.sheets || [];
-    const targetSheet = sheets.find((s) => s.properties?.sheetId?.toString() === sheetId);
-    if (!targetSheet) {
-      throw new GoogleSheetsError(`Sheet with ID ${sheetId} not found in spreadsheet`);
-    }
-
-    const sheetTitle = targetSheet.properties?.title;
-    if (!sheetTitle) {
-      throw new GoogleSheetsError(`Sheet title not found for sheet ID ${sheetId}`);
-    }
-
-    const sheetRange = quoteSheetTitle(sheetTitle);
-    const headersResponse = await sheetsClient.spreadsheets.values.get({
-      spreadsheetId,
-      range: `${sheetRange}!1:1`,
-      valueRenderOption: 'UNFORMATTED_VALUE',
-    });
-
-    const headers = headersResponse.data.values?.[0] || [];
+    const { sheetsClient, sheetRange, headers } = await fetchHeaders(token, spreadsheetId, sheetId);
     if (headers.length === 0) {
       return [];
     }

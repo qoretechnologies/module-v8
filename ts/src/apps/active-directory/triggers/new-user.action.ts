@@ -106,33 +106,22 @@ const NewUser = QoreAppCreator.createLocalizedTrigger({
     type: {
       type: 'hash',
       fields: {
-        count: { type: 'number' },
-        next_page_token: { type: 'string' },
-        users: {
+        businessPhones: {
           type: {
             type: 'list',
-            element_type: {
-              type: 'hash',
-              fields: {
-                businessPhones: {
-                  type: {
-                    type: 'list',
-                    element_type: { type: 'string' },
-                  },
-                },
-                displayName: { type: 'string' },
-                givenName: { type: 'string' },
-                jobTitle: { type: 'string' },
-                mail: { type: 'string' },
-                mobilePhone: { type: 'string' },
-                officeLocation: { type: 'string' },
-                preferredLanguage: { type: 'string' },
-                userPrincipalName: { type: 'string' },
-                id: { type: 'string' },
-              },
-            },
+            element_type: { type: 'string' },
           },
         },
+        displayName: { type: 'string' },
+        givenName: { type: 'string' },
+        jobTitle: { type: 'string' },
+        mail: { type: 'string' },
+        mobilePhone: { type: 'string' },
+        officeLocation: { type: 'string' },
+        preferredLanguage: { type: 'string' },
+        surname: { type: 'string' },
+        userPrincipalName: { type: 'string' },
+        id: { type: 'string' },
       },
     },
   },

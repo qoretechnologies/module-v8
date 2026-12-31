@@ -1804,8 +1804,20 @@
           "message": "Salva come bozza invece di inviare"
         },
         "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.aXNEcmFmdA.desc": {
-          "source": "If true, the message will be saved as a draft instead of being sent immediately. Default is false.",
-          "message": "Se true, il messaggio verrà salvato come bozza invece di essere inviato immediatamente. Il valore predefinito è false."
+          "source": "If true, the reply is saved as a draft and not sent. All teammates with access to the conversation see the draft in Front. A draft needs a channel, and the connection needs the permission `drafts:write`. Default is false.",
+          "message": "Se true, la risposta viene salvata come bozza e non viene inviata. Tutti i membri del team con accesso alla conversazione vedono la bozza in Front. Una bozza richiede un canale e la connessione richiede l'autorizzazione `drafts:write`. Il valore predefinito è false."
+        },
+        "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.Y2hhbm5lbElk.display_name": {
+          "source": "Channel",
+          "message": "Canale"
+        },
+        "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.Y2hhbm5lbElk.short_desc": {
+          "source": "The channel that sends the reply",
+          "message": "Il canale che invia la risposta"
+        },
+        "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.Y2hhbm5lbElk.desc": {
+          "source": "The channel from which the reply is sent. It is required if the reply is saved as a draft. Select it or enter its ID.",
+          "message": "Il canale da cui viene inviata la risposta. È obbligatorio se la risposta viene salvata come bozza. Selezionarlo o inserirne l'ID."
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl9jb21tZW50.display_name": {
           "source": "Add comment to conversation",

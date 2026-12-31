@@ -33,6 +33,13 @@ function cli(...args) {
 try {
   cli('update', 'pipedrive', 'trello');
   const snapshots = JSON.parse(cli('status'));
+  // a value that fits two alternatives of "oneOf" is refused: an ID that a field offers is also a text
+  JSON.parse(fs.readFileSync(path.join(snapshots.trello, 'schema.json')), (_key, value) => {
+    const texts = Array.isArray(value?.oneOf)
+      ? value.oneOf.filter(({ $ref, type, enum: words }) => $ref || (type === 'string' && !words)) : [];
+    assert.ok(texts.length < 2, `Trello: a text fits more than one alternative of ${JSON.stringify(value)}`);
+    return value;
+  });
   for (const id of ['pipedrive', 'trello']) {
     assert.ok(snapshots[id]);
     const input = JSON.parse(fs.readFileSync(path.join(snapshots[id], 'schema.json')));

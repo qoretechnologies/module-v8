@@ -152,6 +152,8 @@ it('Airtable: a created record keeps a given value that the answer leaves out', 
         app = registered;
       },
       registerExistingApp: () => {},
+      registerOrSkipApp: (_folder: string, register: () => void) => register(),
+      registerOrSkipExistingApp: (_name: string, register: () => void) => register(),
       registerAction: () => {},
     },
     require.resolve('../apps/airtable')

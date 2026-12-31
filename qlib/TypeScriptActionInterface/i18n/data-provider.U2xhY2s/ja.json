@@ -588,8 +588,8 @@
           "message": "返されるメッセージの最大数"
         },
         "app.U2xhY2s.action.Z2V0X2NoYW5uZWxfaGlzdG9yeQ.option.bGltaXQ.desc": {
-          "source": "The maximum number of messages to retrieve. Default is 200.",
-          "message": "取得するメッセージの最大数。デフォルトは200です。"
+          "source": "Return up to this many messages (default 200). A true has_more flag means more messages are available.",
+          "message": "最大でこの数のメッセージを返します（デフォルトは200です）。has_moreがtrueの場合、さらにメッセージがあります。"
         },
         "app.U2xhY2s.action.Z2V0X3VzZXJfaW5mbw.display_name": {
           "source": "Get user info",
@@ -660,8 +660,8 @@
           "message": "返されるチャンネルの最大数"
         },
         "app.U2xhY2s.action.bGlzdF9jaGFubmVscw.option.bGltaXQ.desc": {
-          "source": "The maximum number of channels to retrieve. Default is 200.",
-          "message": "取得するチャンネルの最大数。デフォルトは200です。"
+          "source": "Return up to this many channels (default 200). A true has_more flag means more channels are available.",
+          "message": "最大でこの数のチャンネルを返します（デフォルトは200です）。has_moreがtrueの場合、さらにチャンネルがあります。"
         },
         "app.U2xhY2s.action.bGlzdF91c2Vycw.display_name": {
           "source": "List users",
@@ -684,8 +684,8 @@
           "message": "返されるユーザーの最大数"
         },
         "app.U2xhY2s.action.bGlzdF91c2Vycw.option.bGltaXQ.desc": {
-          "source": "The maximum number of users to retrieve. Default is 200.",
-          "message": "取得するユーザーの最大数。デフォルトは200です。"
+          "source": "Return up to this many users (default 200). A true has_more flag means more users are available.",
+          "message": "最大でこの数のユーザーを返します（デフォルトは200です）。has_moreがtrueの場合、さらにユーザーがあります。"
         },
         "app.U2xhY2s.action.cGluX21lc3NhZ2U.display_name": {
           "source": "Pin message",
@@ -944,12 +944,12 @@
           "message": "カウント"
         },
         "app.U2xhY2s.action.c2VhcmNoX21lc3NhZ2Vz.option.Y291bnQ.short_desc": {
-          "source": "Results per page",
-          "message": "1ページあたりの結果数"
+          "source": "Maximum results across all pages",
+          "message": "全ページでの結果の最大数"
         },
         "app.U2xhY2s.action.c2VhcmNoX21lc3NhZ2Vz.option.Y291bnQ.desc": {
-          "source": "Number of results to return per page. Default is 100.",
-          "message": "1 ページあたりに返す結果の数。デフォルトは 100 です。"
+          "source": "Return up to this many matches across all pages (default 100). A true has_more flag means more matches are available.",
+          "message": "全ページを通じて最大でこの数の一致する結果を返します（デフォルトは100です）。has_moreがtrueの場合、さらに一致する結果があります。"
         },
         "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.display_name": {
           "source": "Send direct message",

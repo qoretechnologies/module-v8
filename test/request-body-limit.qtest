@@ -1,0 +1,286 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%modern
+%no-child-restrictions
+
+%requires QUnit
+%requires json
+%requires v8
+%requires ConnectionProvider
+%requires DataProvider
+%requires Logger
+%requires TypeScriptActionInterface
+
+%exec-class RequestBodyLimitTest
+
+#! A server that counts the connections and the bytes of the request bodies that arrive
+class CountingServer {
+    public {
+        int port;
+    }
+
+    private {
+        Socket listener();
+        Counter running();
+        Mutex lck();
+        bool stopped = False;
+        int connections = 0;
+        int bytes = 0;
+    }
+
+    constructor() {
+        listener.bindINET("127.0.0.1", 0, True);
+        listener.listen();
+        port = listener.getSocketInfo().port;
+        running.inc();
+        background serve();
+    }
+
+    stop() {
+        stopped = True;
+        running.waitForZero();
+        listener.close();
+    }
+
+    #! returns what has arrived since the last call: the number of connections and of the bytes of the bodies
+    list<int> take() {
+        AutoLock al(lck);
+        list<int> rv = (connections, bytes);
+        connections = bytes = 0;
+        return rv;
+    }
+
+    private serve() {
+        on_exit running.dec();
+        while (!stopped) {
+            if (*Socket s = listener.accept(100ms)) {
+                running.inc();
+                background answer(s);
+            }
+        }
+    }
+
+    private answer(Socket s) {
+        on_exit running.dec();
+        {
+            AutoLock al(lck);
+            ++connections;
+        }
+        try {
+            int left = s.readHTTPHeader(10s)."content-length".toInt();
+            while (left > 0) {
+                binary b = s.recvBinary(min(left, 65536), 10s);
+                left -= b.size();
+                AutoLock al(lck);
+                bytes += b.size();
+            }
+            s.send("HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        } catch (hash<ExceptionInfo> ex) {
+            # the client is gone
+        }
+        s.close();
+    }
+}
+
+#! Keeps the lines of the host's log
+class CaptureAppender inherits LoggerAppenderWithLayout {
+    private {
+        list<string> lines = ();
+        Mutex m();
+    }
+
+    constructor() : LoggerAppenderWithLayout("capture", new LoggerLayoutPattern("%m")) {
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG) {
+            AutoLock al(m);
+            lines += params;
+        }
+    }
+
+    #! returns the lines that name a refused request, and forgets all
+    list<string> takeRefusals() {
+        AutoLock al(m);
+        list<string> rv = select lines, $1.contains(" was refused");
+        lines = ();
+        return rv;
+    }
+}
+
+#! A request whose body is larger than the limit is refused before anything is sent
+/** For tenants the limit is the option max_request_body.  A bridge without an account of the bodies gets a body as text
+    in a JSON text, which counts for the limit of one conversion
+*/
+public class RequestBodyLimitTest inherits QUnit::Test {
+    public {
+        const App = "request-body-limit";
+        const MiB = 1024 * 1024;
+
+        #! the greatest body of the tenants in this test
+        const BodyLimit = 4 * MiB;
+
+        #! the size of a form without its file, at most
+        const FormRest = 1024;
+
+        #! the ways whose request cannot reach the server, which has no TLS
+        const NoAnswer = {"https: many parts with write()": True};
+    }
+
+    private {
+        # static: the host's code that the module keeps must not hold the test object
+        static JavaScriptProgramPool pool;
+        CountingServer server();
+        CaptureAppender capture();
+        string script = get_script_dir() + "/request-body-limit.js";
+        string source = "var exports = {};\n" + ReadOnlyFile::readTextFile(script);
+        #! the number of requests that the bridge of a program got
+        int requests = 0;
+        #! the size of the last one
+        int request_size = 0;
+    }
+
+    constructor() : QUnit::Test("RequestBodyLimit", "1.0", \ARGV) {
+        addTestCase("the text of a request counts", \exactTest());
+        addTestCase("a program over the limit gives no request to its bridge", \bridgeTest());
+        foreach string way in (getWays()) {
+            addTestCase("a tenant's body below the limit: " + way, \sentTest(), way);
+            addTestCase("a tenant's body over the limit: " + way, \refusedTest(), way);
+        }
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        capture.open();
+        Logger logger("request-body-limit", LoggerLevel::LevelInfo);
+        logger.addAppender(capture);
+        DataProvider::setGlobalLogger(logger);
+        pool = new JavaScriptProgramPool(source, script, sub (JavaScriptProgram pgm) {
+            pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+        });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), pool);
+        TenantActionRunner::setEgressPolicy(\RequestBodyLimitTest::allow());
+        TenantActionRunner::setTenantLimits(<TsTenantLimits>{"max_request_body": BodyLimit});
+    }
+
+    globalTearDown() {
+        server.stop();
+    }
+
+    static bool allow(string tenant, *string connection, hash<UrlInfo> url, list<string> ips) {
+        return True;
+    }
+
+    private list<string> getWays() {
+        JavaScriptProgram p(source, script, {"restricted": True, "roots": (get_script_dir(),)});
+        return keys p.getGlobal().exports.ways.toData();
+    }
+
+    private JavaScriptProgram getProgram() {
+        JavaScriptProgram p("globalThis.send = (n) => { fetch('http://127.0.0.1:1/', {method: 'POST', "
+            "body: 'x'.repeat(n)}).catch(() => {}); };", "body.js", {
+                "restricted": True,
+                "roots": (get_script_dir(),),
+                "bridge": string sub (string json) {
+                    ++requests;
+                    request_size = json.size();
+                    return make_json({"status": 200, "headers": {}});
+                },
+            });
+        p.seal();
+        return p;
+    }
+
+    exactTest() {
+        requests = 0;
+        getProgram().getGlobal().send(30000);
+        assertEq(1, requests);
+        # the size of a text as the module counts it
+        int size = JavaScriptProgram::getDataSize(strmul("x", request_size));
+        JavaScriptProgram p = getProgram();
+        p.setConversionLimit(size);
+        p.getGlobal().send(30000);
+        assertEq(2, requests);
+        assertFalse(p.isTerminated());
+        p = getProgram();
+        p.setConversionLimit(size - 1);
+        try {
+            p.getGlobal().send(30000);
+        } catch (hash<ExceptionInfo> ex) {
+            assertRegex("^JAVASCRIPT-", ex.err);
+        }
+        assertEq(2, requests);
+        assertTrue(p.isTerminated());
+        assertTrue(p.isOverHeap());
+    }
+
+    bridgeTest() {
+        requests = 0;
+        JavaScriptProgram p = getProgram();
+        p.setConversionLimit(100000);
+        # 74000 bytes are 98668 characters of base64
+        p.getGlobal().send(74000);
+        assertEq(1, requests);
+        try {
+            p.getGlobal().send(75000);
+        } catch (hash<ExceptionInfo> ex) {
+            assertRegex("^JAVASCRIPT-", ex.err);
+        }
+        assertEq(1, requests);
+        assertTrue(p.isOverHeap());
+    }
+
+    private auto send(string way, int size) {
+        return TenantActionRunner::exec(<TsTenantContext>{"tenant": "t"}, App, "send",
+            {"url": sprintf("http://127.0.0.1:%d/", server.port), "way": way, "size": size});
+    }
+
+    sentTest(string way) {
+        server.take();
+        int size = way == "fetch: a form" ? BodyLimit - FormRest : BodyLimit;
+        if (NoAnswer{way}) {
+            # the control: a request that is not refused reaches the server
+            assertThrows("TS-TENANT-ACTION-ERROR", \send(), (way, size));
+            assertEq(1, server.take()[0]);
+            return;
+        }
+        assertEq(200, send(way, size));
+        (int connections, int bytes) = server.take();
+        assertEq(1, connections);
+        if (way == "fetch: a form") {
+            # a form has more than the bytes of the file
+            assertTrue(bytes > size && bytes <= BodyLimit, bytes.toString());
+        } else {
+            assertEq(size, bytes);
+        }
+    }
+
+    refusedTest(string way) {
+        server.take();
+        capture.takeRefusals();
+        try {
+            send(way, BodyLimit + 1);
+            fail("the request was made");
+        } catch (hash<ExceptionInfo> ex) {
+            assertEq("TS-TENANT-LIMIT", ex.err, ex.desc);
+            assertEq({"limit": "request_body", "max": BodyLimit}, ex.arg);
+            # what to change, and that a later try is of no use
+            assertTrue(ex.desc.contains("\"max_request_body\"") && ex.desc.contains("also not later"), ex.desc);
+        }
+        assertEq((0, 0), server.take());
+        # the operator finds the option in the log
+        list<string> log = capture.takeRefusals();
+        assertEq(1, log.size(), sprintf("%y", log));
+        # the whole line: the option's name is not cut, and nothing of the body is there; the log marks a tenant's call
+        assertEq(sprintf("option \"max_request_body\", %d bytes: the body of a request was refused: tenant \"t\", "
+            "app %y", BodyLimit, App), regex_subst(log[0], "^tenant call: ", ""));
+        # the next call of the tenant works
+        if (!NoAnswer{way}) {
+            assertEq(200, send(way, 1000));
+            assertEq(1, server.take()[0]);
+        }
+    }
+}

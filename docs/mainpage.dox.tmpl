@@ -96,10 +96,16 @@
       makes each request for it under the caller's sandbox
     - \c fetch() takes text, bytes, a form (\c FormData), a \c Blob or a stream as the body of a request; a form is encoded
       and a stream is read to its end before the request is made, and a body of these kinds with more than 64 MiB
-      (67108864 bytes, as encoded) is refused with an error; a form or a stream is not taken by \c http and \c https,
+      (67108864 bytes, as encoded) is refused with an error, or any body over the limit of the host if the host gives
+      one (the option \c body_account); a form or a stream is not taken by \c http and \c https,
       and any other object (ex: a plain object that was not converted to JSON) by none of them
     - a stream can be the body of one request: a stream that was already read or closed is refused with a \c TypeError; the
       signal of a request also ends the reading of its stream, with the signal's reason
+    - a request takes the bytes of an \c ArrayBuffer or a view when it is made: the memory must not be detached or made
+      smaller between \c write() and the end of the request, or the request is not sent and ends with the error
+      \c ERR_REQUEST_BODY_CHANGED
+    - \c destroy() before the answer ends a request of \c http or \c https: it is not sent, if it was not yet, and has
+      the error \c ECONNRESET; \c write() after \c end(), \c abort() or \c destroy() is refused, as in Node.js
     - a call can be ended from another thread with @ref V8::JavaScriptProgram::terminate() "terminate()" (a time
       limit), or by a heap check with @ref V8::JavaScriptProgram::requestHeapCheck() "requestHeapCheck()" (a memory
       limit); the program cannot be used any more then

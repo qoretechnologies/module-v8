@@ -15,6 +15,7 @@
 %requires FsUtil
 %requires HttpServer
 %requires Mime
+%requires reflection
 
 %exec-class TenantEndedCallTest
 
@@ -138,6 +139,7 @@ hash<auto> sub run(hash<auto> ctx, string action, auto req) {
             addTestCase("a cancelled call sends no request after it returned: " + label, \cancelFirstTest(),
                 (other,));
         }
+        addTestCase("a request that is not sent yet when its call has ended is refused", \unboundTest());
         addTestCase("a call that reaches its time limit follows no redirect", \timeLimitTest());
         set_return_value(main());
     }
@@ -186,6 +188,87 @@ hash<auto> sub run(hash<auto> ctx, string action, auto req) {
         checkRequests("CANCEL " + name, "/held/" + name, h.info);
     }
 
+    #! The end of a call unbinds it from its program, and then ends its requests: a request is refused between the two
+    unboundTest() {
+        string name = "unbound";
+        # no handler: the server sees a connection, and whether anything comes over it
+        Socket listener();
+        listener.bindINET("127.0.0.1", 0, True);
+        listener.listen();
+        in_policy.inc();
+        go_on.inc();
+        Counter unbound(1);
+        Counter cut(1);
+        bool held_too_long = False;
+        # the runner calls this when the call is unbound: it waits here until the request has ended by itself
+        StaticMember m = Class::forName("TypeScriptActionInterface::TenantActionRunner").getStaticMember("cut_call");
+        code trusted = m.getValue();
+        m.setValue(auto sub () {
+            unbound.dec();
+            # the thread of the call is cancelled; the limit is longer than all waits of the test together
+            defer_thread_cancel(sub () {
+                if (cut.waitForZero(5m)) {
+                    held_too_long = True;
+                }
+            });
+            return call_function_args(trusted, argv);
+        });
+        bool gone;
+        bool released;
+        on_exit {
+            if (!gone) {
+                go_on.dec();
+            }
+            if (!released) {
+                cut.dec();
+            }
+            m.setValue(trusted);
+            listener.close();
+        }
+        hash<auto> h = start(name, "/held/" + name, True,
+            sprintf("http://127.0.0.1:%d", listener.getSocketInfo().port));
+        assertEq(0, in_policy.waitForZero(60s), "the host's policy has the request");
+        bool has_ended;
+        # if the case fails, the end of the request is not left for the next case
+        on_error if (!has_ended) {
+            if (!gone) {
+                go_on.dec();
+                gone = True;
+            }
+            cut.dec();
+            released = True;
+            ended.get(60s);
+        }
+        assertTrue(request_tids{name} != h.tid, "the thread of the request");
+        cancel_thread(h.tid, "cancelled by the test");
+        assertEq(0, unbound.waitForZero(60s), "the call is unbound from its program");
+        go_on.dec();
+        gone = True;
+        # only the check directly before a request is sent comes between the connection and the first byte
+        *Socket s = listener.accept(60s);
+        assertTrue(exists s, "the request has its connection");
+        assertEq("", TenantEndedCallTest::getReceived(s), "what the server got");
+        assertEq(name, ended.get(60s), "the request has ended");
+        has_ended = True;
+        cut.dec();
+        released = True;
+        assertEq(0, h.done.waitForZero(60s), "the call returned");
+        assertFalse(held_too_long, "the call was held until the request had ended");
+    }
+
+    #! returns what a client has sent when it has closed its connection or 5 seconds are over
+    private static string getReceived(Socket s) {
+        try {
+            return s.isDataAvailable(5s) ? s.recv(0, 5s) : "";
+        } catch (hash<ExceptionInfo> ex) {
+            # the end of the connection without any data is an exception
+            if (ex.err != "SOCKET-CLOSED") {
+                rethrow;
+            }
+            return "";
+        }
+    }
+
     timeLimitTest() {
         Program p = tenant("limit");
         hash<auto> rv = run(p, "limit", "fetch-url", {"url": base + "/slow-redirect/limit"}, {"timeout": 500});
@@ -197,11 +280,11 @@ hash<auto> sub run(hash<auto> ctx, string action, auto req) {
     }
 
     #! Starts a call in a thread; its request is made after an await if \a other is set
-    private hash<auto> start(string domain, string path, bool other) {
+    private hash<auto> start(string domain, string path, bool other, *string url_base) {
         Program p = tenant(domain);
         Counter done(1);
         CallEnd info();
-        string url = base + path;
+        string url = (url_base ?? base) + path;
         int tid = background sub () {
             # also if the thread is cancelled
             on_exit defer_thread_cancel(sub () { done.dec(); });

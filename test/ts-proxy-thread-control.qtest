@@ -56,7 +56,7 @@ hash<auto> sub create(string url) {
         File pipe();
 
         #! Safety ceiling for each wait: no wait is expected to take it
-        const Guard = 10m;
+        const Guard = 12m;
     }
 
     constructor() : Test("TsProxyThreadControlTest", "1.0", \ARGV) {
@@ -68,7 +68,7 @@ hash<auto> sub create(string url) {
 
     globalSetUp() {
         # on a loaded host a server process can need minutes for its start
-        JavaScriptProgramProxy::setStartupTimeout(Guard);
+        JavaScriptProgramProxy::setStartupTimeout(10m);
         map mkfifo(dir.path + "/" + $1), ("in", "out");
         pipe.open2(dir.path + "/in", O_RDWR);
         string source = "exports.actionsCatalogue = {registerAppActions: (api) => {

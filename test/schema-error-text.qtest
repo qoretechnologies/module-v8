@@ -296,9 +296,11 @@ class SchemaErrorTextTest inherits QUnit::Test {
             return DataProviderActionCatalog::getDiscoveryInventoryFailures();
         }), $1.identity == TypeScriptActionInterface::DiscoveryInventoryProviderName;
         assertEq(1, failures.size(), "restricted code: the module's failure");
-        assertEq("TYPESCRIPT-PROVIDER-INVENTORY-SOURCE-ERROR", failures[0].error, "restricted code: the code");
-        assertEq((("error": "TYPESCRIPT-SOURCE-TEST-ERROR"),), failures[0].argument.failures,
-            "restricted code: the code of the source only");
+        # the catalogue gives it a general code and description, and nothing of the module's error
+        assertEq("DATA-PROVIDER-INITIALIZATION-FAILED", failures[0].error, "restricted code: the code");
+        assertEq("a source could not be initialized", failures[0].description, "restricted code: the description");
+        assertNothing(failures[0].argument, "restricted code: no argument");
+        assertNothing(failures[0].module_context, "restricted code: no module");
         assertFalse(SchemaErrorTextTest::hasSetting(failures), "restricted code: nothing of the source");
 
         # the same through the catalogue for the host

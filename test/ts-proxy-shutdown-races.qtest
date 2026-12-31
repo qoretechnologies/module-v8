@@ -53,13 +53,13 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
         const Key = sprintf("app-%s-%s-event_function", App, Action);
         #! bounds a wait for an event that must come: the wait ends with its event, so this only detects a hang; where
         #! the length of a wait is checked, the case has a limit of its own
-        const Guard = 10m;
+        const Guard = 12m;
         #! bounds a wait that includes the start of a child process, which takes about 10s with all apps on an idle
         #! machine and minutes on a loaded one; the wait ends with its event, so this only detects a hang
-        const ChildStartGuard = 10m;
+        const ChildStartGuard = 12m;
         #! bounds a complete child Qore run (start, module load, proxy start and teardown), not one race window: it
         #! takes 6-11s on an idle CI runner and minutes on a loaded machine, so this only detects a hang
-        const ChildRunGuard = 10m;
+        const ChildRunGuard = 12m;
     }
 
     constructor() : Test("TsProxyShutdownRacesTest", "1.0") {
@@ -99,7 +99,8 @@ public class TsProxyShutdownRacesTest inherits QUnit::Test {
 
     globalSetUp() {
         # the case about the limit sets its own
-        JavaScriptProgramProxy::setStartupTimeout(ChildStartGuard);
+        # shorter than the waits, so that a start that hangs is reported with its own error
+        JavaScriptProgramProxy::setStartupTimeout(10m);
         chdir(get_script_dir());
         string local_bin = get_script_dir() + DirSep + ".." + DirSep + "bin";
         if (is_executable(local_bin + DirSep + "ts-proxy")) {

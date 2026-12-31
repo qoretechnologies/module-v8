@@ -90,6 +90,7 @@ export const SlackUpdateMessageResponseType = {
 export const SlackChannelHistoryResponseType = {
   type: 'hash',
   fields: {
+    has_more: { type: 'bool', short_desc: 'Whether additional results were omitted' },
     messages: {
       type: {
         type: 'list',

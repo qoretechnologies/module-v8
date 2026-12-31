@@ -396,8 +396,8 @@
           "message": "Crear una nueva lista de reproducción de YouTube"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.desc": {
-          "source": "Creates a new YouTube playlist with specified title, description, privacy settings, and optional tags",
-          "message": "Crea una nueva lista de reproducción de YouTube con el título, la descripción, la configuración de privacidad y las etiquetas opcionales especificadas"
+          "source": "Creates a new YouTube playlist with specified title, description, and privacy settings",
+          "message": "Crea una nueva lista de reproducción de YouTube con el título, la descripción y la configuración de privacidad especificados"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGl0bGU.display_name": {
           "source": "Title",
@@ -448,16 +448,16 @@
           "message": "Oculto"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.display_name": {
-          "source": "Tags",
-          "message": "Etiquetas"
+          "source": "Tags (no longer used)",
+          "message": "Etiquetas (ya no se usan)"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.short_desc": {
-          "source": "List of tags for the playlist",
-          "message": "Lista de etiquetas para la lista de reproducción"
+          "source": "YouTube no longer supports tags for playlists",
+          "message": "YouTube ya no admite etiquetas para listas de reproducción"
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.dGFncw.desc": {
-          "source": "Optional list of tags/keywords to help categorize and make the playlist discoverable",
-          "message": "Lista opcional de etiquetas/palabras clave para ayudar a categorizar y facilitar la detección de la lista de reproducción"
+          "source": "YouTube no longer supports tags for playlists, so this value is not sent. The option is there only for actions that were saved with it.",
+          "message": "YouTube ya no admite etiquetas para listas de reproducción, por lo que este valor no se envía. La opción existe solo para las acciones que se guardaron con ella."
         },
         "app.WW91VHViZQ.action.Y3JlYXRlX3BsYXlsaXN0.option.ZGVmYXVsdExhbmd1YWdl.display_name": {
           "source": "Default language",

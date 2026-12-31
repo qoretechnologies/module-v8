@@ -8,6 +8,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import select
 import signal
 import subprocess
@@ -373,9 +374,33 @@ class RunTestsTest(unittest.TestCase):
             self.assertEqual(0, run_tests.run_time(job, start + 9000))
         for environ in ({}, {"CI_JOB_TIMEOUT": "9000"}, {"CI_JOB_STARTED_AT": "2026-12-27T10:00:00Z"}):
             self.assertEqual(run_tests.RUN_TIME, run_tests.run_time(environ, start))
+            github = dict(environ, GITHUB_ACTIONS="true")
+            self.assertEqual(run_tests.GITHUB_RUN_TIME, run_tests.run_time(github, start))
+        # a job that tells its limit is not one of GitHub Actions
+        job = {"CI_JOB_STARTED_AT": "2026-12-27T10:00:00Z", "CI_JOB_TIMEOUT": "9000", "GITHUB_ACTIONS": "true"}
+        self.assertEqual(9000 - run_tests.RESERVED_TIME, run_tests.run_time(job, start))
         for environ in ({"CI_JOB_STARTED_AT": "today", "CI_JOB_TIMEOUT": "9000"},
                         {"CI_JOB_STARTED_AT": "2026-12-27T10:00:00Z", "CI_JOB_TIMEOUT": "2h"}):
             self.assertRaises(run_tests.UsageError, run_tests.run_time, environ, start)
+
+    def test_the_time_limit_of_the_job_on_github(self):
+        workflow = (Path(__file__).resolve().parents[2] / ".github/workflows/pull_request.yml").read_text()
+        job = workflow.split("\n  qore_tests:\n")[1]
+        limit = re.search(r"^    timeout-minutes: (\d+)$", job.split("\n    steps:\n")[0], re.MULTILINE)
+        # half an hour is for the build and the other checks of the job
+        self.assertGreaterEqual(int(limit[1]) * 60, run_tests.GITHUB_RUN_TIME + 1800)
+
+    def test_the_longest_files_are_named(self):
+        self.script("short", ":")
+        for i in range(run_tests.LONGEST_FILES):
+            self.script(f"long-{i}", "sleep 1")
+        self.script("longest", "sleep 2")
+        output = self.run_all().stdout
+        lines = output.split("Tests that took the longest:\n")[1].splitlines()[:run_tests.LONGEST_FILES + 1]
+        named = [line for line in lines if line.startswith("  test/")]
+        self.assertEqual(run_tests.LONGEST_FILES, len(named), output)
+        self.assertRegex(named[0], r"^  test/longest\.qtest: \d+ s$")
+        self.assertNotIn("test/short.qtest", "".join(named))
 
     def check_summary_fault(self, body, summary, reason):
         """Run a file that ends with 0, but not as a test that passed, among files that pass."""
@@ -567,8 +592,11 @@ class RunTestsTest(unittest.TestCase):
         # files that set the action themselves
         self.script("ignores", "trap '' INT; kill -INT $$; echo ignores goes on")
         self.script("handles", "trap 'echo handled' INT; kill -INT $$; echo handles goes on")
-        # a shell starts a background command with SIGINT and SIGQUIT ignored, and nohup one with SIGHUP ignored
-        for ignored in ((), (signal.SIGINT, signal.SIGQUIT), (*run_tests.DEFAULT_SIGNALS, signal.SIGPIPE)):
+        # a shell starts a background command with SIGINT and SIGQUIT ignored, and nohup one with SIGHUP ignored; an
+        # interactive shell ignores the signals of job control, and a program that it runs may pass that on
+        job_control = (signal.SIGTSTP, signal.SIGTTIN, signal.SIGTTOU)
+        for ignored in ((), (signal.SIGINT, signal.SIGQUIT), job_control,
+                        (*run_tests.DEFAULT_SIGNALS, signal.SIGPIPE)):
             with self.subTest(ignored=ignored):
                 output = self.run_all(status=1, ignored=ignored).stdout
                 self.assertIn(f"SigBlk:\t{0:016x}\nSigIgn:\t{0:016x}\n{SUMMARY}\n-- passed: test/state.qtest, ",

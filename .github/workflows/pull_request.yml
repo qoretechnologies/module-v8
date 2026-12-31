@@ -237,6 +237,9 @@ jobs:
   # actually specific to the pull request.
   qore_tests:
     runs-on: ubuntu-24.04
+    # more than the time that run-tests.py gives the .qtest files here (GITHUB_RUN_TIME), so that it can name the files
+    # that did not run; the rest is for the build and the other checks
+    timeout-minutes: 300
     container:
       image: registry.qoretechnologies.com/infrastructure/qore-test-base/qore-test-base:develop
       # Read-only (read_registry) deploy token for infrastructure/qore-test-base. Held as

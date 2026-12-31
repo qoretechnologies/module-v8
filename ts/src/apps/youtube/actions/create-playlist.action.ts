@@ -23,6 +23,7 @@ const options = {
       { value: 'unlisted', display_name: 'Unlisted' },
     ],
   },
+  // YouTube no longer supports tags for playlists: not sent, and only declared for saved actions that have a value
   tags: {
     type: {
       type: 'list',
@@ -51,7 +52,7 @@ const createPlaylist = QoreAppCreator.createLocalizedAction<typeof options>({
 
     const client = createYouTubeClient(token);
 
-    const { description, tags, defaultLanguage } = obj || {};
+    const { description, defaultLanguage } = obj || {};
 
     try {
       const response = await client.playlists.insert({
@@ -60,7 +61,6 @@ const createPlaylist = QoreAppCreator.createLocalizedAction<typeof options>({
           snippet: {
             title,
             ...(description && { description }),
-            ...(tags?.length && { tags }),
             ...(defaultLanguage && { defaultLanguage }),
           },
           status: {

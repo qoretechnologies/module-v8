@@ -588,8 +588,8 @@
           "message": "Maximálny počet vrátených správ"
         },
         "app.U2xhY2s.action.Z2V0X2NoYW5uZWxfaGlzdG9yeQ.option.bGltaXQ.desc": {
-          "source": "The maximum number of messages to retrieve. Default is 200.",
-          "message": "Maximálny počet správ na načítanie. Predvolená hodnota je 200."
+          "source": "Return up to this many messages (default 200). A true has_more flag means more messages are available.",
+          "message": "Vráti najviac tento počet správ (predvolená hodnota je 200). Hodnota true v poli has_more znamená, že je k dispozícii viac správ."
         },
         "app.U2xhY2s.action.Z2V0X3VzZXJfaW5mbw.display_name": {
           "source": "Get user info",
@@ -660,8 +660,8 @@
           "message": "Maximálny počet vrátených kanálov"
         },
         "app.U2xhY2s.action.bGlzdF9jaGFubmVscw.option.bGltaXQ.desc": {
-          "source": "The maximum number of channels to retrieve. Default is 200.",
-          "message": "Maximálny počet kanálov na načítanie. Predvolená hodnota je 200."
+          "source": "Return up to this many channels (default 200). A true has_more flag means more channels are available.",
+          "message": "Vráti najviac tento počet kanálov (predvolená hodnota je 200). Hodnota true v poli has_more znamená, že je k dispozícii viac kanálov."
         },
         "app.U2xhY2s.action.bGlzdF91c2Vycw.display_name": {
           "source": "List users",
@@ -684,8 +684,8 @@
           "message": "Maximálny počet vrátených používateľov"
         },
         "app.U2xhY2s.action.bGlzdF91c2Vycw.option.bGltaXQ.desc": {
-          "source": "The maximum number of users to retrieve. Default is 200.",
-          "message": "Maximálny počet používateľov na načítanie. Predvolená hodnota je 200."
+          "source": "Return up to this many users (default 200). A true has_more flag means more users are available.",
+          "message": "Vráti najviac tento počet používateľov (predvolená hodnota je 200). Hodnota true v poli has_more znamená, že je k dispozícii viac používateľov."
         },
         "app.U2xhY2s.action.cGluX21lc3NhZ2U.display_name": {
           "source": "Pin message",
@@ -944,12 +944,12 @@
           "message": "Počet"
         },
         "app.U2xhY2s.action.c2VhcmNoX21lc3NhZ2Vz.option.Y291bnQ.short_desc": {
-          "source": "Results per page",
-          "message": "Výsledkov na stránku"
+          "source": "Maximum results across all pages",
+          "message": "Maximálny počet výsledkov na všetkých stránkach"
         },
         "app.U2xhY2s.action.c2VhcmNoX21lc3NhZ2Vz.option.Y291bnQ.desc": {
-          "source": "Number of results to return per page. Default is 100.",
-          "message": "Počet výsledkov na stránku. Predvolená hodnota je 100."
+          "source": "Return up to this many matches across all pages (default 100). A true has_more flag means more matches are available.",
+          "message": "Vráti najviac tento počet výsledkov zo všetkých stránok (predvolená hodnota je 100). Hodnota true v poli has_more znamená, že je k dispozícii viac výsledkov."
         },
         "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.display_name": {
           "source": "Send direct message",

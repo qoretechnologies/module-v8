@@ -64,6 +64,11 @@ QoreValue QoreV8CallReference::execValue(const QoreListNode* args, ExceptionSink
     return callable->callAsFunction(v8h, this->parent.Get(v8h.getIsolate()), 0, args);
 }
 
+bool QoreV8CallReference::spinBeforeCall(ExceptionSink* xsink) const {
+    QoreSandboxProvenanceHelper provenance(this);
+    return callable->pgm->spinBeforeCall(xsink);
+}
+
 QoreListNode* QoreV8CallReference::getValuesForCheck() const {
     // the function can reach whatever its program holds
     return callable->getValuesForCheck();

@@ -3,6 +3,7 @@ import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { SENTRY_APP_NAME, SentryError } from '../constants';
 import { sentryApiClient } from '../helpers/constants';
+import { SentryIssueEventType } from './constants';
 
 const action = 'new_organization_issue';
 
@@ -74,87 +75,7 @@ const NewOrganizationIssue = QoreAppCreator.createLocalizedTrigger({
   },
   event_info: {
     desc: 'Sentry New Organization Issue Trigger Event Info',
-    type: {
-      type: 'hash',
-      fields: {
-        issues: {
-          type: {
-            type: 'list',
-            element_type: {
-              type: 'hash',
-              fields: {
-                id: { type: 'string' },
-                shortId: { type: 'string' },
-                title: { type: 'string' },
-                culprit: { type: 'string' },
-                permalink: { type: 'string' },
-                logger: { type: 'string' },
-                level: { type: 'string' },
-                status: { type: 'string' },
-                statusDetails: { type: 'hash' },
-                isPublic: { type: 'bool' },
-                platform: { type: 'string' },
-                project: {
-                  type: {
-                    type: 'hash',
-                    fields: {
-                      id: { type: 'string' },
-                      name: { type: 'string' },
-                      slug: { type: 'string' },
-                      platform: { type: 'string' },
-                    },
-                  },
-                },
-                type: { type: 'string' },
-                metadata: { type: 'hash' },
-                numComments: { type: 'integer' },
-                assignedTo: {
-                  type: {
-                    type: 'hash',
-                    fields: {
-                      id: { type: 'string' },
-                      name: { type: 'string' },
-                      type: { type: 'string' },
-                    },
-                  },
-                },
-                isBookmarked: { type: 'bool' },
-                isSubscribed: { type: 'bool' },
-                subscriptionDetails: { type: 'hash' },
-                hasSeen: { type: 'bool' },
-                annotations: {
-                  type: {
-                    type: 'list',
-                    element_type: 'string',
-                  },
-                },
-                isUnhandled: { type: 'bool' },
-                count: { type: 'string' },
-                userCount: { type: 'integer' },
-                firstSeen: { type: 'string' },
-                lastSeen: { type: 'string' },
-                stats: { type: 'hash' },
-                lifetime: {
-                  type: {
-                    type: 'hash',
-                    fields: {
-                      count: { type: 'string' },
-                      userCount: { type: 'integer' },
-                      firstSeen: { type: 'string' },
-                      lastSeen: { type: 'string' },
-                      stats: { type: 'hash' },
-                    },
-                  },
-                },
-                filtered: { type: 'hash' },
-              },
-            },
-          },
-        },
-        next_cursor: { type: 'string' },
-        previous_cursor: { type: 'string' },
-      },
-    },
+    type: SentryIssueEventType,
   },
 });
 

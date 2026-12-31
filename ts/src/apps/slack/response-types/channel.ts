@@ -89,6 +89,7 @@ export const SlackCreateChannelResponseType = {
 export const SlackListChannelsResponseType = {
   type: 'hash',
   fields: {
+    has_more: { type: 'bool', short_desc: 'Whether additional results were omitted' },
     channels: {
       type: {
         type: 'list',

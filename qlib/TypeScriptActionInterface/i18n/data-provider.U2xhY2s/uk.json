@@ -588,8 +588,8 @@
           "message": "Максимальна кількість повідомлень для повернення"
         },
         "app.U2xhY2s.action.Z2V0X2NoYW5uZWxfaGlzdG9yeQ.option.bGltaXQ.desc": {
-          "source": "The maximum number of messages to retrieve. Default is 200.",
-          "message": "Максимальна кількість повідомлень для отримання. За замовчуванням — 200."
+          "source": "Return up to this many messages (default 200). A true has_more flag means more messages are available.",
+          "message": "Повертає не більше цієї кількості повідомлень (за замовчуванням — 200). Значення true у полі has_more означає, що є ще повідомлення."
         },
         "app.U2xhY2s.action.Z2V0X3VzZXJfaW5mbw.display_name": {
           "source": "Get user info",
@@ -660,8 +660,8 @@
           "message": "Максимальна кількість каналів для повернення"
         },
         "app.U2xhY2s.action.bGlzdF9jaGFubmVscw.option.bGltaXQ.desc": {
-          "source": "The maximum number of channels to retrieve. Default is 200.",
-          "message": "Максимальна кількість каналів для отримання. За замовчуванням — 200."
+          "source": "Return up to this many channels (default 200). A true has_more flag means more channels are available.",
+          "message": "Повертає не більше цієї кількості каналів (за замовчуванням — 200). Значення true у полі has_more означає, що є ще канали."
         },
         "app.U2xhY2s.action.bGlzdF91c2Vycw.display_name": {
           "source": "List users",
@@ -684,8 +684,8 @@
           "message": "Максимальна кількість користувачів для повернення"
         },
         "app.U2xhY2s.action.bGlzdF91c2Vycw.option.bGltaXQ.desc": {
-          "source": "The maximum number of users to retrieve. Default is 200.",
-          "message": "Максимальна кількість користувачів для отримання. За замовчуванням — 200."
+          "source": "Return up to this many users (default 200). A true has_more flag means more users are available.",
+          "message": "Повертає не більше цієї кількості користувачів (за замовчуванням — 200). Значення true у полі has_more означає, що є ще користувачі."
         },
         "app.U2xhY2s.action.cGluX21lc3NhZ2U.display_name": {
           "source": "Pin message",
@@ -944,12 +944,12 @@
           "message": "Кількість"
         },
         "app.U2xhY2s.action.c2VhcmNoX21lc3NhZ2Vz.option.Y291bnQ.short_desc": {
-          "source": "Results per page",
-          "message": "Результатів на сторінку"
+          "source": "Maximum results across all pages",
+          "message": "Максимальна кількість результатів на всіх сторінках"
         },
         "app.U2xhY2s.action.c2VhcmNoX21lc3NhZ2Vz.option.Y291bnQ.desc": {
-          "source": "Number of results to return per page. Default is 100.",
-          "message": "Кількість результатів, що повертаються на сторінку. За замовчуванням — 100."
+          "source": "Return up to this many matches across all pages (default 100). A true has_more flag means more matches are available.",
+          "message": "Повертає не більше цієї кількості збігів з усіх сторінок (за замовчуванням — 100). Значення true у полі has_more означає, що є ще збіги."
         },
         "app.U2xhY2s.action.c2VuZF9kaXJlY3RfbWVzc2FnZQ.display_name": {
           "source": "Send direct message",

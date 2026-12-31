@@ -83,7 +83,12 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                 "call_function(handler, conn, update);": "the host's connection update handler",
                 "*hash<auto> ctx = call_function(resolver, conn);": "the host's tenant context resolver",
                 "return call_function(resolver, conn);": "the host's tenant context resolver",
-                "hash<auto> rv = call_function(exec_call, pgm.pgm, work, to_ms, limit.end, lim.heap_limit);": "the trusted call",
+                "hash<auto> rv = call_function(exec_call, pgm.pgm, work + {\"bridge_key\": pgm.bridge_key}, to_ms,":
+                    "the trusted call",
+                # both get only the key of a program's bridge, and the second one the number of a request; no code of the
+                # app is called, and what they call is set only in init()
+                "call_function(cut_call, bridge_key);": "the trusted end of the requests that a call left",
+                "call_function(leave_request_call, bridge_key, id);": "the trusted end of a request",
                 "return call_function(build, app);": "the trusted build",
                 # an app name, an action name and the program; no code of the program is called
                 "call_function(rejections_call, app, action, pgm.pgm, pgm.id);": "the trusted read of the promise rejections",
@@ -163,6 +168,7 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
 
     constructor() : QUnit::Test("TenantDispatchGuardrail", "1.0", \ARGV) {
         addTestCase("calls into an app's code are made only at the reviewed sites", \sitesTest());
+        addTestCase("the runner's own calls are set once, and only by its initialization", \ownCallsTest());
         addTestCase("the pools and proxies of the full runtime refuse sandboxed code", \gatedTest());
         addTestCase("an action with a converter asks first whether its caller may run the app's code",
             \converterTest());
@@ -176,6 +182,46 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
 
     private list<string> lines(string file) {
         return ReadOnlyFile::readTextFile(dir + "/" + file).split("\n");
+    }
+
+    #! No other code can stand in a call that sitesTest() allows as the runner's own
+    /** Each is a private member that only init() sets, after its check that the main system calls it, to a function of
+        the runner whose arguments are not code
+    */
+    ownCallsTest() {
+        string src = ReadOnlyFile::readTextFile(dir + "/TenantActionRunner.qc");
+        int init = src.find("    static init() [dom=PROCESS_CONTROL] {\n");
+        assertGt(-1, init);
+        int check = src.find("TsaiProcessState::checkHostScope(\"initialize the tenant action runner\");\n", init);
+        assertGt(init, check);
+        int end = src.find("\n    }\n", init);
+        assertGt(check, end);
+        foreach hash<auto> i in ({
+            "exec_call": "static hash<auto> execCall(V8::JavaScriptProgram js, hash<auto> work, int to_ms, *date end,\n"
+                "            int heap_limit) {",
+            "cut_call": "static cutRequests(string bridge_key, *date now) {",
+            "leave_request_call": "static leaveRequest(string bridge_key, string id) {",
+        }.pairIterator()) {
+            string func = (i.value =~ x/ (\w+)\(/)[0];
+            string set = sprintf("        %s = SandboxManager::createTrustedBuildCall(\\TenantActionRunner::%s());\n",
+                i.key, func);
+            int pos = src.find(set);
+            assertTrue(pos > check && pos < end, i.key + " is set by init()");
+            # nowhere else, in no file of the module, and no reference to it is taken
+            string change = sprintf("\\b%s\\s*([-+*/%%|&^?]|\\?\\?)?=[^=~]|\\\\(\\w+::)*%s\\b", i.key, i.key);
+            list<string> other = ();
+            foreach string file in (glob(dir + "/*.q[cm]")) {
+                string name = basename(file);
+                other += map name + ": " + trim($1), lines(name), regex($1, change) && $1 + "\n" != set;
+            }
+            assertEq((), other, i.key);
+            # the member and the function are private
+            int decl = src.find("        static code " + i.key + ";\n");
+            assertGt(-1, decl, i.key);
+            *list<*string> blocks = src.substr(0, decl) =~ x/\n    ((?:private|public)[^\n]*\{)\n/g;
+            assertEq("private:internal {", blocks.last(), i.key);
+            assertGt(-1, src.find("    private:internal " + i.value + "\n"), i.value);
+        }
     }
 
     #! TSAI::getDataContext() is the one reader, as it refuses a context that a tenant's call does not take

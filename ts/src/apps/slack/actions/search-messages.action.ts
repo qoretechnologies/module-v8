@@ -27,6 +27,7 @@ const options = {
 const SearchMessagesResponseType = {
   type: 'hash',
   fields: {
+    has_more: { type: 'bool', short_desc: 'Whether additional results were omitted' },
     matches: {
       type: {
         type: 'list',
@@ -98,39 +99,16 @@ const SearchMessages = QoreAppCreator.createLocalizedAction<typeof options>({
 
     const count = obj?.count ?? 100;
 
+    if (count <= 0) throw new SlackError('Count must be positive');
     try {
-      const matches: any[] = [];
-
-      // Slack search uses a special cursor-based pagination where first cursor is '*'
-      let cursor: string | undefined = '*';
-
-      type SearchResponse = {
-        ok: boolean;
-        messages?: {
-          matches?: any[];
-          pagination?: { next_cursor?: string };
-        };
-      };
-
-      while (cursor) {
-        const searchResponse: SearchResponse = await slackClient.post(
-          'search.messages',
-          {
-            query,
-            count,
-            cursor,
-          },
-          { token: userToken }
-        );
-
-        if (searchResponse.messages?.matches) {
-          matches.push(...searchResponse.messages.matches);
-        }
-
-        cursor = searchResponse.messages?.pagination?.next_cursor;
-      }
-
-      return { matches };
+      const { items: matches, has_more } = await slackClient.fetchWithStatus({
+        path: 'search.messages',
+        itemsPath: 'messages.matches',
+        token: userToken,
+        params: { query, count: Math.min(count, 100) },
+        maxResults: count,
+      });
+      return { matches, has_more };
     } catch (error) {
       throw new SlackError(`Failed to search messages: ${error.message || error}`);
     }

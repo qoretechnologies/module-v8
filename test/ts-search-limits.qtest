@@ -82,20 +82,23 @@ public class TsSearchLimitsTest inherits QUnit::Test {
             set_return_value(main());
             return;
         }
-        addTestCase("main system", \searchTest(), "host");
-        addTestCase("workspace", \searchTest(), "own");
-        addTestCase("main system: more apps", \pagesTest(), "host");
-        addTestCase("workspace: more apps", \pagesTest(), "own");
-        addTestCase("main system: numbers of records", \countsTest(), "host");
-        addTestCase("workspace: numbers of records", \countsTest(), "own");
-        addTestCase("main system: ends", \endTest(), "host");
-        addTestCase("workspace: ends", \endTest(), "own");
+        # the apps read their pages in the same way everywhere: the main system has every combination, and the others
+        # have those that show that blocks, limits and errors arrive.  Each search of a workspace starts a program of
+        # its own
+        addTestCase("main system", \searchTest(), ("host", True));
+        addTestCase("workspace", \searchTest(), ("own", False));
+        addTestCase("main system: more apps", \pagesTest(), ("host", True));
+        addTestCase("workspace: more apps", \pagesTest(), ("own", False));
+        addTestCase("main system: numbers of records", \countsTest(), ("host", True));
+        addTestCase("workspace: numbers of records", \countsTest(), ("own", False));
+        addTestCase("main system: ends", \endTest(), ("host", True));
+        addTestCase("workspace: ends", \endTest(), ("own", False));
         addTestCase("records of a workspace's call", \recordsLimitTest());
         # starts the process server: the cases after it use it
         addTestCase("process server", \processTest());
-        addTestCase("process server: more apps", \pagesTest(), "host");
-        addTestCase("process server: numbers of records", \countsTest(), "host");
-        addTestCase("process server: ends", \endTest(), "host");
+        addTestCase("process server: more apps", \pagesTest(), ("host", False));
+        addTestCase("process server: numbers of records", \countsTest(), ("host", False));
+        addTestCase("process server: ends", \endTest(), ("host", False));
         set_return_value(main());
     }
 
@@ -137,14 +140,16 @@ public class TsSearchLimitsTest inherits QUnit::Test {
 
     processTest() {
         assertTrue(TypeScriptActionInterface::startServer());
-        searchTest("host");
+        searchTest("host", False);
     }
 
-    searchTest(string connection) {
+    searchTest(string connection, bool all) {
         foreach string table in ("airtable", "shopify", "freshdesk") {
             # no limit, limits below, at and above the pages of 100 and 250 records, and one above the number of records
-            foreach *int limit in (NOTHING, 0, 5, 99, 100, 101, 150, 200, 250, 251, 400, 1000) {
-                foreach int block_size in (7, 100, 250, 1000) {
+            list<auto> limits = all ? (NOTHING, 0, 5, 99, 100, 101, 150, 200, 250, 251, 400, 1000)
+                : (table == "airtable" ? (NOTHING, 0, 5, 250, 1000) : (NOTHING, 251));
+            foreach *int limit in (limits) {
+                foreach int block_size in (all || table == "airtable" ? (7, 100, 250, 1000) : (100, 1000)) {
                     check(connection, table, block_size, limit, getIds(min(limit ?? Total, Total)));
                 }
             }
@@ -155,8 +160,8 @@ public class TsSearchLimitsTest inherits QUnit::Test {
         check(connection, "freshdesk-page", 1000, NOTHING, getIds(100));
         check(connection, "freshdesk-page", 1000, 100, getIds(100));
         # each record once, also if the last page is not full or the limit ends within a page
-        foreach *int limit in (NOTHING, 150, 250) {
-            foreach int block_size in (100, 250, 1000) {
+        foreach *int limit in (all ? (NOTHING, 150, 250) : (150,)) {
+            foreach int block_size in (all ? (100, 250, 1000) : (100,)) {
                 check(connection, "freshdesk-250", block_size, limit, getIds(limit ?? 250));
             }
         }
@@ -173,10 +178,19 @@ public class TsSearchLimitsTest inherits QUnit::Test {
     }
 
     #! Each app: no limit, limits above, at and below a page, and one page that is full and the last one
-    pagesTest(string connection) {
+
+    /** @param all True for every combination, False for two searches in each app: every record, and a limit that ends
+        within a page and is read in small blocks
+    */
+    pagesTest(string connection, bool all) {
         foreach hash<auto> i in (Pages.pairIterator()) {
             int page = i.value;
             string table = sprintf("%s:%d", i.key, 2 * page + 50);
+            if (!all) {
+                check(connection, table, 1000, NOTHING, getIds(2 * page + 50));
+                check(connection, table, 70, page + 50, getIds(page + 50));
+                continue;
+            }
             list<int> blocks = (1000, 2500, page, 70);
             foreach int block_size in (blocks) {
                 check(connection, table, block_size, NOTHING, getIds(2 * page + 50));
@@ -195,7 +209,7 @@ public class TsSearchLimitsTest inherits QUnit::Test {
         }
         # the service of Zendesk ends a search with a condition after 1000 records, and the one of Trello after 1000 cards
         foreach string app in ("zendesk-condition", "trello") {
-            foreach *int limit in (NOTHING, 5, 999, 1000) {
+            foreach *int limit in (all ? (NOTHING, 5, 999, 1000) : (NOTHING,)) {
                 check(connection, app + ":999", 1000, limit, getIds(min(limit ?? 999, 999)));
             }
             check(connection, app + ":1200", 1000, 1000, getIds(1000));
@@ -204,9 +218,10 @@ public class TsSearchLimitsTest inherits QUnit::Test {
     }
 
     #! Each app with the same numbers of records and limits, and a small limit in a table with very many records
-    countsTest(string connection) {
-        foreach string app in (keys Pages) {
-            foreach hash<auto> i in (Counts.pairIterator()) {
+    countsTest(string connection, bool all) {
+        # an app with small, large and the largest pages
+        foreach string app in (all ? keys Pages : ("attio", "monday", "bamboohr")) {
+            foreach hash<auto> i in ((all ? Counts : Counts{"2300",}).pairIterator()) {
                 int count = i.key.toInt();
                 foreach *int limit in (i.value) {
                     check(connection, app + ":" + i.key, 1000, limit, getIds(min(limit ?? count, count)));
@@ -222,18 +237,21 @@ public class TsSearchLimitsTest inherits QUnit::Test {
     }
 
     #! An end that is not the end of the records is an error, and no search goes on for ever
-    endTest(string connection) {
+    endTest(string connection, bool all) {
+        list<string> same = all ? Same : ("attio", "pipedrive");
         foreach string table in ("zendesk-condition:1200", "trello:1200") {
             checkError(connection, table, NOTHING, "incomplete");
-            checkError(connection, table, 1100, "incomplete");
+            if (all) {
+                checkError(connection, table, 1100, "incomplete");
+            }
         }
         map checkError(connection, sprintf("%s:%d~same", $1, 3 * Pages{$1}), NOTHING,
-            $1 =~ /^pipedrive/ ? "Invalid Pipedrive pagination" : "incomplete"), Same;
+            $1 =~ /^pipedrive/ ? "Invalid Pipedrive pagination" : "incomplete"), same;
         # no record twice, also with a limit
         map checkError(connection, sprintf("%s:%d~same", $1, 3 * Pages{$1}), 2 * Pages{$1},
-            $1 =~ /^pipedrive/ ? "Invalid Pipedrive pagination" : "incomplete"), Same;
+            $1 =~ /^pipedrive/ ? "Invalid Pipedrive pagination" : "incomplete"), same;
         map checkError(connection, sprintf("%s:%d~circle", $1, 5 * Pages{$1}), NOTHING,
-            $1 =~ /^pipedrive/ ? "Invalid Pipedrive pagination" : "incomplete"), Same;
+            $1 =~ /^pipedrive/ ? "Invalid Pipedrive pagination" : "incomplete"), same;
         map checkError(connection, $1, NOTHING, "incomplete|gives only"), Incomplete;
     }
 
@@ -291,10 +309,13 @@ public class TsSearchLimitsTest inherits QUnit::Test {
         AbstractDataProviderBulkRecordInterface i = getProvider(connection, table).searchRecordsBulk(block_size, NOTHING,
             options);
         list<auto> found = ();
+        int greatest = 0;
         while (*hash<auto> block = i.getValue()) {
             found += map $1.toString(), block.id;
+            greatest = max(greatest, block.id.size());
         }
         assertEq(ids, found, label);
+        assertTrue(greatest <= block_size, sprintf("%s: a block has %d records", label, greatest));
     }
 
     private static AbstractDataProvider getProvider(string connection, string table) {

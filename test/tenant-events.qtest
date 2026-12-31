@@ -160,7 +160,10 @@ string sub start(string tenant, string app, string action) {
     }
 
     globalTearDown() {
-        handler.release.dec();
+        # a failed test can have released it already
+        if (handler.release.getCount()) {
+            handler.release.dec();
+        }
         if (server) {
             server.stop();
         }
@@ -457,10 +460,17 @@ string sub start(string tenant, string app, string action) {
     }
 
     blockedStopTest() {
-        string id = start("f", "blocked-events", {"url": sprintf("http://127.0.0.1:%d/block", port)});
+        string id = start("f", "held-events", {"url": sprintf("http://127.0.0.1:%d/block", port)});
         # the function waits in the request: the server got it and does not answer
         assertTrue(handler.arrived.get(HangGuard));
-        assertEq({}, call("stop", "f", (id,)));
+        # the stop ends the request, long before the request's own limit
+        Queue stopped();
+        background sub () { stopped.push(call("stop", "f", (id,))); }();
+        {
+            # the answer ends the request that a failed stop left
+            on_error handler.release.dec();
+            assertEq({}, stopped.get(60s));
+        }
         # the source has given back its call and its program: the tenant can use its only one
         TenantActionRunner::setTenantLimits(<TsTenantLimits>{"max_concurrent": 1, "max_programs": 1});
         on_exit TenantActionRunner::setTenantLimits(<TsTenantLimits>{});
