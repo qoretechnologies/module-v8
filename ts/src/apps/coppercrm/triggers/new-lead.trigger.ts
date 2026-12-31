@@ -19,6 +19,7 @@ import { getCopperCrmLeadStatusAllowedValues } from '../helpers/get-lead-status-
 import { getCopperCrmCustomerSourceAllowedValues } from '../helpers/get-customer-source-allowed-values';
 import { getCopperCrmUserAllowedValues } from '../helpers/get-user-allowed-values';
 import { getCopperCrmLeadAllowedValues } from '../helpers/get-lead-allowed-values';
+import { withTypedIds } from '../helpers/typed-id';
 
 const action = 'new_lead';
 
@@ -28,6 +29,7 @@ const options = {
       type: 'list',
       element_type: { type: 'number' },
     },
+    element_allowed_values_creatable: true,
     get_element_allowed_values: getCopperCrmLeadAllowedValues,
   },
   page_number: {
@@ -130,6 +132,10 @@ const options = {
   },
 } satisfies TQoreOptions;
 
+/** The options as the filters of a search, with checked IDs. */
+const getFilters = (opts?: Record<string, any>): Record<string, any> =>
+  withTypedIds<Record<string, any>>({ ...opts }, ['ids']);
+
 /** The newest items, which each poll looks at. */
 const ITEMS_PER_POLL = 20;
 
@@ -145,7 +151,7 @@ const NewLead = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: CopperCrmError,
     });
 
-    const opts = context.opts || {};
+    const opts = getFilters(context.opts);
 
     const getItems = () => {
       return fetchLatestRecords({
@@ -172,7 +178,7 @@ const NewLead = QoreAppCreator.createLocalizedTrigger({
 
     const records = await fetchLatestRecords({
       token,
-      filters: context.opts || {},
+      filters: getFilters(context.opts),
     });
 
     return records?.length > 0 ? records[0] : null;

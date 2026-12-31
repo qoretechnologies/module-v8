@@ -1252,8 +1252,8 @@
           "message": "Konkrétne leady na získanie"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX2xlYWRz.option.aWRz.desc": {
-          "source": "List of specific lead IDs to retrieve",
-          "message": "Zoznam konkrétnych ID leadov na získanie"
+          "source": "List of specific lead IDs to retrieve. The list of choices has at most the first 600 leads; for another one, type its ID",
+          "message": "Zoznam konkrétnych ID leadov na získanie. Ponuka obsahuje najviac prvých 600 záujemcov; pre iného zadajte jeho ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX2xlYWRz.option.cGFnZV9udW1iZXI.display_name": {
           "source": "Page number",
@@ -1712,8 +1712,8 @@
           "message": "Pridružená spoločnosť"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX3BlcnNvbg.option.Y29tcGFueV9pZA.desc": {
-          "source": "The company where this person works",
-          "message": "Spoločnosť, v ktorej táto osoba pracuje"
+          "source": "The company where this person works. The list of choices has at most the first 600 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "Spoločnosť, v ktorej táto osoba pracuje. Ponuka obsahuje najviac prvých 600 spoločností; pre inú zadajte jej ID. Skontrolujte ho: nesprávne ID môže zasiahnuť inú spoločnosť"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX3BlcnNvbg.option.Y29udGFjdF90eXBlX2lk.display_name": {
           "source": "Contact type",
@@ -2192,8 +2192,8 @@
           "message": "Aktualizovaná spoločnosť"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX3BlcnNvbg.option.Y29tcGFueV9pZA.desc": {
-          "source": "The updated company where this person works",
-          "message": "Aktualizovaná spoločnosť, v ktorej táto osoba pracuje"
+          "source": "The updated company where this person works. The list of choices has at most the first 600 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "Aktualizovaná spoločnosť, v ktorej táto osoba pracuje. Ponuka obsahuje najviac prvých 600 spoločností; pre inú zadajte jej ID. Skontrolujte ho: nesprávne ID môže zasiahnuť inú spoločnosť"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX3BlcnNvbg.option.Y29udGFjdF90eXBlX2lk.display_name": {
           "source": "Contact type",
@@ -2516,8 +2516,8 @@
           "message": "Konkrétne osoby na získanie"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX3Blb3BsZQ.option.aWRz.desc": {
-          "source": "List of specific person IDs to retrieve",
-          "message": "Zoznam konkrétnych ID osôb na získanie"
+          "source": "List of specific person IDs to retrieve. The list of choices has at most the first 600 people; for another one, type its ID",
+          "message": "Zoznam konkrétnych ID osôb na získanie. Ponuka obsahuje najviac prvých 600 osôb; pre inú zadajte jej ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX3Blb3BsZQ.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -2648,8 +2648,8 @@
           "message": "Pridružené spoločnosti"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX3Blb3BsZQ.option.Y29tcGFueV9pZHM.desc": {
-          "source": "Filter people by associated companies",
-          "message": "Filtrovať osoby podľa priradených spoločností"
+          "source": "Filter people by associated companies. The list of choices has at most the first 600 companies; for another one, type its ID",
+          "message": "Filtrovať osoby podľa priradených spoločností. Ponuka obsahuje najviac prvých 600 spoločností; pre inú zadajte jej ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX3Blb3BsZQ.option.dGFncw.display_name": {
           "source": "Tags",
@@ -3328,8 +3328,8 @@
           "message": "Konkrétne úlohy na získanie"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX3Rhc2tz.option.aWRz.desc": {
-          "source": "List of specific task IDs to retrieve",
-          "message": "Zoznam konkrétnych ID úloh na získanie"
+          "source": "List of specific task IDs to retrieve. The list of choices has at most the first 600 tasks; for another one, type its ID",
+          "message": "Zoznam konkrétnych ID úloh na získanie. Ponuka obsahuje najviac prvých 600 úloh; pre inú zadajte jej ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX3Rhc2tz.option.cGFnZV9udW1iZXI.display_name": {
           "source": "Page number",
@@ -3844,8 +3844,8 @@
           "message": "Hlavná kontaktná osoba"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX2NvbXBhbnk.option.cHJpbWFyeV9jb250YWN0X2lk.desc": {
-          "source": "The primary contact person associated with this company",
-          "message": "Hlavná kontaktná osoba spojená s touto spoločnosťou"
+          "source": "The primary contact person associated with this company. The list of choices has at most the first 600 people; for another one, type its ID. Check it: a wrong ID can hit another person",
+          "message": "Hlavná kontaktná osoba spojená s touto spoločnosťou. Ponuka obsahuje najviac prvých 600 osôb; pre inú zadajte jej ID. Skontrolujte ho: nesprávne ID môže zasiahnuť inú osobu"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX2NvbXBhbnk.option.c29jaWFscw.display_name": {
           "source": "Social media",
@@ -4228,8 +4228,8 @@
           "message": "Aktualizovaný primárny kontakt"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX2NvbXBhbnk.option.cHJpbWFyeV9jb250YWN0X2lk.desc": {
-          "source": "The new primary contact person for this company",
-          "message": "Nová primárna kontaktná osoba pre túto spoločnosť"
+          "source": "The new primary contact person for this company. The list of choices has at most the first 600 people; for another one, type its ID. Check it: a wrong ID can hit another person",
+          "message": "Nová primárna kontaktná osoba pre túto spoločnosť. Ponuka obsahuje najviac prvých 600 osôb; pre inú zadajte jej ID. Skontrolujte ho: nesprávne ID môže zasiahnuť inú osobu"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX2NvbXBhbnk.option.c29jaWFscw.display_name": {
           "source": "Social media",
@@ -4416,8 +4416,8 @@
           "message": "Konkrétne spoločnosti na získanie"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX2NvbXBhbmllcw.option.aWRz.desc": {
-          "source": "List of specific company IDs to retrieve",
-          "message": "Zoznam konkrétnych ID spoločností na získanie"
+          "source": "List of specific company IDs to retrieve. The list of choices has at most the first 600 companies; for another one, type its ID",
+          "message": "Zoznam konkrétnych ID spoločností na získanie. Ponuka obsahuje najviac prvých 600 spoločností; pre inú zadajte jej ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX2NvbXBhbmllcw.option.cGFnZV9udW1iZXI.display_name": {
           "source": "Page number",
@@ -4800,8 +4800,8 @@
           "message": "Pridružená spoločnosť"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX29wcG9ydHVuaXR5.option.Y29tcGFueV9pZA.desc": {
-          "source": "The company associated with this opportunity",
-          "message": "Spoločnosť pridružená k tejto príležitosti"
+          "source": "The company associated with this opportunity. The list of choices has at most the first 600 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "Spoločnosť pridružená k tejto príležitosti. Ponuka obsahuje najviac prvých 600 spoločností; pre inú zadajte jej ID. Skontrolujte ho: nesprávne ID môže zasiahnuť inú spoločnosť"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX29wcG9ydHVuaXR5.option.Y3VzdG9tZXJfc291cmNlX2lk.display_name": {
           "source": "Customer source",
@@ -5036,8 +5036,8 @@
           "message": "Aktualizovaný primárny kontakt"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX29wcG9ydHVuaXR5.option.cHJpbWFyeV9jb250YWN0X2lk.desc": {
-          "source": "The updated primary contact person",
-          "message": "Aktualizovaná primárna kontaktná osoba"
+          "source": "The updated primary contact person. The list of choices has at most the first 600 people; for another one, type its ID. Check it: a wrong ID can hit another person",
+          "message": "Aktualizovaná primárna kontaktná osoba. Ponuka obsahuje najviac prvých 600 osôb; pre inú zadajte jej ID. Skontrolujte ho: nesprávne ID môže zasiahnuť inú osobu"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX29wcG9ydHVuaXR5.option.YXNzaWduZWVfaWQ.display_name": {
           "source": "Assignee",
@@ -5072,8 +5072,8 @@
           "message": "Aktualizovaná spoločnosť"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX29wcG9ydHVuaXR5.option.Y29tcGFueV9pZA.desc": {
-          "source": "The updated associated company",
-          "message": "Aktualizovaná pridružená spoločnosť"
+          "source": "The updated associated company. The list of choices has at most the first 600 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "Aktualizovaná pridružená spoločnosť. Ponuka obsahuje najviac prvých 600 spoločností; pre inú zadajte jej ID. Skontrolujte ho: nesprávne ID môže zasiahnuť inú spoločnosť"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX29wcG9ydHVuaXR5.option.Y3VzdG9tZXJfc291cmNlX2lk.display_name": {
           "source": "Customer source",
@@ -5284,8 +5284,8 @@
           "message": "Špecifické príležitosti na získanie"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX29wcG9ydHVuaXRpZXM.option.aWRz.desc": {
-          "source": "List of specific opportunity IDs to retrieve",
-          "message": "Zoznam špecifických ID príležitostí na získanie"
+          "source": "List of specific opportunity IDs to retrieve. The list of choices has at most the first 600 opportunities; for another one, type its ID",
+          "message": "Zoznam špecifických ID príležitostí na získanie. Ponuka obsahuje najviac prvých 600 príležitostí; pre inú zadajte jej ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX29wcG9ydHVuaXRpZXM.option.cGFnZV9udW1iZXI.display_name": {
           "source": "Page number",
@@ -5428,8 +5428,8 @@
           "message": "Pridružené spoločnosti"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX29wcG9ydHVuaXRpZXM.option.Y29tcGFueV9pZHM.desc": {
-          "source": "Filter opportunities by associated companies",
-          "message": "Filtrovať príležitosti podľa pridružených spoločností"
+          "source": "Filter opportunities by associated companies. The list of choices has at most the first 600 companies; for another one, type its ID",
+          "message": "Filtrovať príležitosti podľa pridružených spoločností. Ponuka obsahuje najviac prvých 600 spoločností; pre inú zadajte jej ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX29wcG9ydHVuaXRpZXM.option.Y3VzdG9tZXJfc291cmNlX2lkcw.display_name": {
           "source": "Customer sources",
@@ -5488,8 +5488,8 @@
           "message": "Hlavné kontakty"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX29wcG9ydHVuaXRpZXM.option.cHJpbWFyeV9jb250YWN0X2lkcw.desc": {
-          "source": "Filter opportunities by primary contact",
-          "message": "Filtrovať príležitosti podľa hlavného kontaktu"
+          "source": "Filter opportunities by primary contact. The list of choices has at most the first 600 people; for another one, type its ID",
+          "message": "Filtrovať príležitosti podľa hlavného kontaktu. Ponuka obsahuje najviac prvých 600 osôb; pre inú zadajte jej ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX29wcG9ydHVuaXRpZXM.option.cHJpb3JpdGllcw.display_name": {
           "source": "Priorities",
@@ -5768,8 +5768,8 @@
           "message": "Špecifickí záujemcovia na sledovanie"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X2xlYWQ.option.aWRz.desc": {
-          "source": "Only trigger for these specific lead IDs",
-          "message": "Spustiť len pre tieto špecifické ID záujemcov"
+          "source": "Only trigger for these specific lead IDs. The list of choices has at most the first 600 leads; for another one, type its ID",
+          "message": "Spustiť len pre tieto špecifické ID záujemcov. Ponuka obsahuje najviac prvých 600 záujemcov; pre iného zadajte jeho ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X2xlYWQ.option.cGFnZV9udW1iZXI.display_name": {
           "source": "Page number",
@@ -6084,8 +6084,8 @@
           "message": "Špecifické osoby na sledovanie"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X3BlcnNvbg.option.aWRz.desc": {
-          "source": "Only trigger for these specific person IDs",
-          "message": "Spustiť len pre tieto špecifické ID osôb"
+          "source": "Only trigger for these specific person IDs. The list of choices has at most the first 600 people; for another one, type its ID",
+          "message": "Spustiť len pre tieto špecifické ID osôb. Ponuka obsahuje najviac prvých 600 osôb; pre inú zadajte jej ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X3BlcnNvbg.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -6216,8 +6216,8 @@
           "message": "Filtrovať podľa spoločnosti"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X3BlcnNvbg.option.Y29tcGFueV9pZHM.desc": {
-          "source": "Only trigger for people associated with these companies",
-          "message": "Spustiť len pre osoby spojené s týmito spoločnosťami"
+          "source": "Only trigger for people associated with these companies. The list of choices has at most the first 600 companies; for another one, type its ID",
+          "message": "Spustiť len pre osoby spojené s týmito spoločnosťami. Ponuka obsahuje najviac prvých 600 spoločností; pre inú zadajte jej ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X3BlcnNvbg.option.dGFncw.display_name": {
           "source": "Tags",
@@ -6344,8 +6344,8 @@
           "message": "Špecifické príležitosti na sledovanie"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X29wcG9ydHVuaXR5.option.aWRz.desc": {
-          "source": "Only trigger for these specific opportunity IDs",
-          "message": "Spustiť iba pre tieto špecifické ID príležitostí"
+          "source": "Only trigger for these specific opportunity IDs. The list of choices has at most the first 600 opportunities; for another one, type its ID",
+          "message": "Spustiť iba pre tieto špecifické ID príležitostí. Ponuka obsahuje najviac prvých 600 príležitostí; pre inú zadajte jej ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X29wcG9ydHVuaXR5.option.cGFnZV9udW1iZXI.display_name": {
           "source": "Page number",
@@ -6436,8 +6436,8 @@
           "message": "Filtrovať podľa spoločnosti"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X29wcG9ydHVuaXR5.option.Y29tcGFueV9pZHM.desc": {
-          "source": "Only trigger for opportunities associated with these companies",
-          "message": "Spustiť iba pre príležitosti spojené s týmito spoločnosťami"
+          "source": "Only trigger for opportunities associated with these companies. The list of choices has at most the first 600 companies; for another one, type its ID",
+          "message": "Spustiť iba pre príležitosti spojené s týmito spoločnosťami. Ponuka obsahuje najviac prvých 600 spoločností; pre inú zadajte jej ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X29wcG9ydHVuaXR5.option.Y3VzdG9tZXJfc291cmNlX2lkcw.display_name": {
           "source": "Customer sources",
@@ -6496,8 +6496,8 @@
           "message": "Filtrovať podľa hlavného kontaktu"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X29wcG9ydHVuaXR5.option.cHJpbWFyeV9jb250YWN0X2lkcw.desc": {
-          "source": "Only trigger for opportunities with these primary contacts",
-          "message": "Spustiť iba pre príležitosti s týmito hlavnými kontaktmi"
+          "source": "Only trigger for opportunities with these primary contacts. The list of choices has at most the first 600 people; for another one, type its ID",
+          "message": "Spustiť iba pre príležitosti s týmito hlavnými kontaktmi. Ponuka obsahuje najviac prvých 600 osôb; pre inú zadajte jej ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X29wcG9ydHVuaXR5.option.cHJpb3JpdGllcw.display_name": {
           "source": "Priorities",
@@ -6680,8 +6680,8 @@
           "message": "Špecifické spoločnosti na sledovanie"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X2NvbXBhbnk.option.aWRz.desc": {
-          "source": "Only trigger for these specific company IDs",
-          "message": "Spustiť iba pre tieto špecifické ID spoločností"
+          "source": "Only trigger for these specific company IDs. The list of choices has at most the first 600 companies; for another one, type its ID",
+          "message": "Spustiť iba pre tieto špecifické ID spoločností. Ponuka obsahuje najviac prvých 600 spoločností; pre inú zadajte jej ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X2NvbXBhbnk.option.cGFnZV9udW1iZXI.display_name": {
           "source": "Page number",
@@ -6936,8 +6936,8 @@
           "message": "Špecifické úlohy na sledovanie"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X3Rhc2s.option.aWRz.desc": {
-          "source": "Only trigger for these specific task IDs",
-          "message": "Spustiť len pre tieto špecifické ID úloh"
+          "source": "Only trigger for these specific task IDs. The list of choices has at most the first 600 tasks; for another one, type its ID",
+          "message": "Spustiť len pre tieto špecifické ID úloh. Ponuka obsahuje najviac prvých 600 úloh; pre inú zadajte jej ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X3Rhc2s.option.cGFnZV9udW1iZXI.display_name": {
           "source": "Page number",

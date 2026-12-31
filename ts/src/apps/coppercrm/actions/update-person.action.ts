@@ -22,7 +22,7 @@ import { getCopperCrmPersonAllowedValues } from '../helpers/get-person-allowed-v
 import { getCopperCrmUserAllowedValues } from '../helpers/get-user-allowed-values';
 import CopperCrmPersonResponseType from '../response-types/person';
 import { getCopperCrmTagAllowedValues } from '../helpers/get-tag-allowed-values';
-import { typedId } from '../helpers/typed-id';
+import { typedId, withTypedIds } from '../helpers/typed-id';
 
 const action = 'update_person';
 
@@ -73,6 +73,7 @@ const options: TQoreOptions = {
   },
   company_id: {
     type: 'number',
+    allowed_values_creatable: true,
     get_allowed_values: getCopperCrmCompanyAllowedValues,
   },
   contact_type_id: {
@@ -220,7 +221,10 @@ const UpdatePerson = QoreAppCreator.createLocalizedAction<typeof options>({
       ? mapCopperCrmCustomFieldsObjectToArray(obj.custom_fields)
       : [];
 
-    const baseFields = omit(obj, ['custom_fields', 'person_id']);
+    const baseFields = withTypedIds<Record<string, any>>(
+      omit(obj, ['custom_fields', 'person_id']),
+      ['company_id']
+    );
 
     const body = {
       ...baseFields,

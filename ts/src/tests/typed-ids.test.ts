@@ -271,6 +271,12 @@ const SERVICES: Record<string, IService> = {
   coppercrm: {
     page: (_url, number) => page(number * 200, 200),
     headers: () => ({ 'x-pw-total': `${TOTAL}` }),
+    answer: ({ pathname }) => {
+      if (pathname.endsWith('/custom_field_definitions')) {
+        return [];
+      }
+      return pathname.endsWith('/search') ? { results: [{ id: 1 }] } : { id: 1 };
+    },
   },
   front: {
     page: ({ searchParams }) => {
@@ -394,10 +400,13 @@ beforeAll(() => service.start());
 afterAll(() => service.stop());
 
 /** The requests of an action, or of a trigger that is started and asked for an example, with this value of a field */
-const run = async (field: IField, text: string) => {
-  const { app, item, path, several } = field;
+const run = (field: IField, text: string) =>
   // a field for a number gets a number
-  const id = hasNumber(field) && /^-?\d+(\.\d+)?$/.test(text) ? Number(text) : text;
+  runWith(field, hasNumber(field) && /^-?\d+(\.\d+)?$/.test(text) ? Number(text) : text);
+/** The same with an empty value; a field for a number cannot have an empty text */
+const runEmpty = (field: IField) => runWith(field, hasNumber(field) ? null : '', true);
+const runWith = async (field: IField, id: unknown, empty = false) => {
+  const { app, item, path, several } = field;
   const more = Object.entries(SERVICES[app].opts ?? {}).filter(([name]) => name in item.options);
   const opts = {
     ...inventedOptions(item.options, true),
@@ -414,9 +423,13 @@ const run = async (field: IField, text: string) => {
     .slice(0, -1)
     .map((name) => (value: any) => (Array.isArray(value[name]) ? value[name][0] : value[name]))
     .reduce((value, next) => next(value), opts);
-  parent[last] = several ? ['1', id] : id;
+  const list = empty ? [] : [hasNumber(field) ? 1 : '1', id];
+  parent[last] = several ? list : id;
   const context = { conn_opts: inventedConnection, opts };
   let answered = false;
+  // a trigger that sends no request at all ends, too
+  let asked = 0;
+  const stop = () => answered || ++asked > 20;
   const answer = (method: string, url: string) => {
     answered = true;
     return SERVICES[app].answer?.(urlOf(url), method) ?? { id: '1', data: [{ id: '1' }], total: 1 };
@@ -425,18 +438,13 @@ const run = async (field: IField, text: string) => {
     item.api_function && (() => item.api_function(opts, {}, context)),
     item.webhook_register && (() => item.webhook_register(context, 'https://example.com/hook')),
     // a trigger that asks the service itself ends after its first answer
-    item.event_function &&
-      (() =>
-        item.event_function(
-          context,
-          () => undefined,
-          () => answered
-        )),
+    item.event_function && (() => item.event_function(context, () => undefined, stop)),
     item.get_example_event_data && (() => item.get_example_event_data(context)),
   ].filter(Boolean);
   const results = [];
   for (const call of calls) {
     answered = false;
+    asked = 0;
     const { error, reads, writes } = await service.run({ answer }, call);
     results.push({
       error,
@@ -629,7 +637,15 @@ describe('A typed ID', () => {
 });
 
 /** Optional fields with a cut list covered by these commits */
-const OPTIONAL_DONE = ['attio', 'clickup', 'front', 'sentry', 'todoist', 'zohocrm'];
+const OPTIONAL_DONE = [
+  'attio',
+  'clickup',
+  'coppercrm',
+  'front',
+  'sentry',
+  'todoist',
+  'zohocrm',
+];
 /** Cut-list getters used only on optional fields (not in typed-ids.json's required-field incomplete map) */
 const OPTIONAL_EXTRA: Record<string, Record<string, IIncomplete>> = {
   front: {
@@ -643,6 +659,16 @@ const optionalLimitOf = ({ app, getter }: IField): IIncomplete | undefined =>
   incomplete[app]?.[getter] ?? OPTIONAL_EXTRA[app]?.[getter];
 /** Optional fields whose value only chooses another option's list and is not sent by the action */
 const OPTIONAL_NOT_SENT = new Set(['sentry/update_issue/projectId']);
+
+/** What an update sends for an empty value that takes the item off */
+const EMPTY_SENT: Record<string, string> = {
+  'coppercrm/update_company/primary_contact_id': '"primary_contact_id":null',
+  'coppercrm/update_opportunity/company_id': '"company_id":null',
+  'coppercrm/update_opportunity/primary_contact_id': '"primary_contact_id":null',
+  'coppercrm/update_person/company_id': '"company_id":null',
+  'front/update_conversation_assignee/assigneeId': '"assignee_id":null',
+  'sentry/update_issue/assignedTo': '"assignedTo":""',
+};
 
 const optionalFieldsOf = (app: string): IField[] => {
   const found: IField[] = [];
@@ -771,64 +797,12 @@ describe('An optional field with a list of choices that is not complete', () => 
   it.each(table(optionalTypedFields))(
     'of %s accepts an empty value without error, as on develop',
     async (_name, field) => {
-      const emptyCalls = await (async () => {
-        const { app, item, path, several } = field;
-        const more = Object.entries(SERVICES[app].opts ?? {}).filter(
-          ([name]) => name in item.options
-        );
-        const opts = {
-          ...inventedOptions(item.options, true),
-          ...SERVICES[app].extraOpts,
-          ...Object.fromEntries(more),
-        };
-        const last = path[path.length - 1];
-        const parent = path
-          .slice(0, -1)
-          .map(
-            (name) => (value: any) => (Array.isArray(value[name]) ? value[name][0] : value[name])
-          )
-          .reduce((value, next) => next(value), opts);
-        parent[last] = several ? [] : '';
-        const context = { conn_opts: inventedConnection, opts };
-        let answered = false;
-        const answer = (method: string, url: string) => {
-          answered = true;
-          return (
-            SERVICES[app].answer?.(urlOf(url), method) ?? { id: '1', data: [{ id: '1' }], total: 1 }
-          );
-        };
-        const calls = [
-          item.api_function && (() => item.api_function(opts, {}, context)),
-          item.webhook_register &&
-            (() => item.webhook_register(context, 'https://example.com/hook')),
-          item.event_function &&
-            (() =>
-              item.event_function(
-                context,
-                () => undefined,
-                () => answered
-              )),
-          item.get_example_event_data && (() => item.get_example_event_data(context)),
-        ].filter(Boolean);
-        const results = [];
-        for (const call of calls) {
-          answered = false;
-          const { error, reads, writes } = await service.run({ answer }, call);
-          results.push({ error, requests: [...reads, ...writes] });
-        }
-        return results;
-      })();
+      const emptyCalls = await runEmpty(field);
       expect(emptyCalls.map(({ error }) => error)).toEqual(emptyCalls.map(() => undefined));
       expect(emptyCalls.flatMap(({ requests }) => requests).length).toBeGreaterThan(0);
-      if (nameOf(field) === 'sentry/update_issue/assignedTo') {
-        expect(emptyCalls.flatMap(({ requests }) => requests).join('\n')).toContain(
-          '"assignedTo":""'
-        );
-      }
-      if (nameOf(field) === 'front/update_conversation_assignee/assigneeId') {
-        expect(emptyCalls.flatMap(({ requests }) => requests).join('\n')).toContain(
-          '"assignee_id":null'
-        );
+      const sent = EMPTY_SENT[nameOf(field)];
+      if (sent) {
+        expect(emptyCalls.flatMap(({ requests }) => requests).join('\n')).toContain(sent);
       }
     }
   );

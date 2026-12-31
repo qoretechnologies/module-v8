@@ -98,7 +98,8 @@ const CopperCrmAppEn = {
         primary_contact_id: {
           displayName: 'Primary contact',
           shortDesc: 'Main contact person',
-          longDesc: 'The primary contact person associated with this company',
+          longDesc:
+            'The primary contact person associated with this company. The list of choices has at most the first 600 people; for another one, type its ID. Check it: a wrong ID can hit another person',
         },
         socials: {
           displayName: 'Social media',
@@ -370,7 +371,8 @@ const CopperCrmAppEn = {
         company_id: {
           displayName: 'Company',
           shortDesc: 'Associated company',
-          longDesc: 'The company associated with this opportunity',
+          longDesc:
+            'The company associated with this opportunity. The list of choices has at most the first 600 companies; for another one, type its ID. Check it: a wrong ID can hit another company',
         },
         customer_source_id: {
           displayName: 'Customer source',
@@ -500,7 +502,8 @@ const CopperCrmAppEn = {
         company_id: {
           displayName: 'Company',
           shortDesc: 'Associated company',
-          longDesc: 'The company where this person works',
+          longDesc:
+            'The company where this person works. The list of choices has at most the first 600 companies; for another one, type its ID. Check it: a wrong ID can hit another company',
         },
         contact_type_id: {
           displayName: 'Contact type',
@@ -848,7 +851,8 @@ const CopperCrmAppEn = {
         ids: {
           displayName: 'Company IDs',
           shortDesc: 'Specific companies to retrieve',
-          longDesc: 'List of specific company IDs to retrieve',
+          longDesc:
+            'List of specific company IDs to retrieve. The list of choices has at most the first 600 companies; for another one, type its ID',
         },
         page_number: {
           displayName: 'Page number',
@@ -972,7 +976,8 @@ const CopperCrmAppEn = {
         ids: {
           displayName: 'Lead IDs',
           shortDesc: 'Specific leads to retrieve',
-          longDesc: 'List of specific lead IDs to retrieve',
+          longDesc:
+            'List of specific lead IDs to retrieve. The list of choices has at most the first 600 leads; for another one, type its ID',
         },
         page_number: {
           displayName: 'Page number',
@@ -1101,7 +1106,8 @@ const CopperCrmAppEn = {
         ids: {
           displayName: 'Opportunity IDs',
           shortDesc: 'Specific opportunities to retrieve',
-          longDesc: 'List of specific opportunity IDs to retrieve',
+          longDesc:
+            'List of specific opportunity IDs to retrieve. The list of choices has at most the first 600 opportunities; for another one, type its ID',
         },
         page_number: {
           displayName: 'Page number',
@@ -1136,7 +1142,8 @@ const CopperCrmAppEn = {
         company_ids: {
           displayName: 'Companies',
           shortDesc: 'Associated companies',
-          longDesc: 'Filter opportunities by associated companies',
+          longDesc:
+            'Filter opportunities by associated companies. The list of choices has at most the first 600 companies; for another one, type its ID',
         },
         customer_source_ids: {
           displayName: 'Customer sources',
@@ -1161,7 +1168,8 @@ const CopperCrmAppEn = {
         primary_contact_ids: {
           displayName: 'Primary contacts',
           shortDesc: 'Main contacts',
-          longDesc: 'Filter opportunities by primary contact',
+          longDesc:
+            'Filter opportunities by primary contact. The list of choices has at most the first 600 people; for another one, type its ID',
         },
         priorities: {
           displayName: 'Priorities',
@@ -1265,7 +1273,8 @@ const CopperCrmAppEn = {
         ids: {
           displayName: 'Person IDs',
           shortDesc: 'Specific people to retrieve',
-          longDesc: 'List of specific person IDs to retrieve',
+          longDesc:
+            'List of specific person IDs to retrieve. The list of choices has at most the first 600 people; for another one, type its ID',
         },
         name: {
           displayName: 'Name',
@@ -1320,7 +1329,8 @@ const CopperCrmAppEn = {
         company_ids: {
           displayName: 'Companies',
           shortDesc: 'Associated companies',
-          longDesc: 'Filter people by associated companies',
+          longDesc:
+            'Filter people by associated companies. The list of choices has at most the first 600 companies; for another one, type its ID',
         },
         tags: {
           displayName: 'Tags',
@@ -1394,7 +1404,8 @@ const CopperCrmAppEn = {
         ids: {
           displayName: 'Task IDs',
           shortDesc: 'Specific tasks to retrieve',
-          longDesc: 'List of specific task IDs to retrieve',
+          longDesc:
+            'List of specific task IDs to retrieve. The list of choices has at most the first 600 tasks; for another one, type its ID',
         },
         page_number: {
           displayName: 'Page number',
@@ -1589,7 +1600,8 @@ const CopperCrmAppEn = {
         primary_contact_id: {
           displayName: 'Primary contact',
           shortDesc: 'Updated primary contact',
-          longDesc: 'The new primary contact person for this company',
+          longDesc:
+            'The new primary contact person for this company. The list of choices has at most the first 600 people; for another one, type its ID. Check it: a wrong ID can hit another person',
         },
         socials: {
           displayName: 'Social media',
@@ -1852,7 +1864,8 @@ const CopperCrmAppEn = {
         primary_contact_id: {
           displayName: 'Primary contact',
           shortDesc: 'Updated primary contact',
-          longDesc: 'The updated primary contact person',
+          longDesc:
+            'The updated primary contact person. The list of choices has at most the first 600 people; for another one, type its ID. Check it: a wrong ID can hit another person',
         },
         assignee_id: {
           displayName: 'Assignee',
@@ -1867,7 +1880,8 @@ const CopperCrmAppEn = {
         company_id: {
           displayName: 'Company',
           shortDesc: 'Updated company',
-          longDesc: 'The updated associated company',
+          longDesc:
+            'The updated associated company. The list of choices has at most the first 600 companies; for another one, type its ID. Check it: a wrong ID can hit another company',
         },
         customer_source_id: {
           displayName: 'Customer source',
@@ -2002,7 +2016,8 @@ const CopperCrmAppEn = {
         company_id: {
           displayName: 'Company',
           shortDesc: 'Updated company',
-          longDesc: 'The updated company where this person works',
+          longDesc:
+            'The updated company where this person works. The list of choices has at most the first 600 companies; for another one, type its ID. Check it: a wrong ID can hit another company',
         },
         contact_type_id: {
           displayName: 'Contact type',
@@ -2205,7 +2220,8 @@ const CopperCrmAppEn = {
         ids: {
           displayName: 'Company IDs',
           shortDesc: 'Specific companies to watch',
-          longDesc: 'Only trigger for these specific company IDs',
+          longDesc:
+            'Only trigger for these specific company IDs. The list of choices has at most the first 600 companies; for another one, type its ID',
         },
         page_number: {
           displayName: 'Page number',
@@ -2308,7 +2324,8 @@ const CopperCrmAppEn = {
         ids: {
           displayName: 'Lead IDs',
           shortDesc: 'Specific leads to watch',
-          longDesc: 'Only trigger for these specific lead IDs',
+          longDesc:
+            'Only trigger for these specific lead IDs. The list of choices has at most the first 600 leads; for another one, type its ID',
         },
         page_number: {
           displayName: 'Page number',
@@ -2436,7 +2453,8 @@ const CopperCrmAppEn = {
         ids: {
           displayName: 'Opportunity IDs',
           shortDesc: 'Specific opportunities to watch',
-          longDesc: 'Only trigger for these specific opportunity IDs',
+          longDesc:
+            'Only trigger for these specific opportunity IDs. The list of choices has at most the first 600 opportunities; for another one, type its ID',
         },
         page_number: {
           displayName: 'Page number',
@@ -2471,7 +2489,8 @@ const CopperCrmAppEn = {
         company_ids: {
           displayName: 'Companies',
           shortDesc: 'Filter by company',
-          longDesc: 'Only trigger for opportunities associated with these companies',
+          longDesc:
+            'Only trigger for opportunities associated with these companies. The list of choices has at most the first 600 companies; for another one, type its ID',
         },
         customer_source_ids: {
           displayName: 'Customer sources',
@@ -2496,7 +2515,8 @@ const CopperCrmAppEn = {
         primary_contact_ids: {
           displayName: 'Primary contacts',
           shortDesc: 'Filter by primary contact',
-          longDesc: 'Only trigger for opportunities with these primary contacts',
+          longDesc:
+            'Only trigger for opportunities with these primary contacts. The list of choices has at most the first 600 people; for another one, type its ID',
         },
         priorities: {
           displayName: 'Priorities',
@@ -2559,7 +2579,8 @@ const CopperCrmAppEn = {
         ids: {
           displayName: 'Person IDs',
           shortDesc: 'Specific people to watch',
-          longDesc: 'Only trigger for these specific person IDs',
+          longDesc:
+            'Only trigger for these specific person IDs. The list of choices has at most the first 600 people; for another one, type its ID',
         },
         name: {
           displayName: 'Name',
@@ -2614,7 +2635,8 @@ const CopperCrmAppEn = {
         company_ids: {
           displayName: 'Companies',
           shortDesc: 'Filter by company',
-          longDesc: 'Only trigger for people associated with these companies',
+          longDesc:
+            'Only trigger for people associated with these companies. The list of choices has at most the first 600 companies; for another one, type its ID',
         },
         tags: {
           displayName: 'Tags',
@@ -2667,7 +2689,8 @@ const CopperCrmAppEn = {
         ids: {
           displayName: 'Task IDs',
           shortDesc: 'Specific tasks to watch',
-          longDesc: 'Only trigger for these specific task IDs',
+          longDesc:
+            'Only trigger for these specific task IDs. The list of choices has at most the first 600 tasks; for another one, type its ID',
         },
         page_number: {
           displayName: 'Page number',

@@ -22,6 +22,7 @@ import { getCopperCrmPipelineStageAllowedValues } from '../helpers/get-pipeline-
 import { getCopperCrmTagAllowedValues } from '../helpers/get-tag-allowed-values';
 import { getCopperCrmUserAllowedValues } from '../helpers/get-user-allowed-values';
 import { CopperCrmOpportunityResponseType } from '../response-types/opportunity';
+import { withTypedIds } from '../helpers/typed-id';
 
 const action = 'search_opportunities';
 
@@ -42,6 +43,7 @@ const options = {
       type: 'list',
       element_type: { type: 'number' },
     },
+    element_allowed_values_creatable: true,
     get_element_allowed_values: getCopperCrmOpportunityAllowedValues,
   },
   page_number: {
@@ -94,6 +96,7 @@ const options = {
       type: 'list',
       element_type: { type: 'number' },
     },
+    element_allowed_values_creatable: true,
     get_element_allowed_values: getCopperCrmCompanyAllowedValues,
   },
   customer_source_ids: {
@@ -130,6 +133,7 @@ const options = {
       type: 'list',
       element_type: { type: 'number' },
     },
+    element_allowed_values_creatable: true,
     get_element_allowed_values: getCopperCrmPersonAllowedValues,
   },
   priorities: {
@@ -237,7 +241,11 @@ const SearchOpportunities = QoreAppCreator.createLocalizedAction<typeof options>
     });
 
     try {
-      const formattedObj = { ...obj } as Record<string, any>;
+      const formattedObj = withTypedIds<Record<string, any>>({ ...obj }, [
+        'ids',
+        'company_ids',
+        'primary_contact_ids',
+      ]);
 
       dateFields.forEach((field) => {
         const value = formattedObj[field];

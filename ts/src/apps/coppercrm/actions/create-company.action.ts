@@ -20,6 +20,7 @@ import { getCopperCrmPersonAllowedValues } from '../helpers/get-person-allowed-v
 import { getCopperCrmContactTypeAllowedValues } from '../helpers/get-contact-type-allowed-values';
 import { CopperCrmCompanyResponseType } from '../response-types/company';
 import { getCopperCrmTagAllowedValues } from '../helpers/get-tag-allowed-values';
+import { withTypedIds } from '../helpers/typed-id';
 
 const action = 'create_company';
 
@@ -82,6 +83,7 @@ const options = {
   },
   primary_contact_id: {
     type: 'number',
+    allowed_values_creatable: true,
     get_allowed_values: getCopperCrmPersonAllowedValues,
   },
   socials: {
@@ -169,7 +171,9 @@ const CreateCompany = QoreAppCreator.createLocalizedAction<typeof options>({
       ? mapCopperCrmCustomFieldsObjectToArray(obj.custom_fields)
       : [];
 
-    const baseFields = omit(obj, ['custom_fields']);
+    const baseFields = withTypedIds<Record<string, any>>(omit(obj, ['custom_fields']), [
+      'primary_contact_id',
+    ]);
 
     const body = {
       ...baseFields,

@@ -984,6 +984,8 @@ rest_modifiers: {
       group has the group's description, and that of a Contentful space reads every page of the organizations, too
     - Twilio: a poll of the triggers for new messages, recordings and transcriptions ends with an error if the service
       gives the position of an earlier page again, and the next poll starts over; before, it was read without an end
+    - Copper: an optional field whose list of choices has only the first entries of the service also takes a typed ID,
+      as the required fields do since version 1.6; an empty field acts as before
 
     @section TypeScriptActionInterface_v1_6 TypeScriptActionInterface v1.6
     - the module requires DataProvider 3.71
