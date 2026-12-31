@@ -10,6 +10,7 @@ import {
 } from '../helpers/constants';
 import { getTodoistProjectAllowedValues } from '../helpers/get-project-allowed-values';
 import { getTodoistSectionAllowedValues } from '../helpers/get-section-allowed-values';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'new_completed_task';
 
@@ -17,6 +18,7 @@ const options = {
   project_id: {
     type: 'string',
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getTodoistProjectAllowedValues,
   },
   section_id: {
@@ -57,6 +59,8 @@ const NewCompletedTask = QoreAppCreator.createLocalizedTrigger({
     });
 
     const { project_id, section_id, query } = context.opts || {};
+    const checkedProjectId =
+      project_id !== undefined ? typedId(project_id, 'project_id') : undefined;
 
     let lastPollTime = new Date().toISOString();
 
@@ -70,7 +74,7 @@ const NewCompletedTask = QoreAppCreator.createLocalizedTrigger({
       return fetchLatestTasks({
         token,
         since: lastPollTime,
-        ...(project_id && { project_id }),
+        ...(checkedProjectId && { project_id: checkedProjectId }),
         ...(section_id && { section_id }),
         ...(query && { query }),
       });
@@ -98,12 +102,14 @@ const NewCompletedTask = QoreAppCreator.createLocalizedTrigger({
     const until = new Date().toISOString();
 
     const { project_id, section_id, query } = context.opts || {};
+    const checkedProjectId =
+      project_id !== undefined ? typedId(project_id, 'project_id') : undefined;
 
     const tasks = await fetchLatestTasks({
       token,
       since,
       until,
-      ...(project_id && { project_id }),
+      ...(checkedProjectId && { project_id: checkedProjectId }),
       ...(section_id && { section_id }),
       ...(query && { query }),
       limit: 1,

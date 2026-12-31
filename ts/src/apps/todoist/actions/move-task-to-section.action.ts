@@ -5,6 +5,7 @@ import { todoistApiClient } from '../helpers/constants';
 import { getTodoistTaskAllowedValues } from '../helpers/get-task-allowed-values';
 import { getTodoistProjectAllowedValues } from '../helpers/get-project-allowed-values';
 import { getTodoistSectionAllowedValues } from '../helpers/get-section-allowed-values';
+import { typedId } from '../helpers/typed-id';
 import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'move_task_to_section';
@@ -13,6 +14,7 @@ const options = {
   task_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getTodoistTaskAllowedValues,
   },
   section_id: {
@@ -22,6 +24,7 @@ const options = {
   },
   project_id: {
     type: 'string',
+    allowed_values_creatable: true,
     get_allowed_values: getTodoistProjectAllowedValues,
     required_groups: ['task_destination'],
   },
@@ -40,18 +43,21 @@ const moveTaskToSection = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: TodoistError,
     });
 
+    const checkedTaskId = typedId(task_id, 'task_id');
     const { section_id, project_id } = obj || {};
+    const checkedProjectId =
+      project_id !== undefined ? typedId(project_id, 'project_id') : undefined;
     try {
       const response = await todoistApiClient<{
         results: Record<string, any>[];
         next_cursor?: string;
       }>({
-        path: apiPath`tasks/${task_id}/move`,
+        path: apiPath`tasks/${checkedTaskId}/move`,
         method: 'POST',
         token,
         body: {
           ...(section_id && { section_id }),
-          ...(project_id && { project_id }),
+          ...(checkedProjectId && { project_id: checkedProjectId }),
         },
       });
 

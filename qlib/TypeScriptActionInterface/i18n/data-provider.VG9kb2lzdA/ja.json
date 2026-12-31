@@ -372,8 +372,8 @@
           "message": "コメント対象のプロジェクト"
         },
         "app.VG9kb2lzdA.action.YWRkX2NvbW1lbnRfdG9fcHJvamVjdA.option.cHJvamVjdF9pZA.desc": {
-          "source": "Select the Todoist project where you want to add the comment.",
-          "message": "コメントを追加するTodoistプロジェクトを選択します。"
+          "source": "Select the Todoist project where you want to add the comment. The list of choices has at most the first 500 projects; for another one, type its ID. Check it: a wrong ID can hit another project.",
+          "message": "コメントを追加するTodoistプロジェクトを選択します。選択肢に表示されるのは最初の 500 件までのプロジェクトです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のプロジェクトに影響することがあります。"
         },
         "app.VG9kb2lzdA.action.YWRkX2NvbW1lbnRfdG9fdGFzaw.display_name": {
           "source": "Add comment to task",
@@ -408,8 +408,8 @@
           "message": "コメント対象のタスク"
         },
         "app.VG9kb2lzdA.action.YWRkX2NvbW1lbnRfdG9fdGFzaw.option.dGFza19pZA.desc": {
-          "source": "Select the Todoist task where you want to add the comment.",
-          "message": "コメントを追加するTodoistタスクを選択します。"
+          "source": "Select the Todoist task where you want to add the comment. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task.",
+          "message": "コメントを追加するTodoistタスクを選択します。選択肢に表示されるのは最初の 500 件までのタスクです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のタスクに影響することがあります。"
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Byb2plY3Q.display_name": {
           "source": "Create project",
@@ -540,8 +540,8 @@
           "message": "このタスクのプロジェクト"
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Rhc2s.option.cHJvamVjdF9pZA.desc": {
-          "source": "Select which Todoist project this task belongs to. If not specified, the task will be added to your Inbox.",
-          "message": "このタスクが属するTodoistプロジェクトを選択します。指定しない場合、タスクはインボックスに追加されます。"
+          "source": "Select which Todoist project this task belongs to. If not specified, the task will be added to your Inbox. The list of choices has at most the first 500 projects; for another one, type its ID. Check it: a wrong ID can hit another project.",
+          "message": "このタスクが属するTodoistプロジェクトを選択します。指定しない場合、タスクはインボックスに追加されます。選択肢に表示されるのは最初の 500 件までのプロジェクトです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のプロジェクトに影響することがあります。"
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Rhc2s.option.YXNzaWduZWVfaWQ.display_name": {
           "source": "Assignee ID",
@@ -680,8 +680,8 @@
           "message": "削除するタスク"
         },
         "app.VG9kb2lzdA.action.ZGVsZXRlX3Rhc2s.option.dGFza19pZA.desc": {
-          "source": "Select the Todoist task you want to permanently delete.",
-          "message": "完全に削除するTodoistタスクを選択します。"
+          "source": "Select the Todoist task you want to permanently delete. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task.",
+          "message": "完全に削除するTodoistタスクを選択します。選択肢に表示されるのは最初の 500 件までのタスクです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のタスクに影響することがあります。"
         },
         "app.VG9kb2lzdA.action.Z2V0X3Byb2plY3RfY29sbGFib3JhdG9ycw.display_name": {
           "source": "Get project collaborators",
@@ -704,8 +704,8 @@
           "message": "コラボレーターを取得するプロジェクト"
         },
         "app.VG9kb2lzdA.action.Z2V0X3Byb2plY3RfY29sbGFib3JhdG9ycw.option.cHJvamVjdF9pZA.desc": {
-          "source": "Select the Todoist project to retrieve the list of collaborators.",
-          "message": "コラボレーターのリストを取得するTodoistプロジェクトを選択します。"
+          "source": "Select the Todoist project to retrieve the list of collaborators. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "コラボレーターのリストを取得するTodoistプロジェクトを選択します。選択肢に表示されるのは最初の 500 件までのプロジェクトです。それ以外は ID を入力してください。"
         },
         "app.VG9kb2lzdA.action.Z2V0X3Byb2plY3RfY29sbGFib3JhdG9ycw.option.Y3Vyc29y.display_name": {
           "source": "Cursor",
@@ -752,8 +752,8 @@
           "message": "取得対象のプロジェクト"
         },
         "app.VG9kb2lzdA.action.Z2V0X3Byb2plY3Q.option.cHJvamVjdF9pZA.desc": {
-          "source": "Select the Todoist project you want to get details for.",
-          "message": "詳細を取得するTodoistプロジェクトを選択します。"
+          "source": "Select the Todoist project you want to get details for. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "詳細を取得するTodoistプロジェクトを選択します。選択肢に表示されるのは最初の 500 件までのプロジェクトです。それ以外は ID を入力してください。"
         },
         "app.VG9kb2lzdA.action.Z2V0X3Rhc2s.display_name": {
           "source": "Get task",
@@ -776,8 +776,8 @@
           "message": "取得するタスク"
         },
         "app.VG9kb2lzdA.action.Z2V0X3Rhc2s.option.dGFza19pZA.desc": {
-          "source": "Select the Todoist task you want to get details for.",
-          "message": "詳細を取得するTodoistタスクを選択します。"
+          "source": "Select the Todoist task you want to get details for. The list of choices has at most the first 500 tasks; for another one, type its ID.",
+          "message": "詳細を取得するTodoistタスクを選択します。選択肢に表示されるのは最初の 500 件までのタスクです。それ以外は ID を入力してください。"
         },
         "app.VG9kb2lzdA.action.bGlzdF9sYWJlbHM.display_name": {
           "source": "List labels",
@@ -872,8 +872,8 @@
           "message": "プロジェクトで絞り込み"
         },
         "app.VG9kb2lzdA.action.bGlzdF9zZWN0aW9ucw.option.cHJvamVjdF9pZA.desc": {
-          "source": "Optionally filter sections to only those within a specific project.",
-          "message": "必要に応じて、特定のプロジェクト内のセクションのみに絞り込みます。"
+          "source": "Optionally filter sections to only those within a specific project. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "必要に応じて、特定のプロジェクト内のセクションのみに絞り込みます。選択肢に表示されるのは最初の 500 件までのプロジェクトです。それ以外は ID を入力してください。"
         },
         "app.VG9kb2lzdA.action.bGlzdF9zZWN0aW9ucw.option.Y3Vyc29y.display_name": {
           "source": "Cursor",
@@ -944,8 +944,8 @@
           "message": "特定のタスクIDで絞り込み"
         },
         "app.VG9kb2lzdA.action.bGlzdF90YXNrcw.option.aWRz.desc": {
-          "source": "Optionally specify a list of task IDs to retrieve only those specific tasks.",
-          "message": "必要に応じてタスクIDのリストを指定し、特定のタスクのみを取得します。"
+          "source": "Optionally specify a list of task IDs to retrieve only those specific tasks. The list of choices has at most the first 500 tasks; for another one, type its ID.",
+          "message": "必要に応じてタスクIDのリストを指定し、特定のタスクのみを取得します。選択肢に表示されるのは最初の 500 件までのタスクです。それ以外は ID を入力してください。"
         },
         "app.VG9kb2lzdA.action.bGlzdF90YXNrcw.option.cHJvamVjdF9pZA.display_name": {
           "source": "Project ID",
@@ -956,8 +956,8 @@
           "message": "プロジェクトで絞り込み"
         },
         "app.VG9kb2lzdA.action.bGlzdF90YXNrcw.option.cHJvamVjdF9pZA.desc": {
-          "source": "Retrieve only tasks from a specific project.",
-          "message": "特定のプロジェクトからのみタスクを取得します。"
+          "source": "Retrieve only tasks from a specific project. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "特定のプロジェクトからのみタスクを取得します。選択肢に表示されるのは最初の 500 件までのプロジェクトです。それ以外は ID を入力してください。"
         },
         "app.VG9kb2lzdA.action.bGlzdF90YXNrcw.option.c2VjdGlvbl9pZA.display_name": {
           "source": "Section ID",
@@ -1004,8 +1004,8 @@
           "message": "更新するタスク"
         },
         "app.VG9kb2lzdA.action.dXBkYXRlX3Rhc2s.option.dGFza19pZA.desc": {
-          "source": "Select the Todoist task you want to modify.",
-          "message": "変更するTodoistタスクを選択します。"
+          "source": "Select the Todoist task you want to modify. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task.",
+          "message": "変更するTodoistタスクを選択します。選択肢に表示されるのは最初の 500 件までのタスクです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のタスクに影響することがあります。"
         },
         "app.VG9kb2lzdA.action.dXBkYXRlX3Rhc2s.option.Y29udGVudA.display_name": {
           "source": "Task content",
@@ -1040,8 +1040,8 @@
           "message": "別のプロジェクトへ移動"
         },
         "app.VG9kb2lzdA.action.dXBkYXRlX3Rhc2s.option.cHJvamVjdF9pZA.desc": {
-          "source": "Move the task to a different Todoist project.",
-          "message": "タスクを別のTodoistプロジェクトに移動します。"
+          "source": "Move the task to a different Todoist project. The list of choices has at most the first 500 projects; for another one, type its ID. Check it: a wrong ID can hit another project.",
+          "message": "タスクを別のTodoistプロジェクトに移動します。選択肢に表示されるのは最初の 500 件までのプロジェクトです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のプロジェクトに影響することがあります。"
         },
         "app.VG9kb2lzdA.action.dXBkYXRlX3Rhc2s.option.c2VjdGlvbl9pZA.display_name": {
           "source": "Section ID",
@@ -1168,8 +1168,8 @@
           "message": "完了するタスク"
         },
         "app.VG9kb2lzdA.action.Y29tcGxldGVfdGFzaw.option.dGFza19pZA.desc": {
-          "source": "Select the Todoist task you want to mark as complete.",
-          "message": "完了としてマークするTodoistタスクを選択してください。"
+          "source": "Select the Todoist task you want to mark as complete. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task.",
+          "message": "完了としてマークするTodoistタスクを選択してください。選択肢に表示されるのは最初の 500 件までのタスクです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のタスクに影響することがあります。"
         },
         "app.VG9kb2lzdA.action.bW92ZV90YXNrX3RvX3NlY3Rpb24.display_name": {
           "source": "Move task to section",
@@ -1192,8 +1192,8 @@
           "message": "移動するタスク"
         },
         "app.VG9kb2lzdA.action.bW92ZV90YXNrX3RvX3NlY3Rpb24.option.dGFza19pZA.desc": {
-          "source": "Select the Todoist task you want to move.",
-          "message": "移動するTodoistタスクを選択します。"
+          "source": "Select the Todoist task you want to move. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task.",
+          "message": "移動するTodoistタスクを選択します。選択肢に表示されるのは最初の 500 件までのタスクです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のタスクに影響することがあります。"
         },
         "app.VG9kb2lzdA.action.bW92ZV90YXNrX3RvX3NlY3Rpb24.option.c2VjdGlvbl9pZA.display_name": {
           "source": "Section ID",
@@ -1216,8 +1216,8 @@
           "message": "移動先プロジェクト"
         },
         "app.VG9kb2lzdA.action.bW92ZV90YXNrX3RvX3NlY3Rpb24.option.cHJvamVjdF9pZA.desc": {
-          "source": "The project where you want to move the task. Either section_id or project_id must be specified.",
-          "message": "タスクの移動先となるプロジェクトです。section_idまたはproject_idのいずれかを指定する必要があります。"
+          "source": "The project where you want to move the task. Either section_id or project_id must be specified. The list of choices has at most the first 500 projects; for another one, type its ID. Check it: a wrong ID can hit another project.",
+          "message": "タスクの移動先となるプロジェクトです。section_idまたはproject_idのいずれかを指定する必要があります。選択肢に表示されるのは最初の 500 件までのプロジェクトです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のプロジェクトに影響することがあります。"
         },
         "app.VG9kb2lzdA.action.Z2V0X3Rhc2tzX2J5X2ZpbHRlcg.display_name": {
           "source": "Get tasks by filter",
@@ -1312,8 +1312,8 @@
           "message": "特定のプロジェクトで絞り込み"
         },
         "app.VG9kb2lzdA.action.bmV3X2NvbXBsZXRlZF90YXNr.option.cHJvamVjdF9pZA.desc": {
-          "source": "Optionally monitor only completed tasks from a specific Todoist project. If not specified, all completed tasks across all projects will trigger the event.",
-          "message": "必要に応じて、特定のTodoistプロジェクトから完了したタスクのみを監視します。指定しない場合、すべてのプロジェクトの完了したタスクがイベントをトリガーします。"
+          "source": "Optionally monitor only completed tasks from a specific Todoist project. If not specified, all completed tasks across all projects will trigger the event. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "必要に応じて、特定のTodoistプロジェクトから完了したタスクのみを監視します。指定しない場合、すべてのプロジェクトの完了したタスクがイベントをトリガーします。選択肢に表示されるのは最初の 500 件までのプロジェクトです。それ以外は ID を入力してください。"
         },
         "app.VG9kb2lzdA.action.bmV3X2NvbXBsZXRlZF90YXNr.option.c2VjdGlvbl9pZA.display_name": {
           "source": "Section ID",

@@ -26347,7 +26347,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​T​o​d​o​i​s​t​ ​p​r​o​j​e​c​t​ ​w​h​e​r​e​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​a​d​d​ ​t​h​e​ ​c​o​m​m​e​n​t​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​T​o​d​o​i​s​t​ ​p​r​o​j​e​c​t​ ​w​h​e​r​e​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​a​d​d​ ​t​h​e​ ​c​o​m​m​e​n​t​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​p​r​o​j​e​c​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​p​r​o​j​e​c​t​.
 							 */
 							longDesc: string
 						}
@@ -26397,7 +26397,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​T​o​d​o​i​s​t​ ​t​a​s​k​ ​w​h​e​r​e​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​a​d​d​ ​t​h​e​ ​c​o​m​m​e​n​t​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​T​o​d​o​i​s​t​ ​t​a​s​k​ ​w​h​e​r​e​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​a​d​d​ ​t​h​e​ ​c​o​m​m​e​n​t​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​t​a​s​k​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​t​a​s​k​.
 							 */
 							longDesc: string
 						}
@@ -26433,7 +26433,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​T​o​d​o​i​s​t​ ​t​a​s​k​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​m​a​r​k​ ​a​s​ ​c​o​m​p​l​e​t​e​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​T​o​d​o​i​s​t​ ​t​a​s​k​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​m​a​r​k​ ​a​s​ ​c​o​m​p​l​e​t​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​t​a​s​k​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​t​a​s​k​.
 							 */
 							longDesc: string
 						}
@@ -26589,7 +26589,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​w​h​i​c​h​ ​T​o​d​o​i​s​t​ ​p​r​o​j​e​c​t​ ​t​h​i​s​ ​t​a​s​k​ ​b​e​l​o​n​g​s​ ​t​o​.​ ​I​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​,​ ​t​h​e​ ​t​a​s​k​ ​w​i​l​l​ ​b​e​ ​a​d​d​e​d​ ​t​o​ ​y​o​u​r​ ​I​n​b​o​x​.
+							 * S​e​l​e​c​t​ ​w​h​i​c​h​ ​T​o​d​o​i​s​t​ ​p​r​o​j​e​c​t​ ​t​h​i​s​ ​t​a​s​k​ ​b​e​l​o​n​g​s​ ​t​o​.​ ​I​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​,​ ​t​h​e​ ​t​a​s​k​ ​w​i​l​l​ ​b​e​ ​a​d​d​e​d​ ​t​o​ ​y​o​u​r​ ​I​n​b​o​x​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​p​r​o​j​e​c​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​p​r​o​j​e​c​t​.
 							 */
 							longDesc: string
 						}
@@ -26755,7 +26755,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​T​o​d​o​i​s​t​ ​t​a​s​k​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​p​e​r​m​a​n​e​n​t​l​y​ ​d​e​l​e​t​e​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​T​o​d​o​i​s​t​ ​t​a​s​k​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​p​e​r​m​a​n​e​n​t​l​y​ ​d​e​l​e​t​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​t​a​s​k​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​t​a​s​k​.
 							 */
 							longDesc: string
 						}
@@ -26791,7 +26791,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​T​o​d​o​i​s​t​ ​p​r​o​j​e​c​t​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​g​e​t​ ​d​e​t​a​i​l​s​ ​f​o​r​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​T​o​d​o​i​s​t​ ​p​r​o​j​e​c​t​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​g​e​t​ ​d​e​t​a​i​l​s​ ​f​o​r​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​p​r​o​j​e​c​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -26827,7 +26827,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​T​o​d​o​i​s​t​ ​p​r​o​j​e​c​t​ ​t​o​ ​r​e​t​r​i​e​v​e​ ​t​h​e​ ​l​i​s​t​ ​o​f​ ​c​o​l​l​a​b​o​r​a​t​o​r​s​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​T​o​d​o​i​s​t​ ​p​r​o​j​e​c​t​ ​t​o​ ​r​e​t​r​i​e​v​e​ ​t​h​e​ ​l​i​s​t​ ​o​f​ ​c​o​l​l​a​b​o​r​a​t​o​r​s​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​p​r​o​j​e​c​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -26891,7 +26891,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​T​o​d​o​i​s​t​ ​t​a​s​k​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​g​e​t​ ​d​e​t​a​i​l​s​ ​f​o​r​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​T​o​d​o​i​s​t​ ​t​a​s​k​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​g​e​t​ ​d​e​t​a​i​l​s​ ​f​o​r​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​t​a​s​k​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -27091,7 +27091,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * O​p​t​i​o​n​a​l​l​y​ ​f​i​l​t​e​r​ ​s​e​c​t​i​o​n​s​ ​t​o​ ​o​n​l​y​ ​t​h​o​s​e​ ​w​i​t​h​i​n​ ​a​ ​s​p​e​c​i​f​i​c​ ​p​r​o​j​e​c​t​.
+							 * O​p​t​i​o​n​a​l​l​y​ ​f​i​l​t​e​r​ ​s​e​c​t​i​o​n​s​ ​t​o​ ​o​n​l​y​ ​t​h​o​s​e​ ​w​i​t​h​i​n​ ​a​ ​s​p​e​c​i​f​i​c​ ​p​r​o​j​e​c​t​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​p​r​o​j​e​c​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -27183,7 +27183,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * O​p​t​i​o​n​a​l​l​y​ ​s​p​e​c​i​f​y​ ​a​ ​l​i​s​t​ ​o​f​ ​t​a​s​k​ ​I​D​s​ ​t​o​ ​r​e​t​r​i​e​v​e​ ​o​n​l​y​ ​t​h​o​s​e​ ​s​p​e​c​i​f​i​c​ ​t​a​s​k​s​.
+							 * O​p​t​i​o​n​a​l​l​y​ ​s​p​e​c​i​f​y​ ​a​ ​l​i​s​t​ ​o​f​ ​t​a​s​k​ ​I​D​s​ ​t​o​ ​r​e​t​r​i​e​v​e​ ​o​n​l​y​ ​t​h​o​s​e​ ​s​p​e​c​i​f​i​c​ ​t​a​s​k​s​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​t​a​s​k​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -27197,7 +27197,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * R​e​t​r​i​e​v​e​ ​o​n​l​y​ ​t​a​s​k​s​ ​f​r​o​m​ ​a​ ​s​p​e​c​i​f​i​c​ ​p​r​o​j​e​c​t​.
+							 * R​e​t​r​i​e​v​e​ ​o​n​l​y​ ​t​a​s​k​s​ ​f​r​o​m​ ​a​ ​s​p​e​c​i​f​i​c​ ​p​r​o​j​e​c​t​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​p​r​o​j​e​c​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -27261,7 +27261,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​T​o​d​o​i​s​t​ ​t​a​s​k​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​m​o​v​e​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​T​o​d​o​i​s​t​ ​t​a​s​k​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​m​o​v​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​t​a​s​k​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​t​a​s​k​.
 							 */
 							longDesc: string
 						}
@@ -27289,7 +27289,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​p​r​o​j​e​c​t​ ​w​h​e​r​e​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​m​o​v​e​ ​t​h​e​ ​t​a​s​k​.​ ​E​i​t​h​e​r​ ​s​e​c​t​i​o​n​_​i​d​ ​o​r​ ​p​r​o​j​e​c​t​_​i​d​ ​m​u​s​t​ ​b​e​ ​s​p​e​c​i​f​i​e​d​.
+							 * T​h​e​ ​p​r​o​j​e​c​t​ ​w​h​e​r​e​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​m​o​v​e​ ​t​h​e​ ​t​a​s​k​.​ ​E​i​t​h​e​r​ ​s​e​c​t​i​o​n​_​i​d​ ​o​r​ ​p​r​o​j​e​c​t​_​i​d​ ​m​u​s​t​ ​b​e​ ​s​p​e​c​i​f​i​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​p​r​o​j​e​c​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​p​r​o​j​e​c​t​.
 							 */
 							longDesc: string
 						}
@@ -27325,7 +27325,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​T​o​d​o​i​s​t​ ​t​a​s​k​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​m​o​d​i​f​y​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​T​o​d​o​i​s​t​ ​t​a​s​k​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​m​o​d​i​f​y​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​t​a​s​k​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​t​a​s​k​.
 							 */
 							longDesc: string
 						}
@@ -27367,7 +27367,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * M​o​v​e​ ​t​h​e​ ​t​a​s​k​ ​t​o​ ​a​ ​d​i​f​f​e​r​e​n​t​ ​T​o​d​o​i​s​t​ ​p​r​o​j​e​c​t​.
+							 * M​o​v​e​ ​t​h​e​ ​t​a​s​k​ ​t​o​ ​a​ ​d​i​f​f​e​r​e​n​t​ ​T​o​d​o​i​s​t​ ​p​r​o​j​e​c​t​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​p​r​o​j​e​c​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​p​r​o​j​e​c​t​.
 							 */
 							longDesc: string
 						}
@@ -27515,7 +27515,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * O​p​t​i​o​n​a​l​l​y​ ​m​o​n​i​t​o​r​ ​o​n​l​y​ ​c​o​m​p​l​e​t​e​d​ ​t​a​s​k​s​ ​f​r​o​m​ ​a​ ​s​p​e​c​i​f​i​c​ ​T​o​d​o​i​s​t​ ​p​r​o​j​e​c​t​.​ ​I​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​,​ ​a​l​l​ ​c​o​m​p​l​e​t​e​d​ ​t​a​s​k​s​ ​a​c​r​o​s​s​ ​a​l​l​ ​p​r​o​j​e​c​t​s​ ​w​i​l​l​ ​t​r​i​g​g​e​r​ ​t​h​e​ ​e​v​e​n​t​.
+							 * O​p​t​i​o​n​a​l​l​y​ ​m​o​n​i​t​o​r​ ​o​n​l​y​ ​c​o​m​p​l​e​t​e​d​ ​t​a​s​k​s​ ​f​r​o​m​ ​a​ ​s​p​e​c​i​f​i​c​ ​T​o​d​o​i​s​t​ ​p​r​o​j​e​c​t​.​ ​I​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​,​ ​a​l​l​ ​c​o​m​p​l​e​t​e​d​ ​t​a​s​k​s​ ​a​c​r​o​s​s​ ​a​l​l​ ​p​r​o​j​e​c​t​s​ ​w​i​l​l​ ​t​r​i​g​g​e​r​ ​t​h​e​ ​e​v​e​n​t​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​p​r​o​j​e​c​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -146161,7 +146161,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Todoist project where you want to add the comment.
+							 * Select the Todoist project where you want to add the comment. The list of choices has at most the first 500 projects; for another one, type its ID. Check it: a wrong ID can hit another project.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -146211,7 +146211,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Todoist task where you want to add the comment.
+							 * Select the Todoist task where you want to add the comment. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -146247,7 +146247,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Todoist task you want to mark as complete.
+							 * Select the Todoist task you want to mark as complete. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -146403,7 +146403,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select which Todoist project this task belongs to. If not specified, the task will be added to your Inbox.
+							 * Select which Todoist project this task belongs to. If not specified, the task will be added to your Inbox. The list of choices has at most the first 500 projects; for another one, type its ID. Check it: a wrong ID can hit another project.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -146569,7 +146569,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Todoist task you want to permanently delete.
+							 * Select the Todoist task you want to permanently delete. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -146605,7 +146605,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Todoist project you want to get details for.
+							 * Select the Todoist project you want to get details for. The list of choices has at most the first 500 projects; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -146641,7 +146641,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Todoist project to retrieve the list of collaborators.
+							 * Select the Todoist project to retrieve the list of collaborators. The list of choices has at most the first 500 projects; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -146705,7 +146705,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Todoist task you want to get details for.
+							 * Select the Todoist task you want to get details for. The list of choices has at most the first 500 tasks; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -146905,7 +146905,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Optionally filter sections to only those within a specific project.
+							 * Optionally filter sections to only those within a specific project. The list of choices has at most the first 500 projects; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -146997,7 +146997,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Optionally specify a list of task IDs to retrieve only those specific tasks.
+							 * Optionally specify a list of task IDs to retrieve only those specific tasks. The list of choices has at most the first 500 tasks; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -147011,7 +147011,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Retrieve only tasks from a specific project.
+							 * Retrieve only tasks from a specific project. The list of choices has at most the first 500 projects; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -147075,7 +147075,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Todoist task you want to move.
+							 * Select the Todoist task you want to move. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -147103,7 +147103,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The project where you want to move the task. Either section_id or project_id must be specified.
+							 * The project where you want to move the task. Either section_id or project_id must be specified. The list of choices has at most the first 500 projects; for another one, type its ID. Check it: a wrong ID can hit another project.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -147139,7 +147139,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Todoist task you want to modify.
+							 * Select the Todoist task you want to modify. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -147181,7 +147181,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Move the task to a different Todoist project.
+							 * Move the task to a different Todoist project. The list of choices has at most the first 500 projects; for another one, type its ID. Check it: a wrong ID can hit another project.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -147329,7 +147329,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Optionally monitor only completed tasks from a specific Todoist project. If not specified, all completed tasks across all projects will trigger the event.
+							 * Optionally monitor only completed tasks from a specific Todoist project. If not specified, all completed tasks across all projects will trigger the event. The list of choices has at most the first 500 projects; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}

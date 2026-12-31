@@ -6,6 +6,7 @@ import { getTodoistProjectAllowedValues } from '../helpers/get-project-allowed-v
 import { getTodoistSectionAllowedValues } from '../helpers/get-section-allowed-values';
 import { getTodoistLabelAllowedValues } from '../helpers/get-label-allowed-values';
 import { getTodoistTaskAllowedValues } from '../helpers/get-task-allowed-values';
+import { typedId } from '../helpers/typed-id';
 import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'update_task';
@@ -14,6 +15,7 @@ const options = {
   task_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getTodoistTaskAllowedValues,
   },
   content: {
@@ -27,6 +29,7 @@ const options = {
   project_id: {
     type: 'string',
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getTodoistProjectAllowedValues,
   },
   section_id: {
@@ -86,6 +89,7 @@ const updateTask = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: TodoistError,
     });
 
+    const checkedTaskId = typedId(task_id, 'task_id');
     const {
       description,
       due_datetime,
@@ -98,6 +102,9 @@ const updateTask = QoreAppCreator.createLocalizedAction<typeof options>({
       section_id,
     } = obj || {};
 
+    const checkedProjectId =
+      project_id !== undefined ? typedId(project_id, 'project_id') : undefined;
+
     let duration_unit: string | undefined;
     let duration_amount: number | undefined;
 
@@ -108,7 +115,7 @@ const updateTask = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const response = await todoistApiClient({
-        path: apiPath`tasks/${task_id}`,
+        path: apiPath`tasks/${checkedTaskId}`,
         method: 'POST',
         body: {
           ...(content && { content }),
@@ -119,7 +126,7 @@ const updateTask = QoreAppCreator.createLocalizedAction<typeof options>({
           ...(labels && { labels }),
           ...(order !== undefined && { order }),
           ...(priority !== undefined && { priority }),
-          ...(project_id && { project_id }),
+          ...(checkedProjectId && { project_id: checkedProjectId }),
           ...(section_id && { section_id }),
         },
         token,

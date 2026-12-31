@@ -6,6 +6,7 @@ import { getTodoistCollaboratorAllowedValues } from '../helpers/get-collaborator
 import { getTodoistLabelAllowedValues } from '../helpers/get-label-allowed-values';
 import { getTodoistProjectAllowedValues } from '../helpers/get-project-allowed-values';
 import { getTodoistSectionAllowedValues } from '../helpers/get-section-allowed-values';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'create_task';
 
@@ -21,6 +22,7 @@ const options = {
   project_id: {
     type: 'string',
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getTodoistProjectAllowedValues,
     on_change: ['refetch'],
   },
@@ -90,6 +92,9 @@ const createTask = QoreAppCreator.createLocalizedAction<typeof options>({
     const { description, due_datetime, duration, labels, order, priority, project_id, section_id } =
       obj || {};
 
+    const checkedProjectId =
+      project_id !== undefined ? typedId(project_id, 'project_id') : undefined;
+
     let duration_unit: string | undefined;
     let duration_amount: number | undefined;
 
@@ -111,7 +116,7 @@ const createTask = QoreAppCreator.createLocalizedAction<typeof options>({
           ...(labels && { labels }),
           ...(order !== undefined && { order }),
           ...(priority !== undefined && { priority }),
-          ...(project_id && { project_id }),
+          ...(checkedProjectId && { project_id: checkedProjectId }),
           ...(section_id && { section_id }),
         },
         token,

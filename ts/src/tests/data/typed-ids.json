@@ -209,10 +209,12 @@
     },
     "todoist": {
       "getTodoistProjectAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 projects; for another one, type its ID"
       },
       "getTodoistTaskAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 tasks; for another one, type its ID"
       }
     },
     "webflow": {
@@ -287,18 +289,7 @@
       "update_conversation_assignee/conversationId"
     ],
     "hubspot": ["get_list_records/listId"],
-    "notion": ["update_database_item/item_id"],
-    "todoist": [
-      "add_comment_to_project/project_id",
-      "add_comment_to_task/task_id",
-      "complete_task/task_id",
-      "delete_task/task_id",
-      "get_project/project_id",
-      "get_project_collaborators/project_id",
-      "get_task/task_id",
-      "move_task_to_section/task_id",
-      "update_task/task_id"
-    ]
+    "notion": ["update_database_item/item_id"]
   },
   "not_sent": {
     "survey-monkey/update_collector/survey_id": "it only chooses the list of the collectors; the address has the collector",

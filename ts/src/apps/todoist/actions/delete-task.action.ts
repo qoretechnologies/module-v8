@@ -11,6 +11,7 @@ const options = {
   task_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getTodoistTaskAllowedValues,
   },
 } satisfies TQoreOptions;

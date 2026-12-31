@@ -1,8 +1,10 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { TODOIST_APP_NAME, TodoistError } from '../constants';
 import { todoistApiClient } from '../helpers/constants';
 import { getTodoistTaskAllowedValues } from '../helpers/get-task-allowed-values';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'get_task';
 
@@ -10,6 +12,7 @@ const options = {
   task_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getTodoistTaskAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -27,12 +30,14 @@ const getTask = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: TodoistError,
     });
 
+    const checkedTaskId = typedId(task_id, 'task_id');
+
     try {
       const response = await todoistApiClient<{
         results: Record<string, any>[];
         next_cursor?: string;
       }>({
-        path: `tasks/${task_id}`,
+        path: apiPath`tasks/${checkedTaskId}`,
         method: 'GET',
         token,
       });

@@ -230,6 +230,17 @@ const SERVICES: Record<string, IService> = {
       return { data: page((number - 1) * size, size), total: TOTAL, page: number, per_page: size };
     },
   },
+  todoist: {
+    page: (_url, number) => ({
+      results: page(number * 100, 100).map((item) => ({
+        ...item,
+        id: `t${item.id}`,
+        content: item.name,
+      })),
+      next_cursor: (number + 1) * 100 < TOTAL ? `c${number + 1}` : undefined,
+    }),
+    answer: () => ({ id: '1', results: [{ id: '1' }], items: [{ id: '1' }] }),
+  },
   webflow: {
     page: ({ searchParams }) => {
       const items = page(Number(searchParams.get('offset')), Number(searchParams.get('limit')));
@@ -483,7 +494,7 @@ describe('A typed ID', () => {
 });
 
 /** Optional fields with a cut list covered by these commits */
-const OPTIONAL_DONE = ['sentry', 'zohocrm'];
+const OPTIONAL_DONE = ['sentry', 'todoist', 'zohocrm'];
 /** Optional fields whose value only chooses another option's list and is not sent by the action */
 const OPTIONAL_NOT_SENT = new Set(['sentry/update_issue/projectId']);
 

@@ -372,8 +372,8 @@
           "message": "要發表評論的專案"
         },
         "app.VG9kb2lzdA.action.YWRkX2NvbW1lbnRfdG9fcHJvamVjdA.option.cHJvamVjdF9pZA.desc": {
-          "source": "Select the Todoist project where you want to add the comment.",
-          "message": "選取您要新增評論的 Todoist 專案。"
+          "source": "Select the Todoist project where you want to add the comment. The list of choices has at most the first 500 projects; for another one, type its ID. Check it: a wrong ID can hit another project.",
+          "message": "選取您要新增評論的 Todoist 專案。選項最多包含前 500 個專案；如需其他專案，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他專案。"
         },
         "app.VG9kb2lzdA.action.YWRkX2NvbW1lbnRfdG9fdGFzaw.display_name": {
           "source": "Add comment to task",
@@ -408,8 +408,8 @@
           "message": "要發表評論的任務"
         },
         "app.VG9kb2lzdA.action.YWRkX2NvbW1lbnRfdG9fdGFzaw.option.dGFza19pZA.desc": {
-          "source": "Select the Todoist task where you want to add the comment.",
-          "message": "選取您要新增評論的 Todoist 任務。"
+          "source": "Select the Todoist task where you want to add the comment. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task.",
+          "message": "選取您要新增評論的 Todoist 任務。選項最多包含前 500 個任務；如需其他任務，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他任務。"
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Byb2plY3Q.display_name": {
           "source": "Create project",
@@ -540,8 +540,8 @@
           "message": "此任務所屬的專案"
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Rhc2s.option.cHJvamVjdF9pZA.desc": {
-          "source": "Select which Todoist project this task belongs to. If not specified, the task will be added to your Inbox.",
-          "message": "選取此任務所屬的 Todoist 專案。若未指定，任務將新增至您的收件匣。"
+          "source": "Select which Todoist project this task belongs to. If not specified, the task will be added to your Inbox. The list of choices has at most the first 500 projects; for another one, type its ID. Check it: a wrong ID can hit another project.",
+          "message": "選取此任務所屬的 Todoist 專案。若未指定，任務將新增至您的收件匣。選項最多包含前 500 個專案；如需其他專案，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他專案。"
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Rhc2s.option.YXNzaWduZWVfaWQ.display_name": {
           "source": "Assignee ID",
@@ -680,8 +680,8 @@
           "message": "要刪除的任務"
         },
         "app.VG9kb2lzdA.action.ZGVsZXRlX3Rhc2s.option.dGFza19pZA.desc": {
-          "source": "Select the Todoist task you want to permanently delete.",
-          "message": "選取您要永久刪除的 Todoist 任務。"
+          "source": "Select the Todoist task you want to permanently delete. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task.",
+          "message": "選取您要永久刪除的 Todoist 任務。選項最多包含前 500 個任務；如需其他任務，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他任務。"
         },
         "app.VG9kb2lzdA.action.Z2V0X3Byb2plY3RfY29sbGFib3JhdG9ycw.display_name": {
           "source": "Get project collaborators",
@@ -704,8 +704,8 @@
           "message": "要取得協作者的專案"
         },
         "app.VG9kb2lzdA.action.Z2V0X3Byb2plY3RfY29sbGFib3JhdG9ycw.option.cHJvamVjdF9pZA.desc": {
-          "source": "Select the Todoist project to retrieve the list of collaborators.",
-          "message": "選取 Todoist 專案以擷取協作者清單。"
+          "source": "Select the Todoist project to retrieve the list of collaborators. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "選取 Todoist 專案以擷取協作者清單。選項最多包含前 500 個專案；如需其他專案，請輸入其 ID。"
         },
         "app.VG9kb2lzdA.action.Z2V0X3Byb2plY3RfY29sbGFib3JhdG9ycw.option.Y3Vyc29y.display_name": {
           "source": "Cursor",
@@ -752,8 +752,8 @@
           "message": "要擷取的專案"
         },
         "app.VG9kb2lzdA.action.Z2V0X3Byb2plY3Q.option.cHJvamVjdF9pZA.desc": {
-          "source": "Select the Todoist project you want to get details for.",
-          "message": "選取您要取得詳細資訊的 Todoist 專案。"
+          "source": "Select the Todoist project you want to get details for. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "選取您要取得詳細資訊的 Todoist 專案。選項最多包含前 500 個專案；如需其他專案，請輸入其 ID。"
         },
         "app.VG9kb2lzdA.action.Z2V0X3Rhc2s.display_name": {
           "source": "Get task",
@@ -776,8 +776,8 @@
           "message": "要擷取的任務"
         },
         "app.VG9kb2lzdA.action.Z2V0X3Rhc2s.option.dGFza19pZA.desc": {
-          "source": "Select the Todoist task you want to get details for.",
-          "message": "選取您要取得詳細資訊的 Todoist 任務。"
+          "source": "Select the Todoist task you want to get details for. The list of choices has at most the first 500 tasks; for another one, type its ID.",
+          "message": "選取您要取得詳細資訊的 Todoist 任務。選項最多包含前 500 個任務；如需其他任務，請輸入其 ID。"
         },
         "app.VG9kb2lzdA.action.bGlzdF9sYWJlbHM.display_name": {
           "source": "List labels",
@@ -872,8 +872,8 @@
           "message": "依專案篩選"
         },
         "app.VG9kb2lzdA.action.bGlzdF9zZWN0aW9ucw.option.cHJvamVjdF9pZA.desc": {
-          "source": "Optionally filter sections to only those within a specific project.",
-          "message": "可選擇篩選區段以僅包含特定專案內的區段。"
+          "source": "Optionally filter sections to only those within a specific project. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "可選擇篩選區段以僅包含特定專案內的區段。選項最多包含前 500 個專案；如需其他專案，請輸入其 ID。"
         },
         "app.VG9kb2lzdA.action.bGlzdF9zZWN0aW9ucw.option.Y3Vyc29y.display_name": {
           "source": "Cursor",
@@ -944,8 +944,8 @@
           "message": "依特定任務 ID 篩選"
         },
         "app.VG9kb2lzdA.action.bGlzdF90YXNrcw.option.aWRz.desc": {
-          "source": "Optionally specify a list of task IDs to retrieve only those specific tasks.",
-          "message": "可選擇指定任務 ID 清單以僅擷取這些特定任務。"
+          "source": "Optionally specify a list of task IDs to retrieve only those specific tasks. The list of choices has at most the first 500 tasks; for another one, type its ID.",
+          "message": "可選擇指定任務 ID 清單以僅擷取這些特定任務。選項最多包含前 500 個任務；如需其他任務，請輸入其 ID。"
         },
         "app.VG9kb2lzdA.action.bGlzdF90YXNrcw.option.cHJvamVjdF9pZA.display_name": {
           "source": "Project ID",
@@ -956,8 +956,8 @@
           "message": "依專案篩選"
         },
         "app.VG9kb2lzdA.action.bGlzdF90YXNrcw.option.cHJvamVjdF9pZA.desc": {
-          "source": "Retrieve only tasks from a specific project.",
-          "message": "僅擷取特定專案的任務。"
+          "source": "Retrieve only tasks from a specific project. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "僅擷取特定專案的任務。選項最多包含前 500 個專案；如需其他專案，請輸入其 ID。"
         },
         "app.VG9kb2lzdA.action.bGlzdF90YXNrcw.option.c2VjdGlvbl9pZA.display_name": {
           "source": "Section ID",
@@ -1004,8 +1004,8 @@
           "message": "要更新的任務"
         },
         "app.VG9kb2lzdA.action.dXBkYXRlX3Rhc2s.option.dGFza19pZA.desc": {
-          "source": "Select the Todoist task you want to modify.",
-          "message": "選取您要修改的 Todoist 任務。"
+          "source": "Select the Todoist task you want to modify. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task.",
+          "message": "選取您要修改的 Todoist 任務。選項最多包含前 500 個任務；如需其他任務，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他任務。"
         },
         "app.VG9kb2lzdA.action.dXBkYXRlX3Rhc2s.option.Y29udGVudA.display_name": {
           "source": "Task content",
@@ -1040,8 +1040,8 @@
           "message": "移至不同專案"
         },
         "app.VG9kb2lzdA.action.dXBkYXRlX3Rhc2s.option.cHJvamVjdF9pZA.desc": {
-          "source": "Move the task to a different Todoist project.",
-          "message": "將任務移至不同的 Todoist 專案。"
+          "source": "Move the task to a different Todoist project. The list of choices has at most the first 500 projects; for another one, type its ID. Check it: a wrong ID can hit another project.",
+          "message": "將任務移至不同的 Todoist 專案。選項最多包含前 500 個專案；如需其他專案，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他專案。"
         },
         "app.VG9kb2lzdA.action.dXBkYXRlX3Rhc2s.option.c2VjdGlvbl9pZA.display_name": {
           "source": "Section ID",
@@ -1168,8 +1168,8 @@
           "message": "要完成的任務"
         },
         "app.VG9kb2lzdA.action.Y29tcGxldGVfdGFzaw.option.dGFza19pZA.desc": {
-          "source": "Select the Todoist task you want to mark as complete.",
-          "message": "選取您要標記為完成的 Todoist 任務。"
+          "source": "Select the Todoist task you want to mark as complete. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task.",
+          "message": "選取您要標記為完成的 Todoist 任務。選項最多包含前 500 個任務；如需其他任務，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他任務。"
         },
         "app.VG9kb2lzdA.action.bW92ZV90YXNrX3RvX3NlY3Rpb24.display_name": {
           "source": "Move task to section",
@@ -1192,8 +1192,8 @@
           "message": "要移動的任務"
         },
         "app.VG9kb2lzdA.action.bW92ZV90YXNrX3RvX3NlY3Rpb24.option.dGFza19pZA.desc": {
-          "source": "Select the Todoist task you want to move.",
-          "message": "選取您要移動的 Todoist 任務。"
+          "source": "Select the Todoist task you want to move. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task.",
+          "message": "選取您要移動的 Todoist 任務。選項最多包含前 500 個任務；如需其他任務，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他任務。"
         },
         "app.VG9kb2lzdA.action.bW92ZV90YXNrX3RvX3NlY3Rpb24.option.c2VjdGlvbl9pZA.display_name": {
           "source": "Section ID",
@@ -1216,8 +1216,8 @@
           "message": "目的地專案"
         },
         "app.VG9kb2lzdA.action.bW92ZV90YXNrX3RvX3NlY3Rpb24.option.cHJvamVjdF9pZA.desc": {
-          "source": "The project where you want to move the task. Either section_id or project_id must be specified.",
-          "message": "您要將任務移至的專案。必須指定 section_id 或 project_id 其中之一。"
+          "source": "The project where you want to move the task. Either section_id or project_id must be specified. The list of choices has at most the first 500 projects; for another one, type its ID. Check it: a wrong ID can hit another project.",
+          "message": "您要將任務移至的專案。必須指定 section_id 或 project_id 其中之一。選項最多包含前 500 個專案；如需其他專案，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他專案。"
         },
         "app.VG9kb2lzdA.action.Z2V0X3Rhc2tzX2J5X2ZpbHRlcg.display_name": {
           "source": "Get tasks by filter",
@@ -1312,8 +1312,8 @@
           "message": "依特定專案篩選"
         },
         "app.VG9kb2lzdA.action.bmV3X2NvbXBsZXRlZF90YXNr.option.cHJvamVjdF9pZA.desc": {
-          "source": "Optionally monitor only completed tasks from a specific Todoist project. If not specified, all completed tasks across all projects will trigger the event.",
-          "message": "可選擇僅監控特定 Todoist 專案中已完成的任務。若未指定，則所有專案中已完成的任務都會觸發此事件。"
+          "source": "Optionally monitor only completed tasks from a specific Todoist project. If not specified, all completed tasks across all projects will trigger the event. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "可選擇僅監控特定 Todoist 專案中已完成的任務。若未指定，則所有專案中已完成的任務都會觸發此事件。選項最多包含前 500 個專案；如需其他專案，請輸入其 ID。"
         },
         "app.VG9kb2lzdA.action.bmV3X2NvbXBsZXRlZF90YXNr.option.c2VjdGlvbl9pZA.display_name": {
           "source": "Section ID",

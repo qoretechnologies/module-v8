@@ -4,8 +4,10 @@ import {
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { TodoistError } from '../constants';
 import { fetchTodoistAllowedValues } from './constants';
+import { typedId } from './typed-id';
 
 type TTodoistItem = {
   id: string;
@@ -33,7 +35,7 @@ export const getTodoistCollaboratorAllowedValues: TQoreGetAllowedValuesFunction<
 
   return await fetchTodoistAllowedValues<TTodoistItem>({
     token,
-    path: `projects/${project_id}/collaborators`,
+    path: apiPath`projects/${typedId(project_id, 'project_id')}/collaborators`,
     object: 'results',
     mapItemToAllowedValue: mapTodoistItemToAllowedValue,
   });

@@ -1,8 +1,10 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { TODOIST_APP_NAME, TodoistError } from '../constants';
 import { todoistApiClient } from '../helpers/constants';
 import { getTodoistProjectAllowedValues } from '../helpers/get-project-allowed-values';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'get_project_collaborators';
 
@@ -10,6 +12,7 @@ const options = {
   project_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getTodoistProjectAllowedValues,
   },
   cursor: {
@@ -35,6 +38,7 @@ const getProjectCollaborators = QoreAppCreator.createLocalizedAction<typeof opti
       ErrorClass: TodoistError,
     });
 
+    const checkedProjectId = typedId(project_id, 'project_id');
     const { cursor, limit = 50 } = obj || {};
 
     try {
@@ -42,7 +46,7 @@ const getProjectCollaborators = QoreAppCreator.createLocalizedAction<typeof opti
         results: Record<string, any>[];
         next_cursor?: string;
       }>({
-        path: `projects/${project_id}/collaborators`,
+        path: apiPath`projects/${checkedProjectId}/collaborators`,
         method: 'GET',
         params: {
           limit,
