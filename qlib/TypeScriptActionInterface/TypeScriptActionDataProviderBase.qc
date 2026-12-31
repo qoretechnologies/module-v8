@@ -863,6 +863,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 remove wait_tid;
                 if (rv."where" == "then" && rv.hasKey("val")) {
                     rv = rv.val;
+                    # before the pass of the event loop at the end of this block, which a limit can end with an error
+                    TypeScriptActionDataProviderBase::takeResponseUpdate(api, rv, take_update);
                 } else {
                     # a promise that is fulfilled with an error is an error of the app, as if it were rejected; its
                     # result would be lost otherwise, and the call would seem to have succeeded without one
@@ -890,6 +892,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             }
         } else {
             rv = v;
+            TypeScriptActionDataProviderBase::takeResponseUpdate(api, rv, take_update);
         }
 
         if (rv instanceof JavaScriptObject) {
@@ -911,6 +914,25 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         }
 
         return rv;
+    }
+
+    #! Takes the changed options of an action's response before anything else is done with the response
+    /** The time or memory limit can end the call in what follows: in a callback that the app left in the program, or
+        while the rest of the response is converted.
+
+        The functions of a record action (_tenant_call.take_update), a search and a block of records give no options
+        with a response.
+
+        @param api the call
+        @param rv the response
+        @param take_update takes the options, if the call is one of the tenant action runner; it raises no error
+            for them
+    */
+    private:internal static takeResponseUpdate(hash<AsyncCallInfo> api, auto rv, *code take_update) {
+        if (take_update && rv instanceof JavaScriptObject && !_tenant_call.take_update && api.type != "get_records"
+                && api.type != "search_records") {
+            take_update(rv.connection_update);
+        }
     }
 
     #! Returns a text of an error without the logins of addresses, headers and assignments in it

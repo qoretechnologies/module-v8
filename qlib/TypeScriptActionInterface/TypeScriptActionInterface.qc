@@ -8662,7 +8662,9 @@ class TSAI inherits TypeScriptActionInterface {
         reader of the standard output, and nothing could then end the thread.
 
         The few lines that belong to the end of a tenant's function are the exception, as its error or its count would
-        be lost: its rejections, a refused builtin (once for each action) and the memory limit
+        be lost: its rejections, a refused builtin (once for each action), the memory limit, and what the storing of a
+        connection's changed options logs (TenantActionRunner::applyConnectionUpdate()), which also the caller's end
+        must not stop
     */
     static bool isStopped() {
         # taking a lock checks for each kind of stop; this one is made for the check, so no thread waits for another

@@ -1490,14 +1490,17 @@ public class TenantActionRunner {
     /** When the response of an app's call for sandboxed code has the key \c connection_update (token fields that
         the app refreshed), the module calls the handler on the calling thread as
         <tt>handler(AbstractConnection conn, hash<auto> update)</tt> with the plain update, and removes the key from
-        the response. If no handler is set, a call that returned an update fails with \c TS-TENANT-ERROR.
+        the response. A cancellation or an interrupt of the caller is deferred until the handler has ended, so that a
+        login that a service gives only once is stored also then; so the handler must limit its own waits, for example
+        for a database: until it returns, the caller cannot be stopped. An error of the handler is logged with the names
+        of the options. If no handler is set, a call that returned an update fails with \c TS-TENANT-ERROR.
 
         An app can also set \c connection_update on an error it throws or rejects a promise with. The same handler
         receives the plain options, without TLS options, and the caller receives the original action error without
         the update. If storage fails, the module logs only option names. If the time or memory limit of the call ends
-        it after the app has given this error, the handler receives the options as well, and the caller receives the
-        error of the limit; a call that a limit ends before supplies no update. A call through exec() has no connection
-        object and cannot hand over the update on failure.
+        it after the app has given its response or this error, the handler receives the options as well, and the caller
+        receives the error of the limit; a call that a limit ends before supplies no update. A call through exec() has
+        no connection object and cannot hand over the update on failure.
 
         @throw TS-TENANT-ERROR the handler is set already, or the calling code is sandboxed
     */
@@ -2402,25 +2405,55 @@ public class TenantActionRunner {
 
     #! A failure of the handler or its logger must leave the app's original error in place
     private:internal static applyErrorUpdate(*AbstractConnection conn, hash<auto> update) {
-        if (conn) {
-            try {
-                TenantActionRunner::applyConnectionUpdate(conn, update);
-                return;
-            } catch () {
-                # The handler's exception can include the options themselves.
-            }
+        if (!conn) {
+            TenantActionRunner::logErrorUpdate("dropped", update);
+            return;
         }
+        try {
+            TenantActionRunner::applyConnectionUpdate(conn, update);
+        } catch () {
+            # it is logged; the handler's exception can include the options themselves
+        }
+    }
+
+    #! Logs the names of the options of an update that the host did not take; raises no error
+    private:internal static logErrorUpdate(string what, hash<auto> update) {
         try {
             # Bound the names as for TLS options and escape line breaks.
             list<string> names = map $1.substr(0, MaxLoggedTlsOption), (keys update)[0..(MaxLoggedTlsOptions - 1)];
-            TSAI::error("%s connection update for options %s", conn ? "could not store" : "dropped", make_json(names));
+            TSAI::error("%s connection update for options %s", what, make_json(names));
         } catch () {
             # Keep the action error even when logging fails.
         }
     }
 
     #! Gives a connection update to the host's handler, or refuses it if no handler is set
+    /** The options can have a login that the service gives only once, so a stop of the caller must not end the handler,
+        which can write to a database or wait for a lock, and the module cannot see that this happened: a handler can
+        catch the error of the stop itself.  So the handler is called with the cancellation deferred, and the caller is
+        stopped when it has ended.  It stays on the calling thread, as the host knows the caller by the data of this
+        thread.
+    */
     private:internal static applyConnectionUpdate(AbstractConnection conn, auto update) {
+        defer_thread_cancel(\TenantActionRunner::applyConnectionUpdateIntern(), conn, update);
+    }
+
+    #! See applyConnectionUpdate(); called with the cancellation of the thread deferred
+    /** An error is logged here, as a caller that was stopped meanwhile does not get it, and could not log it after this
+    */
+    private:internal static applyConnectionUpdateIntern(AbstractConnection conn, auto update) {
+        try {
+            TenantActionRunner::callUpdateHandler(conn, update);
+        } catch () {
+            if (update.typeCode() == NT_HASH) {
+                TenantActionRunner::logErrorUpdate("could not store", update);
+            }
+            rethrow;
+        }
+    }
+
+    #! Calls the host's handler, or raises an exception if none is set
+    private:internal static callUpdateHandler(AbstractConnection conn, auto update) {
         *code handler;
         {
             AutoLock al(lock);
@@ -4361,7 +4394,7 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         hash<auto> rv = call_function(exec_call, pgm.pgm, work + {"bridge_key": pgm.bridge_key}, to_ms,
             limit.end, lim.heap_limit);
         # taken before each check that ends the call with an error: the update goes to the handler, or its names to the
-        # log, also if a limit or a stop of the caller ends the call after the app's own error
+        # log, also if a limit or a stop of the caller ends the call after the app's response or its own error
         update = rv.update;
         if (rv.not_started) {
             TenantActionRunner::throwTimeout(limit, False);
@@ -4441,7 +4474,7 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
 
         @return a hash with \c result, \c error (the exception), \c terminated (and \c over_heap; also if the result
         was ready after the limit), or \c not_started if the time was used up before the function of the call started;
-        with \c error and \c terminated also \c update, if the app gave a connection update with its error
+        always with \c update, if the app gave a connection update with its response or its error
     */
     private:internal static hash<auto> execCall(V8::JavaScriptProgram js, hash<auto> work, int to_ms, *date end,
             int heap_limit) {
@@ -4479,10 +4512,13 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         on_exit done.dec();
         *hash<auto> update;
         code take_update = sub (auto value) {
-            if (value.typeCode() == NT_HASH) {
+            if (value.typeCode() == NT_HASH || value instanceof V8::JavaScriptObject) {
                 # Do not let an invalid update replace the action error. Termination is checked below.
                 try {
-                    update = js.toData(value, True);
+                    auto data = js.toData(value, True);
+                    if (data.typeCode() == NT_HASH) {
+                        update = data;
+                    }
                 } catch () {
                     # No data from a failed conversion leaves the program.
                 }
@@ -4501,9 +4537,9 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             # the watchdog looks only from time to time: a call whose result is ready after its time, also one without a
             # timer of the app, such as a record action, ends with the error of its limit
             if (now_us() >= deadline) {
-                return {"terminated": True};
+                return {"terminated": True, "update": update};
             }
-            return {"result": result};
+            return {"result": result, "update": update};
         } catch (hash<ExceptionInfo> ex) {
             if (js.isTerminated()) {
                 return {"terminated": True, "over_heap": js.isOverHeap(), "update": update};

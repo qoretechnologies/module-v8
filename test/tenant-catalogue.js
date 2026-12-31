@@ -598,10 +598,34 @@ exports.actionsCatalogue = {
             "api_function": async (obj, opts, ctx) => ({"ok": true, "connection_update": {"token": "new-" + where()}}),
         });
 
+        // a response with changed options: ones whose caller is stopped, one whose conversion ends only with the time
+        // limit of the call, and one that leaves a callback in the program that does so
+        for (const action of ["update-cancel-ok", "update-cancel-store", "update-expire-ok", "update-slow-ok",
+            "update-left-ok"]) {
+            api.registerAction({
+                "app": "tenant-conn",
+                action,
+                "display_name": action,
+                "short_desc": action,
+                "desc": action,
+                "action_code": 2,
+                "api_function": async () => {
+                    if (action === "update-left-ok") {
+                        setTimeout(() => { for (;;) {} }, 1);
+                    }
+                    return {
+                        "ok": true,
+                        "connection_update": {region: "invented-region"},
+                        "nested": action === "update-slow-ok" ? {get slow() { for (;;) {} }} : {},
+                    };
+                },
+            });
+        }
+
         api.registerAction(action("reject-text", () => Promise.reject("plain rejection")));
 
         for (const action of ["update-throw", "update-reject", "update-store", "update-invalid", "update-timeout",
-            "update-late"]) {
+            "update-late", "update-cancel"]) {
             api.registerAction({
                 "app": "tenant-conn",
                 action,

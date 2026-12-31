@@ -187,7 +187,20 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
             case \"update-store\":
             case \"update-invalid\":
             case \"update-timeout\":
-            case \"update-late\": return {\"result\": prov.getChildProviderEx(kind).doRequest()};
+            case \"update-late\":
+            case \"update-cancel\":
+            case \"update-cancel-ok\":
+            case \"update-cancel-store\":
+            case \"update-left-ok\":
+            case \"update-slow-ok\": return {\"result\": prov.getChildProviderEx(kind).doRequest()};
+            case \"update-expire-ok\": {
+                # memory of the caller itself, which is over the limit that the handler sets
+                string kept = strmul(\"x\", 1024 * 1024);
+                auto rv = prov.getChildProviderEx(kind).doRequest();
+                # a wait, however short, checks for the limit
+                usleep(1us);
+                return {\"result\": rv, \"kept\": kept.size()};
+            }
             case \"pool\": return {\"result\": TypeScriptActionInterface::TypeScriptActionInterface::checkInProcessServer().get()};
         }
     } catch (hash<ExceptionInfo> ex) {
@@ -248,6 +261,19 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
 
         #! the connections that the host's resolver was asked for, and the connection updates that it got
         static list<string> resolved = ();
+        #! the thread that made the last call of a connection
+        int caller_tid;
+
+        #! the thread that called the host's handler of the changed options last
+        int handler_tid;
+        #! the threads that the test must cancel, and the results of that: a thread cannot cancel itself, and the
+        #! request of code in a tenant's sandbox, as the handler has it, is only for the code of this sandbox
+        static Queue to_cancel();
+        static Queue was_cancelled();
+
+        #! the sandbox whose memory limit the handler lowers below the memory in use
+        static *SandboxManager expire_sandbox;
+        static int handler_values = 0;
         static list<hash<auto>> conn_updates = ();
 
         HttpServer server;
@@ -322,6 +348,10 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
             \createConnectionTest());
         addTestCase("a connection update goes to the host's handler", \connectionUpdateTest());
         addTestCase("the update of a failed call", \failedUpdateTest());
+        addTestCase("the update of a call whose caller is cancelled", \cancelledUpdateTest());
+        addTestCase("the update of a call whose sandbox is over its limit while the handler works",
+            \expiredUpdateTest());
+        addTestCase("the update of a response whose call then ends with the time limit", \slowUpdateTest());
         addTestCase("a trusted caller's provider runs as trusted code", \trustedCallerTest());
         addTestCase("a trusted caller's call for a tenant's connection runs in the tenant's program",
             \trustedTenantConnectionTest());
@@ -397,18 +427,37 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
         TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
             AutoLock al(meter_lock);
             resolved += conn.name;
+            # the resolver runs on the thread that makes the call
+            caller_tid = gettid();
             if (conn.name == "no-ctx" || conn.name =~ /trusted/) {
                 return;
             }
             return {"tenant": "conn-" + conn.name, "connection": conn.name,
-                "timeout": {"update-timeout": 500, "update-late": LateTimeout}{conn.name},
+                "timeout": {"update-timeout": 500, "update-late": LateTimeout, "update-slow-ok": 1000,
+                    "update-left-ok": 1000}{conn.name},
                 "conn_opts": conn.getRealOptions() + {"url": "https://tenant.example.com"}};
         });
         TenantActionRunner::setConnectionUpdateHandler(sub (AbstractConnection conn, hash<auto> update) {
+            if (conn.name =~ /^update-cancel/) {
+                # the caller is cancelled while the handler works: the lock below checks for a cancellation
+                to_cancel.push(caller_tid);
+                was_cancelled.get(1m);
+            }
+            if (conn.name == "update-expire-ok") {
+                # the caller's sandbox is over its limit from now on, and this thread is told so when its memory grows:
+                # the lock below checks for it
+                expire_sandbox.setMemoryLimit(512 * 1024);
+                list<int> own = map $1, xrange(50000);
+                handler_values = own.size();
+            }
             AutoLock al(meter_lock);
+            handler_tid = gettid();
             conn_updates += {"conn": conn.name, "update": update};
             if (conn.name == "update-store") {
                 throw "STORE-ERROR", "invented-store", update;
+            }
+            if (conn.name == "update-cancel-store") {
+                throw "STORE-ERROR", "the handler failed";
             }
         });
 
@@ -1236,6 +1285,8 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
         assertEq({"ok": True}, rv.result, sprintf("%y", rv));
         AutoLock al(meter_lock);
         assertEq(({"conn": "u", "update": {"token": "new-restricted"}},), (select conn_updates, $1.conn == "u"));
+        # the host knows the caller by the data of its thread
+        assertEq(gettid(), handler_tid, "the handler is called on the caller's thread");
     }
 
     failedUpdateTest() {
@@ -1305,6 +1356,82 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
         }
         list<string> sync = select msgs, $1.contains("error making async JavaScript request: JAVASCRIPT-EXCEPTION");
         assertTrue(sync.size() > 0);
+    }
+
+    cancelledUpdateTest() {
+        CaptureLogAppender app();
+        app.open();
+        Logger logger("cancelled updates", LoggerLevel::LevelDebug);
+        logger.addAppender(app);
+        SandboxManager::shareObject(logger);
+        *LoggerInterface prev = DataProvider::getGlobalLogger();
+        DataProvider::setGlobalLogger(logger);
+        on_exit DataProvider::setGlobalLogger(prev);
+
+        foreach string kind in ("update-cancel", "update-cancel-ok", "update-cancel-store") {
+            Queue q();
+            Program p = connTenant(kind);
+            AbstractConnection c = conn(kind);
+            background sub () {
+                hash<auto> rv;
+                try {
+                    rv.rv = p.callFunction("kind", c, kind);
+                } catch (hash<ExceptionInfo> ex) {
+                    rv.ex = ex{"err", "desc"};
+                }
+                # the cancellation stays pending until the caller's code sees it
+                rv.cancelled = thread_cancelled();
+                clear_thread_cancel();
+                q.push(rv);
+            }();
+            bool sent = cancel_thread(to_cancel.get(1m), "cancelled by the test");
+            was_cancelled.push(sent);
+            assertTrue(sent, kind);
+            hash<auto> rv = q.get(1m);
+            assertTrue(rv.cancelled || rv.ex.err == "THREAD-CANCELLED" || rv.rv.err == "THREAD-CANCELLED",
+                sprintf("%s: %y", kind, rv));
+            assertFalse(sprintf("%y", rv).contains("invented-"), kind);
+            AutoLock al(meter_lock);
+            # once, and whole
+            assertEq(({"region": "invented-region"},), (map $1.update, conn_updates, $1.conn == kind), kind);
+        }
+        # the caller does not get the error of the handler, so the log has it, with the names of the options only
+        list<string> msgs = app.getMessages();
+        assertFalse(msgs.join("").contains("invented-"));
+        list<string> failures = select msgs, $1.contains("could not store connection update");
+        assertEq(1, failures.size(), sprintf("%y", failures));
+        assertTrue(failures[0].contains(make_json(("region",))));
+    }
+
+    expiredUpdateTest() {
+        string kind = "update-expire-ok";
+        Program p = connTenant(kind);
+        # a lower memory limit applies at once, a time limit only to later calls; it ends the call when the handler has
+        # returned
+        expire_sandbox = p.getSandboxManager();
+        on_exit remove expire_sandbox;
+        expire_sandbox.setMemoryLimit(256 * 1024 * 1024);
+        AbstractConnection c = conn(kind);
+        string err;
+        try {
+            err = p.callFunction("kind", c, kind).err ?? "";
+        } catch (hash<ExceptionInfo> ex) {
+            err = ex.err;
+        }
+        assertEq("SANDBOX-MEMORY-LIMIT", err);
+        assertEq(50000, handler_values);
+        AutoLock al(meter_lock);
+        assertEq(({"region": "invented-region"},), (map $1.update, conn_updates, $1.conn == kind));
+    }
+
+    slowUpdateTest() {
+        foreach string kind in ("update-slow-ok", "update-left-ok") {
+            hash<auto> rv = connTenant(kind).callFunction("kind", conn(kind), kind);
+            assertEq("TS-TENANT-TIMEOUT", rv.err, kind);
+            assertFalse(sprintf("%y", rv).contains("invented-"), kind);
+            AutoLock al(meter_lock);
+            assertEq(({"region": "invented-region"},), (map $1.update, conn_updates, $1.conn == kind), kind);
+        }
     }
 
     trustedCallerTest() {

@@ -63,7 +63,7 @@
 %endtry
 
 module TypeScriptActionInterface {
-    version = "1.6";
+    version = "1.7";
     desc = "User module providing an API for Qore DataProvider app actions in TypeScript";
     author = "David Nichols <david@qore.org>";
     url = "http://qore.org";
@@ -987,6 +987,10 @@ rest_modifiers: {
     - ActiveCampaign, Copper and Odoo: an optional field whose list of choices has only the first entries of the
       service also takes a typed ID, as the required fields do since version 1.6; an empty field acts as before
     - Copper and Odoo: a trigger with an ID that is no whole number from 1 on ends at once with an error
+    - @ref TypeScriptActionInterface::TenantActionRunner::setConnectionUpdateHandler() "the host's handler" of the
+      changed options of a connection is not ended any more by a cancellation or a limit of the caller. The caller
+      ends only when the handler returns, so a handler must limit its own waits, for example for a database. The handler
+      also gets the options if a limit ends the call after the app has given its response
 
     @section TypeScriptActionInterface_v1_6 TypeScriptActionInterface v1.6
     - the module requires DataProvider 3.71
