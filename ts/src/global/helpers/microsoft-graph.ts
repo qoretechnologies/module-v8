@@ -28,12 +28,27 @@ const getMethod = ({ request, options }: Pick<Context, 'request' | 'options'>) =
 const SEE_OTHER = 303;
 
 /**
+ * The address that the library sends the request after a redirect to.  It gives fetch() the text of the answer and does
+ * not resolve it against the address of the last request, so it is read here in the same way: by itself.
+ *
+ * @return nothing if the text is no whole address with "://"
+ */
+const getRedirectTarget = (response: Response): URL | undefined => {
+  const location = response.headers.get('location');
+  try {
+    return location?.includes('://') ? new URL(location) : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/**
  * Sees each answer before the library follows a redirect.  The library's handler for repetitions is outside of that one
  * for redirects, and would send a request again that was already redirected.
  *
  * The library follows a redirect to another host, too, without the login but with the body.  After 303 it sends a GET
  * request to the first address and not to that of the redirect: its answer says nothing about the request that writes.
- * Such redirects end here.
+ * Such redirects end here.  The address that is checked is the one that the next request is sent to.
  */
 class RedirectedWriteHandler implements Middleware {
   private next?: Middleware;
@@ -49,6 +64,9 @@ class RedirectedWriteHandler implements Middleware {
   }
 
   async execute(context: Context) {
+    if (this.redirected.has(context) && typeof context.request === 'string') {
+      context.request = new URL(context.request).href;
+    }
     await this.next!.execute(context);
     const { request, response, options } = context;
     const status = response?.status;
@@ -63,7 +81,9 @@ class RedirectedWriteHandler implements Middleware {
         headers: new Headers(),
         body: options?.body,
       };
-      if (status === SEE_OTHER || !getNextHop(response, last)) {
+      const next = getRedirectTarget(response);
+      const headers = new Headers({ location: next?.href ?? '' });
+      if (!next || status === SEE_OTHER || !getNextHop({ status: status!, headers }, last)) {
         throw new UnconfirmedRequestError(status);
       }
       this.redirected.add(context);

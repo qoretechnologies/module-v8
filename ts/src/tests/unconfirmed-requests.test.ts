@@ -304,6 +304,38 @@ describe.each(CLIENTS)('%s %s, answered with a redirect', (app, action, opts) =>
     }
   });
 
+  it('to an address that names another host only if it is read by itself: nothing is sent there', async () => {
+    for (const location of [
+      'https:service.example.com/x',
+      'https:/service.example.com/x',
+      'HTTPS:service.example.com/x',
+      'https:\\service.example.com/x',
+      'https:\\\\service.example.com/x',
+      'https:/\tservice.example.com/x',
+      'https:service.example.com/x?u=https://a.example.com',
+      '/x?u=https://service.example.com',
+      'x?u=https://service.example.com',
+    ]) {
+      for (const status of [301, 302, 303, 307, 308]) {
+        const { hosts, error } = await run(app, action, opts, {
+          headers: { ...NOW, location },
+          write: (count) => (count === 1 ? status : 200),
+        });
+        expect([location, status, hosts.filter((host) => host !== hosts[0])]).toEqual([
+          location,
+          status,
+          [],
+        ]);
+        expect(error?.message ?? '').not.toContain('example.com');
+        if (graph) {
+          // Microsoft's library does not resolve an address
+          expect([location, status, hosts.length]).toEqual([location, status, 1]);
+          expect(error?.message).toContain(`${TEXT} (HTTP status ${status})`);
+        }
+      }
+    }
+  });
+
   it('again and again: it ends after five redirects', async () => {
     const { writes, error } = await run(app, action, opts, {
       headers: { ...NOW, location: sameHost },
