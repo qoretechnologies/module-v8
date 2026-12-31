@@ -668,8 +668,8 @@
           "message": "Google 表單 ID"
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm0.option.Zm9ybV9pZA.desc": {
-          "source": "The unique identifier of the Google Form to retrieve.",
-          "message": "要擷取的 Google 表單唯一識別碼。"
+          "source": "The unique identifier of the Google Form to retrieve. The list of choices has at most the 1000 most recent forms; for another one, type its ID.",
+          "message": "要擷取的 Google 表單唯一識別碼。選項最多包含最近的 1000 份表單；如需其他表單，請輸入其 ID。"
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm0.option.aW5jbHVkZV9xdWVzdGlvbnM.display_name": {
           "source": "Include questions",
@@ -772,8 +772,8 @@
           "message": "要取得回覆的 Google 表單"
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm1fcmVzcG9uc2Vz.option.Zm9ybV9pZA.desc": {
-          "source": "The unique identifier of the Google Form to retrieve responses from.",
-          "message": "要擷取回覆的 Google 表單唯一識別碼。"
+          "source": "The unique identifier of the Google Form to retrieve responses from. The list of choices has at most the 1000 most recent forms; for another one, type its ID.",
+          "message": "要擷取回覆的 Google 表單唯一識別碼。選項最多包含最近的 1000 份表單；如需其他表單，請輸入其 ID。"
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm1fcmVzcG9uc2Vz.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -912,8 +912,8 @@
           "message": "要取得回覆的 Google 表單"
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm1fcmVzcG9uc2U.option.Zm9ybV9pZA.desc": {
-          "source": "The unique identifier of the Google Form that contains the response.",
-          "message": "包含該回覆的 Google 表單唯一識別碼。"
+          "source": "The unique identifier of the Google Form that contains the response. The list of choices has at most the 1000 most recent forms; for another one, type its ID.",
+          "message": "包含該回覆的 Google 表單唯一識別碼。選項最多包含最近的 1000 份表單；如需其他表單，請輸入其 ID。"
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm1fcmVzcG9uc2U.option.cmVzcG9uc2VfaWQ.display_name": {
           "source": "Response ID",
@@ -960,8 +960,8 @@
           "message": "要監視的 Google 表單"
         },
         "app.R29vZ2xlRm9ybXM.action.bmV3X2Zvcm1fcmVzcG9uc2U.option.Zm9ybV9pZA.desc": {
-          "source": "The unique identifier of the Google Form to monitor for new responses.",
-          "message": "要監視新回覆的 Google 表單唯一識別碼。"
+          "source": "The unique identifier of the Google Form to monitor for new responses. The list of choices has at most the 1000 most recent forms; for another one, type its ID.",
+          "message": "要監視新回覆的 Google 表單唯一識別碼。選項最多包含最近的 1000 份表單；如需其他表單，請輸入其 ID。"
         },
         "app.R29vZ2xlRm9ybXM.action.bmV3X2Zvcm1fcmVzcG9uc2U.option.aW5jbHVkZV9xdWVzdGlvbnM.display_name": {
           "source": "Include questions",

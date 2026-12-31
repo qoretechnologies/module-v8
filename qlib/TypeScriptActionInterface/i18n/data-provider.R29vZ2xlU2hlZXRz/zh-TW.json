@@ -480,8 +480,8 @@
           "message": "選擇 Google 試算表"
         },
         "app.R29vZ2xlU2hlZXRz.action.YWRkX3NwcmVhZHNoZWV0X3Jvd3M.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The Google Sheets spreadsheet where you want to add rows",
-          "message": "要新增列的 Google Sheets 試算表"
+          "source": "The Google Sheets spreadsheet where you want to add rows. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet",
+          "message": "要新增列的 Google Sheets 試算表。選項最多包含前 1000 份試算表；如需其他試算表，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他試算表"
         },
         "app.R29vZ2xlU2hlZXRz.action.YWRkX3NwcmVhZHNoZWV0X3Jvd3M.option.c2hlZXRfaWQ.display_name": {
           "source": "Worksheet",
@@ -528,8 +528,8 @@
           "message": "選擇 Google 試算表"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y2xlYXJfc3ByZWFkc2hlZXRfcm93cw.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The Google Sheets spreadsheet containing the rows to be cleared",
-          "message": "包含要清除資料列的 Google 試算表"
+          "source": "The Google Sheets spreadsheet containing the rows to be cleared. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet",
+          "message": "包含要清除資料列的 Google 試算表。選項最多包含前 1000 份試算表；如需其他試算表，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他試算表"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y2xlYXJfc3ByZWFkc2hlZXRfcm93cw.option.c2hlZXRfaWQ.display_name": {
           "source": "Sheet",
@@ -576,8 +576,8 @@
           "message": "選擇來源 Google 試算表"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y29weV93b3Jrc2hlZXQ.option.c291cmNlX3NwcmVhZHNoZWV0X2lk.desc": {
-          "source": "The Google Sheets spreadsheet containing the worksheet you want to copy",
-          "message": "包含您想要複製之工作表的 Google 試算表"
+          "source": "The Google Sheets spreadsheet containing the worksheet you want to copy. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet",
+          "message": "包含您想要複製之工作表的 Google 試算表。選項最多包含前 1000 份試算表；如需其他試算表，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他試算表"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y29weV93b3Jrc2hlZXQ.option.c291cmNlX3NoZWV0X2lk.display_name": {
           "source": "Source worksheet",
@@ -600,8 +600,8 @@
           "message": "選擇目標 Google 試算表"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y29weV93b3Jrc2hlZXQ.option.ZGVzdGluYXRpb25fc3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The Google Sheets spreadsheet where the worksheet will be copied to",
-          "message": "工作表將複製到的 Google Sheets 試算表"
+          "source": "The Google Sheets spreadsheet where the worksheet will be copied to. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet",
+          "message": "工作表將複製到的 Google Sheets 試算表。選項最多包含前 1000 份試算表；如需其他試算表，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他試算表"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y29weV93b3Jrc2hlZXQ.option.bmV3X3NoZWV0X25hbWU.display_name": {
           "source": "New worksheet name",
@@ -660,8 +660,8 @@
           "message": "要複製的現有試算表 ID"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y3JlYXRlX3NwcmVhZHNoZWV0.option.c291cmNlX3NwcmVhZHNoZWV0X2lk.desc": {
-          "source": "Optional. If provided, the new spreadsheet will be created as a copy of this existing spreadsheet. Headers option will be ignored if this is provided.",
-          "message": "選填。若提供此項目，新試算表將做為此現有試算表的副本建立。若提供此項目，將忽略標頭選項。"
+          "source": "Optional. If provided, the new spreadsheet will be created as a copy of this existing spreadsheet. Headers option will be ignored if this is provided. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
+          "message": "選填。若提供此項目，新試算表將做為此現有試算表的副本建立。若提供此項目，將忽略標頭選項。選項最多包含前 1000 份試算表；如需其他試算表，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他試算表。"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y3JlYXRlX3NwcmVhZHNoZWV0.option.aGVhZGVycw.display_name": {
           "source": "Headers",
@@ -696,8 +696,8 @@
           "message": "將建立工作表的 Google 試算表"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y3JlYXRlX3dvcmtzaGVldA.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The ID of the Google Sheets spreadsheet in which to create the new worksheet.",
-          "message": "要在其中建立新工作表的 Google 試算表 ID。"
+          "source": "The ID of the Google Sheets spreadsheet in which to create the new worksheet. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
+          "message": "要在其中建立新工作表的 Google 試算表 ID。選項最多包含前 1000 份試算表；如需其他試算表，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他試算表。"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y3JlYXRlX3dvcmtzaGVldA.option.dGl0bGU.display_name": {
           "source": "Worksheet title",
@@ -768,8 +768,8 @@
           "message": "包含要刪除列的 Google Sheets 試算表"
         },
         "app.R29vZ2xlU2hlZXRz.action.ZGVsZXRlX3Jvdw.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The ID of the Google Sheets spreadsheet that contains the worksheet with the row to delete.",
-          "message": "包含帶有要刪除列之工作表的 Google Sheets 試算表 ID。"
+          "source": "The ID of the Google Sheets spreadsheet that contains the worksheet with the row to delete. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
+          "message": "包含帶有要刪除列之工作表的 Google Sheets 試算表 ID。選項最多包含前 1000 份試算表；如需其他試算表，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他試算表。"
         },
         "app.R29vZ2xlU2hlZXRz.action.ZGVsZXRlX3Jvdw.option.c2hlZXRfaWQ.display_name": {
           "source": "Worksheet",
@@ -816,8 +816,8 @@
           "message": "Google Sheets 試算表的 ID"
         },
         "app.R29vZ2xlU2hlZXRz.action.ZmluZF9zcHJlYWRzaGVldF9yb3dz.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The unique identifier of the Google Sheets spreadsheet to search in. This can be found in the URL of the spreadsheet.",
-          "message": "要搜尋的 Google Sheets 試算表唯一識別碼。這可以在試算表的 URL 中找到。"
+          "source": "The unique identifier of the Google Sheets spreadsheet to search in. This can be found in the URL of the spreadsheet. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID.",
+          "message": "要搜尋的 Google Sheets 試算表唯一識別碼。這可以在試算表的 URL 中找到。選項最多包含前 1000 份試算表；如需其他試算表，請輸入其 ID。"
         },
         "app.R29vZ2xlU2hlZXRz.action.ZmluZF9zcHJlYWRzaGVldF9yb3dz.option.c2hlZXRfaWQ.display_name": {
           "source": "Sheet ID",
@@ -1080,8 +1080,8 @@
           "message": "要格式化的 Google Sheets 試算表 ID"
         },
         "app.R29vZ2xlU2hlZXRz.action.Zm9ybWF0X3NwcmVhZHNoZWV0X3Jvd3M.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The ID of the Google Sheets spreadsheet containing the rows to format. This can be found in the spreadsheet URL.",
-          "message": "包含要格式化列之 Google Sheets 試算表的 ID。可以在試算表 URL 中找到。"
+          "source": "The ID of the Google Sheets spreadsheet containing the rows to format. This can be found in the spreadsheet URL. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
+          "message": "包含要格式化列之 Google Sheets 試算表的 ID。可以在試算表 URL 中找到。選項最多包含前 1000 份試算表；如需其他試算表，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他試算表。"
         },
         "app.R29vZ2xlU2hlZXRz.action.Zm9ybWF0X3NwcmVhZHNoZWV0X3Jvd3M.option.c2hlZXRfaWQ.display_name": {
           "source": "Worksheet",
@@ -1368,8 +1368,8 @@
           "message": "要搜尋的 Google 試算表 ID"
         },
         "app.R29vZ2xlU2hlZXRz.action.c2VhcmNoX3dvcmtzaGVldHM.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The unique identifier of the Google Spreadsheet you want to search for worksheets in. This can be found in the spreadsheet URL.",
-          "message": "您要在其中搜尋工作表的 Google 試算表唯一識別碼。這可以在試算表 URL 中找到。"
+          "source": "The unique identifier of the Google Spreadsheet you want to search for worksheets in. This can be found in the spreadsheet URL. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID.",
+          "message": "您要在其中搜尋工作表的 Google 試算表唯一識別碼。這可以在試算表 URL 中找到。選項最多包含前 1000 份試算表；如需其他試算表，請輸入其 ID。"
         },
         "app.R29vZ2xlU2hlZXRz.action.c2VhcmNoX3dvcmtzaGVldHM.option.dGl0bGU.display_name": {
           "source": "Sheet title",
@@ -1416,8 +1416,8 @@
           "message": "Google Sheets 試算表的 ID。"
         },
         "app.R29vZ2xlU2hlZXRz.action.dXBkYXRlX3NwcmVhZHNoZWV0X3Jvd3M.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The unique identifier of the Google Sheets spreadsheet you want to update rows in. This can be found in the spreadsheet URL.",
-          "message": "您要更新列的 Google Sheets 試算表唯一識別碼。這可以在試算表 URL 中找到。"
+          "source": "The unique identifier of the Google Sheets spreadsheet you want to update rows in. This can be found in the spreadsheet URL. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
+          "message": "您要更新列的 Google Sheets 試算表唯一識別碼。這可以在試算表 URL 中找到。選項最多包含前 1000 份試算表；如需其他試算表，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他試算表。"
         },
         "app.R29vZ2xlU2hlZXRz.action.dXBkYXRlX3NwcmVhZHNoZWV0X3Jvd3M.option.c2hlZXRfaWQ.display_name": {
           "source": "Sheet ID",
@@ -1596,8 +1596,8 @@
           "message": "Google 試算表"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y3JlYXRlX3NwcmVhZHNoZWV0X2NvbHVtbg.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The ID of the Google Sheets spreadsheet where the column will be created.",
-          "message": "將建立欄之 Google 試算表的 ID。"
+          "source": "The ID of the Google Sheets spreadsheet where the column will be created. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
+          "message": "將建立欄之 Google 試算表的 ID。選項最多包含前 1000 份試算表；如需其他試算表，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他試算表。"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y3JlYXRlX3NwcmVhZHNoZWV0X2NvbHVtbg.option.c2hlZXRfaWQ.display_name": {
           "source": "Sheet",
@@ -1656,8 +1656,8 @@
           "message": "要監視的 Google 試算表 ID"
         },
         "app.R29vZ2xlU2hlZXRz.action.bmV3X3NwcmVhZHNoZWV0X3Jvdw.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The unique identifier of the Google Spreadsheet that contains the sheet you want to monitor for new rows.",
-          "message": "包含您要監視新資料列之工作表的 Google 試算表唯一識別碼。"
+          "source": "The unique identifier of the Google Spreadsheet that contains the sheet you want to monitor for new rows. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID.",
+          "message": "包含您要監視新資料列之工作表的 Google 試算表唯一識別碼。選項最多包含前 1000 份試算表；如需其他試算表，請輸入其 ID。"
         },
         "app.R29vZ2xlU2hlZXRz.action.bmV3X3NwcmVhZHNoZWV0X3Jvdw.option.c2hlZXRfaWQ.display_name": {
           "source": "Sheet ID",
@@ -1704,8 +1704,8 @@
           "message": "要監視的 Google 試算表 ID"
         },
         "app.R29vZ2xlU2hlZXRz.action.bmV3X3NwcmVhZHNoZWV0X3NoZWV0.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The unique identifier of the Google Spreadsheet that you want to monitor for new sheets. The spreadsheet ID can be found in the spreadsheet URL.",
-          "message": "您要監視新工作表的 Google 試算表唯一識別碼。試算表 ID 可以在試算表 URL 中找到。"
+          "source": "The unique identifier of the Google Spreadsheet that you want to monitor for new sheets. The spreadsheet ID can be found in the spreadsheet URL. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID.",
+          "message": "您要監視新工作表的 Google 試算表唯一識別碼。試算表 ID 可以在試算表 URL 中找到。選項最多包含前 1000 份試算表；如需其他試算表，請輸入其 ID。"
         }
       }
     }

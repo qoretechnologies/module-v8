@@ -13,6 +13,7 @@ const options = {
     type: 'string',
     required: true,
     on_change: ['refetch'],
+    allowed_values_creatable: true,
     get_allowed_values: getGoogleTasksListAllowedValues,
   },
   task: {

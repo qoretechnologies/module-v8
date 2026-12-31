@@ -360,8 +360,8 @@
           "message": "Документ Google Docs для змінення"
         },
         "app.R29vZ2xlRG9jcw.action.YXBwZW5kX3RleHRfdG9fZG9jdW1lbnQ.option.ZG9jdW1lbnRfaWQ.desc": {
-          "source": "The unique identifier of the Google Docs document to append text to.",
-          "message": "Унікальний ідентифікатор документа Google Docs, до якого потрібно додати текст."
+          "source": "The unique identifier of the Google Docs document to append text to. The list of choices has at most the first 1000 documents; for another one, type its ID. Check it: a wrong ID can hit another document.",
+          "message": "Унікальний ідентифікатор документа Google Docs, до якого потрібно додати текст. Для вибору доступні щонайбільше перші 1000 документів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого документа."
         },
         "app.R29vZ2xlRG9jcw.action.YXBwZW5kX3RleHRfdG9fZG9jdW1lbnQ.option.dGV4dA.display_name": {
           "source": "Text",
@@ -516,8 +516,8 @@
           "message": "Документ шаблону для копіювання"
         },
         "app.R29vZ2xlRG9jcw.action.Y3JlYXRlX2RvY3VtZW50X2Zyb21fdGVtcGxhdGU.option.dGVtcGxhdGVfaWQ.desc": {
-          "source": "The Google Docs document ID to use as a template for creating the new document.",
-          "message": "Ідентифікатор документа Google Docs для використання як шаблону для створення нового документа."
+          "source": "The Google Docs document ID to use as a template for creating the new document. The list of choices has at most the first 1000 documents; for another one, type its ID. Check it: a wrong ID can hit another document.",
+          "message": "Ідентифікатор документа Google Docs для використання як шаблону для створення нового документа. Для вибору доступні щонайбільше перші 1000 документів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого документа."
         },
         "app.R29vZ2xlRG9jcw.action.Y3JlYXRlX2RvY3VtZW50X2Zyb21fdGVtcGxhdGU.option.bmV3X2RvY3VtZW50X25hbWU.display_name": {
           "source": "New document name",
@@ -820,8 +820,8 @@
           "message": "ID документа Google Docs"
         },
         "app.R29vZ2xlRG9jcw.action.Z2V0X2RvY3VtZW50X2J5X2lk.option.ZG9jdW1lbnRfaWQ.desc": {
-          "source": "The unique identifier of the Google Docs document to retrieve information for.",
-          "message": "Унікальний ідентифікатор документа Google Docs, для якого потрібно отримати інформацію."
+          "source": "The unique identifier of the Google Docs document to retrieve information for. The list of choices has at most the first 1000 documents; for another one, type its ID.",
+          "message": "Унікальний ідентифікатор документа Google Docs, для якого потрібно отримати інформацію. Для вибору доступні щонайбільше перші 1000 документів; для іншого введіть його ID."
         },
         "app.R29vZ2xlRG9jcw.action.dXBsb2FkX2RvY3VtZW50.display_name": {
           "source": "Upload document",

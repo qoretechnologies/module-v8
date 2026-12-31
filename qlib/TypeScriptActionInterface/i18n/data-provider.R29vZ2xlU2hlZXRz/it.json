@@ -480,8 +480,8 @@
           "message": "Seleziona il foglio di calcolo Google Sheets"
         },
         "app.R29vZ2xlU2hlZXRz.action.YWRkX3NwcmVhZHNoZWV0X3Jvd3M.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The Google Sheets spreadsheet where you want to add rows",
-          "message": "Il foglio di calcolo Google Sheets in cui desideri aggiungere le righe"
+          "source": "The Google Sheets spreadsheet where you want to add rows. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet",
+          "message": "Il foglio di calcolo Google Sheets in cui desideri aggiungere le righe. Le opzioni comprendono al massimo i primi 1000 fogli di calcolo; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro foglio di calcolo"
         },
         "app.R29vZ2xlU2hlZXRz.action.YWRkX3NwcmVhZHNoZWV0X3Jvd3M.option.c2hlZXRfaWQ.display_name": {
           "source": "Worksheet",
@@ -528,8 +528,8 @@
           "message": "Seleziona il foglio di calcolo Google Sheets"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y2xlYXJfc3ByZWFkc2hlZXRfcm93cw.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The Google Sheets spreadsheet containing the rows to be cleared",
-          "message": "Il foglio di calcolo Google Sheets contenente le righe da cancellare"
+          "source": "The Google Sheets spreadsheet containing the rows to be cleared. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet",
+          "message": "Il foglio di calcolo Google Sheets contenente le righe da cancellare. Le opzioni comprendono al massimo i primi 1000 fogli di calcolo; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro foglio di calcolo"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y2xlYXJfc3ByZWFkc2hlZXRfcm93cw.option.c2hlZXRfaWQ.display_name": {
           "source": "Sheet",
@@ -576,8 +576,8 @@
           "message": "Seleziona il foglio di calcolo Google Sheets di origine"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y29weV93b3Jrc2hlZXQ.option.c291cmNlX3NwcmVhZHNoZWV0X2lk.desc": {
-          "source": "The Google Sheets spreadsheet containing the worksheet you want to copy",
-          "message": "Il foglio di calcolo Google Sheets contenente il foglio di lavoro che desideri copiare"
+          "source": "The Google Sheets spreadsheet containing the worksheet you want to copy. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet",
+          "message": "Il foglio di calcolo Google Sheets contenente il foglio di lavoro che desideri copiare. Le opzioni comprendono al massimo i primi 1000 fogli di calcolo; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro foglio di calcolo"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y29weV93b3Jrc2hlZXQ.option.c291cmNlX3NoZWV0X2lk.display_name": {
           "source": "Source worksheet",
@@ -600,8 +600,8 @@
           "message": "Seleziona il foglio di calcolo Google Sheets di destinazione"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y29weV93b3Jrc2hlZXQ.option.ZGVzdGluYXRpb25fc3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The Google Sheets spreadsheet where the worksheet will be copied to",
-          "message": "Il foglio di calcolo di Google Sheets in cui verrà copiato il foglio di lavoro"
+          "source": "The Google Sheets spreadsheet where the worksheet will be copied to. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet",
+          "message": "Il foglio di calcolo di Google Sheets in cui verrà copiato il foglio di lavoro. Le opzioni comprendono al massimo i primi 1000 fogli di calcolo; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro foglio di calcolo"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y29weV93b3Jrc2hlZXQ.option.bmV3X3NoZWV0X25hbWU.display_name": {
           "source": "New worksheet name",
@@ -660,8 +660,8 @@
           "message": "ID di un foglio di calcolo esistente da copiare"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y3JlYXRlX3NwcmVhZHNoZWV0.option.c291cmNlX3NwcmVhZHNoZWV0X2lk.desc": {
-          "source": "Optional. If provided, the new spreadsheet will be created as a copy of this existing spreadsheet. Headers option will be ignored if this is provided.",
-          "message": "Facoltativo. Se fornito, il nuovo foglio di calcolo verrà creato come copia di questo foglio di calcolo esistente. L'opzione delle intestazioni verrà ignorata se questo valore viene specificato."
+          "source": "Optional. If provided, the new spreadsheet will be created as a copy of this existing spreadsheet. Headers option will be ignored if this is provided. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
+          "message": "Facoltativo. Se fornito, il nuovo foglio di calcolo verrà creato come copia di questo foglio di calcolo esistente. L'opzione delle intestazioni verrà ignorata se questo valore viene specificato. Le opzioni comprendono al massimo i primi 1000 fogli di calcolo; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro foglio di calcolo."
         },
         "app.R29vZ2xlU2hlZXRz.action.Y3JlYXRlX3NwcmVhZHNoZWV0.option.aGVhZGVycw.display_name": {
           "source": "Headers",
@@ -696,8 +696,8 @@
           "message": "Il foglio di calcolo Google Sheets in cui verrà creato il foglio di lavoro"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y3JlYXRlX3dvcmtzaGVldA.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The ID of the Google Sheets spreadsheet in which to create the new worksheet.",
-          "message": "L'ID del foglio di calcolo Google Sheets in cui creare il nuovo foglio di lavoro."
+          "source": "The ID of the Google Sheets spreadsheet in which to create the new worksheet. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
+          "message": "L'ID del foglio di calcolo Google Sheets in cui creare il nuovo foglio di lavoro. Le opzioni comprendono al massimo i primi 1000 fogli di calcolo; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro foglio di calcolo."
         },
         "app.R29vZ2xlU2hlZXRz.action.Y3JlYXRlX3dvcmtzaGVldA.option.dGl0bGU.display_name": {
           "source": "Worksheet title",
@@ -768,8 +768,8 @@
           "message": "Il foglio di calcolo Google Sheets contenente la riga da eliminare"
         },
         "app.R29vZ2xlU2hlZXRz.action.ZGVsZXRlX3Jvdw.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The ID of the Google Sheets spreadsheet that contains the worksheet with the row to delete.",
-          "message": "L'ID del foglio di calcolo Google Sheets che contiene il foglio di lavoro con la riga da eliminare."
+          "source": "The ID of the Google Sheets spreadsheet that contains the worksheet with the row to delete. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
+          "message": "L'ID del foglio di calcolo Google Sheets che contiene il foglio di lavoro con la riga da eliminare. Le opzioni comprendono al massimo i primi 1000 fogli di calcolo; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro foglio di calcolo."
         },
         "app.R29vZ2xlU2hlZXRz.action.ZGVsZXRlX3Jvdw.option.c2hlZXRfaWQ.display_name": {
           "source": "Worksheet",
@@ -816,8 +816,8 @@
           "message": "ID del foglio di calcolo Google Sheets"
         },
         "app.R29vZ2xlU2hlZXRz.action.ZmluZF9zcHJlYWRzaGVldF9yb3dz.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The unique identifier of the Google Sheets spreadsheet to search in. This can be found in the URL of the spreadsheet.",
-          "message": "L'identificatore univoco del foglio di calcolo Google Sheets in cui eseguire la ricerca. Può essere trovato nell'URL del foglio di calcolo."
+          "source": "The unique identifier of the Google Sheets spreadsheet to search in. This can be found in the URL of the spreadsheet. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID.",
+          "message": "L'identificatore univoco del foglio di calcolo Google Sheets in cui eseguire la ricerca. Può essere trovato nell'URL del foglio di calcolo. Le opzioni comprendono al massimo i primi 1000 fogli di calcolo; per un altro, digita il suo ID."
         },
         "app.R29vZ2xlU2hlZXRz.action.ZmluZF9zcHJlYWRzaGVldF9yb3dz.option.c2hlZXRfaWQ.display_name": {
           "source": "Sheet ID",
@@ -1080,8 +1080,8 @@
           "message": "L'ID del foglio di calcolo Google Sheets da formattare"
         },
         "app.R29vZ2xlU2hlZXRz.action.Zm9ybWF0X3NwcmVhZHNoZWV0X3Jvd3M.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The ID of the Google Sheets spreadsheet containing the rows to format. This can be found in the spreadsheet URL.",
-          "message": "L'ID del foglio di calcolo Google Sheets contenente le righe da formattare. È reperibile nell'URL del foglio di calcolo."
+          "source": "The ID of the Google Sheets spreadsheet containing the rows to format. This can be found in the spreadsheet URL. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
+          "message": "L'ID del foglio di calcolo Google Sheets contenente le righe da formattare. È reperibile nell'URL del foglio di calcolo. Le opzioni comprendono al massimo i primi 1000 fogli di calcolo; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro foglio di calcolo."
         },
         "app.R29vZ2xlU2hlZXRz.action.Zm9ybWF0X3NwcmVhZHNoZWV0X3Jvd3M.option.c2hlZXRfaWQ.display_name": {
           "source": "Worksheet",
@@ -1368,8 +1368,8 @@
           "message": "L'ID del foglio di calcolo Google in cui eseguire la ricerca"
         },
         "app.R29vZ2xlU2hlZXRz.action.c2VhcmNoX3dvcmtzaGVldHM.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The unique identifier of the Google Spreadsheet you want to search for worksheets in. This can be found in the spreadsheet URL.",
-          "message": "L'identificatore univoco del foglio di calcolo Google in cui cercare i fogli di lavoro. Può essere trovato nell'URL del foglio di calcolo."
+          "source": "The unique identifier of the Google Spreadsheet you want to search for worksheets in. This can be found in the spreadsheet URL. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID.",
+          "message": "L'identificatore univoco del foglio di calcolo Google in cui cercare i fogli di lavoro. Può essere trovato nell'URL del foglio di calcolo. Le opzioni comprendono al massimo i primi 1000 fogli di calcolo; per un altro, digita il suo ID."
         },
         "app.R29vZ2xlU2hlZXRz.action.c2VhcmNoX3dvcmtzaGVldHM.option.dGl0bGU.display_name": {
           "source": "Sheet title",
@@ -1416,8 +1416,8 @@
           "message": "L'ID del foglio di lavoro Google Sheets."
         },
         "app.R29vZ2xlU2hlZXRz.action.dXBkYXRlX3NwcmVhZHNoZWV0X3Jvd3M.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The unique identifier of the Google Sheets spreadsheet you want to update rows in. This can be found in the spreadsheet URL.",
-          "message": "L'identificatore univoco del foglio di lavoro Google Sheets in cui desideri aggiornare le righe. È reperibile nell'URL del foglio di lavoro."
+          "source": "The unique identifier of the Google Sheets spreadsheet you want to update rows in. This can be found in the spreadsheet URL. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
+          "message": "L'identificatore univoco del foglio di lavoro Google Sheets in cui desideri aggiornare le righe. È reperibile nell'URL del foglio di lavoro. Le opzioni comprendono al massimo i primi 1000 fogli di calcolo; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro foglio di calcolo."
         },
         "app.R29vZ2xlU2hlZXRz.action.dXBkYXRlX3NwcmVhZHNoZWV0X3Jvd3M.option.c2hlZXRfaWQ.display_name": {
           "source": "Sheet ID",
@@ -1596,8 +1596,8 @@
           "message": "Il foglio di calcolo Google Sheets"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y3JlYXRlX3NwcmVhZHNoZWV0X2NvbHVtbg.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The ID of the Google Sheets spreadsheet where the column will be created.",
-          "message": "L'ID del foglio di calcolo Google Sheets in cui verrà creata la colonna."
+          "source": "The ID of the Google Sheets spreadsheet where the column will be created. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
+          "message": "L'ID del foglio di calcolo Google Sheets in cui verrà creata la colonna. Le opzioni comprendono al massimo i primi 1000 fogli di calcolo; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro foglio di calcolo."
         },
         "app.R29vZ2xlU2hlZXRz.action.Y3JlYXRlX3NwcmVhZHNoZWV0X2NvbHVtbg.option.c2hlZXRfaWQ.display_name": {
           "source": "Sheet",
@@ -1656,8 +1656,8 @@
           "message": "L'ID del foglio di calcolo Google da monitorare"
         },
         "app.R29vZ2xlU2hlZXRz.action.bmV3X3NwcmVhZHNoZWV0X3Jvdw.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The unique identifier of the Google Spreadsheet that contains the sheet you want to monitor for new rows.",
-          "message": "L'identificatore univoco del foglio di calcolo Google che contiene il foglio che desideri monitorare per le nuove righe."
+          "source": "The unique identifier of the Google Spreadsheet that contains the sheet you want to monitor for new rows. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID.",
+          "message": "L'identificatore univoco del foglio di calcolo Google che contiene il foglio che desideri monitorare per le nuove righe. Le opzioni comprendono al massimo i primi 1000 fogli di calcolo; per un altro, digita il suo ID."
         },
         "app.R29vZ2xlU2hlZXRz.action.bmV3X3NwcmVhZHNoZWV0X3Jvdw.option.c2hlZXRfaWQ.display_name": {
           "source": "Sheet ID",
@@ -1704,8 +1704,8 @@
           "message": "L'ID del foglio di calcolo Google da monitorare"
         },
         "app.R29vZ2xlU2hlZXRz.action.bmV3X3NwcmVhZHNoZWV0X3NoZWV0.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The unique identifier of the Google Spreadsheet that you want to monitor for new sheets. The spreadsheet ID can be found in the spreadsheet URL.",
-          "message": "L'identificatore univoco del foglio di calcolo Google che desideri monitorare per i nuovi fogli. L'ID del foglio di calcolo può essere trovato nell'URL del foglio di calcolo."
+          "source": "The unique identifier of the Google Spreadsheet that you want to monitor for new sheets. The spreadsheet ID can be found in the spreadsheet URL. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID.",
+          "message": "L'identificatore univoco del foglio di calcolo Google che desideri monitorare per i nuovi fogli. L'ID del foglio di calcolo può essere trovato nell'URL del foglio di calcolo. Le opzioni comprendono al massimo i primi 1000 fogli di calcolo; per un altro, digita il suo ID."
         }
       }
     }

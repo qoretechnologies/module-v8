@@ -360,8 +360,8 @@
           "message": "Das zu ändernde Google Docs-Dokument"
         },
         "app.R29vZ2xlRG9jcw.action.YXBwZW5kX3RleHRfdG9fZG9jdW1lbnQ.option.ZG9jdW1lbnRfaWQ.desc": {
-          "source": "The unique identifier of the Google Docs document to append text to.",
-          "message": "Die eindeutige Kennung des Google Docs-Dokuments, an das Text angehängt werden soll."
+          "source": "The unique identifier of the Google Docs document to append text to. The list of choices has at most the first 1000 documents; for another one, type its ID. Check it: a wrong ID can hit another document.",
+          "message": "Die eindeutige Kennung des Google Docs-Dokuments, an das Text angehängt werden soll. Zur Auswahl stehen höchstens die ersten 1000 Dokumente; geben Sie für ein anderes dessen ID ein. Prüfen Sie die ID: Eine falsche kann ein anderes Dokument treffen."
         },
         "app.R29vZ2xlRG9jcw.action.YXBwZW5kX3RleHRfdG9fZG9jdW1lbnQ.option.dGV4dA.display_name": {
           "source": "Text",
@@ -516,8 +516,8 @@
           "message": "Zu kopierendes Vorlagendokument"
         },
         "app.R29vZ2xlRG9jcw.action.Y3JlYXRlX2RvY3VtZW50X2Zyb21fdGVtcGxhdGU.option.dGVtcGxhdGVfaWQ.desc": {
-          "source": "The Google Docs document ID to use as a template for creating the new document.",
-          "message": "Die Google Docs-Dokument-ID, die als Vorlage zum Erstellen des neuen Dokuments verwendet werden soll."
+          "source": "The Google Docs document ID to use as a template for creating the new document. The list of choices has at most the first 1000 documents; for another one, type its ID. Check it: a wrong ID can hit another document.",
+          "message": "Die Google Docs-Dokument-ID, die als Vorlage zum Erstellen des neuen Dokuments verwendet werden soll. Zur Auswahl stehen höchstens die ersten 1000 Dokumente; geben Sie für ein anderes dessen ID ein. Prüfen Sie die ID: Eine falsche kann ein anderes Dokument treffen."
         },
         "app.R29vZ2xlRG9jcw.action.Y3JlYXRlX2RvY3VtZW50X2Zyb21fdGVtcGxhdGU.option.bmV3X2RvY3VtZW50X25hbWU.display_name": {
           "source": "New document name",
@@ -820,8 +820,8 @@
           "message": "Google Docs-Dokument-ID"
         },
         "app.R29vZ2xlRG9jcw.action.Z2V0X2RvY3VtZW50X2J5X2lk.option.ZG9jdW1lbnRfaWQ.desc": {
-          "source": "The unique identifier of the Google Docs document to retrieve information for.",
-          "message": "Die eindeutige Kennung des Google Docs-Dokuments, für das Informationen abgerufen werden sollen."
+          "source": "The unique identifier of the Google Docs document to retrieve information for. The list of choices has at most the first 1000 documents; for another one, type its ID.",
+          "message": "Die eindeutige Kennung des Google Docs-Dokuments, für das Informationen abgerufen werden sollen. Zur Auswahl stehen höchstens die ersten 1000 Dokumente; geben Sie für ein anderes dessen ID ein."
         },
         "app.R29vZ2xlRG9jcw.action.dXBsb2FkX2RvY3VtZW50.display_name": {
           "source": "Upload document",

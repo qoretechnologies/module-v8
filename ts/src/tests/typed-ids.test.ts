@@ -128,8 +128,8 @@ interface IService {
   answer?: (url: URL, method?: string) => unknown;
   /** the IDs in fields for a text are whole numbers, too */
   numbers?: boolean;
-  /** values of optional fields, for an update that needs something to change */
-  opts?: Record<string, unknown>;
+  /** values of fields, for an update that needs something to change; also by the name of the action */
+  opts?: Record<string, unknown> | ((action: string) => Record<string, unknown>);
   /** values of dynamic options (from get_dependent_options) not present in item.options */
   extraOpts?: Record<string, unknown>;
   /** the requests that only read, for a service that gets them as POST requests */
@@ -155,6 +155,17 @@ const ODOO_FIELDS = Object.fromEntries(
     ]
   )
 );
+
+/** A page of the files of Google Drive, which has an address for the next one */
+const driveFiles = (mimeType: string) => (url: URL) => {
+  const first = Number(url.searchParams.get('pageToken') ?? 0);
+  const size = Number(url.searchParams.get('pageSize'));
+
+  return {
+    files: page(first, size).map(({ id, name }) => ({ id: `f${id}`, name, mimeType })),
+    nextPageToken: `${first + size}`,
+  };
+};
 
 const SERVICES: Record<string, IService> = {
   'active-campaign': {
@@ -313,6 +324,59 @@ const SERVICES: Record<string, IService> = {
     },
     opts: { description: 'd', name: 'n', status: 'open' },
   },
+  'google-docs': {
+    page: driveFiles('application/vnd.google-apps.document'),
+    answer: () => ({
+      id: '1',
+      documentId: '1',
+      title: 't',
+      body: { content: [] },
+      permissions: [],
+    }),
+  },
+  'google-forms': {
+    page: driveFiles('application/vnd.google-apps.form'),
+    answer: ({ pathname }) =>
+      pathname.endsWith('/responses')
+        ? { responses: [] }
+        : { formId: '1', responseId: '1', info: { title: 't' }, items: [] },
+  },
+  'google-sheets': {
+    page: driveFiles('application/vnd.google-apps.spreadsheet'),
+    answer: ({ pathname }) =>
+      pathname.includes('/values/')
+        ? { values: [['a'], ['1']] }
+        : {
+            id: '1',
+            sheetId: 7,
+            title: 't',
+            // the second one is the sheet that an action has just made
+            sheets: [7, 8].map((sheetId, index) => ({
+              properties: {
+                sheetId,
+                title: `t${sheetId}`,
+                index,
+                gridProperties: { rowCount: 9, columnCount: 9 },
+              },
+            })),
+            replies: [{ addSheet: { properties: { sheetId: 8, title: 'n', index: 1 } } }],
+          },
+    opts: (action) => ({
+      ...(action === 'format_spreadsheet_rows' && { bold: true }),
+      ...(action === 'add_spreadsheet_rows' && { rows: [{ a: '1' }] }),
+      ...(action === 'update_spreadsheet_rows' && { rows: [{ row_index: 1, a: '1' }] }),
+    }),
+  },
+  'google-tasks': {
+    page: ({ searchParams }) => ({
+      items: page(0, Number(searchParams.get('maxResults'))).map(({ id, name }) => ({
+        id: `l${id}`,
+        title: name,
+      })),
+      nextPageToken: 'more',
+    }),
+    answer: () => ({ id: '1', title: 't', items: [] }),
+  },
   mautic: {
     page: ({ searchParams }) => {
       const items = page(Number(searchParams.get('start')), Number(searchParams.get('limit')));
@@ -410,7 +474,12 @@ const run = (field: IField, text: string) =>
 const runEmpty = (field: IField) => runWith(field, hasNumber(field) ? null : '', true);
 const runWith = async (field: IField, id: unknown, empty = false) => {
   const { app, item, path, several } = field;
-  const more = Object.entries(SERVICES[app].opts ?? {}).filter(([name]) => name in item.options);
+  const given = SERVICES[app].opts ?? {};
+  // what is given for an action can be a field that appears only after another choice
+  const more =
+    typeof given === 'function'
+      ? Object.entries(given(item.action))
+      : Object.entries(given).filter(([name]) => name in item.options);
   const opts = {
     ...inventedOptions(item.options, true),
     ...SERVICES[app].extraOpts,
@@ -646,6 +715,7 @@ const OPTIONAL_DONE = [
   'clickup',
   'coppercrm',
   'front',
+  'google-sheets',
   'odoo',
   'sentry',
   'todoist',

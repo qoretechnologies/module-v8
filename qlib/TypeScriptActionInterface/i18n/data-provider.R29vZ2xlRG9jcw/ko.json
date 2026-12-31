@@ -360,8 +360,8 @@
           "message": "수정할 Google Docs 문서"
         },
         "app.R29vZ2xlRG9jcw.action.YXBwZW5kX3RleHRfdG9fZG9jdW1lbnQ.option.ZG9jdW1lbnRfaWQ.desc": {
-          "source": "The unique identifier of the Google Docs document to append text to.",
-          "message": "텍스트를 추가할 Google Docs 문서의 고유 식별자입니다."
+          "source": "The unique identifier of the Google Docs document to append text to. The list of choices has at most the first 1000 documents; for another one, type its ID. Check it: a wrong ID can hit another document.",
+          "message": "텍스트를 추가할 Google Docs 문서의 고유 식별자입니다. 선택 항목에는 처음 1000개까지의 문서만 표시됩니다. 다른 문서는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 문서에 영향을 줄 수 있습니다."
         },
         "app.R29vZ2xlRG9jcw.action.YXBwZW5kX3RleHRfdG9fZG9jdW1lbnQ.option.dGV4dA.display_name": {
           "source": "Text",
@@ -516,8 +516,8 @@
           "message": "복사할 템플릿 문서"
         },
         "app.R29vZ2xlRG9jcw.action.Y3JlYXRlX2RvY3VtZW50X2Zyb21fdGVtcGxhdGU.option.dGVtcGxhdGVfaWQ.desc": {
-          "source": "The Google Docs document ID to use as a template for creating the new document.",
-          "message": "새 문서를 만들기 위한 템플릿으로 사용할 Google Docs 문서 ID입니다."
+          "source": "The Google Docs document ID to use as a template for creating the new document. The list of choices has at most the first 1000 documents; for another one, type its ID. Check it: a wrong ID can hit another document.",
+          "message": "새 문서를 만들기 위한 템플릿으로 사용할 Google Docs 문서 ID입니다. 선택 항목에는 처음 1000개까지의 문서만 표시됩니다. 다른 문서는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 문서에 영향을 줄 수 있습니다."
         },
         "app.R29vZ2xlRG9jcw.action.Y3JlYXRlX2RvY3VtZW50X2Zyb21fdGVtcGxhdGU.option.bmV3X2RvY3VtZW50X25hbWU.display_name": {
           "source": "New document name",
@@ -820,8 +820,8 @@
           "message": "Google Docs 문서 ID"
         },
         "app.R29vZ2xlRG9jcw.action.Z2V0X2RvY3VtZW50X2J5X2lk.option.ZG9jdW1lbnRfaWQ.desc": {
-          "source": "The unique identifier of the Google Docs document to retrieve information for.",
-          "message": "정보를 검색할 Google Docs 문서의 고유 식별자입니다."
+          "source": "The unique identifier of the Google Docs document to retrieve information for. The list of choices has at most the first 1000 documents; for another one, type its ID.",
+          "message": "정보를 검색할 Google Docs 문서의 고유 식별자입니다. 선택 항목에는 처음 1000개까지의 문서만 표시됩니다. 다른 문서는 ID를 입력하세요."
         },
         "app.R29vZ2xlRG9jcw.action.dXBsb2FkX2RvY3VtZW50.display_name": {
           "source": "Upload document",

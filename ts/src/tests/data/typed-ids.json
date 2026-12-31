@@ -242,22 +242,26 @@
     },
     "google-docs": {
       "getGoogleDocsDocumentIdAllowedValues": {
-        "limit": 1000
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 documents; for another one, type its ID"
       }
     },
     "google-forms": {
       "getGoogleFormIdAllowedValues": {
-        "limit": 1000
+        "limit": 1000,
+        "says": "The list of choices has at most the 1000 most recent forms; for another one, type its ID"
       }
     },
     "google-sheets": {
       "getGoogleDriveFileIdAllowedValues": {
-        "limit": 1000
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 spreadsheets; for another one, type its ID"
       }
     },
     "google-tasks": {
       "getGoogleTasksListAllowedValues": {
-        "limit": 1000
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 task lists; for another one, type its ID"
       }
     },
     "helpscout": {
@@ -570,21 +574,6 @@
       "add_contact_to_group/contact_resource_name",
       "add_contact_to_group/group_resource_name",
       "get_contact/resource_name"
-    ],
-    "google-docs": ["create_document_from_template/template_id"],
-    "google-forms": ["new_form_response/form_id"],
-    "google-sheets": ["new_spreadsheet_row/spreadsheet_id", "new_spreadsheet_sheet/spreadsheet_id"],
-    "google-tasks": [
-      "clear_completed_tasks/taskList",
-      "create_task/taskList",
-      "delete_task/taskList",
-      "delete_task_list/id",
-      "get_task/taskList",
-      "list_tasks/taskList",
-      "new_completed_task/taskList",
-      "new_task/taskList",
-      "update_task/taskList",
-      "update_task_list/id"
     ],
     "helpscout": [
       "add_tags/conversationId",
