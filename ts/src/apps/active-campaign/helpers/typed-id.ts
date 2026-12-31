@@ -10,3 +10,7 @@ import { ActiveCampaignError } from '../constants';
  */
 export const typedId = (id: unknown, name: string): string =>
   `${idNumber(id, name, ActiveCampaignError)}`;
+
+/** Checks the ID of an optional field, as typedId() does; there is no ID if the field is not set, or is empty */
+export const optionalId = (id: unknown, name: string): string | undefined =>
+  id === undefined || id === null || id === '' ? undefined : typedId(id, name);

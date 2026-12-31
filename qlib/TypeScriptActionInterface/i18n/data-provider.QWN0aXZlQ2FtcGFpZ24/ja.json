@@ -624,8 +624,8 @@
           "message": "このアカウントを所有するユーザー"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2FjY291bnQ.option.b3duZXI.desc": {
-          "source": "Select the user who will be responsible for managing this account",
-          "message": "このアカウントの管理を担当するユーザーを選択します"
+          "source": "Select the user who will be responsible for managing this account. The list of choices has at most the first 500 users; for another one, type its ID. Check it: a wrong ID can hit another user",
+          "message": "このアカウントの管理を担当するユーザーを選択します。選択肢に表示されるのは最初の 500 件までのユーザーです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のユーザーに影響することがあります"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2FjY291bnQ.option.ZmllbGRPcHRpb25z.display_name": {
           "source": "Custom fields",
@@ -1100,8 +1100,8 @@
           "message": "フォーム登録で絞り込み"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF9jb250YWN0cw.option.Zm9ybWlk.desc": {
-          "source": "Filter contacts who subscribed through a specific form",
-          "message": "特定のフォームから登録した連絡先を絞り込み"
+          "source": "Filter contacts who subscribed through a specific form. The list of choices has at most the first 500 forms; for another one, type its ID",
+          "message": "特定のフォームから登録した連絡先を絞り込み。選択肢に表示されるのは最初の 500 件までのフォームです。それ以外は ID を入力してください"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF9jb250YWN0cw.option.bGlzdGlk.display_name": {
           "source": "List ID",
@@ -1112,8 +1112,8 @@
           "message": "リストメンバーシップで絞り込み"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF9jb250YWN0cw.option.bGlzdGlk.desc": {
-          "source": "Filter contacts who are members of a specific list",
-          "message": "特定のリストのメンバーである連絡先を絞り込み"
+          "source": "Filter contacts who are members of a specific list. The list of choices has at most the first 500 lists; for another one, type its ID",
+          "message": "特定のリストのメンバーである連絡先を絞り込み。選択肢に表示されるのは最初の 500 件までのリストです。それ以外は ID を入力してください"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF9jb250YWN0cw.option.c29ydA.display_name": {
           "source": "Sort options",
@@ -1476,8 +1476,8 @@
           "message": "タスク担当者でフィルタリング"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF90YXNrcw.option.YXNzaWduZWU.desc": {
-          "source": "Filter tasks by the user they are assigned to",
-          "message": "割り当てられているユーザーでタスクをフィルタリング"
+          "source": "Filter tasks by the user they are assigned to. The list of choices has at most the first 500 users; for another one, type its ID",
+          "message": "割り当てられているユーザーでタスクをフィルタリング。選択肢に表示されるのは最初の 500 件までのユーザーです。それ以外は ID を入力してください"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF90YXNrcw.option.dXNlcmlk.display_name": {
           "source": "User ID",
@@ -1488,8 +1488,8 @@
           "message": "タスク作成者で絞り込み"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF90YXNrcw.option.dXNlcmlk.desc": {
-          "source": "Filter tasks by the user who created them",
-          "message": "タスクを作成したユーザーで絞り込み"
+          "source": "Filter tasks by the user who created them. The list of choices has at most the first 500 users; for another one, type its ID",
+          "message": "タスクを作成したユーザーで絞り込み。選択肢に表示されるのは最初の 500 件までのユーザーです。それ以外は ID を入力してください"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF90YXNrcw.option.dGl0bGU.display_name": {
           "source": "Title",
@@ -1632,8 +1632,8 @@
           "message": "アカウントの更新された所有者"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2FjY291bnQ.option.b3duZXI.desc": {
-          "source": "Select the user who will be responsible for managing this account",
-          "message": "このアカウントの管理を担当するユーザーを選択します"
+          "source": "Select the user who will be responsible for managing this account. The list of choices has at most the first 500 users; for another one, type its ID. Check it: a wrong ID can hit another user",
+          "message": "このアカウントの管理を担当するユーザーを選択します。選択肢に表示されるのは最初の 500 件までのユーザーです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のユーザーに影響することがあります"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2FjY291bnQ.option.ZmllbGRPcHRpb25z.display_name": {
           "source": "Custom fields",
@@ -1860,8 +1860,8 @@
           "message": "この案件に関連付けられている更新されたアカウント"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.YWNjb3VudA.desc": {
-          "source": "Select the new account/company that this deal is associated with",
-          "message": "この案件に関連付ける新しいアカウント/会社を選択してください"
+          "source": "Select the new account/company that this deal is associated with. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "この案件に関連付ける新しいアカウント/会社を選択してください。選択肢に表示されるのは最初の 500 件までのアカウントです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のアカウントに影響することがあります"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1872,8 +1872,8 @@
           "message": "この案件の更新された主要連絡先"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.Y29udGFjdA.desc": {
-          "source": "Select the new main contact person for this deal",
-          "message": "この案件の新しい主要連絡先を選択してください"
+          "source": "Select the new main contact person for this deal. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "この案件の新しい主要連絡先を選択してください。選択肢に表示されるのは最初の 500 件までのコンタクトです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のコンタクトに影響することがあります"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.dmFsdWU.display_name": {
           "source": "Deal value",
@@ -1964,8 +1964,8 @@
           "message": "この案件を担当する更新されたユーザー"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.b3duZXI.desc": {
-          "source": "Select the new user who will be responsible for managing this deal",
-          "message": "この案件の管理を担当する新しいユーザーを選択してください"
+          "source": "Select the new user who will be responsible for managing this deal. The list of choices has at most the first 500 users; for another one, type its ID. Check it: a wrong ID can hit another user",
+          "message": "この案件の管理を担当する新しいユーザーを選択してください。選択肢に表示されるのは最初の 500 件までのユーザーです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のユーザーに影響することがあります"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.cGVyY2VudA.display_name": {
           "source": "Completion percentage",
@@ -2048,8 +2048,8 @@
           "message": "この案件に関連付けられているアカウント"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2RlYWw.option.YWNjb3VudA.desc": {
-          "source": "Select the account/company that this deal is associated with",
-          "message": "この案件に関連付けられているアカウント/会社を選択します"
+          "source": "Select the account/company that this deal is associated with. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "この案件に関連付けられているアカウント/会社を選択します。選択肢に表示されるのは最初の 500 件までのアカウントです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のアカウントに影響することがあります"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2RlYWw.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -2060,8 +2060,8 @@
           "message": "この案件のプライマリコンタクト"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2RlYWw.option.Y29udGFjdA.desc": {
-          "source": "Select the main contact person for this deal",
-          "message": "この案件の主担当コンタクトを選択します"
+          "source": "Select the main contact person for this deal. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "この案件の主担当コンタクトを選択します。選択肢に表示されるのは最初の 500 件までのコンタクトです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のコンタクトに影響することがあります"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2RlYWw.option.dmFsdWU.display_name": {
           "source": "Deal value",
@@ -2152,8 +2152,8 @@
           "message": "この案件を担当するユーザー"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2RlYWw.option.b3duZXI.desc": {
-          "source": "Select the user who will be responsible for managing this deal",
-          "message": "この案件の管理を担当するユーザーを選択します"
+          "source": "Select the user who will be responsible for managing this deal. The list of choices has at most the first 500 users; for another one, type its ID. Check it: a wrong ID can hit another user",
+          "message": "この案件の管理を担当するユーザーを選択します。選択肢に表示されるのは最初の 500 件までのユーザーです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のユーザーに影響することがあります"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2RlYWw.option.cGVyY2VudA.display_name": {
           "source": "Completion percentage",

@@ -624,8 +624,8 @@
           "message": "Der Benutzer, dem dieses Konto gehört"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2FjY291bnQ.option.b3duZXI.desc": {
-          "source": "Select the user who will be responsible for managing this account",
-          "message": "Wählen Sie den Benutzer aus, der für die Verwaltung dieses Kontos verantwortlich sein wird"
+          "source": "Select the user who will be responsible for managing this account. The list of choices has at most the first 500 users; for another one, type its ID. Check it: a wrong ID can hit another user",
+          "message": "Wählen Sie den Benutzer aus, der für die Verwaltung dieses Kontos verantwortlich sein wird. Zur Auswahl stehen höchstens die ersten 500 Benutzer; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Benutzer treffen"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2FjY291bnQ.option.ZmllbGRPcHRpb25z.display_name": {
           "source": "Custom fields",
@@ -1100,8 +1100,8 @@
           "message": "Nach Formularanmeldung filtern"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF9jb250YWN0cw.option.Zm9ybWlk.desc": {
-          "source": "Filter contacts who subscribed through a specific form",
-          "message": "Kontakte filtern, die sich über ein bestimmtes Formular angemeldet haben"
+          "source": "Filter contacts who subscribed through a specific form. The list of choices has at most the first 500 forms; for another one, type its ID",
+          "message": "Kontakte filtern, die sich über ein bestimmtes Formular angemeldet haben. Zur Auswahl stehen höchstens die ersten 500 Formulare; geben Sie für ein anderes dessen ID ein"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF9jb250YWN0cw.option.bGlzdGlk.display_name": {
           "source": "List ID",
@@ -1112,8 +1112,8 @@
           "message": "Nach Listenmitgliedschaft filtern"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF9jb250YWN0cw.option.bGlzdGlk.desc": {
-          "source": "Filter contacts who are members of a specific list",
-          "message": "Kontakte filtern, die Mitglieder einer bestimmten Liste sind"
+          "source": "Filter contacts who are members of a specific list. The list of choices has at most the first 500 lists; for another one, type its ID",
+          "message": "Kontakte filtern, die Mitglieder einer bestimmten Liste sind. Zur Auswahl stehen höchstens die ersten 500 Listen; geben Sie für eine andere deren ID ein"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF9jb250YWN0cw.option.c29ydA.display_name": {
           "source": "Sort options",
@@ -1476,8 +1476,8 @@
           "message": "Nach Zuweisungsempfänger der Aufgabe filtern"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF90YXNrcw.option.YXNzaWduZWU.desc": {
-          "source": "Filter tasks by the user they are assigned to",
-          "message": "Aufgaben nach dem Benutzer filtern, dem sie zugewiesen sind"
+          "source": "Filter tasks by the user they are assigned to. The list of choices has at most the first 500 users; for another one, type its ID",
+          "message": "Aufgaben nach dem Benutzer filtern, dem sie zugewiesen sind. Zur Auswahl stehen höchstens die ersten 500 Benutzer; geben Sie für einen anderen dessen ID ein"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF90YXNrcw.option.dXNlcmlk.display_name": {
           "source": "User ID",
@@ -1488,8 +1488,8 @@
           "message": "Nach Ersteller der Aufgabe filtern"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF90YXNrcw.option.dXNlcmlk.desc": {
-          "source": "Filter tasks by the user who created them",
-          "message": "Aufgaben nach dem Benutzer filtern, der sie erstellt hat"
+          "source": "Filter tasks by the user who created them. The list of choices has at most the first 500 users; for another one, type its ID",
+          "message": "Aufgaben nach dem Benutzer filtern, der sie erstellt hat. Zur Auswahl stehen höchstens die ersten 500 Benutzer; geben Sie für einen anderen dessen ID ein"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF90YXNrcw.option.dGl0bGU.display_name": {
           "source": "Title",
@@ -1632,8 +1632,8 @@
           "message": "Der aktualisierte Eigentümer des Kontos"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2FjY291bnQ.option.b3duZXI.desc": {
-          "source": "Select the user who will be responsible for managing this account",
-          "message": "Wählen Sie den Benutzer aus, der für die Verwaltung dieses Kontos verantwortlich sein wird"
+          "source": "Select the user who will be responsible for managing this account. The list of choices has at most the first 500 users; for another one, type its ID. Check it: a wrong ID can hit another user",
+          "message": "Wählen Sie den Benutzer aus, der für die Verwaltung dieses Kontos verantwortlich sein wird. Zur Auswahl stehen höchstens die ersten 500 Benutzer; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Benutzer treffen"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2FjY291bnQ.option.ZmllbGRPcHRpb25z.display_name": {
           "source": "Custom fields",
@@ -1860,8 +1860,8 @@
           "message": "Das aktualisierte Konto, das diesem Deal zugeordnet ist"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.YWNjb3VudA.desc": {
-          "source": "Select the new account/company that this deal is associated with",
-          "message": "Wählen Sie das neue Konto/Unternehmen aus, dem dieser Deal zugeordnet ist"
+          "source": "Select the new account/company that this deal is associated with. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "Wählen Sie das neue Konto/Unternehmen aus, dem dieser Deal zugeordnet ist. Zur Auswahl stehen höchstens die ersten 500 Konten; geben Sie für ein anderes dessen ID ein. Prüfen Sie die ID: Eine falsche kann ein anderes Konto treffen"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1872,8 +1872,8 @@
           "message": "Der aktualisierte primäre Kontakt für diesen Deal"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.Y29udGFjdA.desc": {
-          "source": "Select the new main contact person for this deal",
-          "message": "Wählen Sie die neue Hauptkontaktperson für diesen Deal aus"
+          "source": "Select the new main contact person for this deal. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Wählen Sie die neue Hauptkontaktperson für diesen Deal aus. Zur Auswahl stehen höchstens die ersten 500 Kontakte; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Kontakt treffen"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.dmFsdWU.display_name": {
           "source": "Deal value",
@@ -1964,8 +1964,8 @@
           "message": "Der aktualisierte verantwortliche Benutzer für diesen Deal"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.b3duZXI.desc": {
-          "source": "Select the new user who will be responsible for managing this deal",
-          "message": "Wählen Sie den neuen Benutzer aus, der für die Verwaltung dieses Deals verantwortlich ist"
+          "source": "Select the new user who will be responsible for managing this deal. The list of choices has at most the first 500 users; for another one, type its ID. Check it: a wrong ID can hit another user",
+          "message": "Wählen Sie den neuen Benutzer aus, der für die Verwaltung dieses Deals verantwortlich ist. Zur Auswahl stehen höchstens die ersten 500 Benutzer; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Benutzer treffen"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.cGVyY2VudA.display_name": {
           "source": "Completion percentage",
@@ -2048,8 +2048,8 @@
           "message": "Das mit diesem Deal verknüpfte Konto"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2RlYWw.option.YWNjb3VudA.desc": {
-          "source": "Select the account/company that this deal is associated with",
-          "message": "Wählen Sie das Konto/die Firma aus, dem/der dieser Deal zugeordnet ist"
+          "source": "Select the account/company that this deal is associated with. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "Wählen Sie das Konto/die Firma aus, dem/der dieser Deal zugeordnet ist. Zur Auswahl stehen höchstens die ersten 500 Konten; geben Sie für ein anderes dessen ID ein. Prüfen Sie die ID: Eine falsche kann ein anderes Konto treffen"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2RlYWw.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -2060,8 +2060,8 @@
           "message": "Der primäre Kontakt für diesen Deal"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2RlYWw.option.Y29udGFjdA.desc": {
-          "source": "Select the main contact person for this deal",
-          "message": "Wählen Sie die Hauptkontaktperson für diesen Deal aus"
+          "source": "Select the main contact person for this deal. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Wählen Sie die Hauptkontaktperson für diesen Deal aus. Zur Auswahl stehen höchstens die ersten 500 Kontakte; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Kontakt treffen"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2RlYWw.option.dmFsdWU.display_name": {
           "source": "Deal value",
@@ -2152,8 +2152,8 @@
           "message": "Der für diesen Deal verantwortliche Benutzer"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2RlYWw.option.b3duZXI.desc": {
-          "source": "Select the user who will be responsible for managing this deal",
-          "message": "Wählen Sie den Benutzer aus, der für die Verwaltung dieses Deals verantwortlich ist"
+          "source": "Select the user who will be responsible for managing this deal. The list of choices has at most the first 500 users; for another one, type its ID. Check it: a wrong ID can hit another user",
+          "message": "Wählen Sie den Benutzer aus, der für die Verwaltung dieses Deals verantwortlich ist. Zur Auswahl stehen höchstens die ersten 500 Benutzer; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Benutzer treffen"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2RlYWw.option.cGVyY2VudA.display_name": {
           "source": "Completion percentage",

@@ -5,6 +5,7 @@ import { activeCampaignClient } from '../helpers/constants';
 import { getActiveCampaignFormAllowedValues } from '../helpers/get-form-id-allowed-values';
 import { getActiveCampaignListAllowedValues } from '../helpers/get-list-id-allowed-values';
 import { ContactListItemResponseType, MetaResponseType } from '../response-types';
+import { optionalId } from '../helpers/typed-id';
 
 const action = 'list_contacts';
 
@@ -39,11 +40,13 @@ const options = {
   formid: {
     type: 'string',
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getActiveCampaignFormAllowedValues,
   },
   listid: {
     type: 'string',
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getActiveCampaignListAllowedValues,
   },
   sort: {
@@ -120,8 +123,8 @@ const listContacts = QoreAppCreator.createLocalizedAction<typeof options>({
           [`orders[${sort.field}]`]: sort.order,
           ...(email && { email }),
           ...(email_like && { email_like }),
-          ...(formid && { formid }),
-          ...(listid && { listid }),
+          ...(formid && { formid: optionalId(formid, 'formid') }),
+          ...(listid && { listid: optionalId(listid, 'listid') }),
           ...(phone && { phone }),
           ...(search && { search }),
           ...(status !== undefined && { status }),

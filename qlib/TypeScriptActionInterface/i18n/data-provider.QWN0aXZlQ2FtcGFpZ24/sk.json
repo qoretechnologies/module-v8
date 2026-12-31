@@ -624,8 +624,8 @@
           "message": "Používateľ, ktorý bude vlastníkom tohto účtu"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2FjY291bnQ.option.b3duZXI.desc": {
-          "source": "Select the user who will be responsible for managing this account",
-          "message": "Vyberte používateľa, ktorý bude zodpovedný za správu tohto účtu"
+          "source": "Select the user who will be responsible for managing this account. The list of choices has at most the first 500 users; for another one, type its ID. Check it: a wrong ID can hit another user",
+          "message": "Vyberte používateľa, ktorý bude zodpovedný za správu tohto účtu. Ponuka obsahuje najviac prvých 500 používateľov; pre iného zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iného používateľa"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2FjY291bnQ.option.ZmllbGRPcHRpb25z.display_name": {
           "source": "Custom fields",
@@ -1100,8 +1100,8 @@
           "message": "Filtrovať podľa prihlásenia z formulára"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF9jb250YWN0cw.option.Zm9ybWlk.desc": {
-          "source": "Filter contacts who subscribed through a specific form",
-          "message": "Filtrovať kontakty, ktoré sa prihlásili cez konkrétny formulár"
+          "source": "Filter contacts who subscribed through a specific form. The list of choices has at most the first 500 forms; for another one, type its ID",
+          "message": "Filtrovať kontakty, ktoré sa prihlásili cez konkrétny formulár. Ponuka obsahuje najviac prvých 500 formulárov; pre iný zadajte jeho ID"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF9jb250YWN0cw.option.bGlzdGlk.display_name": {
           "source": "List ID",
@@ -1112,8 +1112,8 @@
           "message": "Filtrovať podľa členstva v zozname"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF9jb250YWN0cw.option.bGlzdGlk.desc": {
-          "source": "Filter contacts who are members of a specific list",
-          "message": "Filtrovať kontakty, ktoré sú členmi konkrétneho zoznamu"
+          "source": "Filter contacts who are members of a specific list. The list of choices has at most the first 500 lists; for another one, type its ID",
+          "message": "Filtrovať kontakty, ktoré sú členmi konkrétneho zoznamu. Ponuka obsahuje najviac prvých 500 zoznamov; pre iný zadajte jeho ID"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF9jb250YWN0cw.option.c29ydA.display_name": {
           "source": "Sort options",
@@ -1476,8 +1476,8 @@
           "message": "Filtrovať podľa priradeného používateľa"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF90YXNrcw.option.YXNzaWduZWU.desc": {
-          "source": "Filter tasks by the user they are assigned to",
-          "message": "Filtrovať úlohy podľa používateľa, ktorému sú priradené"
+          "source": "Filter tasks by the user they are assigned to. The list of choices has at most the first 500 users; for another one, type its ID",
+          "message": "Filtrovať úlohy podľa používateľa, ktorému sú priradené. Ponuka obsahuje najviac prvých 500 používateľov; pre iného zadajte jeho ID"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF90YXNrcw.option.dXNlcmlk.display_name": {
           "source": "User ID",
@@ -1488,8 +1488,8 @@
           "message": "Filtrovať podľa tvorcu úlohy"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF90YXNrcw.option.dXNlcmlk.desc": {
-          "source": "Filter tasks by the user who created them",
-          "message": "Filtrovať úlohy podľa používateľa, ktorý ich vytvoril"
+          "source": "Filter tasks by the user who created them. The list of choices has at most the first 500 users; for another one, type its ID",
+          "message": "Filtrovať úlohy podľa používateľa, ktorý ich vytvoril. Ponuka obsahuje najviac prvých 500 používateľov; pre iného zadajte jeho ID"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF90YXNrcw.option.dGl0bGU.display_name": {
           "source": "Title",
@@ -1632,8 +1632,8 @@
           "message": "Aktualizovaný vlastník účtu"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2FjY291bnQ.option.b3duZXI.desc": {
-          "source": "Select the user who will be responsible for managing this account",
-          "message": "Vyberte používateľa, ktorý bude zodpovedný za správu tohto účtu"
+          "source": "Select the user who will be responsible for managing this account. The list of choices has at most the first 500 users; for another one, type its ID. Check it: a wrong ID can hit another user",
+          "message": "Vyberte používateľa, ktorý bude zodpovedný za správu tohto účtu. Ponuka obsahuje najviac prvých 500 používateľov; pre iného zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iného používateľa"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2FjY291bnQ.option.ZmllbGRPcHRpb25z.display_name": {
           "source": "Custom fields",
@@ -1860,8 +1860,8 @@
           "message": "Aktualizovaný účet spojený s týmto obchodom"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.YWNjb3VudA.desc": {
-          "source": "Select the new account/company that this deal is associated with",
-          "message": "Vyberte nový účet/spoločnosť, s ktorou je tento obchod spojený"
+          "source": "Select the new account/company that this deal is associated with. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "Vyberte nový účet/spoločnosť, s ktorou je tento obchod spojený. Ponuka obsahuje najviac prvých 500 účtov; pre iný zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iný účet"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1872,8 +1872,8 @@
           "message": "Aktualizovaný hlavný kontakt pre tento obchod"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.Y29udGFjdA.desc": {
-          "source": "Select the new main contact person for this deal",
-          "message": "Vyberte novú hlavnú kontaktnú osobu pre tento obchod"
+          "source": "Select the new main contact person for this deal. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Vyberte novú hlavnú kontaktnú osobu pre tento obchod. Ponuka obsahuje najviac prvých 500 kontaktov; pre iný zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iný kontakt"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.dmFsdWU.display_name": {
           "source": "Deal value",
@@ -1964,8 +1964,8 @@
           "message": "Aktualizovaný používateľ zodpovedný za tento obchod"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.b3duZXI.desc": {
-          "source": "Select the new user who will be responsible for managing this deal",
-          "message": "Vyberte nového používateľa, ktorý bude zodpovedný za spravovanie tohto obchodu"
+          "source": "Select the new user who will be responsible for managing this deal. The list of choices has at most the first 500 users; for another one, type its ID. Check it: a wrong ID can hit another user",
+          "message": "Vyberte nového používateľa, ktorý bude zodpovedný za spravovanie tohto obchodu. Ponuka obsahuje najviac prvých 500 používateľov; pre iného zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iného používateľa"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.cGVyY2VudA.display_name": {
           "source": "Completion percentage",
@@ -2048,8 +2048,8 @@
           "message": "Účet spojený s týmto obchodným prípadom"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2RlYWw.option.YWNjb3VudA.desc": {
-          "source": "Select the account/company that this deal is associated with",
-          "message": "Vyberte účet/spoločnosť, s ktorou je tento obchodný prípad spojený"
+          "source": "Select the account/company that this deal is associated with. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "Vyberte účet/spoločnosť, s ktorou je tento obchodný prípad spojený. Ponuka obsahuje najviac prvých 500 účtov; pre iný zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iný účet"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2RlYWw.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -2060,8 +2060,8 @@
           "message": "Hlavný kontakt pre tento obchodný prípad"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2RlYWw.option.Y29udGFjdA.desc": {
-          "source": "Select the main contact person for this deal",
-          "message": "Vyberte hlavnú kontaktnú osobu pre tento obchodný prípad"
+          "source": "Select the main contact person for this deal. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Vyberte hlavnú kontaktnú osobu pre tento obchodný prípad. Ponuka obsahuje najviac prvých 500 kontaktov; pre iný zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iný kontakt"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2RlYWw.option.dmFsdWU.display_name": {
           "source": "Deal value",
@@ -2152,8 +2152,8 @@
           "message": "Používateľ zodpovedný za tento obchod"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2RlYWw.option.b3duZXI.desc": {
-          "source": "Select the user who will be responsible for managing this deal",
-          "message": "Vyberte používateľa, ktorý bude zodpovedný za spravovanie tohto obchodu"
+          "source": "Select the user who will be responsible for managing this deal. The list of choices has at most the first 500 users; for another one, type its ID. Check it: a wrong ID can hit another user",
+          "message": "Vyberte používateľa, ktorý bude zodpovedný za spravovanie tohto obchodu. Ponuka obsahuje najviac prvých 500 používateľov; pre iného zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iného používateľa"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2RlYWw.option.cGVyY2VudA.display_name": {
           "source": "Completion percentage",

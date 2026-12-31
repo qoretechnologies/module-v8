@@ -640,6 +640,7 @@ describe('A typed ID', () => {
 
 /** Optional fields with a cut list covered by these commits */
 const OPTIONAL_DONE = [
+  'active-campaign',
   'attio',
   'clickup',
   'coppercrm',

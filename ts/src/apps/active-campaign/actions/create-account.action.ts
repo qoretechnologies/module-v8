@@ -5,6 +5,7 @@ import { activeCampaignClient } from '../helpers/constants';
 import { mapActiveCampaignAccountCustomFieldsToQoreOptions } from '../helpers/get-custom-field-type';
 import { getActiveCampaignUserAllowedValues } from '../helpers/get-user-id-allowed-values';
 import { AccountResponseType } from '../response-types';
+import { optionalId } from '../helpers/typed-id';
 
 const action = 'create_account';
 
@@ -21,6 +22,7 @@ const options = {
   owner: {
     type: 'string',
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getActiveCampaignUserAllowedValues,
   },
   fieldOptions: {
@@ -73,7 +75,7 @@ const createAccount = QoreAppCreator.createLocalizedAction<typeof options>({
         account: {
           name,
           ...(accountUrl && { accountUrl }),
-          ...(owner && { owner }),
+          ...(owner && { owner: optionalId(owner, 'owner') }),
           ...(fields?.length && { fields }),
         },
       }, {
