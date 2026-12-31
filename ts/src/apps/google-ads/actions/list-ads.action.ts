@@ -9,6 +9,7 @@ import {
 } from '../helpers/constants';
 import { getGoogleAdsAdGroupAllowedValues } from '../helpers/get-ad-group-allowed-values';
 import { getGoogleAdsCampaignAllowedValues } from '../helpers/get-campaign-allowed-values';
+import { googleAdsId } from '../helpers/typed-id';
 
 const action = 'list_ads';
 
@@ -17,6 +18,7 @@ const options = {
   campaign_id: {
     type: 'string',
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getGoogleAdsCampaignAllowedValues,
     depends_on: ['customer_id'],
     on_change: ['refetch'],
@@ -24,6 +26,7 @@ const options = {
   ad_group_id: {
     type: 'string',
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getGoogleAdsAdGroupAllowedValues,
     depends_on: ['customer_id'],
   },
@@ -62,11 +65,11 @@ const listAds = QoreAppCreator.createLocalizedAction<typeof options>({
       }
 
       if (campaign_id) {
-        whereClauses.push(`campaign.id = ${campaign_id}`);
+        whereClauses.push(`campaign.id = ${googleAdsId(campaign_id, 'campaign_id')}`);
       }
 
       if (ad_group_id) {
-        whereClauses.push(`ad_group.id = ${ad_group_id}`);
+        whereClauses.push(`ad_group.id = ${googleAdsId(ad_group_id, 'ad_group_id')}`);
       }
 
       const whereClause = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';

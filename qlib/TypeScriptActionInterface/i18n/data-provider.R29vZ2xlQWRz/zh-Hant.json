@@ -492,8 +492,8 @@
           "message": "要擷取的廣告活動"
         },
         "app.R29vZ2xlQWRz.action.Z2V0X2NhbXBhaWdu.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Select or enter the ID of the campaign to retrieve details for.",
-          "message": "選取或輸入要擷取詳細資訊的廣告活動 ID。"
+          "source": "Select or enter the ID of the campaign to retrieve details for. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "選取或輸入要擷取詳細資訊的廣告活動 ID。選項最多包含前 1000 個行銷活動；如需其他行銷活動，請輸入其 ID。"
         },
         "app.R29vZ2xlQWRz.action.Y3JlYXRlX2NhbXBhaWdu.display_name": {
           "source": "Create campaign",
@@ -704,8 +704,8 @@
           "message": "要更新的廣告活動"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2NhbXBhaWdu.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Select or enter the ID of the campaign to update.",
-          "message": "選取或輸入要更新的廣告活動 ID。"
+          "source": "Select or enter the ID of the campaign to update. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.",
+          "message": "選取或輸入要更新的廣告活動 ID。選項最多包含前 1000 個行銷活動；如需其他行銷活動，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他行銷活動。"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2NhbXBhaWdu.option.bmFtZQ.display_name": {
           "source": "Campaign name",
@@ -776,8 +776,8 @@
           "message": "要移除的廣告活動"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2NhbXBhaWdu.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Select or enter the ID of the campaign to remove.",
-          "message": "選取或輸入要移除的廣告活動 ID。"
+          "source": "Select or enter the ID of the campaign to remove. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.",
+          "message": "選取或輸入要移除的廣告活動 ID。選項最多包含前 1000 個行銷活動；如需其他行銷活動，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他行銷活動。"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZF9ncm91cHM.display_name": {
           "source": "List ad groups",
@@ -812,8 +812,8 @@
           "message": "依廣告活動篩選"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZF9ncm91cHM.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Only return ad groups belonging to this campaign.",
-          "message": "僅傳回屬於此廣告活動的廣告群組。"
+          "source": "Only return ad groups belonging to this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "僅傳回屬於此廣告活動的廣告群組。選項最多包含前 1000 個行銷活動；如需其他行銷活動，請輸入其 ID。"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZF9ncm91cHM.option.c3RhdHVzX2ZpbHRlcg.display_name": {
           "source": "Status filter",
@@ -884,8 +884,8 @@
           "message": "要在其中建立廣告群組的廣告活動"
         },
         "app.R29vZ2xlQWRz.action.Y3JlYXRlX2FkX2dyb3Vw.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Select the campaign where the new ad group will be created.",
-          "message": "選取要在其中建立新廣告群組的廣告活動。"
+          "source": "Select the campaign where the new ad group will be created. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.",
+          "message": "選取要在其中建立新廣告群組的廣告活動。選項最多包含前 1000 個行銷活動；如需其他行銷活動，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他行銷活動。"
         },
         "app.R29vZ2xlQWRz.action.Y3JlYXRlX2FkX2dyb3Vw.option.bmFtZQ.display_name": {
           "source": "Ad group name",
@@ -984,8 +984,8 @@
           "message": "要更新的廣告群組"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2FkX2dyb3Vw.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select or enter the ID of the ad group to update.",
-          "message": "選取或輸入要更新的廣告群組 ID。"
+          "source": "Select or enter the ID of the ad group to update. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "選取或輸入要更新的廣告群組 ID。選項最多包含前 1000 個廣告群組；如需其他廣告群組，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他廣告群組。"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2FkX2dyb3Vw.option.bmFtZQ.display_name": {
           "source": "Ad group name",
@@ -1068,8 +1068,8 @@
           "message": "要移除的廣告群組"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2FkX2dyb3Vw.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select or enter the ID of the ad group to remove.",
-          "message": "選取或輸入要移除的廣告群組 ID。"
+          "source": "Select or enter the ID of the ad group to remove. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "選取或輸入要移除的廣告群組 ID。選項最多包含前 1000 個廣告群組；如需其他廣告群組，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他廣告群組。"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZHM.display_name": {
           "source": "List ads",
@@ -1104,8 +1104,8 @@
           "message": "依廣告活動篩選"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZHM.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Only return ads belonging to this campaign.",
-          "message": "僅傳回屬於此廣告活動的廣告。"
+          "source": "Only return ads belonging to this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "僅傳回屬於此廣告活動的廣告。選項最多包含前 1000 個行銷活動；如需其他行銷活動，請輸入其 ID。"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZHM.option.YWRfZ3JvdXBfaWQ.display_name": {
           "source": "Ad group",
@@ -1116,8 +1116,8 @@
           "message": "依廣告群組篩選"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZHM.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Only return ads belonging to this ad group.",
-          "message": "僅傳回屬於此廣告群組的廣告。"
+          "source": "Only return ads belonging to this ad group. The list of choices has at most the first 1000 ad groups; for another one, type its ID.",
+          "message": "僅傳回屬於此廣告群組的廣告。選項最多包含前 1000 個廣告群組；如需其他廣告群組，請輸入其 ID。"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZHM.option.c3RhdHVzX2ZpbHRlcg.display_name": {
           "source": "Status filter",
@@ -1188,8 +1188,8 @@
           "message": "要在其中建立廣告的廣告群組"
         },
         "app.R29vZ2xlQWRz.action.Y3JlYXRlX3Jlc3BvbnNpdmVfc2VhcmNoX2Fk.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select the ad group where the new ad will be created.",
-          "message": "選取要在其中建立新廣告的廣告群組。"
+          "source": "Select the ad group where the new ad will be created. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "選取要在其中建立新廣告的廣告群組。選項最多包含前 1000 個廣告群組；如需其他廣告群組，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他廣告群組。"
         },
         "app.R29vZ2xlQWRz.action.Y3JlYXRlX3Jlc3BvbnNpdmVfc2VhcmNoX2Fk.option.aGVhZGxpbmVz.display_name": {
           "source": "Headlines",
@@ -1304,8 +1304,8 @@
           "message": "包含該廣告的廣告群組"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2FkX3N0YXR1cw.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select the ad group that contains the ad to update.",
-          "message": "選取包含要更新之廣告的廣告群組。"
+          "source": "Select the ad group that contains the ad to update. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "選取包含要更新之廣告的廣告群組。選項最多包含前 1000 個廣告群組；如需其他廣告群組，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他廣告群組。"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2FkX3N0YXR1cw.option.YWRfaWQ.display_name": {
           "source": "Ad",
@@ -1316,8 +1316,8 @@
           "message": "要更新的廣告"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2FkX3N0YXR1cw.option.YWRfaWQ.desc": {
-          "source": "The ID of the ad to update.",
-          "message": "要更新的廣告 ID。"
+          "source": "The ID of the ad to update. The list of choices has at most the first 1000 ads; for another one, type its ID. Check it: a wrong ID can hit another ad.",
+          "message": "要更新的廣告 ID。選項最多包含前 1000 則廣告；如需其他廣告，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他廣告。"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2FkX3N0YXR1cw.option.c3RhdHVz.display_name": {
           "source": "Status",
@@ -1376,8 +1376,8 @@
           "message": "包含該廣告的廣告群組"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2Fk.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select the ad group that contains the ad to remove.",
-          "message": "選取包含要移除廣告的廣告群組。"
+          "source": "Select the ad group that contains the ad to remove. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "選取包含要移除廣告的廣告群組。選項最多包含前 1000 個廣告群組；如需其他廣告群組，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他廣告群組。"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2Fk.option.YWRfaWQ.display_name": {
           "source": "Ad",
@@ -1388,8 +1388,8 @@
           "message": "要移除的廣告"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2Fk.option.YWRfaWQ.desc": {
-          "source": "The ID of the ad to remove.",
-          "message": "要移除的廣告 ID。"
+          "source": "The ID of the ad to remove. The list of choices has at most the first 1000 ads; for another one, type its ID. Check it: a wrong ID can hit another ad.",
+          "message": "要移除的廣告 ID。選項最多包含前 1000 則廣告；如需其他廣告，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他廣告。"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9rZXl3b3Jkcw.display_name": {
           "source": "List keywords",
@@ -1424,8 +1424,8 @@
           "message": "依廣告活動篩選"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9rZXl3b3Jkcw.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Only return keywords belonging to this campaign.",
-          "message": "僅傳回屬於此廣告活動的關鍵字。"
+          "source": "Only return keywords belonging to this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "僅傳回屬於此廣告活動的關鍵字。選項最多包含前 1000 個行銷活動；如需其他行銷活動，請輸入其 ID。"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9rZXl3b3Jkcw.option.YWRfZ3JvdXBfaWQ.display_name": {
           "source": "Ad group",
@@ -1436,8 +1436,8 @@
           "message": "依廣告群組篩選"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9rZXl3b3Jkcw.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Only return keywords belonging to this ad group.",
-          "message": "僅傳回屬於此廣告群組的關鍵字。"
+          "source": "Only return keywords belonging to this ad group. The list of choices has at most the first 1000 ad groups; for another one, type its ID.",
+          "message": "僅傳回屬於此廣告群組的關鍵字。選項最多包含前 1000 個廣告群組；如需其他廣告群組，請輸入其 ID。"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9rZXl3b3Jkcw.option.ZGF0ZV9yYW5nZQ.display_name": {
           "source": "Date range",
@@ -1516,8 +1516,8 @@
           "message": "要加入關鍵字的廣告群組"
         },
         "app.R29vZ2xlQWRz.action.YWRkX2tleXdvcmRz.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select the ad group where the keywords will be added.",
-          "message": "選取要加入關鍵字的廣告群組。"
+          "source": "Select the ad group where the keywords will be added. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "選取要加入關鍵字的廣告群組。選項最多包含前 1000 個廣告群組；如需其他廣告群組，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他廣告群組。"
         },
         "app.R29vZ2xlQWRz.action.YWRkX2tleXdvcmRz.option.a2V5d29yZHM.display_name": {
           "source": "Keywords",
@@ -1612,8 +1612,8 @@
           "message": "包含該關鍵字的廣告群組"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2tleXdvcmQ.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select the ad group that contains the keyword to update.",
-          "message": "選取包含要更新關鍵字的廣告群組。"
+          "source": "Select the ad group that contains the keyword to update. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "選取包含要更新關鍵字的廣告群組。選項最多包含前 1000 個廣告群組；如需其他廣告群組，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他廣告群組。"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2tleXdvcmQ.option.Y3JpdGVyaW9uX2lk.display_name": {
           "source": "Keyword criterion ID",
@@ -1624,8 +1624,8 @@
           "message": "要更新的關鍵字條件 ID"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2tleXdvcmQ.option.Y3JpdGVyaW9uX2lk.desc": {
-          "source": "The criterion ID of the keyword within the ad group.",
-          "message": "廣告群組中關鍵字的條件 ID。"
+          "source": "The criterion ID of the keyword within the ad group. The list of choices has at most the first 1000 keywords; for another one, type its ID. Check it: a wrong ID can hit another keyword.",
+          "message": "廣告群組中關鍵字的條件 ID。選項最多包含前 1000 個關鍵字；如需其他關鍵字，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他關鍵字。"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2tleXdvcmQ.option.c3RhdHVz.display_name": {
           "source": "Status",
@@ -1696,8 +1696,8 @@
           "message": "包含該關鍵字的廣告群組"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2tleXdvcmQ.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select the ad group that contains the keyword to remove.",
-          "message": "選取包含要移除關鍵字的廣告群組。"
+          "source": "Select the ad group that contains the keyword to remove. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "選取包含要移除關鍵字的廣告群組。選項最多包含前 1000 個廣告群組；如需其他廣告群組，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他廣告群組。"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2tleXdvcmQ.option.Y3JpdGVyaW9uX2lk.display_name": {
           "source": "Keyword criterion ID",
@@ -1708,8 +1708,8 @@
           "message": "要移除的關鍵字條件 ID"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2tleXdvcmQ.option.Y3JpdGVyaW9uX2lk.desc": {
-          "source": "The criterion ID of the keyword within the ad group.",
-          "message": "廣告群組中關鍵字的條件 ID。"
+          "source": "The criterion ID of the keyword within the ad group. The list of choices has at most the first 1000 keywords; for another one, type its ID. Check it: a wrong ID can hit another keyword.",
+          "message": "廣告群組中關鍵字的條件 ID。選項最多包含前 1000 個關鍵字；如需其他關鍵字，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他關鍵字。"
         },
         "app.R29vZ2xlQWRz.action.YWRkX25lZ2F0aXZlX2tleXdvcmRz.display_name": {
           "source": "Add negative keywords",
@@ -1744,8 +1744,8 @@
           "message": "要加入排除關鍵字的廣告活動"
         },
         "app.R29vZ2xlQWRz.action.YWRkX25lZ2F0aXZlX2tleXdvcmRz.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Select the campaign where the negative keywords will be added.",
-          "message": "選取要加入排除關鍵字的廣告活動。"
+          "source": "Select the campaign where the negative keywords will be added. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.",
+          "message": "選取要加入排除關鍵字的廣告活動。選項最多包含前 1000 個行銷活動；如需其他行銷活動，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他行銷活動。"
         },
         "app.R29vZ2xlQWRz.action.YWRkX25lZ2F0aXZlX2tleXdvcmRz.option.a2V5d29yZHM.display_name": {
           "source": "Negative keywords",
@@ -1932,8 +1932,8 @@
           "message": "要更新的預算"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2J1ZGdldA.option.YnVkZ2V0X2lk.desc": {
-          "source": "Select or enter the ID of the budget to update.",
-          "message": "選取或輸入要更新的預算 ID。"
+          "source": "Select or enter the ID of the budget to update. The list of choices has at most the first 1000 budgets; for another one, type its ID. Check it: a wrong ID can hit another budget.",
+          "message": "選取或輸入要更新的預算 ID。選項最多包含前 1000 筆預算；如需其他預算，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他預算。"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2J1ZGdldA.option.bmFtZQ.display_name": {
           "source": "Budget name",
@@ -2116,8 +2116,8 @@
           "message": "要更新的出價策略"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2JpZGRpbmdfc3RyYXRlZ3k.option.c3RyYXRlZ3lfaWQ.desc": {
-          "source": "Select or enter the ID of the bidding strategy to update.",
-          "message": "選取或輸入要更新的出價策略 ID。"
+          "source": "Select or enter the ID of the bidding strategy to update. The list of choices has at most the first 1000 bidding strategies; for another one, type its ID. Check it: a wrong ID can hit another bidding strategy.",
+          "message": "選取或輸入要更新的出價策略 ID。選項最多包含前 1000 個出價策略；如需其他出價策略，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他出價策略。"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2JpZGRpbmdfc3RyYXRlZ3k.option.bmFtZQ.display_name": {
           "source": "Strategy name",
@@ -2308,8 +2308,8 @@
           "message": "依廣告活動篩選"
         },
         "app.R29vZ2xlQWRz.action.cnVuX2FkX2dyb3VwX3JlcG9ydA.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Only include ad groups from this campaign.",
-          "message": "僅包含來自此廣告活動的廣告群組。"
+          "source": "Only include ad groups from this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "僅包含來自此廣告活動的廣告群組。選項最多包含前 1000 個行銷活動；如需其他行銷活動，請輸入其 ID。"
         },
         "app.R29vZ2xlQWRz.action.cnVuX2FkX2dyb3VwX3JlcG9ydA.option.ZGF0ZV9yYW5nZQ.display_name": {
           "source": "Date range",
@@ -2416,8 +2416,8 @@
           "message": "依廣告活動篩選"
         },
         "app.R29vZ2xlQWRz.action.cnVuX2tleXdvcmRfcmVwb3J0.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Only include keywords from this campaign.",
-          "message": "僅包含來自此廣告活動的關鍵字。"
+          "source": "Only include keywords from this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "僅包含來自此廣告活動的關鍵字。選項最多包含前 1000 個行銷活動；如需其他行銷活動，請輸入其 ID。"
         },
         "app.R29vZ2xlQWRz.action.cnVuX2tleXdvcmRfcmVwb3J0.option.YWRfZ3JvdXBfaWQ.display_name": {
           "source": "Ad group",
@@ -2428,8 +2428,8 @@
           "message": "依廣告群組篩選"
         },
         "app.R29vZ2xlQWRz.action.cnVuX2tleXdvcmRfcmVwb3J0.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Only include keywords from this ad group.",
-          "message": "僅包含來自此廣告群組的關鍵字。"
+          "source": "Only include keywords from this ad group. The list of choices has at most the first 1000 ad groups; for another one, type its ID.",
+          "message": "僅包含來自此廣告群組的關鍵字。選項最多包含前 1000 個廣告群組；如需其他廣告群組，請輸入其 ID。"
         },
         "app.R29vZ2xlQWRz.action.cnVuX2tleXdvcmRfcmVwb3J0.option.ZGF0ZV9yYW5nZQ.display_name": {
           "source": "Date range",
@@ -2584,8 +2584,8 @@
           "message": "要記錄的轉換動作"
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2NsaWNrX2NvbnZlcnNpb24.option.Y29udmVyc2lvbl9hY3Rpb25faWQ.desc": {
-          "source": "Select the conversion action that this conversion should be attributed to.",
-          "message": "選取此轉換應歸因的轉換動作。"
+          "source": "Select the conversion action that this conversion should be attributed to. The list of choices has at most the first 1000 conversion actions; for another one, type its ID. Check it: a wrong ID can hit another conversion action.",
+          "message": "選取此轉換應歸因的轉換動作。選項最多包含前 1000 個轉換動作；如需其他轉換動作，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他轉換動作。"
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2NsaWNrX2NvbnZlcnNpb24.option.Y29udmVyc2lvbl9kYXRlX3RpbWU.display_name": {
           "source": "Conversion date/time",
@@ -2680,8 +2680,8 @@
           "message": "要記錄的轉換動作"
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2NhbGxfY29udmVyc2lvbg.option.Y29udmVyc2lvbl9hY3Rpb25faWQ.desc": {
-          "source": "Select the conversion action that this conversion should be attributed to.",
-          "message": "選取此轉換應歸因的轉換動作。"
+          "source": "Select the conversion action that this conversion should be attributed to. The list of choices has at most the first 1000 conversion actions; for another one, type its ID. Check it: a wrong ID can hit another conversion action.",
+          "message": "選取此轉換應歸因的轉換動作。選項最多包含前 1000 個轉換動作；如需其他轉換動作，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他轉換動作。"
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2NhbGxfY29udmVyc2lvbg.option.Y29udmVyc2lvbl9kYXRlX3RpbWU.display_name": {
           "source": "Conversion date/time",
@@ -2764,8 +2764,8 @@
           "message": "要記錄的轉換動作"
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2VuaGFuY2VkX2NvbnZlcnNpb24.option.Y29udmVyc2lvbl9hY3Rpb25faWQ.desc": {
-          "source": "Select the conversion action that this conversion should be attributed to.",
-          "message": "選取此轉換應歸因的轉換動作。"
+          "source": "Select the conversion action that this conversion should be attributed to. The list of choices has at most the first 1000 conversion actions; for another one, type its ID. Check it: a wrong ID can hit another conversion action.",
+          "message": "選取此轉換應歸因的轉換動作。選項最多包含前 1000 個轉換動作；如需其他轉換動作，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他轉換動作。"
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2VuaGFuY2VkX2NvbnZlcnNpb24.option.Y29udmVyc2lvbl9kYXRlX3RpbWU.display_name": {
           "source": "Conversion date/time",
@@ -2872,8 +2872,8 @@
           "message": "要調整的轉換動作"
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2NvbnZlcnNpb25fYWRqdXN0bWVudA.option.Y29udmVyc2lvbl9hY3Rpb25faWQ.desc": {
-          "source": "Select the conversion action of the conversion to adjust.",
-          "message": "選取要調整之轉換的轉換動作。"
+          "source": "Select the conversion action of the conversion to adjust. The list of choices has at most the first 1000 conversion actions; for another one, type its ID. Check it: a wrong ID can hit another conversion action.",
+          "message": "選取要調整之轉換的轉換動作。選項最多包含前 1000 個轉換動作；如需其他轉換動作，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他轉換動作。"
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2NvbnZlcnNpb25fYWRqdXN0bWVudA.option.YWRqdXN0bWVudF90eXBl.display_name": {
           "source": "Adjustment type",
@@ -3120,8 +3120,8 @@
           "message": "要加入聯絡人的顧客名單"
         },
         "app.R29vZ2xlQWRz.action.YWRkX2NvbnRhY3RzX3RvX2N1c3RvbWVyX2xpc3Q.option.dXNlcl9saXN0X2lk.desc": {
-          "source": "Select the customer match list where contacts will be added.",
-          "message": "選取要加入聯絡人的目標顧客比對名單。"
+          "source": "Select the customer match list where contacts will be added. The list of choices has at most the first 1000 customer lists; for another one, type its ID. Check it: a wrong ID can hit another customer list.",
+          "message": "選取要加入聯絡人的目標顧客比對名單。選項最多包含前 1000 份客戶名單；如需其他客戶名單，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他客戶名單。"
         },
         "app.R29vZ2xlQWRz.action.YWRkX2NvbnRhY3RzX3RvX2N1c3RvbWVyX2xpc3Q.option.Y29udGFjdHM.display_name": {
           "source": "Contacts",
@@ -3192,8 +3192,8 @@
           "message": "要從中移除聯絡人的客戶名單"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fY3VzdG9tZXJfbGlzdA.option.dXNlcl9saXN0X2lk.desc": {
-          "source": "Select the customer match list to remove contacts from.",
-          "message": "選取要從中移除聯絡人的目標客戶比對名單。"
+          "source": "Select the customer match list to remove contacts from. The list of choices has at most the first 1000 customer lists; for another one, type its ID. Check it: a wrong ID can hit another customer list.",
+          "message": "選取要從中移除聯絡人的目標客戶比對名單。選項最多包含前 1000 份客戶名單；如需其他客戶名單，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他客戶名單。"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fY3VzdG9tZXJfbGlzdA.option.Y29udGFjdHM.display_name": {
           "source": "Contacts",
@@ -3264,8 +3264,8 @@
           "message": "依廣告活動篩選"
         },
         "app.R29vZ2xlQWRz.action.bmV3X2xlYWRfZm9ybV9zdWJtaXNzaW9u.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Only trigger for lead form submissions from this campaign. Leave empty to monitor all campaigns.",
-          "message": "僅針對來自此廣告活動的潛在客戶表單提交進行觸發。保留為空可監控所有廣告活動。"
+          "source": "Only trigger for lead form submissions from this campaign. Leave empty to monitor all campaigns. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "僅針對來自此廣告活動的潛在客戶表單提交進行觸發。保留為空可監控所有廣告活動。選項最多包含前 1000 個行銷活動；如需其他行銷活動，請輸入其 ID。"
         }
       }
     }

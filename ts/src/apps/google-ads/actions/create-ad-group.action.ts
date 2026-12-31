@@ -9,6 +9,7 @@ import {
   toMicros,
 } from '../helpers/constants';
 import { getGoogleAdsCampaignAllowedValues } from '../helpers/get-campaign-allowed-values';
+import { googleAdsId } from '../helpers/typed-id';
 
 const action = 'create_ad_group';
 
@@ -17,6 +18,7 @@ const options = {
   campaign_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getGoogleAdsCampaignAllowedValues,
     depends_on: ['customer_id'],
   },
@@ -69,7 +71,7 @@ const createAdGroup = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const resource: GoogleAdsMessage = {
-        campaign: `customers/${customerId}/campaigns/${campaign_id}`,
+        campaign: `customers/${customerId}/campaigns/${googleAdsId(campaign_id, 'campaign_id')}`,
         name,
         type: type || 'SEARCH_STANDARD',
         status: status || 'PAUSED',

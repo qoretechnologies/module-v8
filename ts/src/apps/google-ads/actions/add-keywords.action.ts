@@ -9,6 +9,7 @@ import {
   toMicros,
 } from '../helpers/constants';
 import { getGoogleAdsAdGroupAllowedValues } from '../helpers/get-ad-group-allowed-values';
+import { googleAdsId } from '../helpers/typed-id';
 
 const action = 'add_keywords';
 
@@ -17,6 +18,7 @@ const options = {
   ad_group_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getGoogleAdsAdGroupAllowedValues,
     depends_on: ['customer_id'],
   },
@@ -74,7 +76,7 @@ const addKeywords = QoreAppCreator.createLocalizedAction<typeof options>({
       const mutations = keywords.map(
         (kw: { text: string; match_type: string; cpc_bid?: number }): GoogleAdsMutateOperation => {
           const resource: GoogleAdsMessage = {
-            ad_group: `customers/${customerId}/adGroups/${ad_group_id}`,
+            ad_group: `customers/${customerId}/adGroups/${googleAdsId(ad_group_id, 'ad_group_id')}`,
             keyword: {
               text: kw.text,
               match_type: kw.match_type,

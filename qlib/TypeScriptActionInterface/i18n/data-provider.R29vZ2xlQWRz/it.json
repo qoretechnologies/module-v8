@@ -492,8 +492,8 @@
           "message": "La campagna da recuperare"
         },
         "app.R29vZ2xlQWRz.action.Z2V0X2NhbXBhaWdu.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Select or enter the ID of the campaign to retrieve details for.",
-          "message": "Seleziona o inserisci l'ID della campagna di cui recuperare i dettagli."
+          "source": "Select or enter the ID of the campaign to retrieve details for. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "Seleziona o inserisci l'ID della campagna di cui recuperare i dettagli. Le opzioni comprendono al massimo le prime 1000 campagne; per un'altra, digita il suo ID."
         },
         "app.R29vZ2xlQWRz.action.Y3JlYXRlX2NhbXBhaWdu.display_name": {
           "source": "Create campaign",
@@ -704,8 +704,8 @@
           "message": "La campagna da aggiornare"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2NhbXBhaWdu.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Select or enter the ID of the campaign to update.",
-          "message": "Seleziona o inserisci l'ID della campagna da aggiornare."
+          "source": "Select or enter the ID of the campaign to update. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.",
+          "message": "Seleziona o inserisci l'ID della campagna da aggiornare. Le opzioni comprendono al massimo le prime 1000 campagne; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra campagna."
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2NhbXBhaWdu.option.bmFtZQ.display_name": {
           "source": "Campaign name",
@@ -776,8 +776,8 @@
           "message": "La campagna da rimuovere"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2NhbXBhaWdu.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Select or enter the ID of the campaign to remove.",
-          "message": "Seleziona o inserisci l'ID della campagna da rimuovere."
+          "source": "Select or enter the ID of the campaign to remove. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.",
+          "message": "Seleziona o inserisci l'ID della campagna da rimuovere. Le opzioni comprendono al massimo le prime 1000 campagne; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra campagna."
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZF9ncm91cHM.display_name": {
           "source": "List ad groups",
@@ -812,8 +812,8 @@
           "message": "Filtra per campagna"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZF9ncm91cHM.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Only return ad groups belonging to this campaign.",
-          "message": "Restituisci solo i gruppi di annunci appartenenti a questa campagna."
+          "source": "Only return ad groups belonging to this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "Restituisci solo i gruppi di annunci appartenenti a questa campagna. Le opzioni comprendono al massimo le prime 1000 campagne; per un'altra, digita il suo ID."
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZF9ncm91cHM.option.c3RhdHVzX2ZpbHRlcg.display_name": {
           "source": "Status filter",
@@ -884,8 +884,8 @@
           "message": "La campagna in cui creare il gruppo di annunci"
         },
         "app.R29vZ2xlQWRz.action.Y3JlYXRlX2FkX2dyb3Vw.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Select the campaign where the new ad group will be created.",
-          "message": "Seleziona la campagna in cui verrà creato il nuovo gruppo di annunci."
+          "source": "Select the campaign where the new ad group will be created. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.",
+          "message": "Seleziona la campagna in cui verrà creato il nuovo gruppo di annunci. Le opzioni comprendono al massimo le prime 1000 campagne; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra campagna."
         },
         "app.R29vZ2xlQWRz.action.Y3JlYXRlX2FkX2dyb3Vw.option.bmFtZQ.display_name": {
           "source": "Ad group name",
@@ -984,8 +984,8 @@
           "message": "Il gruppo di annunci da aggiornare"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2FkX2dyb3Vw.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select or enter the ID of the ad group to update.",
-          "message": "Seleziona o inserisci l'ID del gruppo di annunci da aggiornare."
+          "source": "Select or enter the ID of the ad group to update. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "Seleziona o inserisci l'ID del gruppo di annunci da aggiornare. Le opzioni comprendono al massimo i primi 1000 gruppi di annunci; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro gruppo di annunci."
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2FkX2dyb3Vw.option.bmFtZQ.display_name": {
           "source": "Ad group name",
@@ -1068,8 +1068,8 @@
           "message": "Il gruppo di annunci da rimuovere"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2FkX2dyb3Vw.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select or enter the ID of the ad group to remove.",
-          "message": "Seleziona o inserisci l'ID del gruppo di annunci da rimuovere."
+          "source": "Select or enter the ID of the ad group to remove. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "Seleziona o inserisci l'ID del gruppo di annunci da rimuovere. Le opzioni comprendono al massimo i primi 1000 gruppi di annunci; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro gruppo di annunci."
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZHM.display_name": {
           "source": "List ads",
@@ -1104,8 +1104,8 @@
           "message": "Filtra per campagna"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZHM.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Only return ads belonging to this campaign.",
-          "message": "Restituisci solo gli annunci appartenenti a questa campagna."
+          "source": "Only return ads belonging to this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "Restituisci solo gli annunci appartenenti a questa campagna. Le opzioni comprendono al massimo le prime 1000 campagne; per un'altra, digita il suo ID."
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZHM.option.YWRfZ3JvdXBfaWQ.display_name": {
           "source": "Ad group",
@@ -1116,8 +1116,8 @@
           "message": "Filtra per gruppo di annunci"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZHM.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Only return ads belonging to this ad group.",
-          "message": "Restituisci solo gli annunci appartenenti a questo gruppo di annunci."
+          "source": "Only return ads belonging to this ad group. The list of choices has at most the first 1000 ad groups; for another one, type its ID.",
+          "message": "Restituisci solo gli annunci appartenenti a questo gruppo di annunci. Le opzioni comprendono al massimo i primi 1000 gruppi di annunci; per un altro, digita il suo ID."
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZHM.option.c3RhdHVzX2ZpbHRlcg.display_name": {
           "source": "Status filter",
@@ -1188,8 +1188,8 @@
           "message": "Il gruppo di annunci in cui creare l'annuncio"
         },
         "app.R29vZ2xlQWRz.action.Y3JlYXRlX3Jlc3BvbnNpdmVfc2VhcmNoX2Fk.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select the ad group where the new ad will be created.",
-          "message": "Seleziona il gruppo di annunci in cui verrà creato il nuovo annuncio."
+          "source": "Select the ad group where the new ad will be created. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "Seleziona il gruppo di annunci in cui verrà creato il nuovo annuncio. Le opzioni comprendono al massimo i primi 1000 gruppi di annunci; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro gruppo di annunci."
         },
         "app.R29vZ2xlQWRz.action.Y3JlYXRlX3Jlc3BvbnNpdmVfc2VhcmNoX2Fk.option.aGVhZGxpbmVz.display_name": {
           "source": "Headlines",
@@ -1304,8 +1304,8 @@
           "message": "Il gruppo di annunci contenente l'annuncio"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2FkX3N0YXR1cw.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select the ad group that contains the ad to update.",
-          "message": "Seleziona il gruppo di annunci che contiene l'annuncio da aggiornare."
+          "source": "Select the ad group that contains the ad to update. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "Seleziona il gruppo di annunci che contiene l'annuncio da aggiornare. Le opzioni comprendono al massimo i primi 1000 gruppi di annunci; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro gruppo di annunci."
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2FkX3N0YXR1cw.option.YWRfaWQ.display_name": {
           "source": "Ad",
@@ -1316,8 +1316,8 @@
           "message": "L'annuncio da aggiornare"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2FkX3N0YXR1cw.option.YWRfaWQ.desc": {
-          "source": "The ID of the ad to update.",
-          "message": "L'ID dell'annuncio da aggiornare."
+          "source": "The ID of the ad to update. The list of choices has at most the first 1000 ads; for another one, type its ID. Check it: a wrong ID can hit another ad.",
+          "message": "L'ID dell'annuncio da aggiornare. Le opzioni comprendono al massimo i primi 1000 annunci; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro annuncio."
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2FkX3N0YXR1cw.option.c3RhdHVz.display_name": {
           "source": "Status",
@@ -1376,8 +1376,8 @@
           "message": "Il gruppo di annunci contenente l'annuncio"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2Fk.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select the ad group that contains the ad to remove.",
-          "message": "Seleziona il gruppo di annunci che contiene l'annuncio da rimuovere."
+          "source": "Select the ad group that contains the ad to remove. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "Seleziona il gruppo di annunci che contiene l'annuncio da rimuovere. Le opzioni comprendono al massimo i primi 1000 gruppi di annunci; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro gruppo di annunci."
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2Fk.option.YWRfaWQ.display_name": {
           "source": "Ad",
@@ -1388,8 +1388,8 @@
           "message": "L'annuncio da rimuovere"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2Fk.option.YWRfaWQ.desc": {
-          "source": "The ID of the ad to remove.",
-          "message": "L'ID dell'annuncio da rimuovere."
+          "source": "The ID of the ad to remove. The list of choices has at most the first 1000 ads; for another one, type its ID. Check it: a wrong ID can hit another ad.",
+          "message": "L'ID dell'annuncio da rimuovere. Le opzioni comprendono al massimo i primi 1000 annunci; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro annuncio."
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9rZXl3b3Jkcw.display_name": {
           "source": "List keywords",
@@ -1424,8 +1424,8 @@
           "message": "Filtra per campagna"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9rZXl3b3Jkcw.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Only return keywords belonging to this campaign.",
-          "message": "Restituisce solo le parole chiave appartenenti a questa campagna."
+          "source": "Only return keywords belonging to this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "Restituisce solo le parole chiave appartenenti a questa campagna. Le opzioni comprendono al massimo le prime 1000 campagne; per un'altra, digita il suo ID."
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9rZXl3b3Jkcw.option.YWRfZ3JvdXBfaWQ.display_name": {
           "source": "Ad group",
@@ -1436,8 +1436,8 @@
           "message": "Filtra per gruppo di annunci"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9rZXl3b3Jkcw.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Only return keywords belonging to this ad group.",
-          "message": "Restituisce solo le parole chiave appartenenti a questo gruppo di annunci."
+          "source": "Only return keywords belonging to this ad group. The list of choices has at most the first 1000 ad groups; for another one, type its ID.",
+          "message": "Restituisce solo le parole chiave appartenenti a questo gruppo di annunci. Le opzioni comprendono al massimo i primi 1000 gruppi di annunci; per un altro, digita il suo ID."
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9rZXl3b3Jkcw.option.ZGF0ZV9yYW5nZQ.display_name": {
           "source": "Date range",
@@ -1516,8 +1516,8 @@
           "message": "Il gruppo di annunci a cui aggiungere le parole chiave"
         },
         "app.R29vZ2xlQWRz.action.YWRkX2tleXdvcmRz.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select the ad group where the keywords will be added.",
-          "message": "Seleziona il gruppo di annunci a cui verranno aggiunte le parole chiave."
+          "source": "Select the ad group where the keywords will be added. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "Seleziona il gruppo di annunci a cui verranno aggiunte le parole chiave. Le opzioni comprendono al massimo i primi 1000 gruppi di annunci; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro gruppo di annunci."
         },
         "app.R29vZ2xlQWRz.action.YWRkX2tleXdvcmRz.option.a2V5d29yZHM.display_name": {
           "source": "Keywords",
@@ -1612,8 +1612,8 @@
           "message": "Il gruppo di annunci contenente la parola chiave"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2tleXdvcmQ.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select the ad group that contains the keyword to update.",
-          "message": "Seleziona il gruppo di annunci che contiene la parola chiave da aggiornare."
+          "source": "Select the ad group that contains the keyword to update. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "Seleziona il gruppo di annunci che contiene la parola chiave da aggiornare. Le opzioni comprendono al massimo i primi 1000 gruppi di annunci; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro gruppo di annunci."
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2tleXdvcmQ.option.Y3JpdGVyaW9uX2lk.display_name": {
           "source": "Keyword criterion ID",
@@ -1624,8 +1624,8 @@
           "message": "L'ID criterio della parola chiave da aggiornare"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2tleXdvcmQ.option.Y3JpdGVyaW9uX2lk.desc": {
-          "source": "The criterion ID of the keyword within the ad group.",
-          "message": "Il criterion ID della parola chiave all'interno del gruppo di annunci."
+          "source": "The criterion ID of the keyword within the ad group. The list of choices has at most the first 1000 keywords; for another one, type its ID. Check it: a wrong ID can hit another keyword.",
+          "message": "Il criterion ID della parola chiave all'interno del gruppo di annunci. Le opzioni comprendono al massimo le prime 1000 parole chiave; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra parola chiave."
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2tleXdvcmQ.option.c3RhdHVz.display_name": {
           "source": "Status",
@@ -1696,8 +1696,8 @@
           "message": "Il gruppo di annunci contenente la parola chiave"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2tleXdvcmQ.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select the ad group that contains the keyword to remove.",
-          "message": "Seleziona il gruppo di annunci che contiene la parola chiave da rimuovere."
+          "source": "Select the ad group that contains the keyword to remove. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "Seleziona il gruppo di annunci che contiene la parola chiave da rimuovere. Le opzioni comprendono al massimo i primi 1000 gruppi di annunci; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro gruppo di annunci."
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2tleXdvcmQ.option.Y3JpdGVyaW9uX2lk.display_name": {
           "source": "Keyword criterion ID",
@@ -1708,8 +1708,8 @@
           "message": "Il criterion ID della parola chiave da rimuovere"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2tleXdvcmQ.option.Y3JpdGVyaW9uX2lk.desc": {
-          "source": "The criterion ID of the keyword within the ad group.",
-          "message": "Il criterion ID della parola chiave all'interno del gruppo di annunci."
+          "source": "The criterion ID of the keyword within the ad group. The list of choices has at most the first 1000 keywords; for another one, type its ID. Check it: a wrong ID can hit another keyword.",
+          "message": "Il criterion ID della parola chiave all'interno del gruppo di annunci. Le opzioni comprendono al massimo le prime 1000 parole chiave; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra parola chiave."
         },
         "app.R29vZ2xlQWRz.action.YWRkX25lZ2F0aXZlX2tleXdvcmRz.display_name": {
           "source": "Add negative keywords",
@@ -1744,8 +1744,8 @@
           "message": "La campagna a cui aggiungere le parole chiave escluse"
         },
         "app.R29vZ2xlQWRz.action.YWRkX25lZ2F0aXZlX2tleXdvcmRz.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Select the campaign where the negative keywords will be added.",
-          "message": "Seleziona la campagna a cui verranno aggiunte le parole chiave escluse."
+          "source": "Select the campaign where the negative keywords will be added. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.",
+          "message": "Seleziona la campagna a cui verranno aggiunte le parole chiave escluse. Le opzioni comprendono al massimo le prime 1000 campagne; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra campagna."
         },
         "app.R29vZ2xlQWRz.action.YWRkX25lZ2F0aXZlX2tleXdvcmRz.option.a2V5d29yZHM.display_name": {
           "source": "Negative keywords",
@@ -1932,8 +1932,8 @@
           "message": "Il budget da aggiornare"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2J1ZGdldA.option.YnVkZ2V0X2lk.desc": {
-          "source": "Select or enter the ID of the budget to update.",
-          "message": "Seleziona o inserisci l'ID del budget da aggiornare."
+          "source": "Select or enter the ID of the budget to update. The list of choices has at most the first 1000 budgets; for another one, type its ID. Check it: a wrong ID can hit another budget.",
+          "message": "Seleziona o inserisci l'ID del budget da aggiornare. Le opzioni comprendono al massimo i primi 1000 budget; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro budget."
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2J1ZGdldA.option.bmFtZQ.display_name": {
           "source": "Budget name",
@@ -2116,8 +2116,8 @@
           "message": "La strategia di offerta da aggiornare"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2JpZGRpbmdfc3RyYXRlZ3k.option.c3RyYXRlZ3lfaWQ.desc": {
-          "source": "Select or enter the ID of the bidding strategy to update.",
-          "message": "Seleziona o inserisci l'ID della strategia di offerta da aggiornare."
+          "source": "Select or enter the ID of the bidding strategy to update. The list of choices has at most the first 1000 bidding strategies; for another one, type its ID. Check it: a wrong ID can hit another bidding strategy.",
+          "message": "Seleziona o inserisci l'ID della strategia di offerta da aggiornare. Le opzioni comprendono al massimo le prime 1000 strategie di offerta; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra strategia di offerta."
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2JpZGRpbmdfc3RyYXRlZ3k.option.bmFtZQ.display_name": {
           "source": "Strategy name",
@@ -2308,8 +2308,8 @@
           "message": "Filtra per campagna"
         },
         "app.R29vZ2xlQWRz.action.cnVuX2FkX2dyb3VwX3JlcG9ydA.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Only include ad groups from this campaign.",
-          "message": "Includi solo i gruppi di annunci di questa campagna."
+          "source": "Only include ad groups from this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "Includi solo i gruppi di annunci di questa campagna. Le opzioni comprendono al massimo le prime 1000 campagne; per un'altra, digita il suo ID."
         },
         "app.R29vZ2xlQWRz.action.cnVuX2FkX2dyb3VwX3JlcG9ydA.option.ZGF0ZV9yYW5nZQ.display_name": {
           "source": "Date range",
@@ -2416,8 +2416,8 @@
           "message": "Filtra per campagna"
         },
         "app.R29vZ2xlQWRz.action.cnVuX2tleXdvcmRfcmVwb3J0.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Only include keywords from this campaign.",
-          "message": "Includi solo le parole chiave di questa campagna."
+          "source": "Only include keywords from this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "Includi solo le parole chiave di questa campagna. Le opzioni comprendono al massimo le prime 1000 campagne; per un'altra, digita il suo ID."
         },
         "app.R29vZ2xlQWRz.action.cnVuX2tleXdvcmRfcmVwb3J0.option.YWRfZ3JvdXBfaWQ.display_name": {
           "source": "Ad group",
@@ -2428,8 +2428,8 @@
           "message": "Filtra per gruppo di annunci"
         },
         "app.R29vZ2xlQWRz.action.cnVuX2tleXdvcmRfcmVwb3J0.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Only include keywords from this ad group.",
-          "message": "Includi solo le parole chiave di questo gruppo di annunci."
+          "source": "Only include keywords from this ad group. The list of choices has at most the first 1000 ad groups; for another one, type its ID.",
+          "message": "Includi solo le parole chiave di questo gruppo di annunci. Le opzioni comprendono al massimo i primi 1000 gruppi di annunci; per un altro, digita il suo ID."
         },
         "app.R29vZ2xlQWRz.action.cnVuX2tleXdvcmRfcmVwb3J0.option.ZGF0ZV9yYW5nZQ.display_name": {
           "source": "Date range",
@@ -2584,8 +2584,8 @@
           "message": "L'azione di conversione da registrare"
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2NsaWNrX2NvbnZlcnNpb24.option.Y29udmVyc2lvbl9hY3Rpb25faWQ.desc": {
-          "source": "Select the conversion action that this conversion should be attributed to.",
-          "message": "Seleziona l'azione di conversione a cui attribuire questa conversione."
+          "source": "Select the conversion action that this conversion should be attributed to. The list of choices has at most the first 1000 conversion actions; for another one, type its ID. Check it: a wrong ID can hit another conversion action.",
+          "message": "Seleziona l'azione di conversione a cui attribuire questa conversione. Le opzioni comprendono al massimo le prime 1000 azioni di conversione; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra azione di conversione."
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2NsaWNrX2NvbnZlcnNpb24.option.Y29udmVyc2lvbl9kYXRlX3RpbWU.display_name": {
           "source": "Conversion date/time",
@@ -2680,8 +2680,8 @@
           "message": "L'azione di conversione da registrare"
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2NhbGxfY29udmVyc2lvbg.option.Y29udmVyc2lvbl9hY3Rpb25faWQ.desc": {
-          "source": "Select the conversion action that this conversion should be attributed to.",
-          "message": "Seleziona l'azione di conversione a cui attribuire questa conversione."
+          "source": "Select the conversion action that this conversion should be attributed to. The list of choices has at most the first 1000 conversion actions; for another one, type its ID. Check it: a wrong ID can hit another conversion action.",
+          "message": "Seleziona l'azione di conversione a cui attribuire questa conversione. Le opzioni comprendono al massimo le prime 1000 azioni di conversione; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra azione di conversione."
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2NhbGxfY29udmVyc2lvbg.option.Y29udmVyc2lvbl9kYXRlX3RpbWU.display_name": {
           "source": "Conversion date/time",
@@ -2764,8 +2764,8 @@
           "message": "L'azione di conversione da registrare"
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2VuaGFuY2VkX2NvbnZlcnNpb24.option.Y29udmVyc2lvbl9hY3Rpb25faWQ.desc": {
-          "source": "Select the conversion action that this conversion should be attributed to.",
-          "message": "Seleziona l'azione di conversione a cui attribuire questa conversione."
+          "source": "Select the conversion action that this conversion should be attributed to. The list of choices has at most the first 1000 conversion actions; for another one, type its ID. Check it: a wrong ID can hit another conversion action.",
+          "message": "Seleziona l'azione di conversione a cui attribuire questa conversione. Le opzioni comprendono al massimo le prime 1000 azioni di conversione; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra azione di conversione."
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2VuaGFuY2VkX2NvbnZlcnNpb24.option.Y29udmVyc2lvbl9kYXRlX3RpbWU.display_name": {
           "source": "Conversion date/time",
@@ -2872,8 +2872,8 @@
           "message": "L'azione di conversione da rettificare"
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2NvbnZlcnNpb25fYWRqdXN0bWVudA.option.Y29udmVyc2lvbl9hY3Rpb25faWQ.desc": {
-          "source": "Select the conversion action of the conversion to adjust.",
-          "message": "Seleziona l'azione di conversione della conversione da rettificare."
+          "source": "Select the conversion action of the conversion to adjust. The list of choices has at most the first 1000 conversion actions; for another one, type its ID. Check it: a wrong ID can hit another conversion action.",
+          "message": "Seleziona l'azione di conversione della conversione da rettificare. Le opzioni comprendono al massimo le prime 1000 azioni di conversione; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra azione di conversione."
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2NvbnZlcnNpb25fYWRqdXN0bWVudA.option.YWRqdXN0bWVudF90eXBl.display_name": {
           "source": "Adjustment type",
@@ -3120,8 +3120,8 @@
           "message": "L'elenco clienti a cui aggiungere i contatti"
         },
         "app.R29vZ2xlQWRz.action.YWRkX2NvbnRhY3RzX3RvX2N1c3RvbWVyX2xpc3Q.option.dXNlcl9saXN0X2lk.desc": {
-          "source": "Select the customer match list where contacts will be added.",
-          "message": "Seleziona l'elenco Customer Match a cui verranno aggiunti i contatti."
+          "source": "Select the customer match list where contacts will be added. The list of choices has at most the first 1000 customer lists; for another one, type its ID. Check it: a wrong ID can hit another customer list.",
+          "message": "Seleziona l'elenco Customer Match a cui verranno aggiunti i contatti. Le opzioni comprendono al massimo i primi 1000 elenchi di clienti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro elenco di clienti."
         },
         "app.R29vZ2xlQWRz.action.YWRkX2NvbnRhY3RzX3RvX2N1c3RvbWVyX2xpc3Q.option.Y29udGFjdHM.display_name": {
           "source": "Contacts",
@@ -3192,8 +3192,8 @@
           "message": "L'elenco clienti da cui rimuovere i contatti"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fY3VzdG9tZXJfbGlzdA.option.dXNlcl9saXN0X2lk.desc": {
-          "source": "Select the customer match list to remove contacts from.",
-          "message": "Seleziona l'elenco Customer Match da cui rimuovere i contatti."
+          "source": "Select the customer match list to remove contacts from. The list of choices has at most the first 1000 customer lists; for another one, type its ID. Check it: a wrong ID can hit another customer list.",
+          "message": "Seleziona l'elenco Customer Match da cui rimuovere i contatti. Le opzioni comprendono al massimo i primi 1000 elenchi di clienti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro elenco di clienti."
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fY3VzdG9tZXJfbGlzdA.option.Y29udGFjdHM.display_name": {
           "source": "Contacts",
@@ -3264,8 +3264,8 @@
           "message": "Filtra per campagna"
         },
         "app.R29vZ2xlQWRz.action.bmV3X2xlYWRfZm9ybV9zdWJtaXNzaW9u.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Only trigger for lead form submissions from this campaign. Leave empty to monitor all campaigns.",
-          "message": "Attiva solo per gli invii dei moduli per i lead provenienti da questa campagna. Lascia vuoto per monitorare tutte le campagne."
+          "source": "Only trigger for lead form submissions from this campaign. Leave empty to monitor all campaigns. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "Attiva solo per gli invii dei moduli per i lead provenienti da questa campagna. Lascia vuoto per monitorare tutte le campagne. Le opzioni comprendono al massimo le prime 1000 campagne; per un'altra, digita il suo ID."
         }
       }
     }

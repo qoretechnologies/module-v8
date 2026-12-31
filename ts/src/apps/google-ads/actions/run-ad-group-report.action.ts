@@ -9,6 +9,7 @@ import {
 } from '../helpers/constants';
 import { getGoogleAdsCampaignAllowedValues } from '../helpers/get-campaign-allowed-values';
 import { getGoogleAdsDateRangeCondition } from '../helpers/get-date-range-condition';
+import { googleAdsId } from '../helpers/typed-id';
 
 const action = 'run_ad_group_report';
 
@@ -26,6 +27,7 @@ const options = {
   campaign_id: {
     type: 'string',
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getGoogleAdsCampaignAllowedValues,
     depends_on: ['customer_id'],
   },
@@ -64,7 +66,7 @@ const runAdGroupReport = QoreAppCreator.createLocalizedAction<typeof options>({
       const whereClauses: string[] = ["ad_group.status != 'REMOVED'"];
 
       if (campaign_id) {
-        whereClauses.push(`campaign.id = ${campaign_id}`);
+        whereClauses.push(`campaign.id = ${googleAdsId(campaign_id, 'campaign_id')}`);
       }
 
       const dates = getGoogleAdsDateRangeCondition(date_range, start_date, end_date);

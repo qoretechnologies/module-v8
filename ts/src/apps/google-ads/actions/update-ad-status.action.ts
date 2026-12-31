@@ -9,6 +9,7 @@ import {
 } from '../helpers/constants';
 import { getGoogleAdsAdGroupAllowedValues } from '../helpers/get-ad-group-allowed-values';
 import { getGoogleAdsAdAllowedValues } from '../helpers/get-ad-allowed-values';
+import { googleAdsId } from '../helpers/typed-id';
 
 const action = 'update_ad_status';
 
@@ -17,6 +18,7 @@ const options = {
   ad_group_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getGoogleAdsAdGroupAllowedValues,
     depends_on: ['customer_id'],
     on_change: ['refetch'],
@@ -24,6 +26,7 @@ const options = {
   ad_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getGoogleAdsAdAllowedValues,
     depends_on: ['customer_id'],
   },
@@ -65,10 +68,12 @@ const updateAdStatus = QoreAppCreator.createLocalizedAction<typeof options>({
     }
 
     const customerId = customer.customer_id;
+    const adGroupId = googleAdsId(ad_group_id, 'ad_group_id');
+    const adId = googleAdsId(ad_id, 'ad_id');
 
     try {
       const resource: GoogleAdsMessage = {
-        resource_name: `customers/${customerId}/adGroupAds/${ad_group_id}~${ad_id}`,
+        resource_name: `customers/${customerId}/adGroupAds/${adGroupId}~${adId}`,
         status,
       };
 

@@ -8,6 +8,7 @@ import {
   getGoogleAdsErrorMessage,
 } from '../helpers/constants';
 import { getGoogleAdsCampaignAllowedValues } from '../helpers/get-campaign-allowed-values';
+import { googleAdsId } from '../helpers/typed-id';
 
 const action = 'remove_campaign';
 
@@ -16,6 +17,7 @@ const options = {
   campaign_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getGoogleAdsCampaignAllowedValues,
     depends_on: ['customer_id'],
   },
@@ -37,7 +39,7 @@ const removeCampaign = QoreAppCreator.createLocalizedAction<typeof options>({
     }
 
     const customerId = customer.customer_id;
-    const resourceName = `customers/${customerId}/campaigns/${campaignId}`;
+    const resourceName = `customers/${customerId}/campaigns/${googleAdsId(campaignId, 'campaign_id')}`;
 
     try {
       const removeOperation: GoogleAdsMutateOperation = {

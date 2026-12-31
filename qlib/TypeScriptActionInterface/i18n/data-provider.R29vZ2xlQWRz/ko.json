@@ -492,8 +492,8 @@
           "message": "검색할 캠페인"
         },
         "app.R29vZ2xlQWRz.action.Z2V0X2NhbXBhaWdu.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Select or enter the ID of the campaign to retrieve details for.",
-          "message": "세부정보를 검색할 캠페인의 ID를 선택하거나 입력합니다."
+          "source": "Select or enter the ID of the campaign to retrieve details for. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "세부정보를 검색할 캠페인의 ID를 선택하거나 입력합니다. 선택 항목에는 처음 1000개까지의 캠페인만 표시됩니다. 다른 캠페인은 ID를 입력하세요."
         },
         "app.R29vZ2xlQWRz.action.Y3JlYXRlX2NhbXBhaWdu.display_name": {
           "source": "Create campaign",
@@ -704,8 +704,8 @@
           "message": "업데이트할 캠페인"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2NhbXBhaWdu.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Select or enter the ID of the campaign to update.",
-          "message": "업데이트할 캠페인의 ID를 선택하거나 입력하세요."
+          "source": "Select or enter the ID of the campaign to update. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.",
+          "message": "업데이트할 캠페인의 ID를 선택하거나 입력하세요. 선택 항목에는 처음 1000개까지의 캠페인만 표시됩니다. 다른 캠페인은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 캠페인에 영향을 줄 수 있습니다."
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2NhbXBhaWdu.option.bmFtZQ.display_name": {
           "source": "Campaign name",
@@ -776,8 +776,8 @@
           "message": "제거할 캠페인"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2NhbXBhaWdu.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Select or enter the ID of the campaign to remove.",
-          "message": "제거할 캠페인의 ID를 선택하거나 입력하십시오."
+          "source": "Select or enter the ID of the campaign to remove. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.",
+          "message": "제거할 캠페인의 ID를 선택하거나 입력하십시오. 선택 항목에는 처음 1000개까지의 캠페인만 표시됩니다. 다른 캠페인은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 캠페인에 영향을 줄 수 있습니다."
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZF9ncm91cHM.display_name": {
           "source": "List ad groups",
@@ -812,8 +812,8 @@
           "message": "캠페인별로 필터링"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZF9ncm91cHM.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Only return ad groups belonging to this campaign.",
-          "message": "이 캠페인에 속한 광고그룹만 반환합니다."
+          "source": "Only return ad groups belonging to this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "이 캠페인에 속한 광고그룹만 반환합니다. 선택 항목에는 처음 1000개까지의 캠페인만 표시됩니다. 다른 캠페인은 ID를 입력하세요."
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZF9ncm91cHM.option.c3RhdHVzX2ZpbHRlcg.display_name": {
           "source": "Status filter",
@@ -884,8 +884,8 @@
           "message": "광고그룹을 생성할 캠페인"
         },
         "app.R29vZ2xlQWRz.action.Y3JlYXRlX2FkX2dyb3Vw.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Select the campaign where the new ad group will be created.",
-          "message": "새 광고그룹이 생성될 캠페인을 선택합니다."
+          "source": "Select the campaign where the new ad group will be created. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.",
+          "message": "새 광고그룹이 생성될 캠페인을 선택합니다. 선택 항목에는 처음 1000개까지의 캠페인만 표시됩니다. 다른 캠페인은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 캠페인에 영향을 줄 수 있습니다."
         },
         "app.R29vZ2xlQWRz.action.Y3JlYXRlX2FkX2dyb3Vw.option.bmFtZQ.display_name": {
           "source": "Ad group name",
@@ -984,8 +984,8 @@
           "message": "업데이트할 광고그룹"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2FkX2dyb3Vw.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select or enter the ID of the ad group to update.",
-          "message": "업데이트할 광고그룹의 ID를 선택하거나 입력하세요."
+          "source": "Select or enter the ID of the ad group to update. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "업데이트할 광고그룹의 ID를 선택하거나 입력하세요. 선택 항목에는 처음 1000개까지의 광고 그룹만 표시됩니다. 다른 광고 그룹은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 광고 그룹에 영향을 줄 수 있습니다."
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2FkX2dyb3Vw.option.bmFtZQ.display_name": {
           "source": "Ad group name",
@@ -1068,8 +1068,8 @@
           "message": "제거할 광고그룹"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2FkX2dyb3Vw.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select or enter the ID of the ad group to remove.",
-          "message": "제거할 광고그룹의 ID를 선택하거나 입력하십시오."
+          "source": "Select or enter the ID of the ad group to remove. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "제거할 광고그룹의 ID를 선택하거나 입력하십시오. 선택 항목에는 처음 1000개까지의 광고 그룹만 표시됩니다. 다른 광고 그룹은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 광고 그룹에 영향을 줄 수 있습니다."
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZHM.display_name": {
           "source": "List ads",
@@ -1104,8 +1104,8 @@
           "message": "캠페인별로 필터링"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZHM.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Only return ads belonging to this campaign.",
-          "message": "이 캠페인에 속한 광고만 반환합니다."
+          "source": "Only return ads belonging to this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "이 캠페인에 속한 광고만 반환합니다. 선택 항목에는 처음 1000개까지의 캠페인만 표시됩니다. 다른 캠페인은 ID를 입력하세요."
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZHM.option.YWRfZ3JvdXBfaWQ.display_name": {
           "source": "Ad group",
@@ -1116,8 +1116,8 @@
           "message": "광고그룹별로 필터링"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZHM.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Only return ads belonging to this ad group.",
-          "message": "이 광고그룹에 속한 광고만 반환합니다."
+          "source": "Only return ads belonging to this ad group. The list of choices has at most the first 1000 ad groups; for another one, type its ID.",
+          "message": "이 광고그룹에 속한 광고만 반환합니다. 선택 항목에는 처음 1000개까지의 광고 그룹만 표시됩니다. 다른 광고 그룹은 ID를 입력하세요."
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZHM.option.c3RhdHVzX2ZpbHRlcg.display_name": {
           "source": "Status filter",
@@ -1188,8 +1188,8 @@
           "message": "광고를 생성할 광고그룹"
         },
         "app.R29vZ2xlQWRz.action.Y3JlYXRlX3Jlc3BvbnNpdmVfc2VhcmNoX2Fk.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select the ad group where the new ad will be created.",
-          "message": "새 광고가 생성될 광고그룹을 선택하세요."
+          "source": "Select the ad group where the new ad will be created. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "새 광고가 생성될 광고그룹을 선택하세요. 선택 항목에는 처음 1000개까지의 광고 그룹만 표시됩니다. 다른 광고 그룹은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 광고 그룹에 영향을 줄 수 있습니다."
         },
         "app.R29vZ2xlQWRz.action.Y3JlYXRlX3Jlc3BvbnNpdmVfc2VhcmNoX2Fk.option.aGVhZGxpbmVz.display_name": {
           "source": "Headlines",
@@ -1304,8 +1304,8 @@
           "message": "광고가 포함된 광고그룹"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2FkX3N0YXR1cw.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select the ad group that contains the ad to update.",
-          "message": "업데이트할 광고가 포함된 광고그룹을 선택하세요."
+          "source": "Select the ad group that contains the ad to update. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "업데이트할 광고가 포함된 광고그룹을 선택하세요. 선택 항목에는 처음 1000개까지의 광고 그룹만 표시됩니다. 다른 광고 그룹은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 광고 그룹에 영향을 줄 수 있습니다."
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2FkX3N0YXR1cw.option.YWRfaWQ.display_name": {
           "source": "Ad",
@@ -1316,8 +1316,8 @@
           "message": "업데이트할 광고"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2FkX3N0YXR1cw.option.YWRfaWQ.desc": {
-          "source": "The ID of the ad to update.",
-          "message": "업데이트할 광고의 ID입니다."
+          "source": "The ID of the ad to update. The list of choices has at most the first 1000 ads; for another one, type its ID. Check it: a wrong ID can hit another ad.",
+          "message": "업데이트할 광고의 ID입니다. 선택 항목에는 처음 1000개까지의 광고만 표시됩니다. 다른 광고는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 광고에 영향을 줄 수 있습니다."
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2FkX3N0YXR1cw.option.c3RhdHVz.display_name": {
           "source": "Status",
@@ -1376,8 +1376,8 @@
           "message": "광고가 포함된 광고그룹"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2Fk.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select the ad group that contains the ad to remove.",
-          "message": "제거할 광고가 포함된 광고그룹을 선택하십시오."
+          "source": "Select the ad group that contains the ad to remove. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "제거할 광고가 포함된 광고그룹을 선택하십시오. 선택 항목에는 처음 1000개까지의 광고 그룹만 표시됩니다. 다른 광고 그룹은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 광고 그룹에 영향을 줄 수 있습니다."
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2Fk.option.YWRfaWQ.display_name": {
           "source": "Ad",
@@ -1388,8 +1388,8 @@
           "message": "제거할 광고"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2Fk.option.YWRfaWQ.desc": {
-          "source": "The ID of the ad to remove.",
-          "message": "제거할 광고의 ID입니다."
+          "source": "The ID of the ad to remove. The list of choices has at most the first 1000 ads; for another one, type its ID. Check it: a wrong ID can hit another ad.",
+          "message": "제거할 광고의 ID입니다. 선택 항목에는 처음 1000개까지의 광고만 표시됩니다. 다른 광고는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 광고에 영향을 줄 수 있습니다."
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9rZXl3b3Jkcw.display_name": {
           "source": "List keywords",
@@ -1424,8 +1424,8 @@
           "message": "캠페인별로 필터링"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9rZXl3b3Jkcw.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Only return keywords belonging to this campaign.",
-          "message": "이 캠페인에 속한 키워드만 반환합니다."
+          "source": "Only return keywords belonging to this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "이 캠페인에 속한 키워드만 반환합니다. 선택 항목에는 처음 1000개까지의 캠페인만 표시됩니다. 다른 캠페인은 ID를 입력하세요."
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9rZXl3b3Jkcw.option.YWRfZ3JvdXBfaWQ.display_name": {
           "source": "Ad group",
@@ -1436,8 +1436,8 @@
           "message": "광고그룹별로 필터링"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9rZXl3b3Jkcw.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Only return keywords belonging to this ad group.",
-          "message": "이 광고그룹에 속한 키워드만 반환합니다."
+          "source": "Only return keywords belonging to this ad group. The list of choices has at most the first 1000 ad groups; for another one, type its ID.",
+          "message": "이 광고그룹에 속한 키워드만 반환합니다. 선택 항목에는 처음 1000개까지의 광고 그룹만 표시됩니다. 다른 광고 그룹은 ID를 입력하세요."
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9rZXl3b3Jkcw.option.ZGF0ZV9yYW5nZQ.display_name": {
           "source": "Date range",
@@ -1516,8 +1516,8 @@
           "message": "키워드를 추가할 광고그룹"
         },
         "app.R29vZ2xlQWRz.action.YWRkX2tleXdvcmRz.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select the ad group where the keywords will be added.",
-          "message": "키워드를 추가할 광고그룹을 선택하세요."
+          "source": "Select the ad group where the keywords will be added. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "키워드를 추가할 광고그룹을 선택하세요. 선택 항목에는 처음 1000개까지의 광고 그룹만 표시됩니다. 다른 광고 그룹은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 광고 그룹에 영향을 줄 수 있습니다."
         },
         "app.R29vZ2xlQWRz.action.YWRkX2tleXdvcmRz.option.a2V5d29yZHM.display_name": {
           "source": "Keywords",
@@ -1612,8 +1612,8 @@
           "message": "키워드가 포함된 광고그룹"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2tleXdvcmQ.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select the ad group that contains the keyword to update.",
-          "message": "업데이트할 키워드가 포함된 광고그룹을 선택하세요."
+          "source": "Select the ad group that contains the keyword to update. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "업데이트할 키워드가 포함된 광고그룹을 선택하세요. 선택 항목에는 처음 1000개까지의 광고 그룹만 표시됩니다. 다른 광고 그룹은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 광고 그룹에 영향을 줄 수 있습니다."
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2tleXdvcmQ.option.Y3JpdGVyaW9uX2lk.display_name": {
           "source": "Keyword criterion ID",
@@ -1624,8 +1624,8 @@
           "message": "업데이트할 키워드의 기준 ID"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2tleXdvcmQ.option.Y3JpdGVyaW9uX2lk.desc": {
-          "source": "The criterion ID of the keyword within the ad group.",
-          "message": "광고그룹 내 키워드의 기준 ID입니다."
+          "source": "The criterion ID of the keyword within the ad group. The list of choices has at most the first 1000 keywords; for another one, type its ID. Check it: a wrong ID can hit another keyword.",
+          "message": "광고그룹 내 키워드의 기준 ID입니다. 선택 항목에는 처음 1000개까지의 키워드만 표시됩니다. 다른 키워드는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 키워드에 영향을 줄 수 있습니다."
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2tleXdvcmQ.option.c3RhdHVz.display_name": {
           "source": "Status",
@@ -1696,8 +1696,8 @@
           "message": "키워드가 포함된 광고그룹"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2tleXdvcmQ.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select the ad group that contains the keyword to remove.",
-          "message": "제거할 키워드가 포함된 광고그룹을 선택하십시오."
+          "source": "Select the ad group that contains the keyword to remove. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "제거할 키워드가 포함된 광고그룹을 선택하십시오. 선택 항목에는 처음 1000개까지의 광고 그룹만 표시됩니다. 다른 광고 그룹은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 광고 그룹에 영향을 줄 수 있습니다."
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2tleXdvcmQ.option.Y3JpdGVyaW9uX2lk.display_name": {
           "source": "Keyword criterion ID",
@@ -1708,8 +1708,8 @@
           "message": "제거할 키워드의 기준 ID"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2tleXdvcmQ.option.Y3JpdGVyaW9uX2lk.desc": {
-          "source": "The criterion ID of the keyword within the ad group.",
-          "message": "광고그룹 내 키워드의 기준 ID입니다."
+          "source": "The criterion ID of the keyword within the ad group. The list of choices has at most the first 1000 keywords; for another one, type its ID. Check it: a wrong ID can hit another keyword.",
+          "message": "광고그룹 내 키워드의 기준 ID입니다. 선택 항목에는 처음 1000개까지의 키워드만 표시됩니다. 다른 키워드는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 키워드에 영향을 줄 수 있습니다."
         },
         "app.R29vZ2xlQWRz.action.YWRkX25lZ2F0aXZlX2tleXdvcmRz.display_name": {
           "source": "Add negative keywords",
@@ -1744,8 +1744,8 @@
           "message": "제외 키워드를 추가할 캠페인"
         },
         "app.R29vZ2xlQWRz.action.YWRkX25lZ2F0aXZlX2tleXdvcmRz.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Select the campaign where the negative keywords will be added.",
-          "message": "제외 키워드를 추가할 캠페인을 선택하세요."
+          "source": "Select the campaign where the negative keywords will be added. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.",
+          "message": "제외 키워드를 추가할 캠페인을 선택하세요. 선택 항목에는 처음 1000개까지의 캠페인만 표시됩니다. 다른 캠페인은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 캠페인에 영향을 줄 수 있습니다."
         },
         "app.R29vZ2xlQWRz.action.YWRkX25lZ2F0aXZlX2tleXdvcmRz.option.a2V5d29yZHM.display_name": {
           "source": "Negative keywords",
@@ -1932,8 +1932,8 @@
           "message": "업데이트할 예산"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2J1ZGdldA.option.YnVkZ2V0X2lk.desc": {
-          "source": "Select or enter the ID of the budget to update.",
-          "message": "업데이트할 예산의 ID를 선택하거나 입력하세요."
+          "source": "Select or enter the ID of the budget to update. The list of choices has at most the first 1000 budgets; for another one, type its ID. Check it: a wrong ID can hit another budget.",
+          "message": "업데이트할 예산의 ID를 선택하거나 입력하세요. 선택 항목에는 처음 1000개까지의 예산만 표시됩니다. 다른 예산은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 예산에 영향을 줄 수 있습니다."
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2J1ZGdldA.option.bmFtZQ.display_name": {
           "source": "Budget name",
@@ -2116,8 +2116,8 @@
           "message": "업데이트할 입찰 전략"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2JpZGRpbmdfc3RyYXRlZ3k.option.c3RyYXRlZ3lfaWQ.desc": {
-          "source": "Select or enter the ID of the bidding strategy to update.",
-          "message": "업데이트할 입찰 전략의 ID를 선택하거나 입력하세요."
+          "source": "Select or enter the ID of the bidding strategy to update. The list of choices has at most the first 1000 bidding strategies; for another one, type its ID. Check it: a wrong ID can hit another bidding strategy.",
+          "message": "업데이트할 입찰 전략의 ID를 선택하거나 입력하세요. 선택 항목에는 처음 1000개까지의 입찰 전략만 표시됩니다. 다른 입찰 전략은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 입찰 전략에 영향을 줄 수 있습니다."
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2JpZGRpbmdfc3RyYXRlZ3k.option.bmFtZQ.display_name": {
           "source": "Strategy name",
@@ -2308,8 +2308,8 @@
           "message": "캠페인별로 필터링"
         },
         "app.R29vZ2xlQWRz.action.cnVuX2FkX2dyb3VwX3JlcG9ydA.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Only include ad groups from this campaign.",
-          "message": "이 캠페인의 광고그룹만 포함합니다."
+          "source": "Only include ad groups from this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "이 캠페인의 광고그룹만 포함합니다. 선택 항목에는 처음 1000개까지의 캠페인만 표시됩니다. 다른 캠페인은 ID를 입력하세요."
         },
         "app.R29vZ2xlQWRz.action.cnVuX2FkX2dyb3VwX3JlcG9ydA.option.ZGF0ZV9yYW5nZQ.display_name": {
           "source": "Date range",
@@ -2416,8 +2416,8 @@
           "message": "캠페인별로 필터링"
         },
         "app.R29vZ2xlQWRz.action.cnVuX2tleXdvcmRfcmVwb3J0.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Only include keywords from this campaign.",
-          "message": "이 캠페인의 키워드만 포함합니다."
+          "source": "Only include keywords from this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "이 캠페인의 키워드만 포함합니다. 선택 항목에는 처음 1000개까지의 캠페인만 표시됩니다. 다른 캠페인은 ID를 입력하세요."
         },
         "app.R29vZ2xlQWRz.action.cnVuX2tleXdvcmRfcmVwb3J0.option.YWRfZ3JvdXBfaWQ.display_name": {
           "source": "Ad group",
@@ -2428,8 +2428,8 @@
           "message": "광고그룹별로 필터링"
         },
         "app.R29vZ2xlQWRz.action.cnVuX2tleXdvcmRfcmVwb3J0.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Only include keywords from this ad group.",
-          "message": "이 광고그룹의 키워드만 포함합니다."
+          "source": "Only include keywords from this ad group. The list of choices has at most the first 1000 ad groups; for another one, type its ID.",
+          "message": "이 광고그룹의 키워드만 포함합니다. 선택 항목에는 처음 1000개까지의 광고 그룹만 표시됩니다. 다른 광고 그룹은 ID를 입력하세요."
         },
         "app.R29vZ2xlQWRz.action.cnVuX2tleXdvcmRfcmVwb3J0.option.ZGF0ZV9yYW5nZQ.display_name": {
           "source": "Date range",
@@ -2584,8 +2584,8 @@
           "message": "기록할 전환 액션"
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2NsaWNrX2NvbnZlcnNpb24.option.Y29udmVyc2lvbl9hY3Rpb25faWQ.desc": {
-          "source": "Select the conversion action that this conversion should be attributed to.",
-          "message": "이 전환이 기여되어야 하는 전환 액션을 선택합니다."
+          "source": "Select the conversion action that this conversion should be attributed to. The list of choices has at most the first 1000 conversion actions; for another one, type its ID. Check it: a wrong ID can hit another conversion action.",
+          "message": "이 전환이 기여되어야 하는 전환 액션을 선택합니다. 선택 항목에는 처음 1000개까지의 전환 액션만 표시됩니다. 다른 전환 액션은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 전환 액션에 영향을 줄 수 있습니다."
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2NsaWNrX2NvbnZlcnNpb24.option.Y29udmVyc2lvbl9kYXRlX3RpbWU.display_name": {
           "source": "Conversion date/time",
@@ -2680,8 +2680,8 @@
           "message": "기록할 전환 액션"
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2NhbGxfY29udmVyc2lvbg.option.Y29udmVyc2lvbl9hY3Rpb25faWQ.desc": {
-          "source": "Select the conversion action that this conversion should be attributed to.",
-          "message": "이 전환이 기여되어야 하는 전환 액션을 선택합니다."
+          "source": "Select the conversion action that this conversion should be attributed to. The list of choices has at most the first 1000 conversion actions; for another one, type its ID. Check it: a wrong ID can hit another conversion action.",
+          "message": "이 전환이 기여되어야 하는 전환 액션을 선택합니다. 선택 항목에는 처음 1000개까지의 전환 액션만 표시됩니다. 다른 전환 액션은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 전환 액션에 영향을 줄 수 있습니다."
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2NhbGxfY29udmVyc2lvbg.option.Y29udmVyc2lvbl9kYXRlX3RpbWU.display_name": {
           "source": "Conversion date/time",
@@ -2764,8 +2764,8 @@
           "message": "기록할 전환 액션"
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2VuaGFuY2VkX2NvbnZlcnNpb24.option.Y29udmVyc2lvbl9hY3Rpb25faWQ.desc": {
-          "source": "Select the conversion action that this conversion should be attributed to.",
-          "message": "이 전환이 기여되어야 하는 전환 액션을 선택합니다."
+          "source": "Select the conversion action that this conversion should be attributed to. The list of choices has at most the first 1000 conversion actions; for another one, type its ID. Check it: a wrong ID can hit another conversion action.",
+          "message": "이 전환이 기여되어야 하는 전환 액션을 선택합니다. 선택 항목에는 처음 1000개까지의 전환 액션만 표시됩니다. 다른 전환 액션은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 전환 액션에 영향을 줄 수 있습니다."
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2VuaGFuY2VkX2NvbnZlcnNpb24.option.Y29udmVyc2lvbl9kYXRlX3RpbWU.display_name": {
           "source": "Conversion date/time",
@@ -2872,8 +2872,8 @@
           "message": "조정할 전환 액션"
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2NvbnZlcnNpb25fYWRqdXN0bWVudA.option.Y29udmVyc2lvbl9hY3Rpb25faWQ.desc": {
-          "source": "Select the conversion action of the conversion to adjust.",
-          "message": "조정할 전환의 전환 액션을 선택합니다."
+          "source": "Select the conversion action of the conversion to adjust. The list of choices has at most the first 1000 conversion actions; for another one, type its ID. Check it: a wrong ID can hit another conversion action.",
+          "message": "조정할 전환의 전환 액션을 선택합니다. 선택 항목에는 처음 1000개까지의 전환 액션만 표시됩니다. 다른 전환 액션은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 전환 액션에 영향을 줄 수 있습니다."
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2NvbnZlcnNpb25fYWRqdXN0bWVudA.option.YWRqdXN0bWVudF90eXBl.display_name": {
           "source": "Adjustment type",
@@ -3120,8 +3120,8 @@
           "message": "연락처를 추가할 고객 목록"
         },
         "app.R29vZ2xlQWRz.action.YWRkX2NvbnRhY3RzX3RvX2N1c3RvbWVyX2xpc3Q.option.dXNlcl9saXN0X2lk.desc": {
-          "source": "Select the customer match list where contacts will be added.",
-          "message": "연락처를 추가할 고객 일치 타겟팅 목록을 선택하세요."
+          "source": "Select the customer match list where contacts will be added. The list of choices has at most the first 1000 customer lists; for another one, type its ID. Check it: a wrong ID can hit another customer list.",
+          "message": "연락처를 추가할 고객 일치 타겟팅 목록을 선택하세요. 선택 항목에는 처음 1000개까지의 고객 목록만 표시됩니다. 다른 고객 목록은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 고객 목록에 영향을 줄 수 있습니다."
         },
         "app.R29vZ2xlQWRz.action.YWRkX2NvbnRhY3RzX3RvX2N1c3RvbWVyX2xpc3Q.option.Y29udGFjdHM.display_name": {
           "source": "Contacts",
@@ -3192,8 +3192,8 @@
           "message": "연락처를 제거할 고객 목록"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fY3VzdG9tZXJfbGlzdA.option.dXNlcl9saXN0X2lk.desc": {
-          "source": "Select the customer match list to remove contacts from.",
-          "message": "연락처를 제거할 고객 일치 타겟팅 목록을 선택하십시오."
+          "source": "Select the customer match list to remove contacts from. The list of choices has at most the first 1000 customer lists; for another one, type its ID. Check it: a wrong ID can hit another customer list.",
+          "message": "연락처를 제거할 고객 일치 타겟팅 목록을 선택하십시오. 선택 항목에는 처음 1000개까지의 고객 목록만 표시됩니다. 다른 고객 목록은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 고객 목록에 영향을 줄 수 있습니다."
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fY3VzdG9tZXJfbGlzdA.option.Y29udGFjdHM.display_name": {
           "source": "Contacts",
@@ -3264,8 +3264,8 @@
           "message": "캠페인별로 필터링"
         },
         "app.R29vZ2xlQWRz.action.bmV3X2xlYWRfZm9ybV9zdWJtaXNzaW9u.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Only trigger for lead form submissions from this campaign. Leave empty to monitor all campaigns.",
-          "message": "이 캠페인의 리드 양식 제출에 대해서만 트리거합니다. 모든 캠페인을 모니터링하려면 비워 두십시오."
+          "source": "Only trigger for lead form submissions from this campaign. Leave empty to monitor all campaigns. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "이 캠페인의 리드 양식 제출에 대해서만 트리거합니다. 모든 캠페인을 모니터링하려면 비워 두십시오. 선택 항목에는 처음 1000개까지의 캠페인만 표시됩니다. 다른 캠페인은 ID를 입력하세요."
         }
       }
     }

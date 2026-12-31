@@ -200,28 +200,36 @@
     },
     "google-ads": {
       "getGoogleAdsAdAllowedValues": {
-        "limit": 1000
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 ads; for another one, type its ID"
       },
       "getGoogleAdsAdGroupAllowedValues": {
-        "limit": 1000
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 ad groups; for another one, type its ID"
       },
       "getGoogleAdsBiddingStrategyAllowedValues": {
-        "limit": 1000
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 bidding strategies; for another one, type its ID"
       },
       "getGoogleAdsBudgetAllowedValues": {
-        "limit": 1000
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 budgets; for another one, type its ID"
       },
       "getGoogleAdsCampaignAllowedValues": {
-        "limit": 1000
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 campaigns; for another one, type its ID"
       },
       "getGoogleAdsConversionActionAllowedValues": {
-        "limit": 1000
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 conversion actions; for another one, type its ID"
       },
       "getGoogleAdsCustomerListAllowedValues": {
-        "limit": 1000
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 customer lists; for another one, type its ID"
       },
       "getGoogleAdsKeywordAllowedValues": {
-        "limit": 1000
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 keywords; for another one, type its ID"
       }
     },
     "google-chat": {
@@ -538,33 +546,6 @@
       "get_document/document_id",
       "update_document/collection_path",
       "update_document/document_id"
-    ],
-    "google-ads": [
-      "add_contacts_to_customer_list/user_list_id",
-      "add_keywords/ad_group_id",
-      "add_negative_keywords/campaign_id",
-      "create_ad_group/campaign_id",
-      "create_responsive_search_ad/ad_group_id",
-      "get_campaign/campaign_id",
-      "remove_ad/ad_group_id",
-      "remove_ad/ad_id",
-      "remove_ad_group/ad_group_id",
-      "remove_campaign/campaign_id",
-      "remove_contacts_from_customer_list/user_list_id",
-      "remove_keyword/ad_group_id",
-      "remove_keyword/criterion_id",
-      "update_ad_group/ad_group_id",
-      "update_ad_status/ad_group_id",
-      "update_ad_status/ad_id",
-      "update_bidding_strategy/strategy_id",
-      "update_budget/budget_id",
-      "update_campaign/campaign_id",
-      "update_keyword/ad_group_id",
-      "update_keyword/criterion_id",
-      "upload_call_conversion/conversion_action_id",
-      "upload_click_conversion/conversion_action_id",
-      "upload_conversion_adjustment/conversion_action_id",
-      "upload_enhanced_conversion/conversion_action_id"
     ],
     "helpscout": [
       "add_tags/conversationId",

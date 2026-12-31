@@ -492,8 +492,8 @@
           "message": "Kampaň k načtení"
         },
         "app.R29vZ2xlQWRz.action.Z2V0X2NhbXBhaWdu.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Select or enter the ID of the campaign to retrieve details for.",
-          "message": "Vyberte nebo zadejte ID kampaně, pro kterou chcete získat podrobnosti."
+          "source": "Select or enter the ID of the campaign to retrieve details for. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "Vyberte nebo zadejte ID kampaně, pro kterou chcete získat podrobnosti. Nabídka obsahuje nejvýše prvních 1000 kampaní; pro jinou zadejte její ID."
         },
         "app.R29vZ2xlQWRz.action.Y3JlYXRlX2NhbXBhaWdu.display_name": {
           "source": "Create campaign",
@@ -704,8 +704,8 @@
           "message": "Kampaň k aktualizaci"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2NhbXBhaWdu.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Select or enter the ID of the campaign to update.",
-          "message": "Vyberte nebo zadejte ID kampaně k aktualizaci."
+          "source": "Select or enter the ID of the campaign to update. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.",
+          "message": "Vyberte nebo zadejte ID kampaně k aktualizaci. Nabídka obsahuje nejvýše prvních 1000 kampaní; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou kampaň."
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2NhbXBhaWdu.option.bmFtZQ.display_name": {
           "source": "Campaign name",
@@ -776,8 +776,8 @@
           "message": "Kampaň k odebrání"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2NhbXBhaWdu.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Select or enter the ID of the campaign to remove.",
-          "message": "Vyberte nebo zadejte ID kampaně, kterou chcete odebrat."
+          "source": "Select or enter the ID of the campaign to remove. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.",
+          "message": "Vyberte nebo zadejte ID kampaně, kterou chcete odebrat. Nabídka obsahuje nejvýše prvních 1000 kampaní; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou kampaň."
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZF9ncm91cHM.display_name": {
           "source": "List ad groups",
@@ -812,8 +812,8 @@
           "message": "Filtrovat podle kampaně"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZF9ncm91cHM.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Only return ad groups belonging to this campaign.",
-          "message": "Vrátit pouze reklamní sestavy patřící do této kampaně."
+          "source": "Only return ad groups belonging to this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "Vrátit pouze reklamní sestavy patřící do této kampaně. Nabídka obsahuje nejvýše prvních 1000 kampaní; pro jinou zadejte její ID."
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZF9ncm91cHM.option.c3RhdHVzX2ZpbHRlcg.display_name": {
           "source": "Status filter",
@@ -884,8 +884,8 @@
           "message": "Kampaň, ve které se má vytvořit reklamní sestava"
         },
         "app.R29vZ2xlQWRz.action.Y3JlYXRlX2FkX2dyb3Vw.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Select the campaign where the new ad group will be created.",
-          "message": "Vyberte kampaň, ve které bude vytvořena nová reklamní sestava."
+          "source": "Select the campaign where the new ad group will be created. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.",
+          "message": "Vyberte kampaň, ve které bude vytvořena nová reklamní sestava. Nabídka obsahuje nejvýše prvních 1000 kampaní; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou kampaň."
         },
         "app.R29vZ2xlQWRz.action.Y3JlYXRlX2FkX2dyb3Vw.option.bmFtZQ.display_name": {
           "source": "Ad group name",
@@ -984,8 +984,8 @@
           "message": "Reklamní sestava k aktualizaci"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2FkX2dyb3Vw.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select or enter the ID of the ad group to update.",
-          "message": "Vyberte nebo zadejte ID reklamní sestavy k aktualizaci."
+          "source": "Select or enter the ID of the ad group to update. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "Vyberte nebo zadejte ID reklamní sestavy k aktualizaci. Nabídka obsahuje nejvýše prvních 1000 reklamních sestav; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou reklamní sestavu."
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2FkX2dyb3Vw.option.bmFtZQ.display_name": {
           "source": "Ad group name",
@@ -1068,8 +1068,8 @@
           "message": "Reklamní sestava k odebrání"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2FkX2dyb3Vw.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select or enter the ID of the ad group to remove.",
-          "message": "Vyberte nebo zadejte ID reklamní sestavy, kterou chcete odebrat."
+          "source": "Select or enter the ID of the ad group to remove. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "Vyberte nebo zadejte ID reklamní sestavy, kterou chcete odebrat. Nabídka obsahuje nejvýše prvních 1000 reklamních sestav; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou reklamní sestavu."
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZHM.display_name": {
           "source": "List ads",
@@ -1104,8 +1104,8 @@
           "message": "Filtrovat podle kampaně"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZHM.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Only return ads belonging to this campaign.",
-          "message": "Vrátit pouze reklamy patřící do této kampaně."
+          "source": "Only return ads belonging to this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "Vrátit pouze reklamy patřící do této kampaně. Nabídka obsahuje nejvýše prvních 1000 kampaní; pro jinou zadejte její ID."
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZHM.option.YWRfZ3JvdXBfaWQ.display_name": {
           "source": "Ad group",
@@ -1116,8 +1116,8 @@
           "message": "Filtrovat podle reklamní sestavy"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZHM.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Only return ads belonging to this ad group.",
-          "message": "Vrátit pouze reklamy patřící do této reklamní sestavy."
+          "source": "Only return ads belonging to this ad group. The list of choices has at most the first 1000 ad groups; for another one, type its ID.",
+          "message": "Vrátit pouze reklamy patřící do této reklamní sestavy. Nabídka obsahuje nejvýše prvních 1000 reklamních sestav; pro jinou zadejte její ID."
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZHM.option.c3RhdHVzX2ZpbHRlcg.display_name": {
           "source": "Status filter",
@@ -1188,8 +1188,8 @@
           "message": "Reklamní sestava, ve které se má reklama vytvořit"
         },
         "app.R29vZ2xlQWRz.action.Y3JlYXRlX3Jlc3BvbnNpdmVfc2VhcmNoX2Fk.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select the ad group where the new ad will be created.",
-          "message": "Vyberte reklamní sestavu, ve které bude nová reklama vytvořena."
+          "source": "Select the ad group where the new ad will be created. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "Vyberte reklamní sestavu, ve které bude nová reklama vytvořena. Nabídka obsahuje nejvýše prvních 1000 reklamních sestav; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou reklamní sestavu."
         },
         "app.R29vZ2xlQWRz.action.Y3JlYXRlX3Jlc3BvbnNpdmVfc2VhcmNoX2Fk.option.aGVhZGxpbmVz.display_name": {
           "source": "Headlines",
@@ -1304,8 +1304,8 @@
           "message": "Reklamní sestava obsahující reklamu"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2FkX3N0YXR1cw.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select the ad group that contains the ad to update.",
-          "message": "Vyberte reklamní sestavu, která obsahuje reklamu k aktualizaci."
+          "source": "Select the ad group that contains the ad to update. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "Vyberte reklamní sestavu, která obsahuje reklamu k aktualizaci. Nabídka obsahuje nejvýše prvních 1000 reklamních sestav; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou reklamní sestavu."
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2FkX3N0YXR1cw.option.YWRfaWQ.display_name": {
           "source": "Ad",
@@ -1316,8 +1316,8 @@
           "message": "Reklama k aktualizaci"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2FkX3N0YXR1cw.option.YWRfaWQ.desc": {
-          "source": "The ID of the ad to update.",
-          "message": "ID reklamy k aktualizaci."
+          "source": "The ID of the ad to update. The list of choices has at most the first 1000 ads; for another one, type its ID. Check it: a wrong ID can hit another ad.",
+          "message": "ID reklamy k aktualizaci. Nabídka obsahuje nejvýše prvních 1000 reklam; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou reklamu."
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2FkX3N0YXR1cw.option.c3RhdHVz.display_name": {
           "source": "Status",
@@ -1376,8 +1376,8 @@
           "message": "Reklamní sestava obsahující reklamu"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2Fk.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select the ad group that contains the ad to remove.",
-          "message": "Vyberte reklamní sestavu obsahující reklamu, kterou chcete odebrat."
+          "source": "Select the ad group that contains the ad to remove. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "Vyberte reklamní sestavu obsahující reklamu, kterou chcete odebrat. Nabídka obsahuje nejvýše prvních 1000 reklamních sestav; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou reklamní sestavu."
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2Fk.option.YWRfaWQ.display_name": {
           "source": "Ad",
@@ -1388,8 +1388,8 @@
           "message": "Reklama k odebrání"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2Fk.option.YWRfaWQ.desc": {
-          "source": "The ID of the ad to remove.",
-          "message": "ID reklamy, kterou chcete odebrat."
+          "source": "The ID of the ad to remove. The list of choices has at most the first 1000 ads; for another one, type its ID. Check it: a wrong ID can hit another ad.",
+          "message": "ID reklamy, kterou chcete odebrat. Nabídka obsahuje nejvýše prvních 1000 reklam; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou reklamu."
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9rZXl3b3Jkcw.display_name": {
           "source": "List keywords",
@@ -1424,8 +1424,8 @@
           "message": "Filtrovat podle kampaně"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9rZXl3b3Jkcw.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Only return keywords belonging to this campaign.",
-          "message": "Vrátit pouze klíčová slova patřící do této kampaně."
+          "source": "Only return keywords belonging to this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "Vrátit pouze klíčová slova patřící do této kampaně. Nabídka obsahuje nejvýše prvních 1000 kampaní; pro jinou zadejte její ID."
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9rZXl3b3Jkcw.option.YWRfZ3JvdXBfaWQ.display_name": {
           "source": "Ad group",
@@ -1436,8 +1436,8 @@
           "message": "Filtrovat podle reklamní sestavy"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9rZXl3b3Jkcw.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Only return keywords belonging to this ad group.",
-          "message": "Vrátit pouze klíčová slova patřící do této reklamní sestavy."
+          "source": "Only return keywords belonging to this ad group. The list of choices has at most the first 1000 ad groups; for another one, type its ID.",
+          "message": "Vrátit pouze klíčová slova patřící do této reklamní sestavy. Nabídka obsahuje nejvýše prvních 1000 reklamních sestav; pro jinou zadejte její ID."
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9rZXl3b3Jkcw.option.ZGF0ZV9yYW5nZQ.display_name": {
           "source": "Date range",
@@ -1516,8 +1516,8 @@
           "message": "Reklamní sestava, do které se mají přidat klíčová slova"
         },
         "app.R29vZ2xlQWRz.action.YWRkX2tleXdvcmRz.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select the ad group where the keywords will be added.",
-          "message": "Vyberte reklamní sestavu, do které budou přidána klíčová slova."
+          "source": "Select the ad group where the keywords will be added. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "Vyberte reklamní sestavu, do které budou přidána klíčová slova. Nabídka obsahuje nejvýše prvních 1000 reklamních sestav; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou reklamní sestavu."
         },
         "app.R29vZ2xlQWRz.action.YWRkX2tleXdvcmRz.option.a2V5d29yZHM.display_name": {
           "source": "Keywords",
@@ -1612,8 +1612,8 @@
           "message": "Reklamní sestava obsahující klíčové slovo"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2tleXdvcmQ.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select the ad group that contains the keyword to update.",
-          "message": "Vyberte reklamní sestavu obsahující klíčové slovo k aktualizaci."
+          "source": "Select the ad group that contains the keyword to update. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "Vyberte reklamní sestavu obsahující klíčové slovo k aktualizaci. Nabídka obsahuje nejvýše prvních 1000 reklamních sestav; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou reklamní sestavu."
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2tleXdvcmQ.option.Y3JpdGVyaW9uX2lk.display_name": {
           "source": "Keyword criterion ID",
@@ -1624,8 +1624,8 @@
           "message": "ID kritéria klíčového slova k aktualizaci"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2tleXdvcmQ.option.Y3JpdGVyaW9uX2lk.desc": {
-          "source": "The criterion ID of the keyword within the ad group.",
-          "message": "ID kritéria klíčového slova v rámci reklamní sestavy."
+          "source": "The criterion ID of the keyword within the ad group. The list of choices has at most the first 1000 keywords; for another one, type its ID. Check it: a wrong ID can hit another keyword.",
+          "message": "ID kritéria klíčového slova v rámci reklamní sestavy. Nabídka obsahuje nejvýše prvních 1000 klíčových slov; pro jiné zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiné klíčové slovo."
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2tleXdvcmQ.option.c3RhdHVz.display_name": {
           "source": "Status",
@@ -1696,8 +1696,8 @@
           "message": "Reklamní sestava obsahující klíčové slovo"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2tleXdvcmQ.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select the ad group that contains the keyword to remove.",
-          "message": "Vyberte reklamní sestavu, která obsahuje klíčové slovo k odebrání."
+          "source": "Select the ad group that contains the keyword to remove. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "Vyberte reklamní sestavu, která obsahuje klíčové slovo k odebrání. Nabídka obsahuje nejvýše prvních 1000 reklamních sestav; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou reklamní sestavu."
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2tleXdvcmQ.option.Y3JpdGVyaW9uX2lk.display_name": {
           "source": "Keyword criterion ID",
@@ -1708,8 +1708,8 @@
           "message": "ID kritéria klíčového slova k odebrání"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2tleXdvcmQ.option.Y3JpdGVyaW9uX2lk.desc": {
-          "source": "The criterion ID of the keyword within the ad group.",
-          "message": "ID kritéria klíčového slova v rámci reklamní sestavy."
+          "source": "The criterion ID of the keyword within the ad group. The list of choices has at most the first 1000 keywords; for another one, type its ID. Check it: a wrong ID can hit another keyword.",
+          "message": "ID kritéria klíčového slova v rámci reklamní sestavy. Nabídka obsahuje nejvýše prvních 1000 klíčových slov; pro jiné zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiné klíčové slovo."
         },
         "app.R29vZ2xlQWRz.action.YWRkX25lZ2F0aXZlX2tleXdvcmRz.display_name": {
           "source": "Add negative keywords",
@@ -1744,8 +1744,8 @@
           "message": "Kampaň, do které se mají přidat vylučující klíčová slova"
         },
         "app.R29vZ2xlQWRz.action.YWRkX25lZ2F0aXZlX2tleXdvcmRz.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Select the campaign where the negative keywords will be added.",
-          "message": "Vyberte kampaň, do které budou přidána vylučující klíčová slova."
+          "source": "Select the campaign where the negative keywords will be added. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.",
+          "message": "Vyberte kampaň, do které budou přidána vylučující klíčová slova. Nabídka obsahuje nejvýše prvních 1000 kampaní; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou kampaň."
         },
         "app.R29vZ2xlQWRz.action.YWRkX25lZ2F0aXZlX2tleXdvcmRz.option.a2V5d29yZHM.display_name": {
           "source": "Negative keywords",
@@ -1932,8 +1932,8 @@
           "message": "Rozpočet k aktualizaci"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2J1ZGdldA.option.YnVkZ2V0X2lk.desc": {
-          "source": "Select or enter the ID of the budget to update.",
-          "message": "Vyberte nebo zadejte ID rozpočtu k aktualizaci."
+          "source": "Select or enter the ID of the budget to update. The list of choices has at most the first 1000 budgets; for another one, type its ID. Check it: a wrong ID can hit another budget.",
+          "message": "Vyberte nebo zadejte ID rozpočtu k aktualizaci. Nabídka obsahuje nejvýše prvních 1000 rozpočtů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný rozpočet."
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2J1ZGdldA.option.bmFtZQ.display_name": {
           "source": "Budget name",
@@ -2116,8 +2116,8 @@
           "message": "Strategie nabídek k aktualizaci"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2JpZGRpbmdfc3RyYXRlZ3k.option.c3RyYXRlZ3lfaWQ.desc": {
-          "source": "Select or enter the ID of the bidding strategy to update.",
-          "message": "Vyberte nebo zadejte ID strategie nabídek k aktualizaci."
+          "source": "Select or enter the ID of the bidding strategy to update. The list of choices has at most the first 1000 bidding strategies; for another one, type its ID. Check it: a wrong ID can hit another bidding strategy.",
+          "message": "Vyberte nebo zadejte ID strategie nabídek k aktualizaci. Nabídka obsahuje nejvýše prvních 1000 strategií nabídek; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou strategii nabídek."
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2JpZGRpbmdfc3RyYXRlZ3k.option.bmFtZQ.display_name": {
           "source": "Strategy name",
@@ -2308,8 +2308,8 @@
           "message": "Filtrovat podle kampaně"
         },
         "app.R29vZ2xlQWRz.action.cnVuX2FkX2dyb3VwX3JlcG9ydA.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Only include ad groups from this campaign.",
-          "message": "Zahrnout pouze reklamní sestavy z této kampaně."
+          "source": "Only include ad groups from this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "Zahrnout pouze reklamní sestavy z této kampaně. Nabídka obsahuje nejvýše prvních 1000 kampaní; pro jinou zadejte její ID."
         },
         "app.R29vZ2xlQWRz.action.cnVuX2FkX2dyb3VwX3JlcG9ydA.option.ZGF0ZV9yYW5nZQ.display_name": {
           "source": "Date range",
@@ -2416,8 +2416,8 @@
           "message": "Filtrovat podle kampaně"
         },
         "app.R29vZ2xlQWRz.action.cnVuX2tleXdvcmRfcmVwb3J0.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Only include keywords from this campaign.",
-          "message": "Zahrnout pouze klíčová slova z této kampaně."
+          "source": "Only include keywords from this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "Zahrnout pouze klíčová slova z této kampaně. Nabídka obsahuje nejvýše prvních 1000 kampaní; pro jinou zadejte její ID."
         },
         "app.R29vZ2xlQWRz.action.cnVuX2tleXdvcmRfcmVwb3J0.option.YWRfZ3JvdXBfaWQ.display_name": {
           "source": "Ad group",
@@ -2428,8 +2428,8 @@
           "message": "Filtrovat podle reklamní sestavy"
         },
         "app.R29vZ2xlQWRz.action.cnVuX2tleXdvcmRfcmVwb3J0.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Only include keywords from this ad group.",
-          "message": "Zahrnout pouze klíčová slova z této reklamní sestavy."
+          "source": "Only include keywords from this ad group. The list of choices has at most the first 1000 ad groups; for another one, type its ID.",
+          "message": "Zahrnout pouze klíčová slova z této reklamní sestavy. Nabídka obsahuje nejvýše prvních 1000 reklamních sestav; pro jinou zadejte její ID."
         },
         "app.R29vZ2xlQWRz.action.cnVuX2tleXdvcmRfcmVwb3J0.option.ZGF0ZV9yYW5nZQ.display_name": {
           "source": "Date range",
@@ -2584,8 +2584,8 @@
           "message": "Konverzní akce k zaznamenání"
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2NsaWNrX2NvbnZlcnNpb24.option.Y29udmVyc2lvbl9hY3Rpb25faWQ.desc": {
-          "source": "Select the conversion action that this conversion should be attributed to.",
-          "message": "Vyberte konverzní akci, které má být tato konverze přiřazena."
+          "source": "Select the conversion action that this conversion should be attributed to. The list of choices has at most the first 1000 conversion actions; for another one, type its ID. Check it: a wrong ID can hit another conversion action.",
+          "message": "Vyberte konverzní akci, které má být tato konverze přiřazena. Nabídka obsahuje nejvýše prvních 1000 akcí konverze; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou akci konverze."
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2NsaWNrX2NvbnZlcnNpb24.option.Y29udmVyc2lvbl9kYXRlX3RpbWU.display_name": {
           "source": "Conversion date/time",
@@ -2680,8 +2680,8 @@
           "message": "Konverzní akce k zaznamenání"
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2NhbGxfY29udmVyc2lvbg.option.Y29udmVyc2lvbl9hY3Rpb25faWQ.desc": {
-          "source": "Select the conversion action that this conversion should be attributed to.",
-          "message": "Vyberte konverzní akci, které má být tato konverze přiřazena."
+          "source": "Select the conversion action that this conversion should be attributed to. The list of choices has at most the first 1000 conversion actions; for another one, type its ID. Check it: a wrong ID can hit another conversion action.",
+          "message": "Vyberte konverzní akci, které má být tato konverze přiřazena. Nabídka obsahuje nejvýše prvních 1000 akcí konverze; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou akci konverze."
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2NhbGxfY29udmVyc2lvbg.option.Y29udmVyc2lvbl9kYXRlX3RpbWU.display_name": {
           "source": "Conversion date/time",
@@ -2764,8 +2764,8 @@
           "message": "Konverzní akce k zaznamenání"
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2VuaGFuY2VkX2NvbnZlcnNpb24.option.Y29udmVyc2lvbl9hY3Rpb25faWQ.desc": {
-          "source": "Select the conversion action that this conversion should be attributed to.",
-          "message": "Vyberte konverzní akci, které má být tato konverze přiřazena."
+          "source": "Select the conversion action that this conversion should be attributed to. The list of choices has at most the first 1000 conversion actions; for another one, type its ID. Check it: a wrong ID can hit another conversion action.",
+          "message": "Vyberte konverzní akci, které má být tato konverze přiřazena. Nabídka obsahuje nejvýše prvních 1000 akcí konverze; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou akci konverze."
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2VuaGFuY2VkX2NvbnZlcnNpb24.option.Y29udmVyc2lvbl9kYXRlX3RpbWU.display_name": {
           "source": "Conversion date/time",
@@ -2872,8 +2872,8 @@
           "message": "Konverzní akce k úpravě"
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2NvbnZlcnNpb25fYWRqdXN0bWVudA.option.Y29udmVyc2lvbl9hY3Rpb25faWQ.desc": {
-          "source": "Select the conversion action of the conversion to adjust.",
-          "message": "Vyberte konverzní akci konverze, kterou chcete upravit."
+          "source": "Select the conversion action of the conversion to adjust. The list of choices has at most the first 1000 conversion actions; for another one, type its ID. Check it: a wrong ID can hit another conversion action.",
+          "message": "Vyberte konverzní akci konverze, kterou chcete upravit. Nabídka obsahuje nejvýše prvních 1000 akcí konverze; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou akci konverze."
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2NvbnZlcnNpb25fYWRqdXN0bWVudA.option.YWRqdXN0bWVudF90eXBl.display_name": {
           "source": "Adjustment type",
@@ -3120,8 +3120,8 @@
           "message": "Seznam zákazníků, do kterého se mají přidat kontakty"
         },
         "app.R29vZ2xlQWRz.action.YWRkX2NvbnRhY3RzX3RvX2N1c3RvbWVyX2xpc3Q.option.dXNlcl9saXN0X2lk.desc": {
-          "source": "Select the customer match list where contacts will be added.",
-          "message": "Vyberte seznam zákazníků, do kterého budou kontakty přidány."
+          "source": "Select the customer match list where contacts will be added. The list of choices has at most the first 1000 customer lists; for another one, type its ID. Check it: a wrong ID can hit another customer list.",
+          "message": "Vyberte seznam zákazníků, do kterého budou kontakty přidány. Nabídka obsahuje nejvýše prvních 1000 seznamů zákazníků; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný seznam zákazníků."
         },
         "app.R29vZ2xlQWRz.action.YWRkX2NvbnRhY3RzX3RvX2N1c3RvbWVyX2xpc3Q.option.Y29udGFjdHM.display_name": {
           "source": "Contacts",
@@ -3192,8 +3192,8 @@
           "message": "Seznam zákazníků, ze kterého se mají odebrat kontakty"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fY3VzdG9tZXJfbGlzdA.option.dXNlcl9saXN0X2lk.desc": {
-          "source": "Select the customer match list to remove contacts from.",
-          "message": "Vyberte seznam vlastních zákazníků, ze kterého chcete kontakty odebrat."
+          "source": "Select the customer match list to remove contacts from. The list of choices has at most the first 1000 customer lists; for another one, type its ID. Check it: a wrong ID can hit another customer list.",
+          "message": "Vyberte seznam vlastních zákazníků, ze kterého chcete kontakty odebrat. Nabídka obsahuje nejvýše prvních 1000 seznamů zákazníků; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný seznam zákazníků."
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fY3VzdG9tZXJfbGlzdA.option.Y29udGFjdHM.display_name": {
           "source": "Contacts",
@@ -3264,8 +3264,8 @@
           "message": "Filtrovat podle kampaně"
         },
         "app.R29vZ2xlQWRz.action.bmV3X2xlYWRfZm9ybV9zdWJtaXNzaW9u.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Only trigger for lead form submissions from this campaign. Leave empty to monitor all campaigns.",
-          "message": "Spustit pouze pro odeslání formulářů pro zájemce z této kampaně. Chcete-li sledovat všechny kampaně, ponechte prázdné."
+          "source": "Only trigger for lead form submissions from this campaign. Leave empty to monitor all campaigns. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "Spustit pouze pro odeslání formulářů pro zájemce z této kampaně. Chcete-li sledovat všechny kampaně, ponechte prázdné. Nabídka obsahuje nejvýše prvních 1000 kampaní; pro jinou zadejte její ID."
         }
       }
     }

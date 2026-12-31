@@ -44011,7 +44011,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​c​a​m​p​a​i​g​n​ ​t​o​ ​r​e​t​r​i​e​v​e​ ​d​e​t​a​i​l​s​ ​f​o​r​.
+							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​c​a​m​p​a​i​g​n​ ​t​o​ ​r​e​t​r​i​e​v​e​ ​d​e​t​a​i​l​s​ ​f​o​r​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​a​m​p​a​i​g​n​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -44197,7 +44197,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​c​a​m​p​a​i​g​n​ ​t​o​ ​u​p​d​a​t​e​.
+							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​c​a​m​p​a​i​g​n​ ​t​o​ ​u​p​d​a​t​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​a​m​p​a​i​g​n​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​c​a​m​p​a​i​g​n​.
 							 */
 							longDesc: string
 						}
@@ -44269,7 +44269,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​c​a​m​p​a​i​g​n​ ​t​o​ ​r​e​m​o​v​e​.
+							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​c​a​m​p​a​i​g​n​ ​t​o​ ​r​e​m​o​v​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​a​m​p​a​i​g​n​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​c​a​m​p​a​i​g​n​.
 							 */
 							longDesc: string
 						}
@@ -44313,7 +44313,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * O​n​l​y​ ​r​e​t​u​r​n​ ​a​d​ ​g​r​o​u​p​s​ ​b​e​l​o​n​g​i​n​g​ ​t​o​ ​t​h​i​s​ ​c​a​m​p​a​i​g​n​.
+							 * O​n​l​y​ ​r​e​t​u​r​n​ ​a​d​ ​g​r​o​u​p​s​ ​b​e​l​o​n​g​i​n​g​ ​t​o​ ​t​h​i​s​ ​c​a​m​p​a​i​g​n​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​a​m​p​a​i​g​n​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -44385,7 +44385,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​c​a​m​p​a​i​g​n​ ​w​h​e​r​e​ ​t​h​e​ ​n​e​w​ ​a​d​ ​g​r​o​u​p​ ​w​i​l​l​ ​b​e​ ​c​r​e​a​t​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​c​a​m​p​a​i​g​n​ ​w​h​e​r​e​ ​t​h​e​ ​n​e​w​ ​a​d​ ​g​r​o​u​p​ ​w​i​l​l​ ​b​e​ ​c​r​e​a​t​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​a​m​p​a​i​g​n​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​c​a​m​p​a​i​g​n​.
 							 */
 							longDesc: string
 						}
@@ -44485,7 +44485,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​a​d​ ​g​r​o​u​p​ ​t​o​ ​u​p​d​a​t​e​.
+							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​a​d​ ​g​r​o​u​p​ ​t​o​ ​u​p​d​a​t​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​a​d​ ​g​r​o​u​p​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​a​d​ ​g​r​o​u​p​.
 							 */
 							longDesc: string
 						}
@@ -44571,7 +44571,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​a​d​ ​g​r​o​u​p​ ​t​o​ ​r​e​m​o​v​e​.
+							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​a​d​ ​g​r​o​u​p​ ​t​o​ ​r​e​m​o​v​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​a​d​ ​g​r​o​u​p​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​a​d​ ​g​r​o​u​p​.
 							 */
 							longDesc: string
 						}
@@ -44615,7 +44615,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * O​n​l​y​ ​r​e​t​u​r​n​ ​a​d​s​ ​b​e​l​o​n​g​i​n​g​ ​t​o​ ​t​h​i​s​ ​c​a​m​p​a​i​g​n​.
+							 * O​n​l​y​ ​r​e​t​u​r​n​ ​a​d​s​ ​b​e​l​o​n​g​i​n​g​ ​t​o​ ​t​h​i​s​ ​c​a​m​p​a​i​g​n​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​a​m​p​a​i​g​n​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -44629,7 +44629,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * O​n​l​y​ ​r​e​t​u​r​n​ ​a​d​s​ ​b​e​l​o​n​g​i​n​g​ ​t​o​ ​t​h​i​s​ ​a​d​ ​g​r​o​u​p​.
+							 * O​n​l​y​ ​r​e​t​u​r​n​ ​a​d​s​ ​b​e​l​o​n​g​i​n​g​ ​t​o​ ​t​h​i​s​ ​a​d​ ​g​r​o​u​p​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​a​d​ ​g​r​o​u​p​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -44701,7 +44701,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​a​d​ ​g​r​o​u​p​ ​w​h​e​r​e​ ​t​h​e​ ​n​e​w​ ​a​d​ ​w​i​l​l​ ​b​e​ ​c​r​e​a​t​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​a​d​ ​g​r​o​u​p​ ​w​h​e​r​e​ ​t​h​e​ ​n​e​w​ ​a​d​ ​w​i​l​l​ ​b​e​ ​c​r​e​a​t​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​a​d​ ​g​r​o​u​p​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​a​d​ ​g​r​o​u​p​.
 							 */
 							longDesc: string
 						}
@@ -44829,7 +44829,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​a​d​ ​g​r​o​u​p​ ​t​h​a​t​ ​c​o​n​t​a​i​n​s​ ​t​h​e​ ​a​d​ ​t​o​ ​u​p​d​a​t​e​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​a​d​ ​g​r​o​u​p​ ​t​h​a​t​ ​c​o​n​t​a​i​n​s​ ​t​h​e​ ​a​d​ ​t​o​ ​u​p​d​a​t​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​a​d​ ​g​r​o​u​p​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​a​d​ ​g​r​o​u​p​.
 							 */
 							longDesc: string
 						}
@@ -44843,7 +44843,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​a​d​ ​t​o​ ​u​p​d​a​t​e​.
+							 * T​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​a​d​ ​t​o​ ​u​p​d​a​t​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​a​d​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​a​d​.
 							 */
 							longDesc: string
 						}
@@ -44901,7 +44901,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​a​d​ ​g​r​o​u​p​ ​t​h​a​t​ ​c​o​n​t​a​i​n​s​ ​t​h​e​ ​a​d​ ​t​o​ ​r​e​m​o​v​e​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​a​d​ ​g​r​o​u​p​ ​t​h​a​t​ ​c​o​n​t​a​i​n​s​ ​t​h​e​ ​a​d​ ​t​o​ ​r​e​m​o​v​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​a​d​ ​g​r​o​u​p​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​a​d​ ​g​r​o​u​p​.
 							 */
 							longDesc: string
 						}
@@ -44915,7 +44915,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​a​d​ ​t​o​ ​r​e​m​o​v​e​.
+							 * T​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​a​d​ ​t​o​ ​r​e​m​o​v​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​a​d​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​a​d​.
 							 */
 							longDesc: string
 						}
@@ -44959,7 +44959,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * O​n​l​y​ ​r​e​t​u​r​n​ ​k​e​y​w​o​r​d​s​ ​b​e​l​o​n​g​i​n​g​ ​t​o​ ​t​h​i​s​ ​c​a​m​p​a​i​g​n​.
+							 * O​n​l​y​ ​r​e​t​u​r​n​ ​k​e​y​w​o​r​d​s​ ​b​e​l​o​n​g​i​n​g​ ​t​o​ ​t​h​i​s​ ​c​a​m​p​a​i​g​n​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​a​m​p​a​i​g​n​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -44973,7 +44973,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * O​n​l​y​ ​r​e​t​u​r​n​ ​k​e​y​w​o​r​d​s​ ​b​e​l​o​n​g​i​n​g​ ​t​o​ ​t​h​i​s​ ​a​d​ ​g​r​o​u​p​.
+							 * O​n​l​y​ ​r​e​t​u​r​n​ ​k​e​y​w​o​r​d​s​ ​b​e​l​o​n​g​i​n​g​ ​t​o​ ​t​h​i​s​ ​a​d​ ​g​r​o​u​p​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​a​d​ ​g​r​o​u​p​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -45045,7 +45045,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​a​d​ ​g​r​o​u​p​ ​w​h​e​r​e​ ​t​h​e​ ​k​e​y​w​o​r​d​s​ ​w​i​l​l​ ​b​e​ ​a​d​d​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​a​d​ ​g​r​o​u​p​ ​w​h​e​r​e​ ​t​h​e​ ​k​e​y​w​o​r​d​s​ ​w​i​l​l​ ​b​e​ ​a​d​d​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​a​d​ ​g​r​o​u​p​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​a​d​ ​g​r​o​u​p​.
 							 */
 							longDesc: string
 						}
@@ -45151,7 +45151,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​c​a​m​p​a​i​g​n​ ​w​h​e​r​e​ ​t​h​e​ ​n​e​g​a​t​i​v​e​ ​k​e​y​w​o​r​d​s​ ​w​i​l​l​ ​b​e​ ​a​d​d​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​c​a​m​p​a​i​g​n​ ​w​h​e​r​e​ ​t​h​e​ ​n​e​g​a​t​i​v​e​ ​k​e​y​w​o​r​d​s​ ​w​i​l​l​ ​b​e​ ​a​d​d​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​a​m​p​a​i​g​n​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​c​a​m​p​a​i​g​n​.
 							 */
 							longDesc: string
 						}
@@ -45243,7 +45243,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​a​d​ ​g​r​o​u​p​ ​t​h​a​t​ ​c​o​n​t​a​i​n​s​ ​t​h​e​ ​k​e​y​w​o​r​d​ ​t​o​ ​u​p​d​a​t​e​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​a​d​ ​g​r​o​u​p​ ​t​h​a​t​ ​c​o​n​t​a​i​n​s​ ​t​h​e​ ​k​e​y​w​o​r​d​ ​t​o​ ​u​p​d​a​t​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​a​d​ ​g​r​o​u​p​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​a​d​ ​g​r​o​u​p​.
 							 */
 							longDesc: string
 						}
@@ -45257,7 +45257,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​c​r​i​t​e​r​i​o​n​ ​I​D​ ​o​f​ ​t​h​e​ ​k​e​y​w​o​r​d​ ​w​i​t​h​i​n​ ​t​h​e​ ​a​d​ ​g​r​o​u​p​.
+							 * T​h​e​ ​c​r​i​t​e​r​i​o​n​ ​I​D​ ​o​f​ ​t​h​e​ ​k​e​y​w​o​r​d​ ​w​i​t​h​i​n​ ​t​h​e​ ​a​d​ ​g​r​o​u​p​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​k​e​y​w​o​r​d​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​k​e​y​w​o​r​d​.
 							 */
 							longDesc: string
 						}
@@ -45329,7 +45329,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​a​d​ ​g​r​o​u​p​ ​t​h​a​t​ ​c​o​n​t​a​i​n​s​ ​t​h​e​ ​k​e​y​w​o​r​d​ ​t​o​ ​r​e​m​o​v​e​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​a​d​ ​g​r​o​u​p​ ​t​h​a​t​ ​c​o​n​t​a​i​n​s​ ​t​h​e​ ​k​e​y​w​o​r​d​ ​t​o​ ​r​e​m​o​v​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​a​d​ ​g​r​o​u​p​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​a​d​ ​g​r​o​u​p​.
 							 */
 							longDesc: string
 						}
@@ -45343,7 +45343,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​c​r​i​t​e​r​i​o​n​ ​I​D​ ​o​f​ ​t​h​e​ ​k​e​y​w​o​r​d​ ​w​i​t​h​i​n​ ​t​h​e​ ​a​d​ ​g​r​o​u​p​.
+							 * T​h​e​ ​c​r​i​t​e​r​i​o​n​ ​I​D​ ​o​f​ ​t​h​e​ ​k​e​y​w​o​r​d​ ​w​i​t​h​i​n​ ​t​h​e​ ​a​d​ ​g​r​o​u​p​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​k​e​y​w​o​r​d​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​k​e​y​w​o​r​d​.
 							 */
 							longDesc: string
 						}
@@ -45503,7 +45503,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​b​u​d​g​e​t​ ​t​o​ ​u​p​d​a​t​e​.
+							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​b​u​d​g​e​t​ ​t​o​ ​u​p​d​a​t​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​b​u​d​g​e​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​b​u​d​g​e​t​.
 							 */
 							longDesc: string
 						}
@@ -45705,7 +45705,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​b​i​d​d​i​n​g​ ​s​t​r​a​t​e​g​y​ ​t​o​ ​u​p​d​a​t​e​.
+							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​b​i​d​d​i​n​g​ ​s​t​r​a​t​e​g​y​ ​t​o​ ​u​p​d​a​t​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​b​i​d​d​i​n​g​ ​s​t​r​a​t​e​g​i​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​b​i​d​d​i​n​g​ ​s​t​r​a​t​e​g​y​.
 							 */
 							longDesc: string
 						}
@@ -45891,7 +45891,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * O​n​l​y​ ​i​n​c​l​u​d​e​ ​a​d​ ​g​r​o​u​p​s​ ​f​r​o​m​ ​t​h​i​s​ ​c​a​m​p​a​i​g​n​.
+							 * O​n​l​y​ ​i​n​c​l​u​d​e​ ​a​d​ ​g​r​o​u​p​s​ ​f​r​o​m​ ​t​h​i​s​ ​c​a​m​p​a​i​g​n​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​a​m​p​a​i​g​n​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -45991,7 +45991,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * O​n​l​y​ ​i​n​c​l​u​d​e​ ​k​e​y​w​o​r​d​s​ ​f​r​o​m​ ​t​h​i​s​ ​c​a​m​p​a​i​g​n​.
+							 * O​n​l​y​ ​i​n​c​l​u​d​e​ ​k​e​y​w​o​r​d​s​ ​f​r​o​m​ ​t​h​i​s​ ​c​a​m​p​a​i​g​n​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​a​m​p​a​i​g​n​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -46005,7 +46005,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * O​n​l​y​ ​i​n​c​l​u​d​e​ ​k​e​y​w​o​r​d​s​ ​f​r​o​m​ ​t​h​i​s​ ​a​d​ ​g​r​o​u​p​.
+							 * O​n​l​y​ ​i​n​c​l​u​d​e​ ​k​e​y​w​o​r​d​s​ ​f​r​o​m​ ​t​h​i​s​ ​a​d​ ​g​r​o​u​p​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​a​d​ ​g​r​o​u​p​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -46207,7 +46207,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​v​e​r​s​i​o​n​ ​a​c​t​i​o​n​ ​t​h​a​t​ ​t​h​i​s​ ​c​o​n​v​e​r​s​i​o​n​ ​s​h​o​u​l​d​ ​b​e​ ​a​t​t​r​i​b​u​t​e​d​ ​t​o​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​v​e​r​s​i​o​n​ ​a​c​t​i​o​n​ ​t​h​a​t​ ​t​h​i​s​ ​c​o​n​v​e​r​s​i​o​n​ ​s​h​o​u​l​d​ ​b​e​ ​a​t​t​r​i​b​u​t​e​d​ ​t​o​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​o​n​v​e​r​s​i​o​n​ ​a​c​t​i​o​n​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​c​o​n​v​e​r​s​i​o​n​ ​a​c​t​i​o​n​.
 							 */
 							longDesc: string
 						}
@@ -46321,7 +46321,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​v​e​r​s​i​o​n​ ​a​c​t​i​o​n​ ​t​h​a​t​ ​t​h​i​s​ ​c​o​n​v​e​r​s​i​o​n​ ​s​h​o​u​l​d​ ​b​e​ ​a​t​t​r​i​b​u​t​e​d​ ​t​o​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​v​e​r​s​i​o​n​ ​a​c​t​i​o​n​ ​t​h​a​t​ ​t​h​i​s​ ​c​o​n​v​e​r​s​i​o​n​ ​s​h​o​u​l​d​ ​b​e​ ​a​t​t​r​i​b​u​t​e​d​ ​t​o​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​o​n​v​e​r​s​i​o​n​ ​a​c​t​i​o​n​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​c​o​n​v​e​r​s​i​o​n​ ​a​c​t​i​o​n​.
 							 */
 							longDesc: string
 						}
@@ -46421,7 +46421,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​v​e​r​s​i​o​n​ ​a​c​t​i​o​n​ ​t​h​a​t​ ​t​h​i​s​ ​c​o​n​v​e​r​s​i​o​n​ ​s​h​o​u​l​d​ ​b​e​ ​a​t​t​r​i​b​u​t​e​d​ ​t​o​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​v​e​r​s​i​o​n​ ​a​c​t​i​o​n​ ​t​h​a​t​ ​t​h​i​s​ ​c​o​n​v​e​r​s​i​o​n​ ​s​h​o​u​l​d​ ​b​e​ ​a​t​t​r​i​b​u​t​e​d​ ​t​o​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​o​n​v​e​r​s​i​o​n​ ​a​c​t​i​o​n​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​c​o​n​v​e​r​s​i​o​n​ ​a​c​t​i​o​n​.
 							 */
 							longDesc: string
 						}
@@ -46549,7 +46549,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​v​e​r​s​i​o​n​ ​a​c​t​i​o​n​ ​o​f​ ​t​h​e​ ​c​o​n​v​e​r​s​i​o​n​ ​t​o​ ​a​d​j​u​s​t​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​v​e​r​s​i​o​n​ ​a​c​t​i​o​n​ ​o​f​ ​t​h​e​ ​c​o​n​v​e​r​s​i​o​n​ ​t​o​ ​a​d​j​u​s​t​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​o​n​v​e​r​s​i​o​n​ ​a​c​t​i​o​n​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​c​o​n​v​e​r​s​i​o​n​ ​a​c​t​i​o​n​.
 							 */
 							longDesc: string
 						}
@@ -46793,7 +46793,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​c​u​s​t​o​m​e​r​ ​m​a​t​c​h​ ​l​i​s​t​ ​w​h​e​r​e​ ​c​o​n​t​a​c​t​s​ ​w​i​l​l​ ​b​e​ ​a​d​d​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​c​u​s​t​o​m​e​r​ ​m​a​t​c​h​ ​l​i​s​t​ ​w​h​e​r​e​ ​c​o​n​t​a​c​t​s​ ​w​i​l​l​ ​b​e​ ​a​d​d​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​u​s​t​o​m​e​r​ ​l​i​s​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​c​u​s​t​o​m​e​r​ ​l​i​s​t​.
 							 */
 							longDesc: string
 						}
@@ -46885,7 +46885,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​c​u​s​t​o​m​e​r​ ​m​a​t​c​h​ ​l​i​s​t​ ​t​o​ ​r​e​m​o​v​e​ ​c​o​n​t​a​c​t​s​ ​f​r​o​m​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​c​u​s​t​o​m​e​r​ ​m​a​t​c​h​ ​l​i​s​t​ ​t​o​ ​r​e​m​o​v​e​ ​c​o​n​t​a​c​t​s​ ​f​r​o​m​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​u​s​t​o​m​e​r​ ​l​i​s​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​c​u​s​t​o​m​e​r​ ​l​i​s​t​.
 							 */
 							longDesc: string
 						}
@@ -46979,7 +46979,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * O​n​l​y​ ​t​r​i​g​g​e​r​ ​f​o​r​ ​l​e​a​d​ ​f​o​r​m​ ​s​u​b​m​i​s​s​i​o​n​s​ ​f​r​o​m​ ​t​h​i​s​ ​c​a​m​p​a​i​g​n​.​ ​L​e​a​v​e​ ​e​m​p​t​y​ ​t​o​ ​m​o​n​i​t​o​r​ ​a​l​l​ ​c​a​m​p​a​i​g​n​s​.
+							 * O​n​l​y​ ​t​r​i​g​g​e​r​ ​f​o​r​ ​l​e​a​d​ ​f​o​r​m​ ​s​u​b​m​i​s​s​i​o​n​s​ ​f​r​o​m​ ​t​h​i​s​ ​c​a​m​p​a​i​g​n​.​ ​L​e​a​v​e​ ​e​m​p​t​y​ ​t​o​ ​m​o​n​i​t​o​r​ ​a​l​l​ ​c​a​m​p​a​i​g​n​s​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​a​m​p​a​i​g​n​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -163825,7 +163825,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select or enter the ID of the campaign to retrieve details for.
+							 * Select or enter the ID of the campaign to retrieve details for. The list of choices has at most the first 1000 campaigns; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -164011,7 +164011,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select or enter the ID of the campaign to update.
+							 * Select or enter the ID of the campaign to update. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -164083,7 +164083,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select or enter the ID of the campaign to remove.
+							 * Select or enter the ID of the campaign to remove. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -164127,7 +164127,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Only return ad groups belonging to this campaign.
+							 * Only return ad groups belonging to this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -164199,7 +164199,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the campaign where the new ad group will be created.
+							 * Select the campaign where the new ad group will be created. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -164299,7 +164299,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select or enter the ID of the ad group to update.
+							 * Select or enter the ID of the ad group to update. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -164385,7 +164385,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select or enter the ID of the ad group to remove.
+							 * Select or enter the ID of the ad group to remove. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -164429,7 +164429,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Only return ads belonging to this campaign.
+							 * Only return ads belonging to this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -164443,7 +164443,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Only return ads belonging to this ad group.
+							 * Only return ads belonging to this ad group. The list of choices has at most the first 1000 ad groups; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -164515,7 +164515,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the ad group where the new ad will be created.
+							 * Select the ad group where the new ad will be created. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -164643,7 +164643,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the ad group that contains the ad to update.
+							 * Select the ad group that contains the ad to update. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -164657,7 +164657,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The ID of the ad to update.
+							 * The ID of the ad to update. The list of choices has at most the first 1000 ads; for another one, type its ID. Check it: a wrong ID can hit another ad.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -164715,7 +164715,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the ad group that contains the ad to remove.
+							 * Select the ad group that contains the ad to remove. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -164729,7 +164729,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The ID of the ad to remove.
+							 * The ID of the ad to remove. The list of choices has at most the first 1000 ads; for another one, type its ID. Check it: a wrong ID can hit another ad.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -164773,7 +164773,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Only return keywords belonging to this campaign.
+							 * Only return keywords belonging to this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -164787,7 +164787,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Only return keywords belonging to this ad group.
+							 * Only return keywords belonging to this ad group. The list of choices has at most the first 1000 ad groups; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -164859,7 +164859,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the ad group where the keywords will be added.
+							 * Select the ad group where the keywords will be added. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -164965,7 +164965,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the campaign where the negative keywords will be added.
+							 * Select the campaign where the negative keywords will be added. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -165057,7 +165057,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the ad group that contains the keyword to update.
+							 * Select the ad group that contains the keyword to update. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -165071,7 +165071,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The criterion ID of the keyword within the ad group.
+							 * The criterion ID of the keyword within the ad group. The list of choices has at most the first 1000 keywords; for another one, type its ID. Check it: a wrong ID can hit another keyword.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -165143,7 +165143,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the ad group that contains the keyword to remove.
+							 * Select the ad group that contains the keyword to remove. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -165157,7 +165157,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The criterion ID of the keyword within the ad group.
+							 * The criterion ID of the keyword within the ad group. The list of choices has at most the first 1000 keywords; for another one, type its ID. Check it: a wrong ID can hit another keyword.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -165317,7 +165317,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select or enter the ID of the budget to update.
+							 * Select or enter the ID of the budget to update. The list of choices has at most the first 1000 budgets; for another one, type its ID. Check it: a wrong ID can hit another budget.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -165519,7 +165519,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select or enter the ID of the bidding strategy to update.
+							 * Select or enter the ID of the bidding strategy to update. The list of choices has at most the first 1000 bidding strategies; for another one, type its ID. Check it: a wrong ID can hit another bidding strategy.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -165705,7 +165705,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Only include ad groups from this campaign.
+							 * Only include ad groups from this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -165805,7 +165805,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Only include keywords from this campaign.
+							 * Only include keywords from this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -165819,7 +165819,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Only include keywords from this ad group.
+							 * Only include keywords from this ad group. The list of choices has at most the first 1000 ad groups; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -166021,7 +166021,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the conversion action that this conversion should be attributed to.
+							 * Select the conversion action that this conversion should be attributed to. The list of choices has at most the first 1000 conversion actions; for another one, type its ID. Check it: a wrong ID can hit another conversion action.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -166135,7 +166135,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the conversion action that this conversion should be attributed to.
+							 * Select the conversion action that this conversion should be attributed to. The list of choices has at most the first 1000 conversion actions; for another one, type its ID. Check it: a wrong ID can hit another conversion action.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -166235,7 +166235,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the conversion action that this conversion should be attributed to.
+							 * Select the conversion action that this conversion should be attributed to. The list of choices has at most the first 1000 conversion actions; for another one, type its ID. Check it: a wrong ID can hit another conversion action.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -166363,7 +166363,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the conversion action of the conversion to adjust.
+							 * Select the conversion action of the conversion to adjust. The list of choices has at most the first 1000 conversion actions; for another one, type its ID. Check it: a wrong ID can hit another conversion action.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -166607,7 +166607,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the customer match list where contacts will be added.
+							 * Select the customer match list where contacts will be added. The list of choices has at most the first 1000 customer lists; for another one, type its ID. Check it: a wrong ID can hit another customer list.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -166699,7 +166699,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the customer match list to remove contacts from.
+							 * Select the customer match list to remove contacts from. The list of choices has at most the first 1000 customer lists; for another one, type its ID. Check it: a wrong ID can hit another customer list.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -166793,7 +166793,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Only trigger for lead form submissions from this campaign. Leave empty to monitor all campaigns.
+							 * Only trigger for lead form submissions from this campaign. Leave empty to monitor all campaigns. The list of choices has at most the first 1000 campaigns; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}

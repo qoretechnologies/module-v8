@@ -336,6 +336,43 @@ const SERVICES: Record<string, IService> = {
     },
     opts: { description: 'd', name: 'n', status: 'open' },
   },
+  'google-ads': {
+    // the query names the number of the rows, and the service gives no more
+    page: () => ({
+      results: page(0, 1000).map(({ id, name }) => ({
+        adGroup: { id, name },
+        adGroupAd: { ad: { id } },
+        adGroupCriterion: { criterionId: id, keyword: { text: name } },
+        biddingStrategy: { id, name },
+        campaign: { id, name },
+        campaignBudget: { id, name },
+        conversionAction: { id, name },
+        userList: { id, name },
+      })),
+    }),
+    answer: () => ({
+      results: [{ campaign: { id: '1', name: 'n' } }],
+      resourceName: 'customers/1/offlineUserDataJobs/2',
+      mutateOperationResponses: [{ campaignResult: { resourceName: 'customers/1/campaigns/2' } }],
+    }),
+    opts: () => ({
+      customer_id: '1234567890',
+      name: 'n',
+      status: 'PAUSED',
+      daily_amount: 1,
+      cpc_bid: 1,
+      target_cpa: 1,
+      keywords: [{ text: 't', match_type: 'BROAD' }],
+      contacts: [{ email: 'a@example.com' }],
+      email: 'a@example.com',
+      order_id: 'o1',
+      adjusted_value: 1,
+    }),
+    numbers: true,
+    // the ID is the end of a resource name in the body, or a part of it before "~", or stands in a query
+    typed: () => ({ id: NUMBER.id, sent: new RegExp(`(?<![\\w.-])${NUMBER.id}(?![\\w.-])`) }),
+    reads: /googleAds:search/,
+  },
   'google-chat': {
     page: ({ pathname }) =>
       pathname.endsWith('/members')
@@ -776,6 +813,7 @@ const OPTIONAL_DONE = [
   'clickup',
   'coppercrm',
   'front',
+  'google-ads',
   'google-chat',
   'google-contacts',
   'google-sheets',
