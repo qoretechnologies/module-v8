@@ -345,8 +345,11 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
         Other sandboxed code is refused before anything changes.
 
         Starts and updates in several threads run one after the other: an update waits until the service has answered a
-        start, and a start until an update has ended.  A stop does not wait.  A trigger that is stopped during an update
-        stays stopped, with the new connection if it was not refused.
+        start, and a start until an update has ended.  An update waits for a start that is still running, normally for
+        no longer than the time limit of the call that registers the webhook (see
+        TypeScriptActionInterface::setCallTimeout()); if the trigger is stopped during this call, the start also
+        deregisters the webhook before the update goes on.  A stop does not wait.  A trigger that is stopped during an
+        update stays stopped, with the new connection if it was not refused.
 
         If the calling thread is cancelled, the trigger is never left started without a webhook: it keeps the former
         one, has the new one, or is stopped, and can be started again.
