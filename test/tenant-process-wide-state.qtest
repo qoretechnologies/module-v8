@@ -396,6 +396,9 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionWebhookEventDataProvider::observersReady": "the webhook API refuses sandboxed code",
             "TypeScriptActionWebhookEventDataProvider::stopEvents": "refuses sandboxed code before anything changes "
                 "(ts-proxy-app-dir.qtest: refusedStopTest())",
+            "TypeScriptActionWebhookEventDataProvider::updateConnectionObjects": "refuses a tenant's code, and other "
+                "sandboxed code with limits, before anything changes (webhook-registration.qtest: "
+                "updateSandboxedTest())",
             "TypeScriptActionRecordBasedDataProvider::constructor": "the caller's own provider",
             "TypeScriptActionRecordBasedDataProvider::beginTransaction": "the caller's own provider",
             "TypeScriptActionRecordBasedDataProvider::commit": "the caller's own provider",

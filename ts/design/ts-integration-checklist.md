@@ -158,6 +158,7 @@ For each option across all actions:
 - [ ] `action_code:` is `EQoreAppActionCode.EVENT`
 - [ ] Polling: uses `pollCreatedItemsForTrigger` or `pollUpdatedItemsForTrigger`
 - [ ] Webhook: `webhook_method`, `webhook_register`, `webhook_deregister` implemented
+- [ ] Webhook: `webhook_single: true` if the service keeps only one webhook for an account
 - [ ] `event_info` has `desc` (string) and `type` with `type: 'hash'` and `fields`
 - [ ] `get_example_event_data` is present and async
 - [ ] Fields in `get_example_event_data` match `event_info.type.fields` keys exactly

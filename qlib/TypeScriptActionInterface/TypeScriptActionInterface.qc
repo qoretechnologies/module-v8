@@ -5596,6 +5596,12 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                     "attribute; got type %y; expecting \"string\"", action.app, action.action,
                     webhook_assume_json.fullType());
             }
+            auto webhook_single = remove action.webhook_single;
+            if (exists webhook_single && (webhook_single.typeCode() != NT_BOOLEAN)) {
+                throw "TYPESCRIPT-ACTION-ERROR", sprintf("App %y action %y has an invalid \"webhook_single\" "
+                    "attribute; got type %y; expecting \"bool\"", action.app, action.action,
+                    webhook_single.fullType());
+            }
             *hash<AsyncCallInfo> format_event_data = TypeScriptActionInterface::tryGetAsyncAttribute(\action,
                 "format_event_data", "format event data", pool, call_timeout, action.app, action.action);
             TsaiProcessState::registerAsyncCall(\webhook_register, "app", app.name, action.action);
@@ -5608,7 +5614,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 get_example_event_data, get_dynamic_type, fctx, method, webhook_register, webhook_deregister,
                 webhook_auth, webhook_perms, webhook_event_loc, webhook_echo_header, webhook_echo_body_keys,
                 webhook_confirmation_key_loc, webhook_confirmation_value, webhook_confirmation_url_loc,
-                webhook_confirmation_method, webhook_assume_json, format_event_data);
+                webhook_confirmation_method, webhook_assume_json, format_event_data, webhook_single ?? False);
             rv = AES_WH_EVENT;
         } else {
             auto event_function = remove action.event_function;

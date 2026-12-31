@@ -3,7 +3,7 @@ import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { MESSENGER360_APP_NAME, Messenger360Error } from '../constants';
 import { fetch360MessengerData } from '../helpers/constants';
 
-const newMessage = QoreAppCreator.createLocalizedTrigger({
+const trigger = QoreAppCreator.createLocalizedTrigger({
   action: 'new_message',
   app: MESSENGER360_APP_NAME,
   action_code: EQoreAppActionCode.EVENT,
@@ -78,5 +78,11 @@ const newMessage = QoreAppCreator.createLocalizedTrigger({
     },
   },
 });
+
+/**
+ * The service keeps one webhook for an account: `set` replaces it, and `remove` removes it without an address.
+ * With `webhook_single`, the module removes the former one before it registers another one.
+ */
+const newMessage = { ...trigger, webhook_single: true };
 
 export default newMessage;

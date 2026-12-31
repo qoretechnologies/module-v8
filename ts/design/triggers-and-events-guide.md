@@ -223,6 +223,24 @@ example if only its answer was lost, keeps an entry for an address that no longe
 from it. If the trigger is stopped while `webhook_register` still runs, `webhook_deregister` is called as soon as it
 has returned.
 
+### When the Connection Is Updated
+
+If the host updates the connection of a trigger that is started, the module calls `webhook_register` with the new
+connection and another address first, and then `webhook_deregister` for the former address, with the former connection;
+if that fails, it calls it once more with the new connection. An event that the service sends to only one of the two
+addresses during this change can be lost, and one that it sends to both can be given twice. If the registration fails,
+the trigger keeps its connection and its webhook, and the host gets the error of `webhook_register`; a service that
+refuses a second webhook for an account ends here. Nothing is registered if only the tokens of a renewed OAuth2 login
+have changed.
+
+Starts and updates of a trigger run one after the other, so a `webhook_register` that takes long delays an update.
+
+If a service keeps only one webhook for an account, so that a new one replaces it, give the trigger
+`webhook_single: true`. The module then calls `webhook_deregister` before `webhook_register`: events between the two
+calls are lost, and if `webhook_register` fails, the trigger is stopped and the host gets the error. The type of
+`QoreAppCreator.createLocalizedTrigger()` does not have the attribute, so it is added to its result; see
+`src/apps/messenger360/triggers/new-message.trigger.ts`.
+
 ### webhook_auth Types
 
 ```typescript

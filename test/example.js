@@ -1108,6 +1108,10 @@ exports.actionsCatalogue = {
             // the response
             // webhook_echo_body_keys?: string[] -> the name of any key in the input request body that should be echoed
             // in the response
+            // webhook_single?: boolean -> true if the service keeps only one webhook for an account, so that a new one
+            // replaces it and a removal removes it: when the connection of the trigger is updated, the former webhook
+            // is deregistered before the new one is registered, and events between these steps are lost; for other
+            // services, the new one is registered first
             // event_info: object
             /** The description of the event that the action will generate with the following keys
                 - id: *string -> the event code for the event; if not present will default to "event"
