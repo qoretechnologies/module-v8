@@ -122,7 +122,7 @@ const TOTAL = 100000;
 interface IService {
   /** the answer to a request for a page of a list; "number" counts the pages, for a service that gets it in the body */
   page: (url: URL, number: number) => unknown;
-  headers?: Record<string, string>;
+  headers?: (number: number) => Record<string, string>;
   /** the answer to the requests of an action or a trigger; not given for a service that needs no special one */
   answer?: (url: URL, method?: string) => unknown;
   /** the IDs in fields for a text are whole numbers, too */
@@ -270,7 +270,7 @@ const SERVICES: Record<string, IService> = {
   },
   coppercrm: {
     page: (_url, number) => page(number * 200, 200),
-    headers: { 'x-pw-total': `${TOTAL}` },
+    headers: () => ({ 'x-pw-total': `${TOTAL}` }),
   },
   front: {
     page: ({ searchParams }) => {
@@ -337,7 +337,9 @@ const SERVICES: Record<string, IService> = {
         id: `${item.id}`,
         slug: `s${item.id}`,
       })),
-    headers: { link: '<https://sentry.io/next>; rel="next"; results="true"; cursor="next"' },
+    headers: (number) => ({
+      link: `<https://sentry.io/next>; rel="next"; results="true"; cursor="c${number + 1}"`,
+    }),
     answer: ({ pathname }) =>
       pathname.endsWith('/events/') || pathname.endsWith('/issues/') ? [{ id: '1' }] : { id: '1' },
     opts: { hasSeen: true },
@@ -446,6 +448,23 @@ const run = async (field: IField, text: string) => {
   return results;
 };
 
+/** The pages of a list with more entries than a list of choices takes */
+const longList = (app: string) => {
+  const { page: pageOf, headers: headersOf } = SERVICES[app];
+  // the service sends what is in here when it has the answer
+  const headers: Record<string, string> = {};
+  let count = 0;
+
+  return {
+    headers,
+    answer: (_method: string, url: string) => {
+      const number = url.endsWith('/fields_get') ? count : count++;
+      Object.assign(headers, headersOf?.(number));
+      return pageOf(urlOf(url), number);
+    },
+  };
+};
+
 describe('A required field with a list of choices that is not complete', () => {
   it.each(done)('takes a typed ID in %s', (app) => {
     const closed = fields.get(app)!.filter((field) => limitOf(field) && !field.typed);
@@ -479,15 +498,7 @@ describe('A required field with a list of choices that is not complete', () => {
         conn_opts: inventedConnection,
         opts: inventedOptions(field.item.options),
       };
-      let count = 0;
-      const { result, error } = await service.run(
-        {
-          answer: (_method, url) =>
-            SERVICES[field.app].page(urlOf(url), url.endsWith('/fields_get') ? count : count++),
-          headers: SERVICES[field.app].headers,
-        },
-        () => field.get(context)
-      );
+      const { result, error } = await service.run(longList(field.app), () => field.get(context));
       expect(error).toBeUndefined();
       expect(result).toHaveLength(limit);
       expect(new Set(result.map(({ value }: any) => value)).size).toBe(limit);
@@ -699,15 +710,7 @@ describe('An optional field with a list of choices that is not complete', () => 
         conn_opts: inventedConnection,
         opts: inventedOptions(field.item.options),
       };
-      let count = 0;
-      const { result, error } = await service.run(
-        {
-          answer: (_method, url) =>
-            SERVICES[field.app].page(urlOf(url), url.endsWith('/fields_get') ? count : count++),
-          headers: SERVICES[field.app].headers,
-        },
-        () => field.get(context)
-      );
+      const { result, error } = await service.run(longList(field.app), () => field.get(context));
       expect(error).toBeUndefined();
       expect(result).toHaveLength(limit);
       expect(new Set(result.map(({ value }: any) => value)).size).toBe(limit);
