@@ -663,6 +663,19 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
         return connection(name, app).getDataProvider().getChildProviderPath(path);
     }
 
+    #! Returns a provider with the class of the module that has the connection; no other data provider has one
+    private TypeScriptActionDataProviderBase moduleProvider(AbstractDataProvider prov) {
+        assertTrue(prov instanceof TypeScriptActionDataProviderBase, prov.className());
+        return cast<TypeScriptActionDataProviderBase>(prov);
+    }
+
+    #! Returns the connection of a provider of the module
+    private TypeScriptAppRestConnection providerConnection(AbstractDataProvider prov) {
+        auto conn = moduleProvider(prov).getConnection();
+        assertTrue(conn instanceof TypeScriptAppRestConnection, prov.className() + " has a connection of an app");
+        return cast<TypeScriptAppRestConnection>(conn);
+    }
+
     #! Returns a connection; "own" is the one of workspace "a"
     private TypeScriptAppRestConnection connection(string name, string app = App) {
         return new TypeScriptAppRestConnection({"name": name, "url": "tsrest-" + app + "://" + url.substr(8),
@@ -899,7 +912,7 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
         workspace.parse(OwnProviderCode, "workspace");
         workspace.setSandboxManager(sandbox("a"));
         AbstractDataProvider prov = provider("function");
-        foreach hash<auto> conn in ({"no connection": NOTHING, "the host's connection": prov.getConnection()}
+        foreach hash<auto> conn in ({"no connection": NOTHING, "the host's connection": providerConnection(prov)}
                 .pairIterator()) {
             # an action of the main system gives the names of the functions
             object given = workspace.callFunction(OwnProviders{cls}[0], prov, conn.value);
@@ -914,8 +927,8 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
         foreach string func in ("giveOther", "giveHost") {
             object changed = provider("function");
             try {
-                workspace.callFunction(func, changed, func == "giveHost" ? provider("function", "other").getConnection()
-                    : "rest" + url.substr(5));
+                workspace.callFunction(func, changed, func == "giveHost"
+                    ? providerConnection(provider("function", "other")) : "rest" + url.substr(5));
                 fail(func + ": no error");
             } catch (hash<ExceptionInfo> ex) {
                 assertEq("SANDBOX-OBJECT-ACCESS-ERROR", ex.err, func + ": " + ex.desc);
@@ -955,7 +968,8 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
         assertNothing(h.err, h.desc);
         object own = h.v.getConnection();
         foreach hash<auto> i in ({
-            "another connection of the main system": ("updateEvents", provider("function", "other").getConnection()),
+            "another connection of the main system": ("updateEvents",
+                providerConnection(provider("function", "other"))),
             "a connection of another class": ("updateOther", "rest" + url.substr(5)),
             "the workspace's own connection": ("updateEvents", own),
         }.pairIterator()) {
@@ -974,7 +988,7 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
         }
 
         # the host gives the provider another connection: the events of the new run come with it
-        object conn = provider("function", "other").getConnection();
+        object conn = providerConnection(provider("function", "other"));
         events.updateConnectionObjects(conn, conn.get(False));
         assertEq("other", events.getConnection().name);
         assertTrue(events.isActive());
@@ -1066,7 +1080,7 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
         assertNothing(h.err, h.desc);
         hash<string, object> given_conns = {"copied by the main system": h.v.created.copy()} + h.v;
         # the tenant's code restores a connection of the main system from its data
-        h = workspace.callFunction("restore", provider("function").getConnection().serialize());
+        h = workspace.callFunction("restore", providerConnection(provider("function")).serialize());
         if (sandbox("a").getUncontrolledApiPolicy()) {
             assertNothing(h.err, h.desc);
             given_conns.restored = h.v;
@@ -1077,7 +1091,7 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
             AbstractDataProvider given = i.value.getDataProvider().getChildProviderPath("function");
             assertEq("TS-TENANT-ERROR", main_system.callFunction("call", given, {}).err, i.key);
             # and with a provider of the main system that gets the connection
-            given = provider("function").copyForConnection(i.value);
+            given = moduleProvider(provider("function")).copyForConnection(i.value);
             assertEq("TS-TENANT-ERROR", main_system.callFunction("call", given, {}).err, i.key);
         }
         h = workspace.callFunction("makeProvider", config + {"name": "own"});
