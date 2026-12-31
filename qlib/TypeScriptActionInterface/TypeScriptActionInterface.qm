@@ -1032,6 +1032,9 @@ rest_modifiers: {
       \c group_namespace) of its \c internal_info or of its configuration by its type and call no method of the
       object, which counts as a mark; a host connection whose marks hold an object is now refused, where the object's
       own \c toBool() or \c typeCode() decided before
+    - @ref Qore::Thread::CancellationScope::isOwn() "CancellationScope::isOwn()" knows the cancellation of a scope also
+      in the errors of the calls of the main system's own code, of the further calls of a search, of an action whose
+      service has answered, and of the clients of a connection whose URL has a secret path
     - in a child process created with @ref Qore::fork() "fork()", the call of an app's function raises its error at once
 
     @section TypeScriptActionInterface_v1_5_2 TypeScriptActionInterface v1.5.2
