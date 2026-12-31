@@ -66,7 +66,10 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
         #! What the registration function of the app returned, by the key that the state has for it
         *hash<string, *hash<auto>> registrations;
 
-        #! Protects \c registrations
+        #! Webhooks of the host that could not be deleted; the next stop or the destructor tries it again
+        list<hash<auto>> left = ();
+
+        #! Protects \c registrations and \c left
         Mutex reg_lock();
     }
 
@@ -104,6 +107,7 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
         state = new WebhookTriggerState();
         reg_lock = new Mutex();
         remove registrations;
+        left = ();
     }
 
     destructor() {
@@ -150,7 +154,7 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
         }
         if (!state.setWebhook(start, webhook)) {
             # stopped meanwhile
-            TypeScriptActionInterface::deleteWebhook(webhook);
+            deleteWebhooks((webhook,));
             return;
         }
 
@@ -164,7 +168,7 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
         } catch (hash<ExceptionInfo> ex) {
             # nothing if a stop has deleted it
             if (*hash<auto> failed = state.fail(start)) {
-                deleteFailedWebhook(failed);
+                deleteWebhooks((failed,));
             }
             rethrow ex.err, sprintf("%s (while registering webhook URL %y with the server; options: %y)", ex.desc,
                 webhook.url, TypeScriptProxy::valueNames(event_opts));
@@ -192,20 +196,15 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
     }
 
     #! Stops the trigger: deletes the webhook at the service, and then that of the host in any case
-    /** @param last @ref True in the destructor: the trigger cannot be started again
+    /** An error of the host is only logged, see deleteWebhooks()
+
+        @param last @ref True in the destructor: the trigger cannot be started again
 
         @throw WEBHOOK-DEREGISTRATION-ERROR the service did not delete its webhook
     */
     private stop(bool last = False) {
         hash<auto> stopped = state.stop(last);
-        on_exit {
-            if (stopped.webhook_info) {
-                # also if the thread is cancelled: nothing else knows of the webhook any more
-                defer_thread_cancel(sub () {
-                    TypeScriptActionInterface::deleteWebhook(stopped.webhook_info);
-                });
-            }
-        }
+        on_exit deleteWebhooks(stopped.webhook_info ? (stopped.webhook_info,) : (), True, last);
         if (exists stopped.registration) {
             deregister(stopped.webhook_info.url, stopped.registration);
         }
@@ -233,17 +232,33 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
         }
     }
 
-    #! Deletes the host's webhook of a registration that failed; an error is only logged
-    /** The caller raises the error of the registration.  The text of the host's error can have the address of the
-        webhook, so the line has only its code
+    #! Deletes webhooks of the host; an error is only logged, and the webhook is kept for the next stop
+    /** The caller raises the error of the service, if there is one.  The text of the host's error can have the address
+        of the webhook, so the line has only its code
+
+        @param webhooks the webhooks to delete
+        @param with_left @ref True to delete the webhooks that are left from earlier calls as well
+        @param last @ref True in the destructor: there is no next stop
     */
-    private:internal deleteFailedWebhook(hash<auto> info) {
-        # also if the thread is cancelled: nothing else knows of the webhook any more
+    private:internal deleteWebhooks(list<hash<auto>> webhooks, bool with_left = False, bool last = False) {
+        # also if the thread is cancelled: nothing else knows of the webhooks any more
         defer_thread_cancel(sub () {
-            try {
-                TypeScriptActionInterface::deleteWebhook(info);
-            } catch (hash<ExceptionInfo> ex) {
-                warn("@%s/%s: the webhook of a registration that failed could not be deleted: %s", app, name, ex.err);
+            if (with_left) {
+                AutoLock al(reg_lock);
+                webhooks += left;
+                left = ();
+            }
+            foreach hash<auto> info in (webhooks) {
+                try {
+                    TypeScriptActionInterface::deleteWebhook(info);
+                } catch (hash<ExceptionInfo> ex) {
+                    {
+                        AutoLock al(reg_lock);
+                        push left, info;
+                    }
+                    warn("@%s/%s: a webhook could not be deleted at the host%s: %s", app, name,
+                        last ? "" : "; the next stop tries it again", ex.err);
+                }
             }
         });
     }

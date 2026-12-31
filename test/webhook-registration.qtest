@@ -105,6 +105,8 @@ class HookHost {
         # True: a webhook cannot be removed
         bool fail_delete;
         int created = 0;
+        # called once by the next creation of a webhook, before it returns
+        *code on_create;
     }
 
     private {
@@ -113,9 +115,15 @@ class HookHost {
     }
 
     hash<auto> create(hash<auto> h) {
-        AutoLock al(m);
-        string url = sprintf("https://127.0.0.1:1/invented-secret-%d", ++created);
-        hooks{url} = h.callback;
+        string url;
+        {
+            AutoLock al(m);
+            url = sprintf("https://127.0.0.1:1/invented-secret-%d", ++created);
+            hooks{url} = h.callback;
+        }
+        if (*code c = remove on_create) {
+            c();
+        }
         return {"url": url};
     }
 
@@ -181,6 +189,9 @@ class WebhookRegistrationTest inherits QUnit::Test {
         addTestCase("a registration without a good answer, tried again", \lostTest());
         addTestCase("a registration that is refused", \refusedTest());
         addTestCase("a host that cannot remove the webhook of a failed registration", \hostErrorTest());
+        addTestCase("a host that cannot remove the webhook at a stop", \hostErrorInStopTest());
+        addTestCase("a stop while the host creates the webhook", \stopInCreateTest());
+        addTestCase("an event after a stop", \lateEventTest());
         addTestCase("a removal that the service refuses", \removalRefusedTest());
         addTestCase("a stop while the registration runs", \stopInStartTest());
         addTestCase("two starts at once", \twoStartsTest());
@@ -335,6 +346,67 @@ class WebhookRegistrationTest inherits QUnit::Test {
         assertEq(1, sendEvent("b"));
         stop(prov);
         assertEq(0, sendEvent("c"));
+        assertEq(0, host.size(), "the stop deletes the webhook that was left as well");
+    }
+
+    hostErrorInStopTest() {
+        AbstractDataProvider prov = getProvider();
+        KeepAppender keep();
+        Logger logger("webhook-registration", LoggerLevel::LevelAll);
+        logger.addAppender(keep);
+        prov.setLogger(logger);
+        start(prov);
+        service.keep = True;
+        host.fail_delete = True;
+        *hash<ExceptionInfo> ex = getError(sub () { stop(prov); });
+        assertEq("WEBHOOK-DEREGISTRATION-ERROR", ex.err, "the error of the service is raised");
+        assertNothing(ex.next, "the error of the host is not raised");
+        assertEq(1, (select keep.lines, $1 =~ /HOST-ERROR/).size(), sprintf("%y", keep.lines));
+        # a second stop fails again and still keeps the webhook
+        assertNothing(getError(sub () { stop(prov); }));
+        assertEq(2, (select keep.lines, $1 =~ /HOST-ERROR/).size());
+        assertEq(1, host.size());
+        # a copy does not have it
+        host.fail_delete = False;
+        {
+            AbstractDataProvider other = prov.copy();
+            stop(other);
+            delete other;
+        }
+        assertEq(1, host.size());
+        delete prov;
+        assertEq(0, host.size(), "the destructor deletes the webhook that is left");
+    }
+
+    #! A stop while the host creates the webhook, which cannot be deleted then
+    stopInCreateTest() {
+        AbstractDataProvider prov = getProvider();
+        host.fail_delete = True;
+        host.on_create = sub () { stop(prov); };
+        assertNothing(getError(sub () { start(prov); }), "the start did nothing wrong");
+        assertEq((), service.getAddresses());
+        assertEq(1, host.size());
+        host.fail_delete = False;
+        stop(prov);
+        assertEq(0, host.size());
+    }
+
+    #! The host has an event on its way when the trigger is stopped
+    lateEventTest() {
+        AbstractDataProvider prov = getProvider();
+        start(prov);
+        code callback = host.get(service.getAddresses()[0]);
+        callback({"id": "a"});
+        assertEq(("a",), observer.ids);
+        stop(prov);
+        callback({"id": "b"});
+        assertEq(("a",), observer.ids);
+        # also not after another start, which has a webhook of its own
+        start(prov);
+        callback({"id": "c"});
+        assertEq(("a",), observer.ids);
+        assertEq(1, sendEvent("d"));
+        stop(prov);
     }
 
     removalRefusedTest() {
