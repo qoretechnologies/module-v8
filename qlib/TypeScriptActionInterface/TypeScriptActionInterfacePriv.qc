@@ -540,6 +540,33 @@ function setenv(vr, value) {
         return master;
     }
 
+    #! Loads an app that the master catalogue loads from its directory into another program of the master's pool
+    /** The programs that are made from a pool with \c createProgramForPool() run only the catalogue's
+        \c registerAppActions(), and the master catalogue loads its apps only on demand, with \c loadAppFromPath():
+        such a program has none of these apps until one is loaded into it.  The app is loaded in pool clone mode, as
+        for the program of a tenant (see TenantActionRunner), so no process-wide registry is changed.
+
+        @param pool the pool that \a pgm was made from
+        @param pgm a program of \a pool
+        @param app the name of the app; a call that is no app's has none
+
+        @return the calls of the app in \a pgm by their keys, or @ref nothing if \a pool is not the master's, or
+        there is no app or it is not loaded from a directory
+    */
+    static *hash<string, code> loadAppIntoPoolProgram(JavaScriptProgramPool pool, JavaScriptProgram pgm,
+            *string app) {
+        if (!app) {
+            return;
+        }
+        *string path = TsaiProcessState::app_load_paths{app};
+        if (!path || pool != master) {
+            return;
+        }
+        PoolCloneModeHelper clone_helper();
+        pgm.getGlobal().exports.actionsCatalogue.loadAppFromPath(TsaiProcessState::CloneApi, path);
+        return PoolCloneModeHelper::getClosures() ?? {};
+    }
+
     #! Creates a pool and returns the pool if created
     static *JavaScriptProgramPool createPool(string path, string cwd, code init) {
         try {

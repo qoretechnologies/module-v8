@@ -337,6 +337,10 @@ pool.setWaitObserver(sub (int count) { waiting.dec(); });
         # look up the equivalent closure for this pooled program
         *code pooled_call = info.call_map{api.key};
         if (!pooled_call) {
+            # an app that the master catalogue loads on demand is loaded into this program at its first call here
+            pooled_call = loadApp(\info, api);
+        }
+        if (!pooled_call) {
             throw "POOL-CALL-ERROR", sprintf("No pooled closure for key %y in program %y; known keys: %y",
                 api.key, info.id, keys info.call_map);
         }
@@ -347,6 +351,32 @@ pool.setWaitObserver(sub (int count) { waiting.dec(); });
 
         return TsaiProcessState::Internal.execAsyncValueDirect(TypeScriptActionInterfacePriv::getLogger(),
             pooled_api, args);
+    }
+
+    #! Loads the app of a call into the program of the calling thread, if the master catalogue loads it on demand
+    /** The calls of the app are kept with the program, so that the app is loaded once in each program.  If the load
+        fails, the program keeps the calls that it had, and the next call of the app tries again.
+
+        @param info the program info returned by get(); its call map gets the calls of the app
+        @param api the call
+
+        @return the call in the program, or @ref nothing if the app is not loaded on demand or has no such call
+    */
+    private:internal *code loadApp(reference<hash<InProcessProgramInfo>> info, hash<AsyncCallInfo> api) {
+        *hash<string, code> calls = TypeScriptActionInterfacePriv::loadAppIntoPoolProgram(pool, info.pgm, api.app);
+        if (!calls) {
+            return;
+        }
+        info.call_map += calls;
+        {
+            # the program is the calling thread's until it is released: a call that this thread makes meanwhile gets
+            # it from the active map
+            AutoLock al(m);
+            if (amap{info.id}) {
+                amap{info.id}.call_map = info.call_map;
+            }
+        }
+        return info.call_map{api.key};
     }
 
     #! Replaces the terminated program of the calling thread with a new one

@@ -991,6 +991,9 @@ rest_modifiers: {
       changed options of a connection is not ended any more by a cancellation or a limit of the caller. The caller
       ends only when the handler returns, so a handler must limit its own waits, for example for a database. The handler
       also gets the options if a limit ends the call after the app has given its response
+    - with the @ref TypeScriptActionInterface::JavaScriptInProcessPool "in-process pool", the actions and event
+      functions of an app that the master catalogue loads on demand failed with \c POOL-CALL-ERROR: the app is now
+      loaded into the pool's program at its first call there
 
     @section TypeScriptActionInterface_v1_6 TypeScriptActionInterface v1.6
     - the module requires DataProvider 3.71
