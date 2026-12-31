@@ -1348,7 +1348,10 @@ class TsaiProcessState {
         static Sequence answer_seq(1);
 
         #! The apps whose records can be updated and deleted through a table, by app name
-        /** Only with a condition; every other update or delete is refused: see checkTableChange()
+        /** Only with a condition; every other update or delete is refused: see checkTableChange().  An app here must
+            have search expressions of its own: an app without them has the generic expressions of DataProvider, which
+            the module applies only to the pages of a search, so that a condition of a change would reach an app that
+            has not said that it takes it
         */
         const ConditionalChangeApps = cast<hash<string, bool>>({});
 

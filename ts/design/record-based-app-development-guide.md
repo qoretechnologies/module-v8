@@ -151,6 +151,11 @@ that may contain function references.
 Defines the search operators available for filtering records. Expressions are localized
 using `mapExpressionsToApp()`.
 
+An app with `search_records` and without `expressions` gets no condition in `search_records`: its tables have the
+generic expressions of DataProvider, and the module applies a search's condition itself to each page that the app
+gives, with DataProvider's own evaluation. A field that a page doesn't have has no value there. An update or a
+deletion through a table is never given a condition that the app has not said it takes.
+
 ```typescript
 const EXPRESSIONS = {
   equals: {

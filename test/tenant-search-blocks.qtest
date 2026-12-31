@@ -78,6 +78,8 @@ class TenantSearchBlocksTest inherits QUnit::Test {
             addTestCase(caller + ": an app that never gives an empty answer", \endlessTest(), (caller,));
             addTestCase(caller + ": a record action and a search give the same records and end the same way",
                 \recordTest(), (caller,));
+            addTestCase(caller + ": the module applies a condition for an app without expressions of its own",
+                \conditionTest(), (caller,));
             addTestCase(caller + ": an app that gives the same records again and again", \sameTest(), (caller,));
             addTestCase(caller + ": the last page is full", \fullTest(), (caller,));
             addTestCase(caller + ": an error after the last page", \errorTest(), (caller,));
@@ -355,6 +357,8 @@ class TenantSearchBlocksTest inherits QUnit::Test {
         recordSearch(caller, "n1");
         # an app that never gives an empty answer: the records
         assertThrows("TS-TENANT-LIMIT", "more than 10000 records", \recordSearch(), (caller, "endless"));
+        # pages that the module's condition takes none of count with their records too
+        assertThrows("TS-TENANT-LIMIT", "more than 10000 records", \recordSearch(), (caller, "endless", {"id": -1}));
         assertEq(1, recordSearch(caller, "n1").size());
 
         # the memory: 1 KB for each record, and no limit of records before it
@@ -384,7 +388,139 @@ class TenantSearchBlocksTest inherits QUnit::Test {
         lim.max_timeout = 2s;
         TenantActionRunner::setTenantLimits(lim);
         assertThrows("TS-TENANT-TIMEOUT", \recordSearch(), (caller, "endless"));
+        assertThrows("TS-TENANT-TIMEOUT", \recordSearch(), (caller, "endless", {"id": -1}));
         assertEq(1, recordSearch(caller, "n1").size());
+    }
+
+    #! Returns the ids that a way of a search gives for a condition, or the error
+    private auto conditionIds(string caller, string way, *hash<auto> cond) {
+        try {
+            list<int> ids = ();
+            switch (way) {
+                case "record action":
+                    map ids += $1.id, recordSearch(caller, "filter", cond);
+                    break;
+                case "search":
+                    callAs(caller, sub () {
+                        map ids += $1.id, table("filter").searchRecords(cond);
+                    });
+                    break;
+                case "bulk":
+                    callAs(caller, sub () {
+                        AbstractDataProviderBulkRecordInterface b = table("filter").searchRecordsBulk(7, cond);
+                        while (*hash<auto> h = b.getValue()) {
+                            map ids += $1, h.id;
+                        }
+                    });
+                    break;
+            }
+            return ids;
+        } catch (hash<ExceptionInfo> ex) {
+            return ex.err + ": " + ex.desc;
+        }
+    }
+
+    #! The ids that DataProvider's own evaluation of a condition takes of the records: of the expression that
+    #! DataProvider makes of the condition for the provider, as a provider that filters its records locally
+    private auto localIds(list<hash<auto>> records, *hash<auto> cond) {
+        try {
+            AbstractDataProvider t = table("filter");
+            DefaultRecordIterator i(new ListIterator(records), t.getSearchExpression(cond), NOTHING,
+                t.getRecordType());
+            list<int> ids = ();
+            while (i.next()) {
+                ids += i.getValue().id;
+            }
+            return ids;
+        } catch (hash<ExceptionInfo> ex) {
+            return ex.err + ": " + ex.desc;
+        }
+    }
+
+    #! An app without expressions of its own: the module applies a condition to its pages, as DataProvider evaluates
+    #! it, and gives a condition of an update or a deletion to no app
+    conditionTest(string caller) {
+        list<hash<auto>> all = callAs(caller, list<hash<auto>> sub () {
+            return table("filter").searchRecords();
+        });
+        assertEq((map $1, xrange(1, 31)), (map $1.id, all));
+        # the app has no expressions of its own: the generic ones of DataProvider, which the module applies itself
+        hash<DataProviderInfo> info = table("filter").getInfo();
+        assertTrue(info.supports_search_expressions);
+        assertFalse(info.supports_native_search);
+        assertEq(keys AbstractDataProvider::GenericExpressions, keys info.expressions);
+        # a null of the app has no value, as a column that a page doesn't have
+        assertEq((NOTHING, "e6", NOTHING), (all[4].extra, all[5].extra, all[10].extra));
+        hash<DataProviderFieldReference> id = <DataProviderFieldReference>{"field": "id"};
+        hash<DataProviderFieldReference> part = <DataProviderFieldReference>{"field": "part"};
+        hash<DataProviderFieldReference> extra = <DataProviderFieldReference>{"field": "extra"};
+        # plain conditions: also for a tenant's record action, whose request is plain data
+        hash<string, hash<auto>> plain = {
+            "a field": {"part": 1},
+            "two fields": {"part": 1, "id": 4},
+            # no expected ids for these: the same records as DataProvider's own evaluation on every way
+            "NULL": {"extra": NULL},
+            "no value": {"extra": NOTHING},
+            "a text": {"extra": "e1"},
+            "no record": {"id": -1},
+        };
+        hash<string, list<int>> expected = {
+            "a field": (1, 4, 7, 10, 13, 16, 19, 22, 25, 28),
+            "two fields": (4,),
+            "a text": (1,),
+            "no record": (),
+        };
+        foreach hash<auto> i in (plain.pairIterator()) {
+            auto local = localIds(all, i.value);
+            if (expected.hasKey(i.key)) {
+                assertEq(expected{i.key}, local, i.key + ": DataProvider");
+            }
+            foreach string way in (("record action", "search", "bulk")) {
+                assertEq(local, conditionIds(caller, way, i.value), sprintf("%s: %s", i.key, way));
+            }
+        }
+        # a value of another type than the field's: DataProvider refuses it for the record type before the search, on
+        # every way
+        foreach hash<auto> i in ({"id": (4, 7, 22)}, {"part": "1"}) {
+            foreach string way in (("record action", "search", "bulk")) {
+                auto rv = conditionIds(caller, way, i);
+                assertEq(Type::String, rv.type(), sprintf("%y: %s", i, way));
+                assertRegex("expects type '\\*?int', but got type '(list<[a-z]+>|string)'", rv, sprintf("%y: %s", i, way));
+            }
+        }
+        # typed conditions: the host's ways
+        hash<string, hash<DataProviderExpression>> typed = {
+            "==": <DataProviderExpression>{"exp": DP_SEARCH_OP_EQ, "args": (part, 1)},
+            "&&": <DataProviderExpression>{"exp": DP_OP_AND, "args": (
+                <DataProviderExpression>{"exp": DP_SEARCH_OP_EQ, "args": (part, 1)},
+                <DataProviderExpression>{"exp": DP_SEARCH_OP_GT, "args": (id, 10)},
+            )},
+            "== NULL": <DataProviderExpression>{"exp": DP_SEARCH_OP_EQ, "args": (extra, NULL)},
+            "a missing field": <DataProviderExpression>{"exp": DP_SEARCH_OP_EQ, "args": (extra, NOTHING)},
+        };
+        hash<string, list<int>> typed_expected = {
+            "==": expected."a field",
+            "&&": (13, 16, 19, 22, 25, 28),
+        };
+        foreach hash<auto> i in (typed.pairIterator()) {
+            auto local = localIds(all, i.value);
+            if (typed_expected{i.key}) {
+                assertEq(typed_expected{i.key}, local, i.key + ": DataProvider");
+            }
+            foreach string way in (("search", "bulk")) {
+                assertEq(local, conditionIds(caller, way, i.value), sprintf("%s: %s", i.key, way));
+            }
+        }
+        # the same records for a plain and a typed condition
+        assertEq(conditionIds(caller, "search", plain."a field"), conditionIds(caller, "search", typed."=="));
+        # an update or a deletion through the table is refused as before, with a condition too: a condition of a
+        # change is never given to an app that has the generic expressions only
+        callAs(caller, sub () {
+            AbstractDataProvider t = table("filter");
+            assertThrows("UPDATE-RECORDS-ERROR", "APP-TABLE-CONDITION-UNSUPPORTED", \t.updateRecords(),
+                ({"part": 2}, {"id": 1}));
+            assertThrows("DELETE-RECORDS-ERROR", "APP-TABLE-CONDITION-UNSUPPORTED", \t.deleteRecords(), {"id": 1});
+        });
     }
 
     sameTest(string caller) {
@@ -433,6 +569,15 @@ class TenantSearchBlocksTest inherits QUnit::Test {
         assertTrue(TypeScriptActionInterface::checkServer());
         foreach int size in ((999, 1000, 2000, 5000)) {
             check("host", "n2500", 2500, size);
+        }
+        # the child applies a condition for an app without expressions of its own, plain and typed
+        list<int> part1 = (1, 4, 7, 10, 13, 16, 19, 22, 25, 28);
+        hash<DataProviderExpression> typed = <DataProviderExpression>{"exp": DP_SEARCH_OP_EQ,
+            "args": (<DataProviderFieldReference>{"field": "part"}, 1)};
+        foreach string way in (("search", "bulk")) {
+            assertEq(part1, conditionIds("host", way, {"part": 1}), "server: plain: " + way);
+            assertEq(part1, conditionIds("host", way, typed), "server: typed: " + way);
+            assertEq((), conditionIds("host", way, {"extra": "none"}), "server: no record: " + way);
         }
     }
 }

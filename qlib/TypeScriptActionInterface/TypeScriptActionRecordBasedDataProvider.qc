@@ -284,19 +284,19 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
             # in-process pool uses the same path as direct execution; a sandboxed caller's calls and the calls for a
             # tenant's connection are dispatched to the tenant runner
             *code get_records = getAsyncValue(search_records, cctx,
-                info.expressions ? convertExpression(where_cond) : NOTHING,
-                info.expressions ? search_options : NOTHING);
+                info.supports_native_search ? convertExpression(where_cond) : NOTHING,
+                info.supports_native_search ? search_options : NOTHING);
             return new TypeScriptBulkRecordInterface(block_size, self, get_records, cctx,
-                info.expressions ? NOTHING : where_cond, search_options, getSearchLimit());
+                info.supports_native_search ? NOTHING : where_cond, search_options, getSearchLimit());
         } else if (TSAI::checkServer()) {
             return new TypeScriptBulkRecordProxyInterface(block_size, self, conn.name, conn.getRealOptions(),
                 where_cond, search_options, cctx, getSearchLimit());
         } else {
             *code get_records = getAsyncValue(search_records, cctx,
-                info.expressions ? convertExpression(where_cond) : NOTHING,
-                info.expressions ? search_options : NOTHING);
+                info.supports_native_search ? convertExpression(where_cond) : NOTHING,
+                info.supports_native_search ? search_options : NOTHING);
             return new TypeScriptBulkRecordInterface(block_size, self, get_records, cctx,
-                info.expressions ? NOTHING : where_cond, search_options, getSearchLimit());
+                info.supports_native_search ? NOTHING : where_cond, search_options, getSearchLimit());
         }
     }
 
@@ -329,19 +329,19 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
             # in-process pool uses the same path as direct execution; a sandboxed caller's calls and the calls for a
             # tenant's connection are dispatched to the tenant runner
             *code get_records = getAsyncValue(search_records, cctx,
-                info.expressions ? convertExpression(where_cond) : NOTHING,
-                info.expressions ? search_options : NOTHING);
+                info.supports_native_search ? convertExpression(where_cond) : NOTHING,
+                info.supports_native_search ? search_options : NOTHING);
             return new TypeScriptBulkRecordInterface(block_size, self, get_records, cctx,
-                info.expressions ? NOTHING : where_cond, search_options, getSearchLimit());
+                info.supports_native_search ? NOTHING : where_cond, search_options, getSearchLimit());
         } else if (TSAI::checkServer()) {
             return new TypeScriptBulkRecordProxyInterface(block_size, self, conn.name, conn.getRealOptions(),
                 where_cond, search_options, cctx, getSearchLimit());
         } else {
             *code get_records = getAsyncValue(search_records, cctx,
-                info.expressions ? convertExpression(where_cond) : NOTHING,
-                info.expressions ? search_options : NOTHING);
+                info.supports_native_search ? convertExpression(where_cond) : NOTHING,
+                info.supports_native_search ? search_options : NOTHING);
             return new TypeScriptBulkRecordInterface(block_size, self, get_records, cctx,
-                info.expressions ? NOTHING : where_cond, search_options, getSearchLimit());
+                info.supports_native_search ? NOTHING : where_cond, search_options, getSearchLimit());
         }
     }
 
@@ -382,6 +382,10 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
             rv.expressions = map {$1.key: getExpression(appinfo.app.name, $1.key, $1.value)},
                 appinfo.expressions.pairIterator();
             rv.supports_native_search = True;
+        } else if (appinfo.search_records) {
+            # the module applies a search's condition itself to the pages of an app without expressions of its own,
+            # with the generic expressions of DataProvider, as a provider that filters its records locally does
+            rv.expressions = AbstractDataProvider::GenericExpressions;
         }
         if (appinfo.create_records) {
             rv.supports_create = True;
@@ -555,6 +559,7 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
         search_options.table = name;
         return getAsyncValue(delete_records, getCallContextInfo(), getSearchExpression(where_cond), search_options);
     }
+
 
     #! Returns one record as columns with one value each; a list is the value of its field like any other
     private static hash<auto> getColumns(hash<auto> rec) {

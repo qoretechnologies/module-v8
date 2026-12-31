@@ -6708,9 +6708,9 @@ class TenantRecordProvider inherits TypeScriptActionRecordBasedDataProvider {
         hash<DataContextInfo> cctx = getCallContextInfo({"table": name});
         *hash<DataProviderExpression> exp = cast<*hash<DataProviderExpression>>(getSearchExpression(where_cond,
             search_options));
-        *code get_records = searchRecordsCall(cctx, info.expressions ? convertExpression(exp) : NOTHING,
-            info.expressions ? search_options : NOTHING);
-        return new TenantBulkRecordInterface(1000, self, get_records, cctx, info.expressions ? NOTHING : exp,
+        *code get_records = searchRecordsCall(cctx, info.supports_native_search ? convertExpression(exp) : NOTHING,
+            info.supports_native_search ? search_options : NOTHING);
+        return new TenantBulkRecordInterface(1000, self, get_records, cctx, info.supports_native_search ? NOTHING : exp,
             search_options, getSearchLimit(), counter).getRecordIterator();
     }
 }

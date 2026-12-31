@@ -39,6 +39,8 @@ public class TypeScriptBulkRecordInterface inherits AbstractDataProviderBulkReco
         TypeScriptActionRecordBasedDataProvider prov;
         *hash<DataContextInfo> cctx;
         *hash<DataProviderExpression> where_exp;
+        # the fields of the record type, with no value, for the records that where_exp is applied to
+        *hash<auto> type_fields;
         # the code and the text of the error that ended the search
         *hash<auto> failure;
         # records already read (and filtered, if where_exp is set) that did not fit into the previous block
@@ -89,6 +91,11 @@ public class TypeScriptBulkRecordInterface inherits AbstractDataProviderBulkReco
         self.cctx = cctx;
         # only provided when the provider does not support native search
         self.where_exp = where_exp;
+        if (where_exp) {
+            # a page need not have every column: a record of the provider has every field of its type, as DataProvider
+            # evaluates a condition for it; a field without a value is no error
+            type_fields = map {$1: NOTHING}, keys prov.getRecordType();
+        }
     }
 
     #! Has the interface keep the number of records of a short page given again, instead of writing the warning
@@ -300,7 +307,7 @@ public class TypeScriptBulkRecordInterface inherits AbstractDataProviderBulkReco
     private:internal *hash<auto!> filterPage(hash<auto> results) {
         *hash<auto!> filtered;
         foreach hash<auto> record in (results.contextIterator()) {
-            if (AbstractDataProvider::evalGenericExpression(record, where_exp)) {
+            if (AbstractDataProvider::evalGenericExpression(type_fields + record, where_exp)) {
                 if (!filtered) {
                     filtered = map {$1: cast<list<auto!>>(())}, keys record;
                 }

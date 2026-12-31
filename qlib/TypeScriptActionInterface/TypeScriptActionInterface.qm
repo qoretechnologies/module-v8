@@ -965,6 +965,10 @@ rest_modifiers: {
     - ActiveCampaign: the list of the tags to remove from a contact shows the names of these tags
     - Baserow: more than 200 records can be created, updated or deleted at once; they are sent in several requests, and
       an error of a later one says how many records the earlier ones have changed
+    - an app with a search function and without expressions of its own can be searched with a condition: the module
+      applies it to the app's pages with the generic expressions of DataProvider, which the app's tables now have;
+      before, each search with a condition failed with \c DATA-PROVIDER-EXPRESSION-ERROR
+      (<a href="https://github.com/qoretechnologies/qore/issues/10000">issue 10000</a>)
     - a tenant's search, also a tenant's record action (\c search and \c search-single), ends only at an empty answer
       and no longer at a short page, where records were missing without an error; no page is dropped, and an app that
       never gives an empty answer is ended by the tenant's limits of records, memory and time

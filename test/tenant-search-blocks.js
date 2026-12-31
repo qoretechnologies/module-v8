@@ -10,6 +10,9 @@
 // gives one record at a time in a column of its own ("c1", "c2", ...)
 // "longtext" and "longnames" give 10 pages of 100 records: "longtext" with one text of 100 KB for all records of a
 // page, "longnames" with a column whose name has 100 KB
+// "filter" has 30 records in pages of 10: "part" is id % 3, "extra" is null for each fifth record and "e<id>" else; the
+// second page has no "extra" column; the app has no expressions of its own, so the module applies a condition itself
+// updates and deletions change nothing and give 0
 // the tables of "restart-app" give at most 100 records at a time, "restart1500" 1000, and handle the "limit" option;
 // after their last record they start with the first one again
 const text = (n) => ({'display_name': n, 'short_desc': n, 'desc': n});
@@ -23,11 +26,13 @@ exports.actionsCatalogue = {
             'rest_modifiers': {'options': {'instance_url': {'type': 'string', ...text('instance_url')}}},
             'get_table_list': async () => ['n0', 'n1', 'n1000', 'n1001', 'n2000', 'n2500', 'n10000', 'n10001',
                 'short2500', 'columns', 'same', 'full', 'error', 'endless', 'wide', 'twice', 'manycolumns', 'longtext',
-                'longnames'],
+                'longnames', 'filter'],
             'get_record_type': async () => ({'type': 'hash', 'fields': {
                 'id': {'type': 'int', ...text('id'), 'example_value': 1, 'required': true},
                 'part': {'type': 'int', ...text('part'), 'example_value': 1},
                 'extra': {'type': 'string', ...text('extra'), 'example_value': 'x'}}}),
+            'update_records': async () => 0,
+            'delete_records': async () => 0,
             'search_records': async (ctx) => {
                 if (['same', 'full', 'error'].includes(ctx.opts.table)) {
                     let page = 0;
@@ -43,6 +48,21 @@ exports.actionsCatalogue = {
                     let page = 0;
                     const id = Array.from({length: 100}, (v, i) => i + 1);
                     return async () => ++page <= 2 ? {'id': id} : undefined;
+                }
+                if (ctx.opts.table === 'filter') {
+                    let page = 0;
+                    return async () => {
+                        if (page === 3) {
+                            return undefined;
+                        }
+                        const id = Array.from({length: 10}, (v, i) => page * 10 + i + 1);
+                        const rv = {'id': id, 'part': id.map((i) => i % 3)};
+                        if (page !== 1) {
+                            rv.extra = id.map((i) => i % 5 ? 'e' + i : null);
+                        }
+                        ++page;
+                        return rv;
+                    };
                 }
                 if (['longtext', 'longnames'].includes(ctx.opts.table)) {
                     const long = 'x'.repeat(100 * 1024);
