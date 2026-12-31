@@ -52,8 +52,8 @@
 %requires json
 # 2.3.0: the streams of a process are ended by one thread at a time
 %requires process >= 2.3.0
-# 2.4.1: JavaScriptProgram::spinFunctionOnce()
-%requires v8 >= 2.4.1
+# 2.4.2: JavaScriptProgram::spinFunctionOnce(), also in a child process created with fork()
+%requires v8 >= 2.4.2
 %requires yaml
 %requires uuid
 
@@ -942,6 +942,7 @@ rest_modifiers: {
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
     @section TypeScriptActionInterface_v1_5_3 TypeScriptActionInterface v1.5.3
+    - version 2.4.2 of the v8 module is needed
     - @ref TypeScriptActionInterface::TenantActionRunner::getAppStatus() "getAppStatus()", \c getAppStatuses() and
       \c getAppStatusGeneration() tell for each app if tenants can use it, if not why, and when that changed;
       \c invalidateAppStatuses() forgets the results of the probes
@@ -1031,6 +1032,7 @@ rest_modifiers: {
       \c group_namespace) of its \c internal_info or of its configuration by its type and call no method of the
       object, which counts as a mark; a host connection whose marks hold an object is now refused, where the object's
       own \c toBool() or \c typeCode() decided before
+    - in a child process created with @ref Qore::fork() "fork()", the call of an app's function raises its error at once
 
     @section TypeScriptActionInterface_v1_5_2 TypeScriptActionInterface v1.5.2
     - version 2.4.1 of the v8 module is needed

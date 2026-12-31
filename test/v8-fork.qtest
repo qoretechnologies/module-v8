@@ -29,6 +29,9 @@ class V8ForkTest inherits Test {
         #! only turns a child that never exits into a failure; no case waits for a time to pass
         const HangGuard = 10m;
 
+        #! the same for a child that would wait for a lock without an end if it took one
+        const LockGuard = 1m;
+
         #! the source of the program of the script; startCompile() is from js-teardown.qtest
         const JsSource = "
 globalThis.add = (a, b) => a + b;
@@ -73,6 +76,7 @@ globalThis.readFile = (path) => {
 
 # in milliseconds
 const HangGuard = %d;
+const LockGuard = %d;
 const Source = %y;
 
 string mode = ARGV[0];
@@ -135,6 +139,23 @@ if (mode =~ /^compile/) {
     }
 }
 
+# another thread holds the lock of the program, or the lock of its Qore values, when the process is copied
+*Counter release;
+if (mode =~ /^locked/) {
+    release = new Counter(1);
+    Counter held(1);
+    background sub () {
+        call_function(\"V8::dbg_call_locked\", js, sub () {
+            held.dec();
+            release.waitForZero(HangGuard);
+        }, mode != \"locked\");
+    }();
+    if (held.waitForZero(HangGuard)) {
+        printf(\"the lock is not held\\n\");
+        exit(5);
+    }
+}
+
 *JavaScriptProgram restricted;
 if (mode == \"use\") {
     restricted = new JavaScriptProgram(\"1\", get_script_dir() + \"/restricted.js\", {\"restricted\": True,
@@ -143,6 +164,15 @@ if (mode == \"use\") {
 
 int pid = fork();
 if (!pid) {
+    # returns 0 if the code raises the error of a child, 1 if it raises another one, and 2 if it raises none
+    code check = int sub (code c) {
+        try {
+            c();
+        } catch (hash<ExceptionInfo> ex) {
+            return ex.err == \"JAVASCRIPT-PROGRAM-ERROR\" && ex.desc =~ /fork\\(\\)/ ? 0 : 1;
+        }
+        return 2;
+    };
     switch (mode) {
         case \"exit\":
         case \"compile-exit\":
@@ -160,16 +190,22 @@ if (!pid) {
             delete js;
             exit(0);
 
+        case \"locked\":
+            # no pass of the event loop is made, and the lock is not waited for
+            exit(JavaScriptProgram::spinFunctionOnce(add) ? 1 : 0);
+
+        # the calls that read or change the Qore values of the program do not wait for the lock
+        case \"locked-callback\":
+            exit(check(sub () { js.setSaveReferenceCallback(sub (auto v) {}); }));
+
+        case \"locked-program\":
+            exit(check(sub () { global.getProgram(); }));
+
+        case \"locked-copy\":
+            exit(check(sub () { js.copy(); }));
+
         case \"use\": {
             # the program of the parent cannot be used, and no program can be created
-            code check = int sub (code c) {
-                try {
-                    c();
-                } catch (hash<ExceptionInfo> ex) {
-                    return ex.err == \"JAVASCRIPT-PROGRAM-ERROR\" && ex.desc =~ /fork\\(\\)/ ? 0 : 1;
-                }
-                return 2;
-            };
             int rc = check(sub () { js.getGlobal(); });
             if (rc) {
                 exit(10 + rc);
@@ -191,6 +227,22 @@ if (!pid) {
             if (rc) {
                 exit(40 + rc);
             }
+            # no pass of the event loop is made before a call
+            if (JavaScriptProgram::spinFunctionOnce(add)) {
+                exit(70);
+            }
+            rc = check(sub () { js.setSaveReferenceCallback(sub (auto v) {}); });
+            if (rc) {
+                exit(70 + rc);
+            }
+            rc = check(sub () { global.getProgram(); });
+            if (rc) {
+                exit(80 + rc);
+            }
+            rc = check(sub () { js.copy(); });
+            if (rc) {
+                exit(90 + rc);
+            }
             # the registration checks cannot read what the program and its objects and functions hold
             foreach auto v in ((js, global, add)) {
                 if (SandboxManager::isProcessWideRegistrationAllowedFor(v)) {
@@ -210,8 +262,14 @@ if (!pid) {
 
 Process p(pid);
 p.detach();
-if (!p.wait(HangGuard)) {
+bool ended = p.wait(release ? LockGuard : HangGuard);
+if (!ended) {
     kill(pid, SIGKILL);
+}
+if (release) {
+    release.dec();
+}
+if (!ended) {
     printf(\"child: did not exit\\n\");
     exit(2);
 }
@@ -236,6 +294,13 @@ printf(\"parent: %%d\\n\", global.add(1, 2));
         addTestCase("a child whose script ends ends", \childEnd());
         addTestCase("a child that destroys a program ends", \childDestroy());
         addTestCase("a child cannot run JavaScript code", \childUse());
+        addTestCase("a child copied while another thread holds the lock of the program ends", \childLocked());
+        addTestCase("the save reference callback is refused in a child copied with the lock of the values held",
+            \childLockedValues(), "locked-callback");
+        addTestCase("the program of an object is refused in a child copied with the lock of the values held",
+            \childLockedValues(), "locked-program");
+        addTestCase("the copy of a program is refused in a child copied with the lock of the values held",
+            \childLockedValues(), "locked-copy");
         addTestCase("a child copied while V8 compiles in worker threads ends", \childCompile());
         addTestCase("a child copied after the libuv thread pool was started ends", \childThreadPool());
         addTestCase("a child of a program that made a heap check before it released the lock ends",
@@ -246,7 +311,8 @@ printf(\"parent: %%d\\n\", global.add(1, 2));
         {
             File f();
             f.open2(script, O_CREAT | O_TRUNC | O_WRONLY);
-            f.write(sprintf(Script, get_duration_milliseconds(HangGuard), JsSource));
+            f.write(sprintf(Script, get_duration_milliseconds(HangGuard), get_duration_milliseconds(LockGuard),
+                JsSource));
         }
         set_return_value(main());
     }
@@ -267,6 +333,16 @@ printf(\"parent: %%d\\n\", global.add(1, 2));
         runChild("use");
     }
 
+    childLocked() {
+        checkDebugFunctions();
+        runChild("locked");
+    }
+
+    childLockedValues(string mode) {
+        checkDebugFunctions();
+        runChild(mode);
+    }
+
     childCompile() {
         runChild("compile-exit");
         runChild("compile");
@@ -277,13 +353,17 @@ printf(\"parent: %%d\\n\", global.add(1, 2));
         runChild("threadpool");
     }
 
-    childHeapCheckHook() {
-        # the debug functions exist only in debug builds of the module
+    #! skips the test case if the module is no debug build, as only debug builds have the debug functions
+    private checkDebugFunctions() {
         try {
             call_function("V8::dbg_heap_check_hook");
         } catch (hash<ExceptionInfo> ex) {
-            testSkip(sprintf("this build has no heap check debug functions: %s: %s", ex.err, ex.desc));
+            testSkip(sprintf("this build has no debug functions: %s: %s", ex.err, ex.desc));
         }
+    }
+
+    childHeapCheckHook() {
+        checkDebugFunctions();
         runChild("hook-end");
         runChild("hookfork-exit");
     }
