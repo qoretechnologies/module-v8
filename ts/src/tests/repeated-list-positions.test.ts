@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { nextListPosition, nextListPositionIfAny } from '../global/helpers/list-position';
+import { runWithTriggerCheckpoint } from '../global/helpers/trigger-checkpoint';
 import { StandInService } from './helpers/stand-in-service';
 
 const service = new StandInService();
@@ -57,6 +58,28 @@ const choice = (file: string, name: string, opts = {}) => {
 const action = (file: string, opts = {}) => {
   const found = require(`../apps/${file}`).default;
   return () => found.api_function({ ...context.opts, ...opts }, {}, context);
+};
+/** A poll of a trigger that knows no entry yet: it gives every one that it lists, and throws its errors */
+const poll = (file: string, opts = {}) => {
+  const { event_function } = require(`../apps/${file}.trigger`).default;
+  return async () => {
+    const events: object[] = [];
+    const time = new Date().toISOString();
+    await runWithTriggerCheckpoint(
+      {
+        get: () => ({ version: 1, delivered: [], since: time, lastPollTime: time }),
+        set: () => undefined,
+        poll: { max_events: 100 },
+      },
+      () =>
+        event_function(
+          { ...context, opts },
+          (event: object) => events.push(event),
+          () => false
+        )
+    );
+    return events;
+  };
 };
 const objects = (ids: string[]) => ids.map((id) => ({ id, name: id, sid: id, friendlyName: id }));
 
@@ -277,6 +300,18 @@ const lists: IList[] = [
   ).map(([list, key, file, meta]) =>
     twilio(`${list} (action)`, key, action(`twilio/actions/list-${file}.action`), meta)
   ),
+  ...['message', 'recording', 'transcription'].map((item) =>
+    twilio(`${item}s (trigger)`, `${item}s`, poll(`twilio/triggers/new-${item}`))
+  ),
+  {
+    ...twilio(
+      'transcriptions (trigger for a call)',
+      'transcriptions',
+      poll('twilio/triggers/new-transcription', { callSid: 'CA1' })
+    ),
+    path: /\/(RE1\/Transcriptions|things)\.json/,
+    other: () => ({ recordings: [{ sid: 'RE1' }], next_page_uri: null }),
+  },
   limited(
     'Attio, workspace_members',
     choice(

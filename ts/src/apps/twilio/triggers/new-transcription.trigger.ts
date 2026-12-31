@@ -4,7 +4,7 @@ import { DEFAULT_TRIGGER_LIST_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { TWILIO_APP_NAME, TwilioError } from '../constants';
-import { createTwilioClient, TWILIO_MAX_PAGE_SIZE } from '../helpers/constants';
+import { createTwilioClient, listTwilioItems, TWILIO_MAX_PAGE_SIZE } from '../helpers/constants';
 import { getTwilioCallAllowedValues } from '../helpers/get-call-allowed-values';
 import { TwilioTranscriptionResponseType } from '../response-types/transcription';
 
@@ -97,7 +97,7 @@ const fetchLatestTranscriptions = async (
     const client = createTwilioClient(username, password);
 
     if (!callSid && !conferenceSid) {
-      return await client.transcriptions.list({ limit, pageSize });
+      return await listTwilioItems(client.transcriptions, 'transcriptions', { limit, pageSize });
     }
 
     const recordingListOptions: RecordingListInstanceEachOptions = {
@@ -107,7 +107,7 @@ const fetchLatestTranscriptions = async (
       pageSize: TWILIO_MAX_PAGE_SIZE,
     };
 
-    const recordings = await client.recordings.list(recordingListOptions);
+    const recordings = await listTwilioItems(client.recordings, 'recordings', recordingListOptions);
     const transcriptions: any[] = [];
 
     for (const recording of recordings) {
@@ -116,7 +116,11 @@ const fetchLatestTranscriptions = async (
       }
 
       transcriptions.push(
-        ...(await client.recordings(recording.sid).transcriptions.list({ limit, pageSize }))
+        ...(await listTwilioItems(
+          client.recordings(recording.sid).transcriptions,
+          'transcriptions',
+          { limit, pageSize }
+        ))
       );
     }
 

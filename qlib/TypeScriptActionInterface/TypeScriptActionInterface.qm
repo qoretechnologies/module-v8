@@ -975,6 +975,8 @@ rest_modifiers: {
       environments, content types, entries, assets) and YouTube (channels, playlists, subscriptions, videos): a choice
       has the first 1000 entries of the list; before, it had those of the first page.  The choice of an Active Directory
       group has the group's description
+    - Twilio: a poll of the triggers for new messages, recordings and transcriptions ends with an error if the service
+      gives the position of an earlier page again, and the next poll starts over; before, it was read without an end
 
     @section TypeScriptActionInterface_v1_6 TypeScriptActionInterface v1.6
     - the module requires DataProvider 3.71
