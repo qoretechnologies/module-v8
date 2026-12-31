@@ -311,6 +311,12 @@ auto sub summary(AbstractConnection conn) {
                 break;
             case "failed": rv += failed(); break;
             case "uncontrolled": rv += uncontrolled(app); break;
+            case "neighbor": {
+                # the catalogue starts the app that declares uncontrolled I/O; the other app declares that it checks it
+                rv.started = DataProviderActionCatalog::getAppEx(app).name;
+                rv += uncontrolled(other);
+                break;
+            }
             case "replaced": rv += replaced(); break;
             case "unstarted": rv += unstarted(app, other); break;
             case "direct": rv += direct(app, other); break;
@@ -481,8 +487,9 @@ auto sub summary(AbstractConnection conn) {
             return rv;
         }
         # another name in the public member does not make it another app; the sandboxed code uses the other app before:
-        # one that is not started is refused, too
-        rv.other = sandboxed.callFunction("open", connection(other), "action1");
+        # one that is not started is refused, too.  It uses the app's provider without a connection: its connections can
+        # be refused with those of all apps of the module, as an app with uncontrolled I/O is started
+        rv.other = sandboxed.callFunction("direct", other, "app");
         actions.list.app = other;
         hash<auto> renamed = sandboxed.callFunction("handed", prov, actions);
         rv.renamed = renamed.schema;
