@@ -167,8 +167,9 @@ public class JavaScriptThreadProcessPool {
             proxy = info.p;
         }
         on_error giveBack(proxy);
+        *int repeated;
         *hash<auto> rv = proxy.searchRecords(app, id, conn_name, conn_opts, block_size, where_cond, search_options,
-            options, call_limit);
+            options, call_limit, \repeated);
         if (!rv.firstValue().lsize()) {
             m.lock();
             on_exit m.unlock();
@@ -177,6 +178,8 @@ public class JavaScriptThreadProcessPool {
         return {
             "rv": rv,
             "proxy": proxy,
+            # the number of records of a short page given again that ended the search (qoretechnologies/qore#10000)
+            "repeated": repeated,
         };
     }
 

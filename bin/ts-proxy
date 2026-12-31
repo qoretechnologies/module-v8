@@ -375,7 +375,12 @@ class TsProxy inherits TypeScriptProxy {
             where_cond = Serializable::deserialize(where_cond_data);
         }
         search = prov.searchRecordsBulk(block_size, where_cond, search_options);
+        # the parent writes the warning of a short page given again, with the logger of its provider
+        if (search instanceof TypeScriptBulkRecordInterface) {
+            cast<TypeScriptBulkRecordInterface>(search).keepRepeatedPage();
+        }
         *hash<auto> rv = search.getValue();
+        *int repeated = takeRepeatedPage();
         if (!rv.firstValue().lsize()) {
             remove search;
             info("Search @%s complete -> %y", app, TypeScriptProxy::valueNames(rv));
@@ -384,8 +389,16 @@ class TsProxy inherits TypeScriptProxy {
         }
         string yaml = makeSend(CC_OK, {
             "rv": rv,
+            "repeated": repeated,
         });
         safeSendParent(yaml);
+    }
+
+    #! Returns the number of records of a short page given again that ended the search, for the parent's warning
+    private *int takeRepeatedPage() {
+        return search instanceof TypeScriptBulkRecordInterface
+            ? cast<TypeScriptBulkRecordInterface>(search).takeRepeatedPage()
+            : NOTHING;
     }
 
     private releaseSearch() {
@@ -404,6 +417,7 @@ class TsProxy inherits TypeScriptProxy {
             throw "NO-ACTIVE-SEARCH", "No active search to get records from";
         }
         *hash<auto> rv = search.getValue();
+        *int repeated = takeRepeatedPage();
         if (!rv.firstValue().lsize()) {
             remove search;
             info("Search complete -> %y", TypeScriptProxy::valueNames(rv));
@@ -412,6 +426,7 @@ class TsProxy inherits TypeScriptProxy {
         }
         string yaml = makeSend(CC_OK, {
             "rv": rv,
+            "repeated": repeated,
         });
         safeSendParent(yaml);
     }

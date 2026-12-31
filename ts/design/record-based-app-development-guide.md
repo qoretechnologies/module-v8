@@ -255,6 +255,20 @@ one of the following stops it:
    empty array (`{ id: [] }`).
 3. **A short page repeats unchanged** (same columns and values as the immediately preceding short page). This protects
    simple single-page apps that always return their sole short page from looping forever; full pages are not compared.
+   The repeated page is dropped, and a warning naming the app, the action, the table and the number of records of the
+   dropped page (never a record value) is written with the provider's logger, also when the search runs in the process
+   server.
+
+The interface does not pass an offset to `get_records`, so it cannot tell a real second page that happens to equal the
+one before it from a repeat: **pages that can legitimately repeat need a distinguishing column** (such as an id or a row
+number), **or must fill the block**. Otherwise the second page is dropped as a repeat.
+
+A tenant's search (`TenantActionRunner`) ends differently: its records are read in the tenant's call, in pages of 1000,
+until `get_records` gives an empty answer (`null`, `undefined`, `{}` or an empty first column). A short page does not end
+it, and no page is dropped, also not one that equals the page before it. An app that never gives an empty answer is ended
+with an error by the tenant's limits: `TS-TENANT-LIMIT` for its number of records or its memory, or `TS-TENANT-TIMEOUT`
+for the time limit of the call. An app that a tenant can use must therefore give an empty answer, or `null`, after its
+last record.
 
 Rules for app authors:
 

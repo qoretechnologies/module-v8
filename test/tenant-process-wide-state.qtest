@@ -903,6 +903,7 @@ class TenantProcessWideStateTest inherits QUnit::Test {
         objects.AbstractDataProvider = record_prov;
         objects.TypeScriptActionDataProviderBase = host_conn.getDataProvider().getChildProviderEx("info");
         objects.TypeScriptActionRecordBasedDataProvider = record_prov;
+        objects.TypeScriptBulkRecordInterface = new TypeScriptBulkRecordInterface(1000, record_prov);
         TypeScriptActionInterface::initApp("tenant-test", True);
         objects.TypeScriptActionEventDataProvider = TypeScriptActionInterface::getAppDataProvider("tenant-test")
             .getChildProviderEx("ticks");

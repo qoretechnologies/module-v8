@@ -328,7 +328,9 @@ set_signal_handler(SIGTERM, sub (int sig) {
     limit. If an app returns pages smaller than the block size, or if the module applies the search's condition itself,
     the module calls the app's \c get_records function again until the block is full, the search's \c limit is reached,
     the app returns an empty page (\c null, \c {}, or an empty first column), or a short page is returned again
-    unchanged; one block can therefore take several calls, each with its own full time limit (and thread cancellation
+    unchanged (the page given again is dropped, and a warning is written with the provider's logger: as the app is not
+    given an offset, pages that can be the same need a column that tells them apart, or must fill the block); one block
+    can therefore take several calls, each with its own full time limit (and thread cancellation
     is checked between calls). With child processes, the parent waits for all calls of a block together no longer than
     the limit and 90 seconds, or twice the limit and 90 seconds for the first block. When a limit is reached, the search
     ends with an error, \c JAVASCRIPT-ASYNC-ERROR if it is the limit of a call, and every further call for its records
@@ -1152,6 +1154,14 @@ rest_modifiers: {
       it is reached, the search ends with an error, not with fewer records; see
       @ref typescriptactioninterface_time_limits; for the limits of pages by number, see
       @ref typescriptactioninterface_search_pages
+      (<a href="https://github.com/qoretechnologies/qore/issues/10000">issue 10000</a>)
+    - a tenant's search does not end at a short page of the app any more, where records were missing without an error:
+      only an empty answer ends it, and an app that never gives one is ended with an error by the tenant's limits of
+      records and memory, or by the time limit of its call; no page is dropped, also not one that is the same as the
+      page before it (<a href="https://github.com/qoretechnologies/qore/issues/10000">issue 10000</a>)
+    - a search that a short page given again ends writes a warning with the provider's logger, also in the process
+      server: the app, the action, the table and the number of records of the page that was dropped; see
+      TypeScriptBulkRecordInterface::keepRepeatedPage() and TypeScriptBulkRecordInterface::takeRepeatedPage()
       (<a href="https://github.com/qoretechnologies/qore/issues/10000">issue 10000</a>)
     - the in-process pool keeps its programs, and its waiting threads are woken, also when the thread of a call is
       cancelled or a program cannot be created

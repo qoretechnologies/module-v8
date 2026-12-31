@@ -8465,6 +8465,34 @@ class TSAI inherits TypeScriptActionInterface {
         TSAI::logIntern(LoggerLevel::LevelWarn, fmt, argv, stderr);
     }
 
+    #! Writes the warning that a search ended at a short page that the app gave again unchanged
+    /** The app is not given an offset, so a real second page that is the same can't be told apart from a repeat: the
+        end of the search is written (qoretechnologies/qore#10000).  The warning is written with the provider's logger,
+        or with the module's if the provider has none.  The text names the app, the action, the provider and the number
+        of records of the page that was dropped, and no value of a record.  A logger that fails because the thread is
+        stopped doesn't end the search; the stop is raised by the next operation that checks for it
+
+        @param prov the provider of the search
+        @param records the number of records of the page that was dropped
+    */
+    static warnRepeatedPage(TypeScriptActionRecordBasedDataProvider prov, int records) {
+        string fmt = "@%s/%s %y: the search ended at a page of %d record(s) that the app gave again unchanged after the "
+            "page before it; the page given again was dropped.  An app must give an empty answer after its last record "
+            "(see the record-based app development guide)";
+        *LoggerInterface logger = prov.getLogger();
+        if (!logger) {
+            TSAI::warn(fmt, prov.app, prov.action, prov.getName(), records);
+            return;
+        }
+        try {
+            logger.logArgs(LoggerLevel::LevelWarn, fmt, (prov.app, prov.action, prov.getName(), records));
+        } catch () {
+            if (!TSAI::isStopped()) {
+                rethrow;
+            }
+        }
+    }
+
     static error(string fmt, ...) {
         TSAI::logIntern(LoggerLevel::LevelError, fmt, argv, stderr);
     }

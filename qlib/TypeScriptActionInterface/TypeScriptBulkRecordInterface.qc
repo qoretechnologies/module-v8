@@ -49,6 +49,10 @@ public class TypeScriptBulkRecordInterface inherits AbstractDataProviderBulkReco
         bool exhausted = False;
         # the previous short raw page from the app, to stop an app that returns one short page on every call
         *hash<auto> prev_short_page;
+        # True if the number of records of a short page given again is kept instead of written (keepRepeatedPage())
+        bool keep_repeated;
+        # the number of records of the short page given again that ended the search, if it is kept
+        *int repeated_page;
     }
 
     #! Creates the object from the arguments
@@ -85,6 +89,34 @@ public class TypeScriptBulkRecordInterface inherits AbstractDataProviderBulkReco
         self.cctx = cctx;
         # only provided when the provider does not support native search
         self.where_exp = where_exp;
+    }
+
+    #! Has the interface keep the number of records of a short page given again, instead of writing the warning
+    /** For a process that searches for another one, such as the process server: it gives the number to the other
+        process, which writes the warning with the logger of its provider (see takeRepeatedPage())
+
+        @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the warning is the
+        host's
+
+        @since TypeScriptActionInterface 1.5.1
+    */
+    keepRepeatedPage() [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("keep the warning of a search");
+        keep_repeated = True;
+    }
+
+    #! Returns the number of records of the short page given again that ended the search, and forgets it
+    /** @return the number of records of the page that was dropped, if keepRepeatedPage() was called and the search
+        ended so since the last call
+
+        @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the warning is the
+        host's
+
+        @since TypeScriptActionInterface 1.5.1
+    */
+    *int takeRepeatedPage() [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("take the warning of a search");
+        return remove repeated_page;
     }
 
     #! Returns the record description, if available
@@ -189,6 +221,13 @@ public class TypeScriptBulkRecordInterface inherits AbstractDataProviderBulkReco
             if (exists prev_short_page && results === prev_short_page) {
                 exhausted = True;
                 remove prev_short_page;
+                # the app is not given an offset, so a real second page that is the same can't be told apart from a
+                # repeat: the end of the search is written to the log (qoretechnologies/qore#10000)
+                if (keep_repeated) {
+                    repeated_page = raw_size;
+                } else {
+                    TSAI::warnRepeatedPage(prov, raw_size);
+                }
                 break;
             }
             if (raw_size < ask) {

@@ -21,6 +21,29 @@
 %exec-class TsSearchPagesTest
 
 #! Loopback HTTP handler for page call counts, page-2 errors, and held pages for cancellation tests
+#! Keeps the messages of a logger
+class KeepAppender inherits LoggerAppenderWithLayout {
+    public {
+        list<string> messages = ();
+    }
+
+    constructor() : LoggerAppenderWithLayout("keep", new LoggerLayoutPattern("%p %m")) {
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG) {
+            messages += params.toString();
+        }
+    }
+
+    #! Returns the messages kept so far, and forgets them
+    list<string> take() {
+        list<string> rv = messages;
+        messages = ();
+        return rv;
+    }
+}
+
 class PagesTestHandler inherits AbstractHttpRequestHandler {
     public {
         const Headers = {"Content-Type": MimeTypeJson, "Connection": "close"};
@@ -288,6 +311,23 @@ async function runWithTimeout(promise, delay) {
             "opts": opts,
         });
         return c.getDataProvider().getChildProviderPath("tables/" + table);
+    }
+
+    #! Gives a provider a logger of its own whose messages the test reads
+    private static KeepAppender keepLog(AbstractDataProvider prov) {
+        Logger logger("keep", LoggerLevel::getLevelInfo());
+        KeepAppender keep();
+        keep.open();
+        logger.addAppender(keep);
+        prov.setLogger(logger);
+        return keep;
+    }
+
+    #! Returns the warning of a search that a short page given again ended
+    private static string repeatWarning(string table, int records) {
+        return sprintf("WARN @pages-test/tables %y: the search ended at a page of %d record(s) that the app gave again "
+            "unchanged after the page before it; the page given again was dropped.  An app must give an empty answer "
+            "after its last record (see the record-based app development guide)", table, records);
     }
 
     private static list<int> seq(int from, int to) {
@@ -593,6 +633,7 @@ async function runWithTimeout(promise, delay) {
     #! An app that returns one short page unchanged on every call ends and drops the repeat
     repeatedShortPageTest(string mode) {
         AbstractDataProvider t = getTable("pages-test", "repeat-short");
+        KeepAppender keep = keepLog(t);
         foreach int bs in ((1000, 80, 60)) {
             handler.reset();
             list<hash<auto>> blks = readBlocks(t.searchRecordsBulk(bs));
@@ -600,13 +641,18 @@ async function runWithTimeout(promise, delay) {
             assertEq(seq(1, 40), blks[0].id, sprintf("%s: repeat-short bs=%d returns 40 records once", mode, bs));
             assertEq((1, 2), handler.getCounts("repeat-short"),
                 sprintf("%s: repeat-short bs=%d stops on 2nd identical short page", mode, bs));
+            # one warning for the page that was dropped, with the app, the action and the number of its records only
+            # (qoretechnologies/qore#10000)
+            assertEq((repeatWarning("repeat-short", 40),), keep.take(), sprintf("%s: repeat-short bs=%d warning", mode, bs));
         }
 
         # Repeated short page across a block boundary: block_size=50, page 1=1..30 (short), page 2=31..60 (short,
         # fills block 1 and leaves 51..60 in leftover); block 2 drains 51..60 then page 3 repeats 31..60 -> stops
         AbstractDataProvider tc = getTable("pages-test", "repeat-short-cross");
         handler.reset();
+        KeepAppender keep_cross = keepLog(tc);
         list<hash<auto>> cross_blks = readBlocks(tc.searchRecordsBulk(50));
+        assertEq((repeatWarning("repeat-short-cross", 30),), keep_cross.take(), mode + ": repeat-short-cross warning");
         assertEq((50, 10), (map $1.id.size(), cross_blks), mode + ": repeat-short-cross block sizes 50, 10");
         assertEq(seq(1, 60), flattenIds(cross_blks), mode + ": repeat-short-cross returns 1..60 once");
         assertEq((1, 2, 3), handler.getCounts("repeat-short-cross"),
@@ -641,6 +687,7 @@ async function runWithTimeout(promise, delay) {
     #! A full page that repeats is NOT compared and does NOT end the search
     repeatedFullPageTest(string mode) {
         AbstractDataProvider t = getTable("pages-test", "repeat-full");
+        KeepAppender keep = keepLog(t);
         # Page size is 50; with block_size 50 (exact full page) and limit 120 -> 50 + 50 + 20 = 120 records
         handler.reset();
         list<hash<auto>> blks = readBlocks(t.searchRecordsBulk(50, NOTHING, {"limit": 120}));
@@ -653,6 +700,8 @@ async function runWithTimeout(promise, delay) {
         blks = readBlocks(t.searchRecordsBulk(40, NOTHING, {"limit": 120}));
         assertEq((40, 40, 40), (map $1.id.size(), blks), mode + ": oversized repeating page continues to limit 120");
         assertEq(120, flattenIds(blks).size(), mode + ": 120 total records");
+        # full pages are no repeat: nothing is dropped and nothing is written
+        assertEq((), keep.take(), mode + ": no warning");
     }
 
     #! Updates and deletions by search across multiple short pages (250 records, pages of 100)

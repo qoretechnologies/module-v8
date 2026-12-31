@@ -140,7 +140,8 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
             },
         };
 
-        #! the methods of the pools and proxies of the full runtime that refuse sandboxed code
+        #! the methods of the pools and proxies of the full runtime, and of the warning of a search, that refuse sandboxed
+        #! code
         const Gated = {
             "JavaScriptInProcessPool.qc": ("hash<InProcessProgramInfo> get() [dom=PROCESS_CONTROL] {",
                 "auto execCall(hash<AsyncCallInfo> api, *softlist<auto> args) [dom=PROCESS_CONTROL] {",
@@ -150,13 +151,15 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                 "JavaScriptProgramProxy setupEventSource(Observable observable, string app, string action, string key,"),
             "JavaScriptProgramProxy.qc": (
                 "*hash<auto> searchRecords(string app, string id, string conn_name, hash<auto> conn_opts, int block_size,",
-                "*hash<auto> getRecords(string id) [dom=PROCESS_CONTROL] {",
+                "*hash<auto> getRecords(string id, *reference<*int> repeated) [dom=PROCESS_CONTROL] {",
                 "setupEventSource(TypeScriptActionEventDataProvider observable, string app, string action, string key,",
                 "auto getAsyncValue(hash<AsyncCallInfo> api, ...) [dom=PROCESS_CONTROL] {",
                 "*hash<string, hash<ActionOptionInfo>> getDynamicOptions(string app, string action, *string conn_name,",
                 "*HashDataType getDynamicType(string cmd, string app, string action, *string conn_name, "
                     "*hash<auto> conn_opts,",
                 "constructor() [dom=PROCESS_CONTROL] : TypeScriptProxy(True) {"),
+            "TypeScriptBulkRecordInterface.qc": ("keepRepeatedPage() [dom=PROCESS_CONTROL] {",
+                "*int takeRepeatedPage() [dom=PROCESS_CONTROL] {"),
             "JavaScriptProgramPool.qc": ("JavaScriptProgram getProgram() [dom=PROCESS_CONTROL] {",
                 "string getScriptPath() [dom=PROCESS_CONTROL] {",
                 "string getPath() [dom=PROCESS_CONTROL] {",
