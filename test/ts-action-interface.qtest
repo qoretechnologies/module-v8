@@ -34,6 +34,8 @@
 
 public class TypeScriptActionInterfaceTest inherits QUnit::Test {
     private {
+        #! The directory of the test; absolute, as the test can be started with a relative path
+        string test_dir = realpath(get_script_dir());
         Logger logger;
         #! The last webhook callback captured during webhook registration
         static code last_webhook_callback;
@@ -125,7 +127,7 @@ public class TypeScriptActionInterfaceTest inherits QUnit::Test {
 
     globalSetUp() {
         GoogleDiscoveryFixture::seed();
-        chdir(get_script_dir());
+        chdir(test_dir);
         JavaScriptProgramPool pool("var exports = {};
 // Returns a Promise that resolves immediately with the state of 'promise'
 function promiseState(promise) {
@@ -1009,7 +1011,7 @@ async function runWithTimeout(promise, delay) {
     }
 
     private testApi() {
-        chdir(get_script_dir());
+        chdir(test_dir);
         JavaScriptProgramPool pool("var exports = {};
 async function runWithTimeout(promise, delay) {
   if (typeof promise === 'function') {
@@ -1184,7 +1186,8 @@ async function runWithTimeout(promise, delay) {
 printf(\"%d %d\\n\", TypeScriptActionInterface::getCallTimeout().durationSeconds(),
     JavaScriptProgramProxy::getStartupTimeout().durationSeconds());
 ";
-        string module_dir = ENV.QORE_V8_TEST_QMOD_DIR ?? (get_script_dir() + "/../qlib");
+        string module_dir = ENV.QORE_V8_TEST_QMOD_DIR ?? (test_dir + "/../qlib");
+        assertTrue(is_dir(module_dir), "the directory of the modules exists");
         hash<auto> env = ENV - ("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT", "QORE_TYPESCRIPT_ACTION_SCRIPTS",
             "QORE_TYPESCRIPT_ACTION_TEST_SCRIPTS");
         env.QORE_MODULE_DIR = module_dir + ":" + (ENV.QORE_MODULE_DIR ?? "");
@@ -2481,7 +2484,7 @@ var obj = {
     private validationRegexDescOverrideTest() {
         string app = "RegexDescOverride-" + get_random_string(8);
         on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
-        chdir(get_script_dir());
+        chdir(test_dir);
         JavaScriptProgramPool pool = registerJavaScriptApp(app, sprintf("{
     'rest': {'url': 'https://example.invalid', 'data': 'json'},
     'openapi': %s,
