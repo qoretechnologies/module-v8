@@ -995,6 +995,7 @@ rest_modifiers: {
     - a webhook that cannot be deleted at the host is deleted with the next stop of its trigger, and the stop raises the
       error of the service, if there is one
       (<a href="https://github.com/qoretechnologies/qore/issues/10472">issue 10472</a>)
+    - Jira: a trigger whose webhook Jira refuses raises an error with Jira's reasons when it is started
 
     @section TypeScriptActionInterface_v1_5_3 TypeScriptActionInterface v1.5.3
     - version 2.4.2 of the v8 module is needed
