@@ -4,7 +4,7 @@
 import http, { Server } from 'node:http';
 import https from 'node:https';
 import { AddressInfo } from 'node:net';
-import { checkPathId, encodePathId } from '../global/helpers/path-id';
+import { checkPathId, encodePathId, idNumber } from '../global/helpers/path-id';
 
 // The address of every request that deletes, removes, archives, cancels, disables or unpublishes by an ID, and of
 // changes through a client library that does not encode an ID, as a server on the loopback interface gets it: an ID is
@@ -240,6 +240,7 @@ const REFUSED = [
   '..%20',
   '..%09',
 ];
+const REFUSED_NUMBERS = [...REFUSED, 0, -1, 1.5, '0', '-1', '1.5', '1e3', '0x1', 'a', '1/2'];
 
 type TRow = [
   app: string,
@@ -1032,6 +1033,35 @@ describe('encodePathId()', () => {
   });
 });
 
+describe('idNumber()', () => {
+  it.each([
+    [5, 5],
+    ['5', 5],
+    [' 12 ', 12],
+    ['007', 7],
+    [Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER],
+  ])('%j is %j', (id, expected) => expect(idNumber(id, 'id')).toBe(expected));
+
+  it.each([
+    ...REFUSED_NUMBERS,
+    undefined,
+    null,
+    {},
+    [],
+    [5],
+    true,
+    NaN,
+    Infinity,
+    // these are not exact: the request would have another number
+    '9007199254740993',
+    Number.MAX_SAFE_INTEGER + 1,
+  ])('refuses %j', (id) => {
+    class OwnError extends Error {}
+    expect(() => idNumber(id, 'the_id', OwnError)).toThrow(OwnError);
+    expect(() => idNumber(id, 'the_id', OwnError)).toThrow(/"the_id" needs an ID, a whole number/);
+  });
+});
+
 describe.each([
   ['delete_list', 'DELETE /v3/contacts/lists/7'],
   ['remove_contacts_from_list', 'POST /v3/contacts/lists/7/contacts/remove'],
@@ -1071,12 +1101,12 @@ describe('Azure DevOps: the project of a work item', () => {
 });
 
 describe.each([
-  ['an ID', ROWS, IDS],
-  ['an ID that the client does not encode', CLIENT_ROWS, IDS],
-  ['an ID for Notion', NOTION_ROWS, IDS.filter(([id]) => !id.includes('..'))],
-  ['a message ID', MESSAGE_ROWS, IDS.filter(([id]) => !id.includes('/'))],
-  ['an ID that the client encodes', LITERAL_ROWS, LITERAL_IDS],
-])('the address with %s', (_kind, rows, ids) => {
+  ['an ID', ROWS, IDS, REFUSED],
+  ['an ID that the client does not encode', CLIENT_ROWS, IDS, REFUSED],
+  ['an ID for Notion', NOTION_ROWS, IDS.filter(([id]) => !id.includes('..')), REFUSED],
+  ['a message ID', MESSAGE_ROWS, IDS.filter(([id]) => !id.includes('/')), REFUSED],
+  ['an ID that the client encodes', LITERAL_ROWS, LITERAL_IDS, REFUSED],
+])('the address with %s', (_kind, rows, ids, refused) => {
   describe.each(rows)('%s %s', (app, action, opts, target) => {
     it(`${target('<id>')}: the ID is one name`, async () => {
       const got: Record<string, string | undefined> = {};
@@ -1090,7 +1120,7 @@ describe.each([
     });
 
     it(`${target('<id>')}: refuses what is no ID before any request`, async () => {
-      for (const id of REFUSED) {
+      for (const id of refused) {
         const result = await run(app, action, opts(id)).catch((error) => ({
           error: String(error),
         }));

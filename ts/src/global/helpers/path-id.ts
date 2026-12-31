@@ -64,6 +64,45 @@ export const checkPathId = (
 ): string => checkId(id, `The option "${name}"`, ErrorClass);
 
 /**
+ * Checks an ID that a request has outside of its address, such as in its body, and returns it without the spaces around
+ * it: the form of an ID that was typed is checked before the request, and the service answers whether it exists.
+ *
+ * What checkPathId() refuses is refused here too.  An ID in the address is written with apiPath`...` or encodePathId().
+ *
+ * @param id the ID that the caller gave
+ * @param name the name of the option, for the error
+ * @param ErrorClass the class of the error
+ */
+export const idText = (id: unknown, name: string, ErrorClass: TPathIdErrorClass = Error): string =>
+  checkPathId(id, name, ErrorClass).trim();
+
+/**
+ * Checks the ID of a service whose IDs are whole numbers from 1 on, and returns it as a number.
+ *
+ * A text of digits is taken, too, as a template or a variable can give one.  For an ID in an address and in a body; the
+ * service answers whether it exists.
+ *
+ * @param id the ID that the caller gave
+ * @param name the name of the option, for the error
+ * @param ErrorClass the class of the error
+ */
+export const idNumber = (
+  id: unknown,
+  name: string,
+  ErrorClass: TPathIdErrorClass = Error
+): number => {
+  const number = typeof id === 'string' && /^\s*\d+\s*$/.test(id) ? Number(id) : id;
+
+  if (typeof number !== 'number' || !Number.isSafeInteger(number) || number <= 0) {
+    throw new ErrorClass(
+      `The option "${name}" needs an ID, a whole number from 1 on; got ${JSON.stringify(id) ?? 'no value'}`
+    );
+  }
+
+  return number;
+};
+
+/**
  * Returns an ID as one name in the path of a request.
  *
  * Characters that would change the address ("/", "?", "#", "\" and others) are encoded.  An ID that was already usable

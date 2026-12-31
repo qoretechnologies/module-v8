@@ -309,6 +309,24 @@ const options = {
 };
 ```
 
+**Lists that are not complete** — a function that reads only the first entries of the service (`maxResults`) hides the
+others from the form. A required field with such a list takes a typed ID, too:
+
+- set `allowed_values_creatable: true`, or `element_allowed_values_creatable: true` for a list of IDs;
+- end its `longDesc`, in every language, with the limit: "The list of choices has at most the first 500 surveys; for
+  another one, type its ID". Say which entries they are if they are not the first ones ("the 500 items published
+  last"), and what to type if it is no ID;
+- if the request changes, deletes or sends the item, add: "Check it: a wrong ID can hit another survey";
+- check the form of the ID before any request, with a function of the app that names the option in its error
+  (`helpers/typed-id.ts` of SurveyMonkey and Mautic). It calls `idText()`, or `idNumber()` for an ID that is a whole
+  number (`global/helpers/path-id.ts`). An address takes the ID only encoded: `` apiPath`surveys/${id}` ``. Do not ask
+  the service first: its answer to the request says whether the ID exists;
+- add the function, its limit and the sentence to "incomplete" in `ts/src/tests/data/typed-ids.json`.
+
+`ts/src/tests/typed-ids.test.ts` checks all of this for every field that uses the function, and counts the entries of
+a longer list. It also fails for a new list of a required field that stands nowhere in the data file: look whether the
+function stops at a number of entries before you add it there.
+
 ### Required Groups
 
 When multiple optional fields exist and at least one must be provided (e.g., update actions where

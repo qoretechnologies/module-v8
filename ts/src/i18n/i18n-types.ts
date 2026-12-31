@@ -12810,7 +12810,7 @@ type RootTranslation = {
 										 */
 										shortDesc: string
 										/**
-										 * T​h​e​ ​v​a​l​u​e​ ​t​o​ ​c​o​m​p​a​r​e​ ​a​g​a​i​n​s​t​.​ ​R​o​w​s​ ​m​a​t​c​h​i​n​g​ ​t​h​i​s​ ​c​o​n​d​i​t​i​o​n​ ​w​i​l​l​ ​b​e​ ​d​e​l​e​t​e​d​.
+										 * T​h​e​ ​v​a​l​u​e​ ​t​o​ ​c​o​m​p​a​r​e​ ​a​g​a​i​n​s​t​.​ ​R​o​w​s​ ​m​a​t​c​h​i​n​g​ ​t​h​i​s​ ​c​o​n​d​i​t​i​o​n​ ​w​i​l​l​ ​b​e​ ​d​e​l​e​t​e​d​.​ ​O​n​l​y​ ​"​E​q​u​a​l​s​"​ ​t​a​k​e​s​ ​a​n​ ​e​m​p​t​y​ ​v​a​l​u​e​.​ ​I​n​ ​a​ ​p​a​t​t​e​r​n​ ​m​a​t​c​h​,​ ​%​ ​a​n​d​ ​*​ ​s​t​a​n​d​ ​f​o​r​ ​a​n​y​ ​c​h​a​r​a​c​t​e​r​s​ ​a​n​d​ ​_​ ​f​o​r​ ​o​n​e​ ​c​h​a​r​a​c​t​e​r​;​ ​t​h​e​ ​p​a​t​t​e​r​n​ ​n​e​e​d​s​ ​a​n​o​t​h​e​r​ ​c​h​a​r​a​c​t​e​r​ ​a​s​ ​w​e​l​l​.​ ​F​o​r​ ​"​I​n​ ​l​i​s​t​"​,​ ​s​e​p​a​r​a​t​e​ ​t​h​e​ ​v​a​l​u​e​s​ ​w​i​t​h​ ​c​o​m​m​a​s​;​ ​t​h​e​y​ ​c​a​n​n​o​t​ ​h​a​v​e​ ​d​o​u​b​l​e​ ​q​u​o​t​e​s​ ​o​r​ ​b​a​c​k​s​l​a​s​h​e​s​.
 										 */
 										longDesc: string
 									}
@@ -18891,7 +18891,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * D​e​f​i​n​e​ ​t​h​e​ ​o​r​d​e​r​i​n​g​ ​c​r​i​t​e​r​i​a​ ​f​o​r​ ​d​o​c​u​m​e​n​t​s​.​ ​T​h​e​ ​t​r​i​g​g​e​r​ ​w​i​l​l​ ​a​c​t​i​v​a​t​e​ ​f​o​r​ ​d​o​c​u​m​e​n​t​s​ ​t​h​a​t​ ​a​p​p​e​a​r​ ​a​t​ ​t​h​e​ ​t​o​p​ ​o​f​ ​t​h​e​ ​o​r​d​e​r​e​d​ ​l​i​s​t​.​ ​I​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​,​ ​d​o​c​u​m​e​n​t​s​ ​a​r​e​ ​o​r​d​e​r​e​d​ ​b​y​ ​c​r​e​a​t​i​o​n​ ​t​i​m​e​ ​i​n​ ​d​e​s​c​e​n​d​i​n​g​ ​o​r​d​e​r​ ​(​n​e​w​e​s​t​ ​f​i​r​s​t​)​.
+							 * D​e​f​i​n​e​ ​t​h​e​ ​o​r​d​e​r​i​n​g​ ​c​r​i​t​e​r​i​a​ ​f​o​r​ ​d​o​c​u​m​e​n​t​s​.​ ​T​h​e​ ​t​r​i​g​g​e​r​ ​w​i​l​l​ ​a​c​t​i​v​a​t​e​ ​f​o​r​ ​d​o​c​u​m​e​n​t​s​ ​t​h​a​t​ ​a​p​p​e​a​r​ ​a​t​ ​t​h​e​ ​t​o​p​ ​o​f​ ​t​h​e​ ​o​r​d​e​r​e​d​ ​l​i​s​t​.​ ​I​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​,​ ​d​o​c​u​m​e​n​t​s​ ​a​r​e​ ​o​r​d​e​r​e​d​ ​b​y​ ​I​D​ ​i​n​ ​d​e​s​c​e​n​d​i​n​g​ ​o​r​d​e​r​;​ ​i​f​ ​t​h​e​r​e​ ​a​r​e​ ​m​o​r​e​ ​t​h​a​n​ ​5​0​ ​i​n​ ​t​o​t​a​l​,​ ​t​h​i​s​ ​t​r​i​g​g​e​r​ ​c​a​n​ ​t​h​e​n​ ​m​i​s​s​ ​s​o​m​e​ ​o​f​ ​t​h​e​m​.
 							 */
 							longDesc: string
 							type: {
@@ -29657,7 +29657,7 @@ type RootTranslation = {
 					 */
 					shortDesc: string
 					/**
-					 * T​h​i​s​ ​t​r​i​g​g​e​r​ ​m​o​n​i​t​o​r​s​ ​f​o​r​ ​n​e​w​l​y​ ​c​r​e​a​t​e​d​ ​E​C​2​ ​i​n​s​t​a​n​c​e​s​ ​o​r​ ​i​n​s​t​a​n​c​e​s​ ​t​h​a​t​ ​h​a​v​e​ ​t​r​a​n​s​i​t​i​o​n​e​d​ ​t​o​ ​s​p​e​c​i​f​i​c​ ​s​t​a​t​e​s​ ​l​i​k​e​ ​p​e​n​d​i​n​g​ ​o​r​ ​r​u​n​n​i​n​g​.​ ​I​t​ ​p​r​o​v​i​d​e​s​ ​c​o​m​p​r​e​h​e​n​s​i​v​e​ ​i​n​s​t​a​n​c​e​ ​i​n​f​o​r​m​a​t​i​o​n​ ​i​n​c​l​u​d​i​n​g​ ​n​e​t​w​o​r​k​i​n​g​ ​d​e​t​a​i​l​s​,​ ​t​a​g​s​,​ ​a​n​d​ ​c​o​n​f​i​g​u​r​a​t​i​o​n​.
+					 * T​h​i​s​ ​t​r​i​g​g​e​r​ ​m​o​n​i​t​o​r​s​ ​f​o​r​ ​n​e​w​l​y​ ​c​r​e​a​t​e​d​ ​E​C​2​ ​i​n​s​t​a​n​c​e​s​ ​o​r​ ​i​n​s​t​a​n​c​e​s​ ​t​h​a​t​ ​h​a​v​e​ ​t​r​a​n​s​i​t​i​o​n​e​d​ ​t​o​ ​s​p​e​c​i​f​i​c​ ​s​t​a​t​e​s​ ​l​i​k​e​ ​p​e​n​d​i​n​g​ ​o​r​ ​r​u​n​n​i​n​g​.​ ​I​t​ ​p​r​o​v​i​d​e​s​ ​c​o​m​p​r​e​h​e​n​s​i​v​e​ ​i​n​s​t​a​n​c​e​ ​i​n​f​o​r​m​a​t​i​o​n​ ​i​n​c​l​u​d​i​n​g​ ​n​e​t​w​o​r​k​i​n​g​ ​d​e​t​a​i​l​s​,​ ​t​a​g​s​,​ ​a​n​d​ ​c​o​n​f​i​g​u​r​a​t​i​o​n​.​ ​I​f​ ​t​h​e​r​e​ ​a​r​e​ ​m​o​r​e​ ​t​h​a​n​ ​1​,​0​0​0​ ​i​n​ ​t​o​t​a​l​,​ ​t​h​i​s​ ​t​r​i​g​g​e​r​ ​c​a​n​ ​m​i​s​s​ ​s​o​m​e​ ​o​f​ ​t​h​e​m​.
 					 */
 					longDesc: string
 					options: {
@@ -29701,7 +29701,7 @@ type RootTranslation = {
 					 */
 					shortDesc: string
 					/**
-					 * T​h​i​s​ ​t​r​i​g​g​e​r​ ​m​o​n​i​t​o​r​s​ ​f​o​r​ ​n​e​w​ ​s​c​h​e​d​u​l​e​d​ ​e​v​e​n​t​s​ ​o​n​ ​E​C​2​ ​i​n​s​t​a​n​c​e​s​ ​s​u​c​h​ ​a​s​ ​s​y​s​t​e​m​ ​r​e​b​o​o​t​s​,​ ​m​a​i​n​t​e​n​a​n​c​e​ ​w​i​n​d​o​w​s​,​ ​o​r​ ​i​n​s​t​a​n​c​e​ ​r​e​t​i​r​e​m​e​n​t​s​.​ ​I​t​ ​h​e​l​p​s​ ​y​o​u​ ​s​t​a​y​ ​i​n​f​o​r​m​e​d​ ​a​b​o​u​t​ ​u​p​c​o​m​i​n​g​ ​A​W​S​-​i​n​i​t​i​a​t​e​d​ ​a​c​t​i​o​n​s​ ​o​n​ ​y​o​u​r​ ​i​n​f​r​a​s​t​r​u​c​t​u​r​e​.
+					 * T​h​i​s​ ​t​r​i​g​g​e​r​ ​m​o​n​i​t​o​r​s​ ​f​o​r​ ​n​e​w​ ​s​c​h​e​d​u​l​e​d​ ​e​v​e​n​t​s​ ​o​n​ ​E​C​2​ ​i​n​s​t​a​n​c​e​s​ ​s​u​c​h​ ​a​s​ ​s​y​s​t​e​m​ ​r​e​b​o​o​t​s​,​ ​m​a​i​n​t​e​n​a​n​c​e​ ​w​i​n​d​o​w​s​,​ ​o​r​ ​i​n​s​t​a​n​c​e​ ​r​e​t​i​r​e​m​e​n​t​s​.​ ​I​t​ ​h​e​l​p​s​ ​y​o​u​ ​s​t​a​y​ ​i​n​f​o​r​m​e​d​ ​a​b​o​u​t​ ​u​p​c​o​m​i​n​g​ ​A​W​S​-​i​n​i​t​i​a​t​e​d​ ​a​c​t​i​o​n​s​ ​o​n​ ​y​o​u​r​ ​i​n​f​r​a​s​t​r​u​c​t​u​r​e​.​ ​I​f​ ​t​h​e​r​e​ ​a​r​e​ ​m​o​r​e​ ​t​h​a​n​ ​1​,​0​0​0​ ​i​n​ ​t​o​t​a​l​,​ ​t​h​i​s​ ​t​r​i​g​g​e​r​ ​c​a​n​ ​m​i​s​s​ ​s​o​m​e​ ​o​f​ ​t​h​e​m​.
 					 */
 					longDesc: string
 					options: {
@@ -30527,7 +30527,7 @@ type RootTranslation = {
 					 */
 					shortDesc: string
 					/**
-					 * M​o​n​i​t​o​r​s​ ​y​o​u​r​ ​A​W​S​ ​a​c​c​o​u​n​t​ ​f​o​r​ ​n​e​w​l​y​ ​c​r​e​a​t​e​d​ ​L​a​m​b​d​a​ ​f​u​n​c​t​i​o​n​s​ ​i​n​ ​a​ ​s​p​e​c​i​f​i​e​d​ ​r​e​g​i​o​n​.​ ​T​h​i​s​ ​t​r​i​g​g​e​r​ ​f​i​r​e​s​ ​w​h​e​n​ ​a​ ​n​e​w​ ​f​u​n​c​t​i​o​n​ ​i​s​ ​d​e​t​e​c​t​e​d​,​ ​p​r​o​v​i​d​i​n​g​ ​c​o​m​p​r​e​h​e​n​s​i​v​e​ ​f​u​n​c​t​i​o​n​ ​d​e​t​a​i​l​s​.
+					 * M​o​n​i​t​o​r​s​ ​y​o​u​r​ ​A​W​S​ ​a​c​c​o​u​n​t​ ​f​o​r​ ​n​e​w​l​y​ ​c​r​e​a​t​e​d​ ​L​a​m​b​d​a​ ​f​u​n​c​t​i​o​n​s​ ​i​n​ ​a​ ​s​p​e​c​i​f​i​e​d​ ​r​e​g​i​o​n​.​ ​T​h​i​s​ ​t​r​i​g​g​e​r​ ​f​i​r​e​s​ ​w​h​e​n​ ​a​ ​n​e​w​ ​f​u​n​c​t​i​o​n​ ​i​s​ ​d​e​t​e​c​t​e​d​,​ ​p​r​o​v​i​d​i​n​g​ ​c​o​m​p​r​e​h​e​n​s​i​v​e​ ​f​u​n​c​t​i​o​n​ ​d​e​t​a​i​l​s​.​ ​I​f​ ​t​h​e​r​e​ ​a​r​e​ ​m​o​r​e​ ​t​h​a​n​ ​1​,​0​0​0​ ​i​n​ ​t​o​t​a​l​,​ ​t​h​i​s​ ​t​r​i​g​g​e​r​ ​c​a​n​ ​m​i​s​s​ ​s​o​m​e​ ​o​f​ ​t​h​e​m​.
 					 */
 					longDesc: string
 					options: {
@@ -30557,7 +30557,7 @@ type RootTranslation = {
 					 */
 					shortDesc: string
 					/**
-					 * M​o​n​i​t​o​r​s​ ​y​o​u​r​ ​A​W​S​ ​a​c​c​o​u​n​t​ ​f​o​r​ ​n​e​w​l​y​ ​p​u​b​l​i​s​h​e​d​ ​L​a​m​b​d​a​ ​l​a​y​e​r​ ​v​e​r​s​i​o​n​s​ ​i​n​ ​a​ ​s​p​e​c​i​f​i​e​d​ ​r​e​g​i​o​n​.​ ​T​h​i​s​ ​t​r​i​g​g​e​r​ ​f​i​r​e​s​ ​w​h​e​n​ ​a​ ​n​e​w​ ​l​a​y​e​r​ ​v​e​r​s​i​o​n​ ​i​s​ ​d​e​t​e​c​t​e​d​,​ ​p​r​o​v​i​d​i​n​g​ ​l​a​y​e​r​ ​v​e​r​s​i​o​n​ ​d​e​t​a​i​l​s​.
+					 * M​o​n​i​t​o​r​s​ ​y​o​u​r​ ​A​W​S​ ​a​c​c​o​u​n​t​ ​f​o​r​ ​n​e​w​l​y​ ​p​u​b​l​i​s​h​e​d​ ​L​a​m​b​d​a​ ​l​a​y​e​r​ ​v​e​r​s​i​o​n​s​ ​i​n​ ​a​ ​s​p​e​c​i​f​i​e​d​ ​r​e​g​i​o​n​.​ ​T​h​i​s​ ​t​r​i​g​g​e​r​ ​f​i​r​e​s​ ​w​h​e​n​ ​a​ ​n​e​w​ ​l​a​y​e​r​ ​v​e​r​s​i​o​n​ ​i​s​ ​d​e​t​e​c​t​e​d​,​ ​p​r​o​v​i​d​i​n​g​ ​l​a​y​e​r​ ​v​e​r​s​i​o​n​ ​d​e​t​a​i​l​s​.​ ​I​f​ ​t​h​e​r​e​ ​a​r​e​ ​m​o​r​e​ ​t​h​a​n​ ​1​,​0​0​0​ ​i​n​ ​t​o​t​a​l​,​ ​t​h​i​s​ ​t​r​i​g​g​e​r​ ​c​a​n​ ​m​i​s​s​ ​s​o​m​e​ ​o​f​ ​t​h​e​m​.
 					 */
 					longDesc: string
 					options: {
@@ -30643,7 +30643,7 @@ type RootTranslation = {
 					 */
 					shortDesc: string
 					/**
-					 * T​h​i​s​ ​t​r​i​g​g​e​r​ ​m​o​n​i​t​o​r​s​ ​f​o​r​ ​n​e​w​l​y​ ​c​r​e​a​t​e​d​ ​C​l​o​u​d​F​r​o​n​t​ ​d​i​s​t​r​i​b​u​t​i​o​n​s​ ​i​n​ ​y​o​u​r​ ​A​W​S​ ​a​c​c​o​u​n​t​.​ ​I​t​ ​w​i​l​l​ ​f​i​r​e​ ​w​h​e​n​e​v​e​r​ ​a​ ​n​e​w​ ​d​i​s​t​r​i​b​u​t​i​o​n​ ​i​s​ ​d​e​t​e​c​t​e​d​,​ ​p​r​o​v​i​d​i​n​g​ ​d​e​t​a​i​l​s​ ​a​b​o​u​t​ ​t​h​e​ ​d​i​s​t​r​i​b​u​t​i​o​n​ ​c​o​n​f​i​g​u​r​a​t​i​o​n​ ​a​n​d​ ​s​t​a​t​u​s​.
+					 * T​h​i​s​ ​t​r​i​g​g​e​r​ ​m​o​n​i​t​o​r​s​ ​f​o​r​ ​n​e​w​l​y​ ​c​r​e​a​t​e​d​ ​C​l​o​u​d​F​r​o​n​t​ ​d​i​s​t​r​i​b​u​t​i​o​n​s​ ​i​n​ ​y​o​u​r​ ​A​W​S​ ​a​c​c​o​u​n​t​.​ ​I​t​ ​w​i​l​l​ ​f​i​r​e​ ​w​h​e​n​e​v​e​r​ ​a​ ​n​e​w​ ​d​i​s​t​r​i​b​u​t​i​o​n​ ​i​s​ ​d​e​t​e​c​t​e​d​,​ ​p​r​o​v​i​d​i​n​g​ ​d​e​t​a​i​l​s​ ​a​b​o​u​t​ ​t​h​e​ ​d​i​s​t​r​i​b​u​t​i​o​n​ ​c​o​n​f​i​g​u​r​a​t​i​o​n​ ​a​n​d​ ​s​t​a​t​u​s​.​ ​I​f​ ​t​h​e​r​e​ ​a​r​e​ ​m​o​r​e​ ​t​h​a​n​ ​1​,​0​0​0​ ​i​n​ ​t​o​t​a​l​,​ ​t​h​i​s​ ​t​r​i​g​g​e​r​ ​c​a​n​ ​m​i​s​s​ ​s​o​m​e​ ​o​f​ ​t​h​e​m​.
 					 */
 					longDesc: string
 				}
@@ -31023,7 +31023,7 @@ type RootTranslation = {
 					 */
 					shortDesc: string
 					/**
-					 * M​o​n​i​t​o​r​s​ ​y​o​u​r​ ​A​W​S​ ​a​c​c​o​u​n​t​ ​f​o​r​ ​n​e​w​l​y​ ​c​r​e​a​t​e​d​ ​C​l​o​u​d​W​a​t​c​h​ ​a​l​a​r​m​s​,​ ​a​l​l​o​w​i​n​g​ ​y​o​u​ ​t​o​ ​a​u​t​o​m​a​t​i​c​a​l​l​y​ ​r​e​s​p​o​n​d​ ​t​o​ ​n​e​w​ ​m​o​n​i​t​o​r​i​n​g​ ​c​o​n​f​i​g​u​r​a​t​i​o​n​s​.​ ​U​s​e​f​u​l​ ​f​o​r​ ​a​u​d​i​t​ ​t​r​a​i​l​s​,​ ​n​o​t​i​f​i​c​a​t​i​o​n​ ​s​e​t​u​p​s​,​ ​a​n​d​ ​a​u​t​o​m​a​t​e​d​ ​a​l​a​r​m​ ​c​o​n​f​i​g​u​r​a​t​i​o​n​ ​w​o​r​k​f​l​o​w​s​.
+					 * M​o​n​i​t​o​r​s​ ​y​o​u​r​ ​A​W​S​ ​a​c​c​o​u​n​t​ ​f​o​r​ ​n​e​w​l​y​ ​c​r​e​a​t​e​d​ ​C​l​o​u​d​W​a​t​c​h​ ​a​l​a​r​m​s​,​ ​a​l​l​o​w​i​n​g​ ​y​o​u​ ​t​o​ ​a​u​t​o​m​a​t​i​c​a​l​l​y​ ​r​e​s​p​o​n​d​ ​t​o​ ​n​e​w​ ​m​o​n​i​t​o​r​i​n​g​ ​c​o​n​f​i​g​u​r​a​t​i​o​n​s​.​ ​U​s​e​f​u​l​ ​f​o​r​ ​a​u​d​i​t​ ​t​r​a​i​l​s​,​ ​n​o​t​i​f​i​c​a​t​i​o​n​ ​s​e​t​u​p​s​,​ ​a​n​d​ ​a​u​t​o​m​a​t​e​d​ ​a​l​a​r​m​ ​c​o​n​f​i​g​u​r​a​t​i​o​n​ ​w​o​r​k​f​l​o​w​s​.​ ​I​f​ ​t​h​e​r​e​ ​a​r​e​ ​m​o​r​e​ ​t​h​a​n​ ​1​,​0​0​0​ ​i​n​ ​t​o​t​a​l​,​ ​t​h​i​s​ ​t​r​i​g​g​e​r​ ​c​a​n​ ​m​i​s​s​ ​s​o​m​e​ ​o​f​ ​t​h​e​m​.
 					 */
 					longDesc: string
 					options: {
@@ -31067,7 +31067,7 @@ type RootTranslation = {
 					 */
 					shortDesc: string
 					/**
-					 * M​o​n​i​t​o​r​s​ ​C​l​o​u​d​W​a​t​c​h​ ​a​l​a​r​m​s​ ​f​o​r​ ​s​t​a​t​e​ ​c​h​a​n​g​e​s​ ​b​e​t​w​e​e​n​ ​O​K​,​ ​A​L​A​R​M​,​ ​a​n​d​ ​I​N​S​U​F​F​I​C​I​E​N​T​_​D​A​T​A​ ​s​t​a​t​e​s​.​ ​E​s​s​e​n​t​i​a​l​ ​f​o​r​ ​a​u​t​o​m​a​t​e​d​ ​i​n​c​i​d​e​n​t​ ​r​e​s​p​o​n​s​e​,​ ​e​s​c​a​l​a​t​i​o​n​ ​w​o​r​k​f​l​o​w​s​,​ ​a​n​d​ ​r​e​a​l​-​t​i​m​e​ ​m​o​n​i​t​o​r​i​n​g​ ​n​o​t​i​f​i​c​a​t​i​o​n​s​.
+					 * M​o​n​i​t​o​r​s​ ​C​l​o​u​d​W​a​t​c​h​ ​a​l​a​r​m​s​ ​f​o​r​ ​s​t​a​t​e​ ​c​h​a​n​g​e​s​ ​b​e​t​w​e​e​n​ ​O​K​,​ ​A​L​A​R​M​,​ ​a​n​d​ ​I​N​S​U​F​F​I​C​I​E​N​T​_​D​A​T​A​ ​s​t​a​t​e​s​.​ ​E​s​s​e​n​t​i​a​l​ ​f​o​r​ ​a​u​t​o​m​a​t​e​d​ ​i​n​c​i​d​e​n​t​ ​r​e​s​p​o​n​s​e​,​ ​e​s​c​a​l​a​t​i​o​n​ ​w​o​r​k​f​l​o​w​s​,​ ​a​n​d​ ​r​e​a​l​-​t​i​m​e​ ​m​o​n​i​t​o​r​i​n​g​ ​n​o​t​i​f​i​c​a​t​i​o​n​s​.​ ​I​f​ ​t​h​e​r​e​ ​a​r​e​ ​m​o​r​e​ ​t​h​a​n​ ​1​,​0​0​0​ ​i​n​ ​t​o​t​a​l​,​ ​t​h​i​s​ ​t​r​i​g​g​e​r​ ​c​a​n​ ​m​i​s​s​ ​s​o​m​e​ ​o​f​ ​t​h​e​m​.
 					 */
 					longDesc: string
 					options: {
@@ -31473,7 +31473,7 @@ type RootTranslation = {
 					 */
 					shortDesc: string
 					/**
-					 * M​o​n​i​t​o​r​s​ ​y​o​u​r​ ​A​m​a​z​o​n​ ​S​N​S​ ​s​e​r​v​i​c​e​ ​f​o​r​ ​n​e​w​l​y​ ​c​r​e​a​t​e​d​ ​t​o​p​i​c​s​ ​a​n​d​ ​t​r​i​g​g​e​r​s​ ​w​h​e​n​ ​a​ ​n​e​w​ ​t​o​p​i​c​ ​i​s​ ​d​e​t​e​c​t​e​d​ ​i​n​ ​y​o​u​r​ ​s​p​e​c​i​f​i​e​d​ ​r​e​g​i​o​n​.
+					 * M​o​n​i​t​o​r​s​ ​y​o​u​r​ ​A​m​a​z​o​n​ ​S​N​S​ ​s​e​r​v​i​c​e​ ​f​o​r​ ​n​e​w​l​y​ ​c​r​e​a​t​e​d​ ​t​o​p​i​c​s​ ​a​n​d​ ​t​r​i​g​g​e​r​s​ ​w​h​e​n​ ​a​ ​n​e​w​ ​t​o​p​i​c​ ​i​s​ ​d​e​t​e​c​t​e​d​ ​i​n​ ​y​o​u​r​ ​s​p​e​c​i​f​i​e​d​ ​r​e​g​i​o​n​.​ ​I​f​ ​t​h​e​r​e​ ​a​r​e​ ​m​o​r​e​ ​t​h​a​n​ ​1​,​0​0​0​ ​i​n​ ​t​o​t​a​l​,​ ​t​h​i​s​ ​t​r​i​g​g​e​r​ ​c​a​n​ ​m​i​s​s​ ​s​o​m​e​ ​o​f​ ​t​h​e​m​.
 					 */
 					longDesc: string
 					options: {
@@ -32888,7 +32888,7 @@ type RootTranslation = {
 					 */
 					shortDesc: string
 					/**
-					 * M​o​n​i​t​o​r​s​ ​f​o​r​ ​n​e​w​l​y​ ​c​r​e​a​t​e​d​ ​A​m​a​z​o​n​ ​S​Q​S​ ​q​u​e​u​e​s​ ​i​n​ ​t​h​e​ ​s​p​e​c​i​f​i​e​d​ ​r​e​g​i​o​n​ ​a​n​d​ ​t​r​i​g​g​e​r​s​ ​w​h​e​n​ ​n​e​w​ ​q​u​e​u​e​s​ ​a​r​e​ ​d​e​t​e​c​t​e​d​.
+					 * M​o​n​i​t​o​r​s​ ​f​o​r​ ​n​e​w​l​y​ ​c​r​e​a​t​e​d​ ​A​m​a​z​o​n​ ​S​Q​S​ ​q​u​e​u​e​s​ ​i​n​ ​t​h​e​ ​s​p​e​c​i​f​i​e​d​ ​r​e​g​i​o​n​ ​a​n​d​ ​t​r​i​g​g​e​r​s​ ​w​h​e​n​ ​n​e​w​ ​q​u​e​u​e​s​ ​a​r​e​ ​d​e​t​e​c​t​e​d​.​ ​I​f​ ​t​h​e​r​e​ ​a​r​e​ ​m​o​r​e​ ​t​h​a​n​ ​1​,​0​0​0​ ​i​n​ ​t​o​t​a​l​,​ ​t​h​i​s​ ​t​r​i​g​g​e​r​ ​c​a​n​ ​m​i​s​s​ ​s​o​m​e​ ​o​f​ ​t​h​e​m​.
 					 */
 					longDesc: string
 					options: {
@@ -43858,14 +43858,10 @@ type RootTranslation = {
 				 */
 				title: string
 				/**
-				 * T​o​ ​c​o​n​n​e​c​t​ ​t​o​ ​G​o​o​g​l​e​ ​A​d​s​,​ ​y​o​u​ ​n​e​e​d​ ​a​ ​*​*​G​o​o​g​l​e​ ​O​A​u​t​h​2​ ​c​o​n​n​e​c​t​i​o​n​*​*​ ​a​n​d​ ​a​ ​f​o​l​l​o​w​i​n​g​ ​a​d​d​i​t​i​o​n​a​l​ ​o​p​t​i​o​n​s​:​
+				 * T​o​ ​c​o​n​n​e​c​t​ ​t​o​ ​G​o​o​g​l​e​ ​A​d​s​,​ ​y​o​u​ ​n​e​e​d​ ​a​ ​*​*​G​o​o​g​l​e​ ​O​A​u​t​h​2​ ​c​o​n​n​e​c​t​i​o​n​*​*​.​
 			​
 			​#​#​ ​D​e​v​e​l​o​p​e​r​ ​T​o​k​e​n​
-			​A​ ​d​e​v​e​l​o​p​e​r​ ​t​o​k​e​n​ ​i​s​ ​r​e​q​u​i​r​e​d​ ​t​o​ ​a​c​c​e​s​s​ ​t​h​e​ ​G​o​o​g​l​e​ ​A​d​s​ ​A​P​I​.​ ​T​o​ ​o​b​t​a​i​n​ ​o​n​e​:​
-			​1​.​ ​S​i​g​n​ ​i​n​ ​t​o​ ​y​o​u​r​ ​*​*​G​o​o​g​l​e​ ​A​d​s​ ​M​a​n​a​g​e​r​ ​A​c​c​o​u​n​t​*​*​
-			​2​.​ ​N​a​v​i​g​a​t​e​ ​t​o​ ​*​*​T​o​o​l​s​ ​&​ ​S​e​t​t​i​n​g​s​*​*​ ​>​ ​*​*​A​P​I​ ​C​e​n​t​e​r​*​*​
-			​3​.​ ​A​p​p​l​y​ ​f​o​r​ ​a​ ​d​e​v​e​l​o​p​e​r​ ​t​o​k​e​n​ ​i​f​ ​y​o​u​ ​d​o​n​'​t​ ​h​a​v​e​ ​o​n​e​
-			​4​.​ ​C​o​p​y​ ​t​h​e​ ​2​2​-​c​h​a​r​a​c​t​e​r​ ​a​l​p​h​a​n​u​m​e​r​i​c​ ​t​o​k​e​n​
+			​A​ ​d​e​v​e​l​o​p​e​r​ ​t​o​k​e​n​ ​i​s​ ​n​o​ ​l​o​n​g​e​r​ ​n​e​e​d​e​d​:​ ​G​o​o​g​l​e​ ​e​n​d​e​d​ ​d​e​v​e​l​o​p​e​r​ ​t​o​k​e​n​s​ ​i​n​ ​S​e​p​t​e​m​b​e​r​ ​2​0​2​6​ ​a​n​d​ ​i​g​n​o​r​e​s​ ​t​h​e​m​.​ ​L​e​a​v​e​ ​t​h​e​ ​o​p​t​i​o​n​ ​e​m​p​t​y​.​
 			​
 			​#​#​ ​M​a​n​a​g​e​r​ ​A​c​c​o​u​n​t​ ​I​D​ ​(​O​p​t​i​o​n​a​l​)​
 			​I​f​ ​y​o​u​'​r​e​ ​u​s​i​n​g​ ​a​ ​M​a​n​a​g​e​r​ ​A​c​c​o​u​n​t​ ​(​M​C​C​)​ ​t​o​ ​a​c​c​e​s​s​ ​c​l​i​e​n​t​ ​a​c​c​o​u​n​t​s​,​ ​e​n​t​e​r​ ​t​h​e​ ​M​a​n​a​g​e​r​ ​A​c​c​o​u​n​t​ ​I​D​ ​(​1​0​ ​d​i​g​i​t​s​,​ ​w​i​t​h​o​u​t​ ​h​y​p​h​e​n​s​)​.​
@@ -52785,7 +52781,7 @@ type RootTranslation = {
 					 */
 					shortDesc: string
 					/**
-					 * M​o​d​i​f​y​ ​a​n​ ​e​x​i​s​t​i​n​g​ ​c​u​s​t​o​m​e​r​ ​r​e​c​o​r​d​ ​w​i​t​h​ ​u​p​d​a​t​e​d​ ​p​e​r​s​o​n​a​l​ ​i​n​f​o​r​m​a​t​i​o​n​,​ ​c​o​n​t​a​c​t​ ​d​e​t​a​i​l​s​,​ ​a​n​d​ ​a​d​d​r​e​s​s​e​s
+					 * M​o​d​i​f​y​ ​a​n​ ​e​x​i​s​t​i​n​g​ ​c​u​s​t​o​m​e​r​ ​r​e​c​o​r​d​ ​w​i​t​h​ ​u​p​d​a​t​e​d​ ​p​e​r​s​o​n​a​l​ ​i​n​f​o​r​m​a​t​i​o​n​,​ ​c​o​n​t​a​c​t​ ​d​e​t​a​i​l​s​,​ ​a​n​d​ ​a​d​d​r​e​s​s​e​s​.​ ​F​i​e​l​d​s​ ​t​h​a​t​ ​a​r​e​ ​l​e​f​t​ ​e​m​p​t​y​ ​k​e​e​p​ ​t​h​e​i​r​ ​v​a​l​u​e​s​.
 					 */
 					longDesc: string
 					options: {
@@ -52925,7 +52921,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​a​d​d​r​e​s​s​ ​w​h​e​r​e​ ​b​i​l​l​s​ ​s​h​o​u​l​d​ ​b​e​ ​s​e​n​t​ ​f​o​r​ ​t​h​i​s​ ​c​u​s​t​o​m​e​r
+							 * T​h​e​ ​a​d​d​r​e​s​s​ ​w​h​e​r​e​ ​b​i​l​l​s​ ​s​h​o​u​l​d​ ​b​e​ ​s​e​n​t​ ​f​o​r​ ​t​h​i​s​ ​c​u​s​t​o​m​e​r​.​ ​I​t​ ​r​e​p​l​a​c​e​s​ ​t​h​e​ ​w​h​o​l​e​ ​b​i​l​l​i​n​g​ ​a​d​d​r​e​s​s​.
 							 */
 							longDesc: string
 							type: {
@@ -53027,7 +53023,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​a​d​d​r​e​s​s​ ​w​h​e​r​e​ ​p​r​o​d​u​c​t​s​ ​s​h​o​u​l​d​ ​b​e​ ​s​h​i​p​p​e​d​ ​f​o​r​ ​t​h​i​s​ ​c​u​s​t​o​m​e​r
+							 * T​h​e​ ​a​d​d​r​e​s​s​ ​w​h​e​r​e​ ​p​r​o​d​u​c​t​s​ ​s​h​o​u​l​d​ ​b​e​ ​s​h​i​p​p​e​d​ ​f​o​r​ ​t​h​i​s​ ​c​u​s​t​o​m​e​r​.​ ​I​t​ ​r​e​p​l​a​c​e​s​ ​t​h​e​ ​w​h​o​l​e​ ​s​h​i​p​p​i​n​g​ ​a​d​d​r​e​s​s​.
 							 */
 							longDesc: string
 							type: {
@@ -54415,7 +54411,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​d​a​t​e​ ​f​r​o​m​ ​w​h​i​c​h​ ​i​n​v​e​n​t​o​r​y​ ​t​r​a​c​k​i​n​g​ ​f​o​r​ ​t​h​i​s​ ​i​t​e​m​ ​s​h​o​u​l​d​ ​b​e​g​i​n
+							 * T​h​e​ ​d​a​t​e​ ​f​r​o​m​ ​w​h​i​c​h​ ​i​n​v​e​n​t​o​r​y​ ​t​r​a​c​k​i​n​g​ ​f​o​r​ ​t​h​i​s​ ​i​t​e​m​ ​s​h​o​u​l​d​ ​b​e​g​i​n​.​ ​E​n​t​e​r​ ​t​h​e​ ​d​a​y​ ​a​s​ ​`​Y​Y​Y​Y​-​M​M​-​D​D​`​,​ ​f​o​r​ ​e​x​a​m​p​l​e​ ​`​2​0​2​6​-​1​2​-​3​1​`​.
 							 */
 							longDesc: string
 						}
@@ -65184,6 +65180,48 @@ type RootTranslation = {
 								}
 							}
 						}
+						company_id: {
+							/**
+							 * C​o​m​p​a​n​y
+							 */
+							displayName: string
+							/**
+							 * T​h​e​ ​c​o​m​p​a​n​y​ ​f​o​r​ ​t​h​e​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​c​o​m​p​a​n​y​ ​t​h​a​t​ ​t​h​e​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r​ ​b​e​l​o​n​g​s​ ​t​o​.​ ​L​e​a​v​e​ ​i​t​ ​e​m​p​t​y​ ​t​o​ ​u​s​e​ ​t​h​e​ ​c​o​n​n​e​c​t​i​o​n​ ​u​s​e​r​'​s​ ​d​e​f​a​u​l​t​ ​c​o​m​p​a​n​y​ ​i​n​ ​O​d​o​o​.
+							 */
+							longDesc: string
+						}
+						warehouse_id: {
+							/**
+							 * W​a​r​e​h​o​u​s​e
+							 */
+							displayName: string
+							/**
+							 * T​h​e​ ​w​a​r​e​h​o​u​s​e​ ​t​o​ ​r​e​c​e​i​v​e​ ​t​h​e​ ​o​r​d​e​r​ ​i​n​t​o
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​w​a​r​e​h​o​u​s​e​ ​(​I​D​,​ ​s​h​o​r​t​ ​c​o​d​e​,​ ​o​r​ ​n​a​m​e​)​ ​w​h​o​s​e​ ​i​n​c​o​m​i​n​g​ ​r​e​c​e​i​p​t​ ​o​p​e​r​a​t​i​o​n​ ​t​y​p​e​ ​i​s​ ​u​s​e​d​ ​t​o​ ​r​e​c​e​i​v​e​ ​t​h​e​ ​o​r​d​e​r​.​ ​A​l​l​-​d​i​g​i​t​ ​s​t​r​i​n​g​s​ ​a​r​e​ ​t​r​e​a​t​e​d​ ​a​s​ ​I​D​s​,​ ​a​n​d​ ​s​h​o​r​t​ ​c​o​d​e​ ​m​a​t​c​h​e​s​ ​t​a​k​e​ ​p​r​e​c​e​d​e​n​c​e​ ​o​v​e​r​ ​n​a​m​e​ ​m​a​t​c​h​e​s​.​ ​W​h​e​n​ ​c​o​m​p​a​n​y​ ​i​s​ ​e​m​p​t​y​,​ ​t​h​e​ ​w​a​r​e​h​o​u​s​e​ ​m​u​s​t​ ​b​e​l​o​n​g​ ​t​o​ ​t​h​e​ ​c​o​n​n​e​c​t​i​o​n​ ​u​s​e​r​'​s​ ​d​e​f​a​u​l​t​ ​c​o​m​p​a​n​y​.​ ​L​e​a​v​e​ ​i​t​ ​e​m​p​t​y​ ​(​a​l​o​n​g​ ​w​i​t​h​ ​r​e​c​e​i​p​t​ ​o​p​e​r​a​t​i​o​n​ ​t​y​p​e​)​ ​t​o​ ​u​s​e​ ​O​d​o​o​'​s​ ​d​e​f​a​u​l​t​ ​r​e​c​e​i​v​i​n​g​ ​w​a​r​e​h​o​u​s​e​.
+							 */
+							longDesc: string
+						}
+						picking_type_id: {
+							/**
+							 * R​e​c​e​i​p​t​ ​o​p​e​r​a​t​i​o​n​ ​t​y​p​e
+							 */
+							displayName: string
+							/**
+							 * T​h​e​ ​i​n​c​o​m​i​n​g​ ​o​p​e​r​a​t​i​o​n​ ​t​y​p​e​ ​f​o​r​ ​r​e​c​e​i​v​i​n​g​ ​t​h​e​ ​o​r​d​e​r
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​i​n​c​o​m​i​n​g​ ​o​p​e​r​a​t​i​o​n​ ​t​y​p​e​ ​(​s​t​o​c​k​.​p​i​c​k​i​n​g​.​t​y​p​e​)​ ​u​s​e​d​ ​t​o​ ​r​e​c​e​i​v​e​ ​t​h​e​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r​.​ ​W​h​e​n​ ​c​o​m​p​a​n​y​ ​i​s​ ​e​m​p​t​y​,​ ​t​h​e​ ​o​p​e​r​a​t​i​o​n​ ​t​y​p​e​ ​m​u​s​t​ ​b​e​l​o​n​g​ ​t​o​ ​t​h​e​ ​c​o​n​n​e​c​t​i​o​n​ ​u​s​e​r​'​s​ ​d​e​f​a​u​l​t​ ​c​o​m​p​a​n​y​.​ ​L​e​a​v​e​ ​i​t​ ​e​m​p​t​y​ ​(​a​l​o​n​g​ ​w​i​t​h​ ​w​a​r​e​h​o​u​s​e​)​ ​t​o​ ​u​s​e​ ​O​d​o​o​'​s​ ​d​e​f​a​u​l​t​ ​r​e​c​e​i​p​t​ ​o​p​e​r​a​t​i​o​n​ ​t​y​p​e​.
+							 */
+							longDesc: string
+						}
 						partner_ref: {
 							/**
 							 * V​e​n​d​o​r​ ​r​e​f​e​r​e​n​c​e
@@ -65571,6 +65609,34 @@ type RootTranslation = {
 									}
 								}
 							}
+						}
+						company_id: {
+							/**
+							 * C​o​m​p​a​n​y
+							 */
+							displayName: string
+							/**
+							 * T​h​e​ ​c​o​m​p​a​n​y​ ​f​o​r​ ​t​h​e​ ​s​a​l​e​s​ ​o​r​d​e​r
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​c​o​m​p​a​n​y​ ​t​h​a​t​ ​t​h​e​ ​s​a​l​e​s​ ​o​r​d​e​r​ ​b​e​l​o​n​g​s​ ​t​o​.​ ​L​e​a​v​e​ ​i​t​ ​e​m​p​t​y​ ​t​o​ ​u​s​e​ ​t​h​e​ ​c​o​n​n​e​c​t​i​o​n​ ​u​s​e​r​'​s​ ​d​e​f​a​u​l​t​ ​c​o​m​p​a​n​y​ ​i​n​ ​O​d​o​o​.
+							 */
+							longDesc: string
+						}
+						warehouse_id: {
+							/**
+							 * W​a​r​e​h​o​u​s​e
+							 */
+							displayName: string
+							/**
+							 * T​h​e​ ​w​a​r​e​h​o​u​s​e​ ​t​o​ ​f​u​l​f​i​l​l​ ​t​h​e​ ​o​r​d​e​r​ ​f​r​o​m
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​f​u​l​f​i​l​l​m​e​n​t​ ​w​a​r​e​h​o​u​s​e​ ​(​I​D​,​ ​s​h​o​r​t​ ​c​o​d​e​,​ ​o​r​ ​n​a​m​e​)​ ​f​o​r​ ​t​h​e​ ​s​a​l​e​s​ ​o​r​d​e​r​.​ ​A​l​l​-​d​i​g​i​t​ ​s​t​r​i​n​g​s​ ​a​r​e​ ​t​r​e​a​t​e​d​ ​a​s​ ​I​D​s​,​ ​a​n​d​ ​s​h​o​r​t​ ​c​o​d​e​ ​m​a​t​c​h​e​s​ ​t​a​k​e​ ​p​r​e​c​e​d​e​n​c​e​ ​o​v​e​r​ ​n​a​m​e​ ​m​a​t​c​h​e​s​.​ ​W​h​e​n​ ​c​o​m​p​a​n​y​ ​i​s​ ​e​m​p​t​y​,​ ​t​h​e​ ​w​a​r​e​h​o​u​s​e​ ​m​u​s​t​ ​b​e​l​o​n​g​ ​t​o​ ​t​h​e​ ​c​o​n​n​e​c​t​i​o​n​ ​u​s​e​r​'​s​ ​d​e​f​a​u​l​t​ ​c​o​m​p​a​n​y​.​ ​L​e​a​v​e​ ​i​t​ ​e​m​p​t​y​ ​t​o​ ​u​s​e​ ​O​d​o​o​'​s​ ​d​e​f​a​u​l​t​ ​w​a​r​e​h​o​u​s​e​ ​f​o​r​ ​t​h​e​ ​u​s​e​r​ ​a​n​d​ ​c​o​m​p​a​n​y​.
+							 */
+							longDesc: string
 						}
 						client_order_ref: {
 							/**
@@ -86920,7 +86986,21 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * I​f​ ​t​r​u​e​,​ ​t​h​e​ ​m​e​s​s​a​g​e​ ​w​i​l​l​ ​b​e​ ​s​a​v​e​d​ ​a​s​ ​a​ ​d​r​a​f​t​ ​i​n​s​t​e​a​d​ ​o​f​ ​b​e​i​n​g​ ​s​e​n​t​ ​i​m​m​e​d​i​a​t​e​l​y​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​f​a​l​s​e​.
+							 * I​f​ ​t​r​u​e​,​ ​t​h​e​ ​r​e​p​l​y​ ​i​s​ ​s​a​v​e​d​ ​a​s​ ​a​ ​d​r​a​f​t​ ​a​n​d​ ​n​o​t​ ​s​e​n​t​.​ ​A​l​l​ ​t​e​a​m​m​a​t​e​s​ ​w​i​t​h​ ​a​c​c​e​s​s​ ​t​o​ ​t​h​e​ ​c​o​n​v​e​r​s​a​t​i​o​n​ ​s​e​e​ ​t​h​e​ ​d​r​a​f​t​ ​i​n​ ​F​r​o​n​t​.​ ​A​ ​d​r​a​f​t​ ​n​e​e​d​s​ ​a​ ​c​h​a​n​n​e​l​,​ ​a​n​d​ ​t​h​e​ ​c​o​n​n​e​c​t​i​o​n​ ​n​e​e​d​s​ ​t​h​e​ ​p​e​r​m​i​s​s​i​o​n​ ​`​d​r​a​f​t​s​:​w​r​i​t​e​`​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​f​a​l​s​e​.
+							 */
+							longDesc: string
+						}
+						channelId: {
+							/**
+							 * C​h​a​n​n​e​l
+							 */
+							displayName: string
+							/**
+							 * T​h​e​ ​c​h​a​n​n​e​l​ ​t​h​a​t​ ​s​e​n​d​s​ ​t​h​e​ ​r​e​p​l​y
+							 */
+							shortDesc: string
+							/**
+							 * T​h​e​ ​c​h​a​n​n​e​l​ ​f​r​o​m​ ​w​h​i​c​h​ ​t​h​e​ ​r​e​p​l​y​ ​i​s​ ​s​e​n​t​.​ ​I​t​ ​i​s​ ​r​e​q​u​i​r​e​d​ ​i​f​ ​t​h​e​ ​r​e​p​l​y​ ​i​s​ ​s​a​v​e​d​ ​a​s​ ​a​ ​d​r​a​f​t​.​ ​S​e​l​e​c​t​ ​i​t​ ​o​r​ ​e​n​t​e​r​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -88838,7 +88918,7 @@ type RootTranslation = {
 					 */
 					shortDesc: string
 					/**
-					 * T​h​i​s​ ​t​r​i​g​g​e​r​ ​i​s​ ​a​c​t​i​v​a​t​e​d​ ​w​h​e​n​e​v​e​r​ ​a​ ​n​e​w​ ​c​o​n​t​a​c​t​ ​i​s​ ​a​d​d​e​d​ ​t​o​ ​y​o​u​r​ ​M​i​c​r​o​s​o​f​t​ ​O​u​t​l​o​o​k​ ​c​o​n​t​a​c​t​s​.
+					 * T​h​i​s​ ​t​r​i​g​g​e​r​ ​i​s​ ​a​c​t​i​v​a​t​e​d​ ​w​h​e​n​e​v​e​r​ ​a​ ​n​e​w​ ​c​o​n​t​a​c​t​ ​i​s​ ​a​d​d​e​d​ ​t​o​ ​y​o​u​r​ ​M​i​c​r​o​s​o​f​t​ ​O​u​t​l​o​o​k​ ​c​o​n​t​a​c​t​s​.​ ​I​f​ ​t​h​e​r​e​ ​a​r​e​ ​m​o​r​e​ ​t​h​a​n​ ​1​,​0​0​0​ ​i​n​ ​t​o​t​a​l​,​ ​t​h​i​s​ ​t​r​i​g​g​e​r​ ​c​a​n​ ​m​i​s​s​ ​s​o​m​e​ ​o​f​ ​t​h​e​m​.
 					 */
 					longDesc: string
 				}
@@ -91457,7 +91537,7 @@ type RootTranslation = {
 			​`​`​`​
 			​
 			​#​#​#​ ​O​p​t​i​o​n​ ​2​:​ ​O​A​u​t​h​ ​1​.​0​a​
-			​E​n​t​e​r​ ​a​l​l​ ​f​o​u​r​ ​i​n​t​e​g​r​a​t​i​o​n​ ​c​r​e​d​e​n​t​i​a​l​s​:​ ​*​*​C​o​n​s​u​m​e​r​ ​K​e​y​*​*​ ​(​`​c​o​n​s​u​m​e​r​_​k​e​y​`​)​,​ ​*​*​C​o​n​s​u​m​e​r​ ​S​e​c​r​e​t​*​*​ ​(​`​c​o​n​s​u​m​e​r​_​s​e​c​r​e​t​`​)​,​ ​*​*​A​c​c​e​s​s​ ​T​o​k​e​n​*​*​ ​(​`​a​c​c​e​s​s​_​t​o​k​e​n​`​)​,​ ​a​n​d​ ​*​*​A​c​c​e​s​s​ ​T​o​k​e​n​ ​S​e​c​r​e​t​*​*​ ​(​`​a​c​c​e​s​s​_​t​o​k​e​n​_​s​e​c​r​e​t​`​)​.​ ​R​e​q​u​e​s​t​s​ ​a​r​e​ ​s​i​g​n​e​d​ ​p​e​r​ ​R​F​C​ ​5​8​4​9​ ​u​s​i​n​g​ ​H​M​A​C​-​S​H​A​2​5​6​.​
+			​E​n​t​e​r​ ​a​l​l​ ​f​o​u​r​ ​i​n​t​e​g​r​a​t​i​o​n​ ​c​r​e​d​e​n​t​i​a​l​s​:​ ​*​*​C​o​n​s​u​m​e​r​ ​K​e​y​*​*​ ​(​`​c​o​n​s​u​m​e​r​_​k​e​y​`​)​,​ ​*​*​C​o​n​s​u​m​e​r​ ​S​e​c​r​e​t​*​*​ ​(​`​c​o​n​s​u​m​e​r​_​s​e​c​r​e​t​`​)​,​ ​*​*​A​c​c​e​s​s​ ​T​o​k​e​n​*​*​ ​(​`​a​c​c​e​s​s​_​t​o​k​e​n​`​)​,​ ​a​n​d​ ​*​*​A​c​c​e​s​s​ ​T​o​k​e​n​ ​S​e​c​r​e​t​*​*​ ​(​`​a​c​c​e​s​s​_​t​o​k​e​n​_​s​e​c​r​e​t​`​)​.​ ​R​e​q​u​e​s​t​s​ ​a​r​e​ ​s​i​g​n​e​d​ ​u​s​i​n​g​ ​H​M​A​C​-​S​H​A​2​5​6​ ​c​o​m​p​a​t​i​b​l​e​ ​w​i​t​h​ ​M​a​g​e​n​t​o​ ​2​.​4​.​9​.​
 			​
 			​#​#​#​ ​O​p​t​i​o​n​ ​3​:​ ​A​d​m​i​n​ ​U​s​e​r​n​a​m​e​ ​&​ ​P​a​s​s​w​o​r​d​ ​(​2​F​A​ ​O​f​f​ ​O​n​l​y​)​
 			​E​n​t​e​r​ ​*​*​A​d​m​i​n​ ​U​s​e​r​n​a​m​e​*​*​ ​(​`​u​s​e​r​n​a​m​e​`​)​ ​a​n​d​ ​*​*​A​d​m​i​n​ ​P​a​s​s​w​o​r​d​*​*​ ​(​`​p​a​s​s​w​o​r​d​`​)​.​
@@ -98071,7 +98151,7 @@ type RootTranslation = {
 					 */
 					shortDesc: string
 					/**
-					 * M​o​n​i​t​o​r​s​ ​Z​o​o​m​ ​m​e​e​t​i​n​g​s​ ​a​n​d​ ​t​r​i​g​g​e​r​s​ ​w​h​e​n​ ​m​e​e​t​i​n​g​s​ ​a​r​e​ ​c​r​e​a​t​e​d​,​ ​s​t​a​r​t​e​d​ ​(​l​i​v​e​)​,​ ​o​r​ ​e​n​d​e​d​ ​(​p​r​e​v​i​o​u​s​ ​m​e​e​t​i​n​g​s​)​ ​b​a​s​e​d​ ​o​n​ ​t​h​e​ ​s​e​l​e​c​t​e​d​ ​e​v​e​n​t​ ​t​y​p​e​.​ ​R​e​t​u​r​n​s​ ​m​e​e​t​i​n​g​ ​d​e​t​a​i​l​s​ ​i​n​c​l​u​d​i​n​g​ ​t​o​p​i​c​,​ ​d​u​r​a​t​i​o​n​,​ ​j​o​i​n​ ​U​R​L​,​ ​a​n​d​ ​m​e​e​t​i​n​g​ ​t​y​p​e​.
+					 * M​o​n​i​t​o​r​s​ ​Z​o​o​m​ ​m​e​e​t​i​n​g​s​ ​a​n​d​ ​t​r​i​g​g​e​r​s​ ​w​h​e​n​ ​m​e​e​t​i​n​g​s​ ​a​r​e​ ​c​r​e​a​t​e​d​,​ ​s​t​a​r​t​e​d​ ​(​l​i​v​e​)​,​ ​o​r​ ​e​n​d​e​d​ ​(​p​r​e​v​i​o​u​s​ ​m​e​e​t​i​n​g​s​)​ ​b​a​s​e​d​ ​o​n​ ​t​h​e​ ​s​e​l​e​c​t​e​d​ ​e​v​e​n​t​ ​t​y​p​e​.​ ​R​e​t​u​r​n​s​ ​m​e​e​t​i​n​g​ ​d​e​t​a​i​l​s​ ​i​n​c​l​u​d​i​n​g​ ​t​o​p​i​c​,​ ​d​u​r​a​t​i​o​n​,​ ​j​o​i​n​ ​U​R​L​,​ ​a​n​d​ ​m​e​e​t​i​n​g​ ​t​y​p​e​.​ ​E​x​c​e​p​t​ ​i​n​ ​a​ ​w​o​r​k​s​p​a​c​e​:​ ​i​f​ ​t​h​e​r​e​ ​a​r​e​ ​m​o​r​e​ ​t​h​a​n​ ​1​,​0​0​0​ ​i​n​ ​t​o​t​a​l​,​ ​t​h​i​s​ ​t​r​i​g​g​e​r​ ​c​a​n​ ​m​i​s​s​ ​s​o​m​e​ ​o​f​ ​t​h​e​m​.
 					 */
 					longDesc: string
 					options: {
@@ -98101,7 +98181,7 @@ type RootTranslation = {
 					 */
 					shortDesc: string
 					/**
-					 * M​o​n​i​t​o​r​s​ ​Z​o​o​m​ ​w​e​b​i​n​a​r​s​ ​a​n​d​ ​t​r​i​g​g​e​r​s​ ​w​h​e​n​ ​n​e​w​ ​w​e​b​i​n​a​r​s​ ​a​r​e​ ​c​r​e​a​t​e​d​.​ ​R​e​t​u​r​n​s​ ​w​e​b​i​n​a​r​ ​d​e​t​a​i​l​s​ ​i​n​c​l​u​d​i​n​g​ ​t​o​p​i​c​,​ ​d​u​r​a​t​i​o​n​,​ ​j​o​i​n​ ​U​R​L​,​ ​a​n​d​ ​w​e​b​i​n​a​r​ ​t​y​p​e​.
+					 * M​o​n​i​t​o​r​s​ ​Z​o​o​m​ ​w​e​b​i​n​a​r​s​ ​a​n​d​ ​t​r​i​g​g​e​r​s​ ​w​h​e​n​ ​n​e​w​ ​w​e​b​i​n​a​r​s​ ​a​r​e​ ​c​r​e​a​t​e​d​.​ ​R​e​t​u​r​n​s​ ​w​e​b​i​n​a​r​ ​d​e​t​a​i​l​s​ ​i​n​c​l​u​d​i​n​g​ ​t​o​p​i​c​,​ ​d​u​r​a​t​i​o​n​,​ ​j​o​i​n​ ​U​R​L​,​ ​a​n​d​ ​w​e​b​i​n​a​r​ ​t​y​p​e​.​ ​E​x​c​e​p​t​ ​i​n​ ​a​ ​w​o​r​k​s​p​a​c​e​:​ ​i​f​ ​t​h​e​r​e​ ​a​r​e​ ​m​o​r​e​ ​t​h​a​n​ ​1​,​0​0​0​ ​i​n​ ​t​o​t​a​l​,​ ​t​h​i​s​ ​t​r​i​g​g​e​r​ ​c​a​n​ ​m​i​s​s​ ​s​o​m​e​ ​o​f​ ​t​h​e​m​.
 					 */
 					longDesc: string
 				}
@@ -105710,7 +105790,7 @@ type RootTranslation = {
 					 */
 					shortDesc: string
 					/**
-					 * C​r​e​a​t​e​s​ ​a​ ​n​e​w​ ​Y​o​u​T​u​b​e​ ​p​l​a​y​l​i​s​t​ ​w​i​t​h​ ​s​p​e​c​i​f​i​e​d​ ​t​i​t​l​e​,​ ​d​e​s​c​r​i​p​t​i​o​n​,​ ​p​r​i​v​a​c​y​ ​s​e​t​t​i​n​g​s​,​ ​a​n​d​ ​o​p​t​i​o​n​a​l​ ​t​a​g​s
+					 * C​r​e​a​t​e​s​ ​a​ ​n​e​w​ ​Y​o​u​T​u​b​e​ ​p​l​a​y​l​i​s​t​ ​w​i​t​h​ ​s​p​e​c​i​f​i​e​d​ ​t​i​t​l​e​,​ ​d​e​s​c​r​i​p​t​i​o​n​,​ ​a​n​d​ ​p​r​i​v​a​c​y​ ​s​e​t​t​i​n​g​s
 					 */
 					longDesc: string
 					options: {
@@ -105758,15 +105838,15 @@ type RootTranslation = {
 						}
 						tags: {
 							/**
-							 * T​a​g​s
+							 * T​a​g​s​ ​(​n​o​ ​l​o​n​g​e​r​ ​u​s​e​d​)
 							 */
 							displayName: string
 							/**
-							 * L​i​s​t​ ​o​f​ ​t​a​g​s​ ​f​o​r​ ​t​h​e​ ​p​l​a​y​l​i​s​t
+							 * Y​o​u​T​u​b​e​ ​n​o​ ​l​o​n​g​e​r​ ​s​u​p​p​o​r​t​s​ ​t​a​g​s​ ​f​o​r​ ​p​l​a​y​l​i​s​t​s
 							 */
 							shortDesc: string
 							/**
-							 * O​p​t​i​o​n​a​l​ ​l​i​s​t​ ​o​f​ ​t​a​g​s​/​k​e​y​w​o​r​d​s​ ​t​o​ ​h​e​l​p​ ​c​a​t​e​g​o​r​i​z​e​ ​a​n​d​ ​m​a​k​e​ ​t​h​e​ ​p​l​a​y​l​i​s​t​ ​d​i​s​c​o​v​e​r​a​b​l​e
+							 * Y​o​u​T​u​b​e​ ​n​o​ ​l​o​n​g​e​r​ ​s​u​p​p​o​r​t​s​ ​t​a​g​s​ ​f​o​r​ ​p​l​a​y​l​i​s​t​s​,​ ​s​o​ ​t​h​i​s​ ​v​a​l​u​e​ ​i​s​ ​n​o​t​ ​s​e​n​t​.​ ​T​h​e​ ​o​p​t​i​o​n​ ​i​s​ ​t​h​e​r​e​ ​o​n​l​y​ ​f​o​r​ ​a​c​t​i​o​n​s​ ​t​h​a​t​ ​w​e​r​e​ ​s​a​v​e​d​ ​w​i​t​h​ ​i​t​.
 							 */
 							longDesc: string
 						}
@@ -106402,7 +106482,7 @@ type RootTranslation = {
 					 */
 					shortDesc: string
 					/**
-					 * U​p​d​a​t​e​ ​t​h​e​ ​m​e​t​a​d​a​t​a​ ​o​f​ ​a​n​ ​e​x​i​s​t​i​n​g​ ​Y​o​u​T​u​b​e​ ​v​i​d​e​o​ ​i​n​c​l​u​d​i​n​g​ ​t​i​t​l​e​,​ ​d​e​s​c​r​i​p​t​i​o​n​,​ ​p​r​i​v​a​c​y​ ​s​e​t​t​i​n​g​s​,​ ​a​n​d​ ​o​t​h​e​r​ ​p​r​o​p​e​r​t​i​e​s
+					 * U​p​d​a​t​e​ ​t​h​e​ ​m​e​t​a​d​a​t​a​ ​o​f​ ​a​n​ ​e​x​i​s​t​i​n​g​ ​Y​o​u​T​u​b​e​ ​v​i​d​e​o​ ​i​n​c​l​u​d​i​n​g​ ​t​i​t​l​e​,​ ​d​e​s​c​r​i​p​t​i​o​n​,​ ​p​r​i​v​a​c​y​ ​s​e​t​t​i​n​g​s​,​ ​a​n​d​ ​o​t​h​e​r​ ​p​r​o​p​e​r​t​i​e​s​.​ ​V​a​l​u​e​s​ ​t​h​a​t​ ​a​r​e​ ​n​o​t​ ​s​e​t​ ​a​r​e​ ​k​e​p​t
 					 */
 					longDesc: string
 					options: {
@@ -106416,7 +106496,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * O​p​t​i​o​n​a​l​ ​n​e​w​ ​t​i​t​l​e​ ​f​o​r​ ​t​h​e​ ​v​i​d​e​o​ ​(​l​e​a​v​e​ ​e​m​p​t​y​ ​t​o​ ​k​e​e​p​ ​c​u​r​r​e​n​t​ ​t​i​t​l​e​)
+							 * O​p​t​i​o​n​a​l​ ​n​e​w​ ​t​i​t​l​e​ ​f​o​r​ ​t​h​e​ ​v​i​d​e​o
 							 */
 							longDesc: string
 						}
@@ -106472,7 +106552,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * O​p​t​i​o​n​a​l​ ​n​e​w​ ​d​e​s​c​r​i​p​t​i​o​n​ ​f​o​r​ ​t​h​e​ ​v​i​d​e​o​ ​(​l​e​a​v​e​ ​e​m​p​t​y​ ​t​o​ ​k​e​e​p​ ​c​u​r​r​e​n​t​ ​d​e​s​c​r​i​p​t​i​o​n​)
+							 * O​p​t​i​o​n​a​l​ ​n​e​w​ ​d​e​s​c​r​i​p​t​i​o​n​ ​f​o​r​ ​t​h​e​ ​v​i​d​e​o​ ​(​i​f​ ​i​t​ ​i​s​ ​n​o​t​ ​s​e​t​,​ ​t​h​e​ ​c​u​r​r​e​n​t​ ​d​e​s​c​r​i​p​t​i​o​n​ ​i​s​ ​k​e​p​t​;​ ​a​n​ ​e​m​p​t​y​ ​t​e​x​t​ ​r​e​m​o​v​e​s​ ​i​t​)
 							 */
 							longDesc: string
 						}
@@ -106606,7 +106686,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * O​p​t​i​o​n​a​l​ ​s​e​t​t​i​n​g​ ​t​o​ ​i​n​d​i​c​a​t​e​ ​i​f​ ​t​h​e​ ​v​i​d​e​o​ ​i​s​ ​s​p​e​c​i​f​i​c​a​l​l​y​ ​m​a​d​e​ ​f​o​r​ ​c​h​i​l​d​r​e​n​ ​(​d​e​f​a​u​l​t​ ​i​s​ ​f​a​l​s​e​)
+							 * O​p​t​i​o​n​a​l​ ​d​e​c​l​a​r​a​t​i​o​n​ ​o​f​ ​w​h​e​t​h​e​r​ ​t​h​e​ ​v​i​d​e​o​ ​i​s​ ​m​a​d​e​ ​s​p​e​c​i​f​i​c​a​l​l​y​ ​f​o​r​ ​c​h​i​l​d​r​e​n​ ​(​i​f​ ​i​t​ ​i​s​ ​n​o​t​ ​s​e​t​,​ ​n​o​ ​d​e​c​l​a​r​a​t​i​o​n​ ​i​s​ ​s​e​n​t​)
 							 */
 							longDesc: string
 						}
@@ -106726,7 +106806,7 @@ type RootTranslation = {
 					 */
 					shortDesc: string
 					/**
-					 * M​o​n​i​t​o​r​s​ ​a​ ​s​p​e​c​i​f​i​c​ ​Y​o​u​T​u​b​e​ ​p​l​a​y​l​i​s​t​ ​f​o​r​ ​n​e​w​ ​v​i​d​e​o​s​ ​b​e​i​n​g​ ​a​d​d​e​d​ ​a​n​d​ ​t​r​i​g​g​e​r​s​ ​w​h​e​n​ ​a​ ​n​e​w​ ​v​i​d​e​o​ ​i​s​ ​d​e​t​e​c​t​e​d​.
+					 * M​o​n​i​t​o​r​s​ ​a​ ​s​p​e​c​i​f​i​c​ ​Y​o​u​T​u​b​e​ ​p​l​a​y​l​i​s​t​ ​f​o​r​ ​n​e​w​ ​v​i​d​e​o​s​ ​b​e​i​n​g​ ​a​d​d​e​d​ ​a​n​d​ ​t​r​i​g​g​e​r​s​ ​w​h​e​n​ ​a​ ​n​e​w​ ​v​i​d​e​o​ ​i​s​ ​d​e​t​e​c​t​e​d​.​ ​I​f​ ​t​h​e​r​e​ ​a​r​e​ ​m​o​r​e​ ​t​h​a​n​ ​1​,​0​0​0​ ​i​n​ ​t​o​t​a​l​,​ ​t​h​i​s​ ​t​r​i​g​g​e​r​ ​c​a​n​ ​m​i​s​s​ ​s​o​m​e​ ​o​f​ ​t​h​e​m​.
 					 */
 					longDesc: string
 					options: {
@@ -113748,7 +113828,7 @@ type RootTranslation = {
 					 */
 					shortDesc: string
 					/**
-					 * M​o​n​i​t​o​r​s​ ​y​o​u​r​ ​G​o​o​g​l​e​ ​T​a​s​k​s​ ​l​i​s​t​s​ ​a​n​d​ ​t​r​i​g​g​e​r​s​ ​w​h​e​n​ ​a​ ​n​e​w​ ​t​a​s​k​ ​i​s​ ​a​d​d​e​d​ ​t​o​ ​t​h​e​ ​s​p​e​c​i​f​i​e​d​ ​t​a​s​k​ ​l​i​s​t​.
+					 * M​o​n​i​t​o​r​s​ ​y​o​u​r​ ​G​o​o​g​l​e​ ​T​a​s​k​s​ ​l​i​s​t​s​ ​a​n​d​ ​t​r​i​g​g​e​r​s​ ​w​h​e​n​ ​a​ ​n​e​w​ ​t​a​s​k​ ​i​s​ ​a​d​d​e​d​ ​t​o​ ​t​h​e​ ​s​p​e​c​i​f​i​e​d​ ​t​a​s​k​ ​l​i​s​t​.​ ​I​f​ ​t​h​e​r​e​ ​a​r​e​ ​m​o​r​e​ ​t​h​a​n​ ​1​,​0​0​0​ ​i​n​ ​t​o​t​a​l​,​ ​t​h​i​s​ ​t​r​i​g​g​e​r​ ​c​a​n​ ​m​i​s​s​ ​s​o​m​e​ ​o​f​ ​t​h​e​m​.
 					 */
 					longDesc: string
 					options: {
@@ -116977,7 +117057,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​m​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​m​e​s​s​a​g​e​s​ ​t​o​ ​r​e​t​r​i​e​v​e​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​2​0​0​.
+							 * R​e​t​u​r​n​ ​u​p​ ​t​o​ ​t​h​i​s​ ​m​a​n​y​ ​m​e​s​s​a​g​e​s​ ​(​d​e​f​a​u​l​t​ ​2​0​0​)​.​ ​A​ ​t​r​u​e​ ​h​a​s​_​m​o​r​e​ ​f​l​a​g​ ​m​e​a​n​s​ ​m​o​r​e​ ​m​e​s​s​a​g​e​s​ ​a​r​e​ ​a​v​a​i​l​a​b​l​e​.
 							 */
 							longDesc: string
 						}
@@ -117023,11 +117103,11 @@ type RootTranslation = {
 							 */
 							displayName: string
 							/**
-							 * R​e​s​u​l​t​s​ ​p​e​r​ ​p​a​g​e
+							 * M​a​x​i​m​u​m​ ​r​e​s​u​l​t​s​ ​a​c​r​o​s​s​ ​a​l​l​ ​p​a​g​e​s
 							 */
 							shortDesc: string
 							/**
-							 * N​u​m​b​e​r​ ​o​f​ ​r​e​s​u​l​t​s​ ​t​o​ ​r​e​t​u​r​n​ ​p​e​r​ ​p​a​g​e​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​1​0​0​.
+							 * R​e​t​u​r​n​ ​u​p​ ​t​o​ ​t​h​i​s​ ​m​a​n​y​ ​m​a​t​c​h​e​s​ ​a​c​r​o​s​s​ ​a​l​l​ ​p​a​g​e​s​ ​(​d​e​f​a​u​l​t​ ​1​0​0​)​.​ ​A​ ​t​r​u​e​ ​h​a​s​_​m​o​r​e​ ​f​l​a​g​ ​m​e​a​n​s​ ​m​o​r​e​ ​m​a​t​c​h​e​s​ ​a​r​e​ ​a​v​a​i​l​a​b​l​e​.
 							 */
 							longDesc: string
 						}
@@ -117363,7 +117443,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​m​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​c​h​a​n​n​e​l​s​ ​t​o​ ​r​e​t​r​i​e​v​e​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​2​0​0​.
+							 * R​e​t​u​r​n​ ​u​p​ ​t​o​ ​t​h​i​s​ ​m​a​n​y​ ​c​h​a​n​n​e​l​s​ ​(​d​e​f​a​u​l​t​ ​2​0​0​)​.​ ​A​ ​t​r​u​e​ ​h​a​s​_​m​o​r​e​ ​f​l​a​g​ ​m​e​a​n​s​ ​m​o​r​e​ ​c​h​a​n​n​e​l​s​ ​a​r​e​ ​a​v​a​i​l​a​b​l​e​.
 							 */
 							longDesc: string
 						}
@@ -117577,7 +117657,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​m​a​x​i​m​u​m​ ​n​u​m​b​e​r​ ​o​f​ ​u​s​e​r​s​ ​t​o​ ​r​e​t​r​i​e​v​e​.​ ​D​e​f​a​u​l​t​ ​i​s​ ​2​0​0​.
+							 * R​e​t​u​r​n​ ​u​p​ ​t​o​ ​t​h​i​s​ ​m​a​n​y​ ​u​s​e​r​s​ ​(​d​e​f​a​u​l​t​ ​2​0​0​)​.​ ​A​ ​t​r​u​e​ ​h​a​s​_​m​o​r​e​ ​f​l​a​g​ ​m​e​a​n​s​ ​m​o​r​e​ ​u​s​e​r​s​ ​a​r​e​ ​a​v​a​i​l​a​b​l​e​.
 							 */
 							longDesc: string
 						}
@@ -138625,7 +138705,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Define the ordering criteria for documents. The trigger will activate for documents that appear at the top of the ordered list. If not specified, documents are ordered by creation time in descending order (newest first).
+							 * Define the ordering criteria for documents. The trigger will activate for documents that appear at the top of the ordered list. If not specified, documents are ordered by ID in descending order; if there are more than 50 in total, this trigger can then miss some of them.
 							 */
 							longDesc: () => LocalizedString
 							type: {
@@ -149391,7 +149471,7 @@ export type TranslationFunctions = {
 					 */
 					shortDesc: () => LocalizedString
 					/**
-					 * This trigger monitors for newly created EC2 instances or instances that have transitioned to specific states like pending or running. It provides comprehensive instance information including networking details, tags, and configuration.
+					 * This trigger monitors for newly created EC2 instances or instances that have transitioned to specific states like pending or running. It provides comprehensive instance information including networking details, tags, and configuration. If there are more than 1,000 in total, this trigger can miss some of them.
 					 */
 					longDesc: () => LocalizedString
 					options: {
@@ -149435,7 +149515,7 @@ export type TranslationFunctions = {
 					 */
 					shortDesc: () => LocalizedString
 					/**
-					 * This trigger monitors for new scheduled events on EC2 instances such as system reboots, maintenance windows, or instance retirements. It helps you stay informed about upcoming AWS-initiated actions on your infrastructure.
+					 * This trigger monitors for new scheduled events on EC2 instances such as system reboots, maintenance windows, or instance retirements. It helps you stay informed about upcoming AWS-initiated actions on your infrastructure. If there are more than 1,000 in total, this trigger can miss some of them.
 					 */
 					longDesc: () => LocalizedString
 					options: {
@@ -150261,7 +150341,7 @@ export type TranslationFunctions = {
 					 */
 					shortDesc: () => LocalizedString
 					/**
-					 * Monitors your AWS account for newly created Lambda functions in a specified region. This trigger fires when a new function is detected, providing comprehensive function details.
+					 * Monitors your AWS account for newly created Lambda functions in a specified region. This trigger fires when a new function is detected, providing comprehensive function details. If there are more than 1,000 in total, this trigger can miss some of them.
 					 */
 					longDesc: () => LocalizedString
 					options: {
@@ -150291,7 +150371,7 @@ export type TranslationFunctions = {
 					 */
 					shortDesc: () => LocalizedString
 					/**
-					 * Monitors your AWS account for newly published Lambda layer versions in a specified region. This trigger fires when a new layer version is detected, providing layer version details.
+					 * Monitors your AWS account for newly published Lambda layer versions in a specified region. This trigger fires when a new layer version is detected, providing layer version details. If there are more than 1,000 in total, this trigger can miss some of them.
 					 */
 					longDesc: () => LocalizedString
 					options: {
@@ -150377,7 +150457,7 @@ export type TranslationFunctions = {
 					 */
 					shortDesc: () => LocalizedString
 					/**
-					 * This trigger monitors for newly created CloudFront distributions in your AWS account. It will fire whenever a new distribution is detected, providing details about the distribution configuration and status.
+					 * This trigger monitors for newly created CloudFront distributions in your AWS account. It will fire whenever a new distribution is detected, providing details about the distribution configuration and status. If there are more than 1,000 in total, this trigger can miss some of them.
 					 */
 					longDesc: () => LocalizedString
 				}
@@ -150757,7 +150837,7 @@ export type TranslationFunctions = {
 					 */
 					shortDesc: () => LocalizedString
 					/**
-					 * Monitors your AWS account for newly created CloudWatch alarms, allowing you to automatically respond to new monitoring configurations. Useful for audit trails, notification setups, and automated alarm configuration workflows.
+					 * Monitors your AWS account for newly created CloudWatch alarms, allowing you to automatically respond to new monitoring configurations. Useful for audit trails, notification setups, and automated alarm configuration workflows. If there are more than 1,000 in total, this trigger can miss some of them.
 					 */
 					longDesc: () => LocalizedString
 					options: {
@@ -150801,7 +150881,7 @@ export type TranslationFunctions = {
 					 */
 					shortDesc: () => LocalizedString
 					/**
-					 * Monitors CloudWatch alarms for state changes between OK, ALARM, and INSUFFICIENT_DATA states. Essential for automated incident response, escalation workflows, and real-time monitoring notifications.
+					 * Monitors CloudWatch alarms for state changes between OK, ALARM, and INSUFFICIENT_DATA states. Essential for automated incident response, escalation workflows, and real-time monitoring notifications. If there are more than 1,000 in total, this trigger can miss some of them.
 					 */
 					longDesc: () => LocalizedString
 					options: {
@@ -151207,7 +151287,7 @@ export type TranslationFunctions = {
 					 */
 					shortDesc: () => LocalizedString
 					/**
-					 * Monitors your Amazon SNS service for newly created topics and triggers when a new topic is detected in your specified region.
+					 * Monitors your Amazon SNS service for newly created topics and triggers when a new topic is detected in your specified region. If there are more than 1,000 in total, this trigger can miss some of them.
 					 */
 					longDesc: () => LocalizedString
 					options: {
@@ -152622,7 +152702,7 @@ export type TranslationFunctions = {
 					 */
 					shortDesc: () => LocalizedString
 					/**
-					 * Monitors for newly created Amazon SQS queues in the specified region and triggers when new queues are detected.
+					 * Monitors for newly created Amazon SQS queues in the specified region and triggers when new queues are detected. If there are more than 1,000 in total, this trigger can miss some of them.
 					 */
 					longDesc: () => LocalizedString
 					options: {
@@ -172515,7 +172595,7 @@ export type TranslationFunctions = {
 					 */
 					shortDesc: () => LocalizedString
 					/**
-					 * Modify an existing customer record with updated personal information, contact details, and addresses
+					 * Modify an existing customer record with updated personal information, contact details, and addresses. Fields that are left empty keep their values.
 					 */
 					longDesc: () => LocalizedString
 					options: {
@@ -172655,7 +172735,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The address where bills should be sent for this customer
+							 * The address where bills should be sent for this customer. It replaces the whole billing address.
 							 */
 							longDesc: () => LocalizedString
 							type: {
@@ -172757,7 +172837,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The address where products should be shipped for this customer
+							 * The address where products should be shipped for this customer. It replaces the whole shipping address.
 							 */
 							longDesc: () => LocalizedString
 							type: {
@@ -174145,7 +174225,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The date from which inventory tracking for this item should begin
+							 * The date from which inventory tracking for this item should begin. Enter the day as `YYYY-MM-DD`, for example `2026-12-31`.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -184914,6 +184994,48 @@ export type TranslationFunctions = {
 								}
 							}
 						}
+						company_id: {
+							/**
+							 * Company
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * The company for the purchase order
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The company that the purchase order belongs to. Leave it empty to use the connection user's default company in Odoo.
+							 */
+							longDesc: () => LocalizedString
+						}
+						warehouse_id: {
+							/**
+							 * Warehouse
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * The warehouse to receive the order into
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The warehouse (ID, short code, or name) whose incoming receipt operation type is used to receive the order. All-digit strings are treated as IDs, and short code matches take precedence over name matches. When company is empty, the warehouse must belong to the connection user's default company. Leave it empty (along with receipt operation type) to use Odoo's default receiving warehouse.
+							 */
+							longDesc: () => LocalizedString
+						}
+						picking_type_id: {
+							/**
+							 * Receipt operation type
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * The incoming operation type for receiving the order
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The incoming operation type (stock.picking.type) used to receive the purchase order. When company is empty, the operation type must belong to the connection user's default company. Leave it empty (along with warehouse) to use Odoo's default receipt operation type.
+							 */
+							longDesc: () => LocalizedString
+						}
 						partner_ref: {
 							/**
 							 * Vendor reference
@@ -185301,6 +185423,34 @@ export type TranslationFunctions = {
 									}
 								}
 							}
+						}
+						company_id: {
+							/**
+							 * Company
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * The company for the sales order
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The company that the sales order belongs to. Leave it empty to use the connection user's default company in Odoo.
+							 */
+							longDesc: () => LocalizedString
+						}
+						warehouse_id: {
+							/**
+							 * Warehouse
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * The warehouse to fulfill the order from
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The fulfillment warehouse (ID, short code, or name) for the sales order. All-digit strings are treated as IDs, and short code matches take precedence over name matches. When company is empty, the warehouse must belong to the connection user's default company. Leave it empty to use Odoo's default warehouse for the user and company.
+							 */
+							longDesc: () => LocalizedString
 						}
 						client_order_ref: {
 							/**
@@ -206650,7 +206800,21 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * If true, the message will be saved as a draft instead of being sent immediately. Default is false.
+							 * If true, the reply is saved as a draft and not sent. All teammates with access to the conversation see the draft in Front. A draft needs a channel, and the connection needs the permission `drafts:write`. Default is false.
+							 */
+							longDesc: () => LocalizedString
+						}
+						channelId: {
+							/**
+							 * Channel
+							 */
+							displayName: () => LocalizedString
+							/**
+							 * The channel that sends the reply
+							 */
+							shortDesc: () => LocalizedString
+							/**
+							 * The channel from which the reply is sent. It is required if the reply is saved as a draft. Select it or enter its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -208568,7 +208732,7 @@ export type TranslationFunctions = {
 					 */
 					shortDesc: () => LocalizedString
 					/**
-					 * This trigger is activated whenever a new contact is added to your Microsoft Outlook contacts.
+					 * This trigger is activated whenever a new contact is added to your Microsoft Outlook contacts. If there are more than 1,000 in total, this trigger can miss some of them.
 					 */
 					longDesc: () => LocalizedString
 				}
@@ -217801,7 +217965,7 @@ export type TranslationFunctions = {
 					 */
 					shortDesc: () => LocalizedString
 					/**
-					 * Monitors Zoom meetings and triggers when meetings are created, started (live), or ended (previous meetings) based on the selected event type. Returns meeting details including topic, duration, join URL, and meeting type.
+					 * Monitors Zoom meetings and triggers when meetings are created, started (live), or ended (previous meetings) based on the selected event type. Returns meeting details including topic, duration, join URL, and meeting type. Except in a workspace: if there are more than 1,000 in total, this trigger can miss some of them.
 					 */
 					longDesc: () => LocalizedString
 					options: {
@@ -217831,7 +217995,7 @@ export type TranslationFunctions = {
 					 */
 					shortDesc: () => LocalizedString
 					/**
-					 * Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, and webinar type.
+					 * Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, and webinar type. Except in a workspace: if there are more than 1,000 in total, this trigger can miss some of them.
 					 */
 					longDesc: () => LocalizedString
 				}
@@ -225440,7 +225604,7 @@ export type TranslationFunctions = {
 					 */
 					shortDesc: () => LocalizedString
 					/**
-					 * Creates a new YouTube playlist with specified title, description, privacy settings, and optional tags
+					 * Creates a new YouTube playlist with specified title, description, and privacy settings
 					 */
 					longDesc: () => LocalizedString
 					options: {
@@ -225488,15 +225652,15 @@ export type TranslationFunctions = {
 						}
 						tags: {
 							/**
-							 * Tags
+							 * Tags (no longer used)
 							 */
 							displayName: () => LocalizedString
 							/**
-							 * List of tags for the playlist
+							 * YouTube no longer supports tags for playlists
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Optional list of tags/keywords to help categorize and make the playlist discoverable
+							 * YouTube no longer supports tags for playlists, so this value is not sent. The option is there only for actions that were saved with it.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -226456,7 +226620,7 @@ export type TranslationFunctions = {
 					 */
 					shortDesc: () => LocalizedString
 					/**
-					 * Monitors a specific YouTube playlist for new videos being added and triggers when a new video is detected.
+					 * Monitors a specific YouTube playlist for new videos being added and triggers when a new video is detected. If there are more than 1,000 in total, this trigger can miss some of them.
 					 */
 					longDesc: () => LocalizedString
 					options: {
@@ -233478,7 +233642,7 @@ export type TranslationFunctions = {
 					 */
 					shortDesc: () => LocalizedString
 					/**
-					 * Monitors your Google Tasks lists and triggers when a new task is added to the specified task list.
+					 * Monitors your Google Tasks lists and triggers when a new task is added to the specified task list. If there are more than 1,000 in total, this trigger can miss some of them.
 					 */
 					longDesc: () => LocalizedString
 					options: {
@@ -236707,7 +236871,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The maximum number of messages to retrieve. Default is 200.
+							 * Return up to this many messages (default 200). A true has_more flag means more messages are available.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -236753,11 +236917,11 @@ export type TranslationFunctions = {
 							 */
 							displayName: () => LocalizedString
 							/**
-							 * Results per page
+							 * Maximum results across all pages
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Number of results to return per page. Default is 100.
+							 * Return up to this many matches across all pages (default 100). A true has_more flag means more matches are available.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -237093,7 +237257,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The maximum number of channels to retrieve. Default is 200.
+							 * Return up to this many channels (default 200). A true has_more flag means more channels are available.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -237307,7 +237471,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The maximum number of users to retrieve. Default is 200.
+							 * Return up to this many users (default 200). A true has_more flag means more users are available.
 							 */
 							longDesc: () => LocalizedString
 						}

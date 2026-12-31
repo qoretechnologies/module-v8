@@ -58,7 +58,7 @@
 %requires uuid
 
 module TypeScriptActionInterface {
-    version = "1.5.3";
+    version = "1.6";
     desc = "User module providing an API for Qore DataProvider app actions in TypeScript";
     author = "David Nichols <david@qore.org>";
     url = "http://qore.org";
@@ -943,6 +943,11 @@ rest_modifiers: {
 */
 
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
+
+    @section TypeScriptActionInterface_v1_6 TypeScriptActionInterface v1.6
+    - a required field whose list of choices has only the first entries of the service also takes a typed ID; its
+      description says how many entries the list has, and warns if the request changes, deletes or sends the item.
+      The form of the ID is checked before any request; the service answers whether the ID exists.
 
     @section TypeScriptActionInterface_v1_5_3 TypeScriptActionInterface v1.5.3
     - version 2.4.2 of the v8 module is needed
