@@ -14,7 +14,8 @@ const SurveyMonkeyAppEn = {
         survey_id: {
           displayName: 'Survey',
           shortDesc: 'The survey to monitor for new responses',
-          longDesc: 'Select the specific survey that you want to monitor for completed responses',
+          longDesc:
+            'Select the specific survey that you want to monitor for completed responses. The list of choices has at most the first 500 surveys; for another one, type its ID',
         },
       },
     },
@@ -27,7 +28,8 @@ const SurveyMonkeyAppEn = {
         survey_id: {
           displayName: 'Survey',
           shortDesc: 'The survey to monitor for disqualified responses',
-          longDesc: 'Select the specific survey that you want to monitor for disqualified responses',
+          longDesc:
+            'Select the specific survey that you want to monitor for disqualified responses. The list of choices has at most the first 500 surveys; for another one, type its ID',
         },
       },
     },
@@ -40,7 +42,8 @@ const SurveyMonkeyAppEn = {
         survey_id: {
           displayName: 'Survey',
           shortDesc: 'The survey to monitor for updated responses',
-          longDesc: 'Select the specific survey that you want to monitor for updated responses',
+          longDesc:
+            'Select the specific survey that you want to monitor for updated responses. The list of choices has at most the first 500 surveys; for another one, type its ID',
         },
       },
     },
@@ -53,7 +56,8 @@ const SurveyMonkeyAppEn = {
         survey_id: {
           displayName: 'Survey',
           shortDesc: 'The survey to monitor for collector updates',
-          longDesc: 'Select the specific survey that you want to monitor for collector changes',
+          longDesc:
+            'Select the specific survey that you want to monitor for collector changes. The list of choices has at most the first 500 surveys; for another one, type its ID',
         },
       },
     },
@@ -120,7 +124,8 @@ const SurveyMonkeyAppEn = {
         survey_id: {
           displayName: 'Survey',
           shortDesc: 'The survey to create a collector for',
-          longDesc: 'Select the survey that you want to create a collector for',
+          longDesc:
+            'Select the survey that you want to create a collector for. The list of choices has at most the first 500 surveys; for another one, type its ID. Check it: a wrong ID can hit another survey',
         },
         type: {
           displayName: 'Collector type',
@@ -143,7 +148,8 @@ const SurveyMonkeyAppEn = {
         survey_id: {
           displayName: 'Survey',
           shortDesc: 'The survey to list collectors for',
-          longDesc: 'Select the survey to retrieve collectors from',
+          longDesc:
+            'Select the survey to retrieve collectors from. The list of choices has at most the first 500 surveys; for another one, type its ID',
         },
         limit: {
           displayName: 'Limit',
@@ -161,7 +167,8 @@ const SurveyMonkeyAppEn = {
         survey_id: {
           displayName: 'Survey',
           shortDesc: 'The survey to list responses for',
-          longDesc: 'Select the survey to retrieve responses from',
+          longDesc:
+            'Select the survey to retrieve responses from. The list of choices has at most the first 500 surveys; for another one, type its ID',
         },
         limit: {
           displayName: 'Limit',
@@ -180,7 +187,8 @@ const SurveyMonkeyAppEn = {
         survey_id: {
           displayName: 'Survey',
           shortDesc: 'The survey containing the response',
-          longDesc: 'Select the survey that contains the response',
+          longDesc:
+            'Select the survey that contains the response. The list of choices has at most the first 500 surveys; for another one, type its ID',
         },
         response_id: {
           displayName: 'Response ID',
@@ -204,12 +212,14 @@ const SurveyMonkeyAppEn = {
         survey_id: {
           displayName: 'Survey',
           shortDesc: 'The survey containing the collector',
-          longDesc: 'Select the survey that contains the collector',
+          longDesc:
+            'Select the survey that contains the collector. The list of choices has at most the first 500 surveys; for another one, type its ID',
         },
         collector_id: {
           displayName: 'Collector',
           shortDesc: 'The collector to retrieve',
-          longDesc: 'Select the collector you want to get detailed information for',
+          longDesc:
+            'Select the collector you want to get detailed information for. The list of choices has at most the first 500 collectors; for another one, type its ID',
         },
       },
     },
@@ -222,7 +232,8 @@ const SurveyMonkeyAppEn = {
         survey_id: {
           displayName: 'Survey',
           shortDesc: 'The survey to retrieve',
-          longDesc: 'Select the survey you want to get detailed information for',
+          longDesc:
+            'Select the survey you want to get detailed information for. The list of choices has at most the first 500 surveys; for another one, type its ID',
         },
       },
     },
@@ -248,12 +259,14 @@ const SurveyMonkeyAppEn = {
         survey_id: {
           displayName: 'Survey',
           shortDesc: 'The survey to send',
-          longDesc: 'Select the survey you want to send',
+          longDesc:
+            'Select the survey you want to send. The list of choices has at most the first 500 surveys; for another one, type its ID. Check it: a wrong ID can hit another survey',
         },
         collector_id: {
           displayName: 'Collector',
           shortDesc: 'The email collector to use',
-          longDesc: 'Select the email collector to send the survey through',
+          longDesc:
+            'Select the email collector to send the survey through. The list of choices has at most the first 500 collectors; for another one, type its ID. Check it: a wrong ID can hit another collector',
         },
         subject: {
           displayName: 'Email subject',
@@ -314,7 +327,8 @@ const SurveyMonkeyAppEn = {
         survey_id: {
           displayName: 'Survey',
           shortDesc: 'The survey to copy',
-          longDesc: 'Select the survey you want to create a copy of',
+          longDesc:
+            'Select the survey you want to create a copy of. The list of choices has at most the first 500 surveys; for another one, type its ID. Check it: a wrong ID can hit another survey',
         },
         title: {
           displayName: 'Title',
@@ -332,12 +346,14 @@ const SurveyMonkeyAppEn = {
         survey_id: {
           displayName: 'Survey',
           shortDesc: 'The survey containing the collector',
-          longDesc: 'Select the survey that contains the collector',
+          longDesc:
+            'Select the survey that contains the collector. The list of choices has at most the first 500 surveys; for another one, type its ID',
         },
         collector_id: {
           displayName: 'Collector',
           shortDesc: 'The collector to update',
-          longDesc: 'Select the collector you want to modify',
+          longDesc:
+            'Select the collector you want to modify. The list of choices has at most the first 500 collectors; for another one, type its ID. Check it: a wrong ID can hit another collector',
         },
         name: {
           displayName: 'Name',
@@ -375,12 +391,14 @@ const SurveyMonkeyAppEn = {
         survey_id: {
           displayName: 'Survey',
           shortDesc: 'The survey containing the collector',
-          longDesc: 'Select the survey that contains the collector',
+          longDesc:
+            'Select the survey that contains the collector. The list of choices has at most the first 500 surveys; for another one, type its ID',
         },
         collector_id: {
           displayName: 'Collector',
           shortDesc: 'The collector to delete',
-          longDesc: 'Select the collector you want to permanently delete',
+          longDesc:
+            'Select the collector you want to permanently delete. The list of choices has at most the first 500 collectors; for another one, type its ID. Check it: a wrong ID can hit another collector',
         },
       },
     },
@@ -393,7 +411,8 @@ const SurveyMonkeyAppEn = {
         survey_id: {
           displayName: 'Survey',
           shortDesc: 'The survey to get counts for',
-          longDesc: 'Select the survey you want to get response counts for',
+          longDesc:
+            'Select the survey you want to get response counts for. The list of choices has at most the first 500 surveys; for another one, type its ID',
         },
       },
     },
@@ -406,7 +425,8 @@ const SurveyMonkeyAppEn = {
         contact_id: {
           displayName: 'Contact ID',
           shortDesc: 'The ID of the contact to update',
-          longDesc: 'The unique identifier of the contact you want to update',
+          longDesc:
+            'The unique identifier of the contact you want to update. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact',
         },
         first_name: {
           displayName: 'First name',
@@ -439,7 +459,8 @@ const SurveyMonkeyAppEn = {
         contact_id: {
           displayName: 'Contact ID',
           shortDesc: 'The ID of the contact to delete',
-          longDesc: 'The unique identifier of the contact you want to delete',
+          longDesc:
+            'The unique identifier of the contact you want to delete. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact',
         },
       },
     },
@@ -478,12 +499,14 @@ const SurveyMonkeyAppEn = {
         contact_list_id: {
           displayName: 'Contact list ID',
           shortDesc: 'The contact list to add contacts to',
-          longDesc: 'The ID of the contact list where contacts will be added',
+          longDesc:
+            'The ID of the contact list where contacts will be added. The list of choices has at most the first 500 contact lists; for another one, type its ID. Check it: a wrong ID can hit another contact list',
         },
         contact_ids: {
           displayName: 'Contact IDs',
           shortDesc: 'The contacts to add',
-          longDesc: 'A list of contact IDs to add to the contact list',
+          longDesc:
+            'A list of contact IDs to add to the contact list. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact',
         },
       },
     },
@@ -496,7 +519,8 @@ const SurveyMonkeyAppEn = {
         survey_id: {
           displayName: 'Survey',
           shortDesc: 'The survey to get statistics for',
-          longDesc: 'Select the survey you want to get aggregated statistics for',
+          longDesc:
+            'Select the survey you want to get aggregated statistics for. The list of choices has at most the first 500 surveys; for another one, type its ID',
         },
       },
     },

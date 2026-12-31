@@ -1,9 +1,11 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { SURVEY_MONKEY_APP_NAME, SurveyMonkeyError } from '../constants';
 import { surveyMonkeyClient } from '../helpers/constants';
 import { getSurveyMonkeySurveyAllowedValues } from '../helpers/get-survey-allowed-values';
 import { SurveyMonkeyDetailedResponseResponseType } from '../response-types';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'get_response';
 
@@ -13,6 +15,7 @@ const options = {
     required: true,
     preselected: true,
     get_allowed_values: getSurveyMonkeySurveyAllowedValues,
+    allowed_values_creatable: true,
   },
   response_id: {
     type: 'string',
@@ -45,8 +48,8 @@ const getSurveyMonkeyResponse = QoreAppCreator.createLocalizedAction<typeof opti
     try {
       // If include_answers is true, use /details endpoint
       const endpoint = include_answers
-        ? `surveys/${survey_id}/responses/${response_id}/details`
-        : `surveys/${survey_id}/responses/${response_id}`;
+        ? apiPath`surveys/${typedId(survey_id, 'survey_id')}/responses/${typedId(response_id, 'response_id')}/details`
+        : apiPath`surveys/${typedId(survey_id, 'survey_id')}/responses/${typedId(response_id, 'response_id')}`;
 
       const response = await surveyMonkeyClient.get(endpoint, { token });
 

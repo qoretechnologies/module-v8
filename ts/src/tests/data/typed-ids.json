@@ -1,0 +1,568 @@
+{
+  "incomplete": {
+    "active-campaign": {
+      "getActiveCampaignAccountAllowedValues": {
+        "limit": 500
+      },
+      "getActiveCampaignCampaignAllowedValues": {
+        "limit": 500
+      },
+      "getActiveCampaignContactAllowedValues": {
+        "limit": 500
+      },
+      "getActiveCampaignContactTagAllowedValues": {
+        "limit": 500
+      },
+      "getActiveCampaignDealAllowedValues": {
+        "limit": 500
+      },
+      "getActiveCampaignFormAllowedValues": {
+        "limit": 500
+      },
+      "getActiveCampaignListAllowedValues": {
+        "limit": 500
+      },
+      "getActiveCampaignTagAllowedValues": {
+        "limit": 500
+      },
+      "getActiveCampaignTaskAllowedValues": {
+        "limit": 500
+      },
+      "getActiveCampaignUserAllowedValues": {
+        "limit": 500
+      }
+    },
+    "attio": {
+      "getAttioListApiSlugAllowedValues": {
+        "limit": 500
+      },
+      "getAttioListIdAllowedValues": {
+        "limit": 500
+      },
+      "getAttioListParentRecordIdAllowedValues": {
+        "limit": 500
+      },
+      "getAttioObjectApiSlugAllowedValues": {
+        "limit": 500
+      },
+      "getAttioObjectIdAllowedValues": {
+        "limit": 500
+      },
+      "getAttioObjectRecordIdAllowedValues": {
+        "limit": 500
+      }
+    },
+    "baserow": {
+      "getBaserowTableRowsAllowedValues": {
+        "limit": 500
+      }
+    },
+    "canva": {
+      "getCanvaDesignAllowedValues": {
+        "limit": 500
+      }
+    },
+    "clickup": {
+      "getClickUpTaskIdAllowedValues": {
+        "limit": 500
+      }
+    },
+    "coppercrm": {
+      "getCopperCrmCompanyAllowedValues": {
+        "limit": 500
+      },
+      "getCopperCrmLeadAllowedValues": {
+        "limit": 500
+      },
+      "getCopperCrmOpportunityAllowedValues": {
+        "limit": 500
+      },
+      "getCopperCrmPersonAllowedValues": {
+        "limit": 500
+      },
+      "getCopperCrmTaskAllowedValues": {
+        "limit": 500
+      }
+    },
+    "front": {
+      "getFrontAccountAllowedValues": {
+        "limit": 500
+      },
+      "getFrontContactAllowedValues": {
+        "limit": 500
+      },
+      "getFrontContactListAllowedValues": {
+        "limit": 500
+      },
+      "getFrontConversationAllowedValues": {
+        "limit": 500
+      },
+      "getFrontTagAllowedValues": {
+        "limit": 500
+      },
+      "getFrontTeammateAllowedValues": {
+        "limit": 500
+      }
+    },
+    "hubspot": {
+      "getHubspotListAllowedValues": {
+        "limit": 1000
+      }
+    },
+    "mautic": {
+      "getMauticCampaignsAllowedValues": {
+        "limit": 500
+      },
+      "getMauticCompaniesAllowedValues": {
+        "limit": 500
+      },
+      "getMauticContactsAllowedValues": {
+        "limit": 500
+      },
+      "getMauticEmailsAllowedValues": {
+        "limit": 500
+      },
+      "getMauticSegmentsAllowedValues": {
+        "limit": 500
+      },
+      "getSegmentEmailsAllowedValues": {
+        "limit": 500
+      }
+    },
+    "notion": {
+      "getNotionDataSourceItemAllowedValues": {
+        "limit": 500
+      }
+    },
+    "odoo": {
+      "getOdooLeadIdAllowedValues": {
+        "limit": 1000
+      },
+      "getOdooPartnerAllowedValues": {
+        "limit": 1000
+      },
+      "getOdooProductAllowedValues": {
+        "limit": 1000
+      },
+      "getOdooPurchaseOrderAllowedValues": {
+        "limit": 1000
+      },
+      "getOdooSaleOrderAllowedValues": {
+        "limit": 1000
+      },
+      "getOdooTransferAllowedValues": {
+        "limit": 1000
+      }
+    },
+    "sentry": {
+      "getSentryProjectAllowedValues": {
+        "limit": 500
+      },
+      "getSentryTeamAllowedValues": {
+        "limit": 500
+      }
+    },
+    "survey-monkey": {
+      "getSurveyMonkeyCollectorAllowedValues": {
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 collectors; for another one, type its ID"
+      },
+      "getSurveyMonkeyContactAllowedValues": {
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 contacts; for another one, type its ID"
+      },
+      "getSurveyMonkeyContactListAllowedValues": {
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 contact lists; for another one, type its ID"
+      },
+      "getSurveyMonkeySurveyAllowedValues": {
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 surveys; for another one, type its ID"
+      }
+    },
+    "todoist": {
+      "getTodoistProjectAllowedValues": {
+        "limit": 500
+      },
+      "getTodoistTaskAllowedValues": {
+        "limit": 500
+      }
+    },
+    "webflow": {
+      "getWebflowItemAllowedValues": {
+        "limit": 500
+      },
+      "getWebflowOrderIdAllowedValues": {
+        "limit": 500
+      }
+    },
+    "zohocrm": {
+      "getZohoCrmRecordIdAllowedValues": {
+        "limit": 500
+      }
+    }
+  },
+  "open": {
+    "active-campaign": [
+      "add_contact_note/contact",
+      "add_contact_to_account/account",
+      "add_contact_to_account/contact",
+      "add_deal_note/deal",
+      "add_tag_to_contact/contact",
+      "add_tag_to_contact/tag",
+      "contact_added_to_list/list",
+      "deal_note_added/list",
+      "get_account/id",
+      "get_campaign/id",
+      "get_contact/id",
+      "get_deal/id",
+      "get_form/id",
+      "get_list/id",
+      "get_task/id",
+      "get_user/id",
+      "new_contact_note/list",
+      "new_deal/list",
+      "remove_tag_from_contact/contact",
+      "remove_tag_from_contact/tag",
+      "update_account/id",
+      "update_contact/id",
+      "update_deal/id"
+    ],
+    "attio": [
+      "create_list_entry/list",
+      "create_list_entry/parent_record_id",
+      "create_object_record/object",
+      "list_entry_created/list",
+      "list_entry_deleted/list",
+      "list_entry_updated/list",
+      "object_record_created/object",
+      "object_record_deleted/object",
+      "object_record_updated/object",
+      "update_list_entry/list",
+      "update_object_record/object",
+      "update_object_record/record_id"
+    ],
+    "baserow": ["delete_row/row", "get_table_row/row", "update_row/row"],
+    "canva": [
+      "create_reply/design",
+      "create_thread/design",
+      "list_replies/design",
+      "new_thread_reply/design"
+    ],
+    "clickup": ["delete_task/task", "get_task/task", "update_task/task"],
+    "coppercrm": [
+      "create_opportunity/primary_contact_id",
+      "delete_company/company_id",
+      "delete_lead/lead_id",
+      "delete_opportunity/opportunity_id",
+      "delete_person/person_id",
+      "delete_task/task_id",
+      "get_company/company_id",
+      "get_lead/lead_id",
+      "get_opportunity/opportunity_id",
+      "get_person/person_id",
+      "get_task/task_id",
+      "update_company/company_id",
+      "update_lead/lead_id",
+      "update_opportunity/opportunity_id",
+      "update_person/person_id",
+      "update_task/task_id"
+    ],
+    "front": [
+      "add_contact_note/authorId",
+      "add_contact_note/contactId",
+      "add_contact_to_account/accountId",
+      "add_contact_to_account/contactIds",
+      "add_contacts_to_contact_list/contactIds",
+      "add_contacts_to_contact_list/contactListId",
+      "add_conversation_comment/conversationId",
+      "add_conversation_followers/conversationId",
+      "add_conversation_followers/teammateIds",
+      "add_conversation_tag/conversationId",
+      "add_conversation_tag/tagIds",
+      "create_message_reply/conversationId",
+      "delete_account/accountId",
+      "delete_contact/contactId",
+      "delete_contact_list/contactListId",
+      "get_account/accountId",
+      "get_contact/contactId",
+      "get_conversation/conversationId",
+      "list_account_contacts/accountId",
+      "list_contact_conversations/contactId",
+      "list_contact_notes/contactId",
+      "list_contacts_in_contact_list/contactListId",
+      "list_conversation_comments/conversationId",
+      "list_conversation_messages/conversationId",
+      "new_comment/conversationId",
+      "new_contact_note/contactId",
+      "remove_contact_from_account/accountId",
+      "remove_contact_from_account/contactIds",
+      "remove_contacts_from_contact_list/contactIds",
+      "remove_contacts_from_contact_list/contactListId",
+      "remove_conversation_tag/conversationId",
+      "remove_conversation_tag/tagIds",
+      "update_account/accountId",
+      "update_contact/contactId",
+      "update_conversation/conversationId",
+      "update_conversation_assignee/conversationId"
+    ],
+    "hubspot": ["get_list_records/listId"],
+    "mautic": [
+      "add_contact_to_campaign/campaign",
+      "add_contact_to_campaign/contact",
+      "add_contact_to_company/company",
+      "add_contact_to_company/contact",
+      "add_contact_to_segment/contact",
+      "add_contact_to_segment/segment",
+      "delete_company/company",
+      "delete_contact/contact",
+      "edit_contact_points/contact",
+      "edit_do_not_contact/contact",
+      "get_company/company",
+      "get_contact/contact",
+      "remove_contact_from_campaign/campaign",
+      "remove_contact_from_campaign/contact",
+      "remove_contact_from_company/company",
+      "remove_contact_from_company/contact",
+      "remove_contact_from_segment/contact",
+      "remove_contact_from_segment/segment",
+      "send_email_to_contact/contact",
+      "send_email_to_contact/email",
+      "send_email_to_segment/email",
+      "update_company/company",
+      "update_contact/contact"
+    ],
+    "notion": ["update_database_item/item_id"],
+    "odoo": [
+      "confirm_purchase_order/purchase_order_id",
+      "confirm_sale_order/sale_order_id",
+      "create_purchase_order/lines.product_id",
+      "create_purchase_order/partner_id",
+      "create_sale_order/lines.product_id",
+      "create_sale_order/partner_id",
+      "delete_lead/lead_id",
+      "delete_partner/partner_id",
+      "get_lead/lead_id",
+      "get_partner/partner_id",
+      "get_product/product_id",
+      "get_purchase_order/purchase_order_id",
+      "get_sale_order/sale_order_id",
+      "get_transfer/transfer_id",
+      "update_lead/lead_id",
+      "update_partner/partner_id",
+      "validate_transfer/quantities.product_id",
+      "validate_transfer/transfer_id"
+    ],
+    "sentry": [
+      "get_event/projectId",
+      "get_project/projectId",
+      "get_team/teamId",
+      "list_project_events/projectId",
+      "list_project_issues/projectId",
+      "new_project_issue/projectId"
+    ],
+    "todoist": [
+      "add_comment_to_project/project_id",
+      "add_comment_to_task/task_id",
+      "complete_task/task_id",
+      "delete_task/task_id",
+      "get_project/project_id",
+      "get_project_collaborators/project_id",
+      "get_task/task_id",
+      "move_task_to_section/task_id",
+      "update_task/task_id"
+    ],
+    "webflow": [
+      "delete_item/item",
+      "get_item/item",
+      "get_order/order",
+      "mark_order_status/order",
+      "publish_item/items",
+      "update_item/item"
+    ],
+    "zohocrm": ["delete_record/record_id", "get_record/record_id", "update_record/record_id"]
+  },
+  "not_sent": {
+    "survey-monkey/update_collector/survey_id": "it only chooses the list of the collectors; the address has the collector",
+    "survey-monkey/delete_collector/survey_id": "it only chooses the list of the collectors; the address has the collector"
+  },
+  "first_page": {
+    "active-directory": [
+      "getActiveDirectoryGroupAllowedValues",
+      "getActiveDirectoryUserAllowedValues"
+    ],
+    "brevo": ["getBrevoFolderAllowedValues", "getBrevoListAllowedValues"],
+    "clickup": ["getClickUpChannelIdAllowedValues", "getClickUpDocumentIdAllowedValues"],
+    "contentful": [
+      "getContentfulAssetAllowedValues",
+      "getContentfulContentTypeAllowedValues",
+      "getContentfulEntryAllowedValues",
+      "getContentfulSpaceAllowedValues"
+    ],
+    "youtube": [
+      "getYouTubeUserChannelsAllowedValues",
+      "getYouTubeUserPlaylistsAllowedValues",
+      "getYouTubeUserVideosAllowedValues"
+    ]
+  },
+  "one_answer": {
+    "baserow": ["getBaserowTableAllowedValues", "getBaserowTableFieldNamesAllowedValues"],
+    "clickup": ["getClickUpWorkspaceIdAllowedValues"]
+  },
+  "others": {
+    "airtable": [
+      "getAirtableBaseIdAllowedValues",
+      "getAirtableTableFieldsAllowedValues",
+      "getAirtableTableIdAllowedValues"
+    ],
+    "asana": ["getAsanaTaskIdAllowedValues", "getAsanaWorkspaceProjectIdAllowedValues"],
+    "azure-devops": ["getAzureDevOpsProjectAllowedValues"],
+    "bamboohr": ["getCompanyFileCategoriesAllowedValues", "getEmployeeFileCategoriesAllowedValues"],
+    "bigml": [
+      "getBigMlAnomalyDetectorAllowedValues",
+      "getBigMlClusterAllowedValues",
+      "getBigMlDatasetAllowedValues",
+      "getBigMlTopicModelAllowedValues"
+    ],
+    "brevo": [
+      "(identifier)",
+      "getBrevoCompanyAllowedValues",
+      "getBrevoCompanyAttributesAllowedValues",
+      "getBrevoContactAttributesAllowedValues",
+      "getBrevoDealAllowedValues"
+    ],
+    "browse-ai": ["getBrowseAiRobotIdAllowedValues"],
+    "business-central": ["getBusinessCentralObjectAllowedValues"],
+    "calendly": [
+      "getCalendlyEventIdAllowedValues",
+      "getCalendlyEventInviteeIdAllowedValues",
+      "getCalendlyEventTypeAllowedValues",
+      "getCalendlyEventTypeIdAllowedValues",
+      "getCalendlyGroupIdAllowedValues"
+    ],
+    "claude": ["getClaudeModelAllowedValues"],
+    "clickup": [
+      "getClickUpFolderIdAllowedValues",
+      "getClickUpListIdAllowedValues",
+      "getClickUpSpaceIdAllowedValues"
+    ],
+    "contentful": ["getContentfulFieldAllowedValues"],
+    "craft": ["(id)", "getCraftCollectionAllowedValues", "getCraftCollectionItemAllowedValues"],
+    "esignature": ["(accountId)"],
+    "facebook-pages": [
+      "getFacebookCommentIdAllowedValues",
+      "getFacebookPageIdAllowedValues",
+      "getFacebookPostIdAllowedValues"
+    ],
+    "firestore": ["getFirestoreCollectionPathAllowedValues", "getFirestoreDocumentIdAllowedValues"],
+    "freshdesk": ["getFreshdeskTicketStatusAllowedValues"],
+    "google-ads": [
+      "getGoogleAdsAdAllowedValues",
+      "getGoogleAdsAdGroupAllowedValues",
+      "getGoogleAdsBiddingStrategyAllowedValues",
+      "getGoogleAdsBudgetAllowedValues",
+      "getGoogleAdsCampaignAllowedValues",
+      "getGoogleAdsConversionActionAllowedValues",
+      "getGoogleAdsCustomerAllowedValues",
+      "getGoogleAdsCustomerListAllowedValues",
+      "getGoogleAdsKeywordAllowedValues"
+    ],
+    "google-analytics": ["getGoogleAnalyticsPropertyIdAllowedValues"],
+    "google-chat": ["getGoogleChatMemberIdAllowedValues", "getGoogleChatSpaceIdAllowedValues"],
+    "google-contacts": [
+      "getGoogleContactsContactAllowedValues",
+      "getGoogleContactsGroupAllowedValues"
+    ],
+    "google-docs": ["getGoogleDocsDocumentIdAllowedValues"],
+    "google-forms": ["getGoogleFormIdAllowedValues", "getGoogleFormQuestionIdAllowedValues"],
+    "google-sheets": ["getGoogleDriveFileIdAllowedValues", "getGoogleSheetIdAllowedValues"],
+    "google-tasks": ["getGoogleTaskAllowedValues", "getGoogleTasksListAllowedValues"],
+    "helpscout": [
+      "getHelpScoutConversationAllowedValues",
+      "getHelpScoutCustomerAllowedValues",
+      "getHelpScoutMailboxAllowedValues",
+      "getHelpScoutThreadAllowedValues"
+    ],
+    "jira": ["getJiraProjectIdAllowedValues"],
+    "mailchimp": ["getMailchimpListIdAllowedValues"],
+    "nocodb": [
+      "getNocoDBAttachmentFieldAllowedValues",
+      "getNocoDBBaseAllowedValues",
+      "getNocoDBButtonFieldAllowedValues",
+      "getNocoDBLinkFieldAllowedValues",
+      "getNocoDBRecordAllowedValues",
+      "getNocoDBTableAllowedValues",
+      "getNocoDBTableIdAllowedValues",
+      "getNocoDBWorkspaceAllowedValues"
+    ],
+    "notion": [
+      "getNotionDataSourceAllowedValues",
+      "getNotionDiscussionsAllowedValues",
+      "getNotionPageAllowedValues",
+      "getNotionUserAllowedValues"
+    ],
+    "odoo": ["(field)"],
+    "outlook": [
+      "getOutlookCalendarIdAllowedValues",
+      "getOutlookContactIdAllowedValues",
+      "getOutlookEventIdAllowedValues"
+    ],
+    "patreon": ["getPatreonCampaignAllowedValues"],
+    "quickbooks": [
+      "getQuickbooksAccountIdAllowedValues",
+      "getQuickbooksBillIdAllowedValues",
+      "getQuickbooksCreditMemoIdAllowedValues",
+      "getQuickbooksCustomerIdAllowedValues",
+      "getQuickbooksDepositIdAllowedValues",
+      "getQuickbooksEstimateIdAllowedValues",
+      "getQuickbooksInvoiceIdAllowedValues",
+      "getQuickbooksItemIdAllowedValues",
+      "getQuickbooksJournalEntryIdAllowedValues",
+      "getQuickbooksPaymentIdAllowedValues",
+      "getQuickbooksPurchaseIdAllowedValues",
+      "getQuickbooksPurchaseOrderIdAllowedValues",
+      "getQuickbooksRefundReceiptIdAllowedValues",
+      "getQuickbooksSalesReceiptIdAllowedValues",
+      "getQuickbooksVendorIdAllowedValues"
+    ],
+    "seatable": ["getSeaTableTableAllowedValues"],
+    "sendgrid": [
+      "getSendGridBlockAllowedValues",
+      "getSendGridContactAllowedValues",
+      "getSendGridGlobalSuppressionAllowedValues",
+      "getSendGridListAllowedValues",
+      "getSendGridSenderAllowedValues",
+      "getSendGridTemplateAllowedValues"
+    ],
+    "serenity": ["(agentCode)", "getSerenityConversationAllowedValues"],
+    "shopify": [
+      "getShopifyBlogIdAllowedValues",
+      "getShopifyCustomerIdAllowedValues",
+      "getShopifyFulfillmentOrderIdAllowedValues",
+      "getShopifyFulfillmentOrderLineItemIdAllowedValues",
+      "getShopifyOrderIdAllowedValues",
+      "getShopifyProductVariantIdAllowedValues"
+    ],
+    "supabase": ["getSupabaseTableColumnAllowedValues"],
+    "teams": [
+      "getTeamsChannelIdAllowedValues",
+      "getTeamsChatIdAllowedValues",
+      "getTeamsMeetingIdAllowedValues",
+      "getTeamsTeamIdAllowedValues"
+    ],
+    "trello": ["getTrelloBoardIdAllowedValues"],
+    "twilio": [
+      "getTwilioCallAllowedValues",
+      "getTwilioExecutionAllowedValues",
+      "getTwilioFlowAllowedValues",
+      "getTwilioMessageAllowedValues",
+      "getTwilioRecordingAllowedValues",
+      "getTwilioTranscriptionAllowedValues"
+    ],
+    "typeform": ["getTypeformFormIdAllowedValues", "getTypeformImageIdAllowedValues"],
+    "webflow": ["getWebflowCollectionAllowedValues", "getWebflowSiteIdAllowedValues"],
+    "youtube": ["getYouTubeCategoryAllowedValues"],
+    "zendesk": ["getCustomObjectAllowedValues"],
+    "zohocrm": ["(module)"]
+  }
+}

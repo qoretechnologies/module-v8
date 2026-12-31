@@ -5,6 +5,7 @@ import { surveyMonkeyClient } from '../helpers/constants';
 import { getSurveyMonkeySurveyAllowedValues } from '../helpers/get-survey-allowed-values';
 import { SurveyMonkeyBasicSurveyResponseType } from '../response-types';
 import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'copy_survey';
 
@@ -14,6 +15,7 @@ const options = {
     required: true,
     preselected: true,
     get_allowed_values: getSurveyMonkeySurveyAllowedValues,
+    allowed_values_creatable: true,
   },
   title: {
     type: 'string',
@@ -38,7 +40,7 @@ const copySurveyMonkeySurvey = QoreAppCreator.createLocalizedAction<typeof optio
 
     try {
       const survey = await surveyMonkeyClient.post(
-        apiPath`surveys/${survey_id}/copy`,
+        apiPath`surveys/${typedId(survey_id, 'survey_id')}/copy`,
         { title },
         { token }
       );

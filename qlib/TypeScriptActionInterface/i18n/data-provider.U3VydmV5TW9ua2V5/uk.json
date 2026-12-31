@@ -468,8 +468,8 @@
           "message": "Опитування, для якого створюється колектор"
         },
         "app.U3VydmV5TW9ua2V5.action.Y3JlYXRlX2NvbGxlY3Rvcg.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey that you want to create a collector for",
-          "message": "Виберіть опитування, для якого потрібно створити колектор"
+          "source": "Select the survey that you want to create a collector for. The list of choices has at most the first 500 surveys; for another one, type its ID. Check it: a wrong ID can hit another survey",
+          "message": "Виберіть опитування, для якого потрібно створити колектор. Для вибору доступні щонайбільше перші 500 опитувань; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого опитування"
         },
         "app.U3VydmV5TW9ua2V5.action.Y3JlYXRlX2NvbGxlY3Rvcg.option.dHlwZQ.display_name": {
           "source": "Collector type",
@@ -532,8 +532,8 @@
           "message": "Опитування, для якого потрібно отримати список колекторів"
         },
         "app.U3VydmV5TW9ua2V5.action.bGlzdF9jb2xsZWN0b3Jz.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey to retrieve collectors from",
-          "message": "Виберіть опитування, з якого потрібно отримати колектори"
+          "source": "Select the survey to retrieve collectors from. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Виберіть опитування, з якого потрібно отримати колектори. Для вибору доступні щонайбільше перші 500 опитувань; для іншого введіть його ID"
         },
         "app.U3VydmV5TW9ua2V5.action.bGlzdF9jb2xsZWN0b3Jz.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -568,8 +568,8 @@
           "message": "Опитування, для якого потрібно отримати список відповідей"
         },
         "app.U3VydmV5TW9ua2V5.action.bGlzdF9yZXNwb25zZXM.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey to retrieve responses from",
-          "message": "Виберіть опитування, з якого потрібно отримати відповіді"
+          "source": "Select the survey to retrieve responses from. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Виберіть опитування, з якого потрібно отримати відповіді. Для вибору доступні щонайбільше перші 500 опитувань; для іншого введіть його ID"
         },
         "app.U3VydmV5TW9ua2V5.action.bGlzdF9yZXNwb25zZXM.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -604,8 +604,8 @@
           "message": "Опитування, що містить відповідь"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3Jlc3BvbnNl.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey that contains the response",
-          "message": "Виберіть опитування, що містить відповідь"
+          "source": "Select the survey that contains the response. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Виберіть опитування, що містить відповідь. Для вибору доступні щонайбільше перші 500 опитувань; для іншого введіть його ID"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3Jlc3BvbnNl.option.cmVzcG9uc2VfaWQ.display_name": {
           "source": "Response ID",
@@ -652,8 +652,8 @@
           "message": "Опитування, що містить колектор"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X2NvbGxlY3Rvcg.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey that contains the collector",
-          "message": "Виберіть опитування, що містить колектор"
+          "source": "Select the survey that contains the collector. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Виберіть опитування, що містить колектор. Для вибору доступні щонайбільше перші 500 опитувань; для іншого введіть його ID"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X2NvbGxlY3Rvcg.option.Y29sbGVjdG9yX2lk.display_name": {
           "source": "Collector",
@@ -664,8 +664,8 @@
           "message": "Колектор для отримання"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X2NvbGxlY3Rvcg.option.Y29sbGVjdG9yX2lk.desc": {
-          "source": "Select the collector you want to get detailed information for",
-          "message": "Виберіть колектор, для якого потрібно отримати детальну інформацію"
+          "source": "Select the collector you want to get detailed information for. The list of choices has at most the first 500 collectors; for another one, type its ID",
+          "message": "Виберіть колектор, для якого потрібно отримати детальну інформацію. Для вибору доступні щонайбільше перші 500 колекторів; для іншого введіть його ID"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3N1cnZleQ.display_name": {
           "source": "Get survey",
@@ -688,8 +688,8 @@
           "message": "Опитування для отримання"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3N1cnZleQ.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey you want to get detailed information for",
-          "message": "Виберіть опитування, для якого потрібно отримати детальну інформацію"
+          "source": "Select the survey you want to get detailed information for. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Виберіть опитування, для якого потрібно отримати детальну інформацію. Для вибору доступні щонайбільше перші 500 опитувань; для іншого введіть його ID"
         },
         "app.U3VydmV5TW9ua2V5.action.bGlzdF9zdXJ2ZXlz.display_name": {
           "source": "List surveys",
@@ -736,8 +736,8 @@
           "message": "Опитування для надсилання"
         },
         "app.U3VydmV5TW9ua2V5.action.c2VuZF9zdXJ2ZXk.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey you want to send",
-          "message": "Виберіть опитування, яке потрібно надіслати"
+          "source": "Select the survey you want to send. The list of choices has at most the first 500 surveys; for another one, type its ID. Check it: a wrong ID can hit another survey",
+          "message": "Виберіть опитування, яке потрібно надіслати. Для вибору доступні щонайбільше перші 500 опитувань; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого опитування"
         },
         "app.U3VydmV5TW9ua2V5.action.c2VuZF9zdXJ2ZXk.option.Y29sbGVjdG9yX2lk.display_name": {
           "source": "Collector",
@@ -748,8 +748,8 @@
           "message": "Email-колектор для використання"
         },
         "app.U3VydmV5TW9ua2V5.action.c2VuZF9zdXJ2ZXk.option.Y29sbGVjdG9yX2lk.desc": {
-          "source": "Select the email collector to send the survey through",
-          "message": "Виберіть email-колектор, через який потрібно надіслати опитування"
+          "source": "Select the email collector to send the survey through. The list of choices has at most the first 500 collectors; for another one, type its ID. Check it: a wrong ID can hit another collector",
+          "message": "Виберіть email-колектор, через який потрібно надіслати опитування. Для вибору доступні щонайбільше перші 500 колекторів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого колектора"
         },
         "app.U3VydmV5TW9ua2V5.action.c2VuZF9zdXJ2ZXk.option.c3ViamVjdA.display_name": {
           "source": "Email subject",
@@ -880,8 +880,8 @@
           "message": "Опитування для копіювання"
         },
         "app.U3VydmV5TW9ua2V5.action.Y29weV9zdXJ2ZXk.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey you want to create a copy of",
-          "message": "Виберіть опитування, копію якого потрібно створити"
+          "source": "Select the survey you want to create a copy of. The list of choices has at most the first 500 surveys; for another one, type its ID. Check it: a wrong ID can hit another survey",
+          "message": "Виберіть опитування, копію якого потрібно створити. Для вибору доступні щонайбільше перші 500 опитувань; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого опитування"
         },
         "app.U3VydmV5TW9ua2V5.action.Y29weV9zdXJ2ZXk.option.dGl0bGU.display_name": {
           "source": "Title",
@@ -916,8 +916,8 @@
           "message": "Опитування, що містить колектор"
         },
         "app.U3VydmV5TW9ua2V5.action.dXBkYXRlX2NvbGxlY3Rvcg.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey that contains the collector",
-          "message": "Виберіть опитування, що містить колектор"
+          "source": "Select the survey that contains the collector. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Виберіть опитування, що містить колектор. Для вибору доступні щонайбільше перші 500 опитувань; для іншого введіть його ID"
         },
         "app.U3VydmV5TW9ua2V5.action.dXBkYXRlX2NvbGxlY3Rvcg.option.Y29sbGVjdG9yX2lk.display_name": {
           "source": "Collector",
@@ -928,8 +928,8 @@
           "message": "Колектор для оновлення"
         },
         "app.U3VydmV5TW9ua2V5.action.dXBkYXRlX2NvbGxlY3Rvcg.option.Y29sbGVjdG9yX2lk.desc": {
-          "source": "Select the collector you want to modify",
-          "message": "Виберіть колектор, який потрібно змінити"
+          "source": "Select the collector you want to modify. The list of choices has at most the first 500 collectors; for another one, type its ID. Check it: a wrong ID can hit another collector",
+          "message": "Виберіть колектор, який потрібно змінити. Для вибору доступні щонайбільше перші 500 колекторів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого колектора"
         },
         "app.U3VydmV5TW9ua2V5.action.dXBkYXRlX2NvbGxlY3Rvcg.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -1020,8 +1020,8 @@
           "message": "Опитування, що містить колектор"
         },
         "app.U3VydmV5TW9ua2V5.action.ZGVsZXRlX2NvbGxlY3Rvcg.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey that contains the collector",
-          "message": "Виберіть опитування, що містить колектор"
+          "source": "Select the survey that contains the collector. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Виберіть опитування, що містить колектор. Для вибору доступні щонайбільше перші 500 опитувань; для іншого введіть його ID"
         },
         "app.U3VydmV5TW9ua2V5.action.ZGVsZXRlX2NvbGxlY3Rvcg.option.Y29sbGVjdG9yX2lk.display_name": {
           "source": "Collector",
@@ -1032,8 +1032,8 @@
           "message": "Колектор для видалення"
         },
         "app.U3VydmV5TW9ua2V5.action.ZGVsZXRlX2NvbGxlY3Rvcg.option.Y29sbGVjdG9yX2lk.desc": {
-          "source": "Select the collector you want to permanently delete",
-          "message": "Виберіть колектор, який потрібно остаточно видалити"
+          "source": "Select the collector you want to permanently delete. The list of choices has at most the first 500 collectors; for another one, type its ID. Check it: a wrong ID can hit another collector",
+          "message": "Виберіть колектор, який потрібно остаточно видалити. Для вибору доступні щонайбільше перші 500 колекторів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого колектора"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3Jlc3BvbnNlX2NvdW50cw.display_name": {
           "source": "Get response counts",
@@ -1056,8 +1056,8 @@
           "message": "Опитування, для якого потрібно отримати підрахунки"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3Jlc3BvbnNlX2NvdW50cw.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey you want to get response counts for",
-          "message": "Виберіть опитування, для якого потрібно отримати кількість відповідей"
+          "source": "Select the survey you want to get response counts for. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Виберіть опитування, для якого потрібно отримати кількість відповідей. Для вибору доступні щонайбільше перші 500 опитувань; для іншого введіть його ID"
         },
         "app.U3VydmV5TW9ua2V5.action.dXBkYXRlX2NvbnRhY3Q.display_name": {
           "source": "Update contact",
@@ -1080,8 +1080,8 @@
           "message": "ID контакту для оновлення"
         },
         "app.U3VydmV5TW9ua2V5.action.dXBkYXRlX2NvbnRhY3Q.option.Y29udGFjdF9pZA.desc": {
-          "source": "The unique identifier of the contact you want to update",
-          "message": "Унікальний ідентифікатор контакту, який потрібно оновити"
+          "source": "The unique identifier of the contact you want to update. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Унікальний ідентифікатор контакту, який потрібно оновити. Для вибору доступні щонайбільше перші 500 контактів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого контакту"
         },
         "app.U3VydmV5TW9ua2V5.action.dXBkYXRlX2NvbnRhY3Q.option.Zmlyc3RfbmFtZQ.display_name": {
           "source": "First name",
@@ -1152,8 +1152,8 @@
           "message": "Ідентифікатор контакту для видалення"
         },
         "app.U3VydmV5TW9ua2V5.action.ZGVsZXRlX2NvbnRhY3Q.option.Y29udGFjdF9pZA.desc": {
-          "source": "The unique identifier of the contact you want to delete",
-          "message": "Унікальний ідентифікатор контакту, який потрібно видалити"
+          "source": "The unique identifier of the contact you want to delete. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Унікальний ідентифікатор контакту, який потрібно видалити. Для вибору доступні щонайбільше перші 500 контактів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого контакту"
         },
         "app.U3VydmV5TW9ua2V5.action.bGlzdF9jb250YWN0X2xpc3Rz.display_name": {
           "source": "List contact lists",
@@ -1224,8 +1224,8 @@
           "message": "Список контактів, до якого потрібно додати контакти"
         },
         "app.U3VydmV5TW9ua2V5.action.YWRkX2NvbnRhY3RzX3RvX2xpc3Q.option.Y29udGFjdF9saXN0X2lk.desc": {
-          "source": "The ID of the contact list where contacts will be added",
-          "message": "Ідентифікатор списку контактів, куди додаватимуться контакти"
+          "source": "The ID of the contact list where contacts will be added. The list of choices has at most the first 500 contact lists; for another one, type its ID. Check it: a wrong ID can hit another contact list",
+          "message": "Ідентифікатор списку контактів, куди додаватимуться контакти. Для вибору доступні щонайбільше перші 500 списків контактів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого списку контактів"
         },
         "app.U3VydmV5TW9ua2V5.action.YWRkX2NvbnRhY3RzX3RvX2xpc3Q.option.Y29udGFjdF9pZHM.display_name": {
           "source": "Contact IDs",
@@ -1236,8 +1236,8 @@
           "message": "Контакти для додавання"
         },
         "app.U3VydmV5TW9ua2V5.action.YWRkX2NvbnRhY3RzX3RvX2xpc3Q.option.Y29udGFjdF9pZHM.desc": {
-          "source": "A list of contact IDs to add to the contact list",
-          "message": "Список ідентифікаторів контактів для додавання до списку контактів"
+          "source": "A list of contact IDs to add to the contact list. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Список ідентифікаторів контактів для додавання до списку контактів. Для вибору доступні щонайбільше перші 500 контактів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого контакту"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3N1cnZleV9yb2xsdXA.display_name": {
           "source": "Get survey rollup",
@@ -1260,8 +1260,8 @@
           "message": "Опитування, для якого потрібно отримати статистику"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3N1cnZleV9yb2xsdXA.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey you want to get aggregated statistics for",
-          "message": "Виберіть опитування, для якого потрібно отримати зведену статистику"
+          "source": "Select the survey you want to get aggregated statistics for. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Виберіть опитування, для якого потрібно отримати зведену статистику. Для вибору доступні щонайбільше перші 500 опитувань; для іншого введіть його ID"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3VzZXJfZGV0YWlscw.display_name": {
           "source": "Get user details",
@@ -1344,8 +1344,8 @@
           "message": "Опитування для відстеження нових відповідей"
         },
         "app.U3VydmV5TW9ua2V5.action.bmV3X3Jlc3BvbnNl.option.c3VydmV5X2lk.desc": {
-          "source": "Select the specific survey that you want to monitor for completed responses",
-          "message": "Виберіть конкретне опитування, за яким ви хочете стежити на предмет завершених відповідей"
+          "source": "Select the specific survey that you want to monitor for completed responses. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Виберіть конкретне опитування, за яким ви хочете стежити на предмет завершених відповідей. Для вибору доступні щонайбільше перші 500 опитувань; для іншого введіть його ID"
         },
         "app.U3VydmV5TW9ua2V5.action.cmVzcG9uc2VfZGlzcXVhbGlmaWVk.display_name": {
           "source": "Response disqualified",
@@ -1368,8 +1368,8 @@
           "message": "Опитування для відстеження дискваліфікованих відповідей"
         },
         "app.U3VydmV5TW9ua2V5.action.cmVzcG9uc2VfZGlzcXVhbGlmaWVk.option.c3VydmV5X2lk.desc": {
-          "source": "Select the specific survey that you want to monitor for disqualified responses",
-          "message": "Виберіть конкретне опитування, яке потрібно відстежувати на наявність дискваліфікованих відповідей"
+          "source": "Select the specific survey that you want to monitor for disqualified responses. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Виберіть конкретне опитування, яке потрібно відстежувати на наявність дискваліфікованих відповідей. Для вибору доступні щонайбільше перші 500 опитувань; для іншого введіть його ID"
         },
         "app.U3VydmV5TW9ua2V5.action.cmVzcG9uc2VfdXBkYXRlZA.display_name": {
           "source": "Response updated",
@@ -1392,8 +1392,8 @@
           "message": "Опитування для відстеження оновлених відповідей"
         },
         "app.U3VydmV5TW9ua2V5.action.cmVzcG9uc2VfdXBkYXRlZA.option.c3VydmV5X2lk.desc": {
-          "source": "Select the specific survey that you want to monitor for updated responses",
-          "message": "Виберіть конкретне опитування, яке потрібно відстежувати на наявність оновлених відповідей"
+          "source": "Select the specific survey that you want to monitor for updated responses. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Виберіть конкретне опитування, яке потрібно відстежувати на наявність оновлених відповідей. Для вибору доступні щонайбільше перші 500 опитувань; для іншого введіть його ID"
         },
         "app.U3VydmV5TW9ua2V5.action.Y29sbGVjdG9yX3VwZGF0ZWQ.display_name": {
           "source": "Collector updated",
@@ -1416,8 +1416,8 @@
           "message": "Опитування для відстеження оновлень колектора"
         },
         "app.U3VydmV5TW9ua2V5.action.Y29sbGVjdG9yX3VwZGF0ZWQ.option.c3VydmV5X2lk.desc": {
-          "source": "Select the specific survey that you want to monitor for collector changes",
-          "message": "Виберіть конкретне опитування, у якому потрібно відстежувати зміни колектора"
+          "source": "Select the specific survey that you want to monitor for collector changes. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Виберіть конкретне опитування, у якому потрібно відстежувати зміни колектора. Для вибору доступні щонайбільше перші 500 опитувань; для іншого введіть його ID"
         }
       }
     }

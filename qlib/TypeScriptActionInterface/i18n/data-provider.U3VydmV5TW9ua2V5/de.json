@@ -468,8 +468,8 @@
           "message": "Die Umfrage, für die ein Collector erstellt werden soll"
         },
         "app.U3VydmV5TW9ua2V5.action.Y3JlYXRlX2NvbGxlY3Rvcg.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey that you want to create a collector for",
-          "message": "Wählen Sie die Umfrage aus, für die Sie einen Collector erstellen möchten"
+          "source": "Select the survey that you want to create a collector for. The list of choices has at most the first 500 surveys; for another one, type its ID. Check it: a wrong ID can hit another survey",
+          "message": "Wählen Sie die Umfrage aus, für die Sie einen Collector erstellen möchten. Zur Auswahl stehen höchstens die ersten 500 Umfragen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Umfrage treffen"
         },
         "app.U3VydmV5TW9ua2V5.action.Y3JlYXRlX2NvbGxlY3Rvcg.option.dHlwZQ.display_name": {
           "source": "Collector type",
@@ -532,8 +532,8 @@
           "message": "Die Umfrage, für die Collectoren aufgelistet werden sollen"
         },
         "app.U3VydmV5TW9ua2V5.action.bGlzdF9jb2xsZWN0b3Jz.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey to retrieve collectors from",
-          "message": "Wählen Sie die Umfrage aus, aus der Collectoren abgerufen werden sollen"
+          "source": "Select the survey to retrieve collectors from. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Wählen Sie die Umfrage aus, aus der Collectoren abgerufen werden sollen. Zur Auswahl stehen höchstens die ersten 500 Umfragen; geben Sie für eine andere deren ID ein"
         },
         "app.U3VydmV5TW9ua2V5.action.bGlzdF9jb2xsZWN0b3Jz.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -568,8 +568,8 @@
           "message": "Die Umfrage, für die Antworten aufgelistet werden sollen"
         },
         "app.U3VydmV5TW9ua2V5.action.bGlzdF9yZXNwb25zZXM.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey to retrieve responses from",
-          "message": "Wählen Sie die Umfrage aus, aus der Antworten abgerufen werden sollen"
+          "source": "Select the survey to retrieve responses from. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Wählen Sie die Umfrage aus, aus der Antworten abgerufen werden sollen. Zur Auswahl stehen höchstens die ersten 500 Umfragen; geben Sie für eine andere deren ID ein"
         },
         "app.U3VydmV5TW9ua2V5.action.bGlzdF9yZXNwb25zZXM.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -604,8 +604,8 @@
           "message": "Die Umfrage, die die Antwort enthält"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3Jlc3BvbnNl.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey that contains the response",
-          "message": "Wählen Sie die Umfrage aus, die die Antwort enthält"
+          "source": "Select the survey that contains the response. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Wählen Sie die Umfrage aus, die die Antwort enthält. Zur Auswahl stehen höchstens die ersten 500 Umfragen; geben Sie für eine andere deren ID ein"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3Jlc3BvbnNl.option.cmVzcG9uc2VfaWQ.display_name": {
           "source": "Response ID",
@@ -652,8 +652,8 @@
           "message": "Die Umfrage, die den Collector enthält"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X2NvbGxlY3Rvcg.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey that contains the collector",
-          "message": "Wählen Sie die Umfrage aus, die den Collector enthält"
+          "source": "Select the survey that contains the collector. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Wählen Sie die Umfrage aus, die den Collector enthält. Zur Auswahl stehen höchstens die ersten 500 Umfragen; geben Sie für eine andere deren ID ein"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X2NvbGxlY3Rvcg.option.Y29sbGVjdG9yX2lk.display_name": {
           "source": "Collector",
@@ -664,8 +664,8 @@
           "message": "Der abzurufende Collector"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X2NvbGxlY3Rvcg.option.Y29sbGVjdG9yX2lk.desc": {
-          "source": "Select the collector you want to get detailed information for",
-          "message": "Wählen Sie den Collector aus, für den Sie detaillierte Informationen abrufen möchten"
+          "source": "Select the collector you want to get detailed information for. The list of choices has at most the first 500 collectors; for another one, type its ID",
+          "message": "Wählen Sie den Collector aus, für den Sie detaillierte Informationen abrufen möchten. Zur Auswahl stehen höchstens die ersten 500 Collectoren; geben Sie für einen anderen dessen ID ein"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3N1cnZleQ.display_name": {
           "source": "Get survey",
@@ -688,8 +688,8 @@
           "message": "Die abzurufende Umfrage"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3N1cnZleQ.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey you want to get detailed information for",
-          "message": "Wählen Sie die Umfrage aus, für die Sie detaillierte Informationen abrufen möchten"
+          "source": "Select the survey you want to get detailed information for. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Wählen Sie die Umfrage aus, für die Sie detaillierte Informationen abrufen möchten. Zur Auswahl stehen höchstens die ersten 500 Umfragen; geben Sie für eine andere deren ID ein"
         },
         "app.U3VydmV5TW9ua2V5.action.bGlzdF9zdXJ2ZXlz.display_name": {
           "source": "List surveys",
@@ -736,8 +736,8 @@
           "message": "Die zu sendende Umfrage"
         },
         "app.U3VydmV5TW9ua2V5.action.c2VuZF9zdXJ2ZXk.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey you want to send",
-          "message": "Wählen Sie die Umfrage aus, die Sie senden möchten"
+          "source": "Select the survey you want to send. The list of choices has at most the first 500 surveys; for another one, type its ID. Check it: a wrong ID can hit another survey",
+          "message": "Wählen Sie die Umfrage aus, die Sie senden möchten. Zur Auswahl stehen höchstens die ersten 500 Umfragen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Umfrage treffen"
         },
         "app.U3VydmV5TW9ua2V5.action.c2VuZF9zdXJ2ZXk.option.Y29sbGVjdG9yX2lk.display_name": {
           "source": "Collector",
@@ -748,8 +748,8 @@
           "message": "Der zu verwendende E-Mail-Collector"
         },
         "app.U3VydmV5TW9ua2V5.action.c2VuZF9zdXJ2ZXk.option.Y29sbGVjdG9yX2lk.desc": {
-          "source": "Select the email collector to send the survey through",
-          "message": "Wählen Sie den E-Mail-Collector aus, über den die Umfrage gesendet werden soll"
+          "source": "Select the email collector to send the survey through. The list of choices has at most the first 500 collectors; for another one, type its ID. Check it: a wrong ID can hit another collector",
+          "message": "Wählen Sie den E-Mail-Collector aus, über den die Umfrage gesendet werden soll. Zur Auswahl stehen höchstens die ersten 500 Collectoren; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Collector treffen"
         },
         "app.U3VydmV5TW9ua2V5.action.c2VuZF9zdXJ2ZXk.option.c3ViamVjdA.display_name": {
           "source": "Email subject",
@@ -880,8 +880,8 @@
           "message": "Die zu kopierende Umfrage"
         },
         "app.U3VydmV5TW9ua2V5.action.Y29weV9zdXJ2ZXk.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey you want to create a copy of",
-          "message": "Wählen Sie die Umfrage aus, von der Sie eine Kopie erstellen möchten"
+          "source": "Select the survey you want to create a copy of. The list of choices has at most the first 500 surveys; for another one, type its ID. Check it: a wrong ID can hit another survey",
+          "message": "Wählen Sie die Umfrage aus, von der Sie eine Kopie erstellen möchten. Zur Auswahl stehen höchstens die ersten 500 Umfragen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Umfrage treffen"
         },
         "app.U3VydmV5TW9ua2V5.action.Y29weV9zdXJ2ZXk.option.dGl0bGU.display_name": {
           "source": "Title",
@@ -916,8 +916,8 @@
           "message": "Die Umfrage, die den Collector enthält"
         },
         "app.U3VydmV5TW9ua2V5.action.dXBkYXRlX2NvbGxlY3Rvcg.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey that contains the collector",
-          "message": "Wählen Sie die Umfrage aus, die den Collector enthält"
+          "source": "Select the survey that contains the collector. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Wählen Sie die Umfrage aus, die den Collector enthält. Zur Auswahl stehen höchstens die ersten 500 Umfragen; geben Sie für eine andere deren ID ein"
         },
         "app.U3VydmV5TW9ua2V5.action.dXBkYXRlX2NvbGxlY3Rvcg.option.Y29sbGVjdG9yX2lk.display_name": {
           "source": "Collector",
@@ -928,8 +928,8 @@
           "message": "Der zu aktualisierende Collector"
         },
         "app.U3VydmV5TW9ua2V5.action.dXBkYXRlX2NvbGxlY3Rvcg.option.Y29sbGVjdG9yX2lk.desc": {
-          "source": "Select the collector you want to modify",
-          "message": "Wählen Sie den Collector aus, den Sie ändern möchten"
+          "source": "Select the collector you want to modify. The list of choices has at most the first 500 collectors; for another one, type its ID. Check it: a wrong ID can hit another collector",
+          "message": "Wählen Sie den Collector aus, den Sie ändern möchten. Zur Auswahl stehen höchstens die ersten 500 Collectoren; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Collector treffen"
         },
         "app.U3VydmV5TW9ua2V5.action.dXBkYXRlX2NvbGxlY3Rvcg.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -1020,8 +1020,8 @@
           "message": "Die Umfrage, die den Collector enthält"
         },
         "app.U3VydmV5TW9ua2V5.action.ZGVsZXRlX2NvbGxlY3Rvcg.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey that contains the collector",
-          "message": "Wählen Sie die Umfrage aus, die den Collector enthält"
+          "source": "Select the survey that contains the collector. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Wählen Sie die Umfrage aus, die den Collector enthält. Zur Auswahl stehen höchstens die ersten 500 Umfragen; geben Sie für eine andere deren ID ein"
         },
         "app.U3VydmV5TW9ua2V5.action.ZGVsZXRlX2NvbGxlY3Rvcg.option.Y29sbGVjdG9yX2lk.display_name": {
           "source": "Collector",
@@ -1032,8 +1032,8 @@
           "message": "Der zu löschende Collector"
         },
         "app.U3VydmV5TW9ua2V5.action.ZGVsZXRlX2NvbGxlY3Rvcg.option.Y29sbGVjdG9yX2lk.desc": {
-          "source": "Select the collector you want to permanently delete",
-          "message": "Wählen Sie den Collector aus, den Sie dauerhaft löschen möchten"
+          "source": "Select the collector you want to permanently delete. The list of choices has at most the first 500 collectors; for another one, type its ID. Check it: a wrong ID can hit another collector",
+          "message": "Wählen Sie den Collector aus, den Sie dauerhaft löschen möchten. Zur Auswahl stehen höchstens die ersten 500 Collectoren; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Collector treffen"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3Jlc3BvbnNlX2NvdW50cw.display_name": {
           "source": "Get response counts",
@@ -1056,8 +1056,8 @@
           "message": "Die Umfrage, für die Zählungen abgerufen werden sollen"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3Jlc3BvbnNlX2NvdW50cw.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey you want to get response counts for",
-          "message": "Wählen Sie die Umfrage aus, für die Sie Antwortanzahlen abrufen möchten"
+          "source": "Select the survey you want to get response counts for. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Wählen Sie die Umfrage aus, für die Sie Antwortanzahlen abrufen möchten. Zur Auswahl stehen höchstens die ersten 500 Umfragen; geben Sie für eine andere deren ID ein"
         },
         "app.U3VydmV5TW9ua2V5.action.dXBkYXRlX2NvbnRhY3Q.display_name": {
           "source": "Update contact",
@@ -1080,8 +1080,8 @@
           "message": "Die ID des zu aktualisierenden Kontakts"
         },
         "app.U3VydmV5TW9ua2V5.action.dXBkYXRlX2NvbnRhY3Q.option.Y29udGFjdF9pZA.desc": {
-          "source": "The unique identifier of the contact you want to update",
-          "message": "Die eindeutige Kennung des Kontakts, den Sie aktualisieren möchten"
+          "source": "The unique identifier of the contact you want to update. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Die eindeutige Kennung des Kontakts, den Sie aktualisieren möchten. Zur Auswahl stehen höchstens die ersten 500 Kontakte; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Kontakt treffen"
         },
         "app.U3VydmV5TW9ua2V5.action.dXBkYXRlX2NvbnRhY3Q.option.Zmlyc3RfbmFtZQ.display_name": {
           "source": "First name",
@@ -1152,8 +1152,8 @@
           "message": "Die ID des zu löschenden Kontakts"
         },
         "app.U3VydmV5TW9ua2V5.action.ZGVsZXRlX2NvbnRhY3Q.option.Y29udGFjdF9pZA.desc": {
-          "source": "The unique identifier of the contact you want to delete",
-          "message": "Die eindeutige Kennung des Kontakts, den Sie löschen möchten"
+          "source": "The unique identifier of the contact you want to delete. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Die eindeutige Kennung des Kontakts, den Sie löschen möchten. Zur Auswahl stehen höchstens die ersten 500 Kontakte; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Kontakt treffen"
         },
         "app.U3VydmV5TW9ua2V5.action.bGlzdF9jb250YWN0X2xpc3Rz.display_name": {
           "source": "List contact lists",
@@ -1224,8 +1224,8 @@
           "message": "Die Kontaktliste, der Kontakte hinzugefügt werden sollen"
         },
         "app.U3VydmV5TW9ua2V5.action.YWRkX2NvbnRhY3RzX3RvX2xpc3Q.option.Y29udGFjdF9saXN0X2lk.desc": {
-          "source": "The ID of the contact list where contacts will be added",
-          "message": "Die ID der Kontaktliste, zu der Kontakte hinzugefügt werden sollen"
+          "source": "The ID of the contact list where contacts will be added. The list of choices has at most the first 500 contact lists; for another one, type its ID. Check it: a wrong ID can hit another contact list",
+          "message": "Die ID der Kontaktliste, zu der Kontakte hinzugefügt werden sollen. Zur Auswahl stehen höchstens die ersten 500 Kontaktlisten; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Kontaktliste treffen"
         },
         "app.U3VydmV5TW9ua2V5.action.YWRkX2NvbnRhY3RzX3RvX2xpc3Q.option.Y29udGFjdF9pZHM.display_name": {
           "source": "Contact IDs",
@@ -1236,8 +1236,8 @@
           "message": "Die hinzuzufügenden Kontakte"
         },
         "app.U3VydmV5TW9ua2V5.action.YWRkX2NvbnRhY3RzX3RvX2xpc3Q.option.Y29udGFjdF9pZHM.desc": {
-          "source": "A list of contact IDs to add to the contact list",
-          "message": "Eine Liste von Kontakt-IDs, die zur Kontaktliste hinzugefügt werden sollen"
+          "source": "A list of contact IDs to add to the contact list. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Eine Liste von Kontakt-IDs, die zur Kontaktliste hinzugefügt werden sollen. Zur Auswahl stehen höchstens die ersten 500 Kontakte; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Kontakt treffen"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3N1cnZleV9yb2xsdXA.display_name": {
           "source": "Get survey rollup",
@@ -1260,8 +1260,8 @@
           "message": "Die Umfrage, für die Statistiken abgerufen werden sollen"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3N1cnZleV9yb2xsdXA.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey you want to get aggregated statistics for",
-          "message": "Wählen Sie die Umfrage aus, für die Sie aggregierte Statistiken abrufen möchten"
+          "source": "Select the survey you want to get aggregated statistics for. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Wählen Sie die Umfrage aus, für die Sie aggregierte Statistiken abrufen möchten. Zur Auswahl stehen höchstens die ersten 500 Umfragen; geben Sie für eine andere deren ID ein"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3VzZXJfZGV0YWlscw.display_name": {
           "source": "Get user details",
@@ -1344,8 +1344,8 @@
           "message": "Die Umfrage, die auf neue Antworten überwacht werden soll"
         },
         "app.U3VydmV5TW9ua2V5.action.bmV3X3Jlc3BvbnNl.option.c3VydmV5X2lk.desc": {
-          "source": "Select the specific survey that you want to monitor for completed responses",
-          "message": "Wählen Sie die spezifische Umfrage aus, die Sie auf abgeschlossene Antworten überwachen möchten"
+          "source": "Select the specific survey that you want to monitor for completed responses. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Wählen Sie die spezifische Umfrage aus, die Sie auf abgeschlossene Antworten überwachen möchten. Zur Auswahl stehen höchstens die ersten 500 Umfragen; geben Sie für eine andere deren ID ein"
         },
         "app.U3VydmV5TW9ua2V5.action.cmVzcG9uc2VfZGlzcXVhbGlmaWVk.display_name": {
           "source": "Response disqualified",
@@ -1368,8 +1368,8 @@
           "message": "Die auf disqualifizierte Antworten zu überwachende Umfrage"
         },
         "app.U3VydmV5TW9ua2V5.action.cmVzcG9uc2VfZGlzcXVhbGlmaWVk.option.c3VydmV5X2lk.desc": {
-          "source": "Select the specific survey that you want to monitor for disqualified responses",
-          "message": "Wählen Sie die spezifische Umfrage aus, die Sie auf disqualifizierte Antworten überwachen möchten"
+          "source": "Select the specific survey that you want to monitor for disqualified responses. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Wählen Sie die spezifische Umfrage aus, die Sie auf disqualifizierte Antworten überwachen möchten. Zur Auswahl stehen höchstens die ersten 500 Umfragen; geben Sie für eine andere deren ID ein"
         },
         "app.U3VydmV5TW9ua2V5.action.cmVzcG9uc2VfdXBkYXRlZA.display_name": {
           "source": "Response updated",
@@ -1392,8 +1392,8 @@
           "message": "Die auf aktualisierte Antworten zu überwachende Umfrage"
         },
         "app.U3VydmV5TW9ua2V5.action.cmVzcG9uc2VfdXBkYXRlZA.option.c3VydmV5X2lk.desc": {
-          "source": "Select the specific survey that you want to monitor for updated responses",
-          "message": "Wählen Sie die spezifische Umfrage aus, die Sie auf aktualisierte Antworten überwachen möchten"
+          "source": "Select the specific survey that you want to monitor for updated responses. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Wählen Sie die spezifische Umfrage aus, die Sie auf aktualisierte Antworten überwachen möchten. Zur Auswahl stehen höchstens die ersten 500 Umfragen; geben Sie für eine andere deren ID ein"
         },
         "app.U3VydmV5TW9ua2V5.action.Y29sbGVjdG9yX3VwZGF0ZWQ.display_name": {
           "source": "Collector updated",
@@ -1416,8 +1416,8 @@
           "message": "Die Umfrage, die auf Collector-Aktualisierungen überwacht werden soll"
         },
         "app.U3VydmV5TW9ua2V5.action.Y29sbGVjdG9yX3VwZGF0ZWQ.option.c3VydmV5X2lk.desc": {
-          "source": "Select the specific survey that you want to monitor for collector changes",
-          "message": "Wählen Sie die spezifische Umfrage aus, die Sie auf Collector-Änderungen überwachen möchten"
+          "source": "Select the specific survey that you want to monitor for collector changes. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Wählen Sie die spezifische Umfrage aus, die Sie auf Collector-Änderungen überwachen möchten. Zur Auswahl stehen höchstens die ersten 500 Umfragen; geben Sie für eine andere deren ID ein"
         }
       }
     }

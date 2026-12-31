@@ -948,6 +948,9 @@ rest_modifiers: {
     - a required field whose list of choices has only the first entries of the service also takes a typed ID; its
       description says how many entries the list has, and warns if the request changes, deletes or sends the item.
       The form of the ID is checked before any request; the service answers whether the ID exists.
+      In this version: SurveyMonkey (surveys, collectors, contacts and contact lists)
+    - SurveyMonkey: every ID is one encoded name in the address, also in the actions that read data and in the
+      examples of the triggers
 
     @section TypeScriptActionInterface_v1_5_3 TypeScriptActionInterface v1.5.3
     - version 2.4.2 of the v8 module is needed

@@ -1,9 +1,11 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { SURVEY_MONKEY_APP_NAME, SurveyMonkeyError } from '../constants';
 import { surveyMonkeyClient } from '../helpers/constants';
 import { getSurveyMonkeySurveyAllowedValues } from '../helpers/get-survey-allowed-values';
 import { NewResponseWebhookEventResponseType } from '../response-types';
+import { typedId } from '../helpers/typed-id';
 
 const trigger = 'new_response';
 
@@ -13,6 +15,7 @@ const options = {
     required: true,
     preselected: true,
     get_allowed_values: getSurveyMonkeySurveyAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -36,7 +39,7 @@ const SurveyMonkeyNewResponse = QoreAppCreator.createLocalizedTrigger<typeof opt
         name: `Qorus ${humanizeNameTitle(trigger)} Webhook ${new Date().getTime()}`,
         event_type: 'response_completed',
         object_type: 'survey',
-        object_ids: [survey_id],
+        object_ids: [typedId(survey_id, 'survey_id')],
         subscription_url: url,
       },
       { token }
@@ -57,7 +60,7 @@ const SurveyMonkeyNewResponse = QoreAppCreator.createLocalizedTrigger<typeof opt
       throw new SurveyMonkeyError('Webhook ID is required for deregistration.');
     }
 
-    await surveyMonkeyClient.delete(`webhooks/${webhookId}`, { token });
+    await surveyMonkeyClient.delete(apiPath`webhooks/${webhookId}`, { token });
   },
   event_info: {
     desc: 'Response Completed Webhook Event Info',
@@ -77,7 +80,7 @@ const SurveyMonkeyNewResponse = QoreAppCreator.createLocalizedTrigger<typeof opt
       recipient_id?: string;
     }>({
       token,
-      path: `surveys/${survey_id}/responses/bulk`,
+      path: apiPath`surveys/${typedId(survey_id, 'survey_id')}/responses/bulk`,
       itemsPath: 'data',
       maxResults: 1,
     });

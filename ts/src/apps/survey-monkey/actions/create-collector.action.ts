@@ -5,6 +5,7 @@ import { surveyMonkeyClient } from '../helpers/constants';
 import { getSurveyMonkeySurveyAllowedValues } from '../helpers/get-survey-allowed-values';
 import { SurveyMonkeyCollectorResponseType } from '../response-types';
 import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'create_collector';
 
@@ -21,6 +22,7 @@ const options = {
     required: true,
     preselected: true,
     get_allowed_values: getSurveyMonkeySurveyAllowedValues,
+    allowed_values_creatable: true,
   },
   type: {
     type: 'string',
@@ -51,7 +53,7 @@ const createSurveyMonkeyCollector = QoreAppCreator.createLocalizedAction<typeof 
 
     try {
       const collector = await surveyMonkeyClient.post(
-        apiPath`surveys/${survey_id}/collectors`,
+        apiPath`surveys/${typedId(survey_id, 'survey_id')}/collectors`,
         { type, name },
         { token }
       );
