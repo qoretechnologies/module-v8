@@ -170,13 +170,18 @@ class TenantAppStatuses {
     */
     static note(string app, *string id, bool moved = False) {
         AutoLock al(lock);
-        if (!entries{app}) {
+        bool known = exists entries{app};
+        if (!known) {
             TenantAppStatuses::addLocked(app);
         } else if (moved) {
             TenantAppStatuses::resetLocked(app);
         }
-        if (id) {
+        if (id && entries{app}.status.id != id) {
             entries{app}.status.id = id;
+            if (known) {
+                # the directory is a part of the status
+                TenantAppStatuses::changedLocked(app);
+            }
         }
     }
 

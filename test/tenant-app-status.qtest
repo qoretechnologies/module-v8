@@ -551,6 +551,12 @@ async function runWithTimeout(p, d) { return await (typeof p === 'function' ? p(
         hash<TsTenantAppStatus> after = TenantActionRunner::getAppStatus("st-discard");
         assertEq(("unprobed", "none", "moved", False), (after.state, after.source, after.id, exists after.probed));
         assertGt(before.generation, after.generation);
+        # an app without a result has a new generation, too, as its directory is a part of the status
+        TypeScriptActionInterface::recordAppLoadPath("st-discard", path);
+        before = TenantActionRunner::getAppStatus("st-discard");
+        assertEq(("unprobed", "first"), (before.state, before.id));
+        assertGt(after.generation, before.generation);
+        assertEq(before.generation, TenantActionRunner::getAppStatusGeneration());
     }
 
     #! What a call finds out about an app is not recorded for the one that has its name meanwhile
