@@ -19,6 +19,14 @@ public class RequestBodyBytesTest inherits QUnit::Test {
     public {
         const MaxBody = 100000;
 
+        #! the options of a program whose host refuses each part of a body
+        const Refusing = {
+            "max_body_size": MaxBody,
+            "body_account": string sub (string json) {
+                return make_json({"code": "REFUSED", "message": "no room"});
+            },
+        };
+
         #! the code of the program: ways to make a request
         const Code = "
 const http = require('http');
@@ -225,8 +233,9 @@ globalThis.run = (way, n, arg) => { ways[way](n, arg); };
             assertEq(("returned", "abort", "close"), run("listened", NOTHING, NOTHING, ended),
                 sprintf("ended: %y", ended));
         }
-        # a body over the limit: the refusal is reported as well, and nothing is sent
-        list<auto> events = run("stopped", MaxBody + 1);
+        # a part that the host's account refuses in write(): the refusal is reported as well, and nothing is sent
+        list<auto> events = run("stopped", 10, Refusing);
+        assertEq(1, (select events, $1 == "REFUSED").size(), sprintf("%y", events));
         assertEq("returned", events[0]);
         assertEq(1, (select events, $1 == "abort").size(), sprintf("%y", events));
         assertEq(1, (select events, $1 == "close").size(), sprintf("%y", events));
@@ -235,14 +244,8 @@ globalThis.run = (way, n, arg) => { ways[way](n, arg); };
     }
 
     callbackTest() {
-        hash<auto> opts = {
-            "max_body_size": MaxBody,
-            "body_account": string sub (string json) {
-                return make_json({"code": "REFUSED", "message": "no room"});
-            },
-        };
         foreach string method in ("write", "end") {
-            assertEq(("callback REFUSED", "REFUSED"), run("refused", 10, opts, method), method);
+            assertEq(("callback REFUSED", "REFUSED"), run("refused", 10, Refusing, method), method);
         }
         assertEq((), bodies);
     }
