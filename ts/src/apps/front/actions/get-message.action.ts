@@ -3,6 +3,8 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { frontClient } from '../client';
 import { FRONT_APP_NAME, FrontError } from '../constants';
 import { formatFrontResponse } from '../helpers/format-response';
+import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 import { FrontMessageResponseType } from '../response-types/message';
 
 const action = 'get_message';
@@ -31,7 +33,10 @@ const getFrontMessage = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     try {
-      const message = await frontClient.get<Record<string, any>>(`messages/${messageId}`, { token });
+      const message = await frontClient.get<Record<string, any>>(
+        apiPath`messages/${typedId(messageId, 'messageId')}`,
+        { token }
+      );
 
       return formatFrontResponse(message);
     } catch (error) {

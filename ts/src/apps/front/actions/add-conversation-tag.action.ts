@@ -9,6 +9,7 @@ import { frontClient } from '../client';
 import { FRONT_APP_NAME, FrontError } from '../constants';
 import { getFrontConversationAllowedValues } from '../helpers/get-conversation-allowed-values';
 import { getFrontTagAllowedValues } from '../helpers/get-tag-allowed-values';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'add_conversation_tag';
 
@@ -17,11 +18,13 @@ const options = {
     type: 'string',
     required: true,
     get_allowed_values: getFrontConversationAllowedValues,
+    allowed_values_creatable: true,
   },
   tagIds: {
     type: { type: 'list', element_type: 'string' },
     required: true,
-    get_allowed_values: getFrontTagAllowedValues,
+    get_element_allowed_values: getFrontTagAllowedValues,
+    element_allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -50,9 +53,9 @@ const addFrontConversationTag = QoreAppCreator.createLocalizedAction<typeof opti
 
     try {
       const changed = await frontClient.addToConversation(
-        conversationId,
+        typedId(conversationId, 'conversationId'),
         'tags',
-        { tag_ids: tagIds },
+        { tag_ids: tagIds.map((id: string) => typedId(id, 'tagIds')) },
         { token }
       );
 

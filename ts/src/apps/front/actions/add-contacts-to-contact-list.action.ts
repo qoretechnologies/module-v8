@@ -10,6 +10,7 @@ import { FRONT_APP_NAME, FrontError } from '../constants';
 import { getFrontContactAllowedValues } from '../helpers/get-contact-allowed-values';
 import { getFrontContactListAllowedValues } from '../helpers/get-contact-list-allowed-values';
 import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'add_contacts_to_contact_list';
 
@@ -18,11 +19,13 @@ const options = {
     type: 'string',
     required: true,
     get_allowed_values: getFrontContactListAllowedValues,
+    allowed_values_creatable: true,
   },
   contactIds: {
     type: { type: 'list', element_type: 'string' },
     required: true,
-    get_allowed_values: getFrontContactAllowedValues,
+    get_element_allowed_values: getFrontContactAllowedValues,
+    element_allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -51,8 +54,8 @@ const addFrontContactsToContactList = QoreAppCreator.createLocalizedAction<typeo
 
     try {
       await frontClient.post(
-        apiPath`contact_lists/${contactListId}/contacts`,
-        { contact_ids: contactIds },
+        apiPath`contact_lists/${typedId(contactListId, 'contactListId')}/contacts`,
+        { contact_ids: contactIds.map((id: string) => typedId(id, 'contactIds')) },
         { token }
       );
 

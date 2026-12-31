@@ -7,6 +7,7 @@ import { getFrontContactAllowedValues } from '../helpers/get-contact-allowed-val
 import { FrontContactNoteResponseType } from '../response-types/contact-note';
 import { getFrontTeammateAllowedValues } from '../helpers/get-teammate-allowed-values';
 import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'add_contact_note';
 
@@ -15,6 +16,7 @@ const options = {
     type: 'string',
     required: true,
     get_allowed_values: getFrontContactAllowedValues,
+    allowed_values_creatable: true,
   },
   body: {
     type: 'string',
@@ -24,6 +26,7 @@ const options = {
     type: 'string',
     required: true,
     get_allowed_values: getFrontTeammateAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -45,10 +48,10 @@ const addFrontContactNote = QoreAppCreator.createLocalizedAction<typeof options>
 
     try {
       const note = await frontClient.post<Record<string, any>>(
-        apiPath`contacts/${contactId}/notes`,
+        apiPath`contacts/${typedId(contactId, 'contactId')}/notes`,
         {
           body,
-          author_id: authorId,
+          author_id: typedId(authorId, 'authorId'),
         },
         { token }
       );

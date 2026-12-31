@@ -10,6 +10,7 @@ import { FRONT_APP_NAME, FrontError } from '../constants';
 import { getFrontAccountAllowedValues } from '../helpers/get-account-allowed-values';
 import { getFrontAccountCustomFieldDynamicType } from '../helpers/get-custom-fields';
 import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'update_account';
 
@@ -18,6 +19,7 @@ const options = {
     type: 'string',
     required: true,
     get_allowed_values: getFrontAccountAllowedValues,
+    allowed_values_creatable: true,
   },
   name: {
     type: 'string',
@@ -79,7 +81,9 @@ const updateFrontAccount = QoreAppCreator.createLocalizedAction<typeof options>(
         throw new FrontError('At least one field must be provided to update');
       }
 
-      await frontClient.patch(apiPath`accounts/${accountId}`, body, { token });
+      await frontClient.patch(apiPath`accounts/${typedId(accountId, 'accountId')}`, body, {
+        token,
+      });
 
       return {
         success: true,

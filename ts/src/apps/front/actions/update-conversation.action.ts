@@ -5,7 +5,8 @@ import {
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
-import { encodePathId } from '../../../global/helpers/path-id';
+import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 import { frontClient } from '../client';
 import { FRONT_APP_NAME, FrontError } from '../constants';
 import { getFrontConversationAllowedValues } from '../helpers/get-conversation-allowed-values';
@@ -19,6 +20,7 @@ const options = {
     type: 'string',
     required: true,
     get_allowed_values: getFrontConversationAllowedValues,
+    allowed_values_creatable: true,
   },
   status: {
     type: 'string',
@@ -78,7 +80,7 @@ const updateFrontConversation = QoreAppCreator.createLocalizedAction<typeof opti
       }
 
       await frontClient.patch(
-        `conversations/${encodePathId(conversationId, 'conversationId', FrontError)}`,
+        apiPath`conversations/${typedId(conversationId, 'conversationId')}`,
         body,
         { token }
       );

@@ -5,7 +5,9 @@ import {
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { frontClient } from '../client';
+import { typedId } from '../helpers/typed-id';
 import { FRONT_APP_NAME, FrontError } from '../constants';
 import { formatFrontResponse } from '../helpers/format-response';
 import { getFrontContactListAllowedValues } from '../helpers/get-contact-list-allowed-values';
@@ -18,6 +20,7 @@ const options = {
     type: 'string',
     required: true,
     get_allowed_values: getFrontContactListAllowedValues,
+    allowed_values_creatable: true,
   },
   limit: {
     type: 'integer',
@@ -49,7 +52,7 @@ const listFrontContactsInContactList = QoreAppCreator.createLocalizedAction<type
 
     try {
       const contacts = await frontClient.fetchPaginated<Record<string, any>>({
-        path: `contact_lists/${contactListId}/contacts`,
+        path: apiPath`contact_lists/${typedId(contactListId, 'contactListId')}/contacts`,
         token,
         maxResults: limit || 50,
       });

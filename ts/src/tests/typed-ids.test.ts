@@ -124,7 +124,7 @@ interface IService {
   page: (url: URL, number: number) => unknown;
   headers?: Record<string, string>;
   /** the answer to the requests of an action or a trigger; not given for a service that needs no special one */
-  answer?: (url: URL) => unknown;
+  answer?: (url: URL, method?: string) => unknown;
   /** the IDs in fields for a text are whole numbers, too */
   numbers?: boolean;
   /** values of optional fields, for an update that needs something to change */
@@ -272,6 +272,38 @@ const SERVICES: Record<string, IService> = {
     page: (_url, number) => page(number * 200, 200),
     headers: { 'x-pw-total': `${TOTAL}` },
   },
+  front: {
+    page: ({ searchParams }) => {
+      const start = Number(searchParams.get('page_token') ?? 0);
+      const size = Number(searchParams.get('size') ?? 100);
+      const next = start + size;
+      const items = page(start, size).map((item) => ({
+        ...item,
+        id: `id_${item.id}`,
+        email: `u${item.id}@example.com`,
+        subject: `Subject ${item.id}`,
+        status: 'open',
+      }));
+
+      return {
+        _results: items,
+        _pagination:
+          next < TOTAL ? { next: `https://api2.frontapp.com/items?page_token=${next}` } : {},
+      };
+    },
+    answer: ({ pathname }, method) => {
+      if (method === 'POST' && /\/conversations\/[^/]+\/(tags|followers)$/.test(pathname)) {
+        return {};
+      }
+      return {
+        id: '1',
+        data: [{ id: '1' }],
+        ...(method === 'GET' && { _results: [{ id: '1' }] }),
+        total: 1,
+      };
+    },
+    opts: { description: 'd', name: 'n', status: 'open' },
+  },
   mautic: {
     page: ({ searchParams }) => {
       const items = page(Number(searchParams.get('start')), Number(searchParams.get('limit')));
@@ -383,9 +415,9 @@ const run = async (field: IField, text: string) => {
   parent[last] = several ? ['1', id] : id;
   const context = { conn_opts: inventedConnection, opts };
   let answered = false;
-  const answer = (_method: string, url: string) => {
+  const answer = (method: string, url: string) => {
     answered = true;
-    return SERVICES[app].answer?.(urlOf(url)) ?? { id: '1', data: [{ id: '1' }], total: 1 };
+    return SERVICES[app].answer?.(urlOf(url), method) ?? { id: '1', data: [{ id: '1' }], total: 1 };
   };
   const calls = [
     item.api_function && (() => item.api_function(opts, {}, context)),

@@ -384,8 +384,8 @@
           "message": "取得するアカウント"
         },
         "app.RnJvbnQ.action.Z2V0X2FjY291bnQ.option.YWNjb3VudElk.desc": {
-          "source": "Select or enter the ID of the account you want to retrieve. Account IDs start with \"acc_\".",
-          "message": "取得するアカウントの ID を選択または入力します。アカウント ID は「acc_」で始まります。"
+          "source": "Select or enter the ID of the account you want to retrieve. Account IDs start with \"acc_\". The list of choices has at most the first 500 accounts; for another one, type its ID",
+          "message": "取得するアカウントの ID を選択または入力します。アカウント ID は「acc_」で始まります。選択肢に表示されるのは最初の 500 件までのアカウントです。それ以外は ID を入力してください"
         },
         "app.RnJvbnQ.action.Y3JlYXRlX2FjY291bnQ.display_name": {
           "source": "Create account",
@@ -480,8 +480,8 @@
           "message": "更新するアカウント"
         },
         "app.RnJvbnQ.action.dXBkYXRlX2FjY291bnQ.option.YWNjb3VudElk.desc": {
-          "source": "Select or enter the ID of the account you want to update.",
-          "message": "更新するアカウントのIDを選択または入力します。"
+          "source": "Select or enter the ID of the account you want to update. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "更新するアカウントのIDを選択または入力します。選択肢に表示されるのは最初の 500 件までのアカウントです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のアカウントに影響することがあります"
         },
         "app.RnJvbnQ.action.dXBkYXRlX2FjY291bnQ.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -564,8 +564,8 @@
           "message": "削除するアカウント"
         },
         "app.RnJvbnQ.action.ZGVsZXRlX2FjY291bnQ.option.YWNjb3VudElk.desc": {
-          "source": "Select or enter the ID of the account you want to delete.",
-          "message": "削除するアカウントのIDを選択または入力してください。"
+          "source": "Select or enter the ID of the account you want to delete. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "削除するアカウントのIDを選択または入力してください。選択肢に表示されるのは最初の 500 件までのアカウントです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のアカウントに影響することがあります"
         },
         "app.RnJvbnQ.action.bGlzdF9hY2NvdW50X2NvbnRhY3Rz.display_name": {
           "source": "List account contacts",
@@ -588,8 +588,8 @@
           "message": "連絡先を取得するアカウント"
         },
         "app.RnJvbnQ.action.bGlzdF9hY2NvdW50X2NvbnRhY3Rz.option.YWNjb3VudElk.desc": {
-          "source": "Select or enter the ID of the account whose contacts you want to retrieve.",
-          "message": "連絡先を取得するアカウントのIDを選択または入力してください。"
+          "source": "Select or enter the ID of the account whose contacts you want to retrieve. The list of choices has at most the first 500 accounts; for another one, type its ID",
+          "message": "連絡先を取得するアカウントのIDを選択または入力してください。選択肢に表示されるのは最初の 500 件までのアカウントです。それ以外は ID を入力してください"
         },
         "app.RnJvbnQ.action.bGlzdF9hY2NvdW50X2NvbnRhY3Rz.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -624,8 +624,8 @@
           "message": "連絡先を追加するアカウント"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnRhY3RfdG9fYWNjb3VudA.option.YWNjb3VudElk.desc": {
-          "source": "Select or enter the ID of the account where you want to add contacts.",
-          "message": "連絡先を追加するアカウントの ID を選択または入力します。"
+          "source": "Select or enter the ID of the account where you want to add contacts. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "連絡先を追加するアカウントの ID を選択または入力します。選択肢に表示されるのは最初の 500 件までのアカウントです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のアカウントに影響することがあります"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnRhY3RfdG9fYWNjb3VudA.option.Y29udGFjdElkcw.display_name": {
           "source": "Contacts",
@@ -636,8 +636,8 @@
           "message": "追加する連絡先"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnRhY3RfdG9fYWNjb3VudA.option.Y29udGFjdElkcw.desc": {
-          "source": "Select one or more contacts to add to the account. Contact IDs start with \"crd_\".",
-          "message": "アカウントに追加する1件以上の連絡先を選択します。連絡先 ID は「crd_」で始まります。"
+          "source": "Select one or more contacts to add to the account. Contact IDs start with \"crd_\". The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "アカウントに追加する1件以上の連絡先を選択します。連絡先 ID は「crd_」で始まります。選択肢に表示されるのは最初の 500 件までのコンタクトです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のコンタクトに影響することがあります"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9hY2NvdW50.display_name": {
           "source": "Remove contact from account",
@@ -660,8 +660,8 @@
           "message": "連絡先を削除するアカウント"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9hY2NvdW50.option.YWNjb3VudElk.desc": {
-          "source": "Select or enter the ID of the account from which you want to remove contacts.",
-          "message": "連絡先を削除するアカウントのIDを選択または入力します。"
+          "source": "Select or enter the ID of the account from which you want to remove contacts. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "連絡先を削除するアカウントのIDを選択または入力します。選択肢に表示されるのは最初の 500 件までのアカウントです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のアカウントに影響することがあります"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9hY2NvdW50.option.Y29udGFjdElkcw.display_name": {
           "source": "Contacts",
@@ -672,8 +672,8 @@
           "message": "削除する連絡先"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9hY2NvdW50.option.Y29udGFjdElkcw.desc": {
-          "source": "Select one or more contacts to remove from the account.",
-          "message": "アカウントから削除する連絡先を1件以上選択します。"
+          "source": "Select one or more contacts to remove from the account. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "アカウントから削除する連絡先を1件以上選択します。選択肢に表示されるのは最初の 500 件までのコンタクトです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のコンタクトに影響することがあります"
         },
         "app.RnJvbnQ.action.bGlzdF9jb250YWN0cw.display_name": {
           "source": "List contacts",
@@ -760,8 +760,8 @@
           "message": "取得する連絡先"
         },
         "app.RnJvbnQ.action.Z2V0X2NvbnRhY3Q.option.Y29udGFjdElk.desc": {
-          "source": "Select or enter the ID of the contact you want to retrieve. Contact IDs start with \"crd_\".",
-          "message": "取得する連絡先の ID を選択または入力します。連絡先 ID は「crd_」で始まります。"
+          "source": "Select or enter the ID of the contact you want to retrieve. Contact IDs start with \"crd_\". The list of choices has at most the first 500 contacts; for another one, type its ID",
+          "message": "取得する連絡先の ID を選択または入力します。連絡先 ID は「crd_」で始まります。選択肢に表示されるのは最初の 500 件までのコンタクトです。それ以外は ID を入力してください"
         },
         "app.RnJvbnQ.action.Y3JlYXRlX2NvbnRhY3Q.display_name": {
           "source": "Create contact",
@@ -920,8 +920,8 @@
           "message": "更新する連絡先"
         },
         "app.RnJvbnQ.action.dXBkYXRlX2NvbnRhY3Q.option.Y29udGFjdElk.desc": {
-          "source": "Select or enter the ID of the contact you want to update.",
-          "message": "更新する連絡先のIDを選択または入力します。"
+          "source": "Select or enter the ID of the contact you want to update. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "更新する連絡先のIDを選択または入力します。選択肢に表示されるのは最初の 500 件までのコンタクトです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のコンタクトに影響することがあります"
         },
         "app.RnJvbnQ.action.dXBkYXRlX2NvbnRhY3Q.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -992,8 +992,8 @@
           "message": "削除する連絡先"
         },
         "app.RnJvbnQ.action.ZGVsZXRlX2NvbnRhY3Q.option.Y29udGFjdElk.desc": {
-          "source": "Select or enter the ID of the contact you want to delete.",
-          "message": "削除する連絡先のIDを選択または入力してください。"
+          "source": "Select or enter the ID of the contact you want to delete. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "削除する連絡先のIDを選択または入力してください。選択肢に表示されるのは最初の 500 件までのコンタクトです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のコンタクトに影響することがあります"
         },
         "app.RnJvbnQ.action.bGlzdF9jb250YWN0X2NvbnZlcnNhdGlvbnM.display_name": {
           "source": "List contact conversations",
@@ -1016,8 +1016,8 @@
           "message": "会話を取得する連絡先"
         },
         "app.RnJvbnQ.action.bGlzdF9jb250YWN0X2NvbnZlcnNhdGlvbnM.option.Y29udGFjdElk.desc": {
-          "source": "Select or enter the ID of the contact whose conversations you want to retrieve.",
-          "message": "会話を取得する連絡先のIDを選択または入力してください。"
+          "source": "Select or enter the ID of the contact whose conversations you want to retrieve. The list of choices has at most the first 500 contacts; for another one, type its ID",
+          "message": "会話を取得する連絡先のIDを選択または入力してください。選択肢に表示されるのは最初の 500 件までのコンタクトです。それ以外は ID を入力してください"
         },
         "app.RnJvbnQ.action.bGlzdF9jb250YWN0X2NvbnZlcnNhdGlvbnM.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -1052,8 +1052,8 @@
           "message": "メモを取得する連絡先"
         },
         "app.RnJvbnQ.action.bGlzdF9jb250YWN0X25vdGVz.option.Y29udGFjdElk.desc": {
-          "source": "Select or enter the ID of the contact whose notes you want to retrieve.",
-          "message": "メモを取得する連絡先のIDを選択または入力してください。"
+          "source": "Select or enter the ID of the contact whose notes you want to retrieve. The list of choices has at most the first 500 contacts; for another one, type its ID",
+          "message": "メモを取得する連絡先のIDを選択または入力してください。選択肢に表示されるのは最初の 500 件までのコンタクトです。それ以外は ID を入力してください"
         },
         "app.RnJvbnQ.action.bGlzdF9jb250YWN0X25vdGVz.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -1088,8 +1088,8 @@
           "message": "ノートを追加するコンタクト"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnRhY3Rfbm90ZQ.option.Y29udGFjdElk.desc": {
-          "source": "Select or enter the ID of the contact you want to add a note to.",
-          "message": "メモを追加する連絡先の ID を選択または入力します。"
+          "source": "Select or enter the ID of the contact you want to add a note to. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "メモを追加する連絡先の ID を選択または入力します。選択肢に表示されるのは最初の 500 件までのコンタクトです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のコンタクトに影響することがあります"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnRhY3Rfbm90ZQ.option.Ym9keQ.display_name": {
           "source": "Note body",
@@ -1112,8 +1112,8 @@
           "message": "メモを作成したチームメイト"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnRhY3Rfbm90ZQ.option.YXV0aG9ySWQ.desc": {
-          "source": "Select the teammate who will be recorded as the author of this note. This is a required field.",
-          "message": "このメモの作成者として記録されるチームメイトを選択します。これは必須項目です。"
+          "source": "Select the teammate who will be recorded as the author of this note. This is a required field. The list of choices has at most the first 500 teammates; for another one, type its ID. Check it: a wrong ID can hit another teammate",
+          "message": "このメモの作成者として記録されるチームメイトを選択します。これは必須項目です。選択肢に表示されるのは最初の 500 件までのチームメイトです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のチームメイトに影響することがあります"
         },
         "app.RnJvbnQ.action.bGlzdF9jb250YWN0X2xpc3Rz.display_name": {
           "source": "List contact lists",
@@ -1196,8 +1196,8 @@
           "message": "削除する連絡先リスト"
         },
         "app.RnJvbnQ.action.ZGVsZXRlX2NvbnRhY3RfbGlzdA.option.Y29udGFjdExpc3RJZA.desc": {
-          "source": "Select or enter the ID of the contact list you want to delete.",
-          "message": "削除する連絡先リストのIDを選択または入力してください。"
+          "source": "Select or enter the ID of the contact list you want to delete. The list of choices has at most the first 500 contact lists; for another one, type its ID. Check it: a wrong ID can hit another contact list",
+          "message": "削除する連絡先リストのIDを選択または入力してください。選択肢に表示されるのは最初の 500 件までの連絡先リストです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の連絡先リストに影響することがあります"
         },
         "app.RnJvbnQ.action.bGlzdF9jb250YWN0c19pbl9jb250YWN0X2xpc3Q.display_name": {
           "source": "List contacts in contact list",
@@ -1220,8 +1220,8 @@
           "message": "連絡先を取得する連絡先リスト"
         },
         "app.RnJvbnQ.action.bGlzdF9jb250YWN0c19pbl9jb250YWN0X2xpc3Q.option.Y29udGFjdExpc3RJZA.desc": {
-          "source": "Select or enter the ID of the contact list whose contacts you want to see.",
-          "message": "連絡先を表示する連絡先リストのIDを選択または入力してください。"
+          "source": "Select or enter the ID of the contact list whose contacts you want to see. The list of choices has at most the first 500 contact lists; for another one, type its ID",
+          "message": "連絡先を表示する連絡先リストのIDを選択または入力してください。選択肢に表示されるのは最初の 500 件までの連絡先リストです。それ以外は ID を入力してください"
         },
         "app.RnJvbnQ.action.bGlzdF9jb250YWN0c19pbl9jb250YWN0X2xpc3Q.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -1256,8 +1256,8 @@
           "message": "連絡先を追加する連絡先リスト"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnRhY3RzX3RvX2NvbnRhY3RfbGlzdA.option.Y29udGFjdExpc3RJZA.desc": {
-          "source": "Select or enter the ID of the contact list where you want to add contacts.",
-          "message": "連絡先を追加する連絡先リストの ID を選択または入力します。"
+          "source": "Select or enter the ID of the contact list where you want to add contacts. The list of choices has at most the first 500 contact lists; for another one, type its ID. Check it: a wrong ID can hit another contact list",
+          "message": "連絡先を追加する連絡先リストの ID を選択または入力します。選択肢に表示されるのは最初の 500 件までの連絡先リストです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の連絡先リストに影響することがあります"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnRhY3RzX3RvX2NvbnRhY3RfbGlzdA.option.Y29udGFjdElkcw.display_name": {
           "source": "Contacts",
@@ -1268,8 +1268,8 @@
           "message": "追加する連絡先"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnRhY3RzX3RvX2NvbnRhY3RfbGlzdA.option.Y29udGFjdElkcw.desc": {
-          "source": "Select one or more contacts to add to the contact list.",
-          "message": "連絡先リストに追加する1件以上の連絡先を選択します。"
+          "source": "Select one or more contacts to add to the contact list. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "連絡先リストに追加する1件以上の連絡先を選択します。選択肢に表示されるのは最初の 500 件までのコンタクトです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のコンタクトに影響することがあります"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fY29udGFjdF9saXN0.display_name": {
           "source": "Remove contacts from contact list",
@@ -1292,8 +1292,8 @@
           "message": "連絡先を削除する連絡先リスト"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fY29udGFjdF9saXN0.option.Y29udGFjdExpc3RJZA.desc": {
-          "source": "Select or enter the ID of the contact list from which you want to remove contacts.",
-          "message": "連絡先を削除する連絡先リストのIDを選択または入力します。"
+          "source": "Select or enter the ID of the contact list from which you want to remove contacts. The list of choices has at most the first 500 contact lists; for another one, type its ID. Check it: a wrong ID can hit another contact list",
+          "message": "連絡先を削除する連絡先リストのIDを選択または入力します。選択肢に表示されるのは最初の 500 件までの連絡先リストです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の連絡先リストに影響することがあります"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fY29udGFjdF9saXN0.option.Y29udGFjdElkcw.display_name": {
           "source": "Contacts",
@@ -1304,8 +1304,8 @@
           "message": "削除する連絡先"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fY29udGFjdF9saXN0.option.Y29udGFjdElkcw.desc": {
-          "source": "Select one or more contacts to remove from the contact list.",
-          "message": "連絡先リストから削除する連絡先を1件以上選択します。"
+          "source": "Select one or more contacts to remove from the contact list. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "連絡先リストから削除する連絡先を1件以上選択します。選択肢に表示されるのは最初の 500 件までのコンタクトです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のコンタクトに影響することがあります"
         },
         "app.RnJvbnQ.action.bGlzdF9jb252ZXJzYXRpb25z.display_name": {
           "source": "List conversations",
@@ -1392,8 +1392,8 @@
           "message": "取得する会話"
         },
         "app.RnJvbnQ.action.Z2V0X2NvbnZlcnNhdGlvbg.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to retrieve. Conversation IDs start with \"cnv_\".",
-          "message": "取得する会話の ID を選択または入力します。会話 ID は「cnv_」で始まります。"
+          "source": "Select or enter the ID of the conversation you want to retrieve. Conversation IDs start with \"cnv_\". The list of choices has at most the first 500 conversations; for another one, type its ID",
+          "message": "取得する会話の ID を選択または入力します。会話 ID は「cnv_」で始まります。選択肢に表示されるのは最初の 500 件までの会話です。それ以外は ID を入力してください"
         },
         "app.RnJvbnQ.action.c2VhcmNoX2NvbnZlcnNhdGlvbnM.display_name": {
           "source": "Search conversations",
@@ -1452,8 +1452,8 @@
           "message": "更新する会話"
         },
         "app.RnJvbnQ.action.dXBkYXRlX2NvbnZlcnNhdGlvbg.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to update.",
-          "message": "更新する会話の ID を選択または入力します。"
+          "source": "Select or enter the ID of the conversation you want to update. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation",
+          "message": "更新する会話の ID を選択または入力します。選択肢に表示されるのは最初の 500 件までの会話です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の会話に影響することがあります"
         },
         "app.RnJvbnQ.action.dXBkYXRlX2NvbnZlcnNhdGlvbg.option.c3RhdHVz.display_name": {
           "source": "Status",
@@ -1528,8 +1528,8 @@
           "message": "更新する会話"
         },
         "app.RnJvbnQ.action.dXBkYXRlX2NvbnZlcnNhdGlvbl9hc3NpZ25lZQ.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to assign.",
-          "message": "割り当てる会話の ID を選択または入力します。"
+          "source": "Select or enter the ID of the conversation you want to assign. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation",
+          "message": "割り当てる会話の ID を選択または入力します。選択肢に表示されるのは最初の 500 件までの会話です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の会話に影響することがあります"
         },
         "app.RnJvbnQ.action.dXBkYXRlX2NvbnZlcnNhdGlvbl9hc3NpZ25lZQ.option.YXNzaWduZWVJZA.display_name": {
           "source": "Assignee",
@@ -1564,8 +1564,8 @@
           "message": "タグ付けする会話"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl90YWc.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to add tags to.",
-          "message": "タグを追加する会話の ID を選択または入力します。"
+          "source": "Select or enter the ID of the conversation you want to add tags to. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation",
+          "message": "タグを追加する会話の ID を選択または入力します。選択肢に表示されるのは最初の 500 件までの会話です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の会話に影響することがあります"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl90YWc.option.dGFnSWRz.display_name": {
           "source": "Tags",
@@ -1576,8 +1576,8 @@
           "message": "追加するタグ"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl90YWc.option.dGFnSWRz.desc": {
-          "source": "Select one or more tags to add to the conversation.",
-          "message": "会話に追加する1件以上のタグを選択します。"
+          "source": "Select one or more tags to add to the conversation. The list of choices has at most the first 500 tags; for another one, type its ID. Check it: a wrong ID can hit another tag",
+          "message": "会話に追加する1件以上のタグを選択します。選択肢に表示されるのは最初の 500 件までのタグです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のタグに影響することがあります"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnZlcnNhdGlvbl90YWc.display_name": {
           "source": "Remove tag from conversation",
@@ -1600,8 +1600,8 @@
           "message": "タグを削除する会話"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnZlcnNhdGlvbl90YWc.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to remove tags from.",
-          "message": "タグを削除する会話のIDを選択または入力します。"
+          "source": "Select or enter the ID of the conversation you want to remove tags from. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation",
+          "message": "タグを削除する会話のIDを選択または入力します。選択肢に表示されるのは最初の 500 件までの会話です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の会話に影響することがあります"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnZlcnNhdGlvbl90YWc.option.dGFnSWRz.display_name": {
           "source": "Tags",
@@ -1612,8 +1612,8 @@
           "message": "削除するタグ"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnZlcnNhdGlvbl90YWc.option.dGFnSWRz.desc": {
-          "source": "Select one or more tags to remove from the conversation.",
-          "message": "会話から削除するタグを1件以上選択します。"
+          "source": "Select one or more tags to remove from the conversation. The list of choices has at most the first 500 tags; for another one, type its ID. Check it: a wrong ID can hit another tag",
+          "message": "会話から削除するタグを1件以上選択します。選択肢に表示されるのは最初の 500 件までのタグです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のタグに影響することがあります"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl9mb2xsb3dlcnM.display_name": {
           "source": "Add conversation followers",
@@ -1636,8 +1636,8 @@
           "message": "フォロワーを追加する会話"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl9mb2xsb3dlcnM.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to add followers to.",
-          "message": "フォロワーを追加する会話の ID を選択または入力します。"
+          "source": "Select or enter the ID of the conversation you want to add followers to. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation",
+          "message": "フォロワーを追加する会話の ID を選択または入力します。選択肢に表示されるのは最初の 500 件までの会話です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の会話に影響することがあります"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl9mb2xsb3dlcnM.option.dGVhbW1hdGVJZHM.display_name": {
           "source": "Teammates",
@@ -1648,8 +1648,8 @@
           "message": "フォロワーとして追加するチームメイト"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl9mb2xsb3dlcnM.option.dGVhbW1hdGVJZHM.desc": {
-          "source": "Select one or more teammates to add as followers to the conversation.",
-          "message": "会話にフォロワーとして追加する1件以上のチームメイトを選択します。"
+          "source": "Select one or more teammates to add as followers to the conversation. The list of choices has at most the first 500 teammates; for another one, type its ID. Check it: a wrong ID can hit another teammate",
+          "message": "会話にフォロワーとして追加する1件以上のチームメイトを選択します。選択肢に表示されるのは最初の 500 件までのチームメイトです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のチームメイトに影響することがあります"
         },
         "app.RnJvbnQ.action.Z2V0X21lc3NhZ2U.display_name": {
           "source": "Get message",
@@ -1696,8 +1696,8 @@
           "message": "メッセージを取得する会話"
         },
         "app.RnJvbnQ.action.bGlzdF9jb252ZXJzYXRpb25fbWVzc2FnZXM.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation whose messages you want to retrieve.",
-          "message": "メッセージを取得する会話のIDを選択または入力してください。"
+          "source": "Select or enter the ID of the conversation whose messages you want to retrieve. The list of choices has at most the first 500 conversations; for another one, type its ID",
+          "message": "メッセージを取得する会話のIDを選択または入力してください。選択肢に表示されるのは最初の 500 件までの会話です。それ以外は ID を入力してください"
         },
         "app.RnJvbnQ.action.bGlzdF9jb252ZXJzYXRpb25fbWVzc2FnZXM.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -1732,8 +1732,8 @@
           "message": "返信先の会話"
         },
         "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to reply to.",
-          "message": "返信先の会話の ID を選択または入力します。"
+          "source": "Select or enter the ID of the conversation you want to reply to. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation",
+          "message": "返信先の会話の ID を選択または入力します。選択肢に表示されるのは最初の 500 件までの会話です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の会話に影響することがあります"
         },
         "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.Ym9keQ.display_name": {
           "source": "Message body",
@@ -1840,8 +1840,8 @@
           "message": "コメントを追加する会話"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl9jb21tZW50.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to add a comment to.",
-          "message": "コメントを追加する会話の ID を選択または入力します。"
+          "source": "Select or enter the ID of the conversation you want to add a comment to. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation",
+          "message": "コメントを追加する会話の ID を選択または入力します。選択肢に表示されるのは最初の 500 件までの会話です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の会話に影響することがあります"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl9jb21tZW50.option.Ym9keQ.display_name": {
           "source": "Comment body",
@@ -1876,8 +1876,8 @@
           "message": "コメントを取得する会話"
         },
         "app.RnJvbnQ.action.bGlzdF9jb252ZXJzYXRpb25fY29tbWVudHM.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation whose comments you want to retrieve.",
-          "message": "コメントを取得する会話のIDを選択または入力してください。"
+          "source": "Select or enter the ID of the conversation whose comments you want to retrieve. The list of choices has at most the first 500 conversations; for another one, type its ID",
+          "message": "コメントを取得する会話のIDを選択または入力してください。選択肢に表示されるのは最初の 500 件までの会話です。それ以外は ID を入力してください"
         },
         "app.RnJvbnQ.action.bGlzdF9jb252ZXJzYXRpb25fY29tbWVudHM.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -1976,8 +1976,8 @@
           "message": "監視する連絡先"
         },
         "app.RnJvbnQ.action.bmV3X2NvbnRhY3Rfbm90ZQ.option.Y29udGFjdElk.desc": {
-          "source": "Select or enter the ID of the contact you want to monitor for new notes. The trigger will fire whenever a new note is added to this contact.",
-          "message": "新しいメモを監視する連絡先のIDを選択または入力します。この連絡先に新しいメモが追加されるたびにトリガーが実行されます。"
+          "source": "Select or enter the ID of the contact you want to monitor for new notes. The trigger will fire whenever a new note is added to this contact. The list of choices has at most the first 500 contacts; for another one, type its ID",
+          "message": "新しいメモを監視する連絡先のIDを選択または入力します。この連絡先に新しいメモが追加されるたびにトリガーが実行されます。選択肢に表示されるのは最初の 500 件までのコンタクトです。それ以外は ID を入力してください"
         },
         "app.RnJvbnQ.action.bmV3X2NvbW1lbnQ.display_name": {
           "source": "New comment",
@@ -2000,8 +2000,8 @@
           "message": "監視する会話"
         },
         "app.RnJvbnQ.action.bmV3X2NvbW1lbnQ.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to monitor for new comments. The trigger will fire whenever a new comment is added to this conversation.",
-          "message": "新しいコメントを監視する会話のIDを選択または入力します。この会話に新しいコメントが追加されるたびにトリガーが実行されます。"
+          "source": "Select or enter the ID of the conversation you want to monitor for new comments. The trigger will fire whenever a new comment is added to this conversation. The list of choices has at most the first 500 conversations; for another one, type its ID",
+          "message": "新しいコメントを監視する会話のIDを選択または入力します。この会話に新しいコメントが追加されるたびにトリガーが実行されます。選択肢に表示されるのは最初の 500 件までの会話です。それ以外は ID を入力してください"
         }
       }
     }

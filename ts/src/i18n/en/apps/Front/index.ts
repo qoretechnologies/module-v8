@@ -32,7 +32,7 @@ const FrontAppEn = {
           displayName: 'Account',
           shortDesc: 'The account to retrieve',
           longDesc:
-            'Select or enter the ID of the account you want to retrieve. Account IDs start with "acc_".',
+            'Select or enter the ID of the account you want to retrieve. Account IDs start with "acc_". The list of choices has at most the first 500 accounts; for another one, type its ID',
         },
       },
     },
@@ -85,7 +85,8 @@ const FrontAppEn = {
         accountId: {
           displayName: 'Account',
           shortDesc: 'The account to update',
-          longDesc: 'Select or enter the ID of the account you want to update.',
+          longDesc:
+            'Select or enter the ID of the account you want to update. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account',
         },
         name: {
           displayName: 'Name',
@@ -125,7 +126,8 @@ const FrontAppEn = {
         accountId: {
           displayName: 'Account',
           shortDesc: 'The account to delete',
-          longDesc: 'Select or enter the ID of the account you want to delete.',
+          longDesc:
+            'Select or enter the ID of the account you want to delete. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account',
         },
       },
     },
@@ -140,7 +142,8 @@ const FrontAppEn = {
         accountId: {
           displayName: 'Account',
           shortDesc: 'The account to list contacts from',
-          longDesc: 'Select or enter the ID of the account whose contacts you want to retrieve.',
+          longDesc:
+            'Select or enter the ID of the account whose contacts you want to retrieve. The list of choices has at most the first 500 accounts; for another one, type its ID',
         },
         limit: {
           displayName: 'Limit',
@@ -159,13 +162,14 @@ const FrontAppEn = {
         accountId: {
           displayName: 'Account',
           shortDesc: 'The account to add contacts to',
-          longDesc: 'Select or enter the ID of the account where you want to add contacts.',
+          longDesc:
+            'Select or enter the ID of the account where you want to add contacts. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account',
         },
         contactIds: {
           displayName: 'Contacts',
           shortDesc: 'The contacts to add',
           longDesc:
-            'Select one or more contacts to add to the account. Contact IDs start with "crd_".',
+            'Select one or more contacts to add to the account. Contact IDs start with "crd_". The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact',
         },
       },
     },
@@ -179,12 +183,14 @@ const FrontAppEn = {
         accountId: {
           displayName: 'Account',
           shortDesc: 'The account to remove contacts from',
-          longDesc: 'Select or enter the ID of the account from which you want to remove contacts.',
+          longDesc:
+            'Select or enter the ID of the account from which you want to remove contacts. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account',
         },
         contactIds: {
           displayName: 'Contacts',
           shortDesc: 'The contacts to remove',
-          longDesc: 'Select one or more contacts to remove from the account.',
+          longDesc:
+            'Select one or more contacts to remove from the account. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact',
         },
       },
     },
@@ -224,7 +230,7 @@ const FrontAppEn = {
           displayName: 'Contact',
           shortDesc: 'The contact to retrieve',
           longDesc:
-            'Select or enter the ID of the contact you want to retrieve. Contact IDs start with "crd_".',
+            'Select or enter the ID of the contact you want to retrieve. Contact IDs start with "crd_". The list of choices has at most the first 500 contacts; for another one, type its ID',
         },
       },
     },
@@ -301,7 +307,8 @@ const FrontAppEn = {
         contactId: {
           displayName: 'Contact',
           shortDesc: 'The contact to update',
-          longDesc: 'Select or enter the ID of the contact you want to update.',
+          longDesc:
+            'Select or enter the ID of the contact you want to update. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact',
         },
         name: {
           displayName: 'Name',
@@ -337,7 +344,8 @@ const FrontAppEn = {
         contactId: {
           displayName: 'Contact',
           shortDesc: 'The contact to delete',
-          longDesc: 'Select or enter the ID of the contact you want to delete.',
+          longDesc:
+            'Select or enter the ID of the contact you want to delete. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact',
         },
       },
     },
@@ -352,7 +360,7 @@ const FrontAppEn = {
           displayName: 'Contact',
           shortDesc: 'The contact to list conversations for',
           longDesc:
-            'Select or enter the ID of the contact whose conversations you want to retrieve.',
+            'Select or enter the ID of the contact whose conversations you want to retrieve. The list of choices has at most the first 500 contacts; for another one, type its ID',
         },
         limit: {
           displayName: 'Limit',
@@ -372,7 +380,8 @@ const FrontAppEn = {
         contactId: {
           displayName: 'Contact',
           shortDesc: 'The contact to list notes for',
-          longDesc: 'Select or enter the ID of the contact whose notes you want to retrieve.',
+          longDesc:
+            'Select or enter the ID of the contact whose notes you want to retrieve. The list of choices has at most the first 500 contacts; for another one, type its ID',
         },
         limit: {
           displayName: 'Limit',
@@ -391,7 +400,8 @@ const FrontAppEn = {
         contactId: {
           displayName: 'Contact',
           shortDesc: 'The contact to add the note to',
-          longDesc: 'Select or enter the ID of the contact you want to add a note to.',
+          longDesc:
+            'Select or enter the ID of the contact you want to add a note to. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact',
         },
         body: {
           displayName: 'Note body',
@@ -403,7 +413,7 @@ const FrontAppEn = {
           displayName: 'Author',
           shortDesc: 'The teammate who authored the note',
           longDesc:
-            'Select the teammate who will be recorded as the author of this note. This is a required field.',
+            'Select the teammate who will be recorded as the author of this note. This is a required field. The list of choices has at most the first 500 teammates; for another one, type its ID. Check it: a wrong ID can hit another teammate',
         },
       },
     },
@@ -453,7 +463,8 @@ const FrontAppEn = {
         contactListId: {
           displayName: 'Contact list',
           shortDesc: 'The contact list to delete',
-          longDesc: 'Select or enter the ID of the contact list you want to delete.',
+          longDesc:
+            'Select or enter the ID of the contact list you want to delete. The list of choices has at most the first 500 contact lists; for another one, type its ID. Check it: a wrong ID can hit another contact list',
         },
       },
     },
@@ -467,7 +478,8 @@ const FrontAppEn = {
         contactListId: {
           displayName: 'Contact list',
           shortDesc: 'The contact list to retrieve contacts from',
-          longDesc: 'Select or enter the ID of the contact list whose contacts you want to see.',
+          longDesc:
+            'Select or enter the ID of the contact list whose contacts you want to see. The list of choices has at most the first 500 contact lists; for another one, type its ID',
         },
         limit: {
           displayName: 'Limit',
@@ -486,12 +498,14 @@ const FrontAppEn = {
         contactListId: {
           displayName: 'Contact list',
           shortDesc: 'The contact list to add contacts to',
-          longDesc: 'Select or enter the ID of the contact list where you want to add contacts.',
+          longDesc:
+            'Select or enter the ID of the contact list where you want to add contacts. The list of choices has at most the first 500 contact lists; for another one, type its ID. Check it: a wrong ID can hit another contact list',
         },
         contactIds: {
           displayName: 'Contacts',
           shortDesc: 'The contacts to add',
-          longDesc: 'Select one or more contacts to add to the contact list.',
+          longDesc:
+            'Select one or more contacts to add to the contact list. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact',
         },
       },
     },
@@ -506,12 +520,13 @@ const FrontAppEn = {
           displayName: 'Contact list',
           shortDesc: 'The contact list to remove contacts from',
           longDesc:
-            'Select or enter the ID of the contact list from which you want to remove contacts.',
+            'Select or enter the ID of the contact list from which you want to remove contacts. The list of choices has at most the first 500 contact lists; for another one, type its ID. Check it: a wrong ID can hit another contact list',
         },
         contactIds: {
           displayName: 'Contacts',
           shortDesc: 'The contacts to remove',
-          longDesc: 'Select one or more contacts to remove from the contact list.',
+          longDesc:
+            'Select one or more contacts to remove from the contact list. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact',
         },
       },
     },
@@ -553,7 +568,7 @@ const FrontAppEn = {
           displayName: 'Conversation',
           shortDesc: 'The conversation to retrieve',
           longDesc:
-            'Select or enter the ID of the conversation you want to retrieve. Conversation IDs start with "cnv_".',
+            'Select or enter the ID of the conversation you want to retrieve. Conversation IDs start with "cnv_". The list of choices has at most the first 500 conversations; for another one, type its ID',
         },
       },
     },
@@ -587,13 +602,13 @@ const FrontAppEn = {
         conversationId: {
           displayName: 'Conversation',
           shortDesc: 'The conversation to update',
-          longDesc: 'Select or enter the ID of the conversation you want to update.',
+          longDesc:
+            'Select or enter the ID of the conversation you want to update. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation',
         },
         status: {
           displayName: 'Status',
           shortDesc: 'The new status',
-          longDesc:
-            'Update the conversation status to open, archived, deleted, or spam.',
+          longDesc: 'Update the conversation status to open, archived, deleted, or spam.',
         },
         inboxId: {
           displayName: 'Inbox',
@@ -617,7 +632,8 @@ const FrontAppEn = {
         conversationId: {
           displayName: 'Conversation',
           shortDesc: 'The conversation to update',
-          longDesc: 'Select or enter the ID of the conversation you want to assign.',
+          longDesc:
+            'Select or enter the ID of the conversation you want to assign. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation',
         },
         assigneeId: {
           displayName: 'Assignee',
@@ -637,12 +653,14 @@ const FrontAppEn = {
         conversationId: {
           displayName: 'Conversation',
           shortDesc: 'The conversation to tag',
-          longDesc: 'Select or enter the ID of the conversation you want to add tags to.',
+          longDesc:
+            'Select or enter the ID of the conversation you want to add tags to. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation',
         },
         tagIds: {
           displayName: 'Tags',
           shortDesc: 'The tags to add',
-          longDesc: 'Select one or more tags to add to the conversation.',
+          longDesc:
+            'Select one or more tags to add to the conversation. The list of choices has at most the first 500 tags; for another one, type its ID. Check it: a wrong ID can hit another tag',
         },
       },
     },
@@ -656,12 +674,14 @@ const FrontAppEn = {
         conversationId: {
           displayName: 'Conversation',
           shortDesc: 'The conversation to remove tags from',
-          longDesc: 'Select or enter the ID of the conversation you want to remove tags from.',
+          longDesc:
+            'Select or enter the ID of the conversation you want to remove tags from. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation',
         },
         tagIds: {
           displayName: 'Tags',
           shortDesc: 'The tags to remove',
-          longDesc: 'Select one or more tags to remove from the conversation.',
+          longDesc:
+            'Select one or more tags to remove from the conversation. The list of choices has at most the first 500 tags; for another one, type its ID. Check it: a wrong ID can hit another tag',
         },
       },
     },
@@ -675,12 +695,14 @@ const FrontAppEn = {
         conversationId: {
           displayName: 'Conversation',
           shortDesc: 'The conversation to add followers to',
-          longDesc: 'Select or enter the ID of the conversation you want to add followers to.',
+          longDesc:
+            'Select or enter the ID of the conversation you want to add followers to. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation',
         },
         teammateIds: {
           displayName: 'Teammates',
           shortDesc: 'The teammates to add as followers',
-          longDesc: 'Select one or more teammates to add as followers to the conversation.',
+          longDesc:
+            'Select one or more teammates to add as followers to the conversation. The list of choices has at most the first 500 teammates; for another one, type its ID. Check it: a wrong ID can hit another teammate',
         },
       },
     },
@@ -710,7 +732,8 @@ const FrontAppEn = {
         conversationId: {
           displayName: 'Conversation',
           shortDesc: 'The conversation to list messages from',
-          longDesc: 'Select or enter the ID of the conversation whose messages you want to retrieve.',
+          longDesc:
+            'Select or enter the ID of the conversation whose messages you want to retrieve. The list of choices has at most the first 500 conversations; for another one, type its ID',
         },
         limit: {
           displayName: 'Limit',
@@ -729,7 +752,8 @@ const FrontAppEn = {
         conversationId: {
           displayName: 'Conversation',
           shortDesc: 'The conversation to reply to',
-          longDesc: 'Select or enter the ID of the conversation you want to reply to.',
+          longDesc:
+            'Select or enter the ID of the conversation you want to reply to. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation',
         },
         body: {
           displayName: 'Message body',
@@ -784,7 +808,8 @@ const FrontAppEn = {
         conversationId: {
           displayName: 'Conversation',
           shortDesc: 'The conversation to add a comment to',
-          longDesc: 'Select or enter the ID of the conversation you want to add a comment to.',
+          longDesc:
+            'Select or enter the ID of the conversation you want to add a comment to. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation',
         },
         body: {
           displayName: 'Comment body',
@@ -804,7 +829,8 @@ const FrontAppEn = {
         conversationId: {
           displayName: 'Conversation',
           shortDesc: 'The conversation to list comments from',
-          longDesc: 'Select or enter the ID of the conversation whose comments you want to retrieve.',
+          longDesc:
+            'Select or enter the ID of the conversation whose comments you want to retrieve. The list of choices has at most the first 500 conversations; for another one, type its ID',
         },
         limit: {
           displayName: 'Limit',
@@ -855,7 +881,7 @@ const FrontAppEn = {
           displayName: 'Contact',
           shortDesc: 'The contact to monitor',
           longDesc:
-            'Select or enter the ID of the contact you want to monitor for new notes. The trigger will fire whenever a new note is added to this contact.',
+            'Select or enter the ID of the contact you want to monitor for new notes. The trigger will fire whenever a new note is added to this contact. The list of choices has at most the first 500 contacts; for another one, type its ID',
         },
       },
     },
@@ -870,7 +896,7 @@ const FrontAppEn = {
           displayName: 'Conversation',
           shortDesc: 'The conversation to monitor',
           longDesc:
-            'Select or enter the ID of the conversation you want to monitor for new comments. The trigger will fire whenever a new comment is added to this conversation.',
+            'Select or enter the ID of the conversation you want to monitor for new comments. The trigger will fire whenever a new comment is added to this conversation. The list of choices has at most the first 500 conversations; for another one, type its ID',
         },
       },
     },

@@ -4,6 +4,8 @@ import { frontClient } from '../client';
 import { FRONT_APP_NAME, FrontError } from '../constants';
 import { formatFrontResponse } from '../helpers/format-response';
 import { getFrontContactAllowedValues } from '../helpers/get-contact-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 import { FrontContactResponseType } from '../response-types/contact';
 
 const action = 'get_contact';
@@ -13,6 +15,7 @@ const options = {
     type: 'string',
     required: true,
     get_allowed_values: getFrontContactAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -33,7 +36,10 @@ const getFrontContact = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     try {
-      const contact = await frontClient.get<Record<string, any>>(`contacts/${contactId}`, { token });
+      const contact = await frontClient.get<Record<string, any>>(
+        apiPath`contacts/${typedId(contactId, 'contactId')}`,
+        { token }
+      );
 
       return formatFrontResponse(contact);
     } catch (error) {

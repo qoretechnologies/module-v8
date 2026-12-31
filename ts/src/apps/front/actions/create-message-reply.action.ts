@@ -10,6 +10,7 @@ import { FRONT_APP_NAME, FrontError } from '../constants';
 import { formatFrontResponse } from '../helpers/format-response';
 import { getFrontChannelAllowedValues } from '../helpers/get-channel-allowed-values';
 import { getFrontConversationAllowedValues } from '../helpers/get-conversation-allowed-values';
+import { typedId } from '../helpers/typed-id';
 import { FrontReplyResponseType } from '../response-types/message';
 
 const action = 'create_message_reply';
@@ -19,6 +20,7 @@ const options = {
     type: 'string',
     required: true,
     get_allowed_values: getFrontConversationAllowedValues,
+    allowed_values_creatable: true,
   },
   body: {
     type: 'string',
@@ -91,7 +93,7 @@ const createFrontMessageReply = QoreAppCreator.createLocalizedAction<typeof opti
       if (isDraft) requestBody.mode = 'shared';
 
       const { answer } = await frontClient.addToConversation(
-        conversationId,
+        typedId(conversationId, 'conversationId'),
         // Front sends each message that it gets in "messages", and has no option for a draft there
         isDraft ? 'drafts' : 'messages',
         requestBody,

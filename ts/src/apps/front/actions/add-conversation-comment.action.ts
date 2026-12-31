@@ -4,6 +4,7 @@ import { frontClient } from '../client';
 import { FRONT_APP_NAME, FrontError } from '../constants';
 import { formatFrontResponse } from '../helpers/format-response';
 import { getFrontConversationAllowedValues } from '../helpers/get-conversation-allowed-values';
+import { typedId } from '../helpers/typed-id';
 import { FrontCommentResponseType } from '../response-types/comment';
 
 const action = 'add_conversation_comment';
@@ -13,6 +14,7 @@ const options = {
     type: 'string',
     required: true,
     get_allowed_values: getFrontConversationAllowedValues,
+    allowed_values_creatable: true,
   },
   body: {
     type: 'string',
@@ -38,7 +40,7 @@ const addFrontConversationComment = QoreAppCreator.createLocalizedAction<typeof 
 
     try {
       const { answer } = await frontClient.addToConversation(
-        conversationId,
+        typedId(conversationId, 'conversationId'),
         'comments',
         { body },
         { token }

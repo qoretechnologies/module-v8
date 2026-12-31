@@ -384,8 +384,8 @@
           "message": "Das abzurufende Konto"
         },
         "app.RnJvbnQ.action.Z2V0X2FjY291bnQ.option.YWNjb3VudElk.desc": {
-          "source": "Select or enter the ID of the account you want to retrieve. Account IDs start with \"acc_\".",
-          "message": "Wählen Sie die ID des Kontos aus oder geben Sie sie ein, das Sie abrufen möchten. Konto-IDs beginnen mit \"acc_\"."
+          "source": "Select or enter the ID of the account you want to retrieve. Account IDs start with \"acc_\". The list of choices has at most the first 500 accounts; for another one, type its ID",
+          "message": "Wählen Sie die ID des Kontos aus oder geben Sie sie ein, das Sie abrufen möchten. Konto-IDs beginnen mit \"acc_\". Zur Auswahl stehen höchstens die ersten 500 Konten; geben Sie für ein anderes dessen ID ein"
         },
         "app.RnJvbnQ.action.Y3JlYXRlX2FjY291bnQ.display_name": {
           "source": "Create account",
@@ -480,8 +480,8 @@
           "message": "Das zu aktualisierende Konto"
         },
         "app.RnJvbnQ.action.dXBkYXRlX2FjY291bnQ.option.YWNjb3VudElk.desc": {
-          "source": "Select or enter the ID of the account you want to update.",
-          "message": "Wählen Sie die ID des Kontos aus oder geben Sie sie ein, das Sie aktualisieren möchten."
+          "source": "Select or enter the ID of the account you want to update. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "Wählen Sie die ID des Kontos aus oder geben Sie sie ein, das Sie aktualisieren möchten. Zur Auswahl stehen höchstens die ersten 500 Konten; geben Sie für ein anderes dessen ID ein. Prüfen Sie die ID: Eine falsche kann ein anderes Konto treffen"
         },
         "app.RnJvbnQ.action.dXBkYXRlX2FjY291bnQ.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -564,8 +564,8 @@
           "message": "Der zu löschende Account"
         },
         "app.RnJvbnQ.action.ZGVsZXRlX2FjY291bnQ.option.YWNjb3VudElk.desc": {
-          "source": "Select or enter the ID of the account you want to delete.",
-          "message": "Wählen Sie die ID des Accounts aus oder geben Sie sie ein, den Sie löschen möchten."
+          "source": "Select or enter the ID of the account you want to delete. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "Wählen Sie die ID des Accounts aus oder geben Sie sie ein, den Sie löschen möchten. Zur Auswahl stehen höchstens die ersten 500 Konten; geben Sie für ein anderes dessen ID ein. Prüfen Sie die ID: Eine falsche kann ein anderes Konto treffen"
         },
         "app.RnJvbnQ.action.bGlzdF9hY2NvdW50X2NvbnRhY3Rz.display_name": {
           "source": "List account contacts",
@@ -588,8 +588,8 @@
           "message": "Der Account, dessen Kontakte aufgelistet werden sollen"
         },
         "app.RnJvbnQ.action.bGlzdF9hY2NvdW50X2NvbnRhY3Rz.option.YWNjb3VudElk.desc": {
-          "source": "Select or enter the ID of the account whose contacts you want to retrieve.",
-          "message": "Wählen Sie die ID des Accounts aus oder geben Sie sie ein, dessen Kontakte Sie abrufen möchten."
+          "source": "Select or enter the ID of the account whose contacts you want to retrieve. The list of choices has at most the first 500 accounts; for another one, type its ID",
+          "message": "Wählen Sie die ID des Accounts aus oder geben Sie sie ein, dessen Kontakte Sie abrufen möchten. Zur Auswahl stehen höchstens die ersten 500 Konten; geben Sie für ein anderes dessen ID ein"
         },
         "app.RnJvbnQ.action.bGlzdF9hY2NvdW50X2NvbnRhY3Rz.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -624,8 +624,8 @@
           "message": "Das Konto, dem Kontakte hinzugefügt werden sollen"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnRhY3RfdG9fYWNjb3VudA.option.YWNjb3VudElk.desc": {
-          "source": "Select or enter the ID of the account where you want to add contacts.",
-          "message": "Wählen Sie die ID des Kontos aus oder geben Sie sie ein, dem Sie Kontakte hinzufügen möchten."
+          "source": "Select or enter the ID of the account where you want to add contacts. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "Wählen Sie die ID des Kontos aus oder geben Sie sie ein, dem Sie Kontakte hinzufügen möchten. Zur Auswahl stehen höchstens die ersten 500 Konten; geben Sie für ein anderes dessen ID ein. Prüfen Sie die ID: Eine falsche kann ein anderes Konto treffen"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnRhY3RfdG9fYWNjb3VudA.option.Y29udGFjdElkcw.display_name": {
           "source": "Contacts",
@@ -636,8 +636,8 @@
           "message": "Die hinzuzufügenden Kontakte"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnRhY3RfdG9fYWNjb3VudA.option.Y29udGFjdElkcw.desc": {
-          "source": "Select one or more contacts to add to the account. Contact IDs start with \"crd_\".",
-          "message": "Wählen Sie einen oder mehrere Kontakte aus, die dem Konto hinzugefügt werden sollen. Kontakt-IDs beginnen mit \"crd_\"."
+          "source": "Select one or more contacts to add to the account. Contact IDs start with \"crd_\". The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Wählen Sie einen oder mehrere Kontakte aus, die dem Konto hinzugefügt werden sollen. Kontakt-IDs beginnen mit \"crd_\". Zur Auswahl stehen höchstens die ersten 500 Kontakte; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Kontakt treffen"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9hY2NvdW50.display_name": {
           "source": "Remove contact from account",
@@ -660,8 +660,8 @@
           "message": "Das Konto, aus dem Kontakte entfernt werden sollen"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9hY2NvdW50.option.YWNjb3VudElk.desc": {
-          "source": "Select or enter the ID of the account from which you want to remove contacts.",
-          "message": "Wählen Sie die ID des Kontos aus oder geben Sie sie ein, aus dem Sie Kontakte entfernen möchten."
+          "source": "Select or enter the ID of the account from which you want to remove contacts. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "Wählen Sie die ID des Kontos aus oder geben Sie sie ein, aus dem Sie Kontakte entfernen möchten. Zur Auswahl stehen höchstens die ersten 500 Konten; geben Sie für ein anderes dessen ID ein. Prüfen Sie die ID: Eine falsche kann ein anderes Konto treffen"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9hY2NvdW50.option.Y29udGFjdElkcw.display_name": {
           "source": "Contacts",
@@ -672,8 +672,8 @@
           "message": "Die zu entfernenden Kontakte"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9hY2NvdW50.option.Y29udGFjdElkcw.desc": {
-          "source": "Select one or more contacts to remove from the account.",
-          "message": "Wählen Sie einen oder mehrere Kontakte aus, die aus dem Konto entfernt werden sollen."
+          "source": "Select one or more contacts to remove from the account. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Wählen Sie einen oder mehrere Kontakte aus, die aus dem Konto entfernt werden sollen. Zur Auswahl stehen höchstens die ersten 500 Kontakte; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Kontakt treffen"
         },
         "app.RnJvbnQ.action.bGlzdF9jb250YWN0cw.display_name": {
           "source": "List contacts",
@@ -760,8 +760,8 @@
           "message": "Der abzurufende Kontakt"
         },
         "app.RnJvbnQ.action.Z2V0X2NvbnRhY3Q.option.Y29udGFjdElk.desc": {
-          "source": "Select or enter the ID of the contact you want to retrieve. Contact IDs start with \"crd_\".",
-          "message": "Wählen Sie die ID des Kontakts aus oder geben Sie sie ein, den Sie abrufen möchten. Kontakt-IDs beginnen mit \"crd_\"."
+          "source": "Select or enter the ID of the contact you want to retrieve. Contact IDs start with \"crd_\". The list of choices has at most the first 500 contacts; for another one, type its ID",
+          "message": "Wählen Sie die ID des Kontakts aus oder geben Sie sie ein, den Sie abrufen möchten. Kontakt-IDs beginnen mit \"crd_\". Zur Auswahl stehen höchstens die ersten 500 Kontakte; geben Sie für einen anderen dessen ID ein"
         },
         "app.RnJvbnQ.action.Y3JlYXRlX2NvbnRhY3Q.display_name": {
           "source": "Create contact",
@@ -920,8 +920,8 @@
           "message": "Der zu aktualisierende Kontakt"
         },
         "app.RnJvbnQ.action.dXBkYXRlX2NvbnRhY3Q.option.Y29udGFjdElk.desc": {
-          "source": "Select or enter the ID of the contact you want to update.",
-          "message": "Wählen Sie die ID des Kontakts aus oder geben Sie sie ein, den Sie aktualisieren möchten."
+          "source": "Select or enter the ID of the contact you want to update. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Wählen Sie die ID des Kontakts aus oder geben Sie sie ein, den Sie aktualisieren möchten. Zur Auswahl stehen höchstens die ersten 500 Kontakte; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Kontakt treffen"
         },
         "app.RnJvbnQ.action.dXBkYXRlX2NvbnRhY3Q.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -992,8 +992,8 @@
           "message": "Der zu löschende Kontakt"
         },
         "app.RnJvbnQ.action.ZGVsZXRlX2NvbnRhY3Q.option.Y29udGFjdElk.desc": {
-          "source": "Select or enter the ID of the contact you want to delete.",
-          "message": "Wählen Sie die ID des Kontakts aus oder geben Sie sie ein, den Sie löschen möchten."
+          "source": "Select or enter the ID of the contact you want to delete. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Wählen Sie die ID des Kontakts aus oder geben Sie sie ein, den Sie löschen möchten. Zur Auswahl stehen höchstens die ersten 500 Kontakte; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Kontakt treffen"
         },
         "app.RnJvbnQ.action.bGlzdF9jb250YWN0X2NvbnZlcnNhdGlvbnM.display_name": {
           "source": "List contact conversations",
@@ -1016,8 +1016,8 @@
           "message": "Der Kontakt, dessen Unterhaltungen aufgelistet werden sollen"
         },
         "app.RnJvbnQ.action.bGlzdF9jb250YWN0X2NvbnZlcnNhdGlvbnM.option.Y29udGFjdElk.desc": {
-          "source": "Select or enter the ID of the contact whose conversations you want to retrieve.",
-          "message": "Wählen Sie die ID des Kontakts aus oder geben Sie sie ein, dessen Unterhaltungen Sie abrufen möchten."
+          "source": "Select or enter the ID of the contact whose conversations you want to retrieve. The list of choices has at most the first 500 contacts; for another one, type its ID",
+          "message": "Wählen Sie die ID des Kontakts aus oder geben Sie sie ein, dessen Unterhaltungen Sie abrufen möchten. Zur Auswahl stehen höchstens die ersten 500 Kontakte; geben Sie für einen anderen dessen ID ein"
         },
         "app.RnJvbnQ.action.bGlzdF9jb250YWN0X2NvbnZlcnNhdGlvbnM.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -1052,8 +1052,8 @@
           "message": "Der Kontakt, dessen Notizen aufgelistet werden sollen"
         },
         "app.RnJvbnQ.action.bGlzdF9jb250YWN0X25vdGVz.option.Y29udGFjdElk.desc": {
-          "source": "Select or enter the ID of the contact whose notes you want to retrieve.",
-          "message": "Wählen Sie die ID des Kontakts aus oder geben Sie sie ein, dessen Notizen Sie abrufen möchten."
+          "source": "Select or enter the ID of the contact whose notes you want to retrieve. The list of choices has at most the first 500 contacts; for another one, type its ID",
+          "message": "Wählen Sie die ID des Kontakts aus oder geben Sie sie ein, dessen Notizen Sie abrufen möchten. Zur Auswahl stehen höchstens die ersten 500 Kontakte; geben Sie für einen anderen dessen ID ein"
         },
         "app.RnJvbnQ.action.bGlzdF9jb250YWN0X25vdGVz.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -1088,8 +1088,8 @@
           "message": "Der Kontakt, dem die Notiz hinzugefügt werden soll"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnRhY3Rfbm90ZQ.option.Y29udGFjdElk.desc": {
-          "source": "Select or enter the ID of the contact you want to add a note to.",
-          "message": "Wählen Sie die ID des Kontakts aus oder geben Sie sie ein, dem Sie eine Notiz hinzufügen möchten."
+          "source": "Select or enter the ID of the contact you want to add a note to. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Wählen Sie die ID des Kontakts aus oder geben Sie sie ein, dem Sie eine Notiz hinzufügen möchten. Zur Auswahl stehen höchstens die ersten 500 Kontakte; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Kontakt treffen"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnRhY3Rfbm90ZQ.option.Ym9keQ.display_name": {
           "source": "Note body",
@@ -1112,8 +1112,8 @@
           "message": "Das Teammitglied, das die Notiz verfasst hat"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnRhY3Rfbm90ZQ.option.YXV0aG9ySWQ.desc": {
-          "source": "Select the teammate who will be recorded as the author of this note. This is a required field.",
-          "message": "Wählen Sie das Teammitglied aus, das als Autor dieser Notiz erfasst wird. Dies ist ein Pflichtfeld."
+          "source": "Select the teammate who will be recorded as the author of this note. This is a required field. The list of choices has at most the first 500 teammates; for another one, type its ID. Check it: a wrong ID can hit another teammate",
+          "message": "Wählen Sie das Teammitglied aus, das als Autor dieser Notiz erfasst wird. Dies ist ein Pflichtfeld. Zur Auswahl stehen höchstens die ersten 500 Teammitglieder; geben Sie für ein anderes dessen ID ein. Prüfen Sie die ID: Eine falsche kann ein anderes Teammitglied treffen"
         },
         "app.RnJvbnQ.action.bGlzdF9jb250YWN0X2xpc3Rz.display_name": {
           "source": "List contact lists",
@@ -1196,8 +1196,8 @@
           "message": "Die zu löschende Kontaktliste"
         },
         "app.RnJvbnQ.action.ZGVsZXRlX2NvbnRhY3RfbGlzdA.option.Y29udGFjdExpc3RJZA.desc": {
-          "source": "Select or enter the ID of the contact list you want to delete.",
-          "message": "Wählen Sie die ID der Kontaktliste aus oder geben Sie sie ein, die Sie löschen möchten."
+          "source": "Select or enter the ID of the contact list you want to delete. The list of choices has at most the first 500 contact lists; for another one, type its ID. Check it: a wrong ID can hit another contact list",
+          "message": "Wählen Sie die ID der Kontaktliste aus oder geben Sie sie ein, die Sie löschen möchten. Zur Auswahl stehen höchstens die ersten 500 Kontaktlisten; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Kontaktliste treffen"
         },
         "app.RnJvbnQ.action.bGlzdF9jb250YWN0c19pbl9jb250YWN0X2xpc3Q.display_name": {
           "source": "List contacts in contact list",
@@ -1220,8 +1220,8 @@
           "message": "Die Kontaktliste, aus der Kontakte abgerufen werden sollen"
         },
         "app.RnJvbnQ.action.bGlzdF9jb250YWN0c19pbl9jb250YWN0X2xpc3Q.option.Y29udGFjdExpc3RJZA.desc": {
-          "source": "Select or enter the ID of the contact list whose contacts you want to see.",
-          "message": "Wählen Sie die ID der Kontaktliste aus oder geben Sie sie ein, deren Kontakte Sie anzeigen möchten."
+          "source": "Select or enter the ID of the contact list whose contacts you want to see. The list of choices has at most the first 500 contact lists; for another one, type its ID",
+          "message": "Wählen Sie die ID der Kontaktliste aus oder geben Sie sie ein, deren Kontakte Sie anzeigen möchten. Zur Auswahl stehen höchstens die ersten 500 Kontaktlisten; geben Sie für eine andere deren ID ein"
         },
         "app.RnJvbnQ.action.bGlzdF9jb250YWN0c19pbl9jb250YWN0X2xpc3Q.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -1256,8 +1256,8 @@
           "message": "Die Kontaktliste, der Kontakte hinzugefügt werden sollen"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnRhY3RzX3RvX2NvbnRhY3RfbGlzdA.option.Y29udGFjdExpc3RJZA.desc": {
-          "source": "Select or enter the ID of the contact list where you want to add contacts.",
-          "message": "Wählen Sie die ID der Kontaktliste aus oder geben Sie sie ein, der Sie Kontakte hinzufügen möchten."
+          "source": "Select or enter the ID of the contact list where you want to add contacts. The list of choices has at most the first 500 contact lists; for another one, type its ID. Check it: a wrong ID can hit another contact list",
+          "message": "Wählen Sie die ID der Kontaktliste aus oder geben Sie sie ein, der Sie Kontakte hinzufügen möchten. Zur Auswahl stehen höchstens die ersten 500 Kontaktlisten; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Kontaktliste treffen"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnRhY3RzX3RvX2NvbnRhY3RfbGlzdA.option.Y29udGFjdElkcw.display_name": {
           "source": "Contacts",
@@ -1268,8 +1268,8 @@
           "message": "Die hinzuzufügenden Kontakte"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnRhY3RzX3RvX2NvbnRhY3RfbGlzdA.option.Y29udGFjdElkcw.desc": {
-          "source": "Select one or more contacts to add to the contact list.",
-          "message": "Wählen Sie einen oder mehrere Kontakte aus, die der Kontaktliste hinzugefügt werden sollen."
+          "source": "Select one or more contacts to add to the contact list. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Wählen Sie einen oder mehrere Kontakte aus, die der Kontaktliste hinzugefügt werden sollen. Zur Auswahl stehen höchstens die ersten 500 Kontakte; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Kontakt treffen"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fY29udGFjdF9saXN0.display_name": {
           "source": "Remove contacts from contact list",
@@ -1292,8 +1292,8 @@
           "message": "Die Kontaktliste, aus der Kontakte entfernt werden sollen"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fY29udGFjdF9saXN0.option.Y29udGFjdExpc3RJZA.desc": {
-          "source": "Select or enter the ID of the contact list from which you want to remove contacts.",
-          "message": "Wählen Sie die ID der Kontaktliste aus oder geben Sie sie ein, aus der Sie Kontakte entfernen möchten."
+          "source": "Select or enter the ID of the contact list from which you want to remove contacts. The list of choices has at most the first 500 contact lists; for another one, type its ID. Check it: a wrong ID can hit another contact list",
+          "message": "Wählen Sie die ID der Kontaktliste aus oder geben Sie sie ein, aus der Sie Kontakte entfernen möchten. Zur Auswahl stehen höchstens die ersten 500 Kontaktlisten; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Kontaktliste treffen"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fY29udGFjdF9saXN0.option.Y29udGFjdElkcw.display_name": {
           "source": "Contacts",
@@ -1304,8 +1304,8 @@
           "message": "Die zu entfernenden Kontakte"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fY29udGFjdF9saXN0.option.Y29udGFjdElkcw.desc": {
-          "source": "Select one or more contacts to remove from the contact list.",
-          "message": "Wählen Sie einen oder mehrere Kontakte aus, die aus der Kontaktliste entfernt werden sollen."
+          "source": "Select one or more contacts to remove from the contact list. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Wählen Sie einen oder mehrere Kontakte aus, die aus der Kontaktliste entfernt werden sollen. Zur Auswahl stehen höchstens die ersten 500 Kontakte; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Kontakt treffen"
         },
         "app.RnJvbnQ.action.bGlzdF9jb252ZXJzYXRpb25z.display_name": {
           "source": "List conversations",
@@ -1392,8 +1392,8 @@
           "message": "Die abzurufende Konversation"
         },
         "app.RnJvbnQ.action.Z2V0X2NvbnZlcnNhdGlvbg.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to retrieve. Conversation IDs start with \"cnv_\".",
-          "message": "Wählen Sie die ID der Konversation aus oder geben Sie sie ein, die Sie abrufen möchten. Konversations-IDs beginnen mit \"cnv_\"."
+          "source": "Select or enter the ID of the conversation you want to retrieve. Conversation IDs start with \"cnv_\". The list of choices has at most the first 500 conversations; for another one, type its ID",
+          "message": "Wählen Sie die ID der Konversation aus oder geben Sie sie ein, die Sie abrufen möchten. Konversations-IDs beginnen mit \"cnv_\". Zur Auswahl stehen höchstens die ersten 500 Konversationen; geben Sie für eine andere deren ID ein"
         },
         "app.RnJvbnQ.action.c2VhcmNoX2NvbnZlcnNhdGlvbnM.display_name": {
           "source": "Search conversations",
@@ -1452,8 +1452,8 @@
           "message": "Die zu aktualisierende Konversation"
         },
         "app.RnJvbnQ.action.dXBkYXRlX2NvbnZlcnNhdGlvbg.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to update.",
-          "message": "Wählen Sie die ID der Konversation aus oder geben Sie sie ein, die Sie aktualisieren möchten."
+          "source": "Select or enter the ID of the conversation you want to update. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation",
+          "message": "Wählen Sie die ID der Konversation aus oder geben Sie sie ein, die Sie aktualisieren möchten. Zur Auswahl stehen höchstens die ersten 500 Konversationen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Konversation treffen"
         },
         "app.RnJvbnQ.action.dXBkYXRlX2NvbnZlcnNhdGlvbg.option.c3RhdHVz.display_name": {
           "source": "Status",
@@ -1528,8 +1528,8 @@
           "message": "Die zu aktualisierende Konversation"
         },
         "app.RnJvbnQ.action.dXBkYXRlX2NvbnZlcnNhdGlvbl9hc3NpZ25lZQ.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to assign.",
-          "message": "Wählen Sie die ID der Konversation aus oder geben Sie sie ein, die Sie zuweisen möchten."
+          "source": "Select or enter the ID of the conversation you want to assign. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation",
+          "message": "Wählen Sie die ID der Konversation aus oder geben Sie sie ein, die Sie zuweisen möchten. Zur Auswahl stehen höchstens die ersten 500 Konversationen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Konversation treffen"
         },
         "app.RnJvbnQ.action.dXBkYXRlX2NvbnZlcnNhdGlvbl9hc3NpZ25lZQ.option.YXNzaWduZWVJZA.display_name": {
           "source": "Assignee",
@@ -1564,8 +1564,8 @@
           "message": "Die zu taggende Konversation"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl90YWc.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to add tags to.",
-          "message": "Wählen Sie die ID der Konversation aus oder geben Sie sie ein, der Sie Tags hinzufügen möchten."
+          "source": "Select or enter the ID of the conversation you want to add tags to. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation",
+          "message": "Wählen Sie die ID der Konversation aus oder geben Sie sie ein, der Sie Tags hinzufügen möchten. Zur Auswahl stehen höchstens die ersten 500 Konversationen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Konversation treffen"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl90YWc.option.dGFnSWRz.display_name": {
           "source": "Tags",
@@ -1576,8 +1576,8 @@
           "message": "Die hinzuzufügenden Tags"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl90YWc.option.dGFnSWRz.desc": {
-          "source": "Select one or more tags to add to the conversation.",
-          "message": "Wählen Sie einen oder mehrere Tags aus, die der Konversation hinzugefügt werden sollen."
+          "source": "Select one or more tags to add to the conversation. The list of choices has at most the first 500 tags; for another one, type its ID. Check it: a wrong ID can hit another tag",
+          "message": "Wählen Sie einen oder mehrere Tags aus, die der Konversation hinzugefügt werden sollen. Zur Auswahl stehen höchstens die ersten 500 Tags; geben Sie für ein anderes dessen ID ein. Prüfen Sie die ID: Eine falsche kann ein anderes Tag treffen"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnZlcnNhdGlvbl90YWc.display_name": {
           "source": "Remove tag from conversation",
@@ -1600,8 +1600,8 @@
           "message": "Die Unterhaltung, aus der Tags entfernt werden sollen"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnZlcnNhdGlvbl90YWc.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to remove tags from.",
-          "message": "Wählen Sie die ID der Unterhaltung aus oder geben Sie sie ein, aus der Sie Tags entfernen möchten."
+          "source": "Select or enter the ID of the conversation you want to remove tags from. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation",
+          "message": "Wählen Sie die ID der Unterhaltung aus oder geben Sie sie ein, aus der Sie Tags entfernen möchten. Zur Auswahl stehen höchstens die ersten 500 Konversationen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Konversation treffen"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnZlcnNhdGlvbl90YWc.option.dGFnSWRz.display_name": {
           "source": "Tags",
@@ -1612,8 +1612,8 @@
           "message": "Die zu entfernenden Tags"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnZlcnNhdGlvbl90YWc.option.dGFnSWRz.desc": {
-          "source": "Select one or more tags to remove from the conversation.",
-          "message": "Wählen Sie ein oder mehrere Tags aus, die aus der Unterhaltung entfernt werden sollen."
+          "source": "Select one or more tags to remove from the conversation. The list of choices has at most the first 500 tags; for another one, type its ID. Check it: a wrong ID can hit another tag",
+          "message": "Wählen Sie ein oder mehrere Tags aus, die aus der Unterhaltung entfernt werden sollen. Zur Auswahl stehen höchstens die ersten 500 Tags; geben Sie für ein anderes dessen ID ein. Prüfen Sie die ID: Eine falsche kann ein anderes Tag treffen"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl9mb2xsb3dlcnM.display_name": {
           "source": "Add conversation followers",
@@ -1636,8 +1636,8 @@
           "message": "Die Konversation, der Follower hinzugefügt werden sollen"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl9mb2xsb3dlcnM.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to add followers to.",
-          "message": "Wählen Sie die ID der Konversation aus oder geben Sie sie ein, der Sie Follower hinzufügen möchten."
+          "source": "Select or enter the ID of the conversation you want to add followers to. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation",
+          "message": "Wählen Sie die ID der Konversation aus oder geben Sie sie ein, der Sie Follower hinzufügen möchten. Zur Auswahl stehen höchstens die ersten 500 Konversationen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Konversation treffen"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl9mb2xsb3dlcnM.option.dGVhbW1hdGVJZHM.display_name": {
           "source": "Teammates",
@@ -1648,8 +1648,8 @@
           "message": "Die als Follower hinzuzufügenden Teammitglieder"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl9mb2xsb3dlcnM.option.dGVhbW1hdGVJZHM.desc": {
-          "source": "Select one or more teammates to add as followers to the conversation.",
-          "message": "Wählen Sie ein oder mehrere Teammitglieder aus, die als Follower zur Konversation hinzugefügt werden sollen."
+          "source": "Select one or more teammates to add as followers to the conversation. The list of choices has at most the first 500 teammates; for another one, type its ID. Check it: a wrong ID can hit another teammate",
+          "message": "Wählen Sie ein oder mehrere Teammitglieder aus, die als Follower zur Konversation hinzugefügt werden sollen. Zur Auswahl stehen höchstens die ersten 500 Teammitglieder; geben Sie für ein anderes dessen ID ein. Prüfen Sie die ID: Eine falsche kann ein anderes Teammitglied treffen"
         },
         "app.RnJvbnQ.action.Z2V0X21lc3NhZ2U.display_name": {
           "source": "Get message",
@@ -1696,8 +1696,8 @@
           "message": "Die Unterhaltung, aus der Nachrichten aufgelistet werden sollen"
         },
         "app.RnJvbnQ.action.bGlzdF9jb252ZXJzYXRpb25fbWVzc2FnZXM.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation whose messages you want to retrieve.",
-          "message": "Wählen Sie die ID der Unterhaltung aus oder geben Sie sie ein, deren Nachrichten Sie abrufen möchten."
+          "source": "Select or enter the ID of the conversation whose messages you want to retrieve. The list of choices has at most the first 500 conversations; for another one, type its ID",
+          "message": "Wählen Sie die ID der Unterhaltung aus oder geben Sie sie ein, deren Nachrichten Sie abrufen möchten. Zur Auswahl stehen höchstens die ersten 500 Konversationen; geben Sie für eine andere deren ID ein"
         },
         "app.RnJvbnQ.action.bGlzdF9jb252ZXJzYXRpb25fbWVzc2FnZXM.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -1732,8 +1732,8 @@
           "message": "Die Unterhaltung, auf die geantwortet werden soll"
         },
         "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to reply to.",
-          "message": "Wählen Sie die ID der Unterhaltung aus oder geben Sie sie ein, auf die Sie antworten möchten."
+          "source": "Select or enter the ID of the conversation you want to reply to. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation",
+          "message": "Wählen Sie die ID der Unterhaltung aus oder geben Sie sie ein, auf die Sie antworten möchten. Zur Auswahl stehen höchstens die ersten 500 Konversationen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Konversation treffen"
         },
         "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.Ym9keQ.display_name": {
           "source": "Message body",
@@ -1840,8 +1840,8 @@
           "message": "Die Konversation, der ein Kommentar hinzugefügt werden soll"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl9jb21tZW50.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to add a comment to.",
-          "message": "Wählen Sie die ID der Konversation aus oder geben Sie sie ein, der Sie einen Kommentar hinzufügen möchten."
+          "source": "Select or enter the ID of the conversation you want to add a comment to. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation",
+          "message": "Wählen Sie die ID der Konversation aus oder geben Sie sie ein, der Sie einen Kommentar hinzufügen möchten. Zur Auswahl stehen höchstens die ersten 500 Konversationen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Konversation treffen"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl9jb21tZW50.option.Ym9keQ.display_name": {
           "source": "Comment body",
@@ -1876,8 +1876,8 @@
           "message": "Die Unterhaltung, aus der Kommentare aufgelistet werden sollen"
         },
         "app.RnJvbnQ.action.bGlzdF9jb252ZXJzYXRpb25fY29tbWVudHM.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation whose comments you want to retrieve.",
-          "message": "Wählen Sie die ID der Unterhaltung aus oder geben Sie sie ein, deren Kommentare Sie abrufen möchten."
+          "source": "Select or enter the ID of the conversation whose comments you want to retrieve. The list of choices has at most the first 500 conversations; for another one, type its ID",
+          "message": "Wählen Sie die ID der Unterhaltung aus oder geben Sie sie ein, deren Kommentare Sie abrufen möchten. Zur Auswahl stehen höchstens die ersten 500 Konversationen; geben Sie für eine andere deren ID ein"
         },
         "app.RnJvbnQ.action.bGlzdF9jb252ZXJzYXRpb25fY29tbWVudHM.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -1976,8 +1976,8 @@
           "message": "Der zu überwachende Kontakt"
         },
         "app.RnJvbnQ.action.bmV3X2NvbnRhY3Rfbm90ZQ.option.Y29udGFjdElk.desc": {
-          "source": "Select or enter the ID of the contact you want to monitor for new notes. The trigger will fire whenever a new note is added to this contact.",
-          "message": "Wählen Sie die ID des Kontakts aus oder geben Sie sie ein, den Sie auf neue Notizen überwachen möchten. Der Auslöser wird ausgelöst, wenn diesem Kontakt eine neue Notiz hinzugefügt wird."
+          "source": "Select or enter the ID of the contact you want to monitor for new notes. The trigger will fire whenever a new note is added to this contact. The list of choices has at most the first 500 contacts; for another one, type its ID",
+          "message": "Wählen Sie die ID des Kontakts aus oder geben Sie sie ein, den Sie auf neue Notizen überwachen möchten. Der Auslöser wird ausgelöst, wenn diesem Kontakt eine neue Notiz hinzugefügt wird. Zur Auswahl stehen höchstens die ersten 500 Kontakte; geben Sie für einen anderen dessen ID ein"
         },
         "app.RnJvbnQ.action.bmV3X2NvbW1lbnQ.display_name": {
           "source": "New comment",
@@ -2000,8 +2000,8 @@
           "message": "Die zu überwachende Unterhaltung"
         },
         "app.RnJvbnQ.action.bmV3X2NvbW1lbnQ.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to monitor for new comments. The trigger will fire whenever a new comment is added to this conversation.",
-          "message": "Wählen Sie die ID der Unterhaltung aus oder geben Sie sie ein, die Sie auf neue Kommentare überwachen möchten. Der Auslöser wird ausgelöst, wenn dieser Unterhaltung ein neuer Kommentar hinzugefügt wird."
+          "source": "Select or enter the ID of the conversation you want to monitor for new comments. The trigger will fire whenever a new comment is added to this conversation. The list of choices has at most the first 500 conversations; for another one, type its ID",
+          "message": "Wählen Sie die ID der Unterhaltung aus oder geben Sie sie ein, die Sie auf neue Kommentare überwachen möchten. Der Auslöser wird ausgelöst, wenn dieser Unterhaltung ein neuer Kommentar hinzugefügt wird. Zur Auswahl stehen höchstens die ersten 500 Konversationen; geben Sie für eine andere deren ID ein"
         }
       }
     }

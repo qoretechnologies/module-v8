@@ -106,22 +106,28 @@
     },
     "front": {
       "getFrontAccountAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 accounts; for another one, type its ID"
       },
       "getFrontContactAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 contacts; for another one, type its ID"
       },
       "getFrontContactListAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 contact lists; for another one, type its ID"
       },
       "getFrontConversationAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 conversations; for another one, type its ID"
       },
       "getFrontTagAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 tags; for another one, type its ID"
       },
       "getFrontTeammateAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 teammates; for another one, type its ID"
       }
     },
     "hubspot": {
@@ -242,44 +248,6 @@
     }
   },
   "open": {
-    "front": [
-      "add_contact_note/authorId",
-      "add_contact_note/contactId",
-      "add_contact_to_account/accountId",
-      "add_contact_to_account/contactIds",
-      "add_contacts_to_contact_list/contactIds",
-      "add_contacts_to_contact_list/contactListId",
-      "add_conversation_comment/conversationId",
-      "add_conversation_followers/conversationId",
-      "add_conversation_followers/teammateIds",
-      "add_conversation_tag/conversationId",
-      "add_conversation_tag/tagIds",
-      "create_message_reply/conversationId",
-      "delete_account/accountId",
-      "delete_contact/contactId",
-      "delete_contact_list/contactListId",
-      "get_account/accountId",
-      "get_contact/contactId",
-      "get_conversation/conversationId",
-      "list_account_contacts/accountId",
-      "list_contact_conversations/contactId",
-      "list_contact_notes/contactId",
-      "list_contacts_in_contact_list/contactListId",
-      "list_conversation_comments/conversationId",
-      "list_conversation_messages/conversationId",
-      "new_comment/conversationId",
-      "new_contact_note/contactId",
-      "remove_contact_from_account/accountId",
-      "remove_contact_from_account/contactIds",
-      "remove_contacts_from_contact_list/contactIds",
-      "remove_contacts_from_contact_list/contactListId",
-      "remove_conversation_tag/conversationId",
-      "remove_conversation_tag/tagIds",
-      "update_account/accountId",
-      "update_contact/contactId",
-      "update_conversation/conversationId",
-      "update_conversation_assignee/conversationId"
-    ],
     "hubspot": ["get_list_records/listId"],
     "notion": ["update_database_item/item_id"]
   },

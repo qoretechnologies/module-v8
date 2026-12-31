@@ -5,7 +5,9 @@ import {
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { frontClient } from '../client';
+import { typedId } from '../helpers/typed-id';
 import { FRONT_APP_NAME, FrontError } from '../constants';
 import { formatFrontResponse } from '../helpers/format-response';
 import { getFrontInboxAllowedValues } from '../helpers/get-inbox-allowed-values';
@@ -57,7 +59,9 @@ const listFrontConversations = QoreAppCreator.createLocalizedAction<typeof optio
     const { inboxId, status, limit } = obj || {};
 
     try {
-      const path = inboxId ? `inboxes/${inboxId}/conversations` : 'conversations';
+      const path = inboxId
+        ? apiPath`inboxes/${typedId(inboxId, 'inboxId')}/conversations`
+        : 'conversations';
       const params: Record<string, any> = {};
 
       if (status) {

@@ -384,8 +384,8 @@
           "message": "要擷取的帳戶"
         },
         "app.RnJvbnQ.action.Z2V0X2FjY291bnQ.option.YWNjb3VudElk.desc": {
-          "source": "Select or enter the ID of the account you want to retrieve. Account IDs start with \"acc_\".",
-          "message": "選取或輸入要擷取的帳戶 ID。帳戶 ID 開頭為 \"acc_\"。"
+          "source": "Select or enter the ID of the account you want to retrieve. Account IDs start with \"acc_\". The list of choices has at most the first 500 accounts; for another one, type its ID",
+          "message": "選取或輸入要擷取的帳戶 ID。帳戶 ID 開頭為 \"acc_\"。選項最多包含前 500 個帳戶；如需其他帳戶，請輸入其 ID"
         },
         "app.RnJvbnQ.action.Y3JlYXRlX2FjY291bnQ.display_name": {
           "source": "Create account",
@@ -480,8 +480,8 @@
           "message": "要更新的帳戶"
         },
         "app.RnJvbnQ.action.dXBkYXRlX2FjY291bnQ.option.YWNjb3VudElk.desc": {
-          "source": "Select or enter the ID of the account you want to update.",
-          "message": "選取或輸入要更新的帳戶 ID。"
+          "source": "Select or enter the ID of the account you want to update. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "選取或輸入要更新的帳戶 ID。選項最多包含前 500 個帳戶；如需其他帳戶，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他帳戶"
         },
         "app.RnJvbnQ.action.dXBkYXRlX2FjY291bnQ.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -564,8 +564,8 @@
           "message": "要刪除的帳戶"
         },
         "app.RnJvbnQ.action.ZGVsZXRlX2FjY291bnQ.option.YWNjb3VudElk.desc": {
-          "source": "Select or enter the ID of the account you want to delete.",
-          "message": "選取或輸入您要刪除的帳戶 ID。"
+          "source": "Select or enter the ID of the account you want to delete. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "選取或輸入您要刪除的帳戶 ID。選項最多包含前 500 個帳戶；如需其他帳戶，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他帳戶"
         },
         "app.RnJvbnQ.action.bGlzdF9hY2NvdW50X2NvbnRhY3Rz.display_name": {
           "source": "List account contacts",
@@ -588,8 +588,8 @@
           "message": "要列出聯絡人的帳戶"
         },
         "app.RnJvbnQ.action.bGlzdF9hY2NvdW50X2NvbnRhY3Rz.option.YWNjb3VudElk.desc": {
-          "source": "Select or enter the ID of the account whose contacts you want to retrieve.",
-          "message": "選取或輸入您要擷取其聯絡人的帳戶 ID。"
+          "source": "Select or enter the ID of the account whose contacts you want to retrieve. The list of choices has at most the first 500 accounts; for another one, type its ID",
+          "message": "選取或輸入您要擷取其聯絡人的帳戶 ID。選項最多包含前 500 個帳戶；如需其他帳戶，請輸入其 ID"
         },
         "app.RnJvbnQ.action.bGlzdF9hY2NvdW50X2NvbnRhY3Rz.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -624,8 +624,8 @@
           "message": "要新增聯絡人的帳戶"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnRhY3RfdG9fYWNjb3VudA.option.YWNjb3VudElk.desc": {
-          "source": "Select or enter the ID of the account where you want to add contacts.",
-          "message": "選取或輸入要新增聯絡人的帳戶 ID。"
+          "source": "Select or enter the ID of the account where you want to add contacts. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "選取或輸入要新增聯絡人的帳戶 ID。選項最多包含前 500 個帳戶；如需其他帳戶，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他帳戶"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnRhY3RfdG9fYWNjb3VudA.option.Y29udGFjdElkcw.display_name": {
           "source": "Contacts",
@@ -636,8 +636,8 @@
           "message": "要新增的聯絡人"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnRhY3RfdG9fYWNjb3VudA.option.Y29udGFjdElkcw.desc": {
-          "source": "Select one or more contacts to add to the account. Contact IDs start with \"crd_\".",
-          "message": "選取要新增至帳戶的一個或多個聯絡人。聯絡人 ID 開頭為 \"crd_\"。"
+          "source": "Select one or more contacts to add to the account. Contact IDs start with \"crd_\". The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "選取要新增至帳戶的一個或多個聯絡人。聯絡人 ID 開頭為 \"crd_\"。選項最多包含前 500 位聯絡人；如需其他聯絡人，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9hY2NvdW50.display_name": {
           "source": "Remove contact from account",
@@ -660,8 +660,8 @@
           "message": "要從中移除聯絡人的帳戶"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9hY2NvdW50.option.YWNjb3VudElk.desc": {
-          "source": "Select or enter the ID of the account from which you want to remove contacts.",
-          "message": "選取或輸入要從中移除聯絡人的帳戶 ID。"
+          "source": "Select or enter the ID of the account from which you want to remove contacts. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "選取或輸入要從中移除聯絡人的帳戶 ID。選項最多包含前 500 個帳戶；如需其他帳戶，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他帳戶"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9hY2NvdW50.option.Y29udGFjdElkcw.display_name": {
           "source": "Contacts",
@@ -672,8 +672,8 @@
           "message": "要移除的聯絡人"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9hY2NvdW50.option.Y29udGFjdElkcw.desc": {
-          "source": "Select one or more contacts to remove from the account.",
-          "message": "選取一或多個要從帳戶移除的聯絡人。"
+          "source": "Select one or more contacts to remove from the account. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "選取一或多個要從帳戶移除的聯絡人。選項最多包含前 500 位聯絡人；如需其他聯絡人，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人"
         },
         "app.RnJvbnQ.action.bGlzdF9jb250YWN0cw.display_name": {
           "source": "List contacts",
@@ -760,8 +760,8 @@
           "message": "要擷取的聯絡人"
         },
         "app.RnJvbnQ.action.Z2V0X2NvbnRhY3Q.option.Y29udGFjdElk.desc": {
-          "source": "Select or enter the ID of the contact you want to retrieve. Contact IDs start with \"crd_\".",
-          "message": "選取或輸入要擷取的聯絡人 ID。聯絡人 ID 開頭為 \"crd_\"。"
+          "source": "Select or enter the ID of the contact you want to retrieve. Contact IDs start with \"crd_\". The list of choices has at most the first 500 contacts; for another one, type its ID",
+          "message": "選取或輸入要擷取的聯絡人 ID。聯絡人 ID 開頭為 \"crd_\"。選項最多包含前 500 位聯絡人；如需其他聯絡人，請輸入其 ID"
         },
         "app.RnJvbnQ.action.Y3JlYXRlX2NvbnRhY3Q.display_name": {
           "source": "Create contact",
@@ -920,8 +920,8 @@
           "message": "要更新的聯絡人"
         },
         "app.RnJvbnQ.action.dXBkYXRlX2NvbnRhY3Q.option.Y29udGFjdElk.desc": {
-          "source": "Select or enter the ID of the contact you want to update.",
-          "message": "選取或輸入要更新的聯絡人 ID。"
+          "source": "Select or enter the ID of the contact you want to update. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "選取或輸入要更新的聯絡人 ID。選項最多包含前 500 位聯絡人；如需其他聯絡人，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人"
         },
         "app.RnJvbnQ.action.dXBkYXRlX2NvbnRhY3Q.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -992,8 +992,8 @@
           "message": "要刪除的聯絡人"
         },
         "app.RnJvbnQ.action.ZGVsZXRlX2NvbnRhY3Q.option.Y29udGFjdElk.desc": {
-          "source": "Select or enter the ID of the contact you want to delete.",
-          "message": "選取或輸入您要刪除的聯絡人 ID。"
+          "source": "Select or enter the ID of the contact you want to delete. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "選取或輸入您要刪除的聯絡人 ID。選項最多包含前 500 位聯絡人；如需其他聯絡人，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人"
         },
         "app.RnJvbnQ.action.bGlzdF9jb250YWN0X2NvbnZlcnNhdGlvbnM.display_name": {
           "source": "List contact conversations",
@@ -1016,8 +1016,8 @@
           "message": "要列出對話的聯絡人"
         },
         "app.RnJvbnQ.action.bGlzdF9jb250YWN0X2NvbnZlcnNhdGlvbnM.option.Y29udGFjdElk.desc": {
-          "source": "Select or enter the ID of the contact whose conversations you want to retrieve.",
-          "message": "選取或輸入您要擷取其對話的聯絡人 ID。"
+          "source": "Select or enter the ID of the contact whose conversations you want to retrieve. The list of choices has at most the first 500 contacts; for another one, type its ID",
+          "message": "選取或輸入您要擷取其對話的聯絡人 ID。選項最多包含前 500 位聯絡人；如需其他聯絡人，請輸入其 ID"
         },
         "app.RnJvbnQ.action.bGlzdF9jb250YWN0X2NvbnZlcnNhdGlvbnM.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -1052,8 +1052,8 @@
           "message": "要列出備註的聯絡人"
         },
         "app.RnJvbnQ.action.bGlzdF9jb250YWN0X25vdGVz.option.Y29udGFjdElk.desc": {
-          "source": "Select or enter the ID of the contact whose notes you want to retrieve.",
-          "message": "選取或輸入您要擷取其備註的聯絡人 ID。"
+          "source": "Select or enter the ID of the contact whose notes you want to retrieve. The list of choices has at most the first 500 contacts; for another one, type its ID",
+          "message": "選取或輸入您要擷取其備註的聯絡人 ID。選項最多包含前 500 位聯絡人；如需其他聯絡人，請輸入其 ID"
         },
         "app.RnJvbnQ.action.bGlzdF9jb250YWN0X25vdGVz.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -1088,8 +1088,8 @@
           "message": "要新增備註的聯絡人"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnRhY3Rfbm90ZQ.option.Y29udGFjdElk.desc": {
-          "source": "Select or enter the ID of the contact you want to add a note to.",
-          "message": "選取或輸入要新增備註的聯絡人 ID。"
+          "source": "Select or enter the ID of the contact you want to add a note to. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "選取或輸入要新增備註的聯絡人 ID。選項最多包含前 500 位聯絡人；如需其他聯絡人，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnRhY3Rfbm90ZQ.option.Ym9keQ.display_name": {
           "source": "Note body",
@@ -1112,8 +1112,8 @@
           "message": "撰寫備註的團隊成員"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnRhY3Rfbm90ZQ.option.YXV0aG9ySWQ.desc": {
-          "source": "Select the teammate who will be recorded as the author of this note. This is a required field.",
-          "message": "選取將記錄為此備註作者的團隊成員。此為必填欄位。"
+          "source": "Select the teammate who will be recorded as the author of this note. This is a required field. The list of choices has at most the first 500 teammates; for another one, type its ID. Check it: a wrong ID can hit another teammate",
+          "message": "選取將記錄為此備註作者的團隊成員。此為必填欄位。選項最多包含前 500 位團隊成員；如需其他團隊成員，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他團隊成員"
         },
         "app.RnJvbnQ.action.bGlzdF9jb250YWN0X2xpc3Rz.display_name": {
           "source": "List contact lists",
@@ -1196,8 +1196,8 @@
           "message": "要刪除的聯絡人清單"
         },
         "app.RnJvbnQ.action.ZGVsZXRlX2NvbnRhY3RfbGlzdA.option.Y29udGFjdExpc3RJZA.desc": {
-          "source": "Select or enter the ID of the contact list you want to delete.",
-          "message": "選取或輸入您要刪除的聯絡人清單 ID。"
+          "source": "Select or enter the ID of the contact list you want to delete. The list of choices has at most the first 500 contact lists; for another one, type its ID. Check it: a wrong ID can hit another contact list",
+          "message": "選取或輸入您要刪除的聯絡人清單 ID。選項最多包含前 500 個聯絡人清單；如需其他清單，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人清單"
         },
         "app.RnJvbnQ.action.bGlzdF9jb250YWN0c19pbl9jb250YWN0X2xpc3Q.display_name": {
           "source": "List contacts in contact list",
@@ -1220,8 +1220,8 @@
           "message": "要從中擷取聯絡人的聯絡人清單"
         },
         "app.RnJvbnQ.action.bGlzdF9jb250YWN0c19pbl9jb250YWN0X2xpc3Q.option.Y29udGFjdExpc3RJZA.desc": {
-          "source": "Select or enter the ID of the contact list whose contacts you want to see.",
-          "message": "選取或輸入您要查看其聯絡人的聯絡人清單 ID。"
+          "source": "Select or enter the ID of the contact list whose contacts you want to see. The list of choices has at most the first 500 contact lists; for another one, type its ID",
+          "message": "選取或輸入您要查看其聯絡人的聯絡人清單 ID。選項最多包含前 500 個聯絡人清單；如需其他清單，請輸入其 ID"
         },
         "app.RnJvbnQ.action.bGlzdF9jb250YWN0c19pbl9jb250YWN0X2xpc3Q.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -1256,8 +1256,8 @@
           "message": "要新增聯絡人的聯絡人清單"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnRhY3RzX3RvX2NvbnRhY3RfbGlzdA.option.Y29udGFjdExpc3RJZA.desc": {
-          "source": "Select or enter the ID of the contact list where you want to add contacts.",
-          "message": "選取或輸入要新增聯絡人的聯絡人清單 ID。"
+          "source": "Select or enter the ID of the contact list where you want to add contacts. The list of choices has at most the first 500 contact lists; for another one, type its ID. Check it: a wrong ID can hit another contact list",
+          "message": "選取或輸入要新增聯絡人的聯絡人清單 ID。選項最多包含前 500 個聯絡人清單；如需其他清單，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人清單"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnRhY3RzX3RvX2NvbnRhY3RfbGlzdA.option.Y29udGFjdElkcw.display_name": {
           "source": "Contacts",
@@ -1268,8 +1268,8 @@
           "message": "要新增的聯絡人"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnRhY3RzX3RvX2NvbnRhY3RfbGlzdA.option.Y29udGFjdElkcw.desc": {
-          "source": "Select one or more contacts to add to the contact list.",
-          "message": "選取要新增至聯絡人清單的一個或多個聯絡人。"
+          "source": "Select one or more contacts to add to the contact list. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "選取要新增至聯絡人清單的一個或多個聯絡人。選項最多包含前 500 位聯絡人；如需其他聯絡人，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fY29udGFjdF9saXN0.display_name": {
           "source": "Remove contacts from contact list",
@@ -1292,8 +1292,8 @@
           "message": "要從中移除聯絡人的聯絡人清單"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fY29udGFjdF9saXN0.option.Y29udGFjdExpc3RJZA.desc": {
-          "source": "Select or enter the ID of the contact list from which you want to remove contacts.",
-          "message": "選取或輸入要從中移除聯絡人的聯絡人清單 ID。"
+          "source": "Select or enter the ID of the contact list from which you want to remove contacts. The list of choices has at most the first 500 contact lists; for another one, type its ID. Check it: a wrong ID can hit another contact list",
+          "message": "選取或輸入要從中移除聯絡人的聯絡人清單 ID。選項最多包含前 500 個聯絡人清單；如需其他清單，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人清單"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fY29udGFjdF9saXN0.option.Y29udGFjdElkcw.display_name": {
           "source": "Contacts",
@@ -1304,8 +1304,8 @@
           "message": "要移除的聯絡人"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fY29udGFjdF9saXN0.option.Y29udGFjdElkcw.desc": {
-          "source": "Select one or more contacts to remove from the contact list.",
-          "message": "選取一或多個要從聯絡人清單移除的聯絡人。"
+          "source": "Select one or more contacts to remove from the contact list. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "選取一或多個要從聯絡人清單移除的聯絡人。選項最多包含前 500 位聯絡人；如需其他聯絡人，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人"
         },
         "app.RnJvbnQ.action.bGlzdF9jb252ZXJzYXRpb25z.display_name": {
           "source": "List conversations",
@@ -1392,8 +1392,8 @@
           "message": "要擷取的對話"
         },
         "app.RnJvbnQ.action.Z2V0X2NvbnZlcnNhdGlvbg.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to retrieve. Conversation IDs start with \"cnv_\".",
-          "message": "選取或輸入要擷取的對話 ID。對話 ID 開頭為 \"cnv_\"。"
+          "source": "Select or enter the ID of the conversation you want to retrieve. Conversation IDs start with \"cnv_\". The list of choices has at most the first 500 conversations; for another one, type its ID",
+          "message": "選取或輸入要擷取的對話 ID。對話 ID 開頭為 \"cnv_\"。選項最多包含前 500 個對話；如需其他對話，請輸入其 ID"
         },
         "app.RnJvbnQ.action.c2VhcmNoX2NvbnZlcnNhdGlvbnM.display_name": {
           "source": "Search conversations",
@@ -1452,8 +1452,8 @@
           "message": "要更新的對話"
         },
         "app.RnJvbnQ.action.dXBkYXRlX2NvbnZlcnNhdGlvbg.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to update.",
-          "message": "選取或輸入您要更新的對話 ID。"
+          "source": "Select or enter the ID of the conversation you want to update. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation",
+          "message": "選取或輸入您要更新的對話 ID。選項最多包含前 500 個對話；如需其他對話，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他對話"
         },
         "app.RnJvbnQ.action.dXBkYXRlX2NvbnZlcnNhdGlvbg.option.c3RhdHVz.display_name": {
           "source": "Status",
@@ -1528,8 +1528,8 @@
           "message": "要更新的對話"
         },
         "app.RnJvbnQ.action.dXBkYXRlX2NvbnZlcnNhdGlvbl9hc3NpZ25lZQ.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to assign.",
-          "message": "選取或輸入您要指派的對話 ID。"
+          "source": "Select or enter the ID of the conversation you want to assign. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation",
+          "message": "選取或輸入您要指派的對話 ID。選項最多包含前 500 個對話；如需其他對話，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他對話"
         },
         "app.RnJvbnQ.action.dXBkYXRlX2NvbnZlcnNhdGlvbl9hc3NpZ25lZQ.option.YXNzaWduZWVJZA.display_name": {
           "source": "Assignee",
@@ -1564,8 +1564,8 @@
           "message": "要新增標籤的對話"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl90YWc.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to add tags to.",
-          "message": "選取或輸入要新增標籤的對話 ID。"
+          "source": "Select or enter the ID of the conversation you want to add tags to. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation",
+          "message": "選取或輸入要新增標籤的對話 ID。選項最多包含前 500 個對話；如需其他對話，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他對話"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl90YWc.option.dGFnSWRz.display_name": {
           "source": "Tags",
@@ -1576,8 +1576,8 @@
           "message": "要新增的標籤"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl90YWc.option.dGFnSWRz.desc": {
-          "source": "Select one or more tags to add to the conversation.",
-          "message": "選取要新增至對話的一個或多個標籤。"
+          "source": "Select one or more tags to add to the conversation. The list of choices has at most the first 500 tags; for another one, type its ID. Check it: a wrong ID can hit another tag",
+          "message": "選取要新增至對話的一個或多個標籤。選項最多包含前 500 個標籤；如需其他標籤，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他標籤"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnZlcnNhdGlvbl90YWc.display_name": {
           "source": "Remove tag from conversation",
@@ -1600,8 +1600,8 @@
           "message": "要從中移除標籤的對話"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnZlcnNhdGlvbl90YWc.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to remove tags from.",
-          "message": "選取或輸入要從中移除標籤的對話 ID。"
+          "source": "Select or enter the ID of the conversation you want to remove tags from. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation",
+          "message": "選取或輸入要從中移除標籤的對話 ID。選項最多包含前 500 個對話；如需其他對話，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他對話"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnZlcnNhdGlvbl90YWc.option.dGFnSWRz.display_name": {
           "source": "Tags",
@@ -1612,8 +1612,8 @@
           "message": "要移除的標籤"
         },
         "app.RnJvbnQ.action.cmVtb3ZlX2NvbnZlcnNhdGlvbl90YWc.option.dGFnSWRz.desc": {
-          "source": "Select one or more tags to remove from the conversation.",
-          "message": "選取一或多個要從對話移除的標籤。"
+          "source": "Select one or more tags to remove from the conversation. The list of choices has at most the first 500 tags; for another one, type its ID. Check it: a wrong ID can hit another tag",
+          "message": "選取一或多個要從對話移除的標籤。選項最多包含前 500 個標籤；如需其他標籤，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他標籤"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl9mb2xsb3dlcnM.display_name": {
           "source": "Add conversation followers",
@@ -1636,8 +1636,8 @@
           "message": "要新增關注者的對話"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl9mb2xsb3dlcnM.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to add followers to.",
-          "message": "選取或輸入要新增關注者的對話 ID。"
+          "source": "Select or enter the ID of the conversation you want to add followers to. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation",
+          "message": "選取或輸入要新增關注者的對話 ID。選項最多包含前 500 個對話；如需其他對話，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他對話"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl9mb2xsb3dlcnM.option.dGVhbW1hdGVJZHM.display_name": {
           "source": "Teammates",
@@ -1648,8 +1648,8 @@
           "message": "要新增為關注者的團隊成員"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl9mb2xsb3dlcnM.option.dGVhbW1hdGVJZHM.desc": {
-          "source": "Select one or more teammates to add as followers to the conversation.",
-          "message": "選取要作為關注者新增至對話的一個或多個團隊成員。"
+          "source": "Select one or more teammates to add as followers to the conversation. The list of choices has at most the first 500 teammates; for another one, type its ID. Check it: a wrong ID can hit another teammate",
+          "message": "選取要作為關注者新增至對話的一個或多個團隊成員。選項最多包含前 500 位團隊成員；如需其他團隊成員，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他團隊成員"
         },
         "app.RnJvbnQ.action.Z2V0X21lc3NhZ2U.display_name": {
           "source": "Get message",
@@ -1696,8 +1696,8 @@
           "message": "要從中列出訊息的對話"
         },
         "app.RnJvbnQ.action.bGlzdF9jb252ZXJzYXRpb25fbWVzc2FnZXM.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation whose messages you want to retrieve.",
-          "message": "選取或輸入您要擷取其訊息的對話 ID。"
+          "source": "Select or enter the ID of the conversation whose messages you want to retrieve. The list of choices has at most the first 500 conversations; for another one, type its ID",
+          "message": "選取或輸入您要擷取其訊息的對話 ID。選項最多包含前 500 個對話；如需其他對話，請輸入其 ID"
         },
         "app.RnJvbnQ.action.bGlzdF9jb252ZXJzYXRpb25fbWVzc2FnZXM.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -1732,8 +1732,8 @@
           "message": "要回覆的對話"
         },
         "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to reply to.",
-          "message": "選取或輸入您要回覆的對話 ID。"
+          "source": "Select or enter the ID of the conversation you want to reply to. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation",
+          "message": "選取或輸入您要回覆的對話 ID。選項最多包含前 500 個對話；如需其他對話，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他對話"
         },
         "app.RnJvbnQ.action.Y3JlYXRlX21lc3NhZ2VfcmVwbHk.option.Ym9keQ.display_name": {
           "source": "Message body",
@@ -1840,8 +1840,8 @@
           "message": "要新增留言的對話"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl9jb21tZW50.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to add a comment to.",
-          "message": "選取或輸入要新增留言的對話 ID。"
+          "source": "Select or enter the ID of the conversation you want to add a comment to. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation",
+          "message": "選取或輸入要新增留言的對話 ID。選項最多包含前 500 個對話；如需其他對話，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他對話"
         },
         "app.RnJvbnQ.action.YWRkX2NvbnZlcnNhdGlvbl9jb21tZW50.option.Ym9keQ.display_name": {
           "source": "Comment body",
@@ -1876,8 +1876,8 @@
           "message": "要從中列出留言的對話"
         },
         "app.RnJvbnQ.action.bGlzdF9jb252ZXJzYXRpb25fY29tbWVudHM.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation whose comments you want to retrieve.",
-          "message": "選取或輸入您要擷取其留言的對話 ID。"
+          "source": "Select or enter the ID of the conversation whose comments you want to retrieve. The list of choices has at most the first 500 conversations; for another one, type its ID",
+          "message": "選取或輸入您要擷取其留言的對話 ID。選項最多包含前 500 個對話；如需其他對話，請輸入其 ID"
         },
         "app.RnJvbnQ.action.bGlzdF9jb252ZXJzYXRpb25fY29tbWVudHM.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -1976,8 +1976,8 @@
           "message": "要監控的聯絡人"
         },
         "app.RnJvbnQ.action.bmV3X2NvbnRhY3Rfbm90ZQ.option.Y29udGFjdElk.desc": {
-          "source": "Select or enter the ID of the contact you want to monitor for new notes. The trigger will fire whenever a new note is added to this contact.",
-          "message": "選取或輸入要監控新記事的聯絡人 ID。每當有新記事新增至此聯絡人時，觸發程序便會觸發。"
+          "source": "Select or enter the ID of the contact you want to monitor for new notes. The trigger will fire whenever a new note is added to this contact. The list of choices has at most the first 500 contacts; for another one, type its ID",
+          "message": "選取或輸入要監控新記事的聯絡人 ID。每當有新記事新增至此聯絡人時，觸發程序便會觸發。選項最多包含前 500 位聯絡人；如需其他聯絡人，請輸入其 ID"
         },
         "app.RnJvbnQ.action.bmV3X2NvbW1lbnQ.display_name": {
           "source": "New comment",
@@ -2000,8 +2000,8 @@
           "message": "要監控的對話"
         },
         "app.RnJvbnQ.action.bmV3X2NvbW1lbnQ.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to monitor for new comments. The trigger will fire whenever a new comment is added to this conversation.",
-          "message": "選取或輸入要監控新留言的對話 ID。每當有新留言新增至此對話時，觸發程序便會觸發。"
+          "source": "Select or enter the ID of the conversation you want to monitor for new comments. The trigger will fire whenever a new comment is added to this conversation. The list of choices has at most the first 500 conversations; for another one, type its ID",
+          "message": "選取或輸入要監控新留言的對話 ID。每當有新留言新增至此對話時，觸發程序便會觸發。選項最多包含前 500 個對話；如需其他對話，請輸入其 ID"
         }
       }
     }

@@ -8,7 +8,8 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { frontClient } from '../client';
 import { FRONT_APP_NAME, FrontError } from '../constants';
 import { getFrontAccountAllowedValues } from '../helpers/get-account-allowed-values';
-import { encodePathId } from '../../../global/helpers/path-id';
+import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'delete_account';
 
@@ -17,6 +18,7 @@ const options = {
     type: 'string',
     required: true,
     get_allowed_values: getFrontAccountAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -43,7 +45,7 @@ const deleteFrontAccount = QoreAppCreator.createLocalizedAction<typeof options>(
     });
 
     try {
-      await frontClient.delete(`accounts/${encodePathId(accountId, 'accountId', FrontError)}`, {
+      await frontClient.delete(apiPath`accounts/${typedId(accountId, 'accountId')}`, {
         token,
       });
 

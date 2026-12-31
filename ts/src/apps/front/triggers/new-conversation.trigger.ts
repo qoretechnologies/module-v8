@@ -6,7 +6,9 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { frontClient } from '../client';
+import { typedId } from '../helpers/typed-id';
 import { FRONT_APP_NAME, FrontError } from '../constants';
 import { formatFrontResponse } from '../helpers/format-response';
 import { getFrontConversationCustomFieldDynamicResponseType } from '../helpers/get-custom-fields';
@@ -110,7 +112,9 @@ const fetchLatestRecords = async (options: TFetchRowsOptions): Promise<Record<st
 
   try {
     const { inboxId, status } = filters || {};
-    const path = inboxId ? `inboxes/${inboxId}/conversations` : 'conversations';
+    const path = inboxId
+      ? apiPath`inboxes/${typedId(inboxId, 'inboxId')}/conversations`
+      : 'conversations';
     const params: Record<string, any> = {
       sort_by: 'created_at',
       sort_order: 'desc',
