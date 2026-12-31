@@ -63,13 +63,16 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
         */
         WebhookTriggerState state();
 
+        #! The number of the last start, which tells if the trigger is started
+        *int last_start;
+
         #! What the registration function of the app returned, by the key that the state has for it
         *hash<string, *hash<auto>> registrations;
 
         #! Webhooks of the host that could not be deleted; the next stop or the destructor tries it again
         list<hash<auto>> left = ();
 
-        #! Protects \c registrations and \c left
+        #! Protects \c last_start, \c registrations and \c left
         Mutex reg_lock();
     }
 
@@ -106,6 +109,7 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
     copy() {
         state = new WebhookTriggerState();
         reg_lock = new Mutex();
+        remove last_start;
         remove registrations;
         left = ();
     }
@@ -123,9 +127,14 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
     */
     observersReady() {
         WebhookTriggerState state = self.state;
-        *int start = state.start();
-        if (!exists start) {
-            return;
+        *int start;
+        {
+            AutoLock al(reg_lock);
+            start = state.start();
+            if (!exists start) {
+                return;
+            }
+            last_start = start;
         }
         hash<auto> webhook;
         try {
@@ -189,9 +198,23 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
     }
 
     #! Called to stop generating events
-    /** Stops polling for new events
+    /** Deregisters and deletes the webhook
+
+        @throw SANDBOX-REGISTRATION-ERROR the trigger is started, and the calling code is sandboxed or acts for
+        sandboxed code; the trigger and its webhook have not been changed
     */
     stopEvents() {
+        bool started;
+        {
+            AutoLock al(reg_lock);
+            started = exists last_start && state.isCurrent(last_start);
+        }
+        if (started) {
+            # the webhook API refuses such a caller: checked before the webhook is given up.  If the host starts the
+            # trigger only after this check, the stop of such a caller can still end that start; its webhook is kept in
+            # "left" then, and the next stop of the host deletes it
+            TsaiProcessState::checkHostScope("delete a webhook with the host's webhook API");
+        }
         stop();
     }
 

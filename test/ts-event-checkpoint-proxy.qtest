@@ -68,6 +68,7 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
         addTestCase("a restarted child has the connection, options and position of its provider", \restartTest());
         addTestCase("a new connection of a running provider leaves the others alone", \newConnectionTest());
         addTestCase("a refused release does not give the proxy of another provider back", \refusedReleaseTest());
+        addTestCase("a refused stop leaves the provider as it is", \refusedStopTest());
         addTestCase("the messages of a cancelled setup do not reach the next provider", \cancelledSetupTest());
         addTestCase("the event function of a cancelled setup does not run on in a new child", \cancelledRunTest());
         addTestCase("a restart sets up the event source for the observers that remain", \remainingObserverTest());
@@ -396,6 +397,37 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
         assertEq({"second/beta": 1000001}, b.observer.getNames());
         checkContiguous(b.saver.get(), "b", 1000000);
         assertEq(1, oa.count, "the provider whose setup was cancelled gets nothing more");
+    }
+
+    #! Sandboxed code cannot stop the host's provider: its events go on, and the host can stop it
+    refusedStopTest() {
+        skipIfNoHooks();
+        Children children();
+        Source a(getProvider(getConnection("first")), "alpha", 10);
+        a.waitForMore(2);
+        assertEq("SANDBOX-REGISTRATION-ERROR", TsEventCheckpointProxyTest::callSandboxed(a.prov, "stopEvents"));
+        assertTrue(a.prov.isActive());
+        a.waitForMore(2);
+        a.prov.stopEvents();
+        assertFalse(a.prov.isActive());
+        checkContiguous(a.saver.get(), "a", 10);
+
+        # the event function has ended: the next provider uses the same child
+        Source b(getProvider(getConnection("second")), "beta", 1000000);
+        b.waitForMore(2);
+        b.prov.stopEvents();
+        assertEq({"first/alpha": 11}, a.observer.getNames());
+        assertEq({"second/beta": 1000001}, b.observer.getNames());
+        assertEq(1, children.created());
+    }
+
+    #! Returns the error that sandboxed code gets from a method of the object
+    private static *string callSandboxed(object obj, string method) {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse("*string sub run(object obj) { try { obj." + method + "(); } catch (hash<ExceptionInfo> ex) { "
+            "return ex.err; } }", "sandboxed");
+        p.setSandboxManager(new SandboxManager());
+        return p.callFunction("run", obj);
     }
 
     #! Runs code with the FIFOs with which the next child holds the setup command; only that child has them

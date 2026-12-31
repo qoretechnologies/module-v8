@@ -580,6 +580,8 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         @throw EVENT-RELEASE-TIMEOUT the event function in a \c ts-proxy child process did not return within
         \a release_timeout; the child process has been terminated, and the events are stopped
         @throw EVENT-RELEASE-ERROR \a release_timeout is not positive; the events have not been stopped
+        @throw SANDBOX-REGISTRATION-ERROR the event function runs in a \c ts-proxy child process, and the calling code
+        is sandboxed or acts for sandboxed code; the events have not been stopped
     */
     stop(*bool in_listener, *timeout release_timeout, *JavaScriptProgramProxy expected) {
         # checked before anything is stopped
@@ -616,6 +618,10 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
                 stopped = current_commit;
             }
 
+            if (self.proxy) {
+                # the server refuses the release to such a caller: checked before the run is given up
+                TsaiProcessState::checkHostScope("stop an event source of the TypeScript action process pool");
+            }
             released = remove self.proxy;
             if (!released) {
                 on_exit invalidateCommit(stopped);

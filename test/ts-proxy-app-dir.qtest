@@ -123,6 +123,12 @@ exports.actionsCatalogue = {
 
         #! an empty directory that is not the directory of any app
         string other;
+
+        #! the number of webhooks that have been deleted
+        int deleted = 0;
+
+        #! called while the host creates a webhook, if set
+        *code on_create;
     }
 
     constructor() : Test("the directory of an app in the process server", "1.0") {
@@ -132,6 +138,8 @@ exports.actionsCatalogue = {
         }
         addTestCase("the registration of a webhook is the first call", \registerTest());
         addTestCase("the deregistration of a webhook is the first call", \deregisterTest());
+        addTestCase("a refused stop leaves the webhook as it is", \refusedStopTest());
+        addTestCase("a refused stop while the host creates the webhook", \refusedStopInCreateTest());
         addTestCase("the creation of a record is the first call", \createTest());
         addTestCase("an option of the creation of records that the app does not have", \optionTest());
         addTestCase("an app of the catalogue", \catalogueTest());
@@ -150,8 +158,13 @@ exports.actionsCatalogue = {
         mkdir(dir);
         mkdir(other);
         TypeScriptActionInterface::registerWebhookCreateDestroyApis(
-            hash<auto> sub (hash<auto> info) { return {"url": "https://127.0.0.1:1/hook"}; },
-            sub (hash<auto> info) {}
+            hash<auto> sub (hash<auto> info) {
+                if (on_create) {
+                    on_create();
+                }
+                return {"url": "https://127.0.0.1:1/hook"};
+            },
+            sub (hash<auto> info) { ++deleted; }
         );
     }
 
@@ -212,12 +225,65 @@ exports.actionsCatalogue = {
         assertEq((), getEntries(other));
     }
 
+    #! Sandboxed code cannot stop the host's provider: the webhook stays, and the host can stop it
+    refusedStopTest() {
+        string app = "DynamicRefusedHook";
+        register(app, HookApp);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        startNewServer();
+        AbstractDataProvider prov = registerWebhook(app);
+        int before = deleted;
+        assertEq("SANDBOX-REGISTRATION-ERROR", TsProxyAppDirTest::callSandboxed(prov, "stopEvents"));
+        assertEq(before, deleted);
+        assertEq((), (map $1.deregistered, getServerLines(), $1.deregistered) ?? ());
+        cast<DelayedObservable>(prov).stopEvents();
+        assertEq(before + 1, deleted);
+        assertEq(({"subscription": "sub-1", "dynamic_path": other},),
+            (map $1.deregistered, getServerLines(), $1.deregistered));
+    }
+
+    #! The start goes on after the refusal: the webhook is registered, and the host can stop it
+    refusedStopInCreateTest() {
+        string app = "DynamicRefusedStart";
+        register(app, HookApp);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        startNewServer();
+        list<auto> errors = ();
+        int before = deleted;
+        AbstractDataProvider prov = registerWebhook(app, sub (AbstractDataProvider p) {
+            errors += TsProxyAppDirTest::callSandboxed(p, "stopEvents") ?? "no error";
+        });
+        assertEq(("SANDBOX-REGISTRATION-ERROR",), errors);
+        assertEq(before, deleted);
+        cast<DelayedObservable>(prov).stopEvents();
+        assertEq(before + 1, deleted);
+        # the app gets its own registration back, so the start had been completed
+        assertEq(({"subscription": "sub-1", "dynamic_path": other},),
+            (map $1.deregistered, getServerLines(), $1.deregistered));
+    }
+
+    #! Returns the error that sandboxed code gets from a method of the object
+    private static *string callSandboxed(object obj, string method) {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse("*string sub run(object obj) { try { obj." + method + "(); } catch (hash<ExceptionInfo> ex) { "
+            "return ex.err; } }", "sandboxed");
+        p.setSandboxManager(new SandboxManager());
+        return p.callFunction("run", obj);
+    }
+
     #! Registers the webhook of the app
-    private AbstractDataProvider registerWebhook(string app) {
+    /** @param app the name of the app
+        @param in_create called with the provider while the host creates the webhook, if given
+    */
+    private AbstractDataProvider registerWebhook(string app, *code in_create) {
         AbstractDataProvider prov = TypeScriptActionInterface::getDataProvider(app.lwr(), getConnection(app))
             .getChildProviderEx("hook");
         NoEventObserver o();
         cast<Observable>(prov).registerObserver(o);
+        if (in_create) {
+            on_create = sub () { in_create(prov); };
+        }
+        on_exit remove on_create;
         # the options of the event
         DataProviderDataContextHelper dch({"answer": other});
         cast<DelayedObservable>(prov).observersReady();

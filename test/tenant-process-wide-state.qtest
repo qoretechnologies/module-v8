@@ -368,8 +368,9 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionEventDataProvider::setCheckpointPersistence": "configures the caller's own provider; "
                 "refused while a run of the event function is current, so a holder cannot replace a run's saver or "
                 "position (ts-action-interface.qtest: eventCheckpointTenantTest())",
-            "TypeScriptActionEventDataProvider::stop": "the caller's own provider",
-            "TypeScriptActionEventDataProvider::stopEvents": "the caller's own provider",
+            "TypeScriptActionEventDataProvider::stop": "refuses the event source of a process server before anything "
+                "changes (ts-event-checkpoint-proxy.qtest: refusedStopTest())",
+            "TypeScriptActionEventDataProvider::stopEvents": "calls stop()",
             "TypeScriptActionEventDataProvider::terminated": "the caller's own provider",
             "TypeScriptActionEventDataProvider::updateConnectionObjects": "refuses a tenant's code before anything "
                 "changes",
@@ -389,7 +390,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionWebhookEventDataProvider::destructor": "runs for the caller's own object; the webhook "
                 "API refuses sandboxed code",
             "TypeScriptActionWebhookEventDataProvider::observersReady": "the webhook API refuses sandboxed code",
-            "TypeScriptActionWebhookEventDataProvider::stopEvents": "the webhook API refuses sandboxed code",
+            "TypeScriptActionWebhookEventDataProvider::stopEvents": "refuses sandboxed code before anything changes "
+                "(ts-proxy-app-dir.qtest: refusedStopTest())",
             "TypeScriptActionRecordBasedDataProvider::constructor": "the caller's own provider",
             "TypeScriptActionRecordBasedDataProvider::beginTransaction": "the caller's own provider",
             "TypeScriptActionRecordBasedDataProvider::commit": "the caller's own provider",
