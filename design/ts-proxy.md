@@ -175,7 +175,32 @@ listener still reads messages of the child that has been ended.
 A setup that fails after the reply of the child ends the child
 (`endEventSetupChild()`), and the next command starts a new one. A failed setup
 does not wait for the listener, which can wait for the lock of the provider: it
-tells the listener to stop, or, in a cancelled thread, leaves it to end with its
+tells the listener to stop, also in a cancelled thread.
+
+At any time, one thread sets up an event source in a child. Until the setup is
+complete, this is the thread of the setup: a restart of the child by another
+thread leaves the event source out, and the setup command is sent again also
+after such a restart (`RF_REPEAT`). `markEventReady()` completes the setup by
+setting `EventSourceInfo::ready`; from then on the restart of the child sets the
+event source up. When the setup fails and other observers remain,
+`removeEventSource()` sets it, so that the restart thread takes over.
+
+The mark is set and read with the global lock held. A restart thread that finds
+an event source that is not ready restarts nothing, and notes the child whose
+event connection has ended (`canRestartEvent()`). All children noted during the
+setup are kept (`EventSourceInfo::lost_children`), as the restart threads of
+different children can come in any order; `markEventReady()` looks for its own
+child, and when it finds it, the setup is made again on a new child. All children
+that are started for a setup count for one limit, `RetryCounter::MaxRestarts`.
+
+When the event source was released during its setup, `markEventReady()` raises
+`EVENT-ERROR`, and the child is ended.
+
+A restart thread that has waited for the restart of another thread compares the
+child of its listener with the present one: when they are the same, the new child
+has ended as well, and it is started again.
+
+A restart that has set up an event source which was released meanwhile ends the
 child.
 
 A proxy being destroyed is never restarted (module-v8#309): its destructor stops the child, whose end closes the

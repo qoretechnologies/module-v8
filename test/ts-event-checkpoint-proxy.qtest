@@ -50,6 +50,11 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
         const EventKey = "app-js-openapi-test-js-event-checkpoint-loop-event_function";
     }
 
+    private {
+        #! the logger of a test case that is kept longer than the test case; see checkReleased()
+        *LoggerInterface last_logger;
+    }
+
     constructor() : Test("TsEventCheckpointProxyTest", "1.0") {
         DataProvider::setGlobalLogger(new Logger("console", LoggerLevel::getLevelFatal()));
         addTestCase("poll warnings reach the host", sub () {
@@ -64,6 +69,17 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
         addTestCase("a new connection of a running provider leaves the others alone", \newConnectionTest());
         addTestCase("a refused release does not give the proxy of another provider back", \refusedReleaseTest());
         addTestCase("the messages of a cancelled setup do not reach the next provider", \cancelledSetupTest());
+        addTestCase("the event function of a cancelled setup does not run on in a new child", \cancelledRunTest());
+        addTestCase("a restart sets up the event source for the observers that remain", \remainingObserverTest());
+        addTestCase("a setup whose child ends right after its reply is made again", \lostChildTest());
+        addTestCase("a setup whose children all end right after their replies fails", \lostChildrenTest());
+        addTestCase("the end of an earlier child does not hide that of the present one", \lateNoteTest());
+        addTestCase("a child that ends while the event source is set up again is started again",
+            \restartLostChildTest());
+        addTestCase("an event source released before the setup command does not run", \releasedSetupTest(),
+            "Setting up event source for ");
+        addTestCase("an event source released after the reply does not run", \releasedSetupTest(),
+            "Event source for .* ready$");
         addTestCase("a setup that fails after the reply of the child ends the child", \failedReadyTest(), False);
         addTestCase("a failed setup ends the child, also if the logger fails again",
             \failedReadyTest(), True);
@@ -350,9 +366,12 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
 
         # the next provider has the proxy when the listener goes on, and starts its child when the listener has ended
         Queue ended();
+        Queue decided();
         JavaScriptProgramProxy::setTestListenerEndHook(sub (string stage, *bool restart) {
             if (stage == "check") {
                 ended.push(True);
+            } else {
+                decided.push(restart);
             }
         });
         on_exit JavaScriptProgramProxy::setTestListenerEndHook();
@@ -372,10 +391,410 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
         b.waitForMore(2);
         b.prov.stopEvents();
         assertEq(NOTHING, hook_ex, "the listener of the ended child has ended");
+        assertEq(False, decided.get(DeadlockGuard), "that listener does not restart the child");
         assertEq(1, restarts, "the second provider uses the proxy of the first one");
         assertEq({"second/beta": 1000001}, b.observer.getNames());
         checkContiguous(b.saver.get(), "b", 1000000);
         assertEq(1, oa.count, "the provider whose setup was cancelled gets nothing more");
+    }
+
+    #! Runs code with the FIFOs with which the next child holds the setup command; only that child has them
+    private hash<auto> holdSetup(code start_child) {
+        TmpDir dir();
+        # opened for both directions, so that no open waits for the child
+        hash<auto> rv = {};
+        rv.dir = dir;
+        rv += map {$1: openFifo(dir.path + "/" + $1)}, ("ready", "release");
+        setenv("TS_PROXY_TEST_HOLD_COMMAND", TypeScriptProxy::PC_SETUP_EVENT);
+        setenv("TS_PROXY_TEST_HOLD_COMMAND_READY", dir.path + "/ready");
+        setenv("TS_PROXY_TEST_HOLD_COMMAND_RELEASE", dir.path + "/release");
+        on_exit map unsetenv("TS_PROXY_TEST_HOLD_COMMAND" + $1), ("", "_READY", "_RELEASE");
+        rv.child = start_child();
+        return rv;
+    }
+
+    #! A setup is cancelled while its event function runs: its thread goes on when the restart thread has ended
+    /** The event function sends one event with its position in each run, and then nothing until it is told to stop: it
+        cannot see that nobody reads its events any more
+    */
+    cancelledRunTest() {
+        skipIfNoHooks();
+        hash<auto> h = holdSetup(object sub () { return new Children(); });
+        Children children = h.child;
+        string sent = h.dir.path + "/sent";
+
+        *LoggerInterface previous = DataProvider::getGlobalLogger();
+        HoldingLogger logger();
+        # also when an assertion fails: the thread of the setup must go on
+        on_exit logger.end();
+        DataProvider::setGlobalLogger(logger);
+        on_exit DataProvider::setGlobalLogger(previous);
+
+        TypeScriptActionEventDataProvider a = getProvider(getConnection("first"));
+        Saver sa();
+        a.setCheckpointPersistence({"version": 1, "seq": 0, "state": {"cursor": 10}}, \sa.save());
+        a.registerObserver(new WaitingObserver());
+        Queue done();
+        JavaScriptProgramProxy::setTestRestartThreadHook(sub (string stage, *bool restarted) {
+            if (stage == "done") {
+                done.push(True);
+            }
+        });
+        on_exit JavaScriptProgramProxy::setTestRestartThreadHook();
+        Queue result();
+        int tid = background sub () {
+            try {
+                DataProviderDataContextHelper ctx({
+                    "label": "alpha",
+                    "report_at": 11,
+                    "report_file": sent,
+                    "wait_after_report": True,
+                });
+                a.observersReady();
+                result.push({});
+            } catch (hash<ExceptionInfo> ex) {
+                result.push(ex);
+            }
+        }();
+        waitForFifo(h.ready, "the child has the setup command");
+        waitForValue(logger.held, "the message of the held thread");
+        # the child has been ended, and the event source is still there: the listener has its restart thread now
+        Queue hook_result();
+        JavaScriptProgramProxy::setTestPostWaitHook(sub (auto child, bool reaped, *string err) {
+            if (gettid() == tid && hook_result.empty()) {
+                try {
+                    hook_result.push(waitForValue(done, "the end of the restart thread"));
+                } catch (hash<ExceptionInfo> ex) {
+                    hook_result.push(ex);
+                }
+            }
+        });
+        on_exit JavaScriptProgramProxy::setTestPostWaitHook();
+        h.release.write("1");
+        # the listener runs, and the event function sends nothing more
+        sa.waitFor(1);
+        cancel_thread(tid);
+        assertEq("THREAD-CANCELLED", waitForValue(result, "the end of the setup").err);
+        DataProvider::setGlobalLogger(previous);
+        assertEq(True, waitForValue(hook_result, "the hook of the end of the child"),
+            "the restart thread has ended before the setup has failed");
+        assertEq(1, sa.get().size(), "the event function has run once");
+
+        # the only proxy of the pool: its child runs no event function
+        Source b(getProvider(getConnection("second")), "beta", 1000000);
+        b.waitForMore(2);
+        b.prov.stopEvents();
+        assertEq({"second/beta": 1000001}, b.observer.getNames());
+        checkContiguous(b.saver.get(), "b", 1000000);
+        assertEq(1, sa.get().size(), "the event function of the cancelled setup has not run again");
+        assertEq(1, children.count());
+    }
+
+    #! A setup is cancelled while its event function runs: another observer of the event source gets its events
+    remainingObserverTest() {
+        skipIfNoHooks();
+        hash<auto> h = holdSetup(object sub () { return new JavaScriptProgramProxy(); });
+        JavaScriptProgramProxy proxy = h.child;
+        int pid = proxy.getInfo()."proxy-pid";
+
+        *LoggerInterface previous = DataProvider::getGlobalLogger();
+        HoldingLogger logger();
+        on_exit logger.end();
+        DataProvider::setGlobalLogger(logger);
+        on_exit DataProvider::setGlobalLogger(previous);
+
+        # the pool gives each provider a proxy of its own: the proxy is used directly
+        TypeScriptActionEventDataProvider a = getProvider(getConnection("first"));
+        WaitingObserver oa();
+        a.registerObserver(oa);
+        Queue result();
+        int tid = background sub () {
+            try {
+                proxy.setupEventSource(a, "js-openapi-test", "js-event-checkpoint-loop", EventKey);
+                result.push({});
+            } catch (hash<ExceptionInfo> ex) {
+                result.push(ex);
+            }
+        }();
+        waitForFifo(h.ready, "the child has the setup command");
+        waitForValue(logger.held, "the message of the held thread");
+        TypeScriptActionEventDataProvider b = getProvider(getConnection("first"));
+        withGlobalLock(sub () { proxy.addEventSourceLocked(b, EventKey); });
+        h.release.write("1");
+        oa.waitForName("loop");
+        cancel_thread(tid);
+        assertEq("THREAD-CANCELLED", waitForValue(result, "the end of the setup").err);
+        DataProvider::setGlobalLogger(previous);
+        # registered now: it gets no event of the child that has been ended
+        WaitingObserver ob();
+        b.registerObserver(ob);
+        ob.waitForName("loop");
+        assertNeq(pid, proxy.getInfo()."proxy-pid", "the events come from a new child");
+        assertTrue(proxy.supportsEvent(EventKey));
+        withGlobalLock(sub () { proxy.releaseEventSourceLocked(b, EventKey); });
+        assertFalse(proxy.supportsEvent(EventKey));
+    }
+
+    #! Runs code with the lock that all proxies share
+    private withGlobalLock(code c) {
+        Mutex lock = JavaScriptProgramProxy::getGlobalLock();
+        lock.lock();
+        on_exit lock.unlock();
+        c();
+    }
+
+    #! Starts a provider while children end after their replies to the setup, before the setup is complete
+    /** @param prov the provider
+        @param children the children of the pool
+        @param count the number of children that end
+
+        @return the error of the setup, if any
+    */
+    private *hash<ExceptionInfo> startWithLostChildren(TypeScriptActionEventDataProvider prov, ChildProcesses children,
+            int count) {
+        Queue done();
+        JavaScriptProgramProxy::setTestRestartThreadHook(sub (string stage, *bool restarted) {
+            if (stage == "done") {
+                done.push(True);
+            }
+        });
+        on_exit JavaScriptProgramProxy::setTestRestartThreadHook();
+        *LoggerInterface previous = DataProvider::getGlobalLogger();
+        # only in the thread of the setup
+        int tid = gettid();
+        DataProvider::setGlobalLogger(new ReadyCallLogger(sub () {
+            if (gettid() == tid && count-- > 0) {
+                Process::terminate(children.getLast());
+                # the listener has seen the end of the child, and its restart thread has ended
+                waitForValue(done, "the end of the restart thread of the lost child");
+            }
+        }));
+        on_exit DataProvider::setGlobalLogger(previous);
+        try {
+            DataProviderDataContextHelper ctx({"label": "alpha"});
+            prov.observersReady();
+        } catch (hash<ExceptionInfo> ex) {
+            return ex;
+        }
+    }
+
+    #! The provider gets no error, and its events come from the next child
+    lostChildTest() {
+        skipIfNoHooks();
+        Children children();
+        TypeScriptActionEventDataProvider a = getProvider(getConnection("first"));
+        Saver sa();
+        WaitingObserver oa();
+        a.setCheckpointPersistence({"version": 1, "seq": 0, "state": {"cursor": 10}}, \sa.save());
+        a.registerObserver(oa);
+        *hash<ExceptionInfo> ex = startWithLostChildren(a, children.procs, 1);
+        on_exit a.stopEvents();
+        assertEq(NOTHING, ex);
+        assertTrue(a.isActive());
+        assertEq(2, children.created(), "one child is started in place of the one that has ended");
+        sa.waitFor(sa.get().size() + 2);
+        a.stopEvents();
+        assertEq(("first/alpha",), keys oa.getNames());
+        assertEq(1, children.count());
+    }
+
+    #! The number of children that are started for a setup has a limit
+    lostChildrenTest() {
+        skipIfNoHooks();
+        Children children();
+        TypeScriptActionEventDataProvider a = getProvider(getConnection("first"));
+        a.registerObserver(new WaitingObserver());
+        *hash<ExceptionInfo> ex = startWithLostChildren(a, children.procs, 100);
+        on_exit a.stopEvents();
+        assertEq("CMD-ERROR", ex.err);
+        assertFalse(a.isActive());
+        # the first child and three restarts
+        assertEq(4, children.created());
+        assertEq(0, children.count());
+
+        # the proxy can be used again
+        Source b(getProvider(getConnection("second")), "beta", 1000000);
+        b.waitForMore(2);
+        b.prov.stopEvents();
+        assertEq({"second/beta": 1000001}, b.observer.getNames());
+    }
+
+    #! Two children end during a setup, and the restart thread of the first one comes last
+    /** The first child ends before its reply has been read, and the second one after its reply
+    */
+    lateNoteTest() {
+        skipIfNoHooks();
+        checkReleased(\lateNote());
+    }
+
+    private lateNote() {
+        hash<auto> h = holdSetup(object sub () { return new Children(); });
+        Children children = h.child;
+        ChildProcesses procs = children.procs;
+
+        *LoggerInterface previous = DataProvider::getGlobalLogger();
+        HoldingLogger logger();
+        # also when an assertion fails: the thread of the setup must go on
+        on_exit logger.end();
+        DataProvider::setGlobalLogger(logger);
+        on_exit DataProvider::setGlobalLogger(previous);
+
+        TypeScriptActionEventDataProvider a = getProvider(getConnection("first"));
+        Saver sa();
+        WaitingObserver oa();
+        a.setCheckpointPersistence({"version": 1, "seq": 0, "state": {"cursor": 10}}, \sa.save());
+        a.registerObserver(oa);
+
+        Queue first_held();
+        Queue first_go();
+        Queue done();
+        int runs = 0;
+        JavaScriptProgramProxy::setTestRestartThreadHook(sub (string stage, *bool restarted) {
+            if (stage == "run") {
+                # the second child is started only when the thread of the first one is held here
+                if (!runs++) {
+                    first_held.push(True);
+                    waitForValue(first_go, "the end of the restart thread of the second child");
+                }
+            } else if (stage == "done") {
+                done.push(True);
+            }
+        });
+        on_exit {
+            first_go.push(True);
+            JavaScriptProgramProxy::setTestRestartThreadHook();
+        }
+        Queue result();
+        int tid = background sub () {
+            try {
+                DataProviderDataContextHelper ctx({"label": "alpha"});
+                a.observersReady();
+                result.push({});
+            } catch (hash<ExceptionInfo> ex) {
+                result.push(ex);
+            }
+        }();
+        waitForFifo(h.ready, "the child has the setup command");
+        waitForValue(logger.held, "the message of the held thread");
+        Queue hook_result();
+        JavaScriptProgramProxy::setTestPostWaitHook(sub (auto child, bool reaped, *string err) {
+            if (gettid() == tid && hook_result.empty()) {
+                try {
+                    hook_result.push(waitForValue(first_held, "the restart thread of the first child"));
+                } catch (hash<ExceptionInfo> ex) {
+                    hook_result.push(ex);
+                }
+            }
+        });
+        on_exit JavaScriptProgramProxy::setTestPostWaitHook();
+        h.release.write("1");
+        # the listener of the first child runs, and its reply is not read: the command socket is closed
+        sa.waitFor(1);
+        setenv("TS_PROXY_TEST_FORCE_SOCKET_CLOSE", "1");
+        on_exit unsetenv("TS_PROXY_TEST_FORCE_SOCKET_CLOSE");
+        int calls = 0;
+        last_logger = new ReadyCallLogger(sub () {
+            if (gettid() == tid && !calls++) {
+                Process::terminate(procs.getLast());
+                # the restart thread of the second child has ended, and then that of the first one
+                waitForValue(done, "the end of the restart thread of the second child");
+                first_go.push(True);
+                waitForValue(done, "the end of the restart thread of the first child");
+            }
+        });
+        DataProvider::setGlobalLogger(last_logger);
+        logger.end();
+        hash<auto> rv = waitForValue(result, "the end of the setup");
+        on_exit a.stopEvents();
+        assertEq(NOTHING, rv.err);
+        assertEq(True, waitForValue(hook_result, "the hook of the end of the first child"),
+            "the restart thread of the first child was held");
+        assertEq(3, children.created(), "a child is started in place of the second one");
+        sa.waitFor(sa.get().size() + 2);
+        a.stopEvents();
+        assertEq(("first/alpha",), keys oa.getNames());
+        assertEq(1, children.count());
+    }
+
+    #! The child of a running provider ends, and the next one right after its reply: the provider gets a third one
+    restartLostChildTest() {
+        skipIfNoHooks();
+        checkReleased(\restartLostChild());
+    }
+
+    private restartLostChild() {
+        Children children();
+        ChildProcesses procs = children.procs;
+        Source a(getProvider(getConnection("first")), "alpha", 10);
+        a.waitForMore(2);
+
+        Queue done();
+        JavaScriptProgramProxy::setTestRestartThreadHook(sub (string stage, *bool restarted) {
+            if (stage == "done") {
+                done.push(True);
+            }
+        });
+        on_exit JavaScriptProgramProxy::setTestRestartThreadHook();
+        *LoggerInterface previous = DataProvider::getGlobalLogger();
+        int calls = 0;
+        # called in the restart thread of the first child
+        last_logger = new ReadyCallLogger(sub () {
+            if (!calls++) {
+                Process::terminate(procs.getLast());
+                # the restart thread of the second child waits for the end of this restart
+                waitForValue(procs.waiting, "the wait of the restart thread of the second child");
+            }
+        });
+        DataProvider::setGlobalLogger(last_logger);
+        on_exit DataProvider::setGlobalLogger(previous);
+        Process::terminate(children.getLast());
+        # both restart threads have ended
+        waitForValue(done, "the end of the first restart thread");
+        waitForValue(done, "the end of the second restart thread");
+        assertEq(3, children.created(), "a child is started in place of the second one");
+        a.waitForMore(2);
+        a.prov.stopEvents();
+        assertEq({"first/alpha": 11}, a.observer.getNames());
+        checkContiguous(a.saver.get(), "a", 10);
+        assertEq(1, children.count());
+    }
+
+    #! An event source is released while it is set up: the setup fails, and no child runs its event function
+    /** @param moment the message of the setup with which the event source is released
+    */
+    releasedSetupTest(string moment) {
+        skipIfNoHooks();
+        Children children();
+        # the pool gives a proxy to its caller when the setup is complete: the proxy is used directly
+        JavaScriptProgramProxy proxy();
+        TypeScriptActionEventDataProvider a = getProvider(getConnection("first"));
+        a.registerObserver(new WaitingObserver());
+        *LoggerInterface previous = DataProvider::getGlobalLogger();
+        int tid = gettid();
+        bool released = False;
+        {
+            DataProvider::setGlobalLogger(new ReadyCallLogger(sub () {
+                if (gettid() == tid && !released) {
+                    released = True;
+                    withGlobalLock(sub () { proxy.releaseEventSourceLocked(a, EventKey); });
+                }
+            }, moment));
+            on_exit DataProvider::setGlobalLogger(previous);
+            assertThrows("EVENT-ERROR", "released while it was set up", \proxy.setupEventSource(),
+                (a, "js-openapi-test", "js-event-checkpoint-loop", EventKey));
+        }
+        assertTrue(released);
+        assertFalse(proxy.supportsEvent(EventKey));
+        assertFalse(Process::checkPid(children.getLast()), "the child has been ended");
+
+        # the proxy can be used again
+        TypeScriptActionEventDataProvider b = getProvider(getConnection("second"));
+        WaitingObserver ob();
+        b.registerObserver(ob);
+        proxy.setupEventSource(b, "js-openapi-test", "js-event-checkpoint-loop", EventKey);
+        ob.waitForName("loop");
+        withGlobalLock(sub () { proxy.releaseEventSourceLocked(b, EventKey); });
+        assertFalse(proxy.supportsEvent(EventKey));
     }
 
     #! The host's logger raises an error when the child runs the event function: the next provider can use the proxy
@@ -598,6 +1017,29 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
         checkContiguous(b.saver.get(), "b", 1000000);
         assertEq({}, oa.getNames(), "the stopped provider gets nothing");
         assertEq(1, children.created(), "both providers use the same child");
+    }
+
+    #! Runs a test case; its process server is released with it, also when its logger is kept
+    private checkReleased(code test) {
+        on_exit remove last_logger;
+        test();
+        assertTrue(exists last_logger);
+        assertEq(0, Children::getObjects(), "the process server is released, and the logger is still there");
+    }
+
+    #! Returns the next value of the queue; waits for it at most as long as DeadlockGuard
+    /** @param q the queue
+        @param what what gives the value, for the error
+    */
+    static auto waitForValue(Queue q, string what) {
+        try {
+            return q.get(DeadlockGuard);
+        } catch (hash<ExceptionInfo> ex) {
+            if (ex.err != "QUEUE-TIMEOUT") {
+                rethrow;
+            }
+            throw "TEST-ERROR", sprintf("missing after %y: %s", DeadlockGuard, what);
+        }
     }
 
     #! Waits until the child writes to the FIFO, at most as long as DeadlockGuard
@@ -874,36 +1316,33 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
     }
 }
 
-#! Counts the child processes of a process server that it starts anew; it is started once more at the end
-class Children {
+#! The child processes that a process server has started; closures use this object, which does not own the server
+class ChildProcesses {
+    public {
+        #! gets a value when a thread waits for the end of the restart by another thread
+        Queue waiting();
+    }
+
     private {
         list<int> pids = ();
         Queue started();
         *code restart_hook;
     }
 
-    constructor() {
-        TypeScriptActionInterface::shutdownServer();
-        Queue q = started;
-        JavaScriptProgramProxy::setTestChildStartHook(sub (string stage, *int pid) {
-            if (stage == "started") {
-                q.push(pid);
-            } else if (stage == "restart" && restart_hook) {
-                restart_hook();
-            }
-        });
-        TypeScriptActionInterface::startServer();
+    #! Called with each step of the start of a child
+    note(string stage, *int pid) {
+        if (stage == "started") {
+            started.push(pid);
+        } else if (stage == "restart" && restart_hook) {
+            restart_hook();
+        } else if (stage == "wait") {
+            waiting.push(True);
+        }
     }
 
     #! Sets the code that is called before a child is started in place of one that has ended
     setRestartHook(code hook) {
         restart_hook = hook;
-    }
-
-    destructor() {
-        JavaScriptProgramProxy::setTestChildStartHook();
-        TypeScriptActionInterface::shutdownServer();
-        TypeScriptActionInterface::startServer();
     }
 
     private update() {
@@ -937,6 +1376,90 @@ class Children {
             pids += started.get(Saver::HangGuard);
         }
         return pids.last();
+    }
+}
+
+#! Counts the child processes of a process server that it starts anew; it is started once more at the end
+/** The object owns the process server: only the method of a test case holds it, so that the server is stopped when the
+    test case ends.  No closure may use it, as a logger or a hook can be kept longer; closures use @ref procs
+*/
+class Children {
+    public {
+        ChildProcesses procs();
+    }
+
+    private {
+        #! the number of objects of the class
+        static int objects = 0;
+    }
+
+    constructor() {
+        if (objects) {
+            throw "TEST-ERROR", "the process server of an earlier test case has not been released";
+        }
+        Children::stopServer();
+        Children::setHook(procs);
+        TypeScriptActionInterface::startServer();
+        ++objects;
+    }
+
+    destructor() {
+        on_exit --objects;
+        JavaScriptProgramProxy::setTestChildStartHook();
+        # the server is not started again when this fails
+        Children::stopServer();
+        TypeScriptActionInterface::startServer();
+    }
+
+    #! Returns the number of objects of the class
+    static int getObjects() {
+        return objects;
+    }
+
+    #! Stops the process server in a thread of its own, and waits until its processes have ended
+    private static stopServer() {
+        Queue result();
+        background sub () {
+            try {
+                TypeScriptActionInterface::shutdownServer();
+                result.push({});
+            } catch (hash<ExceptionInfo> ex) {
+                result.push(ex);
+            }
+        }();
+        hash<auto> rv = TsEventCheckpointProxyTest::waitForValue(result, "the end of the process server");
+        if (rv.err) {
+            throw rv.err, rv.desc, rv.arg;
+        }
+    }
+
+    private static setHook(ChildProcesses procs) {
+        JavaScriptProgramProxy::setTestChildStartHook(sub (string stage, *int pid) { procs.note(stage, pid); });
+    }
+
+    #! @see ChildProcesses::setRestartHook()
+    setRestartHook(code hook) {
+        procs.setRestartHook(hook);
+    }
+
+    #! @see ChildProcesses::created()
+    int created() {
+        return procs.created();
+    }
+
+    #! @see ChildProcesses::count()
+    int count() {
+        return procs.count();
+    }
+
+    #! @see ChildProcesses::getLast()
+    int getLast() {
+        return procs.getLast();
+    }
+
+    #! @see ChildProcesses::waitForNew()
+    int waitForNew(int count) {
+        return procs.waitForNew(count);
     }
 }
 
@@ -1062,6 +1585,27 @@ class HoldingLogger inherits Logger {
     end() {
         ended = True;
         go_on.push(True);
+    }
+}
+
+#! Calls code with a message of the setup of an event source
+class ReadyCallLogger inherits Logger {
+    private {
+        code call;
+        string pattern;
+    }
+
+    #! @param pattern the message; by default, that of the reply of the child, before the setup is complete
+    constructor(code call, string pattern = "Event source for .* ready$")
+            : Logger("ready-call", LoggerLevel::getLevelAll()) {
+        self.call = call;
+        self.pattern = pattern;
+    }
+
+    logArgs(LoggerLevel level, string msg, *softlist<auto> args) {
+        if (regex(vsprintf(msg, args), pattern)) {
+            call();
+        }
     }
 }
 
