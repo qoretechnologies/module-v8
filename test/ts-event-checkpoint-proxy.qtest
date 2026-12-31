@@ -83,9 +83,11 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
     }
 
     globalSetUp() {
-        chdir(get_script_dir());
+        # absolute: the test can be started with a relative path
+        string dir = realpath(get_script_dir());
+        chdir(dir);
         # the child process loads the app from the script
-        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", get_script_dir() + DirSep + "example.js");
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", dir + DirSep + "example.js");
         JavaScriptProgramPool pool("var exports = {};\n" + File::readTextFile("example.js"), "example.js",
             sub (JavaScriptProgram pgm) {});
         JavaScriptObject obj = pool.getProgram().getGlobal().exports;
