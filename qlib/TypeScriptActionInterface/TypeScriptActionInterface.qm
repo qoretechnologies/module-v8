@@ -1024,6 +1024,9 @@ rest_modifiers: {
       value also from the first call, and does not block calls for other keys while the value is computed; a copy of
       the connection that is made meanwhile can be used
       (<a href="https://github.com/qoretechnologies/qore/issues/9972">qore issue 9972</a>)
+    - the module writes the owner's marks of the connections that it makes for its checks through one fixed operation
+      of @ref Qore::SandboxManager::createSystemPolicyCall() "SandboxManager::createSystemPolicyCall()", also while
+      the code of a tenant is on the stack
 
     @section TypeScriptActionInterface_v1_5_2 TypeScriptActionInterface v1.5.2
     - version 2.4.1 of the v8 module is needed

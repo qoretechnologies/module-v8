@@ -82,6 +82,8 @@ sub flip(object c, object a, object b, object d, object e) {
         JavaScriptProgramPool pool;
         CaptureAppender log;
         Program host_pgm;
+        #! @ref True once the resolver and the sandbox of the host's calls are set, which can be done once per process
+        bool hooks_set;
         #! tenant -> the program of its own code
         hash<string, Program> code_of;
 
@@ -105,6 +107,10 @@ sub flip(object c, object a, object b, object d, object e) {
 
     constructor() : QUnit::Test("TenantConnectionObject", "1.0", \ARGV) {
         addTestCase("a connection that is created before the resolver is set", \beforeResolverTest());
+        addTestCase("the module marks the copy for the resolver while restricted code calls",
+            \restrictedCallerCopyTest());
+        addTestCase("the resolver gets the owner of the creation in the probe of a post-auth call",
+            \postAuthProbeTest());
         foreach string mode in ("direct", "server") {
             addTestCase(mode + ": start", \startModeTest(), mode);
             addTestCase(mode + ": the host knows its connections by the object", \objectTest());
@@ -236,7 +242,12 @@ sub flip(object c, object a, object b, object d, object e) {
             "conn_opts": c.getRealOptions() + {"url": c.real_url} + extra};
     }
 
+    #! Sets the resolver and the sandbox of the host's calls once; a case that runs alone (--include) sets them itself
     private setHooks() {
+        if (hooks_set) {
+            return;
+        }
+        hooks_set = True;
         TenantActionRunner::setTenantContextResolver(\resolve());
         host_pgm = new Program(PO_NEW_STYLE);
         host_pgm.parse("auto sub run(code c) { return call_function(c); }", "host-sandbox");
@@ -313,6 +324,39 @@ sub flip(object c, object a, object b, object d, object e) {
         assertEq("restricted", request(unrecorded));
         unrecorded.internal_info = {"sandboxed": True, "group_namespace": 8};
         checkRefused(unrecorded, "TS-TENANT-ERROR", "gives the connection and its copy different tenants");
+    }
+
+    #! The module writes the owner of the creation into the copy for the resolver while a tenant's code is on the stack
+    restrictedCallerCopyTest() {
+        if (!V8::SandboxCapture::hasIsolationDomains()) {
+            testSkip("the tenant's code needs isolation domains");
+        }
+        setHooks();
+        by_object = False;
+        TypeScriptAppRestConnection c = make(7);
+        c.internal_info = {"sandboxed": False};
+        given = ();
+        assertEq("restricted", code_of."7".callFunction("call", c));
+        # the resolver got the connection itself, then the copy with the owner of the creation
+        list<AbstractConnection> copies = select given, $1 !== c;
+        assertTrue(copies.size() > 0, "the resolver got a copy");
+        assertEq(7, copies[0].internal_info.group_namespace);
+        assertEq(True, copies[0].internal_info.sandboxed);
+        assertEq({"sandboxed": False}, c.internal_info, "the connection is not changed");
+    }
+
+    #! A host that reads internal_info gives the post-auth functions of a tenant's connection the tenant of the
+    #! configuration, whether it says "sandboxed" or only has the tenant's group
+    postAuthProbeTest() {
+        setHooks();
+        by_object = False;
+        foreach hash<auto> marks in (({"sandboxed": True, "group_namespace": 7}, {"group_namespace": 7})) {
+            tenants = ();
+            TypeScriptAppRestConnection c({"name": "probe", "url": Url, "opts": {"token": "x"}} + marks);
+            assertEq(("restricted", "restricted"), (c.getRealOptions().marker, c.getRealOptions().code_marker),
+                sprintf("%y", marks));
+            assertEq(("7", "7"), tenants, sprintf("%y", marks));
+        }
     }
 
     startModeTest(string mode) {

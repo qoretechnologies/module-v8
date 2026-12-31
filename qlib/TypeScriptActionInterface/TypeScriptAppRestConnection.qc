@@ -2138,6 +2138,12 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             "getIntrospectionTrust": \TypeScriptAppRestConnection::getIntrospectionTrust(),
         });
 
+        #! Writes the owner's marks into the \c internal_info of a connection that the module made; see writeInfo()
+        /** Made while the module is initialized, before any code of a tenant runs
+        */
+        static code write_info
+            = SandboxManager::createSystemPolicyCall(\TypeScriptAppRestConnection::writeInfoIntern());
+
         #! the names of the connections that warnMissingOwner() has logged; under missing_owner_lock
         static hash<string, bool> missing_owner = {};
         static Mutex missing_owner_lock();
@@ -2402,13 +2408,14 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         }
 
         # not limited to the value type that the hash has now
-        hash<auto!> internal_info = conn.internal_info ?? {};
-        internal_info += {
+        hash<auto!> marked_info = conn.internal_info ?? {};
+        marked_info += {
             "sandboxed": True,
             "group_namespace": owner.group_namespace,
         };
-        AbstractConnection copy = conn.copy();
-        copy.internal_info = internal_info;
+        # a copy has the class of the connection
+        TypeScriptAppRestConnection copy = cast<TypeScriptAppRestConnection>(conn.copy());
+        TypeScriptAppRestConnection::writeInfo(copy, marked_info, True);
         *hash<auto> rv = call_function(resolver, copy);
         if (rv && (tenant ? rv.tenant !== tenant : (ctx && ctx.tenant !== rv.tenant))) {
             string desc = sprintf("connection %y is not used: the host's resolver gives %s", conn.name, tenant
@@ -2454,10 +2461,10 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         try {
             TypeScriptAppRestConnection probe = TypeScriptAppRestConnection::getProbe(
                 config - ("sandboxed", "group_namespace"));
-            probe.internal_info += {
+            TypeScriptAppRestConnection::writeInfo(probe, {
                 "sandboxed": True,
                 "group_namespace": config.group_namespace,
-            };
+            });
             auto tenant = TsaiProcessState::Internal.runnerCallResolver(probe).tenant;
             if (tenant.typeCode() == NT_STRING && tenant.val()) {
                 return tenant;
@@ -3639,7 +3646,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             if (TypeScriptAppRestConnection::isHostOwner(config) && TsaiProcessState::Internal.runnerIsHostCode()) {
                 TypeScriptAppRestConnection probe = TypeScriptAppRestConnection::getProbe(
                     config - ("sandboxed", "group_namespace"));
-                probe.internal_info.sandboxed = False;
+                TypeScriptAppRestConnection::writeInfo(probe, {"sandboxed": False});
                 if (TsaiProcessState::Internal.runnerIsTenantSource(probe)) {
                     TypeScriptAppRestConnection::refuseHostConfig(config);
                 }
@@ -3657,7 +3664,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         }
         TypeScriptAppRestConnection probe = TypeScriptAppRestConnection::getProbe(
             config - ("sandboxed", "group_namespace"));
-        probe.internal_info += config{"sandboxed", "group_namespace"};
+        TypeScriptAppRestConnection::writeInfo(probe, config{"sandboxed", "group_namespace"});
         # isTenantCall() is True for each connection if a sandbox governs the code
         if (SandboxManager::isSandboxed()
             ? TsaiProcessState::Internal.runnerIsTenantSource(probe)
@@ -3666,7 +3673,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
                 TypeScriptAppRestConnection::refuseHostConfig(config);
             }
             # refused by the runner if it has no context for the connection
-            probe.internal_info.sandboxed = True;
+            TypeScriptAppRestConnection::writeInfo(probe, {"sandboxed": True});
             return probe;
         }
         TypeScriptAppRestConnection::checkHostOwner(config);
@@ -3719,6 +3726,44 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         TypeScriptAppRestConnection rv(config);
         rv.probe = True;
         return rv;
+    }
+
+    #! Writes the owner's marks into the \c internal_info of a connection that the module made for a check
+    /** The module's code makes these writes also while code of a tenant is on the stack, so they go through a
+        capability of @ref Qore::SandboxManager::createSystemPolicyCall() "SandboxManager::createSystemPolicyCall()",
+        made while the module is initialized; nothing but the check of the arguments and the assignment runs in it: no
+        connection is made or copied and no value is computed there.  The assignment calls only memberNotification()
+        of a subclass of the connection, if the host has made one with it.  Every write of the module into
+        \c internal_info or \c transient_info is made here (test/connection-info-writes.qtest finds any other).
+
+        @param conn a probe (getProbe()) or a copy of a connection for the host's resolver (resolveCreatedTenant())
+        @param info the owner's marks (\c sandboxed, \c group_namespace) to set; with \a replace the new value as a
+        whole
+        @param replace @ref True to replace the value as a whole: for a copy that the resolver gets with the owner of
+        the creation
+
+        @throw TS-CONNECTION-INFO-ERROR \a info has other values than the owner's marks, or a whole value lacks them
+    */
+    private:internal static writeInfo(TypeScriptAppRestConnection conn, hash<auto> info, bool replace = False) {
+        call_function(write_info, conn, info, replace);
+    }
+
+    #! The fixed operation of writeInfo(): the assignment, after a check of its arguments
+    private:internal static writeInfoIntern(TypeScriptAppRestConnection conn, hash<auto> info, bool replace) {
+        if (replace) {
+            # INVARIANT: a whole value has the owner of the creation
+            if (info.sandboxed !== True || !info.hasKey("group_namespace")) {
+                throw "TS-CONNECTION-INFO-ERROR", "a connection's internal_info is replaced only with the owner's "
+                    "marks";
+            }
+            conn.internal_info = info;
+            return;
+        }
+        if (*list<string> other = keys (info - ("sandboxed", "group_namespace"))) {
+            throw "TS-CONNECTION-INFO-ERROR", sprintf("only the owner's marks of a connection's internal_info are set, "
+                "not %y", other);
+        }
+        conn.internal_info += info;
     }
 
     #! Calls an app's post-auth function for a connection being created and adds the options it returns
