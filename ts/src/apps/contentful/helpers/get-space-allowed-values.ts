@@ -6,7 +6,9 @@ import {
   TCustomConnOptions,
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
+import { MAX_CHOICES } from '../../../global/helpers/choice-list';
 import { getContentfulClient } from '../client';
+import { readContentfulChoices } from './read-choices';
 
 export const getContentfulSpaceAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -18,13 +20,19 @@ export const getContentfulSpaceAllowedValues: TQoreGetAllowedValuesFunction<
 
   const client = getContentfulClient(context);
 
+  const toChoice = (space: { sys: { id: string }; name: string }): IQoreAllowedValue<string> => ({
+    value: space.sys.id,
+    display_name: space.name,
+  });
+
   // First try the direct /spaces endpoint
-  const spaces = await client.space.getMany({ query: { limit: 100 } });
-  if (spaces.items.length > 0) {
-    return spaces.items.map((space) => ({
-      value: space.sys.id,
-      display_name: space.name,
-    }));
+  const spaces = await readContentfulChoices(
+    'spaces',
+    (query) => client.space.getMany({ query }),
+    toChoice
+  );
+  if (spaces.length > 0) {
+    return spaces;
   }
 
   // If no spaces found, try via organizations (org-scoped tokens)
@@ -32,17 +40,17 @@ export const getContentfulSpaceAllowedValues: TQoreGetAllowedValuesFunction<
   const results: IQoreAllowedValue<string>[] = [];
 
   for (const org of orgs.items) {
-    const orgSpaces = await client.space.getManyForOrganization({
-      organizationId: org.sys.id,
-      query: { limit: 100 },
-    });
-    for (const space of orgSpaces.items) {
-      results.push({
-        value: space.sys.id,
-        display_name: space.name,
-      });
+    results.push(
+      ...(await readContentfulChoices(
+        'spaces of an organization',
+        (query) => client.space.getManyForOrganization({ organizationId: org.sys.id, query }),
+        toChoice
+      ))
+    );
+    if (results.length >= MAX_CHOICES) {
+      break;
     }
   }
 
-  return results;
+  return results.slice(0, MAX_CHOICES);
 };

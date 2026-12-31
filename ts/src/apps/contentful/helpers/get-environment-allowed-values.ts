@@ -3,6 +3,7 @@
 
 import { TCustomConnOptions, TQoreGetAllowedValuesFunction } from '@qoretechnologies/ts-toolkit';
 import { getContentfulClient } from '../client';
+import { readContentfulChoices } from './read-choices';
 
 export const getContentfulEnvironmentAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -15,13 +16,13 @@ export const getContentfulEnvironmentAllowedValues: TQoreGetAllowedValuesFunctio
   }
 
   const client = getContentfulClient(context);
-  const environments = await client.environment.getMany({
-    spaceId,
-    query: { limit: 100 },
-  });
 
-  return environments.items.map((env) => ({
-    value: env.sys.id,
-    display_name: env.name,
-  }));
+  return await readContentfulChoices(
+    'environments',
+    (query) => client.environment.getMany({ spaceId, query }),
+    (env) => ({
+      value: env.sys.id,
+      display_name: env.name,
+    })
+  );
 };

@@ -1,7 +1,7 @@
 import { TCustomConnOptions, TQoreGetAllowedValuesFunction } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { ActiveDirectoryError } from '../constants';
-import { createActiveDirectoryClient } from './constants';
+import { readActiveDirectoryChoices } from './constants';
 
 type TActiveDirectoryItem = {
   id: string;
@@ -22,27 +22,15 @@ export const getActiveDirectoryGroupUserAllowedValues: TQoreGetAllowedValuesFunc
   });
 
   try {
-    const client = createActiveDirectoryClient(token);
-
-    const response: { value: TActiveDirectoryItem[] } = await client
-      .api(`/groups/${group_id}/members/microsoft.graph.user`)
-      .select('*')
-      .top(100)
-      .count(true)
-      .headers({ ConsistencyLevel: 'eventual' })
-      .orderby('createdDateTime desc')
-      .get();
-
-    const allowedValues = response.value.map((user: TActiveDirectoryItem) => {
-      const userMail = user.mail || user.userPrincipalName || '';
-
-      return {
+    return await readActiveDirectoryChoices(
+      token,
+      'members of a group',
+      `/groups/${group_id}/members/microsoft.graph.user`,
+      (user: TActiveDirectoryItem) => ({
         value: user.id,
-        display_name: `${user.displayName} (${userMail})`,
-      };
-    });
-
-    return allowedValues;
+        display_name: `${user.displayName} (${user.mail || user.userPrincipalName || ''})`,
+      })
+    );
   } catch (error) {
     throw new ActiveDirectoryError(`Failed to fetch users: ${error.message || error}`);
   }

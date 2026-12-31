@@ -33,10 +33,10 @@ export const getClickUpDocumentIdAllowedValues: TQoreGetAllowedValuesFunction<
     ErrorClass: ClickUpError,
   });
 
-  return await clickUpClient.fetchAllowedValues<TClickUpItem>({
+  return await clickUpClient.readV3Choices(
     token,
-    path: clickUpClient.v3(`workspaces/${workspace}/docs`),
-    itemsPath: 'docs',
-    mapItemToAllowedValue: mapClickUpItemToAllowedValue,
-  });
+    `workspaces/${workspace}/docs`,
+    'docs',
+    mapClickUpItemToAllowedValue
+  );
 };

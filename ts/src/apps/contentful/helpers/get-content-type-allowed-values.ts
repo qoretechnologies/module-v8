@@ -3,6 +3,7 @@
 
 import { TCustomConnOptions, TQoreGetAllowedValuesFunction } from '@qoretechnologies/ts-toolkit';
 import { getContentfulScopedClient } from '../client';
+import { readContentfulChoices } from './read-choices';
 
 export const getContentfulContentTypeAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -16,12 +17,14 @@ export const getContentfulContentTypeAllowedValues: TQoreGetAllowedValuesFunctio
   }
 
   const client = getContentfulScopedClient(context, spaceId, environmentId);
-  const contentTypes = await client.contentType.getMany({
-    query: { limit: 1000 },
-  });
 
-  return contentTypes.items.map((ct) => ({
-    value: ct.sys.id,
-    display_name: ct.name,
-  }));
+  return await readContentfulChoices(
+    'content types',
+    (query) => client.contentType.getMany({ query }),
+    (ct) => ({
+      value: ct.sys.id,
+      display_name: ct.name,
+    }),
+    1000
+  );
 };

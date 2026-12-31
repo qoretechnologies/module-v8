@@ -4,6 +4,7 @@ import {
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { readChoices } from '../../../global/helpers/choice-list';
 import { YouTubeError } from '../constants';
 import { createYouTubeClient } from './constants';
 
@@ -19,28 +20,29 @@ export const getYouTubeUserSubscriptionsAllowedValues: TQoreGetAllowedValuesFunc
 
   const client = createYouTubeClient(token);
   try {
-    const subscriptionsResponse = await client.subscriptions.list({
-      mine: true,
-      part: ['snippet'],
-      maxResults: 500,
-    });
-
-    const allowedValues: IQoreAllowedValue<string>[] =
-      subscriptionsResponse.data.items?.map((item) => {
-        return {
-          // snippet.channelId is the channel of the subscriber
-          value: item.snippet!.resourceId!.channelId!,
-          display_name: item.snippet?.title || 'No title',
-          ...(item.snippet?.thumbnails?.default && {
-            image: item.snippet.thumbnails.default.url as string,
-          }),
-          ...(item.snippet?.description && {
-            desc: item.snippet.description,
-          }),
-        };
-      }) || [];
-
-    return allowedValues;
+    return await readChoices(
+      'YouTube, subscriptions',
+      async (pageToken) => {
+        const { data } = await client.subscriptions.list({
+          mine: true,
+          part: ['snippet'],
+          maxResults: 50,
+          pageToken,
+        });
+        return { items: data.items, next: data.nextPageToken };
+      },
+      (item): IQoreAllowedValue<string> => ({
+        // snippet.channelId is the channel of the subscriber
+        value: item.snippet!.resourceId!.channelId!,
+        display_name: item.snippet?.title || 'No title',
+        ...(item.snippet?.thumbnails?.default && {
+          image: item.snippet.thumbnails.default.url as string,
+        }),
+        ...(item.snippet?.description && {
+          desc: item.snippet.description,
+        }),
+      })
+    );
   } catch (error) {
     throw new YouTubeError(`Failed to fetch user subscriptions: ${error.message || error}`);
   }
