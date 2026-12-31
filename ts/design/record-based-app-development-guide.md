@@ -200,24 +200,38 @@ See: `src/global/helpers/index.ts` for `mapExpressionsToApp` implementation.
 
 ## search_records
 
-Searches records in a table and returns results in **column format**.
+Searches records in a table and returns an iterator function (`TQoreSearchRecordsIterator`) that yields pages or blocks
+in **column format**.
 
 **Type:** `TQoreSearchRecordsFunction`
 
 ```typescript
 const searchRecords: TQoreSearchRecordsFunction = async (
-  tableName,
   context,
   whereCondition,
   searchOptions
 ) => {
   const { token } = getQoreContextRequiredValues({ ... });
+  const tableName = searchOptions?.table;
+  const limit = (searchOptions?.limit as number | undefined) ?? Infinity;
 
-  // Fetch records from API
-  const records = await client.get(`/${tableName}`, { token, params: buildQuery(whereCondition) });
+  let nextPage: string | undefined;
 
-  // Convert to column format
-  return mapObjectToColumnFormat(records);
+  const readBlock = createBlockReader(MyAppError, limit, async (wanted) => {
+    const res = await client.get(`/${tableName}`, {
+      token,
+      params: { ...buildQuery(whereCondition), cursor: nextPage, limit: Math.min(wanted, MAX_PAGE_SIZE) },
+    });
+    nextPage = res.next_cursor;
+    return { records: res.items, hasMore: !!nextPage };
+  });
+
+  const getRecords: TQoreSearchRecordsIterator = async (_ctx, blockSize) => {
+    const block = await readBlock(blockSize);
+    return block && mapObjectToColumnFormat(block);
+  };
+
+  return getRecords;
 };
 ```
 
@@ -227,6 +241,37 @@ const searchRecords: TQoreSearchRecordsFunction = async (
 ```
 
 Use `mapObjectToColumnFormat()` from `src/global/helpers/index.ts`.
+
+### Pages and Blocks
+
+Qore's `AbstractDataProviderBulkRecordInterface` treats a block with fewer records than the requested `block_size`
+(1000 by default) as the final block of a search. Because most external APIs return smaller pages (for example 100
+records per HTTP request), `TypeScriptBulkRecordInterface` collects pages from `get_records(ctx, block_size)` until
+one of the following stops it:
+
+1. **The block is full** (or the caller's `limit` is reached). If an app returns more records than requested in a
+   single page, the interface buffers the remainder for the next block so no record is lost or duplicated.
+2. **The app signals the end of the search** by returning `null`, `undefined`, `{}`, or a hash whose first column is an
+   empty array (`{ id: [] }`).
+3. **A short page repeats unchanged** (same columns and values as the immediately preceding short page). This protects
+   simple single-page apps that always return their sole short page from looping forever; full pages are not compared.
+
+Rules for app authors:
+
+- **Always return `null` (or `{}` / empty column) once all records have been returned**, including in single-page apps
+  that fetch all records up front. Do not rely on returning a short page to stop the caller, and never restart from the
+  first page on a subsequent `get_records` call (an app that restarts after multiple pages will keep repeating until a
+  caller limit or timeout stops it).
+- **Prefer `createBlockReader` / `createListBlockReader`** from `src/global/helpers/record-blocks.ts` for shipped apps.
+  When an app fills blocks itself and tracks `hasMore`, the confirming `get_records` call after a final short block
+  returns `null` immediately in memory with zero extra HTTP requests.
+- **Respect `limit` and propagate errors**: throw on page errors rather than returning a partial block or `null`. If an
+  error or cancellation occurs while `TypeScriptBulkRecordInterface` is collecting a block, the error is propagated, the
+  unreturned partial block is discarded, and every further call on the search raises the same error without calling the
+  app again.
+- **Time limits**: each `get_records` call gets the app's call time limit (`io_timeout_secs` or the module default).
+  When `TypeScriptBulkRecordInterface` makes multiple calls to assemble one block from short pages, each call has its
+  own limit and thread cancellation is checked between calls.
 
 ### Applying Where Conditions
 

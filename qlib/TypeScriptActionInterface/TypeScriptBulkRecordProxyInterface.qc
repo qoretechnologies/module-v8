@@ -50,7 +50,8 @@ public class TypeScriptBulkRecordProxyInterface inherits AbstractDataProviderBul
         self.prov = prov;
         # generate unique request ID
         id = UUID::get();
-        hash<auto> rv = TsaiProcessState::server.searchRecords(prov.app, id, conn_name, conn_opts, block_size,
+        # pass getBlockSize() so max_records clamping (max_records + 1) limits page collection in the child process
+        hash<auto> rv = TsaiProcessState::server.searchRecords(prov.app, id, conn_name, conn_opts, getBlockSize(),
             where_cond, search_options, options, call_limit);
         first_block = rv.rv;
         proxy = rv.proxy;

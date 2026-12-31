@@ -322,15 +322,18 @@ set_signal_handler(SIGTERM, sub (int sig) {
     limit in seconds with \c io_timeout_secs. Event functions have no limit; they run until their events are
     stopped.
 
-    The records of a search in an app's table are read in blocks, 1000 records by default. Each block is a call with
-    this limit: the app's own one, or the one for all apps. An app reads as many pages of the service as a block takes,
-    and all requests for these pages share the limit. If the app does not apply the search's condition itself, the
-    module does: it calls the app again until a block has a matching record, and each of these calls has the full
-    limit; with child processes, the parent waits for all of them together no longer than the limit and 90 seconds, or
-    twice the limit and 90 seconds for the first block. When a limit is reached, the search ends with an error,
-    \c JAVASCRIPT-ASYNC-ERROR if it is the limit of a call, and every further call for its records raises an error too:
-    a search never ends as if it had given all records. The blocks that were returned before are complete. A smaller
-    block size makes fewer requests for each block.
+    The records of a search in an app's table are read in blocks, 1000 records by default. Each call to the app's
+    \c get_records function has this limit: the app's own one, or the one for all apps. An app that fills a block
+    itself reads as many pages of the service as a block takes, and all requests for these pages share that call's
+    limit. If an app returns pages smaller than the block size, or if the module applies the search's condition itself,
+    the module calls the app's \c get_records function again until the block is full, the search's \c limit is reached,
+    the app returns an empty page (\c null, \c {}, or an empty first column), or a short page is returned again
+    unchanged; one block can therefore take several calls, each with its own full time limit (and thread cancellation
+    is checked between calls). With child processes, the parent waits for all calls of a block together no longer than
+    the limit and 90 seconds, or twice the limit and 90 seconds for the first block. When a limit is reached, the search
+    ends with an error, \c JAVASCRIPT-ASYNC-ERROR if it is the limit of a call, and every further call for its records
+    raises an error too: a search never ends as if it had given all records. The blocks that were returned before are
+    complete. A smaller block size makes fewer requests for each block.
 
     In a tenant's call, the limits of the call apply as well. A search through a tenant's connection reads all of its
     blocks in one call, so \c io_timeout_secs limits the whole search there, not each block, unless the host sets a
