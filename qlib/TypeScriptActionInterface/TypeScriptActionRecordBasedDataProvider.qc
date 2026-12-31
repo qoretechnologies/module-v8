@@ -372,7 +372,10 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
         if (appinfo.search_options) {
             rv.search_options = map {$1.key: getDataProviderOption(appinfo.app.name, "search", $1.key, $1.value,
                 \ofmap.search{$1.key})}, appinfo.search_options.pairIterator();
-            # add in search options that are always supported
+        }
+        if (appinfo.search_options || appinfo.search_records) {
+            # add in search options that are always supported, also for an app without search options of its own,
+            # such as each app without expressions of its own (qoretechnologies/qore#10000)
             map rv.search_options{$1.key} = $1.value,
                 GenericRecordSearchOptions{"requires_result", "max_records", "limit"}.pairIterator(),
                     !rv.search_options{$1.key};

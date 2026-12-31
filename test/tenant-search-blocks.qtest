@@ -324,11 +324,12 @@ class TenantSearchBlocksTest inherits QUnit::Test {
     }
 
     #! Runs the record action "search" of a table, as a tenant's call
-    private list<auto> recordSearch(string caller, string name, *hash<auto> cond) {
+    private list<auto> recordSearch(string caller, string name, *hash<auto> cond, *hash<auto> options) {
         hash<TsTenantContext> c = cast<hash<TsTenantContext>>({"tenant": "7", "connection": conn.name,
             "conn_opts": conn.getRealOptions() + {"url": conn.real_url}});
         return callAs(caller, auto sub () {
-            return TenantActionRunner::exec(c, "blocks-app", "search", {"table": name, "where": cond ?? {}});
+            return TenantActionRunner::exec(c, "blocks-app", "search", {"table": name, "where": cond ?? {},
+                "options": options ?? {}});
         });
     }
 
@@ -393,21 +394,23 @@ class TenantSearchBlocksTest inherits QUnit::Test {
     }
 
     #! Returns the ids that a way of a search gives for a condition, or the error
-    private auto conditionIds(string caller, string way, *hash<auto> cond) {
+    private auto conditionIds(string caller, string way, *hash<auto> cond, *hash<auto> options) {
+        # the options have values of different types
+        hash<auto!> opts = options ?? {};
         try {
             list<int> ids = ();
             switch (way) {
                 case "record action":
-                    map ids += $1.id, recordSearch(caller, "filter", cond);
+                    map ids += $1.id, recordSearch(caller, "filter", cond, opts);
                     break;
                 case "search":
                     callAs(caller, sub () {
-                        map ids += $1.id, table("filter").searchRecords(cond);
+                        map ids += $1.id, table("filter").searchRecords(cond, opts);
                     });
                     break;
                 case "bulk":
                     callAs(caller, sub () {
-                        AbstractDataProviderBulkRecordInterface b = table("filter").searchRecordsBulk(7, cond);
+                        AbstractDataProviderBulkRecordInterface b = table("filter").searchRecordsBulk(7, cond, opts);
                         while (*hash<auto> h = b.getValue()) {
                             map ids += $1, h.id;
                         }
@@ -513,6 +516,10 @@ class TenantSearchBlocksTest inherits QUnit::Test {
         }
         # the same records for a plain and a typed condition
         assertEq(conditionIds(caller, "search", plain."a field"), conditionIds(caller, "search", typed."=="));
+        # the module's limit counts the records that the condition takes: 13 comes from the second page
+        foreach string way in (("record action", "search", "bulk")) {
+            assertEq((1, 4, 7, 10, 13), conditionIds(caller, way, {"part": 1}, {"limit": 5}), "limit: " + way);
+        }
         # an update or a deletion through the table is refused as before, with a condition too: a condition of a
         # change is never given to an app that has the generic expressions only
         callAs(caller, sub () {
