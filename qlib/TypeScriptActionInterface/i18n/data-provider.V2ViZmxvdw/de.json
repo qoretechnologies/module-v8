@@ -372,8 +372,8 @@
           "message": "Das zu löschende Element"
         },
         "app.V2ViZmxvdw.action.ZGVsZXRlX2l0ZW0.option.aXRlbQ.desc": {
-          "source": "Select the specific item you want to delete from the collection",
-          "message": "Wählen Sie das bestimmte Element aus, das Sie aus der Collection löschen möchten"
+          "source": "Select the specific item you want to delete from the collection. The list of choices has at most the 500 items published last; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "Wählen Sie das bestimmte Element aus, das Sie aus der Collection löschen möchten. Zur Auswahl stehen höchstens die 500 zuletzt veröffentlichten Elemente; geben Sie für ein anderes dessen ID ein. Prüfen Sie die ID: Eine falsche kann ein anderes Element treffen"
         },
         "app.V2ViZmxvdw.action.ZGVsZXRlX2l0ZW0.option.c2l0ZQ.display_name": {
           "source": "Site",
@@ -456,8 +456,8 @@
           "message": "Das abzurufende Element"
         },
         "app.V2ViZmxvdw.action.Z2V0X2l0ZW0.option.aXRlbQ.desc": {
-          "source": "Select the specific item you want to retrieve from the collection",
-          "message": "Wählen Sie das spezifische Element aus der Sammlung aus, das Sie abrufen möchten"
+          "source": "Select the specific item you want to retrieve from the collection. The list of choices has at most the 500 items published last; for another one, type its ID",
+          "message": "Wählen Sie das spezifische Element aus der Sammlung aus, das Sie abrufen möchten. Zur Auswahl stehen höchstens die 500 zuletzt veröffentlichten Elemente; geben Sie für ein anderes dessen ID ein"
         },
         "app.V2ViZmxvdw.action.Z2V0X2l0ZW0.option.c2l0ZQ.display_name": {
           "source": "Site",
@@ -516,8 +516,8 @@
           "message": "Die abzurufende Bestellung"
         },
         "app.V2ViZmxvdw.action.Z2V0X29yZGVy.option.b3JkZXI.desc": {
-          "source": "Select the specific order you want to retrieve information about",
-          "message": "Wählen Sie die spezifische Bestellung aus, zu der Sie Informationen abrufen möchten"
+          "source": "Select the specific order you want to retrieve information about. The list of choices has at most the first 500 orders; for another one, type its ID",
+          "message": "Wählen Sie die spezifische Bestellung aus, zu der Sie Informationen abrufen möchten. Zur Auswahl stehen höchstens die ersten 500 Bestellungen; geben Sie für eine andere deren ID ein"
         },
         "app.V2ViZmxvdw.action.Z2V0X3NpdGU.display_name": {
           "source": "Get site",
@@ -896,8 +896,8 @@
           "message": "Die zu aktualisierende Bestellung"
         },
         "app.V2ViZmxvdw.action.bWFya19vcmRlcl9zdGF0dXM.option.b3JkZXI.desc": {
-          "source": "Select the specific order you want to update the status for",
-          "message": "Wählen Sie die bestimmte Bestellung aus, deren Status Sie aktualisieren möchten"
+          "source": "Select the specific order you want to update the status for. The list of choices has at most the first 500 orders; for another one, type its ID. Check it: a wrong ID can hit another order",
+          "message": "Wählen Sie die bestimmte Bestellung aus, deren Status Sie aktualisieren möchten. Zur Auswahl stehen höchstens die ersten 500 Bestellungen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Bestellung treffen"
         },
         "app.V2ViZmxvdw.action.bWFya19vcmRlcl9zdGF0dXM.option.c3RhdHVz.display_name": {
           "source": "Status",
@@ -1004,8 +1004,8 @@
           "message": "Die zu veröffentlichenden Elemente"
         },
         "app.V2ViZmxvdw.action.cHVibGlzaF9pdGVt.option.aXRlbXM.desc": {
-          "source": "Select one or more items from the collection to publish",
-          "message": "Wählen Sie ein oder mehrere Elemente aus der Collection zum Veröffentlichen aus"
+          "source": "Select one or more items from the collection to publish. The list of choices has at most the 500 items published last; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "Wählen Sie ein oder mehrere Elemente aus der Collection zum Veröffentlichen aus. Zur Auswahl stehen höchstens die 500 zuletzt veröffentlichten Elemente; geben Sie für ein anderes dessen ID ein. Prüfen Sie die ID: Eine falsche kann ein anderes Element treffen"
         },
         "app.V2ViZmxvdw.action.cHVibGlzaF9pdGVt.option.c2l0ZQ.display_name": {
           "source": "Site",
@@ -1136,8 +1136,8 @@
           "message": "Das zu aktualisierende Element"
         },
         "app.V2ViZmxvdw.action.dXBkYXRlX2l0ZW0.option.aXRlbQ.desc": {
-          "source": "Select the specific item you want to update",
-          "message": "Wählen Sie das bestimmte Element aus, das Sie aktualisieren möchten"
+          "source": "Select the specific item you want to update. The list of choices has at most the 500 items published last; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "Wählen Sie das bestimmte Element aus, das Sie aktualisieren möchten. Zur Auswahl stehen höchstens die 500 zuletzt veröffentlichten Elemente; geben Sie für ein anderes dessen ID ein. Prüfen Sie die ID: Eine falsche kann ein anderes Element treffen"
         },
         "app.V2ViZmxvdw.action.dXBkYXRlX2l0ZW0.option.aXNBcmNoaXZlZA.display_name": {
           "source": "Is archived",

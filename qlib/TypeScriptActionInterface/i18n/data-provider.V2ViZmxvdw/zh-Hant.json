@@ -372,8 +372,8 @@
           "message": "要刪除的項目"
         },
         "app.V2ViZmxvdw.action.ZGVsZXRlX2l0ZW0.option.aXRlbQ.desc": {
-          "source": "Select the specific item you want to delete from the collection",
-          "message": "選取您要從集合中刪除的特定項目"
+          "source": "Select the specific item you want to delete from the collection. The list of choices has at most the 500 items published last; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "選取您要從集合中刪除的特定項目。選項最多包含最近發佈的 500 個項目；如需其他項目，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他項目"
         },
         "app.V2ViZmxvdw.action.ZGVsZXRlX2l0ZW0.option.c2l0ZQ.display_name": {
           "source": "Site",
@@ -456,8 +456,8 @@
           "message": "要檢索的項目"
         },
         "app.V2ViZmxvdw.action.Z2V0X2l0ZW0.option.aXRlbQ.desc": {
-          "source": "Select the specific item you want to retrieve from the collection",
-          "message": "選取您要從集合中檢索的特定項目"
+          "source": "Select the specific item you want to retrieve from the collection. The list of choices has at most the 500 items published last; for another one, type its ID",
+          "message": "選取您要從集合中檢索的特定項目。選項最多包含最近發佈的 500 個項目；如需其他項目，請輸入其 ID"
         },
         "app.V2ViZmxvdw.action.Z2V0X2l0ZW0.option.c2l0ZQ.display_name": {
           "source": "Site",
@@ -516,8 +516,8 @@
           "message": "要檢索的訂單"
         },
         "app.V2ViZmxvdw.action.Z2V0X29yZGVy.option.b3JkZXI.desc": {
-          "source": "Select the specific order you want to retrieve information about",
-          "message": "選取您要獲取相關資訊的特定訂單"
+          "source": "Select the specific order you want to retrieve information about. The list of choices has at most the first 500 orders; for another one, type its ID",
+          "message": "選取您要獲取相關資訊的特定訂單。選項最多包含前 500 筆訂單；如需其他訂單，請輸入其 ID"
         },
         "app.V2ViZmxvdw.action.Z2V0X3NpdGU.display_name": {
           "source": "Get site",
@@ -896,8 +896,8 @@
           "message": "要更新的訂單"
         },
         "app.V2ViZmxvdw.action.bWFya19vcmRlcl9zdGF0dXM.option.b3JkZXI.desc": {
-          "source": "Select the specific order you want to update the status for",
-          "message": "選取您要更新其狀態的特定訂單"
+          "source": "Select the specific order you want to update the status for. The list of choices has at most the first 500 orders; for another one, type its ID. Check it: a wrong ID can hit another order",
+          "message": "選取您要更新其狀態的特定訂單。選項最多包含前 500 筆訂單；如需其他訂單，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他訂單"
         },
         "app.V2ViZmxvdw.action.bWFya19vcmRlcl9zdGF0dXM.option.c3RhdHVz.display_name": {
           "source": "Status",
@@ -1004,8 +1004,8 @@
           "message": "要發佈的項目"
         },
         "app.V2ViZmxvdw.action.cHVibGlzaF9pdGVt.option.aXRlbXM.desc": {
-          "source": "Select one or more items from the collection to publish",
-          "message": "從集合中選取一或多個要發佈的項目"
+          "source": "Select one or more items from the collection to publish. The list of choices has at most the 500 items published last; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "從集合中選取一或多個要發佈的項目。選項最多包含最近發佈的 500 個項目；如需其他項目，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他項目"
         },
         "app.V2ViZmxvdw.action.cHVibGlzaF9pdGVt.option.c2l0ZQ.display_name": {
           "source": "Site",
@@ -1136,8 +1136,8 @@
           "message": "要更新的項目"
         },
         "app.V2ViZmxvdw.action.dXBkYXRlX2l0ZW0.option.aXRlbQ.desc": {
-          "source": "Select the specific item you want to update",
-          "message": "選取您要更新的特定項目"
+          "source": "Select the specific item you want to update. The list of choices has at most the 500 items published last; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "選取您要更新的特定項目。選項最多包含最近發佈的 500 個項目；如需其他項目，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他項目"
         },
         "app.V2ViZmxvdw.action.dXBkYXRlX2l0ZW0.option.aXNBcmNoaXZlZA.display_name": {
           "source": "Is archived",

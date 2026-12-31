@@ -372,8 +372,8 @@
           "message": "삭제할 항목"
         },
         "app.V2ViZmxvdw.action.ZGVsZXRlX2l0ZW0.option.aXRlbQ.desc": {
-          "source": "Select the specific item you want to delete from the collection",
-          "message": "컬렉션에서 삭제할 특정 항목을 선택하세요"
+          "source": "Select the specific item you want to delete from the collection. The list of choices has at most the 500 items published last; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "컬렉션에서 삭제할 특정 항목을 선택하세요. 선택 항목에는 최근에 게시된 500개까지의 항목만 표시됩니다. 다른 항목은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 항목에 영향을 줄 수 있습니다"
         },
         "app.V2ViZmxvdw.action.ZGVsZXRlX2l0ZW0.option.c2l0ZQ.display_name": {
           "source": "Site",
@@ -456,8 +456,8 @@
           "message": "가져올 항목"
         },
         "app.V2ViZmxvdw.action.Z2V0X2l0ZW0.option.aXRlbQ.desc": {
-          "source": "Select the specific item you want to retrieve from the collection",
-          "message": "컬렉션에서 가져올 특정 항목 선택"
+          "source": "Select the specific item you want to retrieve from the collection. The list of choices has at most the 500 items published last; for another one, type its ID",
+          "message": "컬렉션에서 가져올 특정 항목 선택. 선택 항목에는 최근에 게시된 500개까지의 항목만 표시됩니다. 다른 항목은 ID를 입력하세요"
         },
         "app.V2ViZmxvdw.action.Z2V0X2l0ZW0.option.c2l0ZQ.display_name": {
           "source": "Site",
@@ -516,8 +516,8 @@
           "message": "가져올 주문"
         },
         "app.V2ViZmxvdw.action.Z2V0X29yZGVy.option.b3JkZXI.desc": {
-          "source": "Select the specific order you want to retrieve information about",
-          "message": "정보를 가져올 특정 주문 선택"
+          "source": "Select the specific order you want to retrieve information about. The list of choices has at most the first 500 orders; for another one, type its ID",
+          "message": "정보를 가져올 특정 주문 선택. 선택 항목에는 처음 500개까지의 주문만 표시됩니다. 다른 주문은 ID를 입력하세요"
         },
         "app.V2ViZmxvdw.action.Z2V0X3NpdGU.display_name": {
           "source": "Get site",
@@ -896,8 +896,8 @@
           "message": "업데이트할 주문"
         },
         "app.V2ViZmxvdw.action.bWFya19vcmRlcl9zdGF0dXM.option.b3JkZXI.desc": {
-          "source": "Select the specific order you want to update the status for",
-          "message": "상태를 업데이트할 특정 주문을 선택하세요"
+          "source": "Select the specific order you want to update the status for. The list of choices has at most the first 500 orders; for another one, type its ID. Check it: a wrong ID can hit another order",
+          "message": "상태를 업데이트할 특정 주문을 선택하세요. 선택 항목에는 처음 500개까지의 주문만 표시됩니다. 다른 주문은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 주문에 영향을 줄 수 있습니다"
         },
         "app.V2ViZmxvdw.action.bWFya19vcmRlcl9zdGF0dXM.option.c3RhdHVz.display_name": {
           "source": "Status",
@@ -1004,8 +1004,8 @@
           "message": "게시할 항목"
         },
         "app.V2ViZmxvdw.action.cHVibGlzaF9pdGVt.option.aXRlbXM.desc": {
-          "source": "Select one or more items from the collection to publish",
-          "message": "게시할 항목을 컬렉션에서 하나 이상 선택합니다."
+          "source": "Select one or more items from the collection to publish. The list of choices has at most the 500 items published last; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "게시할 항목을 컬렉션에서 하나 이상 선택합니다. 선택 항목에는 최근에 게시된 500개까지의 항목만 표시됩니다. 다른 항목은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 항목에 영향을 줄 수 있습니다"
         },
         "app.V2ViZmxvdw.action.cHVibGlzaF9pdGVt.option.c2l0ZQ.display_name": {
           "source": "Site",
@@ -1136,8 +1136,8 @@
           "message": "업데이트할 항목"
         },
         "app.V2ViZmxvdw.action.dXBkYXRlX2l0ZW0.option.aXRlbQ.desc": {
-          "source": "Select the specific item you want to update",
-          "message": "업데이트할 특정 항목을 선택합니다."
+          "source": "Select the specific item you want to update. The list of choices has at most the 500 items published last; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "업데이트할 특정 항목을 선택합니다. 선택 항목에는 최근에 게시된 500개까지의 항목만 표시됩니다. 다른 항목은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 항목에 영향을 줄 수 있습니다"
         },
         "app.V2ViZmxvdw.action.dXBkYXRlX2l0ZW0.option.aXNBcmNoaXZlZA.display_name": {
           "source": "Is archived",

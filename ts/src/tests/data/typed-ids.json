@@ -196,10 +196,12 @@
     },
     "webflow": {
       "getWebflowItemAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the 500 items published last; for another one, type its ID"
       },
       "getWebflowOrderIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 orders; for another one, type its ID"
       }
     },
     "zohocrm": {
@@ -352,14 +354,6 @@
       "get_task/task_id",
       "move_task_to_section/task_id",
       "update_task/task_id"
-    ],
-    "webflow": [
-      "delete_item/item",
-      "get_item/item",
-      "get_order/order",
-      "mark_order_status/order",
-      "publish_item/items",
-      "update_item/item"
     ],
     "zohocrm": ["delete_record/record_id", "get_record/record_id", "update_record/record_id"]
   },

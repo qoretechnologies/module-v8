@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { checkPathId, idText } from '../../../global/helpers/path-id';
 import { WEBFLOW_APP_NAME, WebflowError } from '../constants';
 import { createWebflowClient } from '../helpers/constants';
 import { getWebflowSiteIdAllowedValues } from '../helpers/get-site-id-allowed-values';
@@ -17,6 +18,7 @@ const options = {
     type: 'string',
     depends_on: ['site'],
     get_allowed_values: getWebflowOrderIdAllowedValues,
+    allowed_values_creatable: true,
     required: true,
   },
 } satisfies TQoreOptions;
@@ -37,7 +39,10 @@ const getOrder = QoreAppCreator.createLocalizedAction<typeof options>({
     try {
       const client = createWebflowClient(token);
 
-      const response = await client.orders.get(site, order);
+      const siteId = checkPathId(site, 'site', WebflowError);
+      const orderId = idText(order, 'order', WebflowError);
+
+      const response = await client.orders.get(siteId, orderId);
 
       return response;
     } catch (error) {

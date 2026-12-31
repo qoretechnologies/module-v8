@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { checkPathId, idText } from '../../../global/helpers/path-id';
 import { WEBFLOW_APP_NAME, WebflowError } from '../constants';
 import { createWebflowClient, webflowWrite } from '../helpers/constants';
 import { getWebflowCollectionAllowedValues } from '../helpers/get-collection-allowed-values';
@@ -16,6 +17,7 @@ const options = {
       element_type: 'string',
     },
     get_element_allowed_values: getWebflowItemAllowedValues,
+    element_allowed_values_creatable: true,
   },
   site: {
     type: 'string',
@@ -45,14 +47,15 @@ const publishItem = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: WebflowError,
     });
 
-    const itemIds = obj?.items || [];
-
     try {
       const client = createWebflowClient(token);
 
+      const collectionId = checkPathId(collection, 'collection', WebflowError);
+      const itemIds = (obj?.items || []).map((id: string) => idText(id, 'items', WebflowError));
+
       const response = await webflowWrite((once) =>
         client.collections.items.publishItem(
-          collection,
+          collectionId,
           {
             itemIds,
           },

@@ -372,8 +372,8 @@
           "message": "Елемент для видалення"
         },
         "app.V2ViZmxvdw.action.ZGVsZXRlX2l0ZW0.option.aXRlbQ.desc": {
-          "source": "Select the specific item you want to delete from the collection",
-          "message": "Виберіть конкретний елемент, який потрібно видалити з колекції"
+          "source": "Select the specific item you want to delete from the collection. The list of choices has at most the 500 items published last; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "Виберіть конкретний елемент, який потрібно видалити з колекції. Для вибору доступні щонайбільше 500 останніх опублікованих елементів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого елемента"
         },
         "app.V2ViZmxvdw.action.ZGVsZXRlX2l0ZW0.option.c2l0ZQ.display_name": {
           "source": "Site",
@@ -456,8 +456,8 @@
           "message": "Елемент для отримання"
         },
         "app.V2ViZmxvdw.action.Z2V0X2l0ZW0.option.aXRlbQ.desc": {
-          "source": "Select the specific item you want to retrieve from the collection",
-          "message": "Виберіть конкретний елемент із колекції, який потрібно отримати"
+          "source": "Select the specific item you want to retrieve from the collection. The list of choices has at most the 500 items published last; for another one, type its ID",
+          "message": "Виберіть конкретний елемент із колекції, який потрібно отримати. Для вибору доступні щонайбільше 500 останніх опублікованих елементів; для іншого введіть його ID"
         },
         "app.V2ViZmxvdw.action.Z2V0X2l0ZW0.option.c2l0ZQ.display_name": {
           "source": "Site",
@@ -516,8 +516,8 @@
           "message": "Замовлення для отримання"
         },
         "app.V2ViZmxvdw.action.Z2V0X29yZGVy.option.b3JkZXI.desc": {
-          "source": "Select the specific order you want to retrieve information about",
-          "message": "Виберіть конкретне замовлення, інформацію про яке потрібно отримати"
+          "source": "Select the specific order you want to retrieve information about. The list of choices has at most the first 500 orders; for another one, type its ID",
+          "message": "Виберіть конкретне замовлення, інформацію про яке потрібно отримати. Для вибору доступні щонайбільше перші 500 замовлень; для іншого введіть його ID"
         },
         "app.V2ViZmxvdw.action.Z2V0X3NpdGU.display_name": {
           "source": "Get site",
@@ -896,8 +896,8 @@
           "message": "Замовлення для оновлення"
         },
         "app.V2ViZmxvdw.action.bWFya19vcmRlcl9zdGF0dXM.option.b3JkZXI.desc": {
-          "source": "Select the specific order you want to update the status for",
-          "message": "Виберіть конкретне замовлення, для якого потрібно оновити статус"
+          "source": "Select the specific order you want to update the status for. The list of choices has at most the first 500 orders; for another one, type its ID. Check it: a wrong ID can hit another order",
+          "message": "Виберіть конкретне замовлення, для якого потрібно оновити статус. Для вибору доступні щонайбільше перші 500 замовлень; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого замовлення"
         },
         "app.V2ViZmxvdw.action.bWFya19vcmRlcl9zdGF0dXM.option.c3RhdHVz.display_name": {
           "source": "Status",
@@ -1004,8 +1004,8 @@
           "message": "Елементи для публікації"
         },
         "app.V2ViZmxvdw.action.cHVibGlzaF9pdGVt.option.aXRlbXM.desc": {
-          "source": "Select one or more items from the collection to publish",
-          "message": "Виберіть один або кілька елементів із колекції для публікації"
+          "source": "Select one or more items from the collection to publish. The list of choices has at most the 500 items published last; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "Виберіть один або кілька елементів із колекції для публікації. Для вибору доступні щонайбільше 500 останніх опублікованих елементів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого елемента"
         },
         "app.V2ViZmxvdw.action.cHVibGlzaF9pdGVt.option.c2l0ZQ.display_name": {
           "source": "Site",
@@ -1136,8 +1136,8 @@
           "message": "Елемент для оновлення"
         },
         "app.V2ViZmxvdw.action.dXBkYXRlX2l0ZW0.option.aXRlbQ.desc": {
-          "source": "Select the specific item you want to update",
-          "message": "Виберіть конкретний елемент, який потрібно оновити"
+          "source": "Select the specific item you want to update. The list of choices has at most the 500 items published last; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "Виберіть конкретний елемент, який потрібно оновити. Для вибору доступні щонайбільше 500 останніх опублікованих елементів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого елемента"
         },
         "app.V2ViZmxvdw.action.dXBkYXRlX2l0ZW0.option.aXNBcmNoaXZlZA.display_name": {
           "source": "Is archived",
