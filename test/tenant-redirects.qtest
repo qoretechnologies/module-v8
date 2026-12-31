@@ -932,6 +932,7 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
             hash<auto> read = init + {"method": "OPTIONS"};
             hash<auto> r = run(hop(origin, status, other_host + "/end"), read);
             assertRegex("redirected the OPTIONS request to another origin", r.error ?? "no error", label);
+            assertNRegex("may already have carried it out", r.error ?? "", label);
             check(((origin, True),), label);
             try {
                 run(hop(origin, status, other_host + "/end"), read, "fetch", "fail");
@@ -953,8 +954,10 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
             foreach hash<auto> i in ((init, init - "body")) {
                 string label = sprintf("%d %s %y", l[0], l[1], i.body);
                 r = run(hop(origin, l[0], other_host + "/end"), i + {"method": l[1]});
+                # the app gets the whole text, and can put it into an error or a result of its own
                 assertRegex("redirected the " + l[1] + " request to another origin, " + other_host + " \\(status "
-                    + l[0] + "\\)", r.error ?? "no error", label);
+                    + l[0] + "\\): it is not repeated there\\. The first server may already have carried it out: check "
+                    "before you send it again\\.$", r.error ?? "no error", label);
                 check(((origin, True),), label);
             }
         }

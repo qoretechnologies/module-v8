@@ -83,7 +83,10 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
                 "environment_id": "master", "content_type_id": "c"}},
             # a write without a body
             "contentful, a write": {"app": "contentful", "call": "archive_entry", "args": {"space_id": "s",
-                "environment_id": "master", "entry_id": "e"}, "write": True, "tenant": True},
+                "environment_id": "master", "entry_id": "e"}, "write": True, "tenant": True, "warned": True},
+            # the client of the toolkit, which Airtable's record functions use as well
+            "contentful, a webhook": {"app": "contentful", "call": "watch_event", "args": {"space_id": "s"},
+                "write": True, "tenant": True, "warned": True},
             # fetch(); the library keeps the reason of the error to itself
             "claude": {"app": "claude", "call": "send_message", "args": {"model": "m", "message": "m"},
                 "write": True, "silent": True},
@@ -192,6 +195,8 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
                     # the module's text, or the one of an app that says itself what became of the request
                     assertRegex(sprintf("redirected the .*request to another (server \\(|origin, )"
                         "http://127.0.0.1:%d\\b|didn't confirm the request", other), r.error, label);
+                    # an app that puts the text into an error or a result of its own says it, too
+                    assertRegex("check before you send it again", r.error, label);
                 }
                 assertNRegex("taken|made-up", r.error, label);
                 if (call.warned) {

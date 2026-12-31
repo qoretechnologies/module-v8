@@ -7007,8 +7007,10 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             if (call) {
                 TenantActionRunner::setRedirected(bridge_key, server, TenantActionRunner::writes(method));
             }
-            throw ErrorEgress, sprintf("the server redirected the %s request to another origin, %s (status %d): %s",
-                method, server, status, RedirectBodyError);
+            # an app can put this text into an error or a result of its own, so it has the whole of it
+            throw ErrorEgress, sprintf("the server redirected the %s request to another origin, %s (status %d): %s%s",
+                method, server, status, RedirectBodyError,
+                TenantActionRunner::writes(method) ? "." + RedirectWriteHint : "");
         }
         return map {$1.key: $1.value}, headers.pairIterator(), OtherOriginHeaders{$1.key.lwr()};
     }
