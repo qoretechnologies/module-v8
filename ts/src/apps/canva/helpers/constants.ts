@@ -171,17 +171,14 @@ export const fetchCanvaPaginatedRecords = async <
 
     const objectData = get(response, object) as ItemType[] | undefined;
 
-    if (!objectData?.length) {
-      break;
-    }
-
-    items.push(...objectData);
+    items.push(...(objectData ?? []));
 
     if (items.length < maxResults) {
       continuation = nextListPositionIfAny(
         response.continuation,
         seen,
-        nameListByPath('Canva', options.path)
+        nameListByPath('Canva', options.path),
+        objectData?.length ?? 0
       );
       await delay(fetchDelay);
     } else {

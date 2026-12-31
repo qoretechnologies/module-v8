@@ -7,7 +7,7 @@ import { get } from 'lodash';
 import { delay } from '../../../global/helpers';
 import { Debugger } from '../../../utils/Debugger';
 import { SENTRY_APP_NAME } from '../constants';
-import { nameListByPath, nextListPositionIfAny } from '../../../global/helpers/list-position';
+import { nameListByPath, nextListPosition } from '../../../global/helpers/list-position';
 
 export const SENTRY_ALLOWED_VALUES_TIMEOUT = 60_000;
 export const SENTRY_ALLOWED_VALUES_FETCH_DELAY = 300;
@@ -197,16 +197,17 @@ export const fetchSentryPaginatedRecords = async <
 
     const objectData = get(response, object) as ItemType[] | undefined;
 
-    if (!objectData?.length) {
-      break;
-    }
+    items.push(...(objectData ?? []));
 
-    items.push(...objectData);
+    const next = response.links?.next;
 
-    cursor = response.links?.next?.results === 'true' ? response.links?.next?.cursor : undefined;
-
-    if (items.length < maxResults) {
-      cursor = nextListPositionIfAny(cursor, seen, nameListByPath('Sentry', path));
+    if (items.length < maxResults && next?.results === 'true') {
+      cursor = nextListPosition(
+        next.cursor,
+        seen,
+        nameListByPath('Sentry', path),
+        objectData?.length ?? 0
+      );
       await delay(fetchDelay);
     } else {
       cursor = undefined;

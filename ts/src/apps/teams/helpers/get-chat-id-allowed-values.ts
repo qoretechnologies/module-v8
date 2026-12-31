@@ -9,7 +9,7 @@ import {
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
 import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
-import { nextListPosition } from '../../../global/helpers/list-position';
+import { readNextGraphPage } from '../../../global/helpers/graph-pages';
 
 export const getTeamsChatIdAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -29,9 +29,9 @@ export const getTeamsChatIdAllowedValues: TQoreGetAllowedValuesFunction<
   const myId = me.id;
 
   const seen = new Set<string>();
-  let response: PageCollection = await client.api('/me/chats').expand('members').get();
+  let response: PageCollection | undefined = await client.api('/me/chats').expand('members').get();
 
-  while (response.value.length > 0) {
+  while (response) {
     for (const chat of response.value as Chat[]) {
       const members = chat.members || [];
       let memberNames = '';
@@ -71,13 +71,7 @@ export const getTeamsChatIdAllowedValues: TQoreGetAllowedValuesFunction<
       });
     }
 
-    if (response['@odata.nextLink']) {
-      response = await client
-        .api(nextListPosition(response['@odata.nextLink'], seen, 'Teams, chats'))
-        .get();
-    } else {
-      break;
-    }
+    response = await readNextGraphPage(client, response, seen, 'Teams, chats');
   }
 
   return allowedValues;

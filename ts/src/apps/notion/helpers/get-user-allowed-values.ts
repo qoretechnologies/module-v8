@@ -6,7 +6,7 @@ import {
 import { delay, getQoreContextRequiredValues } from '../../../global/helpers';
 import { NotionError } from '../constants';
 import { createNotionClient, NOTION_FETCH_DELAY } from './constants';
-import { nextListPositionIfAny } from '../../../global/helpers/list-position';
+import { nextListPosition } from '../../../global/helpers/list-position';
 
 export const getNotionUserAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -39,7 +39,9 @@ export const getNotionUserAllowedValues: TQoreGetAllowedValuesFunction<
         }))
       );
 
-      nextCursor = nextListPositionIfAny(response.next_cursor, seen, 'Notion, users');
+      nextCursor = response.has_more
+        ? nextListPosition(response.next_cursor, seen, 'Notion, users', response.results.length)
+        : undefined;
 
       if (nextCursor) {
         await delay(NOTION_FETCH_DELAY);

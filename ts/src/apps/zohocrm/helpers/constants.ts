@@ -193,12 +193,16 @@ export const fetchZohoCrmPaginatedRecords = async <
       break;
     } else {
       const objectData = get(response, object) as ItemType[] | undefined;
-      if (!objectData?.length) break;
-      items.push(...objectData);
+      items.push(...(objectData ?? []));
       moreRecords = response?.info?.more_records ?? false;
       if (items.length < maxResults && moreRecords) {
         await delay(fetchDelay);
-        page_token = nextListPosition(response?.info?.next_page_token, seen, `Zoho CRM, ${object}`);
+        page_token = nextListPosition(
+          response?.info?.next_page_token,
+          seen,
+          `Zoho CRM, ${object}`,
+          objectData?.length ?? 0
+        );
       }
     }
   } while (items.length < maxResults && moreRecords);

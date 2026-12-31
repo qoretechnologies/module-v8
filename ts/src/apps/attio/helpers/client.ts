@@ -193,8 +193,7 @@ export const fetchAttioPaginatedRecords = async <
       break;
     } else {
       const objectData = get(response, object) as ItemType[] | undefined;
-      if (!objectData?.length) break;
-      items.push(...objectData);
+      items.push(...(objectData ?? []));
 
       if (response.pagination) {
         moreRecords = Boolean(response?.pagination?.next_cursor) ?? false;
@@ -207,7 +206,8 @@ export const fetchAttioPaginatedRecords = async <
         cursor = nextListPositionIfAny(
           response?.pagination?.next_cursor,
           seen,
-          nameListByPath('Attio', path)
+          nameListByPath('Attio', path),
+          objectData?.length ?? 0
         );
       }
     }

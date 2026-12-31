@@ -8,7 +8,7 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { OUTLOOK_APP_NAME } from '../constants';
 import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
-import { nextListPosition } from '../../../global/helpers/list-position';
+import { readNextGraphPage } from '../../../global/helpers/graph-pages';
 
 const options = {
   limit: {
@@ -123,18 +123,16 @@ const ListOutlookContacts = QoreAppCreator.createLocalizedAction<typeof options>
       }
 
       const seen = new Set<string>();
-      let response: PageCollection = await request.get();
+      let response: PageCollection | undefined = await request.get();
 
-      while (response.value.length > 0 && result.length < limit) {
+      while (response && result.length < limit) {
         result.push(...(response.value as Contact[]));
 
-        if (result.length < limit && response['@odata.nextLink']) {
-          response = await client
-            .api(nextListPosition(response['@odata.nextLink'], seen, 'Outlook, contacts'))
-            .get();
-        } else {
+        if (result.length >= limit) {
           break;
         }
+
+        response = await readNextGraphPage(client, response, seen, 'Outlook, contacts');
       }
 
       return result.slice(0, limit);

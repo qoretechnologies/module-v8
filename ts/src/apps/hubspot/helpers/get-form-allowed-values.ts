@@ -67,17 +67,14 @@ export const fetchHubspotForms = async (token: string): Promise<THubspotFormSumm
     }
 
     const responseData = response?.data;
+    const page = responseData?.results ?? [];
 
-    if (!responseData?.results?.length) {
-      break;
-    }
+    items.push(...page);
 
-    items.push(...responseData.results);
-
-    after = responseData.paging?.next?.after;
+    after = responseData?.paging?.next?.after;
 
     if (after && items.length < FORMS_MAX_RESULTS) {
-      nextListPosition(after, seen, 'HubSpot, forms');
+      nextListPosition(after, seen, 'HubSpot, forms', page.length);
       await delay(HUBSPOT_ALLOWED_VALUES_FETCH_DELAY);
     }
   } while (after);

@@ -104,7 +104,8 @@ const listGroups = QoreAppCreator.createLocalizedAction<typeof options>({
         nextPageToken = nextListPositionIfAny(
           response.data.nextPageToken,
           seen,
-          'Google Contacts, groups'
+          'Google Contacts, groups',
+          groups.length
         );
       } while (nextPageToken);
 

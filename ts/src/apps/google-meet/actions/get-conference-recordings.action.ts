@@ -55,7 +55,8 @@ const getConferenceRecordings = QoreAppCreator.createLocalizedAction<typeof opti
         pageToken = nextListPositionIfAny(
           recordingsResponse.data.nextPageToken,
           seen,
-          'Google Meet, recordings'
+          'Google Meet, recordings',
+          recordings.length
         );
       } while (pageToken);
 

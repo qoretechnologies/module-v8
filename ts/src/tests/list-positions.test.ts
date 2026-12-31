@@ -121,6 +121,36 @@ describe.each(lists)('%s', (name, list) => {
     expect(positions()).toStrictEqual([undefined, 'p']);
   });
 
+  it('reads on after a page without entries', async () => {
+    serve((position) =>
+      position === 'q'
+        ? { ids: ['b'], more: false }
+        : { ids: position ? [] : ['a'], more: true, position: position ? 'q' : 'p' }
+    );
+    expect(await list()).toEqual(['a', 'b']);
+    expect(positions()).toStrictEqual([undefined, 'p', 'q']);
+  });
+
+  it('ends with an error when pages without entries do not end', async () => {
+    let page = 0;
+    serve(() => ({ ids: [], more: true, position: `p${page++}` }), 100);
+    await expect(list()).rejects.toThrow('incomplete');
+    expect(next).toHaveBeenCalledTimes(100);
+  }, 30_000);
+
+  if (name.startsWith('Google Docs')) {
+    it('has at most 1000 entries', async () => {
+      const ids = (first: number) => [...Array(600).keys()].map((id) => `${first + id}`);
+      serve((position) => ({
+        ids: ids(position ? 600 : 0),
+        more: true,
+        position: position ?? 'p',
+      }));
+      expect(await list()).toEqual([...ids(0), ...ids(600)].slice(0, 1000));
+      expect(positions()).toStrictEqual([undefined, 'p']);
+    });
+  }
+
   // Google's answer has more entries only if it has a position
   if (!name.startsWith('Google')) {
     it('ends with an error when a page gives no position', async () => {

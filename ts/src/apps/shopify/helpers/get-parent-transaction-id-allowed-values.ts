@@ -65,7 +65,12 @@ export const getShopifyParentTransactionIdAllowedValues: TQoreGetAllowedValuesFu
 
       hasNextPage = transactions.pageInfo?.hasNextPage || false;
       if (hasNextPage) {
-        afterCursor = nextListPosition(transactions.pageInfo.endCursor, positions);
+        afterCursor = nextListPosition(
+          transactions.pageInfo.endCursor,
+          positions,
+          'Shopify, transactions',
+          transactions.edges.length
+        );
       }
     }
 

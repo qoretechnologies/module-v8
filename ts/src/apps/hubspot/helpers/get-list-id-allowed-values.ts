@@ -69,16 +69,13 @@ export const fetchHubspotLists = async (token: string): Promise<THubspotList[]> 
 
     hasMore = responseData?.hasMore ?? false;
 
-    if (!responseData?.lists?.length) {
-      break;
-    }
+    const page = responseData?.lists ?? [];
 
     offset = responseData?.offset;
-
-    items.push(...responseData.lists);
+    items.push(...page);
 
     if (hasMore && items.length < maxResults) {
-      nextListPosition(offset ? String(offset) : undefined, seen, 'HubSpot, lists');
+      nextListPosition(offset ? String(offset) : undefined, seen, 'HubSpot, lists', page.length);
       await delay(HUBSPOT_ALLOWED_VALUES_FETCH_DELAY);
     }
   } while (hasMore);

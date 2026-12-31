@@ -16,7 +16,7 @@ export interface IChoicePage<Item> {
 /**
  * Reads the pages of a list and gives its entries as choices, at most the first MAX_CHOICES.  A value that comes again,
  * because the list changed between two pages, is given once.
- * @param list the app and the list, for the error if the service gives the position of an earlier page again
+ * @param list the app and the list, for the error if the service does not say where the list goes on
  * @param readPage reads the page at a position; the first one has none
  */
 export const readChoices = async <Item, Value>(
@@ -39,7 +39,7 @@ export const readChoices = async <Item, Value>(
         return [...choices.values()];
       }
     }
-    position = nextListPositionIfAny(next, seen, list);
+    position = nextListPositionIfAny(next, seen, list, items?.length ?? 0);
   } while (position);
 
   return [...choices.values()];

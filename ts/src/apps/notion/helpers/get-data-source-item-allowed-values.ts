@@ -64,13 +64,18 @@ export const getNotionDataSourceItemAllowedValues: TQoreGetAllowedValuesFunction
         })
       );
 
-      nextCursor = response.next_cursor || undefined;
+      nextCursor = undefined;
 
-      if (nextCursor && allDataSourceItems.length < MAX_ITEMS) {
-        nextListPosition(nextCursor, seen, 'Notion, items of a data source');
+      if (response.has_more && allDataSourceItems.length < MAX_ITEMS) {
+        nextCursor = nextListPosition(
+          response.next_cursor,
+          seen,
+          'Notion, items of a data source',
+          dataSourceItems.length
+        );
         await delay(NOTION_FETCH_DELAY);
       }
-    } while (nextCursor && allDataSourceItems.length < MAX_ITEMS);
+    } while (nextCursor);
 
     return allDataSourceItems;
   } catch (error) {

@@ -6,7 +6,7 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { getTeamsChannelMembersAllowedValues } from './get-channel-member-allowed-values';
 import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
-import { nextListPosition } from '../../../global/helpers/list-position';
+import { readNextGraphPage } from '../../../global/helpers/graph-pages';
 
 export const getTeamsChannelAddableMembersAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -33,9 +33,11 @@ export const getTeamsChannelAddableMembersAllowedValues: TQoreGetAllowedValuesFu
 
   try {
     const seen = new Set<string>();
-    let teamMembersResponse: PageCollection = await client.api(`/teams/${teamId}/members`).get();
+    let teamMembersResponse: PageCollection | undefined = await client
+      .api(`/teams/${teamId}/members`)
+      .get();
 
-    while (teamMembersResponse.value.length > 0) {
+    while (teamMembersResponse) {
       for (const member of teamMembersResponse.value) {
         allowedValues.push({
           display_name: member.displayName || 'Unknown User',
@@ -44,13 +46,12 @@ export const getTeamsChannelAddableMembersAllowedValues: TQoreGetAllowedValuesFu
         });
       }
 
-      if (teamMembersResponse['@odata.nextLink']) {
-        teamMembersResponse = await client
-          .api(nextListPosition(teamMembersResponse['@odata.nextLink'], seen, 'Teams, members'))
-          .get();
-      } else {
-        break;
-      }
+      teamMembersResponse = await readNextGraphPage(
+        client,
+        teamMembersResponse,
+        seen,
+        'Teams, members'
+      );
     }
 
     const channelMembers = await getTeamsChannelMembersAllowedValues({

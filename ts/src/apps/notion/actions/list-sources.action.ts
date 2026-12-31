@@ -13,7 +13,7 @@ import {
   getNotionRickTextFieldPlainText,
   NOTION_FETCH_DELAY,
 } from '../helpers/constants';
-import { nextListPositionIfAny } from '../../../global/helpers/list-position';
+import { nextListPosition } from '../../../global/helpers/list-position';
 
 const action = 'list_datasources';
 
@@ -69,7 +69,14 @@ const listDataSources = QoreAppCreator.createLocalizedAction<typeof options>({
 
         dataSources.push(...(response.results as DataSourceObjectResponse[]));
 
-        cursor = nextListPositionIfAny(response.next_cursor, seen, 'Notion, data sources');
+        cursor = response.has_more
+          ? nextListPosition(
+              response.next_cursor,
+              seen,
+              'Notion, data sources',
+              response.results.length
+            )
+          : undefined;
 
         if (cursor) {
           await delay(NOTION_FETCH_DELAY);

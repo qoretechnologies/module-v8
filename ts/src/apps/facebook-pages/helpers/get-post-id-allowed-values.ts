@@ -49,7 +49,12 @@ export const getFacebookPostIdAllowedValues: TQoreGetAllowedValuesFunction<
       hasMore = pageCursor.hasNext() && posts.length < 100;
 
       if (hasMore) {
-        cursor = nextListPosition(pageCursor.paging?.cursors?.after, positions);
+        cursor = nextListPosition(
+          pageCursor.paging?.cursors?.after,
+          positions,
+          'Facebook Pages, posts',
+          pageCursor.length
+        );
       }
     } while (hasMore);
 

@@ -119,7 +119,9 @@ export const listTwilioItems = async <
   items.push(...page.instances);
 
   while (page.nextPageUrl && (limit === undefined || items.length < limit)) {
-    page = await resource.getPage(nextListPosition(page.nextPageUrl, seen, `Twilio, ${list}`));
+    page = await resource.getPage(
+      nextListPosition(page.nextPageUrl, seen, `Twilio, ${list}`, page.instances.length)
+    );
     items.push(...page.instances);
   }
 

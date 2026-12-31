@@ -955,15 +955,19 @@ rest_modifiers: {
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
     @section TypeScriptActionInterface_v1_7 TypeScriptActionInterface v1.7
-    - the choices of a Google Docs document read every page of the list, and those of a Facebook Pages post read on until
-      they have at least 100 posts; the choices of a Notion page and of a Shopify transaction end with an error if the
-      service doesn't say where the next page starts
+    - the choices of a Google Docs document have at most the first 1000 documents, and those of a Facebook Pages post read
+      on until they have at least 100 posts; the choices of a Notion page and of a Shopify transaction end with an error
+      if the service doesn't say where the next page starts
     - Claude: the model in "send message" can also be a name that isn't in the list
     - Airtable, Google Contacts, Google Meet, Google Tasks, Notion, Outlook, Shopify, Teams and Twilio: a list or
       a choice ends with an error that says that it is incomplete if the service gives the position of an earlier page
       again; before, it was read without an end
     - Attio, Canva, Figma, HubSpot (lists, forms), Notion (items of a data source), Sentry, Todoist and Zoho CRM: such a
       choice ends with the same error; before, it had some of its entries several times
+    - Attio, Canva, Figma, HubSpot (lists, forms), Outlook, Sentry, Teams, Todoist and Zoho CRM: a page without entries
+      no longer ends a list or a choice if the service says that more pages follow
+    - the lists and choices of the apps named here end with the error also after 100 pages in a row without entries;
+      those of Notion, Sentry and Shopify also if the service says that there is more, but not where it starts
     - Airtable: the triggers for new and for updated records and the choice of a record end with this error, too; the
       choice has at most the first 1000 records, before 500
     - Airtable, HubSpot and Notion (search in a table) and Google Ads: a read ends with an error also if the service

@@ -99,7 +99,8 @@ const searchGoogleContacts = QoreAppCreator.createLocalizedAction<typeof options
         pageToken = nextListPositionIfAny(
           response.data.nextPageToken,
           seen,
-          'Google Contacts, contacts'
+          'Google Contacts, contacts',
+          response.data.connections?.length ?? 0
         );
       } while (pageToken);
 

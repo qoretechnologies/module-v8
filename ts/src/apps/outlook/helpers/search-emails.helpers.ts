@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { Client, PageCollection } from '@microsoft/microsoft-graph-client';
-import { nextListPosition } from '../../../global/helpers/list-position';
+import { readNextGraphPage } from '../../../global/helpers/graph-pages';
 
 export const fetchOutlookEmails = async (
   client: Client,
@@ -15,7 +15,6 @@ export const fetchOutlookEmails = async (
   }
 ): Promise<any[]> => {
   let allEmails: any[] = [];
-  let nextLink: string | undefined = undefined;
   const pageSize = 50;
 
   let request = client.api(options.folderPath).select(options.selectFields.join(',')).top(pageSize);
@@ -30,16 +29,16 @@ export const fetchOutlookEmails = async (
     request = request.filter(options.filter);
   }
 
-  let response: PageCollection = await request.get();
-
-  allEmails = allEmails.concat(response.value);
-  nextLink = response['@odata.nextLink'];
-
   const seen = new Set<string>();
-  while (allEmails.length < options.limit && nextLink) {
-    response = await client.api(nextListPosition(nextLink, seen, 'Outlook, messages')).get();
+  let response: PageCollection | undefined = await request.get();
+
+  while (response) {
     allEmails = allEmails.concat(response.value);
-    nextLink = response['@odata.nextLink'];
+    if (allEmails.length >= options.limit) {
+      break;
+    }
+
+    response = await readNextGraphPage(client, response, seen, 'Outlook, messages');
   }
 
   return allEmails.slice(0, options.limit);

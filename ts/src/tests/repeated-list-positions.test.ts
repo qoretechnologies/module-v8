@@ -1,9 +1,20 @@
 // Copyright 2026 Qore Technologies, s.r.o.
 // SPDX-License-Identifier: MIT
 
-import { nextListPosition, nextListPositionIfAny } from '../global/helpers/list-position';
+import { MAX_CHOICES, readChoices } from '../global/helpers/choice-list';
+import {
+  MAX_EMPTY_PAGES,
+  nextListPosition,
+  nextListPositionIfAny,
+} from '../global/helpers/list-position';
 import { runWithTriggerCheckpoint } from '../global/helpers/trigger-checkpoint';
 import { StandInService } from './helpers/stand-in-service';
+
+// the time between two requests does not matter here
+jest.mock('../global/helpers', () => ({
+  ...jest.requireActual('../global/helpers'),
+  delay: async () => undefined,
+}));
 
 const service = new StandInService();
 beforeAll(() => service.start());
@@ -344,7 +355,7 @@ const lists: IList[] = [
     (ids, position) => ({
       lists: ids.map((id) => ({ listId: id, name: id })),
       hasMore: Boolean(position),
-      offset: position?.charCodeAt(0),
+      offset: position && parseInt(position, 36),
     })
   ),
   limited(
@@ -392,7 +403,8 @@ const lists: IList[] = [
 const readList = async (
   { read, page, path, other, headers }: IList,
   positions: (string | undefined)[],
-  size = 2
+  size = 2,
+  isEmpty: (page: number) => boolean = () => false
 ) => {
   let pages = 0;
   const sent: Record<string, string> = {};
@@ -404,9 +416,10 @@ const readList = async (
           return other?.(url) ?? {};
         }
         const ids = ['a', 'b', ...Array(size - 2).keys()].map((id) => `${pages}${id}`);
+        const empty = isEmpty(pages);
         const position = positions[pages++];
         Object.assign(sent, headers?.(position));
-        return page(ids, position);
+        return page(empty ? [] : ids, position);
       },
     },
     read
@@ -432,6 +445,62 @@ describe.each(lists)('$name', (list) => {
     expect(error?.message).toContain(`${list.label}: The list is incomplete`);
     expect(pages).toBe(expected);
   });
+
+  it('reads on after a page without entries', async () => {
+    const { result, error, pages } = await readList(
+      list,
+      ['p', 'q', undefined],
+      2,
+      (page) => page === 1
+    );
+    expect(error).toBeUndefined();
+    expect(pages).toBe(3);
+    for (const id of ['0a', '0b', '2a', '2b']) {
+      expect(result).toContain(id);
+    }
+    expect(result).not.toContain('1a');
+  });
+
+  it('ends with an error when pages without entries do not end', async () => {
+    const positions = [...Array(MAX_EMPTY_PAGES + 20).keys()].map((page) => `p${page}`);
+    const { error, pages } = await readList(list, positions, 2, () => true);
+    expect(error?.message).toContain(
+      `${list.label}: The list is incomplete: the service gave ${MAX_EMPTY_PAGES} pages in a row`
+    );
+    expect(pages).toBe(MAX_EMPTY_PAGES);
+  });
+});
+
+/** The answer of a service that says that it has more entries, but not where they start */
+const unnamed: [RegExp, IList['page'], IList['headers']?][] = [
+  [
+    /^Notion/,
+    (ids) => ({
+      results: ids.map((id) => ({ id, title: [{ plain_text: id }], in_trash: false })),
+      has_more: true,
+      next_cursor: null,
+    }),
+  ],
+  [
+    /^Shopify/,
+    () => ({
+      data: { customers: { edges: [], pageInfo: { hasNextPage: true, endCursor: null } } },
+    }),
+  ],
+  [/^HubSpot, lists/, (ids) => ({ lists: ids.map((listId) => ({ listId })), hasMore: true })],
+  [/^Sentry/, objects, () => ({ link: '<https://sentry.io/next>; rel="next"; results="true"' })],
+  [/^Zoho/, (ids) => ({ tags: objects(ids), info: { more_records: true } })],
+];
+describe.each(
+  unnamed.flatMap(([name, page, headers]) =>
+    lists.filter((list) => name.test(list.name)).map((list) => ({ ...list, page, headers }))
+  )
+)('$name', (list) => {
+  it('ends with an error when a page says that there is more, but not where', async () => {
+    const { error, pages } = await readList(list, [undefined]);
+    expect(error?.message).toContain(`${list.label}: The list is incomplete`);
+    expect(pages).toBe(1);
+  });
 });
 
 describe('the position of the next page', () => {
@@ -443,11 +512,51 @@ describe('the position of the next page', () => {
     expect(nextListPositionIfAny(undefined, seen, 'App, list')).toBeUndefined();
   });
 
+  it('is refused only after too many pages without entries in a row', () => {
+    const seen = new Set<string>();
+    let page = 0;
+    const next = (entries: number) => nextListPosition(`p${page++}`, seen, 'App, list', entries);
+    for (const entries of [1, 0]) {
+      for (let empty = 1; empty < MAX_EMPTY_PAGES; empty++) {
+        expect(next(0)).toBe(`p${page - 1}`);
+      }
+      if (entries) {
+        next(entries);
+      }
+    }
+    expect(() => next(0)).toThrow('App, list: The list is incomplete: the service gave');
+  });
+
   it.each([null, undefined, ''])('is needed when there are more entries: %p', (position) => {
     expect(() => nextListPosition(position, new Set(), 'App, list')).toThrow(
       'App, list: The list is incomplete'
     );
     expect(nextListPositionIfAny(position, new Set(), 'App, list')).toBeUndefined();
+  });
+});
+
+describe('the choices of a list that is read page by page', () => {
+  const read = async (hasEntries: (page: number) => boolean) => {
+    let page = 0;
+    const choices = readChoices(
+      'App, list',
+      async () => ({ items: hasEntries(page) ? [page] : [], next: `p${page++}` }),
+      (item: number) => ({ value: item, display_name: `${item}` })
+    );
+    return { count: await choices.then(({ length }) => length, String), pages: page };
+  };
+
+  it('go on after pages without entries, up to the limit', async () => {
+    expect(await read((page) => page % 50 === 0)).toEqual({
+      count: MAX_CHOICES,
+      pages: (MAX_CHOICES - 1) * 50 + 1,
+    });
+  });
+
+  it('end with an error when such pages do not end', async () => {
+    const { count, pages } = await read(() => false);
+    expect(count).toContain('App, list: The list is incomplete: the service gave');
+    expect(pages).toBe(MAX_EMPTY_PAGES);
   });
 });
 

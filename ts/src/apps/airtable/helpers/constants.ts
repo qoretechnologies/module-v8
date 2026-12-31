@@ -97,7 +97,12 @@ export const endRepeatedAirtablePages = <T extends { _base: any }>(table: T): T 
     runAction.call(base, method, path, query, body, (error: any, response: any, result: any) => {
       try {
         if (!error) {
-          nextListPositionIfAny(result?.offset, seen, 'Airtable, records');
+          nextListPositionIfAny(
+            result?.offset,
+            seen,
+            'Airtable, records',
+            result?.records?.length ?? 0
+          );
         }
       } catch (repeated) {
         callback(repeated);

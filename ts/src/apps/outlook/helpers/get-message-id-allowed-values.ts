@@ -6,7 +6,7 @@ import {
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
 import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
-import { nextListPosition } from '../../../global/helpers/list-position';
+import { readNextGraphPage } from '../../../global/helpers/graph-pages';
 
 export const getOutlookMessageIdAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -34,14 +34,14 @@ export const getOutlookMessageIdAllowedValues: TQoreGetAllowedValuesFunction<
     const endpoint = folderId ? `/me/mailFolders/${folderId}/messages` : '/me/messages';
 
     const seen = new Set<string>();
-    let response: PageCollection = await client
+    let response: PageCollection | undefined = await client
       .api(endpoint)
       .select('id,subject,from,receivedDateTime,hasAttachments,importance,isRead')
       .top(Math.min(limit, 100))
       .orderby('receivedDateTime desc')
       .get();
 
-    while (response.value.length > 0 && allowedValues.length < limit) {
+    while (response && allowedValues.length < limit) {
       for (const message of response.value as Message[]) {
         if (allowedValues.length >= limit) break;
 
@@ -64,13 +64,11 @@ export const getOutlookMessageIdAllowedValues: TQoreGetAllowedValuesFunction<
         });
       }
 
-      if (allowedValues.length >= limit || !response['@odata.nextLink']) {
+      if (allowedValues.length >= limit) {
         break;
       }
 
-      response = await client
-        .api(nextListPosition(response['@odata.nextLink'], seen, 'Outlook, messages'))
-        .get();
+      response = await readNextGraphPage(client, response, seen, 'Outlook, messages');
     }
 
     return allowedValues;

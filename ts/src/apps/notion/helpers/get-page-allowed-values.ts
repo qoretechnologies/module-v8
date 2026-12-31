@@ -87,7 +87,12 @@ export const getNotionPageAllowedValues: TQoreGetAllowedValuesFunction<
       hasMore = pagesResponse.has_more;
 
       if (hasMore && allPages.length < 1000) {
-        nextCursor = nextListPosition(pagesResponse.next_cursor, positions);
+        nextCursor = nextListPosition(
+          pagesResponse.next_cursor,
+          positions,
+          'Notion, pages',
+          pagesResponse.results.length
+        );
         await new Promise((resolve) => setTimeout(resolve, 100));
       }
     }

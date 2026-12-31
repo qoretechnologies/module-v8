@@ -160,13 +160,9 @@ export const getShopifyAllowedValues = async <TNodeType, TAllowedValue>(
       const values = edges.map((edge) => mapper(edge.node));
       allowedValues.push(...values);
 
-      if (!pageInfo.endCursor) {
-        break;
-      }
-
       hasNextPage = pageInfo.hasNextPage;
       if (hasNextPage) {
-        cursor = nextListPosition(pageInfo.endCursor, seen, 'Shopify');
+        cursor = nextListPosition(pageInfo.endCursor, seen, 'Shopify', edges.length);
       }
     }
 

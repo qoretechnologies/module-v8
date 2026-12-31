@@ -11,7 +11,7 @@ import {
   getNotionRickTextFieldPlainText,
   NOTION_FETCH_DELAY,
 } from './constants';
-import { nextListPositionIfAny } from '../../../global/helpers/list-position';
+import { nextListPosition } from '../../../global/helpers/list-position';
 
 export const getNotionDataSourceAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -50,7 +50,14 @@ export const getNotionDataSourceAllowedValues: TQoreGetAllowedValuesFunction<
         }))
       );
 
-      nextCursor = nextListPositionIfAny(response.next_cursor, seen, 'Notion, data sources');
+      nextCursor = response.has_more
+        ? nextListPosition(
+            response.next_cursor,
+            seen,
+            'Notion, data sources',
+            response.results.length
+          )
+        : undefined;
 
       if (nextCursor) {
         await delay(NOTION_FETCH_DELAY);

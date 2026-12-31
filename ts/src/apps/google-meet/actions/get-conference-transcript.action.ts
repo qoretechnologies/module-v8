@@ -102,7 +102,8 @@ const getConferenceTranscript = QoreAppCreator.createLocalizedAction<typeof opti
         pageToken = nextListPositionIfAny(
           entriesResponse.data.nextPageToken,
           seen,
-          'Google Meet, transcript'
+          'Google Meet, transcript',
+          transcriptEntries.length
         );
       } while (pageToken);
 

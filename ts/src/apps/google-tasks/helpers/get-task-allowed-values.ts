@@ -29,7 +29,12 @@ export const getGoogleTaskAllowedValues: TQoreGetAllowedValuesFunction<
 
     const seen = new Set<string>();
     const nextPosition = (response: typeof initialTasksResponse) =>
-      nextListPositionIfAny(response.data.nextPageToken, seen, 'Google Tasks, tasks');
+      nextListPositionIfAny(
+        response.data.nextPageToken,
+        seen,
+        'Google Tasks, tasks',
+        response.data.items?.length ?? 0
+      );
     let nextPageToken = nextPosition(initialTasksResponse);
     const tasks: tasks_v1.Schema$Task[] = initialTasksResponse.data.items || [];
 

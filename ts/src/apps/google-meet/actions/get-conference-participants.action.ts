@@ -78,7 +78,8 @@ const getConferenceParticipants = QoreAppCreator.createLocalizedAction<typeof op
         pageToken = nextListPositionIfAny(
           participantsResponse.data.nextPageToken,
           seen,
-          'Google Meet, participants'
+          'Google Meet, participants',
+          participants.length
         );
       } while (pageToken);
 
@@ -116,7 +117,8 @@ const getConferenceParticipants = QoreAppCreator.createLocalizedAction<typeof op
                 attendancePageToken = nextListPositionIfAny(
                   attendanceResponse.data.nextPageToken,
                   seenAttendance,
-                  'Google Meet, sessions of a participant'
+                  'Google Meet, sessions of a participant',
+                  attendancePeriods.length
                 );
               } while (attendancePageToken);
 

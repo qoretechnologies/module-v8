@@ -159,17 +159,14 @@ export const fetchFigmaPaginatedRecords = async <
 
     const objectData = get(response, object) as ItemType[] | undefined;
 
-    if (!objectData?.length) {
-      break;
-    }
-
-    items.push(...objectData);
+    items.push(...(objectData ?? []));
 
     if (items.length < maxResults) {
       nextPage = nextListPositionIfAny(
         response.pagination?.next_page,
         seen,
-        nameListByPath('Figma', options.path)
+        nameListByPath('Figma', options.path),
+        objectData?.length ?? 0
       );
       await delay(fetchDelay);
     } else {

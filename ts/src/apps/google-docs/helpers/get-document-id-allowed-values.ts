@@ -3,7 +3,7 @@ import {
   TCustomConnOptions,
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
-import { nextListPosition } from '../../../global/helpers/list-position';
+import { nextListPositionIfAny } from '../../../global/helpers/list-position';
 import { createGoogleDriveClient } from '../../google-drive/helpers/constants';
 import { GoogleDocsError } from '../constants';
 
@@ -71,11 +71,8 @@ export const getGoogleDocsDocumentIdAllowedValues: TQoreGetAllowedValuesFunction
 
       const responseData = response?.data;
 
-      if (!responseData?.files) {
-        break;
-      }
-
-      const docsFiles = responseData.files.filter(
+      const files = responseData?.files ?? [];
+      const docsFiles = files.filter(
         (file) => file.mimeType === 'application/vnd.google-apps.document'
       );
 
@@ -87,12 +84,15 @@ export const getGoogleDocsDocumentIdAllowedValues: TQoreGetAllowedValuesFunction
         break;
       }
 
-      pageToken = responseData.nextPageToken
-        ? nextListPosition(responseData.nextPageToken, positions)
-        : undefined;
+      pageToken = nextListPositionIfAny(
+        responseData?.nextPageToken,
+        positions,
+        'Google Docs, documents',
+        files.length
+      );
     } while (pageToken);
 
-    return allowedValues;
+    return allowedValues.slice(0, maxResults);
   } catch (error: any) {
     throw new GoogleDocsError(
       `Failed to fetch Google Docs documents: ${error.message || `Unknown error: ${error}`}`

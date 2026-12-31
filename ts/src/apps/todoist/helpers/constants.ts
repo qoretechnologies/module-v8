@@ -159,16 +159,17 @@ export const fetchTodoistPaginatedRecords = async <
 
     const objectData = get(response, object) as ItemType[] | undefined;
 
-    if (!objectData?.length) {
-      break;
-    }
-
-    items.push(...objectData);
+    items.push(...(objectData ?? []));
 
     cursor = response.next_cursor;
 
     if (items.length < maxResults) {
-      cursor = nextListPositionIfAny(cursor, seen, nameListByPath('Todoist', path));
+      cursor = nextListPositionIfAny(
+        cursor,
+        seen,
+        nameListByPath('Todoist', path),
+        objectData?.length ?? 0
+      );
       await delay(fetchDelay);
     } else {
       cursor = undefined;
