@@ -607,8 +607,9 @@ function setenv(vr, value) {
                     dirmap{dname} = name;
                     # restricted programs for tenants load the app from its directory, as for an app registered
                     # from the index (TenantActionRunner, qoretechnologies/qore#6845)
+                    bool moved = TsaiProcessState::app_load_paths{name} != app_path;
                     TsaiProcessState::app_load_paths{name} = app_path;
-                    TenantAppStatuses::note(name, dname);
+                    TenantAppStatuses::note(name, dname, moved);
                 }
             } catch (hash<ExceptionInfo> ex) {
                 TSAI::error("Failed to load app from %y: %s: %s", app_path, ex.err, ex.desc);

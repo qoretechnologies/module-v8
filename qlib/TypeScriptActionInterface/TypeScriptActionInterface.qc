@@ -1399,8 +1399,9 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 "cwd": dirname(apps_dir),
                 "pending_path": apps_dir + DirSep + dname,
             };
+            bool moved = TsaiProcessState::app_load_paths{name} != apps_dir + DirSep + dname;
             TsaiProcessState::app_load_paths{name} = apps_dir + DirSep + dname;
-            TenantAppStatuses::note(name, dname);
+            TenantAppStatuses::note(name, dname, moved);
             appcasemap{appname} = name;
             TypeScriptActionInterface::registerPendingAppScheme(name);
             TypeScriptActionInterface::registerPendingCatalogueApp(name);
@@ -7332,8 +7333,9 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         # the paths are process-wide (qoretechnologies/qore#6749)
         TsaiProcessState::checkHostScope("record the load path of an app of the TypeScript action "
             "interface");
+        bool moved = TsaiProcessState::app_load_paths{app} != path;
         TsaiProcessState::app_load_paths{app} = path;
-        TenantAppStatuses::note(app, basename(path));
+        TenantAppStatuses::note(app, basename(path), moved);
     }
 
     #! Returns the pool of the catalogue that registered an app, if any

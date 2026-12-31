@@ -91,6 +91,7 @@ class TenantAppStatusTest inherits QUnit::Test {
         addTestCase("a call whose app changes meanwhile", \changedTest());
         addTestCase("refusals while a function runs", \runningTest());
         addTestCase("the text of a refusal in an error of the app", \textTest());
+        addTestCase("many refusals of many actions", \fullTest());
         addTestCase("the names of a refusal", \namesTest());
         addTestCase("a refusal after the refusal of a body", \bodyTest());
         addTestCase("refusals of a poll and an event source", \eventTest());
@@ -184,6 +185,9 @@ const run_events = async (ctx, emit, stop, checkpoint) => { await fetch(ctx.opts
 exports.actionsCatalogue = {registerAppActions: (api) => {
     api.registerApp({name: app, ...text(app), groups: ['Other'], logo: 'PHN2Zy8+', logo_file_name: 'test.svg',
         logo_mime_type: 'image/svg+xml', rest: {data: 'json', url: 'tsrest-' + app + '://127.0.0.1'}, dynamic: true});
+    if (typeof more !== 'undefined') {
+        Object.assign(actions, more);
+    }
     for (const name of Object.keys(actions)) {
         api.registerAction({app, action: name, ...text(name), action_code: 2, api_function: actions[name], options});
     }
@@ -543,7 +547,7 @@ async function runWithTimeout(p, d) { return await (typeof p === 'function' ? p(
             # the function is refused a builtin
             {"what": "refusal", "action": "first", "head": ""},
         )) {
-            foreach string how in ("nothing", "invalidate", "probe", "replace", "remove") {
+            foreach string how in ("nothing", "invalidate", "move", "probe", "replace", "remove") {
                 string label = i.what + ": " + how;
                 string script = register("st-changed");
                 write(script, i.head + ReadOnlyFile::readTextFile(script));
@@ -557,6 +561,9 @@ async function runWithTimeout(p, d) { return await (typeof p === 'function' ? p(
                     switch (how) {
                         case "invalidate":
                             TenantActionRunner::invalidateAppStatuses("st-changed");
+                            break;
+                        case "move":
+                            TypeScriptActionInterface::recordAppLoadPath("st-changed", tmp.path + "/" + i.what);
                             break;
                         case "probe":
                             # the file was repaired after the program was built
@@ -673,19 +680,33 @@ async function runWithTimeout(p, d) { return await (typeof p === 'function' ? p(
             TenantActionRunner::getAppStatus("st-text").refused_at_runtime));
         assertEq("unprobed", TenantActionRunner::getAppStatus("st-text").state);
 
-        # names that a program gives, for an error without an action and for two actions: the list has an end
+        # names that a program gives, for functions without an action: no more than 10
         list<string> names = keys TenantActionRunner::RefusedNames;
         map TenantAppStatusTest::mapText("st-text", $1), names;
-        assertEq(2 + names.size(), TenantActionRunner::getAppStatus("st-text").refused_at_runtime.size());
-        foreach string name in (names) {
-            if ($# > 100 - names.size()) {
-                break;
+        assertEq(11, TenantActionRunner::getAppStatus("st-text").refused_at_runtime.size());
+        # another action has its own
+        assertEq("fs", exec("st-text", "first", NOTHING).arg.builtin);
+        assertEq(("first", "fs"),
+            TenantActionRunner::getAppStatus("st-text").refused_at_runtime.last(){"action", "builtin"}.values());
+    }
+
+    #! The entries of an app have an end, however many actions it has
+    fullTest() {
+        register("st-full", "const more = {};
+for (let i = 0; i < 11; ++i) {
+    more['text' + i] = async (o) => { throw new Error(o.url); };
+}");
+        list<string> names = keys TenantActionRunner::RefusedNames;
+        splice names, 11;
+        foreach int i in (xrange(11)) {
+            foreach string name in (names) {
+                assertEq(name, exec("st-full", "text" + i, {"url": refusalText(name)}).arg.builtin);
             }
-            assertEq(name, exec("st-text", "text", {"url": refusalText(name)}).arg.builtin);
+            assertEq(min((i + 1) * 10, 100),
+                TenantActionRunner::getAppStatus("st-full").refused_at_runtime.size(), "action " + i);
         }
-        assertEq(100, TenantActionRunner::getAppStatus("st-text").refused_at_runtime.size());
-        before = TenantActionRunner::getAppStatusGeneration();
-        exec("st-text", "first", NOTHING);
+        int before = TenantActionRunner::getAppStatusGeneration();
+        assertEq("fs", exec("st-full", "first", NOTHING).arg.builtin);
         assertEq(before, TenantActionRunner::getAppStatusGeneration());
     }
 
@@ -695,6 +716,11 @@ async function runWithTimeout(p, d) { return await (typeof p === 'function' ? p(
         list<auto> names = map replace($1, "node:", ""), parse_json(pgm.getGlobal().names);
         assertTrue(inlist("fs", names));
         assertEq((), (select names, !TenantActionRunner::RefusedNames{$1}));
+        # and so has everything that the program's own code names
+        string source = ReadOnlyFile::readTextFile(get_script_dir() + "/../src/restricted-bootstrap.js");
+        list<string> own = source =~ x/(?:denied|denial)\('([^']+)'\)/g;
+        assertGt(10, own.size());
+        assertEq((), (select own, !TenantActionRunner::RefusedNames{$1}));
     }
 
     #! The error of the app is mapped with its action, also if the error of the call is another one
@@ -795,6 +821,15 @@ async function runWithTimeout(p, d) { return await (typeof p === 'function' ? p(
         assertEq(all.generation, sandbox_pgm.callFunction("run", int sub () {
             return TenantActionRunner::getAppStatusGeneration();
         }));
+        # when a call of another tenant found an app unavailable is not for it
+        string script = register("st-box-call");
+        write(script, "require('vm');\n" + ReadOnlyFile::readTextFile(script));
+        assertEq(Unsupported, exec("st-box-call", "plain", NOTHING).err);
+        assertTrue(exists TenantActionRunner::getAppStatus("st-box-call").probed);
+        rv = sandbox_pgm.callFunction("run", *hash<TsTenantAppStatus> sub () {
+            return TenantActionRunner::getAppStatus("st-box-call");
+        });
+        assertEq(("unavailable", "call", False), (rv.state, rv.source, exists rv.probed));
         # an unavailable app: neither the builtin nor the text of an error
         rv = sandbox_pgm.callFunction("run", *hash<TsTenantAppStatus> sub () {
             return TenantActionRunner::getAppStatus("st-load");

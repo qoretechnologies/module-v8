@@ -1126,7 +1126,11 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
         } catch (hash<ExceptionInfo> ex) {
             # a request that only reads can be repeated
             if (DataProviderReadOnlyHttpMethods{prov.getMethod().upr()}) {
-                rethrow ex.err, ex.desc, countRequest(ex.err, ex.arg);
+                if (ex.err == TenantActionRunner::ErrorUnsupported) {
+                    rethrow ex.err, ex.desc, countRequest(ex.err, ex.arg);
+                }
+                # the same error, as a CancellationScope of the caller knows its cancellation by it
+                rethrow;
             }
             hash<auto> err = getAnsweredError(answer, ex);
             rethrow err.err, err.desc, err.arg;
@@ -1173,9 +1177,8 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
                     # the key tells about the converter's call only; the request of the action was carried out
                     arg.may_have_completed = True;
                 }
-                arg = countRequest(ex.err, arg);
             }
-            return {"err": ex.err, "desc": desc, "arg": arg};
+            return {"err": ex.err, "desc": desc, "arg": countRequest(ex.err, arg)};
         }
         # the original argument is not given: it can have an "alterr" key, or data of the answer
         return {

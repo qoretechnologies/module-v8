@@ -73,7 +73,8 @@ public hashdecl TsTenantAppStatus {
     #! call did not load)
     string source;
 
-    #! when the app was probed or refused; set if \c source is \c "probe" or \c "call"
+    #! when the app was probed or refused; set if \c source is \c "probe" or \c "call"; not set for \c "call" while a
+    #! sandbox governs the code that asks
     *date probed;
 
     #! why the app is unavailable: \c "builtin" (it needs a builtin that tenants do not get while it loads), \c "load"
@@ -97,8 +98,9 @@ public hashdecl TsTenantAppStatus {
 
     #! the calls that were refused while a function of the app ran, since the app was registered, invalidated or probed
     /** A hint, no later call is refused for it.  Each action and builtin is there once, with at most 100 entries for an
-        app.  A refusal that the app handles, or whose error it replaces by its own, is not there; an error of the app
-        that has the text of a refusal is there.  Empty while a sandbox governs the code that asks
+        app and 10 for an action: a list with so many entries can be incomplete.  A refusal that the app handles, or
+        whose error it replaces by its own, is not there; an error of the app that has the text of a refusal is there.
+        Empty while a sandbox governs the code that asks
     */
     list<hash<TsTenantRuntimeRefusal>> refused_at_runtime = ();
 }
@@ -125,7 +127,7 @@ hashdecl TsAppEntry {
     #! the probe that runs; removed by a registration or an invalidation, so that its result is discarded
     *TenantAppProbe probe;
 
-    #! new with each registration, invalidation and result of a probe, also if the app had no result before; see
+    #! new with each registration, invalidation, directory and result of a probe, also without a result before; see
     #! TenantAppStatuses::getMark()
     int mark;
 }
@@ -153,15 +155,25 @@ class TenantAppStatuses {
         #! the maximum number of entries in \c refused_at_runtime of an app
         const MaxRuntimeRefusals = 100;
 
+        #! the maximum number of entries of one action, or of the functions that belong to none
+        const MaxActionRefusals = 10;
+
         #! the last mark that was given; see getMark()
         static int last_mark = 0;
     }
 
     #! Makes an app known that is registered from the index or that is completed; an entry that exists stays
-    static note(string app, *string id) {
+    /** @param app the app
+        @param id the directory of the app in the catalogue
+        @param moved if the app is loaded from another directory from now on: what a call finds out about the files of
+        the old one is not recorded any more
+    */
+    static note(string app, *string id, bool moved = False) {
         AutoLock al(lock);
         if (!entries{app}) {
             TenantAppStatuses::addLocked(app);
+        } else if (moved) {
+            entries{app}.mark = ++last_mark;
         }
         if (id) {
             entries{app}.status.id = id;
@@ -233,7 +245,7 @@ class TenantAppStatuses {
         return entries{app}.status;
     }
 
-    #! Returns the mark of an app, which changes when the app is registered again, invalidated or probed
+    #! Returns the mark of an app, which changes when the app is registered again, invalidated, moved or probed
     /** Taken before the source of the app is read: what a call finds out about this source is recorded only if the mark
         is still the same then, so that it is not recorded for another app with the name
 
@@ -278,7 +290,8 @@ class TenantAppStatuses {
         AutoLock al(lock);
         if (!entries{app} || (exists mark && entries{app}.mark != mark)
             || entries{app}.status.refused_at_runtime.size() >= MaxRuntimeRefusals
-            || (select entries{app}.status.refused_at_runtime, $1.action == action && $1.builtin == builtin)) {
+            || (select entries{app}.status.refused_at_runtime, $1.action == action && $1.builtin == builtin)
+            || (select entries{app}.status.refused_at_runtime, $1.action == action).size() >= MaxActionRefusals) {
             return;
         }
         hash<TsTenantRuntimeRefusal> refusal({"time": now_us()});

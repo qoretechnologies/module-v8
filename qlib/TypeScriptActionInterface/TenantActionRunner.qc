@@ -2374,8 +2374,9 @@ public class TenantActionRunner {
         waits for a probe, so it can be made on any thread.
 
         Trusted code can also read it while it serves the request of a workspace.  While a sandbox governs the thread,
-        the status has neither \c builtin nor \c package nor \c error, and the entries of \c unavailable_actions,
-        \c possibly_unavailable does not say what would be refused, and \c refused_at_runtime is empty.
+        the status has neither \c builtin nor \c package nor \c error.  \c unavailable_actions and
+        \c possibly_unavailable have only the names of the actions, \c refused_at_runtime is empty, and \c probed is
+        not set if a call found that the app is unavailable.
 
         A host offers an app if its state is @ref AppAvailable.  The module itself makes the calls of an app that was
         not probed: the host decides if it offers such an app.
@@ -2474,8 +2475,11 @@ public class TenantActionRunner {
         remove status.error;
         map status.unavailable_actions{$1} = <TsTenantUnavailableAction>{}, keys status.unavailable_actions;
         map status.possibly_unavailable{$1} = <TsTenantUnavailableAction>{}, keys status.possibly_unavailable;
-        # it tells what the calls of other tenants did, and when
+        # these tell what the calls of other tenants did, or when
         status.refused_at_runtime = ();
+        if (status.source == "call") {
+            remove status.probed;
+        }
         return status;
     }
 
@@ -3493,8 +3497,9 @@ public class TenantActionRunner {
         "cluster", "worker_threads", "vm", "v8", "inspector", "repl", "readline", "module", "wasi", "trace_events",
         "sqlite");
 
-    #! all names that a refusal can have: the builtins of Node.js, and what restricted-bootstrap.js names itself
-    /** Any other name is not one that a restricted program gives (see isBuiltinName())
+    #! the names of a refusal that are recorded: the builtins of Node.js, and what restricted-bootstrap.js names itself
+    /** The only other refusals of a restricted program are those of files, whose names are not recorded (see
+        isBuiltinName())
     */
     const RefusedNames = map {$1: True}, (RefusedBuiltins + ("_http_agent", "_http_client", "_http_common",
         "_http_incoming", "_http_outgoing", "_http_server", "_stream_duplex", "_stream_passthrough",
@@ -3505,7 +3510,9 @@ public class TenantActionRunner {
         "stream/promises", "stream/web", "string_decoder", "sys", "test", "test/reporters", "timers",
         "timers/promises", "tty", "url", "util", "util/types", "zlib",
         # no modules
-        "import()", "process.exit", "the network"));
+        "import()", "process.exit", "the network", "fs.openAsBlob()", "crypto.setEngine()", "tls.getCACertificates()",
+        "the option privateKeyEngine", "the option clientCertEngine",
+        "the transfer of an object other than an ArrayBuffer"));
 
     #! the file of the module's catalogue that gives the clients of Google's libraries the fetch() of the program
     /** The import() of the libraries' HTTP client (gaxios, @ref GaxiosVersion) is no finding of @ref probeApps() for
@@ -4750,7 +4757,8 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             ++count{tenant}{app};
         }
         # before the source is read: a registration sets the new source first, and then the mark
-        int mark;
+        # not known if the thread is stopped before
+        int mark = 0;
         try {
             mark = TenantAppStatuses::getMark(app);
             hash<auto> pgm = TenantActionRunner::buildTrusted(app);
