@@ -3242,7 +3242,12 @@ void QoreV8SetupDeleter::operator()(node::CommonEnvironmentSetup* setup) const {
     }
     // the lock cannot be held here, as the destructor disposes of the isolate after giving its own lock back; the
     // program has been destroyed, so no other thread uses the isolate in between
-    delete setup;
+    {
+        // the release task of the page pool that the disposal posts to another isolate runs in a worker thread
+        // (qoretechnologies/qore#10405)
+        QoreV8DisposeScope dispose_scope(isolate);
+        delete setup;
+    }
 #ifdef DEBUG
     // finish_garbage_collection() was not called: the probe was not finalized before the environment was freed
     if (probe_state.isolate == isolate) {

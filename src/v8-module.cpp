@@ -457,6 +457,47 @@ static QoreValue f_dbg_cleanup_probe_state(const QoreListNode*, RuntimeConfig&, 
     return new QoreStringNode(qore_v8_dbg_cleanup_probe_state());
 }
 
+//! Returns the state of the release task of the page pool (qoretechnologies/qore#10405)
+/** Debug builds only, for tests: \c covered tells if the version of V8 is one whose sources were read; \c kept and
+    \c pending are 0 or 1: the kept task and the task of a worker thread that runs it; \c taken, \c replaced and
+    \c run count the tasks; \c running is the number of tasks that are being run (0 or 1); \c alive is the number of
+    tasks of the form of the release task that exist, read together with the others
+*/
+static QoreValue f_dbg_release_task_state(const QoreListNode*, RuntimeConfig&, ExceptionSink* xsink) {
+    int kept, pending, running;
+    int64_t taken, replaced, run, alive;
+    platform->getReleaseTaskKeeper().getState(kept, pending, running, taken, replaced, run, alive);
+    ReferenceHolder<QoreHashNode> rv(new QoreHashNode(autoTypeInfo), xsink);
+#ifdef QORE_V8_KEEP_RELEASE_TASK
+    rv->setKeyValue("covered", true, xsink);
+#else
+    rv->setKeyValue("covered", false, xsink);
+#endif
+    rv->setKeyValue("kept", kept, xsink);
+    rv->setKeyValue("pending", pending, xsink);
+    rv->setKeyValue("running", running, xsink);
+    rv->setKeyValue("taken", taken, xsink);
+    rv->setKeyValue("replaced", replaced, xsink);
+    rv->setKeyValue("run", run, xsink);
+    rv->setKeyValue("alive", alive, xsink);
+    return rv.release();
+}
+
+//! Runs the kept release task of the page pool now (qoretechnologies/qore#10405)
+/** Debug builds only, for tests; the function is the one of the task of the worker thread.  It returns when no task
+    is being run any more, also by the worker thread.  The task of the worker thread that was posted for the kept task
+    stays posted and finds nothing to run; one that a later task needs is posted then, so that two can be posted for a
+    while
+
+    @return True if a task was run
+*/
+static QoreValue f_dbg_run_release_task(const QoreListNode*, RuntimeConfig&, ExceptionSink*) {
+    QoreV8ReleaseTaskKeeper& keeper = platform->getReleaseTaskKeeper();
+    bool ran = keeper.runKept();
+    keeper.waitIdle();
+    return ran;
+}
+
 //! Returns the heap check counts of a program: interrupts requested, their callbacks run, and checks made
 /** Debug builds only, for tests (qoretechnologies/qore#9288)
 */
@@ -610,6 +651,10 @@ static QoreStringNode* v8_module_init_intern(bool repeat) {
         V8NS->addBuiltinVariant("dbg_heap_check_fail_drains", f_dbg_heap_check_fail_drains, QCF_NO_FLAGS,
             QDOM_EMBEDDED_LOGIC | QDOM_UNCONTROLLED_API, nothingTypeInfo, 2,
             QC_JAVASCRIPTPROGRAM->getTypeInfo(), QORE_PARAM_NO_ARG, "js", bigIntTypeInfo, QORE_PARAM_NO_ARG, "n");
+        V8NS->addBuiltinVariant("dbg_release_task_state", f_dbg_release_task_state, QCF_NO_FLAGS,
+            QDOM_EMBEDDED_LOGIC | QDOM_UNCONTROLLED_API, hashTypeInfo, 0);
+        V8NS->addBuiltinVariant("dbg_run_release_task", f_dbg_run_release_task, QCF_NO_FLAGS,
+            QDOM_PROCESS | QDOM_UNCONTROLLED_API, boolTypeInfo, 0);
         V8NS->addBuiltinVariant("dbg_call_locked", f_dbg_call_locked, QCF_NO_FLAGS,
             QDOM_THREAD_CONTROL | QDOM_UNCONTROLLED_API, nothingTypeInfo, 3,
             QC_JAVASCRIPTPROGRAM->getTypeInfo(), QORE_PARAM_NO_ARG, "js", codeTypeInfo, QORE_PARAM_NO_ARG, "code",

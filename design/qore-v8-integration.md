@@ -350,6 +350,32 @@ runs after that.
     without the isolate's lock. The wrapper adds only the posted task and a reference to the mark, so
     its own part needs neither the isolate nor its lock.
   - Worker isolates are registered through the wrapper too; their mark is never set.
+  - **The release task of the page pool** (qoretechnologies/qore#10405): when an isolate is disposed,
+    `PagePool::ReleaseOnTearDown()` (V8's `heap/page-pool.cc`) moves the pages that it kept for later use to
+    the pool of its isolate group and posts a task that frees them, with a delay of 8 s, to the foreground
+    runner of *another* isolate, the group's first live one. Such a task runs only when that program's
+    event loop turns, which an idle program never does: each ended program left one task behind.
+    - The module disposes of an isolate only in `QoreV8SetupDeleter`, inside a `QoreV8DisposeScope` (a
+      thread-local mark of the isolate). A delayed foreground post to another isolate's runner, with the
+      delay 8 s, while this thread disposes of an isolate is the release task: in the sources read it is the
+      only such post; the others go to their own isolate's runner, or are non-nestable posts of JavaScript
+      code (`grep -rnE "Post(NonNestable)?DelayedTask\(" deps/v8/src` in Node's sources).
+    - `QoreV8ReleaseTaskKeeper` keeps only the newest one (a later task frees the pages of all earlier
+      ones) and runs it in one delayed task of a worker thread. The task needs no isolate scope and runs no
+      JavaScript; it is a cancelable task of its target isolate, which cancels it when it is disposed, so a
+      task whose target has ended does nothing. A replaced task is destroyed after the keeper's lock is
+      released: its destructor takes the lock of its task manager.
+    - **Not covered:** an isolate that Node.js disposes of itself, the isolate of a thread of `worker_threads`
+      that a program starts. Node disposes of it in the worker's own thread, where no `QoreV8DisposeScope` is set,
+      so its release task is forwarded as before, and it stays in an idle first program (about 300 bytes per
+      ended worker). `node::MultiIsolatePlatform::DisposeIsolate()` is not virtual, and `UnregisterIsolate()` is
+      called only after the heap has been torn down, so the platform cannot mark that disposal.
+    - The recognition is limited to the versions of V8 whose sources were read (`QORE_V8_KEEP_RELEASE_TASK`
+      in `src/QoreV8Platform.h`); with any other version the task is forwarded as before, and the first row
+      of `test/js-release-task.qtest` fails. **When a new Node.js version is supported, read `page-pool.cc`
+      and the delayed posts again** before the version is added there. That row needs the debug functions, which exist only in debug builds of the module: a new
+      version that is tested only with a release build goes back to the old state without a red row (no
+      fault, only the 300 bytes per program), so the new version is tested with a debug build too.
   - The wrapper overrides every virtual function of `node::MultiIsolatePlatform` and
     `v8::Platform`, also those with a default implementation, which V8 would use silently instead of
     Node's. **When a new Node.js version is supported, compare both headers** (`node.h`,

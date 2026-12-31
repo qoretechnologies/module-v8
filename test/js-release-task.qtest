@@ -1,0 +1,221 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# When a program ends, V8 posts the task that frees the pages that its isolate kept for later use to the event loop of
+# another program, with a delay of 8 seconds.  The loop of an idle program does not turn: each ended program left a
+# task behind as long as the first program stayed idle.  The module keeps only the newest such task and runs it in a
+# worker thread (qoretechnologies/qore#10405).
+#
+# The test uses the debug functions of the module; without them it is skipped.
+
+%requires v8
+%requires QUnit
+%exec-class JsReleaseTaskTest
+
+class JsReleaseTaskTest inherits QUnit::Test {
+    private {
+        #! the programs of the first series; the second one has four times as many
+        const Programs = 25;
+    }
+
+    constructor() : QUnit::Test("js-release-task", "1.0", \ARGV) {
+        addTestCase("the version of V8 is one whose sources were read", \coveredTest());
+        addTestCase("one task for any number of ended programs", \seriesTest());
+        addTestCase("the kept task is run in another thread", \runTest());
+        addTestCase("the program that the task was posted to ends first", \targetEndsTest());
+        addTestCase("programs that end while others run", \concurrentTest());
+        set_return_value(main());
+    }
+
+    #! Skips the case without the debug functions of the module
+    private checkHooks() {
+        try {
+            call_function("V8::dbg_release_task_state");
+        } catch (hash<ExceptionInfo> ex) {
+            testSkip(sprintf("this build has no release task debug functions: %s: %s", ex.err, ex.desc));
+        }
+    }
+
+    private static hash<auto> state() {
+        return call_function("V8::dbg_release_task_state");
+    }
+
+    private static bool runKept() {
+        return call_function("V8::dbg_run_release_task");
+    }
+
+    #! Runs the kept task, if any, so that a case starts without one; returns when no task is being run, also by the
+    #! worker thread
+    private static flush() {
+        JsReleaseTaskTest::runKept();
+    }
+
+    #! Builds a program and runs a little code in it, so that its heap has pages
+    private static JavaScriptProgram build(int i) {
+        JavaScriptProgram js("globalThis.data = []; for (let i = 0; i < 2000; ++i) { globalThis.data.push({i}); }\n"
+            "globalThis.size = () => globalThis.data.length;", "release-" + i + ".js");
+        return js;
+    }
+
+    #! Builds and ends a number of programs one after the other; returns the sizes that their code returned
+    private static list<int> series(int count) {
+        list<int> rv = ();
+        for (int i = 0; i < count; ++i) {
+            JavaScriptProgram js = JsReleaseTaskTest::build(i);
+            push rv, js.getGlobal().size.toData()();
+        }
+        return rv;
+    }
+
+    #! Checks that each task that was taken was replaced or run, once none is kept and none is being run
+    private checkAccounted(hash<auto> s, string label) {
+        assertEq(0, s.kept, label + ": kept");
+        assertEq(0, s.running, label + ": running");
+        assertEq(s.taken, s.replaced + s.run, label + ": taken = replaced + run");
+    }
+
+    coveredTest() {
+        checkHooks();
+        # this row fails with a version of V8 whose sources were not read: the task is forwarded there, and the
+        # versions of the module's #if must be checked against the sources of the new version
+        assertTrue(JsReleaseTaskTest::state().covered, "the release task is recognized in this version of V8");
+    }
+
+    seriesTest() {
+        checkHooks();
+        JsReleaseTaskTest::flush();
+        # the first program stays idle; V8 posts the tasks to it
+        JavaScriptProgram first = JsReleaseTaskTest::build(-1);
+        hash<auto> s0 = JsReleaseTaskTest::state();
+        list<int> sizes = JsReleaseTaskTest::series(Programs);
+        hash<auto> s1 = JsReleaseTaskTest::state();
+        sizes += JsReleaseTaskTest::series(Programs * 4);
+        hash<auto> s2 = JsReleaseTaskTest::state();
+
+        # the programs ran their code
+        assertEq(Programs * 5, sizes.size());
+        assertEq((select sizes, $1 != 2000), ());
+
+        # at most one task exists after each series: four times as many programs do not leave more; without the
+        # repair, each program that ended left one in the queue of the first program
+        assertLe(s1.kept + s1.running, s1.alive, "release tasks after " + Programs + " programs");
+        assertLe(s2.kept + s2.running, s2.alive, "release tasks after " + (Programs * 5) + " programs");
+        # tasks were posted: a program with pages of its own leaves them to the pool
+        assertGt(0, s1.taken - s0.taken, "tasks were taken in the first series");
+        assertGt(0, s2.taken - s1.taken, "tasks were taken in the second series");
+        assertGe(s1.taken - s0.taken, Programs);
+        assertGe(s2.taken - s1.taken, Programs * 4);
+        assertLe(1, s1.kept);
+        assertLe(1, s2.kept);
+        assertLe(1, s1.running);
+        assertLe(1, s2.running);
+        assertLe(1, s2.pending);
+        assertEq(s2.taken, s2.replaced + s2.run + s2.kept);
+
+        # the first program is not needed for the task
+        assertEq(2000, first.getGlobal().size.toData()());
+        delete first;
+        JsReleaseTaskTest::flush();
+        hash<auto> s3 = JsReleaseTaskTest::state();
+        checkAccounted(s3, "after the series");
+        assertEq(0, s3.alive);
+    }
+
+    runTest() {
+        checkHooks();
+        JsReleaseTaskTest::flush();
+        JavaScriptProgram first = JsReleaseTaskTest::build(-1);
+        JsReleaseTaskTest::series(3);
+        hash<auto> s0 = JsReleaseTaskTest::state();
+        assertGt(0, s0.taken);
+        # the kept task is run once: here, or by the task of the worker thread if its delay has ended
+        JsReleaseTaskTest::runKept();
+        hash<auto> s1 = JsReleaseTaskTest::state();
+        assertEq(s0.run + s0.kept, s1.run);
+        checkAccounted(s1, "after a run");
+        assertEq(0, s1.alive);
+        # nothing is kept now
+        assertFalse(JsReleaseTaskTest::runKept());
+        assertEq(s1.run, JsReleaseTaskTest::state().run);
+
+        # a task that is taken after the run is kept and posted to a worker thread again
+        JsReleaseTaskTest::series(3);
+        hash<auto> s2 = JsReleaseTaskTest::state();
+        assertGt(s1.taken, s2.taken);
+        assertLe(s2.kept + s2.running, s2.alive);
+        JsReleaseTaskTest::flush();
+        checkAccounted(JsReleaseTaskTest::state(), "after the second run");
+        # the program that the tasks were posted to still runs its code
+        assertEq(2000, first.getGlobal().size.toData()());
+    }
+
+    targetEndsTest() {
+        checkHooks();
+        JsReleaseTaskTest::flush();
+        hash<auto> s0;
+        {
+            JavaScriptProgram first = JsReleaseTaskTest::build(-1);
+            JsReleaseTaskTest::series(2);
+            s0 = JsReleaseTaskTest::state();
+            # the task is posted to the first program, which ends now: V8 cancels its tasks
+        }
+        assertGt(0, s0.taken, "a task was taken");
+        # the kept task, if the worker thread did not run it before, is run after its program has ended: it does
+        # nothing, and it is destroyed in this thread
+        JsReleaseTaskTest::flush();
+        hash<auto> s1 = JsReleaseTaskTest::state();
+        checkAccounted(s1, "after the end of the program");
+        assertEq(0, s1.alive);
+
+        # programs that end later post tasks to a program that is there
+        JavaScriptProgram next = JsReleaseTaskTest::build(-2);
+        assertEq((2000, 2000), JsReleaseTaskTest::series(2));
+        assertGt(s1.taken, JsReleaseTaskTest::state().taken);
+        JsReleaseTaskTest::flush();
+        checkAccounted(JsReleaseTaskTest::state(), "after the next programs");
+    }
+
+    concurrentTest() {
+        checkHooks();
+        JsReleaseTaskTest::flush();
+        JavaScriptProgram first = JsReleaseTaskTest::build(-1);
+        hash<auto> s0 = JsReleaseTaskTest::state();
+        # threads end programs while the kept task is run in this thread
+        const int Threads = 4;
+        Counter done(Threads);
+        list<auto> errors = ();
+        Mutex m();
+        for (int t = 0; t < Threads; ++t) {
+            background sub () {
+                on_exit done.dec();
+                try {
+                    JsReleaseTaskTest::series(Programs);
+                } catch (hash<ExceptionInfo> ex) {
+                    m.lock();
+                    on_exit m.unlock();
+                    push errors, sprintf("%s: %s", ex.err, ex.desc);
+                }
+            }();
+        }
+        # as many runs as programs, whether a task is kept or not; the program that the tasks are posted to runs
+        # its code meanwhile
+        list<int> sizes = ();
+        for (int i = 0; i < Threads * Programs; ++i) {
+            JsReleaseTaskTest::runKept();
+            push sizes, first.getGlobal().size.toData()();
+        }
+        done.waitForZero();
+        assertEq((select sizes, $1 != 2000), ());
+        assertEq((), errors);
+        hash<auto> s1 = JsReleaseTaskTest::state();
+        assertLe(s1.kept + s1.running, s1.alive, "release tasks after " + (Threads * Programs) + " programs");
+        assertGe(s1.taken - s0.taken, Threads * Programs);
+        assertGt(0, s1.taken - s0.taken);
+        JsReleaseTaskTest::flush();
+        hash<auto> s2 = JsReleaseTaskTest::state();
+        checkAccounted(s2, "after the threads");
+        assertEq(0, s2.alive);
+    }
+}
