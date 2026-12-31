@@ -587,6 +587,12 @@ public auto sub catalogue(string app) {
                 f.write(args[2] + ": planned error");
                 return "changed";
             }
+            # the starts of the app declare no I/O that a sandbox does not control
+            case "controlled": {
+                File f();
+                f.open2(dirname(dir) + "/controlled-" + app, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+                return "changed";
+            }
             # the cause of the failure is gone, or there again
             case "repair": unlink(dir + "/apps/" + app + "/broken"); return "repaired";
             # the connection types of the apps that a caller gets that loads all types, or the error
