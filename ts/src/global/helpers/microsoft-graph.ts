@@ -20,7 +20,7 @@ import {
   wasNeverSent,
   WriteError,
 } from './unconfirmed-request';
-import { getNextHop } from './redirected-write';
+import { getNextHop, isSameHost } from './redirected-write';
 
 const getMethod = ({ request, options }: Pick<Context, 'request' | 'options'>) =>
   typeof request === 'string' ? options?.method : (request as Request).method;
@@ -42,6 +42,25 @@ const getRedirectTarget = (response: Response): URL | undefined => {
   }
 };
 
+/** The headers that carry a login */
+const LOGIN_HEADERS = ['authorization', 'cookie', 'proxy-authorization'];
+
+const dropLogin = ({ request, options }: Context) => {
+  if (typeof request !== 'string') {
+    LOGIN_HEADERS.forEach((name) => request.headers.delete(name));
+  }
+  const headers = options?.headers;
+  if (headers instanceof Headers) {
+    LOGIN_HEADERS.forEach((name) => headers.delete(name));
+  } else if (Array.isArray(headers)) {
+    options!.headers = headers.filter(([name]) => !LOGIN_HEADERS.includes(name.toLowerCase()));
+  } else if (headers) {
+    Object.keys(headers)
+      .filter((name) => LOGIN_HEADERS.includes(name.toLowerCase()))
+      .forEach((name) => delete (headers as Record<string, string>)[name]);
+  }
+};
+
 /**
  * Sees each answer before the library follows a redirect.  The library's handler for repetitions is outside of that one
  * for redirects, and would send a request again that was already redirected.
@@ -49,10 +68,14 @@ const getRedirectTarget = (response: Response): URL | undefined => {
  * The library follows a redirect to another host, too, without the login but with the body.  After 303 it sends a GET
  * request to the first address and not to that of the redirect: its answer says nothing about the request that writes.
  * Such redirects end here.  The address that is checked is the one that the next request is sent to.
+ *
+ * A request that only reads is redirected to another host without the login, whatever form the address has.
  */
-class RedirectedWriteHandler implements Middleware {
+class RedirectGuard implements Middleware {
   private next?: Middleware;
   private readonly redirected = new WeakSet<Context>();
+  /** the address that a request was last sent to */
+  private readonly sentTo = new WeakMap<Context, URL>();
 
   setNext(next: Middleware) {
     this.next = next;
@@ -63,10 +86,28 @@ class RedirectedWriteHandler implements Middleware {
     return this.redirected.has(context);
   }
 
-  async execute(context: Context) {
-    if (this.redirected.has(context) && typeof context.request === 'string') {
-      context.request = new URL(context.request).href;
+  /** The library gives a request without the login only if it finds another host in the text of the address */
+  private checkAddress(context: Context) {
+    const { request } = context;
+    let url: URL;
+    try {
+      url = new URL(typeof request === 'string' ? request : request.url);
+    } catch {
+      // fetch() refuses it
+      return;
     }
+    const last = this.sentTo.get(context);
+    if (last && !isSameHost(last, url)) {
+      dropLogin(context);
+    }
+    if (last && typeof request === 'string') {
+      context.request = url.href;
+    }
+    this.sentTo.set(context, url);
+  }
+
+  async execute(context: Context) {
+    this.checkAddress(context);
     await this.next!.execute(context);
     const { request, response, options } = context;
     const status = response?.status;
@@ -95,7 +136,7 @@ class RedirectedWriteHandler implements Middleware {
 class UnconfirmedRequestHandler implements Middleware {
   private next?: Middleware;
 
-  constructor(private readonly redirects: RedirectedWriteHandler) {}
+  constructor(private readonly redirects: RedirectGuard) {}
 
   setNext(next: Middleware) {
     this.next = next;
@@ -133,7 +174,7 @@ export const createMicrosoftGraphClient = (token: string): Client => {
         response.status === 429 || isReadMethod(getMethod({ request, options }))
     )
   );
-  const redirects = new RedirectedWriteHandler();
+  const redirects = new RedirectGuard();
   const middleware = MiddlewareFactory.getDefaultMiddlewareChain({
     getAccessToken: () => Promise.resolve(token),
   }).flatMap((handler) =>

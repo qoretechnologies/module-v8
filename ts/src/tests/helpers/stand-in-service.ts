@@ -29,6 +29,8 @@ export interface IRequest {
   write: boolean;
   /** the host that the request named; not given if the service did not get the request */
   host?: string;
+  /** if the request had the header for a login */
+  login?: boolean;
 }
 
 export interface IScenario {
@@ -143,7 +145,15 @@ export class StandInService {
 
       const target = `http://127.0.0.1:${this.port(method)}${url.pathname}${url.search}`;
 
-      return this.original.fetch(target, { method: input.method, ...options, headers });
+      const answer = await this.original.fetch(target, {
+        method: input.method,
+        ...options,
+        headers,
+      });
+      // Microsoft's library compares it with the address of a redirect
+      Object.defineProperty(answer, 'url', { value: url.href });
+
+      return answer;
     }) as typeof fetch;
   }
 
@@ -176,6 +186,7 @@ export class StandInService {
       reads: run.requests.filter(({ write }) => !write).map(({ key }) => key),
       writes: writes.map(({ key }) => key),
       hosts: run.requests.map(({ host }) => host),
+      logins: run.requests.map(({ login }) => login),
     };
   }
 
@@ -225,7 +236,12 @@ export class StandInService {
       return;
     }
     const host = String(request.headers['x-host']);
-    run.requests.push({ key: `${method} ${request.url} ${body}`, write, host });
+    run.requests.push({
+      key: `${method} ${request.url} ${body}`,
+      write,
+      host,
+      login: !!request.headers.authorization,
+    });
     const count = run.requests.filter((entry) => entry.write === write).length;
     const outcome = (write ? run.write?.(count, host) : run.read?.(count)) ?? 200;
     if (outcome === 'break' || outcome === 'garble') {

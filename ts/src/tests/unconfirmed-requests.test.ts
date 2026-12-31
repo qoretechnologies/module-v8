@@ -787,6 +787,46 @@ it.each<TCall>([
   }
 );
 
+it.each<TCall>([
+  ['outlook', 'list-contacts', {}],
+  ['active-directory', 'get_user', { user_id: 'u' }],
+  ['teams', 'new-chat-message', { chatId: 'c' }],
+])(
+  '%s %s, which only reads, is redirected to another host without the login',
+  async (app, action, opts) => {
+    const names = [
+      'https://service.example.com/x',
+      'https:service.example.com/x',
+      'https:/service.example.com/x',
+      'HTTPS:service.example.com/x',
+      'https:\\service.example.com/x',
+      'https:/\tservice.example.com/x',
+      'https:service.example.com/x?u=https://a.example.com',
+      'https:service.example.com/x?u=://',
+    ];
+    for (const location of names) {
+      for (const status of [301, 302, 307, 308]) {
+        const { hosts, logins } = await run(app, action, opts, {
+          headers: { ...NOW, location },
+          read: (count) => (count === 1 ? status : 200),
+        });
+        expect([location, status, hosts, logins]).toEqual([
+          location,
+          status,
+          ['graph.microsoft.com', 'service.example.com'],
+          [true, false],
+        ]);
+      }
+    }
+    // it stays at the same host
+    const { logins } = await run(app, action, opts, {
+      headers: { ...NOW, location: GRAPH_ADDRESS },
+      read: (count) => (count === 1 ? 307 : 200),
+    });
+    expect(logins).toEqual([true, true]);
+  }
+);
+
 it.each([
   ['86400', 60000],
   ['Fri, 31 Dec 2999 23:59:59 GMT', 60000],

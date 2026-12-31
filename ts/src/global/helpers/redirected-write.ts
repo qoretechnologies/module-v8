@@ -37,7 +37,7 @@ const BODY_HEADERS = [
 ];
 
 /** The same scheme, name and port; or a change from http to https, each with its default port */
-const isSameHost = (from: URL, to: URL): boolean =>
+export const isSameHost = (from: URL, to: URL): boolean =>
   !to.username &&
   !to.password &&
   (to.origin === from.origin ||
