@@ -116,7 +116,9 @@ exports.actionsCatalogue = {
         api.registerApp({'name': app, ...text(app), 'groups': ['Other'], 'logo': 'PHN2Zy8+',
             'logo_file_name': 'test.svg', 'logo_mime_type': 'image/svg+xml',
             ...(app === 'Late' ? {'rest_modifiers': {'set_options_post_auth_code': async () => ({})}} : {}),
-            ...(app === 'Late' ? {'external_io': true, ...(broken ? {'processing': {'unknown': 1}} : {})} : {}),
+            // uncontrolled I/O, unless the test says that this start declares none
+            ...(app === 'Late' ? {'external_io': !fs.existsSync(tmp + 'controlled-' + app),
+                ...(broken ? {'processing': {'unknown': 1}} : {})} : {}),
             'rest': {'data': 'json', 'url': 'tsrest-' + app.toLowerCase() + '://app.example.com'}});
         api.registerAction(action(app, 'action1'));
         api.registerAction(action(app, 'action2'));
@@ -260,7 +262,8 @@ class LazyStart {
     private list<auto> run(list<string> steps, softlist<string> broken = ("Broken", "Late"), *string retry_secs) {
         # nothing is left of an earlier child, also if it did not end by itself
         foreach string app in (Apps) {
-            map unlink($1), (map tmp.path + "/" + $1 + app, ("starts-", "hold-", "once-")), is_file($1);
+            map unlink($1), (map tmp.path + "/" + $1 + app, ("starts-", "hold-", "once-", "controlled-")),
+                is_file($1);
         }
         string pid_file = tmp.path + "/child-pid";
         if (is_file(pid_file)) {
@@ -696,13 +699,15 @@ class LazyStart {
             run(("published:Late",), ())[0]);
 
         # restricted code uses the connection when the catalogue has the app, and the start is not complete yet
-        # (each in a process of its own, as this use starts the apps that are left)
+        # (each in a process of its own, as this use starts the apps that are left).  No app of the module has declared
+        # uncontrolled I/O in the first process
         foreach hash<auto> i in ({"GoodOne": "Late", "Late": "GoodOne"}.pairIterator()) {
-            rv = run(("init:GoodTwo", "init:Broken", "init:" + i.value, "registered:" + i.key), ());
-            assertTrue(rv[3].started, i.key);
+            rv = run((i.key == "GoodOne" ? "controlled:Late" : "failures", "init:GoodTwo", "init:Broken",
+                "init:" + i.value, "registered:" + i.key), ());
+            assertTrue(rv[4].started, i.key);
             assertRegex(i.key == "GoodOne"
                 ? "^client$"
-                : "^APP-SANDBOX-ACCESS-DENIED: .*Late.* that the sandbox does not control", rv[3].during ?? "", i.key);
+                : "^APP-SANDBOX-ACCESS-DENIED: .*Late.* that the sandbox does not control", rv[4].during ?? "", i.key);
         }
 
         # another thread asks a connection for the provider while the app is registered: its declarations are known, so

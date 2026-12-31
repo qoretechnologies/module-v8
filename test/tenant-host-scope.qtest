@@ -68,6 +68,12 @@ class TenantHostScopeTest inherits QUnit::Test {
         #! The modules that the tenant Programs of the test require
         const Modules = "%new-style\n%requires v8\n%requires TypeScriptActionInterface\n%requires RestClient\n";
 
+        #! The start of the name of the app that cannot be started (see initErrorTest())
+        const PendingPrefix = "HostScopePending-";
+
+        #! The longest line of the host's log with a text of a tenant's call: 512 characters of the message
+        const MaxTenantLine = "tenant call: ".length() + 512 + "...".length();
+
         #! An app of the host's catalogue (test/tenant-catalogue.js)
         const CatalogueApp = "tenant-conn";
 
@@ -593,7 +599,7 @@ class TenantHostScopeTest inherits QUnit::Test {
     initErrorTest() {
         # an app whose initialization fails, as its schema file is missing: it stays pending, and is initialized
         # again on demand
-        pending_app = "HostScopePending-" + get_random_string(8);
+        pending_app = PendingPrefix + get_random_string(8);
         on_exit {
             TypeScriptActionInterface::deregisterDynamicApp(pending_app);
             remove pending_app;
@@ -638,18 +644,20 @@ class TenantHostScopeTest inherits QUnit::Test {
         }
         TenantHostScopeTest::logTrusted();
 
-        # a tenant's action fails with an error that has a second line and a long text
+        # a tenant's action fails with an error that has two long lines, and its request has long names, which are
+        # more than 512 characters together
         Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
-        p.parse(Modules + "hash<auto> sub t() { try { return TypeScriptActionInterface::TenantActionRunner::exec("
+        p.parse(Modules + "hash<auto> sub t(hash<auto> req) { try { return "
+            "TypeScriptActionInterface::TenantActionRunner::exec("
             "<TypeScriptActionInterface::TsTenantContext>{\"tenant\": \"tenant-scope-log\"}, \"tenant-scope\", "
-            "\"throw-lines\", {}); } catch (hash<ExceptionInfo> ex) { return {\"err\": ex.err}; } }\n", "tenant");
+            "\"throw-lines\", req); } catch (hash<ExceptionInfo> ex) { return {\"err\": ex.err}; } }\n", "tenant");
         SandboxManager sm();
         if (V8::SandboxCapture::hasIsolationDomains()) {
             call_object_method(sm, "setIsolationDomain", "tenant-scope-log");
         }
         p.setSandboxManager(sm);
-        hash<auto> rv = p.callFunction("t");
-        assertTrue(exists rv.err, sprintf("%y", rv));
+        hash<auto> rv = p.callFunction("t", map {sprintf("%02d-%s", $1, strmul("z", 80)): 1}, xrange(20));
+        assertEq("TS-TENANT-ACTION-ERROR", rv.err);
 
         list<string> lines;
         {
@@ -658,10 +666,13 @@ class TenantHostScopeTest inherits QUnit::Test {
         }
         assertTrue(lines.size() > 0, "the host's log gets the failure");
         assertEq((), (map $1, lines, $1.find("injected-line-2") >= 0) ?? (), "the tenant's second line");
-        # the module's own thread can log an error of the host meanwhile, with its call stack: the app of
-        # initErrorTest() is started again
-        assertEq((), (map $1.length(), lines, $1.length() > 1024
-            && ($1.find("tenant call:") >= 0 || $1.find("xxxxxxxx") >= 0)) ?? (), "the length of the tenant's text");
+        assertTrue(exists (select lines, $1.find("tenant-line-1 yyyyyyyy") >= 0)[0], "the error's text");
+        assertTrue(exists (select lines, $1.find("00-zzzzzzzz") >= 0)[0], "the names of the request");
+        # the module's own thread can log errors of the host at the same time, with their call stacks: it starts the app
+        # of initErrorTest() again
+        lines = select lines, $1.find(PendingPrefix) < 0
+            || $1 =~ /tenant-line|injected-line|yyyyyyyy|xxxxxxxx|zzzzzzzz/;
+        assertEq(MaxTenantLine, max(map $1.length(), lines), "the length of the longest line");
     }
 
     localLookupTest() {
