@@ -4,6 +4,7 @@ import { apiPath } from '../../../../global/helpers/path-id';
 import { baserowClient } from '../../client';
 import { BaserowError } from '../../constants';
 import { buildBaserowFilter } from './apply-where-condition';
+import { getBaserowRowIds, inBaserowBatches } from './batches';
 import { getBaserowTableIdByName } from './constants';
 
 export const updateBaserowRecords: TQoreUpdateRecordsFunction = async (
@@ -36,36 +37,17 @@ export const updateBaserowRecords: TQoreUpdateRecordsFunction = async (
       filterParams.filters = JSON.stringify(filterGroup);
     }
 
-    const recordsToUpdate = await baserowClient.fetchPaginated<{ id: number; [key: string]: any }>({
-      path: apiPath`database/rows/table/${tableId}`,
-      token,
-      connectionOptions: { url },
-      params: filterParams,
-      itemsPath: 'results',
-    });
+    const ids = await getBaserowRowIds({ token, url, tableId, params: filterParams });
 
-    if (!recordsToUpdate || recordsToUpdate.length === 0) {
-      return 0;
-    }
-
-    const items = recordsToUpdate.map((record) => ({
-      id: record.id,
-      ...fields,
-    }));
-
-    await baserowClient.patch(
-      apiPath`database/rows/table/${tableId}/batch`,
-      { items },
-      {
-        token,
-        connectionOptions: { url },
-        params: {
-          user_field_names: 'true',
-        },
-      }
+    await inBaserowBatches(ids, 'updated', (batch) =>
+      baserowClient.patch(
+        apiPath`database/rows/table/${tableId}/batch`,
+        { items: batch.map((id) => ({ id, ...fields })) },
+        { token, connectionOptions: { url }, params: { user_field_names: 'true' } }
+      )
     );
 
-    return recordsToUpdate.length;
+    return ids.length;
   } catch (error) {
     if (error instanceof BaserowError) {
       throw error;

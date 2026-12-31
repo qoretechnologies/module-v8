@@ -953,6 +953,8 @@ rest_modifiers: {
       SurveyMonkey (surveys, collectors, contacts and contact lists) and Webflow (items and orders)
     - Baserow, Copper, Mautic, SurveyMonkey and Webflow: every ID is one encoded name in the address, also in
       the actions that read data and in the examples of the triggers
+    - Baserow: more than 200 records can be created, updated or deleted at once; they are sent in several requests, and
+      an error of a later one says how many records the earlier ones have changed
 
     @section TypeScriptActionInterface_v1_5_3 TypeScriptActionInterface v1.5.3
     - version 2.4.2 of the v8 module is needed
