@@ -147,10 +147,12 @@ const ODOO_RECORD = {
   picked: false,
 };
 const ODOO_FIELDS = Object.fromEntries(
-  Object.keys(ODOO_RECORD).map((name) => [
-    name,
-    name === 'product_id' ? { type: 'many2one', relation: 'product.product' } : { type: 'char' },
-  ])
+  [...Object.keys(ODOO_RECORD), 'active', 'is_company', 'parent_id', 'partner_id', 'user_id'].map(
+    (name) => [
+      name,
+      name === 'product_id' ? { type: 'many2one', relation: 'product.product' } : { type: 'char' },
+    ]
+  )
 );
 
 const SERVICES: Record<string, IService> = {
@@ -642,6 +644,7 @@ const OPTIONAL_DONE = [
   'clickup',
   'coppercrm',
   'front',
+  'odoo',
   'sentry',
   'todoist',
   'zohocrm',
@@ -667,6 +670,7 @@ const EMPTY_SENT: Record<string, string> = {
   'coppercrm/update_opportunity/primary_contact_id': '"primary_contact_id":null',
   'coppercrm/update_person/company_id': '"company_id":null',
   'front/update_conversation_assignee/assigneeId': '"assignee_id":null',
+  'odoo/update_partner/relationship_info.parent_id': '"parent_id":false',
   'sentry/update_issue/assignedTo': '"assignedTo":""',
 };
 

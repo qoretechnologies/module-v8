@@ -164,7 +164,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
               parent_id: {
                 displayName: 'Parent company',
                 shortDesc: 'Parent company or organization',
-                longDesc: 'Parent company or organization this partner belongs to.',
+                longDesc:
+                  'Parent company or organization this partner belongs to. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.',
               },
               user_id: {
                 displayName: 'Assigned user',
@@ -367,7 +368,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
               parent_id: {
                 displayName: 'Parent company',
                 shortDesc: 'Parent company or organization',
-                longDesc: 'Parent company or organization this partner belongs to.',
+                longDesc:
+                  'Parent company or organization this partner belongs to. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.',
               },
               user_id: {
                 displayName: 'Assigned user',
@@ -421,12 +423,14 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
         partner_id: {
           displayName: 'Partner',
           shortDesc: 'Filter by a single partner ID',
-          longDesc: 'Returns only bank accounts belonging to the specified partner.',
+          longDesc:
+            'Returns only bank accounts belonging to the specified partner. The list of choices has at most the first 1000 partners; for another one, type its ID.',
         },
         partner_ids: {
           displayName: 'Partners',
           shortDesc: 'Filter by multiple partner IDs',
-          longDesc: 'Returns bank accounts belonging to any of the specified partner IDs.',
+          longDesc:
+            'Returns bank accounts belonging to any of the specified partner IDs. The list of choices has at most the first 1000 partners; for another one, type its ID.',
         },
         include_archived: {
           displayName: 'Include archived',
@@ -700,7 +704,7 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
           displayName: 'Customer',
           shortDesc: 'ID of existing customer/partner record',
           longDesc:
-            'The ID of an existing customer or partner record if this lead is associated with an existing contact.',
+            'The ID of an existing customer or partner record if this lead is associated with an existing contact. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.',
         },
         company_id: {
           displayName: 'Company',
@@ -1256,7 +1260,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
         partner_id: {
           displayName: 'Partner',
           shortDesc: 'Associated partner record',
-          longDesc: 'Link this lead to an existing partner/customer record.',
+          longDesc:
+            'Link this lead to an existing partner/customer record. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.',
         },
         company_id: {
           displayName: 'Company',
@@ -1326,7 +1331,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
         partner_id: {
           displayName: 'Partner',
           shortDesc: 'Only transfers of this partner',
-          longDesc: 'Lists only the transfers from or to this vendor or customer.',
+          longDesc:
+            'Lists only the transfers from or to this vendor or customer. The list of choices has at most the first 1000 partners; for another one, type its ID.',
         },
         origin: {
           displayName: 'Source document',
@@ -1436,7 +1442,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
         partner_id: {
           displayName: 'Vendor',
           shortDesc: 'Only orders of this vendor',
-          longDesc: 'Lists only the orders of this vendor.',
+          longDesc:
+            'Lists only the orders of this vendor. The list of choices has at most the first 1000 partners; for another one, type its ID.',
         },
         receipt_status: {
           displayName: 'Receipt status',
@@ -1619,7 +1626,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
         partner_id: {
           displayName: 'Customer',
           shortDesc: 'Only orders of this customer',
-          longDesc: 'Lists only the orders of this customer.',
+          longDesc:
+            'Lists only the orders of this customer. The list of choices has at most the first 1000 partners; for another one, type its ID.',
         },
         delivery_status: {
           displayName: 'Delivery status',
@@ -1796,7 +1804,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
         product_id: {
           displayName: 'Product',
           shortDesc: 'Only the stock of this product',
-          longDesc: 'Returns only the stock of this product. Leave it empty for all products.',
+          longDesc:
+            'Returns only the stock of this product. Leave it empty for all products. The list of choices has at most the first 1000 products; for another one, type its ID.',
         },
         location_id: {
           displayName: 'Location',
@@ -2074,7 +2083,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
         partner_id: {
           displayName: 'Vendor',
           shortDesc: 'Only the records of this vendor',
-          longDesc: 'Reports only the records of this vendor. Leave it empty for all of them.',
+          longDesc:
+            'Reports only the records of this vendor. Leave it empty for all of them. The list of choices has at most the first 1000 partners; for another one, type its ID.',
         },
       },
     },
@@ -2095,7 +2105,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
         partner_id: {
           displayName: 'Vendor',
           shortDesc: 'Only the records of this vendor',
-          longDesc: 'Reports only the records of this vendor. Leave it empty for all of them.',
+          longDesc:
+            'Reports only the records of this vendor. Leave it empty for all of them. The list of choices has at most the first 1000 partners; for another one, type its ID.',
         },
       },
     },
@@ -2110,7 +2121,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
         partner_id: {
           displayName: 'Customer',
           shortDesc: 'Only the records of this customer',
-          longDesc: 'Reports only the records of this customer. Leave it empty for all of them.',
+          longDesc:
+            'Reports only the records of this customer. Leave it empty for all of them. The list of choices has at most the first 1000 partners; for another one, type its ID.',
         },
       },
     },
@@ -2131,7 +2143,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
         partner_id: {
           displayName: 'Customer',
           shortDesc: 'Only the records of this customer',
-          longDesc: 'Reports only the records of this customer. Leave it empty for all of them.',
+          longDesc:
+            'Reports only the records of this customer. Leave it empty for all of them. The list of choices has at most the first 1000 partners; for another one, type its ID.',
         },
       },
     },
@@ -2152,7 +2165,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
         partner_id: {
           displayName: 'Partner',
           shortDesc: 'Only the records of this partner',
-          longDesc: 'Reports only the records of this partner. Leave it empty for all of them.',
+          longDesc:
+            'Reports only the records of this partner. Leave it empty for all of them. The list of choices has at most the first 1000 partners; for another one, type its ID.',
         },
       },
     },
@@ -2179,7 +2193,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
         partner_id: {
           displayName: 'Partner',
           shortDesc: 'Only the records of this partner',
-          longDesc: 'Reports only the records of this partner. Leave it empty for all of them.',
+          longDesc:
+            'Reports only the records of this partner. Leave it empty for all of them. The list of choices has at most the first 1000 partners; for another one, type its ID.',
         },
       },
     },

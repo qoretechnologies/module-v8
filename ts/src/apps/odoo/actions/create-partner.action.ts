@@ -22,6 +22,7 @@ import { getOdooUserIdAllowedValues } from '../helpers/get-user-allowed-values';
 import { getOdooStateIdAllowedValues } from '../helpers/get-state-id-allowed-values';
 import { getOdooIndustryAllowedValues } from '../helpers/get-industry-allowed-values';
 import { getOdooPartnerCategoryAllowedValues } from '../helpers/get-partner-category-allowed-values';
+import { getOptionalOdooId } from '../helpers/supply-chain';
 
 const options = {
   name: {
@@ -120,6 +121,7 @@ const options = {
       fields: {
         parent_id: {
           type: 'integer',
+          allowed_values_creatable: true,
           get_allowed_values: getOdooPartnerAllowedValues,
         },
         user_id: {
@@ -193,6 +195,10 @@ const createPartner = QoreAppCreator.createLocalizedAction<typeof options>({
       optionFields: ['name'],
       ErrorClass: OdooError,
     });
+    const parentId = getOptionalOdooId(
+      obj?.relationship_info?.parent_id,
+      'relationship_info.parent_id'
+    );
     const connection = getOdooConnection(context);
 
     try {
@@ -237,8 +243,8 @@ const createPartner = QoreAppCreator.createLocalizedAction<typeof options>({
       }
 
       if (obj?.relationship_info) {
-        const { parent_id, user_id } = obj.relationship_info;
-        if (parent_id) partnerData.parent_id = parent_id;
+        const { user_id } = obj.relationship_info;
+        if (parentId) partnerData.parent_id = parentId;
         if (user_id) partnerData.user_id = user_id;
       }
 

@@ -44,6 +44,7 @@ const options = {
   product_id: {
     type: 'integer',
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getOdooProductAllowedValues,
   },
   location_id: {

@@ -22,6 +22,7 @@ import { getOdooStateIdAllowedValues } from '../helpers/get-state-id-allowed-val
 import { getOdooLeadTagAllowedValues } from '../helpers/get-tag-allowed-values';
 import { getOdooTeamIdAllowedValues } from '../helpers/get-team-allowed-values';
 import { getOdooUserIdAllowedValues } from '../helpers/get-user-allowed-values';
+import { getOptionalOdooId } from '../helpers/supply-chain';
 
 const options = {
   name: {
@@ -195,6 +196,7 @@ const options = {
 
   partner_id: {
     type: 'integer',
+    allowed_values_creatable: true,
     get_allowed_values: getOdooPartnerAllowedValues,
     required: false,
   },
@@ -243,6 +245,7 @@ const createLead = QoreAppCreator.createLocalizedAction<typeof options>({
       optionFields: ['name'],
       ErrorClass: OdooError,
     });
+    const partnerId = getOptionalOdooId(obj?.partner_id, 'partner_id');
     const connection = getOdooConnection(context);
 
     try {
@@ -258,7 +261,7 @@ const createLead = QoreAppCreator.createLocalizedAction<typeof options>({
       if (obj?.partner_name) leadData.partner_name = obj.partner_name;
       if (obj?.description) leadData.description = obj.description;
       if (obj?.color != null) leadData.color = obj.color;
-      if (obj?.partner_id) leadData.partner_id = obj.partner_id;
+      if (partnerId) leadData.partner_id = partnerId;
       if (obj?.company_id) leadData.company_id = obj.company_id;
       if (obj?.email_bounce != null) leadData.email_bounce = obj.email_bounce;
       if (obj?.lost_reason) leadData.lost_reason_id = obj.lost_reason;
