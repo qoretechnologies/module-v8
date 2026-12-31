@@ -594,7 +594,8 @@ exports.actionsCatalogue = {
             },
             /** the time limit in seconds for a call of "api_function" and the action's other functions (except
                 an event function, which has no limit); a call that has not completed when the limit is reached
-                fails (default if not present: the module's call time limit, 30 minutes unless set with
+                fails; for an action with "openapi_path", it is also the limit of the action's request, unless a
+                tenant makes it (default if not present: the module's call time limit, 30 minutes unless set with
                 TypeScriptActionInterface::setCallTimeout() or QORE_TYPESCRIPT_CALL_TIMEOUT_SECS)
             */
             "io_timeout_secs": 30,

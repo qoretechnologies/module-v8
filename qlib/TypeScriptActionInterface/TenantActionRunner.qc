@@ -216,7 +216,8 @@ public hashdecl TsTenantLimits {
     /** An integer is a number of milliseconds (\c 30 is 30 milliseconds; \c 30s is 30 seconds)
 
         It is also the longest time of a single request of an app's code, including one that the code makes while its
-        program is built, for no call
+        program is built, for no call, and of the request that the module makes for tenant code that runs in no call
+        and uses an action with a REST schema
     */
     timeout max_timeout = 30m;
 
@@ -833,6 +834,7 @@ public class TenantActionRunner {
             "runnerIsHostCode": \TenantActionRunner::isHostCode(),
             "runnerIsHostCaller": \TenantActionRunner::isHostCaller(),
             "runnerIsHostWithoutLimits": \TenantActionRunner::isHostWithoutLimits(),
+            "runnerGetRequestTime": \TenantActionRunner::getRequestTime(),
             "runnerDispatchHost": \TenantActionRunner::dispatchHost(),
             "runnerSearchHost": \TenantActionRunner::searchHost(),
             "runnerIsTenantSource": \TenantActionRunner::isTenantSource(),
@@ -5976,6 +5978,22 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
     private:internal static hash<TsTenantLimits> getLimits() {
         AutoLock al(lock);
         return limits;
+    }
+
+    #! Returns the time in milliseconds that a request may take that the module makes itself for the calling code
+    /** It is the limit of the caller's other calls: the time that a tenant's call has left if the calling thread runs
+        one, the longest time of a call for other tenant code, and the call time limit of the module for the host's code
+
+        @param own the action's own time limit, if any; it replaces that of the module for the host's code
+    */
+    private:internal static int getRequestTime(*date own) {
+        if (*date deadline = _tenant_call.deadline) {
+            return max(get_duration_milliseconds(deadline - now_us()), 0);
+        }
+        if (exists _tenant_call || TenantActionRunner::isTenantCode()) {
+            return TenantActionRunner::getLimits().max_timeout;
+        }
+        return (own ?? TsaiProcessState::Internal.getCallTimeout()).durationMilliseconds();
     }
 
     #! Returns the room that is kept for request bodies now, in bytes

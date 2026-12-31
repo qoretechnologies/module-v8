@@ -641,10 +641,11 @@ public class TypeScriptActionInterface {
 
     #! Sets the time limit for calls of app and action functions
     /** The limit applies to each call of an app's or action's function, such as an action's API function, a
-        record operation, or a webhook registration, unless the app or action sets its own limit with
-        \c io_timeout_secs.  A call that has not completed when the limit is reached fails with an error.  Each call
-        for a block of the records of a search has the limit; see @ref typescriptactioninterface_time_limits.  Event
-        functions have no limit; they run until their events are stopped.
+        record operation, or a webhook registration, and to the request of an action with a REST schema, unless the app
+        or action sets its own limit with \c io_timeout_secs.  A call that has not completed when the limit is reached
+        fails with an error.  Each call for a block of the records of a search has the limit; see
+        @ref typescriptactioninterface_time_limits.  Event functions have no limit; they run until their events are
+        stopped.
 
         The limit applies to calls made after it is set, including calls run in \c ts-proxy child processes that
         are started afterwards.  When the module is loaded, the limit is taken from the
@@ -6052,6 +6053,9 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
 
             google_action = h;
         }
+        # for each function of the action, and for its request if it has a REST schema
+        *date call_timeout = TypeScriptActionInterface::getCallTimeoutFor(remove action.io_timeout_secs,
+            sprintf("app %y action %y", action.app, action.action));
         hash<AsyncCallInfo> api;
         {
             auto api_function = remove action.api_function;
@@ -6060,8 +6064,6 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                     "invalid \"api_function\" attribute; got type %y; expecting a callable value", action.app,
                     action.action, api_function.fullType());
             }
-            *date call_timeout = TypeScriptActionInterface::getCallTimeoutFor(remove action.io_timeout_secs,
-                sprintf("app %y action %y", action.app, action.action));
             if (api_function) {
                 api = <AsyncCallInfo>{
                     "app": app.name,
@@ -6081,8 +6083,6 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                     "\"get_dynamic_request_type\" attribute; got type %y; expecting a callable value", action.app,
                     action.action, js_api.fullType());
             }
-            *date call_timeout = TypeScriptActionInterface::getCallTimeoutFor(remove action.io_timeout_secs,
-                sprintf("app %y action %y", action.app, action.action));
             get_dynamic_request_type = <AsyncCallInfo>{
                 "app": app.name,
                 "action": action.action,
@@ -6101,8 +6101,6 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                     "\"get_dynamic_response_type\" attribute; got type %y; expecting a callable value", action.app,
                     action.action, js_api.fullType());
             }
-            *date call_timeout = TypeScriptActionInterface::getCallTimeoutFor(remove action.io_timeout_secs,
-                sprintf("app %y action %y", action.app, action.action));
             get_dynamic_response_type = <AsyncCallInfo>{
                 "app": app.name,
                 "action": action.action,
@@ -6120,8 +6118,6 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 throw "TYPESCRIPT-ACTION-ERROR", sprintf("App %y action %y has an invalid \"request_data_converter\" "
                     "attribute; got type %y; expecting a callable value", action.app, action.action, js_api.fullType());
             }
-            *date call_timeout = TypeScriptActionInterface::getCallTimeoutFor(remove action.io_timeout_secs,
-                sprintf("app %y action %y", action.app, action.action));
             request_data_converter = <AsyncCallInfo>{
                 "app": app.name,
                 "action": action.action,
@@ -6139,8 +6135,6 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 throw "TYPESCRIPT-ACTION-ERROR", sprintf("App %y action %y has an invalid \"response_data_converter\" "
                     "attribute; got type %y; expecting a callable value", action.app, action.action, js_api.fullType());
             }
-            *date call_timeout = TypeScriptActionInterface::getCallTimeoutFor(remove action.io_timeout_secs,
-                sprintf("app %y action %y", action.app, action.action));
             response_data_converter = <AsyncCallInfo>{
                 "app": app.name,
                 "action": action.action,
@@ -6226,7 +6220,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 (map {$1: True}, independent_path_vars), app_conn_opt_map{appname},
                 remove action.override_options, remove action.ignore_options, openapi_fctx, get_dynamic_request_type,
                 get_dynamic_response_type, request_data_converter, response_data_converter, request_type,
-                response_type, include_response_headers, double_encoded_path_vars);
+                response_type, include_response_headers, double_encoded_path_vars, call_timeout);
             child = dp;
 
             action.output_type = child.getResponseType();

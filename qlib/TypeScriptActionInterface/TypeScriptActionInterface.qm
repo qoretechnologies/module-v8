@@ -427,6 +427,17 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     \c TS-TENANT-TIMEOUT is @ref True if the limit was reached after the answer to such a request. After a request that
     only reads, it is @ref False if the converter has not started.
 
+    The request of an action with a REST schema has a time limit too, however long the service sends its answer. For the
+    host's code, it is that of other calls: 30 minutes by default, or what
+    @ref TypeScriptActionInterface::TypeScriptActionInterface::setCallTimeout()
+    "TypeScriptActionInterface::setCallTimeout()", \c QORE_TYPESCRIPT_CALL_TIMEOUT_SECS or \c io_timeout_secs of the
+    action set. For tenants, it is the end of the call, or the longest time of a call
+    (@ref TypeScriptActionInterface::TsTenantLimits::max_timeout "TsTenantLimits::max_timeout") if their code runs in
+    no call. A long upload or download can reach the limit: raise it for such actions. The error is
+    \c REQUEST-TIMEOUT-ERROR, or \c TS-TENANT-TIMEOUT for a tenant's code. It says that the service may have carried out
+    the request, and \c may_have_completed in its argument is @ref True, unless the request only reads. A login that the
+    connection makes before the request is not part of this time; it has the limits of the connection's client.
+
     @anchor TypeScriptActionInterface_relnotes
 
     @subpage typescriptactioninterfacereleasenotes
