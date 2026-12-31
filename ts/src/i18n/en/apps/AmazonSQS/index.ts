@@ -101,7 +101,7 @@ The AWS region for your SQS operations (e.g., \`us-east-1\`, \`eu-west-1\`)
       displayName: 'New queue',
       shortDesc: 'Triggers when a new SQS queue is created',
       longDesc:
-        'Monitors for newly created Amazon SQS queues in the specified region and triggers when new queues are detected.',
+        'Monitors for newly created Amazon SQS queues in the specified region and triggers when new queues are detected. If there are more than 1,000 in total, this trigger can miss some of them.',
       options: {
         region: {
           displayName: 'AWS region',

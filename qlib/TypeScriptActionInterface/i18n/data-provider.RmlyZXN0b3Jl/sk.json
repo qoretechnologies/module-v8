@@ -1236,8 +1236,8 @@
           "message": "Zadajte spôsob zoradenia dokumentov"
         },
         "app.RmlyZXN0b3Jl.action.bmV3X2RvY3VtZW50.option.b3JkZXJfYnk.desc": {
-          "source": "Define the ordering criteria for documents. The trigger will activate for documents that appear at the top of the ordered list. If not specified, documents are ordered by creation time in descending order (newest first).",
-          "message": "Definujte kritériá zoradenia dokumentov. Trigger sa aktivuje pre dokumenty, ktoré sa zobrazia na začiatku zoradeného zoznamu. Ak nie sú zadané, dokumenty sa zoraďujú podľa času vytvorenia v zostupnom poradí (od najnovších)."
+          "source": "Define the ordering criteria for documents. The trigger will activate for documents that appear at the top of the ordered list. If not specified, documents are ordered by ID in descending order; if there are more than 50 in total, this trigger can then miss some of them.",
+          "message": "Definujte kritériá zoradenia dokumentov. Trigger sa aktivuje pre dokumenty, ktoré sa zobrazia na začiatku zoradeného zoznamu. Ak nie sú zadané, dokumenty sa zoraďujú zostupne podľa ID; ak ich je celkovo viac ako 50, tento trigger môže potom niektoré prehliadnuť."
         },
         "app.RmlyZXN0b3Jl.action.bmV3X2RvY3VtZW50.option.b3JkZXJfYnk.field.ZGlyZWN0aW9u.display_name": {
           "source": "Direction",

@@ -68,6 +68,8 @@ const AmazonSQSNewJSONMessageTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'amazon_sqs_new_json_message',
+      // a queue hands out each message by itself
+      listLimit: Infinity,
       uniqueField: 'message_id',
       getItems,
       update,

@@ -128,7 +128,9 @@ describe('Baserow "new row" trigger with a row count that fails', () => {
     expect(checkpoint.reported).toEqual([-2, 0]);
     // nothing was stored by the failed look: the baseline is the only store before row 4
     expect(storedAtFailure).toBe(1);
-    expect(checkpoint.saved[0].delivered).toEqual([1, 2, 3]);
-    expect(checkpoint.saved[checkpoint.saved.length - 1].delivered).toEqual([1, 2, 3, 4]);
+    expect(checkpoint.saved[0].delivered).toEqual([3, 2, 1]);
+    expect([...checkpoint.saved[checkpoint.saved.length - 1].delivered].sort()).toEqual([
+      1, 2, 3, 4,
+    ]);
   });
 });

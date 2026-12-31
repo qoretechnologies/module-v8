@@ -1,4 +1,5 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
+import { DEFAULT_TRIGGER_LIST_LIMIT } from '../../../global/constants';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { TRELLO_APP_NAME } from '../constants';
 import { getTrelloBoardIdAllowedValues } from '../helpers/get-board-id-allowed-values';
@@ -51,6 +52,9 @@ const TrelloNewLabelTrigger = QoreAppCreator.createLocalizedTrigger<typeof optio
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'trello_new_label',
+      // all pages are read; before, only the first one was
+      listLimit: DEFAULT_TRIGGER_LIST_LIMIT,
+      listVersion: 2,
       uniqueField: 'id',
       getItems,
       update,
@@ -115,6 +119,7 @@ const getTrelloBoardLabels = async (
     const path = `/boards/${boardId}/labels`;
     const params: Record<string, string> = {
       fields: 'all',
+      limit: DEFAULT_TRIGGER_LIST_LIMIT.toString(),
     };
 
     const labels = await fetchTrelloData<TrelloLabel[]>({

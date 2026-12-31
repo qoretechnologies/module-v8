@@ -16,6 +16,9 @@ const action = 'new_contact';
 
 const options = {} satisfies TQoreOptions;
 
+/** The newest items, which each poll looks at. */
+const ITEMS_PER_POLL = 20;
+
 const NewContact = QoreAppCreator.createLocalizedTrigger({
   app: FRONT_APP_NAME,
   action,
@@ -34,6 +37,7 @@ const NewContact = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: `front_${action}`,
+      listLimit: ITEMS_PER_POLL,
       uniqueField: 'id',
       getItems,
       update,
@@ -76,7 +80,7 @@ type TFetchRowsOptions = {
 
 const fetchLatestRecords = async (options: TFetchRowsOptions): Promise<Record<string, any>[]> => {
   const { token } = options;
-  const limit = 20;
+  const limit = ITEMS_PER_POLL;
 
   try {
     const contacts = await frontClient.fetchPaginated<Record<string, any>>({

@@ -1020,8 +1020,8 @@
           "message": "Wird ausgelöst, wenn eine neue SQS-Warteschlange erstellt wird"
         },
         "app.QW1hem9uU1FT.action.bmV3X3F1ZXVl.desc": {
-          "source": "Monitors for newly created Amazon SQS queues in the specified region and triggers when new queues are detected.",
-          "message": "Überwacht neu erstellte Amazon SQS-Warteschlangen in der angegebenen Region und wird ausgelöst, wenn neue Warteschlangen erkannt werden."
+          "source": "Monitors for newly created Amazon SQS queues in the specified region and triggers when new queues are detected. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Überwacht neu erstellte Amazon SQS-Warteschlangen in der angegebenen Region und wird ausgelöst, wenn neue Warteschlangen erkannt werden. Wenn es insgesamt mehr als 1.000 sind, kann dieser Trigger einige davon übersehen."
         },
         "app.QW1hem9uU1FT.action.bmV3X3F1ZXVl.option.cmVnaW9u.display_name": {
           "source": "AWS region",

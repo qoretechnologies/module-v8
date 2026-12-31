@@ -31,6 +31,7 @@ const GoogleChatNewMessageTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'google_chat_new_message',
+      listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
       uniqueField: 'name',
       getItems,
       update,

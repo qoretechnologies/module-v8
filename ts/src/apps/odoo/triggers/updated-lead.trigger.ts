@@ -85,6 +85,8 @@ const OdooUpdatedLeadTrigger = QoreAppCreator.createLocalizedTrigger({
     // the same second is not delivered as a separate event)
     await pollUpdatedItemsForTrigger({
       trigger_name: 'odoo_updated_lead',
+      // all changes since the last poll are read
+      listLimit: Infinity,
       uniqueField: 'id',
       updatedDateField: 'write_date',
       retainWindowMs: ODOO_TRIGGER_OVERLAP_MS,

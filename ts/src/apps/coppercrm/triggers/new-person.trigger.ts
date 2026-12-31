@@ -123,6 +123,9 @@ const options = {
   },
 } satisfies TQoreOptions;
 
+/** The newest items, which each poll looks at. */
+const ITEMS_PER_POLL = 20;
+
 const NewPerson = QoreAppCreator.createLocalizedTrigger({
   app: COPPER_CRM_APP_NAME,
   action,
@@ -146,6 +149,7 @@ const NewPerson = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: `coppercrm_${action}`,
+      listLimit: ITEMS_PER_POLL,
       uniqueField: 'id',
       getItems,
       update,
@@ -198,7 +202,7 @@ type TRecordsResponse = {
 
 const fetchLatestRecords = async (options: TFetchRowsOptions): Promise<Record<string, any>[]> => {
   const { token, filters } = options;
-  const limit = 20;
+  const limit = ITEMS_PER_POLL;
 
   try {
     const response = await copperCrmApiClient<TRecordsResponse>({

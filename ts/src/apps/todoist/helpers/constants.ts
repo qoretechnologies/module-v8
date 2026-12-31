@@ -10,6 +10,11 @@ import { TODOIST_APP_NAME } from '../constants';
 export const TODOIST_ALLOWED_VALUES_TIMEOUT = 60_000;
 export const TODOIST_ALLOWED_VALUES_FETCH_DELAY = 300;
 
+/** The most tasks on a page of a listing. */
+export const TODOIST_MAX_PAGE_SIZE = 200;
+/** Completed tasks are listed for a period of up to three months, which can have 89 days. */
+export const TODOIST_MAX_COMPLETED_PERIOD_MS = 89 * 24 * 60 * 60 * 1000;
+
 type QorusResponse<T> = {
   data: T;
 };

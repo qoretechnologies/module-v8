@@ -53,6 +53,8 @@ const ZoomNewMeetingSummaryTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'zoom_new_meeting_summary',
+      // all summaries since the last poll are read
+      listLimit: Infinity,
       // every instance of a recurring or personal-meeting-room meeting gets its own summary, and all of
       // them share `meeting_id`: the instance's UUID tells them apart
       uniqueField: 'meeting_uuid',

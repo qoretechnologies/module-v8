@@ -41,6 +41,7 @@ const GoogleSheetsNewRowTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'google_sheets_new_spreadsheet_row',
+      listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
       uniqueField: 'row_index',
       getItems,
       update,
@@ -160,7 +161,7 @@ const fetchLatestRows = async (token: string, spreadsheetId: string, sheetId: st
 
     const latestRows = dataResponse.data.values || [];
 
-    return latestRows.map((row, index) => {
+    const items = latestRows.map((row, index) => {
       const mappedRow: Record<string, any> = {
         row_index: startRowForLatest + index + 1,
       };
@@ -172,6 +173,9 @@ const fetchLatestRows = async (token: string, spreadsheetId: string, sheetId: st
 
       return mappedRow;
     });
+
+    // the last row first
+    return items.reverse();
   } catch (error) {
     throw new GoogleSheetsError(`Failed to fetch latest rows: ${error.message || error}`);
   }

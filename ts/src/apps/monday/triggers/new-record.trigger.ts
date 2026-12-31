@@ -50,6 +50,7 @@ const NewRecord = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'monday_new_record_trigger',
+      listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
       uniqueField: 'id',
       getItems: getRecords,
       update,

@@ -1,5 +1,8 @@
 import { EQoreAppActionCode, QoreAppCreator } from '@qoretechnologies/ts-toolkit';
-import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
+import {
+  DEFAULT_TRIGGER_LIST_LIMIT,
+  DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
+} from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { BUSINESS_CENTRAL_APP_NAME, BusinessCentralError } from '../constants';
@@ -54,6 +57,7 @@ const BusinessCentralNewRecordTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'business_central_new_record',
+      listLimit: DEFAULT_TRIGGER_LIST_LIMIT,
       uniqueField: 'id',
       getItems,
       update,
@@ -111,6 +115,7 @@ const fetchLatestRecords = async (options: {
       dynamics_env: instance_type,
       object,
       limit,
+      maxResults: DEFAULT_TRIGGER_LIST_LIMIT,
       orderBy: 'SystemCreatedAt',
       sortOrder: 'desc',
       ...(filter && { filter }),

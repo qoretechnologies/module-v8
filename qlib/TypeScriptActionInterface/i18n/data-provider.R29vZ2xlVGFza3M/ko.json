@@ -920,8 +920,8 @@
           "message": "Google Tasks에 새 할 일이 생성될 때 트리거됨"
         },
         "app.R29vZ2xlVGFza3M.action.bmV3X3Rhc2s.desc": {
-          "source": "Monitors your Google Tasks lists and triggers when a new task is added to the specified task list.",
-          "message": "Google Tasks 목록을 모니터링하고 지정된 할 일 목록에 새 할 일이 추가될 때 트리거됩니다."
+          "source": "Monitors your Google Tasks lists and triggers when a new task is added to the specified task list. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Google Tasks 목록을 모니터링하고 지정된 할 일 목록에 새 할 일이 추가될 때 트리거됩니다. 전체가 1,000개를 넘으면 이 트리거가 일부를 놓칠 수 있습니다."
         },
         "app.R29vZ2xlVGFza3M.action.bmV3X3Rhc2s.option.dGFza0xpc3Q.display_name": {
           "source": "Task list",

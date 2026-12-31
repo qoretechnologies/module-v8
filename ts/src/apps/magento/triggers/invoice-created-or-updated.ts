@@ -77,6 +77,7 @@ const magentoInvoiceCreatedOrUpdatedTrigger = QoreAppCreator.createLocalizedTrig
     if (isUpdatedCriteria) {
       await pollUpdatedItemsForTrigger({
         trigger_name: triggerName,
+        listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
         updatedDateField: 'updated_at',
         uniqueField: 'entity_id',
         getItems: getRecords,
@@ -86,6 +87,7 @@ const magentoInvoiceCreatedOrUpdatedTrigger = QoreAppCreator.createLocalizedTrig
     } else {
       await pollCreatedItemsForTrigger({
         trigger_name: triggerName,
+        listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
         uniqueField: 'entity_id',
         getItems: getRecords,
         update,

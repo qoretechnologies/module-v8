@@ -1,8 +1,12 @@
 import { PageCollection } from '@microsoft/microsoft-graph-client';
 import { ChatMessage } from '@microsoft/microsoft-graph-types';
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
-import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
+import {
+  DEFAULT_TRIGGER_LIST_LIMIT,
+  DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
+} from '../../../global/constants';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import { listItemsForTrigger } from '../../../global/helpers/list-for-trigger';
 import { TEAMS_APP_NAME } from '../constants';
 import { getTeamsChannelIdAllowedValues } from '../helpers/get-channel-id-allowed-values';
 import { getTeamsTeamIdAllowedValues } from '../helpers/get-team-id-allowed-values';
@@ -50,6 +54,9 @@ const TeamsNewChannelMessageTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'teams_new_channel_message',
+      // all pages are read, since a reply moves an old message to the front; before, only the first one was
+      listLimit: DEFAULT_TRIGGER_LIST_LIMIT,
+      listVersion: 2,
       uniqueField: 'id',
       getItems,
       update,
@@ -73,7 +80,7 @@ const TeamsNewChannelMessageTrigger = QoreAppCreator.createLocalizedTrigger({
       );
     }
 
-    const messages = await getLastTeamsChannelMessages(token!, teamId!, channelId!);
+    const messages = await getLastTeamsChannelMessages(token!, teamId!, channelId!, 1);
 
     return messages?.length > 0 ? messages[0] : null;
   },
@@ -184,16 +191,26 @@ const TeamsNewChannelMessageTrigger = QoreAppCreator.createLocalizedTrigger({
   },
 });
 
-const getLastTeamsChannelMessages = async (token: string, teamId: string, channelId: string) => {
+const getLastTeamsChannelMessages = async (
+  token: string,
+  teamId: string,
+  channelId: string,
+  limit = DEFAULT_TRIGGER_LIST_LIMIT
+) => {
   const client = createMicrosoftGraphClient(token);
 
   try {
-    const response: PageCollection = await client
-      .api(`/teams/${teamId}/channels/${channelId}/messages`)
-      .top(DEFAULT_TRIGGER_POLL_ITEM_LIMIT)
-      .get();
+    return await listItemsForTrigger(async (next) => {
+      const response: PageCollection = await (
+        next
+          ? client.api(next)
+          : client
+              .api(`/teams/${teamId}/channels/${channelId}/messages`)
+              .top(DEFAULT_TRIGGER_POLL_ITEM_LIMIT)
+      ).get();
 
-    return response.value as ChatMessage[];
+      return { items: response.value as ChatMessage[], next: response['@odata.nextLink'] };
+    }, limit);
   } catch (error) {
     throw new Error(`Failed to fetch Teams channel messages: ${error.message}`);
   }

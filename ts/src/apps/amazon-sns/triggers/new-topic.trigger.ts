@@ -1,11 +1,14 @@
-import { GetTopicAttributesCommand, ListTopicsCommand } from '@aws-sdk/client-sns';
+import { GetTopicAttributesCommand, ListTopicsCommand, SNSClient } from '@aws-sdk/client-sns';
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
+import { DEFAULT_TRIGGER_LIST_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import { listItemsForTrigger } from '../../../global/helpers/list-for-trigger';
 import {
   getAmazonDefaultRegion,
   getAWSRegionAllowedValues,
 } from '../../../global/helpers/get-amazon-region-allowed-values';
+import { Debugger } from '../../../utils/Debugger';
 import { AMAZON_SNS_APP_NAME, AmazonSNSError } from '../constants';
 import { createSNSClient, parseTopicArnToName } from '../helpers/constants';
 
@@ -34,19 +37,20 @@ const AmazonSNSNewTopicTrigger = QoreAppCreator.createLocalizedTrigger({
 
     const region = context?.opts?.region || context?.conn_opts?.region;
 
-    const getItems = () => {
-      return fetchLatestTopics({
-        access_key_id,
-        secret_access_key,
-        region: region || 'us-east-1',
-      });
-    };
+    const topicRegion = region || 'us-east-1';
+    const client = createSNSClient({ access_key_id, secret_access_key, region: topicRegion });
+    const getItems = () => fetchTopics(client, topicRegion);
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'amazon_sns_new_topic',
+      // all pages are read; before, only the first one with up to 100 topics was
+      listLimit: DEFAULT_TRIGGER_LIST_LIMIT,
+      listVersion: 2,
+      previousListLimit: 100,
       uniqueField: 'topic_arn',
       getItems,
-      update,
+      // the attributes take a request for each topic, so they are asked for only for a new one
+      update: async (topic) => update(await withTopicAttributes(client, topic)),
       should_stop,
     });
   },
@@ -58,13 +62,11 @@ const AmazonSNSNewTopicTrigger = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: AmazonSNSError,
     });
 
-    const topics = await fetchLatestTopics({
-      access_key_id,
-      secret_access_key,
-      region: region || 'us-east-1',
-    });
+    const topicRegion = region || 'us-east-1';
+    const client = createSNSClient({ access_key_id, secret_access_key, region: topicRegion });
+    const [topic] = await fetchTopics(client, topicRegion, 1);
 
-    return topics?.length > 0 ? topics[0] : null;
+    return topic ? withTopicAttributes(client, topic) : null;
   },
   event_info: {
     desc: 'Amazon SNS New Topic Trigger Event Info',
@@ -97,81 +99,57 @@ const AmazonSNSNewTopicTrigger = QoreAppCreator.createLocalizedTrigger({
 
 export default AmazonSNSNewTopicTrigger;
 
-const fetchLatestTopics = async (options: {
-  access_key_id: string;
-  secret_access_key: string;
-  region: string;
-}) => {
-  const { access_key_id, secret_access_key, region } = options;
-
+const fetchTopics = async (
+  client: SNSClient,
+  region: string,
+  limit = DEFAULT_TRIGGER_LIST_LIMIT
+): Promise<Record<string, any>[]> => {
   try {
-    const snsClient = createSNSClient({
-      access_key_id,
-      secret_access_key,
+    const topics = await listItemsForTrigger(async (next) => {
+      const { Topics, NextToken } = await client.send(new ListTopicsCommand({ NextToken: next }));
+
+      return { items: Topics?.filter(({ TopicArn }) => TopicArn), next: NextToken };
+    }, limit);
+
+    return topics.map(({ TopicArn }) => ({
+      topic_arn: TopicArn!,
+      topic_name: parseTopicArnToName(TopicArn!),
       region,
-    });
-
-    const command = new ListTopicsCommand({});
-    const response = await snsClient.send(command);
-
-    const topics: any[] = [];
-
-    if (response.Topics) {
-      for (const topic of response.Topics) {
-        if (topic.TopicArn) {
-          try {
-            const attributesCommand = new GetTopicAttributesCommand({
-              TopicArn: topic.TopicArn,
-            });
-            const attributesResponse = await snsClient.send(attributesCommand);
-
-            topics.push({
-              topic_arn: topic.TopicArn,
-              topic_name: parseTopicArnToName(topic.TopicArn),
-              region,
-              console_url: `https://console.aws.amazon.com/sns/v3/home?region=${region}#/topic/${topic.TopicArn}`,
-              attributes: {
-                display_name: attributesResponse.Attributes?.DisplayName || '',
-                owner: attributesResponse.Attributes?.Owner || '',
-                subscriptions_confirmed: parseInt(
-                  attributesResponse.Attributes?.SubscriptionsConfirmed || '0'
-                ),
-                subscriptions_pending: parseInt(
-                  attributesResponse.Attributes?.SubscriptionsPending || '0'
-                ),
-                subscriptions_deleted: parseInt(
-                  attributesResponse.Attributes?.SubscriptionsDeleted || '0'
-                ),
-                fifo_topic: attributesResponse.Attributes?.FifoTopic === 'true',
-                content_based_deduplication:
-                  attributesResponse.Attributes?.ContentBasedDeduplication === 'true',
-                kms_master_key_id: attributesResponse.Attributes?.KmsMasterKeyId || '',
-              },
-            });
-          } catch (error) {
-            topics.push({
-              topic_arn: topic.TopicArn,
-              topic_name: parseTopicArnToName(topic.TopicArn),
-              region,
-              console_url: `https://console.aws.amazon.com/sns/v3/home?region=${region}#/topic/${topic.TopicArn}`,
-              attributes: {
-                display_name: '',
-                owner: '',
-                subscriptions_confirmed: 0,
-                subscriptions_pending: 0,
-                subscriptions_deleted: 0,
-                fifo_topic: false,
-                content_based_deduplication: false,
-                kms_master_key_id: '',
-              },
-            });
-          }
-        }
-      }
-    }
-
-    return topics;
+      console_url: `https://console.aws.amazon.com/sns/v3/home?region=${region}#/topic/${TopicArn}`,
+    }));
   } catch (error) {
     throw new AmazonSNSError(`Failed to fetch latest topics: ${error.message || error}`);
   }
+};
+
+/** Adds the attributes of a topic; they are empty if they cannot be read. */
+const withTopicAttributes = async (
+  client: SNSClient,
+  topic: Record<string, any>
+): Promise<Record<string, any>> => {
+  let attributes: Record<string, string> = {};
+
+  try {
+    const response = await client.send(
+      new GetTopicAttributesCommand({ TopicArn: topic.topic_arn })
+    );
+
+    attributes = response.Attributes ?? {};
+  } catch (error) {
+    Debugger.log(`Failed to get attributes for topic ${topic.topic_arn}:`, error);
+  }
+
+  return {
+    ...topic,
+    attributes: {
+      display_name: attributes.DisplayName || '',
+      owner: attributes.Owner || '',
+      subscriptions_confirmed: parseInt(attributes.SubscriptionsConfirmed || '0'),
+      subscriptions_pending: parseInt(attributes.SubscriptionsPending || '0'),
+      subscriptions_deleted: parseInt(attributes.SubscriptionsDeleted || '0'),
+      fifo_topic: attributes.FifoTopic === 'true',
+      content_based_deduplication: attributes.ContentBasedDeduplication === 'true',
+      kms_master_key_id: attributes.KmsMasterKeyId || '',
+    },
+  };
 };

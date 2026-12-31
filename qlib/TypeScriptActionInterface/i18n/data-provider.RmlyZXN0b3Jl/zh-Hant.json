@@ -1236,8 +1236,8 @@
           "message": "指定如何排序文件"
         },
         "app.RmlyZXN0b3Jl.action.bmV3X2RvY3VtZW50.option.b3JkZXJfYnk.desc": {
-          "source": "Define the ordering criteria for documents. The trigger will activate for documents that appear at the top of the ordered list. If not specified, documents are ordered by creation time in descending order (newest first).",
-          "message": "定義文件的排序條件。當文件出現在排序清單頂部時，觸發程序便會啟動。若未指定，文件將依建立時間遞減排序（最新的排在最前）。"
+          "source": "Define the ordering criteria for documents. The trigger will activate for documents that appear at the top of the ordered list. If not specified, documents are ordered by ID in descending order; if there are more than 50 in total, this trigger can then miss some of them.",
+          "message": "定義文件的排序條件。當文件出現在排序清單頂部時，觸發程序便會啟動。若未指定，文件將依 ID 遞減排序；如果總數超過 50 個，此觸發程序可能會遺漏其中一些。"
         },
         "app.RmlyZXN0b3Jl.action.bmV3X2RvY3VtZW50.option.b3JkZXJfYnk.field.ZGlyZWN0aW9u.display_name": {
           "source": "Direction",

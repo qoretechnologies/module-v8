@@ -1020,8 +1020,8 @@
           "message": "새 SQS 대기열이 생성될 때 트리거됩니다."
         },
         "app.QW1hem9uU1FT.action.bmV3X3F1ZXVl.desc": {
-          "source": "Monitors for newly created Amazon SQS queues in the specified region and triggers when new queues are detected.",
-          "message": "지정된 리전에서 새로 생성된 Amazon SQS 대기열을 모니터링하고 새 대기열이 감지되면 트리거됩니다."
+          "source": "Monitors for newly created Amazon SQS queues in the specified region and triggers when new queues are detected. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "지정된 리전에서 새로 생성된 Amazon SQS 대기열을 모니터링하고 새 대기열이 감지되면 트리거됩니다. 전체가 1,000개를 넘으면 이 트리거가 일부를 놓칠 수 있습니다."
         },
         "app.QW1hem9uU1FT.action.bmV3X3F1ZXVl.option.cmVnaW9u.display_name": {
           "source": "AWS region",

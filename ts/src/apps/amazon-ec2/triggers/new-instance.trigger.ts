@@ -1,8 +1,12 @@
 import { DescribeInstancesCommand } from '@aws-sdk/client-ec2';
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
-import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
+import {
+  DEFAULT_TRIGGER_LIST_LIMIT,
+  DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
+} from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import { listItemsForTrigger } from '../../../global/helpers/list-for-trigger';
 import {
   getAmazonDefaultRegion,
   getAWSRegionAllowedValues,
@@ -63,7 +67,13 @@ const AmazonEC2NewInstanceTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'amazon_ec2_new_instance',
+      // all pages are read; before, only the first one was
+      listLimit: DEFAULT_TRIGGER_LIST_LIMIT,
+      listVersion: 2,
+      // the first page holds launches, not instances, so the last list can have had more than 50
+      previousListLimit: 0,
       uniqueField: 'instance_id',
+      orderKey: ({ launch_time }) => new Date(launch_time || 0).getTime(),
       getItems,
       update,
       should_stop,
@@ -173,7 +183,6 @@ const fetchLatestInstances = async (options: {
   region: string;
   instance_states: string[];
 }) => {
-  const limit = DEFAULT_TRIGGER_POLL_ITEM_LIMIT;
   const { access_key_id, secret_access_key, region, instance_states } = options;
 
   try {
@@ -183,77 +192,73 @@ const fetchLatestInstances = async (options: {
       region,
     });
 
-    const command = new DescribeInstancesCommand({
-      MaxResults: limit,
-      Filters: [
-        {
-          Name: 'instance-state-name',
-          Values: instance_states,
-        },
-      ],
-    });
+    const listed = await listItemsForTrigger(async (next) => {
+      const { Reservations, NextToken } = await ec2Client.send(
+        new DescribeInstancesCommand({
+          MaxResults: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
+          Filters: [
+            {
+              Name: 'instance-state-name',
+              Values: instance_states,
+            },
+          ],
+          NextToken: next,
+        })
+      );
 
-    const response = await ec2Client.send(command);
+      return {
+        items: Reservations?.flatMap(({ Instances }) => Instances ?? []),
+        next: NextToken,
+      };
+    });
 
     const instances: any[] = [];
 
-    if (response.Reservations) {
-      for (const reservation of response.Reservations) {
-        if (reservation.Instances) {
-          for (const instance of reservation.Instances) {
-            const nameTag = instance.Tags?.find((tag) => tag.Key === 'Name');
-            const instanceName = nameTag?.Value || 'Unnamed Instance';
-
-            instances.push({
-              instance_id: instance.InstanceId,
-              instance_name: instanceName,
-              instance_type: instance.InstanceType,
-              state: {
-                name: instance.State?.Name,
-                code: instance.State?.Code,
-              },
-              image_id: instance.ImageId,
-              launch_time: formatEC2Date(instance.LaunchTime),
-              placement: {
-                availability_zone: instance.Placement?.AvailabilityZone,
-                tenancy: instance.Placement?.Tenancy,
-              },
-              vpc_id: instance.VpcId,
-              subnet_id: instance.SubnetId,
-              private_ip_address: instance.PrivateIpAddress,
-              public_ip_address: instance.PublicIpAddress,
-              private_dns_name: instance.PrivateDnsName,
-              public_dns_name: instance.PublicDnsName,
-              security_groups: instance.SecurityGroups?.map((sg) => ({
-                group_id: sg.GroupId,
-                group_name: sg.GroupName,
-              })),
-              key_name: instance.KeyName,
-              monitoring: {
-                state: instance.Monitoring?.State,
-              },
-              platform: instance.Platform,
-              root_device_name: instance.RootDeviceName,
-              root_device_type: instance.RootDeviceType,
-              architecture: instance.Architecture,
-              virtualization_type: instance.VirtualizationType,
-              hypervisor: instance.Hypervisor,
-              tags: instance.Tags?.map((tag) => ({
-                key: tag.Key,
-                value: tag.Value,
-              })),
-            });
-          }
-        }
-      }
+    for (const instance of listed) {
+      const nameTag = instance.Tags?.find((tag) => tag.Key === 'Name');
+      const instanceName = nameTag?.Value || 'Unnamed Instance';
+      instances.push({
+        instance_id: instance.InstanceId,
+        instance_name: instanceName,
+        instance_type: instance.InstanceType,
+        state: {
+          name: instance.State?.Name,
+          code: instance.State?.Code,
+        },
+        image_id: instance.ImageId,
+        launch_time: formatEC2Date(instance.LaunchTime),
+        placement: {
+          availability_zone: instance.Placement?.AvailabilityZone,
+          tenancy: instance.Placement?.Tenancy,
+        },
+        vpc_id: instance.VpcId,
+        subnet_id: instance.SubnetId,
+        private_ip_address: instance.PrivateIpAddress,
+        public_ip_address: instance.PublicIpAddress,
+        private_dns_name: instance.PrivateDnsName,
+        public_dns_name: instance.PublicDnsName,
+        security_groups: instance.SecurityGroups?.map((sg) => ({
+          group_id: sg.GroupId,
+          group_name: sg.GroupName,
+        })),
+        key_name: instance.KeyName,
+        monitoring: {
+          state: instance.Monitoring?.State,
+        },
+        platform: instance.Platform,
+        root_device_name: instance.RootDeviceName,
+        root_device_type: instance.RootDeviceType,
+        architecture: instance.Architecture,
+        virtualization_type: instance.VirtualizationType,
+        hypervisor: instance.Hypervisor,
+        tags: instance.Tags?.map((tag) => ({
+          key: tag.Key,
+          value: tag.Value,
+        })),
+      });
     }
 
-    return instances.sort((a, b) => {
-      const dateA = new Date(a.launch_time || 0);
-      const dateB = new Date(b.launch_time || 0);
-
-      return dateB.getTime() - dateA.getTime();
-    });
+    return instances;
   } catch (error) {
     throw new AmazonEC2Error(`Failed to fetch latest instances: ${error.message || error}`);
   }

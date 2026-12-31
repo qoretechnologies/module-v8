@@ -1,10 +1,10 @@
 import { EQoreAppActionCode, QoreAppCreator } from '@qoretechnologies/ts-toolkit';
 import { RecordingListInstanceEachOptions } from 'twilio/lib/rest/api/v2010/account/recording';
-import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
+import { DEFAULT_TRIGGER_LIST_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { TWILIO_APP_NAME, TwilioError } from '../constants';
-import { createTwilioClient } from '../helpers/constants';
+import { createTwilioClient, TWILIO_MAX_PAGE_SIZE } from '../helpers/constants';
 import { getTwilioCallAllowedValues } from '../helpers/get-call-allowed-values';
 import { TwilioTranscriptionResponseType } from '../response-types/transcription';
 
@@ -33,25 +33,21 @@ const TwilioNewTranscriptionTrigger = QoreAppCreator.createLocalizedTrigger({
     const callSid = context.opts?.callSid;
     const conferenceSid = context.opts?.conferenceSid;
 
-    let lastPollTime = new Date().toISOString();
-
-    const updateLastPollTime = (lastPoll: Date) => {
-      lastPollTime = lastPoll.toISOString();
-    };
-
     const getItems = () => {
       return fetchLatestTranscriptions(username, password, {
         callSid,
         conferenceSid,
-        dateCreatedAfter: lastPollTime,
       });
     };
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'twilio_new_transcription',
+      // all transcriptions are listed; before, only the ones of recordings that were made after the last poll were
+      listLimit: DEFAULT_TRIGGER_LIST_LIMIT,
+      listVersion: 2,
+      previousListLimit: 0,
       uniqueField: 'sid',
       getItems,
-      updateLastPollTime,
       update,
       should_stop,
     });
@@ -69,6 +65,7 @@ const TwilioNewTranscriptionTrigger = QoreAppCreator.createLocalizedTrigger({
     const transcriptions = await fetchLatestTranscriptions(username, password, {
       callSid,
       conferenceSid,
+      limit: 1,
     });
 
     return transcriptions?.length ? transcriptions[0] : null;
@@ -79,48 +76,51 @@ const TwilioNewTranscriptionTrigger = QoreAppCreator.createLocalizedTrigger({
   },
 });
 
+/**
+ * Lists the transcriptions of all recordings of a call or a conference, or of the account.
+ *
+ * A transcription is ready some time after its recording, so the recordings are not limited to the new ones.
+ */
 const fetchLatestTranscriptions = async (
   username: string,
   password: string,
   options: {
     callSid?: string;
     conferenceSid?: string;
-    dateCreatedAfter?: string;
+    limit?: number;
   }
 ) => {
+  const { callSid, conferenceSid, limit = DEFAULT_TRIGGER_LIST_LIMIT } = options;
+  const pageSize = Math.min(limit, TWILIO_MAX_PAGE_SIZE);
+
   try {
     const client = createTwilioClient(username, password);
 
+    if (!callSid && !conferenceSid) {
+      return await client.transcriptions.list({ limit, pageSize });
+    }
+
     const recordingListOptions: RecordingListInstanceEachOptions = {
-      ...(options.callSid && { callSid: options.callSid }),
-      ...(options.conferenceSid && { conferenceSid: options.conferenceSid }),
-      ...(options.dateCreatedAfter && { dateCreatedAfter: new Date(options.dateCreatedAfter) }),
-      limit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
+      ...(callSid && { callSid }),
+      ...(conferenceSid && { conferenceSid }),
+      limit: DEFAULT_TRIGGER_LIST_LIMIT,
+      pageSize: TWILIO_MAX_PAGE_SIZE,
     };
 
     const recordings = await client.recordings.list(recordingListOptions);
-
     const transcriptions: any[] = [];
 
     for (const recording of recordings) {
-      try {
-        const recordingTranscriptions = await client
-          .recordings(recording.sid)
-          .transcriptions.list();
-
-        const filteredTranscriptions = options.dateCreatedAfter
-          ? recordingTranscriptions.filter(
-              (t) => new Date(t.dateCreated).toISOString() >= options.dateCreatedAfter!
-            )
-          : recordingTranscriptions;
-
-        transcriptions.push(...filteredTranscriptions);
-      } catch (error) {
-        continue;
+      if (transcriptions.length >= limit) {
+        break;
       }
+
+      transcriptions.push(
+        ...(await client.recordings(recording.sid).transcriptions.list({ limit, pageSize }))
+      );
     }
 
-    return transcriptions;
+    return transcriptions.slice(0, limit);
   } catch (error) {
     throw new TwilioError(`Failed to fetch latest transcriptions: ${error.message || error}`);
   }

@@ -1236,8 +1236,8 @@
           "message": "Especificar cómo ordenar los documentos"
         },
         "app.RmlyZXN0b3Jl.action.bmV3X2RvY3VtZW50.option.b3JkZXJfYnk.desc": {
-          "source": "Define the ordering criteria for documents. The trigger will activate for documents that appear at the top of the ordered list. If not specified, documents are ordered by creation time in descending order (newest first).",
-          "message": "Defina los criterios de ordenación para los documentos. El activador se activará para los documentos que aparezcan en la parte superior de la lista ordenada. Si no se especifica, los documentos se ordenan por hora de creación en orden descendente (los más nuevos primero)."
+          "source": "Define the ordering criteria for documents. The trigger will activate for documents that appear at the top of the ordered list. If not specified, documents are ordered by ID in descending order; if there are more than 50 in total, this trigger can then miss some of them.",
+          "message": "Defina los criterios de ordenación para los documentos. El activador se activará para los documentos que aparezcan en la parte superior de la lista ordenada. Si no se especifica, los documentos se ordenan por ID en orden descendente; si hay más de 50 en total, este activador puede pasar por alto algunos."
         },
         "app.RmlyZXN0b3Jl.action.bmV3X2RvY3VtZW50.option.b3JkZXJfYnk.field.ZGlyZWN0aW9u.display_name": {
           "source": "Direction",

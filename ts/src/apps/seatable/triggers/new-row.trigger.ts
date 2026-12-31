@@ -1,4 +1,5 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
+import { DEFAULT_TRIGGER_LIST_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { seatableClient, SeaTableListRowsResponse, SeaTableRow } from '../client';
@@ -39,6 +40,11 @@ const NewRow = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: `seatable_${action}`,
+      // up to 1,000 rows are read; before, 100, and those that were changed last
+      listLimit: DEFAULT_TRIGGER_LIST_LIMIT,
+      listVersion: 2,
+      previousListLimit: 0,
+      orderKey: ({ _ctime }) => new Date(_ctime || 0).getTime(),
       uniqueField: '_id',
       getItems,
       update,
@@ -85,23 +91,24 @@ type TFetchRowsOptions = {
 
 const fetchLatestRows = async (options: TFetchRowsOptions): Promise<SeaTableRow[]> => {
   const { token, url, table } = options;
-  const limit = 100;
 
   try {
-    // Use list rows endpoint with sort by _mtime descending
+    // SeaTable does not say that the endpoint can sort: if it does, the newest rows are listed first
     const response = await seatableClient.baseGet<SeaTableListRowsResponse>('rows/', {
       connectionOptions: { url, token },
       params: {
         table_name: table,
-        limit: String(limit),
-        // Sort by modification time descending to get latest rows
-        order_by: '_mtime',
+        // the largest page
+        limit: String(DEFAULT_TRIGGER_LIST_LIMIT),
+        order_by: '_ctime',
         direction: 'desc',
       },
     });
 
     return response?.rows || [];
   } catch (error) {
-    throw new SeaTableError(`Failed to fetch latest rows: ${error instanceof Error ? error.message : error}`);
+    throw new SeaTableError(
+      `Failed to fetch latest rows: ${error instanceof Error ? error.message : error}`
+    );
   }
 };

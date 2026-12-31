@@ -233,7 +233,7 @@ The AWS region for your Lambda operations (e.g., \`us-east-1\`, \`eu-west-1\`)
       displayName: 'New function',
       shortDesc: 'Triggers when a new Lambda function is created.',
       longDesc:
-        'Monitors your AWS account for newly created Lambda functions in a specified region. This trigger fires when a new function is detected, providing comprehensive function details.',
+        'Monitors your AWS account for newly created Lambda functions in a specified region. This trigger fires when a new function is detected, providing comprehensive function details. If there are more than 1,000 in total, this trigger can miss some of them.',
       options: {
         region: {
           displayName: 'Region',
@@ -247,7 +247,7 @@ The AWS region for your Lambda operations (e.g., \`us-east-1\`, \`eu-west-1\`)
       displayName: 'New layer version',
       shortDesc: 'Triggers when a new Lambda layer version is published.',
       longDesc:
-        'Monitors your AWS account for newly published Lambda layer versions in a specified region. This trigger fires when a new layer version is detected, providing layer version details.',
+        'Monitors your AWS account for newly published Lambda layer versions in a specified region. This trigger fires when a new layer version is detected, providing layer version details. If there are more than 1,000 in total, this trigger can miss some of them.',
       options: {
         region: {
           displayName: 'Region',

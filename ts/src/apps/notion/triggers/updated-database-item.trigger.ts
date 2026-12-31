@@ -217,6 +217,7 @@ const UpdatedDatabaseItem = QoreAppCreator.createLocalizedTrigger({
 
     await pollUpdatedItemsForTrigger({
       trigger_name: `notion_${action}`,
+      listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
       uniqueField: 'id',
       updatedDateField: 'last_edited_time',
       getItems,

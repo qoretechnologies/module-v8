@@ -97,6 +97,10 @@ const NewRow = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: `baserow_${action}`,
+      // the last 100 rows are read; before, only those of the last page, which can be a single one
+      listLimit: BASEROW_ROWS_PER_POLL,
+      listVersion: 2,
+      previousListLimit: 0,
       uniqueField: 'id',
       getItems,
       update,
@@ -152,6 +156,10 @@ type TFetchRowsOptions = {
   };
 };
 
+/** The rows that each poll looks at; also the size of a page. */
+const BASEROW_ROWS_PER_POLL = 100;
+
+/** Returns the last rows of the table, the newest one first. */
 const fetchLatestRows = async (
   options: TFetchRowsOptions
 ): Promise<
@@ -161,7 +169,6 @@ const fetchLatestRows = async (
   }>
 > => {
   const { token, table, url, filter, search } = options;
-  const limit = 100;
 
   let filterString: string | undefined;
 
@@ -176,24 +183,33 @@ const fetchLatestRows = async (
       return [];
     }
 
-    const page = Math.ceil(count / limit);
-
-    const response = await baserowClient.get<{ results: ReturnType<typeof fetchLatestRows> }>(
-      `database/rows/table/${table}`,
-      {
+    const getPage = async (page: number) => {
+      const { results } = await baserowClient.get<{
+        results?: Awaited<ReturnType<typeof fetchLatestRows>>;
+      }>(`database/rows/table/${table}`, {
         token,
         connectionOptions: { url },
         params: {
-          size: String(limit),
+          size: String(BASEROW_ROWS_PER_POLL),
           page: String(page),
           user_field_names: 'true',
           ...(filterString && { filter: filterString }),
           ...(search && { search }),
         },
-      }
-    );
+      });
 
-    return response.results || [];
+      return results || [];
+    };
+
+    const last = Math.ceil(count / BASEROW_ROWS_PER_POLL);
+    const rows = await getPage(last);
+
+    // the last page is full only by chance
+    if (last > 1 && rows.length < BASEROW_ROWS_PER_POLL) {
+      rows.unshift(...(await getPage(last - 1)));
+    }
+
+    return rows.reverse().slice(0, BASEROW_ROWS_PER_POLL);
   } catch (error) {
     throw new BaserowError(`Failed to fetch latest rows: ${error.message || error}`);
   }

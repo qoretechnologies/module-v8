@@ -5,7 +5,10 @@ import {
   TQoreTypeObject,
 } from '@qoretechnologies/ts-toolkit';
 import { Page, Post } from 'facebook-nodejs-business-sdk';
-import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
+import {
+  DEFAULT_TRIGGER_FILTERED_LIST_LIMIT,
+  DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
+} from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { FACEBOOK_PAGES_APP_NAME, FacebookPagesError } from '../constants';
@@ -235,6 +238,7 @@ const FacebookPagesNewPostCommentTrigger = QoreAppCreator.createLocalizedTrigger
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'facebook_pages_new_post_comment',
+      listLimit: DEFAULT_TRIGGER_FILTERED_LIST_LIMIT,
       uniqueField: 'id',
       getItems,
       update,

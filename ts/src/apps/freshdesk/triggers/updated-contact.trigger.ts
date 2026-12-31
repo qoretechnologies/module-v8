@@ -29,6 +29,7 @@ const freshDeskUpdateContactTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollUpdatedItemsForTrigger({
       trigger_name: 'updated_contact_trigger',
+      listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
       uniqueField: 'id',
       updatedDateField: 'updated_at',
       getItems: getContacts,

@@ -1640,8 +1640,8 @@
           "message": "再生リストに新しい動画が追加されたときにトリガーします"
         },
         "app.WW91VHViZQ.action.bmV3X3BsYXlsaXN0X3ZpZGVv.desc": {
-          "source": "Monitors a specific YouTube playlist for new videos being added and triggers when a new video is detected.",
-          "message": "特定のYouTube再生リストに追加される新しい動画を監視し、新しい動画が検出されたときにトリガーします。"
+          "source": "Monitors a specific YouTube playlist for new videos being added and triggers when a new video is detected. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "特定のYouTube再生リストに追加される新しい動画を監視し、新しい動画が検出されたときにトリガーします。全部で1,000件を超える場合、このトリガーは一部を見逃すことがあります。"
         },
         "app.WW91VHViZQ.action.bmV3X3BsYXlsaXN0X3ZpZGVv.option.cGxheWxpc3Q.display_name": {
           "source": "Playlist ID",

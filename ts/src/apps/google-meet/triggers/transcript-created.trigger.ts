@@ -1,9 +1,10 @@
 import { EQoreAppActionCode, QoreAppCreator } from '@qoretechnologies/ts-toolkit';
-import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
+import { DEFAULT_TRIGGER_LIST_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import { listItemsForTrigger } from '../../../global/helpers/list-for-trigger';
 import { GOOGLE_MEET_APP_NAME, GoogleMeetError } from '../constants';
-import { createGoogleMeetClient } from '../helpers/constants';
+import { createGoogleMeetClient, GOOGLE_MEET_MAX_PAGE_SIZE } from '../helpers/constants';
 import { getGoogleMeetConferenceIdAllowedValues } from '../helpers/get-conference-id-allowed-values';
 import { getGoogleMeetConferenceOption } from '../helpers/get-conference-id-by-meeting-code.helper';
 
@@ -35,6 +36,10 @@ const GoogleMeetTranscriptCreatedTrigger = QoreAppCreator.createLocalizedTrigger
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'google_meet_transcript_created',
+      // all pages are read; before, only the first one was, and only its finished files counted
+      listLimit: DEFAULT_TRIGGER_LIST_LIMIT,
+      listVersion: 2,
+      previousListLimit: 0,
       uniqueField: 'name',
       getItems,
       update,
@@ -92,19 +97,21 @@ const GoogleMeetTranscriptCreatedTrigger = QoreAppCreator.createLocalizedTrigger
 export default GoogleMeetTranscriptCreatedTrigger;
 
 const fetchLatestTranscripts = async (token: string, conference_id?: string) => {
-  const limit = DEFAULT_TRIGGER_POLL_ITEM_LIMIT;
-
   try {
     const meetClient = createGoogleMeetClient(token);
 
-    const response = await meetClient.conferenceRecords.transcripts.list({
-      pageSize: limit,
-      parent: conference_id,
+    // Google lists the oldest ones first, and has no other order
+    const transcripts = await listItemsForTrigger(async (next) => {
+      const { data } = await meetClient.conferenceRecords.transcripts.list({
+        pageSize: GOOGLE_MEET_MAX_PAGE_SIZE,
+        parent: conference_id,
+        pageToken: next,
+      });
+
+      return { items: data.transcripts, next: data.nextPageToken };
     });
 
-    return (response.data.transcripts || []).filter(
-      (transcript) => transcript.state === 'FILE_GENERATED'
-    );
+    return transcripts.filter(({ state }) => state === 'FILE_GENERATED');
   } catch (error) {
     throw new GoogleMeetError(`Failed to fetch latest transcripts: ${error.message || error}`);
   }

@@ -1,7 +1,9 @@
-import { DescribeInstanceStatusCommand } from '@aws-sdk/client-ec2';
+import { DescribeInstanceStatusCommand, Filter } from '@aws-sdk/client-ec2';
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
+import { DEFAULT_TRIGGER_LIST_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import { listItemsForTrigger } from '../../../global/helpers/list-for-trigger';
 import {
   getAmazonDefaultRegion,
   getAWSRegionAllowedValues,
@@ -74,7 +76,13 @@ const AmazonEC2NewScheduledEventTrigger = QoreAppCreator.createLocalizedTrigger(
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'amazon_ec2_new_scheduled_event',
+      // all pages are read; before, only the first one was
+      listLimit: DEFAULT_TRIGGER_LIST_LIMIT,
+      listVersion: 2,
+      // AWS does not say how many instances a page has
+      previousListLimit: 0,
       uniqueField: 'event_id',
+      orderKey: ({ not_before }) => new Date(not_before || 0).getTime(),
       getItems,
       update,
       should_stop,
@@ -189,7 +197,7 @@ const fetchLatestScheduledEvents = async (options: {
       region,
     });
 
-    const filters = [];
+    const filters: Filter[] = [];
 
     if (event_types.length > 0) {
       filters.push({
@@ -198,66 +206,62 @@ const fetchLatestScheduledEvents = async (options: {
       });
     }
 
-    const command = new DescribeInstanceStatusCommand({
-      InstanceIds: instance_ids.length > 0 ? instance_ids : undefined,
-      IncludeAllInstances: true,
-      Filters: filters.length > 0 ? filters : undefined,
-    });
+    const listed = await listItemsForTrigger(async (next) => {
+      const { InstanceStatuses, NextToken } = await ec2Client.send(
+        new DescribeInstanceStatusCommand({
+          InstanceIds: instance_ids.length > 0 ? instance_ids : undefined,
+          IncludeAllInstances: true,
+          Filters: filters.length > 0 ? filters : undefined,
+          NextToken: next,
+        })
+      );
 
-    const response = await ec2Client.send(command);
+      return { items: InstanceStatuses, next: NextToken };
+    });
 
     const events: any[] = [];
 
-    if (response.InstanceStatuses) {
-      for (const instanceStatus of response.InstanceStatuses) {
-        if (instanceStatus.Events && instanceStatus.Events.length > 0) {
-          for (const event of instanceStatus.Events) {
-            const eventId = `${instanceStatus.InstanceId}-${event.Code}-${event.NotBefore?.toISOString()}`;
-
-            const instanceName = instanceStatus.InstanceId || 'Unknown Instance';
-
-            events.push({
-              event_id: eventId,
-              instance_id: instanceStatus.InstanceId,
-              instance_name: instanceName,
-              event_type: event.Code,
-              event_description: event.Description,
-              not_before: formatEC2Date(event.NotBefore),
-              not_after: formatEC2Date(event.NotAfter),
-              instance_state: {
-                name: instanceStatus.InstanceState?.Name,
-                code: instanceStatus.InstanceState?.Code,
-              },
-              system_status: {
-                status: instanceStatus.SystemStatus?.Status,
-                details: instanceStatus.SystemStatus?.Details?.map((detail) => ({
-                  name: detail.Name,
-                  status: detail.Status,
-                  impaired_since: formatEC2Date(detail.ImpairedSince),
-                })),
-              },
-              instance_status: {
-                status: instanceStatus.InstanceStatus?.Status,
-                details: instanceStatus.InstanceStatus?.Details?.map((detail) => ({
-                  name: detail.Name,
-                  status: detail.Status,
-                  impaired_since: formatEC2Date(detail.ImpairedSince),
-                })),
-              },
-              availability_zone: instanceStatus.AvailabilityZone,
-              detected_at: new Date().toISOString(),
-            });
-          }
+    for (const instanceStatus of listed) {
+      if (instanceStatus.Events && instanceStatus.Events.length > 0) {
+        for (const event of instanceStatus.Events) {
+          const eventId = `${instanceStatus.InstanceId}-${event.Code}-${event.NotBefore?.toISOString()}`;
+          const instanceName = instanceStatus.InstanceId || 'Unknown Instance';
+          events.push({
+            event_id: eventId,
+            instance_id: instanceStatus.InstanceId,
+            instance_name: instanceName,
+            event_type: event.Code,
+            event_description: event.Description,
+            not_before: formatEC2Date(event.NotBefore),
+            not_after: formatEC2Date(event.NotAfter),
+            instance_state: {
+              name: instanceStatus.InstanceState?.Name,
+              code: instanceStatus.InstanceState?.Code,
+            },
+            system_status: {
+              status: instanceStatus.SystemStatus?.Status,
+              details: instanceStatus.SystemStatus?.Details?.map((detail) => ({
+                name: detail.Name,
+                status: detail.Status,
+                impaired_since: formatEC2Date(detail.ImpairedSince),
+              })),
+            },
+            instance_status: {
+              status: instanceStatus.InstanceStatus?.Status,
+              details: instanceStatus.InstanceStatus?.Details?.map((detail) => ({
+                name: detail.Name,
+                status: detail.Status,
+                impaired_since: formatEC2Date(detail.ImpairedSince),
+              })),
+            },
+            availability_zone: instanceStatus.AvailabilityZone,
+            detected_at: new Date().toISOString(),
+          });
         }
       }
     }
 
-    return events.sort((a, b) => {
-      const dateA = new Date(a.not_before || 0);
-      const dateB = new Date(b.not_before || 0);
-
-      return dateA.getTime() - dateB.getTime();
-    });
+    return events;
   } catch (error) {
     throw new AmazonEC2Error(`Failed to fetch latest scheduled events: ${error.message || error}`);
   }

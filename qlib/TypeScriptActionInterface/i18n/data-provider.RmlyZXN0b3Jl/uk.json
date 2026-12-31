@@ -1236,8 +1236,8 @@
           "message": "Вкажіть спосіб сортування документів"
         },
         "app.RmlyZXN0b3Jl.action.bmV3X2RvY3VtZW50.option.b3JkZXJfYnk.desc": {
-          "source": "Define the ordering criteria for documents. The trigger will activate for documents that appear at the top of the ordered list. If not specified, documents are ordered by creation time in descending order (newest first).",
-          "message": "Визначте критерії сортування документів. Тригер спрацьовуватиме для документів, які з'являються на початку впорядкованого списку. Якщо не вказано, документи сортуються за часом створення за спаданням (спочатку найновіші)."
+          "source": "Define the ordering criteria for documents. The trigger will activate for documents that appear at the top of the ordered list. If not specified, documents are ordered by ID in descending order; if there are more than 50 in total, this trigger can then miss some of them.",
+          "message": "Визначте критерії сортування документів. Тригер спрацьовуватиме для документів, які з'являються на початку впорядкованого списку. Якщо не вказано, документи сортуються за ID за спаданням; якщо їх загалом понад 50, цей тригер може тоді пропустити деякі з них."
         },
         "app.RmlyZXN0b3Jl.action.bmV3X2RvY3VtZW50.option.b3JkZXJfYnk.field.ZGlyZWN0aW9u.display_name": {
           "source": "Direction",

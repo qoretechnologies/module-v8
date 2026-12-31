@@ -41,6 +41,9 @@ const TeamsNewChatMessageTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'teams_new_chat_message',
+      listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
+      // the newest messages are listed first; before, the trigger asked for no order
+      listVersion: 2,
       uniqueField: 'id',
       getItems,
       update,
@@ -173,6 +176,7 @@ const getLastTeamsChatMessages = async (token: string, chatId: string) => {
     const response: PageCollection = await client
       .api(`/chats/${chatId}/messages`)
       .top(DEFAULT_TRIGGER_POLL_ITEM_LIMIT)
+      .orderby('createdDateTime desc')
       .get();
 
     return response.value as ChatMessage[];

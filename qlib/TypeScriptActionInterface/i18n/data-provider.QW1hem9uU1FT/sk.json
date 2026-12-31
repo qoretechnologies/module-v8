@@ -1020,8 +1020,8 @@
           "message": "Spustí sa pri vytvorení nového radu SQS"
         },
         "app.QW1hem9uU1FT.action.bmV3X3F1ZXVl.desc": {
-          "source": "Monitors for newly created Amazon SQS queues in the specified region and triggers when new queues are detected.",
-          "message": "Monitoruje novovytvorené rady Amazon SQS v špecifikovanom regióne a spustí sa, keď sa zistia nové rady."
+          "source": "Monitors for newly created Amazon SQS queues in the specified region and triggers when new queues are detected. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Monitoruje novovytvorené rady Amazon SQS v špecifikovanom regióne a spustí sa, keď sa zistia nové rady. Ak ich je celkovo viac ako 1 000, tento spúšťač môže niektoré prehliadnuť."
         },
         "app.QW1hem9uU1FT.action.bmV3X3F1ZXVl.option.cmVnaW9u.display_name": {
           "source": "AWS region",

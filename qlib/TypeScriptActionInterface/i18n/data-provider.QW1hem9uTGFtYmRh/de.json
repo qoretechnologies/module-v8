@@ -908,8 +908,8 @@
           "message": "Wird ausgelöst, wenn eine neue Lambda-Funktion erstellt wird."
         },
         "app.QW1hem9uTGFtYmRh.action.bmV3X2Z1bmN0aW9u.desc": {
-          "source": "Monitors your AWS account for newly created Lambda functions in a specified region. This trigger fires when a new function is detected, providing comprehensive function details.",
-          "message": "Überwacht Ihr AWS-Konto auf neu erstellte Lambda-Funktionen in einer angegebenen Region. Dieser Auslöser wird ausgelöst, wenn eine neue Funktion erkannt wird, und liefert umfassende Funktionsdetails."
+          "source": "Monitors your AWS account for newly created Lambda functions in a specified region. This trigger fires when a new function is detected, providing comprehensive function details. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Überwacht Ihr AWS-Konto auf neu erstellte Lambda-Funktionen in einer angegebenen Region. Dieser Auslöser wird ausgelöst, wenn eine neue Funktion erkannt wird, und liefert umfassende Funktionsdetails. Wenn es insgesamt mehr als 1.000 sind, kann dieser Trigger einige davon übersehen."
         },
         "app.QW1hem9uTGFtYmRh.action.bmV3X2Z1bmN0aW9u.option.cmVnaW9u.display_name": {
           "source": "Region",
@@ -932,8 +932,8 @@
           "message": "Wird ausgelöst, wenn eine neue Lambda-Layer-Version veröffentlicht wird."
         },
         "app.QW1hem9uTGFtYmRh.action.bmV3X2xheWVyX3ZlcnNpb24.desc": {
-          "source": "Monitors your AWS account for newly published Lambda layer versions in a specified region. This trigger fires when a new layer version is detected, providing layer version details.",
-          "message": "Überwacht Ihr AWS-Konto auf neu veröffentlichte Lambda-Layer-Versionen in einer angegebenen Region. Dieser Auslöser wird ausgelöst, wenn eine neue Layer-Version erkannt wird, und liefert Details zur Layer-Version."
+          "source": "Monitors your AWS account for newly published Lambda layer versions in a specified region. This trigger fires when a new layer version is detected, providing layer version details. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Überwacht Ihr AWS-Konto auf neu veröffentlichte Lambda-Layer-Versionen in einer angegebenen Region. Dieser Auslöser wird ausgelöst, wenn eine neue Layer-Version erkannt wird, und liefert Details zur Layer-Version. Wenn es insgesamt mehr als 1.000 sind, kann dieser Trigger einige davon übersehen."
         },
         "app.QW1hem9uTGFtYmRh.action.bmV3X2xheWVyX3ZlcnNpb24.option.cmVnaW9u.display_name": {
           "source": "Region",

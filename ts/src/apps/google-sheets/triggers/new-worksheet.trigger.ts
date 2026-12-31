@@ -30,6 +30,8 @@ const GoogleSheetsNewSheetTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'google_sheets_new_spreadsheet_sheet',
+      // all worksheets are read
+      listLimit: Infinity,
       uniqueField: 'sheetId',
       getItems,
       update,

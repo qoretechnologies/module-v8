@@ -1,8 +1,9 @@
 import { DescribeAlarmsCommand, StateValue } from '@aws-sdk/client-cloudwatch';
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
-import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
+import { DEFAULT_TRIGGER_LIST_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import { listItemsForTrigger } from '../../../global/helpers/list-for-trigger';
 import {
   getAmazonDefaultRegion,
   getAWSRegionAllowedValues,
@@ -13,9 +14,10 @@ import {
   CLOUDWATCH_ALARM_STATES,
 } from '../constants';
 import {
+  buildCloudWatchConsoleUrl,
+  CLOUDWATCH_MAX_PAGE_SIZE,
   createCloudWatchClient,
   formatCloudWatchDate,
-  buildCloudWatchConsoleUrl,
 } from '../helpers/constants';
 
 const options = {
@@ -65,7 +67,11 @@ const AmazonCloudWatchAlarmStateChangeTrigger = QoreAppCreator.createLocalizedTr
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'amazon_cloudwatch_alarm_state_change',
+      // all pages are read; before, only the first one was
+      listLimit: DEFAULT_TRIGGER_LIST_LIMIT,
+      listVersion: 2,
       uniqueField: 'state_change_key',
+      orderKey: ({ state_updated_timestamp }) => new Date(state_updated_timestamp || 0).getTime(),
       getItems,
       update,
       should_stop,
@@ -146,51 +152,50 @@ const fetchAlarmsWithStateChanges = async (options: {
       region,
     });
 
-    const command = new DescribeAlarmsCommand({
-      MaxRecords: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
-      ...(alarm_name_prefix && { AlarmNamePrefix: alarm_name_prefix }),
-      ...(state_filter && { StateValue: state_filter as StateValue }),
+    const listed = await listItemsForTrigger(async (next) => {
+      const { MetricAlarms, NextToken } = await cloudWatchClient.send(
+        new DescribeAlarmsCommand({
+          MaxRecords: CLOUDWATCH_MAX_PAGE_SIZE,
+          ...(alarm_name_prefix && { AlarmNamePrefix: alarm_name_prefix }),
+          ...(state_filter && { StateValue: state_filter as StateValue }),
+          NextToken: next,
+        })
+      );
+
+      return { items: MetricAlarms, next: NextToken };
     });
 
-    const response = await cloudWatchClient.send(command);
     const alarmStateChanges: any[] = [];
 
-    if (response.MetricAlarms) {
-      for (const alarm of response.MetricAlarms) {
-        if (alarm.AlarmName && alarm.StateValue) {
-          const stateChangeKey = `${alarm.AlarmName}_${alarm.StateUpdatedTimestamp?.getTime() || Date.now()}_${alarm.StateValue}`;
+    for (const alarm of listed) {
+      if (alarm.AlarmName && alarm.StateValue) {
+        const stateChangeKey = `${alarm.AlarmName}_${alarm.StateUpdatedTimestamp?.getTime() || Date.now()}_${alarm.StateValue}`;
 
-          alarmStateChanges.push({
-            state_change_key: stateChangeKey,
-            alarm_name: alarm.AlarmName,
-            current_state: alarm.StateValue,
-            state_reason: alarm.StateReason || '',
-            state_reason_data: alarm.StateReasonData || '',
-            state_updated_timestamp: formatCloudWatchDate(alarm.StateUpdatedTimestamp),
-            alarm_description: alarm.AlarmDescription || '',
-            metric_name: alarm.MetricName || '',
-            namespace: alarm.Namespace || '',
-            threshold: alarm.Threshold || 0,
-            comparison_operator: alarm.ComparisonOperator || '',
-            evaluation_periods: alarm.EvaluationPeriods || 0,
-            period: alarm.Period || 0,
-            statistic: alarm.Statistic || '',
-            dimensions: (alarm.Dimensions || []).map((dim) => ({
-              name: dim.Name || '',
-              value: dim.Value || '',
-            })),
-            console_url: buildCloudWatchConsoleUrl(region, alarm.AlarmName),
-          });
-        }
+        alarmStateChanges.push({
+          state_change_key: stateChangeKey,
+          alarm_name: alarm.AlarmName,
+          current_state: alarm.StateValue,
+          state_reason: alarm.StateReason || '',
+          state_reason_data: alarm.StateReasonData || '',
+          state_updated_timestamp: formatCloudWatchDate(alarm.StateUpdatedTimestamp),
+          alarm_description: alarm.AlarmDescription || '',
+          metric_name: alarm.MetricName || '',
+          namespace: alarm.Namespace || '',
+          threshold: alarm.Threshold || 0,
+          comparison_operator: alarm.ComparisonOperator || '',
+          evaluation_periods: alarm.EvaluationPeriods || 0,
+          period: alarm.Period || 0,
+          statistic: alarm.Statistic || '',
+          dimensions: (alarm.Dimensions || []).map((dim) => ({
+            name: dim.Name || '',
+            value: dim.Value || '',
+          })),
+          console_url: buildCloudWatchConsoleUrl(region, alarm.AlarmName),
+        });
       }
     }
 
-    return alarmStateChanges.sort((a, b) => {
-      const dateA = new Date(a.state_updated_timestamp || 0);
-      const dateB = new Date(b.state_updated_timestamp || 0);
-
-      return dateB.getTime() - dateA.getTime();
-    });
+    return alarmStateChanges;
   } catch (error) {
     throw new AmazonCloudWatchError(
       `Failed to fetch alarms with state changes: ${error.message || error}`

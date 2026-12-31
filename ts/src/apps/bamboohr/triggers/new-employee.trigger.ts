@@ -31,7 +31,10 @@ const EMPLOYEE_FIELDS = [
 ];
 
 // Fetch employees using custom report
-const fetchEmployees = async (token: string, company_domain: string): Promise<IBambooHREmployee[]> => {
+const fetchEmployees = async (
+  token: string,
+  company_domain: string
+): Promise<IBambooHREmployee[]> => {
   const response = await bambooHRClient.post<IBambooHRCustomReportResponse>(
     'reports/custom',
     {
@@ -88,6 +91,7 @@ const NewEmployeeTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'bamboohr_new_employee',
+      listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
       uniqueField: 'id',
       getItems,
       update,

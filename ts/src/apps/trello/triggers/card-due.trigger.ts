@@ -95,6 +95,8 @@ const TrelloCardDueTrigger = QoreAppCreator.createLocalizedTrigger<typeof option
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'trello_card_due',
+      // all cards are read
+      listLimit: Infinity,
       uniqueField: 'id',
       getItems,
       update,

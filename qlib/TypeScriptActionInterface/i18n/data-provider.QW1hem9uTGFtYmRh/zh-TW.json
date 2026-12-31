@@ -908,8 +908,8 @@
           "message": "在建立新的 Lambda 函數時觸發。"
         },
         "app.QW1hem9uTGFtYmRh.action.bmV3X2Z1bmN0aW9u.desc": {
-          "source": "Monitors your AWS account for newly created Lambda functions in a specified region. This trigger fires when a new function is detected, providing comprehensive function details.",
-          "message": "監控您的 AWS 帳戶中在指定區域新建的 Lambda 函數。偵測到新函數時，此觸發條件會觸發並提供完整的函數詳細資訊。"
+          "source": "Monitors your AWS account for newly created Lambda functions in a specified region. This trigger fires when a new function is detected, providing comprehensive function details. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "監控您的 AWS 帳戶中在指定區域新建的 Lambda 函數。偵測到新函數時，此觸發條件會觸發並提供完整的函數詳細資訊。如果總數超過 1,000 個，此觸發程序可能會遺漏其中一些。"
         },
         "app.QW1hem9uTGFtYmRh.action.bmV3X2Z1bmN0aW9u.option.cmVnaW9u.display_name": {
           "source": "Region",
@@ -932,8 +932,8 @@
           "message": "在發布新的 Lambda 層版本時觸發。"
         },
         "app.QW1hem9uTGFtYmRh.action.bmV3X2xheWVyX3ZlcnNpb24.desc": {
-          "source": "Monitors your AWS account for newly published Lambda layer versions in a specified region. This trigger fires when a new layer version is detected, providing layer version details.",
-          "message": "監控您的 AWS 帳戶中在指定區域新發布的 Lambda 層版本。偵測到新層版本時，此觸發條件會觸發並提供層版本詳細資訊。"
+          "source": "Monitors your AWS account for newly published Lambda layer versions in a specified region. This trigger fires when a new layer version is detected, providing layer version details. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "監控您的 AWS 帳戶中在指定區域新發布的 Lambda 層版本。偵測到新層版本時，此觸發條件會觸發並提供層版本詳細資訊。如果總數超過 1,000 個，此觸發程序可能會遺漏其中一些。"
         },
         "app.QW1hem9uTGFtYmRh.action.bmV3X2xheWVyX3ZlcnNpb24.option.cmVnaW9u.display_name": {
           "source": "Region",
