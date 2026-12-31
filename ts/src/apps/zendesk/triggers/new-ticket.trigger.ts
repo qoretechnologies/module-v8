@@ -10,6 +10,7 @@ import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { ZendeskError } from '../constants';
 import { zendeskApiClient } from '../helpers/constants';
 import { getZendeskBaseUrl } from '../base-url';
+import { deleteZendeskWebhook } from './helpers';
 
 const createZendeskNewTicketWebhookRegistrar = (): IQoreAppActionWithWebhookBase<
   typeof ZENDESK_CONN_OPTIONS
@@ -62,39 +63,52 @@ const createZendeskNewTicketWebhookRegistrar = (): IQoreAppActionWithWebhookBase
       tags: '{{ticket.tags}}',
     };
 
-    const {
-      data: { trigger },
-    } = await QorusRequest.post<any>(
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-        data: {
-          trigger: {
-            title: 'Notify Webhook on Ticket Creation',
-            conditions: {
-              all: [
+    try {
+      const {
+        data: { trigger },
+      } = await QorusRequest.post<any>(
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          data: {
+            trigger: {
+              title: 'Notify Webhook on Ticket Creation',
+              conditions: {
+                all: [
+                  {
+                    field: 'update_type',
+                    operator: 'is',
+                    value: 'Create',
+                  },
+                ],
+              },
+              actions: [
                 {
-                  field: 'update_type',
-                  operator: 'is',
-                  value: 'Create',
+                  field: 'notification_webhook',
+                  value: [webhook.id, JSON.stringify(triggerData)],
                 },
               ],
             },
-            actions: [
-              {
-                field: 'notification_webhook',
-                value: [webhook.id, JSON.stringify(triggerData)],
-              },
-            ],
           },
+          path: '/api/v2/triggers',
         },
-        path: '/api/v2/triggers',
-      },
-      { url: getZendeskBaseUrl(subdomain), endpointId: 'Zendesk' }
-    );
+        { url: zendeskUrl, endpointId: 'Zendesk' }
+      );
 
-    return { webhook, trigger };
+      return { webhook, trigger };
+    } catch (error) {
+      // without the trigger the webhook gets no event, and the caller does not get its ID
+      try {
+        await deleteZendeskWebhook(token, subdomain, webhook.id);
+      } catch (deleteError) {
+        console.warn(
+          `The Zendesk webhook of a failed registration is left, as it could not be deleted: ${deleteError?.message}`
+        );
+      }
+
+      throw error;
+    }
   };
 };
 
@@ -115,15 +129,7 @@ export const createZendeskNewTicketWebhookDeRegistrar = (): IQoreAppActionWithWe
     const { webhook, trigger } = regInfo;
 
     await Promise.all([
-      QorusRequest.deleteReq<any>(
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-          path: `/api/v2/webhooks/${webhook.id}`,
-        },
-        { url: zendeskUrl, endpointId: 'Zendesk' }
-      ),
+      deleteZendeskWebhook(token, subdomain, webhook.id),
       QorusRequest.deleteReq<any>(
         {
           headers: {

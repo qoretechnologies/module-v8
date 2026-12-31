@@ -38,6 +38,23 @@ export const createZendeskWebhookRegistrar = (
   };
 };
 
+/** Deletes a webhook of the account by its ID */
+export const deleteZendeskWebhook = async (
+  token: string,
+  subdomain: string,
+  webhookId: string
+): Promise<void> => {
+  await QorusRequest.deleteReq<any>(
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      path: `/api/v2/webhooks/${webhookId}`,
+    },
+    { url: getZendeskBaseUrl(subdomain), endpointId: 'Zendesk' }
+  );
+};
+
 export const createZendeskWebhookDeRegistrar = (): IQoreAppActionWithWebhookBase<
   typeof ZENDESK_CONN_OPTIONS
 >['webhook_deregister'] => {
@@ -50,14 +67,6 @@ export const createZendeskWebhookDeRegistrar = (): IQoreAppActionWithWebhookBase
     }
     const { webhook } = regInfo;
 
-    await QorusRequest.deleteReq<any>(
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-        path: `/api/v2/webhooks/${webhook.id}`,
-      },
-      { url: getZendeskBaseUrl(subdomain), endpointId: 'Zendesk' }
-    );
+    await deleteZendeskWebhook(token, subdomain, webhook.id);
   };
 };

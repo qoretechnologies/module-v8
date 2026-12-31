@@ -996,6 +996,8 @@ rest_modifiers: {
       error of the service, if there is one
       (<a href="https://github.com/qoretechnologies/qore/issues/10472">issue 10472</a>)
     - Jira: a trigger whose webhook Jira refuses raises an error with Jira's reasons when it is started
+    - Zendesk: if the second step of the registration for new tickets fails, the webhook of the first one is deleted; if
+      Zendesk refuses this as well, a warning says that the webhook is left there
 
     @section TypeScriptActionInterface_v1_5_3 TypeScriptActionInterface v1.5.3
     - version 2.4.2 of the v8 module is needed
