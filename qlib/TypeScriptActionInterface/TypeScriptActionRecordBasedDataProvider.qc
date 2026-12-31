@@ -563,7 +563,6 @@ public class TypeScriptActionRecordBasedDataProvider inherits TypeScriptActionDa
         return getAsyncValue(delete_records, getCallContextInfo(), getSearchExpression(where_cond), search_options);
     }
 
-
     #! Returns one record as columns with one value each; a list is the value of its field like any other
     private static hash<auto> getColumns(hash<auto> rec) {
         return map {$1.key: ($1.value,)}, rec.pairIterator();
