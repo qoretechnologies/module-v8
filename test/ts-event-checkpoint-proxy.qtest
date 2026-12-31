@@ -350,7 +350,7 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
 
         # the next provider has the proxy when the listener goes on, and starts its child when the listener has ended
         Queue ended();
-        JavaScriptProgramProxy::setTestListenerEndHook(sub (string stage) {
+        JavaScriptProgramProxy::setTestListenerEndHook(sub (string stage, *bool restart) {
             if (stage == "check") {
                 ended.push(True);
             }
