@@ -950,10 +950,11 @@ rest_modifiers: {
       The form of the ID is checked before any request; the service answers whether the ID exists.  In this version:
       ActiveCampaign (accounts, campaigns, contacts, deals, forms, lists, tags, tasks and users), Baserow (rows), Canva
       (designs), Copper (companies, leads, opportunities, people and tasks), Mautic (companies, contacts, campaigns,
-      segments and emails), Odoo (leads, partners, products, purchase orders, sales orders and transfers), SurveyMonkey
-      (surveys, collectors, contacts and contact lists), Webflow (items and orders) and Zoho CRM (records)
-    - ActiveCampaign, Baserow, Canva, Copper, Mautic, SurveyMonkey, Webflow and Zoho CRM: every ID is one encoded name
-      in the address, also in the actions that read data and in the examples of the triggers
+      segments and emails), Odoo (leads, partners, products, purchase orders, sales orders and transfers), Sentry
+      (projects and teams), SurveyMonkey (surveys, collectors, contacts and contact lists), Webflow (items and orders)
+      and Zoho CRM (records)
+    - ActiveCampaign, Baserow, Canva, Copper, Mautic, Sentry, SurveyMonkey, Webflow and Zoho CRM: every ID is one
+      encoded name in the address, also in the actions that read data and in the examples of the triggers
     - ActiveCampaign: the list of the tags to remove from a contact shows the names of these tags
     - Baserow: more than 200 records can be created, updated or deleted at once; they are sent in several requests, and
       an error of a later one says how many records the earlier ones have changed

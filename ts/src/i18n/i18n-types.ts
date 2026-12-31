@@ -19921,7 +19921,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​S​e​n​t​r​y​ ​p​r​o​j​e​c​t​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​m​o​n​i​t​o​r​.​ ​P​r​o​j​e​c​t​s​ ​r​e​p​r​e​s​e​n​t​ ​i​n​d​i​v​i​d​u​a​l​ ​a​p​p​l​i​c​a​t​i​o​n​s​ ​o​r​ ​s​e​r​v​i​c​e​s​ ​w​i​t​h​i​n​ ​y​o​u​r​ ​o​r​g​a​n​i​z​a​t​i​o​n​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​S​e​n​t​r​y​ ​p​r​o​j​e​c​t​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​m​o​n​i​t​o​r​.​ ​P​r​o​j​e​c​t​s​ ​r​e​p​r​e​s​e​n​t​ ​i​n​d​i​v​i​d​u​a​l​ ​a​p​p​l​i​c​a​t​i​o​n​s​ ​o​r​ ​s​e​r​v​i​c​e​s​ ​w​i​t​h​i​n​ ​y​o​u​r​ ​o​r​g​a​n​i​z​a​t​i​o​n​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​p​r​o​j​e​c​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -20055,7 +20055,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​s​l​u​g​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​p​r​o​j​e​c​t​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​r​e​t​r​i​e​v​e​ ​d​e​t​a​i​l​s​ ​f​o​r​.
+							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​s​l​u​g​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​p​r​o​j​e​c​t​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​r​e​t​r​i​e​v​e​ ​d​e​t​a​i​l​s​ ​f​o​r​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​p​r​o​j​e​c​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -20085,7 +20085,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​p​r​o​j​e​c​t​ ​w​h​o​s​e​ ​e​v​e​n​t​s​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​l​i​s​t​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​p​r​o​j​e​c​t​ ​w​h​o​s​e​ ​e​v​e​n​t​s​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​l​i​s​t​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​p​r​o​j​e​c​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -20143,7 +20143,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​p​r​o​j​e​c​t​ ​t​h​a​t​ ​t​h​e​ ​e​v​e​n​t​ ​b​e​l​o​n​g​s​ ​t​o​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​p​r​o​j​e​c​t​ ​t​h​a​t​ ​t​h​e​ ​e​v​e​n​t​ ​b​e​l​o​n​g​s​ ​t​o​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​p​r​o​j​e​c​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -20187,7 +20187,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​p​r​o​j​e​c​t​ ​w​h​o​s​e​ ​i​s​s​u​e​s​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​l​i​s​t​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​p​r​o​j​e​c​t​ ​w​h​o​s​e​ ​i​s​s​u​e​s​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​l​i​s​t​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​p​r​o​j​e​c​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -20375,7 +20375,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * O​p​t​i​o​n​a​l​l​y​ ​s​p​e​c​i​f​y​ ​t​h​e​ ​p​r​o​j​e​c​t​ ​f​o​r​ ​c​o​n​t​e​x​t​.​ ​W​h​i​l​e​ ​i​s​s​u​e​s​ ​c​a​n​ ​b​e​ ​u​p​d​a​t​e​d​ ​b​y​ ​I​D​ ​a​l​o​n​e​,​ ​p​r​o​v​i​d​i​n​g​ ​t​h​e​ ​p​r​o​j​e​c​t​ ​c​a​n​ ​b​e​ ​h​e​l​p​f​u​l​ ​f​o​r​ ​o​r​g​a​n​i​z​a​t​i​o​n​.
+							 * O​p​t​i​o​n​a​l​l​y​ ​s​p​e​c​i​f​y​ ​t​h​e​ ​p​r​o​j​e​c​t​ ​f​o​r​ ​c​o​n​t​e​x​t​.​ ​W​h​i​l​e​ ​i​s​s​u​e​s​ ​c​a​n​ ​b​e​ ​u​p​d​a​t​e​d​ ​b​y​ ​I​D​ ​a​l​o​n​e​,​ ​p​r​o​v​i​d​i​n​g​ ​t​h​e​ ​p​r​o​j​e​c​t​ ​c​a​n​ ​b​e​ ​h​e​l​p​f​u​l​ ​f​o​r​ ​o​r​g​a​n​i​z​a​t​i​o​n​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​p​r​o​j​e​c​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -20417,7 +20417,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * A​s​s​i​g​n​ ​t​h​e​ ​i​s​s​u​e​ ​t​o​ ​a​ ​s​p​e​c​i​f​i​c​ ​u​s​e​r​ ​o​r​ ​t​e​a​m​ ​f​o​r​ ​o​w​n​e​r​s​h​i​p​ ​a​n​d​ ​a​c​c​o​u​n​t​a​b​i​l​i​t​y​.​ ​E​n​t​e​r​ ​a​ ​t​e​a​m​ ​s​l​u​g​ ​(​e​.​g​.​,​ ​"​t​e​a​m​:​b​a​c​k​e​n​d​"​)​ ​o​r​ ​u​s​e​r​ ​I​D​.
+							 * A​s​s​i​g​n​ ​t​h​e​ ​i​s​s​u​e​ ​t​o​ ​a​ ​s​p​e​c​i​f​i​c​ ​u​s​e​r​ ​o​r​ ​t​e​a​m​ ​f​o​r​ ​o​w​n​e​r​s​h​i​p​ ​a​n​d​ ​a​c​c​o​u​n​t​a​b​i​l​i​t​y​.​ ​E​n​t​e​r​ ​a​ ​t​e​a​m​ ​s​l​u​g​ ​(​e​.​g​.​,​ ​"​t​e​a​m​:​b​a​c​k​e​n​d​"​)​ ​o​r​ ​u​s​e​r​ ​I​D​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​t​e​a​m​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​t​e​a​m​.
 							 */
 							longDesc: string
 						}
@@ -20533,7 +20533,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * E​n​t​e​r​ ​t​h​e​ ​t​e​a​m​ ​s​l​u​g​ ​(​U​R​L​-​f​r​i​e​n​d​l​y​ ​i​d​e​n​t​i​f​i​e​r​)​ ​o​f​ ​t​h​e​ ​t​e​a​m​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​r​e​t​r​i​e​v​e​ ​d​e​t​a​i​l​s​ ​f​o​r​.
+							 * E​n​t​e​r​ ​t​h​e​ ​t​e​a​m​ ​s​l​u​g​ ​(​U​R​L​-​f​r​i​e​n​d​l​y​ ​i​d​e​n​t​i​f​i​e​r​)​ ​o​f​ ​t​h​e​ ​t​e​a​m​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​r​e​t​r​i​e​v​e​ ​d​e​t​a​i​l​s​ ​f​o​r​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​t​e​a​m​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -139735,7 +139735,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Sentry project you want to monitor. Projects represent individual applications or services within your organization.
+							 * Select the Sentry project you want to monitor. Projects represent individual applications or services within your organization. The list of choices has at most the first 500 projects; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -139869,7 +139869,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select or enter the slug identifier of the project you want to retrieve details for.
+							 * Select or enter the slug identifier of the project you want to retrieve details for. The list of choices has at most the first 500 projects; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -139899,7 +139899,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the project whose events you want to list.
+							 * Select the project whose events you want to list. The list of choices has at most the first 500 projects; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -139957,7 +139957,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the project that the event belongs to.
+							 * Select the project that the event belongs to. The list of choices has at most the first 500 projects; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -140001,7 +140001,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the project whose issues you want to list.
+							 * Select the project whose issues you want to list. The list of choices has at most the first 500 projects; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -140189,7 +140189,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Optionally specify the project for context. While issues can be updated by ID alone, providing the project can be helpful for organization.
+							 * Optionally specify the project for context. While issues can be updated by ID alone, providing the project can be helpful for organization. The list of choices has at most the first 500 projects; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -140231,7 +140231,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Assign the issue to a specific user or team for ownership and accountability. Enter a team slug (e.g., "team:backend") or user ID.
+							 * Assign the issue to a specific user or team for ownership and accountability. Enter a team slug (e.g., "team:backend") or user ID. The list of choices has at most the first 500 teams; for another one, type its ID. Check it: a wrong ID can hit another team.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -140347,7 +140347,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Enter the team slug (URL-friendly identifier) of the team you want to retrieve details for.
+							 * Enter the team slug (URL-friendly identifier) of the team you want to retrieve details for. The list of choices has at most the first 500 teams; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}

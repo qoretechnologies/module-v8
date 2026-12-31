@@ -1,7 +1,9 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { SENTRY_APP_NAME, SentryError } from '../constants';
 import { sentryApiClient } from '../helpers/constants';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'get_issue';
 
@@ -25,9 +27,11 @@ const getIssue = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: SentryError,
     });
 
+    const checkedIssueId = typedId(issueId, 'issueId');
+
     try {
       const response = await sentryApiClient<Record<string, any>>({
-        path: `/api/0/issues/${issueId}/`,
+        path: apiPath`/api/0/issues/${checkedIssueId}/`,
         method: 'GET',
         token,
       });

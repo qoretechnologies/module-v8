@@ -4,6 +4,7 @@ import {
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { SentryError } from '../constants';
 import { fetchSentryAllowedValues } from './constants';
 
@@ -32,7 +33,7 @@ export const getSentryTeamAllowedValues: TQoreGetAllowedValuesFunction<
 
   return await fetchSentryAllowedValues<TSentryTeam>({
     token,
-    path: `/api/0/organizations/${organization}/teams/`,
+    path: apiPath`/api/0/organizations/${organization}/teams/`,
     mapItemToAllowedValue: mapSentryTeamToAllowedValue,
   });
 };

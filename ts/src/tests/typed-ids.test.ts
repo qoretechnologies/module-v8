@@ -210,6 +210,18 @@ const SERVICES: Record<string, IService> = {
     opts: { name: 'n' },
     reads: /\/(search_read|read|fields_get|default_get) /,
   },
+  sentry: {
+    page: (_url, number) =>
+      page(number * 100, 100).map((item) => ({
+        ...item,
+        id: `${item.id}`,
+        slug: `s${item.id}`,
+      })),
+    headers: { link: '<https://sentry.io/next>; rel="next"; results="true"; cursor="next"' },
+    answer: ({ pathname }) =>
+      pathname.endsWith('/events/') || pathname.endsWith('/issues/') ? [{ id: '1' }] : { id: '1' },
+    opts: { hasSeen: true },
+  },
   'survey-monkey': {
     page: ({ searchParams }) => {
       const number = Number(searchParams.get('page') ?? 1);
@@ -471,7 +483,9 @@ describe('A typed ID', () => {
 });
 
 /** Optional fields with a cut list covered by these commits */
-const OPTIONAL_DONE = ['zohocrm'];
+const OPTIONAL_DONE = ['sentry', 'zohocrm'];
+/** Optional fields whose value only chooses another option's list and is not sent by the action */
+const OPTIONAL_NOT_SENT = new Set(['sentry/update_issue/projectId']);
 
 const optionalFieldsOf = (app: string): IField[] => {
   const found: IField[] = [];
@@ -516,6 +530,12 @@ const optionalFieldsOf = (app: string): IField[] => {
 };
 
 const optionalTypedFields = OPTIONAL_DONE.flatMap(optionalFieldsOf);
+const optionalSentFields = optionalTypedFields.filter(
+  (field) => !OPTIONAL_NOT_SENT.has(nameOf(field))
+);
+const optionalNotSentFields = optionalTypedFields.filter((field) =>
+  OPTIONAL_NOT_SENT.has(nameOf(field))
+);
 
 describe('An optional field with a list of choices that is not complete', () => {
   it.each(OPTIONAL_DONE)('takes a typed ID in %s', (app) => {
@@ -568,7 +588,7 @@ describe('An optional field with a list of choices that is not complete', () => 
     }
   });
 
-  it.each(table(optionalTypedFields))(
+  it.each(table(optionalSentFields))(
     'of %s is one name in the address, or a value in the body, and the text warns of a wrong one',
     async (_name, field) => {
       const typed = typedOf(field);
@@ -587,8 +607,20 @@ describe('An optional field with a list of choices that is not complete', () => 
     }
   );
 
+  it.each(table(optionalNotSentFields))(
+    'of %s is in no request of the action',
+    async (_name, field) => {
+      const id = isNumber(field) ? NUMBER.id : 'typed-1';
+      for (const { error, requests } of await run(field, id)) {
+        expect(error).toBeUndefined();
+        expect(requests).not.toEqual([]);
+        expect(requests.filter((request) => request.includes(id))).toEqual([]);
+      }
+    }
+  );
+
   it.each(
-    optionalTypedFields.flatMap((field) =>
+    optionalSentFields.flatMap((field) =>
       (isNumber(field) ? NO_NUMBERS : NO_TEXTS).map((id) => [nameOf(field), id, field] as const)
     )
   )('of %s that is no ID is refused before any request: "%s"', async (_name, id, field) => {

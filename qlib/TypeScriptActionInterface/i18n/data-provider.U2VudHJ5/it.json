@@ -384,8 +384,8 @@
           "message": "Il progetto da recuperare"
         },
         "app.U2VudHJ5.action.Z2V0X3Byb2plY3Q.option.cHJvamVjdElk.desc": {
-          "source": "Select or enter the slug identifier of the project you want to retrieve details for.",
-          "message": "Seleziona o inserisci lo slug identificativo del progetto di cui desideri recuperare i dettagli."
+          "source": "Select or enter the slug identifier of the project you want to retrieve details for. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "Seleziona o inserisci lo slug identificativo del progetto di cui desideri recuperare i dettagli. Le opzioni comprendono al massimo i primi 500 progetti; per un altro, digita il suo ID."
         },
         "app.U2VudHJ5.action.bGlzdF9wcm9qZWN0X2V2ZW50cw.display_name": {
           "source": "List project events",
@@ -408,8 +408,8 @@
           "message": "Il progetto da cui recuperare gli eventi"
         },
         "app.U2VudHJ5.action.bGlzdF9wcm9qZWN0X2V2ZW50cw.option.cHJvamVjdElk.desc": {
-          "source": "Select the project whose events you want to list.",
-          "message": "Seleziona il progetto di cui desideri elencare gli eventi."
+          "source": "Select the project whose events you want to list. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "Seleziona il progetto di cui desideri elencare gli eventi. Le opzioni comprendono al massimo i primi 500 progetti; per un altro, digita il suo ID."
         },
         "app.U2VudHJ5.action.bGlzdF9wcm9qZWN0X2V2ZW50cw.option.ZnVsbA.display_name": {
           "source": "Full details",
@@ -456,8 +456,8 @@
           "message": "Il progetto contenente l'evento"
         },
         "app.U2VudHJ5.action.Z2V0X2V2ZW50.option.cHJvamVjdElk.desc": {
-          "source": "Select the project that the event belongs to.",
-          "message": "Seleziona il progetto a cui appartiene l'evento."
+          "source": "Select the project that the event belongs to. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "Seleziona il progetto a cui appartiene l'evento. Le opzioni comprendono al massimo i primi 500 progetti; per un altro, digita il suo ID."
         },
         "app.U2VudHJ5.action.Z2V0X2V2ZW50.option.ZXZlbnRJZA.display_name": {
           "source": "Event ID",
@@ -492,8 +492,8 @@
           "message": "Il progetto da cui recuperare i problemi"
         },
         "app.U2VudHJ5.action.bGlzdF9wcm9qZWN0X2lzc3Vlcw.option.cHJvamVjdElk.desc": {
-          "source": "Select the project whose issues you want to list.",
-          "message": "Seleziona il progetto di cui desideri elencare i problemi."
+          "source": "Select the project whose issues you want to list. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "Seleziona il progetto di cui desideri elencare i problemi. Le opzioni comprendono al massimo i primi 500 progetti; per un altro, digita il suo ID."
         },
         "app.U2VudHJ5.action.bGlzdF9wcm9qZWN0X2lzc3Vlcw.option.cXVlcnk.display_name": {
           "source": "Query filter",
@@ -604,8 +604,8 @@
           "message": "Il progetto contenente il problema (opzionale)"
         },
         "app.U2VudHJ5.action.dXBkYXRlX2lzc3Vl.option.cHJvamVjdElk.desc": {
-          "source": "Optionally specify the project for context. While issues can be updated by ID alone, providing the project can be helpful for organization.",
-          "message": "Facoltativamente, specifica il progetto per il contesto. Sebbene i problemi possano essere aggiornati solo tramite ID, fornire il progetto può essere utile per l'organizzazione."
+          "source": "Optionally specify the project for context. While issues can be updated by ID alone, providing the project can be helpful for organization. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "Facoltativamente, specifica il progetto per il contesto. Sebbene i problemi possano essere aggiornati solo tramite ID, fornire il progetto può essere utile per l'organizzazione. Le opzioni comprendono al massimo i primi 500 progetti; per un altro, digita il suo ID."
         },
         "app.U2VudHJ5.action.dXBkYXRlX2lzc3Vl.option.aXNzdWVJZA.display_name": {
           "source": "Issue ID",
@@ -656,8 +656,8 @@
           "message": "Utente o team a cui assegnare il problema"
         },
         "app.U2VudHJ5.action.dXBkYXRlX2lzc3Vl.option.YXNzaWduZWRUbw.desc": {
-          "source": "Assign the issue to a specific user or team for ownership and accountability. Enter a team slug (e.g., \"team:backend\") or user ID.",
-          "message": "Assegna il problema a un utente o team specifico per la titolarità e la responsabilità. Inserisci lo slug del team (es. \"team:backend\") o l'ID utente."
+          "source": "Assign the issue to a specific user or team for ownership and accountability. Enter a team slug (e.g., \"team:backend\") or user ID. The list of choices has at most the first 500 teams; for another one, type its ID. Check it: a wrong ID can hit another team.",
+          "message": "Assegna il problema a un utente o team specifico per la titolarità e la responsabilità. Inserisci lo slug del team (es. \"team:backend\") o l'ID utente. Le opzioni comprendono al massimo i primi 500 team; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro team."
         },
         "app.U2VudHJ5.action.dXBkYXRlX2lzc3Vl.option.aGFzU2Vlbg.display_name": {
           "source": "Has seen",
@@ -752,8 +752,8 @@
           "message": "Lo slug del team da recuperare"
         },
         "app.U2VudHJ5.action.Z2V0X3RlYW0.option.dGVhbUlk.desc": {
-          "source": "Enter the team slug (URL-friendly identifier) of the team you want to retrieve details for.",
-          "message": "Inserisci lo slug del team (identificatore descrittivo per URL) del team di cui desideri recuperare i dettagli."
+          "source": "Enter the team slug (URL-friendly identifier) of the team you want to retrieve details for. The list of choices has at most the first 500 teams; for another one, type its ID.",
+          "message": "Inserisci lo slug del team (identificatore descrittivo per URL) del team di cui desideri recuperare i dettagli. Le opzioni comprendono al massimo i primi 500 team; per un altro, digita il suo ID."
         },
         "app.U2VudHJ5.action.bGlzdF9vcmdhbml6YXRpb25faXNzdWVz.display_name": {
           "source": "List organization issues",
@@ -852,8 +852,8 @@
           "message": "Il progetto da monitorare per nuovi problemi"
         },
         "app.U2VudHJ5.action.bmV3X3Byb2plY3RfaXNzdWU.option.cHJvamVjdElk.desc": {
-          "source": "Select the Sentry project you want to monitor. Projects represent individual applications or services within your organization.",
-          "message": "Seleziona il progetto Sentry che desideri monitorare. I progetti rappresentano singole applicazioni o servizi all'interno della tua organizzazione."
+          "source": "Select the Sentry project you want to monitor. Projects represent individual applications or services within your organization. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "Seleziona il progetto Sentry che desideri monitorare. I progetti rappresentano singole applicazioni o servizi all'interno della tua organizzazione. Le opzioni comprendono al massimo i primi 500 progetti; per un altro, digita il suo ID."
         },
         "app.U2VudHJ5.action.bmV3X3Byb2plY3RfaXNzdWU.option.cXVlcnk.display_name": {
           "source": "Query filter",

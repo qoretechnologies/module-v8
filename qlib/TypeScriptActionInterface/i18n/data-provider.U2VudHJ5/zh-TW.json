@@ -384,8 +384,8 @@
           "message": "要擷取的專案"
         },
         "app.U2VudHJ5.action.Z2V0X3Byb2plY3Q.option.cHJvamVjdElk.desc": {
-          "source": "Select or enter the slug identifier of the project you want to retrieve details for.",
-          "message": "選取或輸入您要擷取詳細資訊的專案 slug 識別碼。"
+          "source": "Select or enter the slug identifier of the project you want to retrieve details for. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "選取或輸入您要擷取詳細資訊的專案 slug 識別碼。選項最多包含前 500 個專案；如需其他專案，請輸入其 ID。"
         },
         "app.U2VudHJ5.action.bGlzdF9wcm9qZWN0X2V2ZW50cw.display_name": {
           "source": "List project events",
@@ -408,8 +408,8 @@
           "message": "要從中擷取事件的專案"
         },
         "app.U2VudHJ5.action.bGlzdF9wcm9qZWN0X2V2ZW50cw.option.cHJvamVjdElk.desc": {
-          "source": "Select the project whose events you want to list.",
-          "message": "選取您要列出其事件的專案。"
+          "source": "Select the project whose events you want to list. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "選取您要列出其事件的專案。選項最多包含前 500 個專案；如需其他專案，請輸入其 ID。"
         },
         "app.U2VudHJ5.action.bGlzdF9wcm9qZWN0X2V2ZW50cw.option.ZnVsbA.display_name": {
           "source": "Full details",
@@ -456,8 +456,8 @@
           "message": "包含該事件的專案"
         },
         "app.U2VudHJ5.action.Z2V0X2V2ZW50.option.cHJvamVjdElk.desc": {
-          "source": "Select the project that the event belongs to.",
-          "message": "選取事件所屬的專案。"
+          "source": "Select the project that the event belongs to. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "選取事件所屬的專案。選項最多包含前 500 個專案；如需其他專案，請輸入其 ID。"
         },
         "app.U2VudHJ5.action.Z2V0X2V2ZW50.option.ZXZlbnRJZA.display_name": {
           "source": "Event ID",
@@ -492,8 +492,8 @@
           "message": "要從中擷取問題的專案"
         },
         "app.U2VudHJ5.action.bGlzdF9wcm9qZWN0X2lzc3Vlcw.option.cHJvamVjdElk.desc": {
-          "source": "Select the project whose issues you want to list.",
-          "message": "選取您要列出其問題的專案。"
+          "source": "Select the project whose issues you want to list. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "選取您要列出其問題的專案。選項最多包含前 500 個專案；如需其他專案，請輸入其 ID。"
         },
         "app.U2VudHJ5.action.bGlzdF9wcm9qZWN0X2lzc3Vlcw.option.cXVlcnk.display_name": {
           "source": "Query filter",
@@ -604,8 +604,8 @@
           "message": "包含問題的專案（選用）"
         },
         "app.U2VudHJ5.action.dXBkYXRlX2lzc3Vl.option.cHJvamVjdElk.desc": {
-          "source": "Optionally specify the project for context. While issues can be updated by ID alone, providing the project can be helpful for organization.",
-          "message": "選擇性指定專案以提供內容定義。雖然僅憑 ID 即可更新問題，但提供專案有助於組織管理。"
+          "source": "Optionally specify the project for context. While issues can be updated by ID alone, providing the project can be helpful for organization. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "選擇性指定專案以提供內容定義。雖然僅憑 ID 即可更新問題，但提供專案有助於組織管理。選項最多包含前 500 個專案；如需其他專案，請輸入其 ID。"
         },
         "app.U2VudHJ5.action.dXBkYXRlX2lzc3Vl.option.aXNzdWVJZA.display_name": {
           "source": "Issue ID",
@@ -656,8 +656,8 @@
           "message": "要指派問題的使用者或團隊"
         },
         "app.U2VudHJ5.action.dXBkYXRlX2lzc3Vl.option.YXNzaWduZWRUbw.desc": {
-          "source": "Assign the issue to a specific user or team for ownership and accountability. Enter a team slug (e.g., \"team:backend\") or user ID.",
-          "message": "將問題指派給特定使用者或團隊以明確歸屬與責任。請輸入團隊代稱（例如 \"team:backend\"）或使用者 ID。"
+          "source": "Assign the issue to a specific user or team for ownership and accountability. Enter a team slug (e.g., \"team:backend\") or user ID. The list of choices has at most the first 500 teams; for another one, type its ID. Check it: a wrong ID can hit another team.",
+          "message": "將問題指派給特定使用者或團隊以明確歸屬與責任。請輸入團隊代稱（例如 \"team:backend\"）或使用者 ID。選項最多包含前 500 個團隊；如需其他團隊，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他團隊。"
         },
         "app.U2VudHJ5.action.dXBkYXRlX2lzc3Vl.option.aGFzU2Vlbg.display_name": {
           "source": "Has seen",
@@ -752,8 +752,8 @@
           "message": "要擷取的團隊 slug"
         },
         "app.U2VudHJ5.action.Z2V0X3RlYW0.option.dGVhbUlk.desc": {
-          "source": "Enter the team slug (URL-friendly identifier) of the team you want to retrieve details for.",
-          "message": "輸入您要擷取詳細資訊之團隊的團隊 slug（適合網址的識別碼）。"
+          "source": "Enter the team slug (URL-friendly identifier) of the team you want to retrieve details for. The list of choices has at most the first 500 teams; for another one, type its ID.",
+          "message": "輸入您要擷取詳細資訊之團隊的團隊 slug（適合網址的識別碼）。選項最多包含前 500 個團隊；如需其他團隊，請輸入其 ID。"
         },
         "app.U2VudHJ5.action.bGlzdF9vcmdhbml6YXRpb25faXNzdWVz.display_name": {
           "source": "List organization issues",
@@ -852,8 +852,8 @@
           "message": "要監控新問題的專案"
         },
         "app.U2VudHJ5.action.bmV3X3Byb2plY3RfaXNzdWU.option.cHJvamVjdElk.desc": {
-          "source": "Select the Sentry project you want to monitor. Projects represent individual applications or services within your organization.",
-          "message": "選取您要監控的 Sentry 專案。專案代表組織內的個別應用程式或服務。"
+          "source": "Select the Sentry project you want to monitor. Projects represent individual applications or services within your organization. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "選取您要監控的 Sentry 專案。專案代表組織內的個別應用程式或服務。選項最多包含前 500 個專案；如需其他專案，請輸入其 ID。"
         },
         "app.U2VudHJ5.action.bmV3X3Byb2plY3RfaXNzdWU.option.cXVlcnk.display_name": {
           "source": "Query filter",

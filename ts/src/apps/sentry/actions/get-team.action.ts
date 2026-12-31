@@ -1,8 +1,10 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { SENTRY_APP_NAME, SentryError } from '../constants';
 import { sentryApiClient } from '../helpers/constants';
 import { getSentryTeamAllowedValues } from '../helpers/get-team-allowed-values';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'get_team';
 
@@ -10,6 +12,7 @@ const options = {
   teamId: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getSentryTeamAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -27,9 +30,11 @@ const getTeam = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: SentryError,
     });
 
+    const checkedTeamId = typedId(teamId, 'teamId');
+
     try {
       const response = await sentryApiClient<Record<string, any>>({
-        path: `/api/0/teams/${organization}/${teamId}/`,
+        path: apiPath`/api/0/teams/${organization}/${checkedTeamId}/`,
         method: 'GET',
         token,
       });

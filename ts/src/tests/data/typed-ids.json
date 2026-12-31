@@ -181,10 +181,12 @@
     },
     "sentry": {
       "getSentryProjectAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 projects; for another one, type its ID"
       },
       "getSentryTeamAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 teams; for another one, type its ID"
       }
     },
     "survey-monkey": {
@@ -286,14 +288,6 @@
     ],
     "hubspot": ["get_list_records/listId"],
     "notion": ["update_database_item/item_id"],
-    "sentry": [
-      "get_event/projectId",
-      "get_project/projectId",
-      "get_team/teamId",
-      "list_project_events/projectId",
-      "list_project_issues/projectId",
-      "new_project_issue/projectId"
-    ],
     "todoist": [
       "add_comment_to_project/project_id",
       "add_comment_to_task/task_id",

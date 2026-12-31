@@ -60,7 +60,7 @@ The URL-friendly identifier for your organization (found in your Sentry URL).
           displayName: 'Project ID',
           shortDesc: 'The project to monitor for new issues',
           longDesc:
-            'Select the Sentry project you want to monitor. Projects represent individual applications or services within your organization.',
+            'Select the Sentry project you want to monitor. Projects represent individual applications or services within your organization. The list of choices has at most the first 500 projects; for another one, type its ID.',
         },
         query: {
           displayName: 'Query filter',
@@ -123,7 +123,7 @@ The URL-friendly identifier for your organization (found in your Sentry URL).
           displayName: 'Project ID',
           shortDesc: 'The project to retrieve',
           longDesc:
-            'Select or enter the slug identifier of the project you want to retrieve details for.',
+            'Select or enter the slug identifier of the project you want to retrieve details for. The list of choices has at most the first 500 projects; for another one, type its ID.',
         },
       },
     },
@@ -136,7 +136,8 @@ The URL-friendly identifier for your organization (found in your Sentry URL).
         projectId: {
           displayName: 'Project ID',
           shortDesc: 'The project to retrieve events from',
-          longDesc: 'Select the project whose events you want to list.',
+          longDesc:
+            'Select the project whose events you want to list. The list of choices has at most the first 500 projects; for another one, type its ID.',
         },
         full: {
           displayName: 'Full details',
@@ -160,7 +161,8 @@ The URL-friendly identifier for your organization (found in your Sentry URL).
         projectId: {
           displayName: 'Project ID',
           shortDesc: 'The project containing the event',
-          longDesc: 'Select the project that the event belongs to.',
+          longDesc:
+            'Select the project that the event belongs to. The list of choices has at most the first 500 projects; for another one, type its ID.',
         },
         eventId: {
           displayName: 'Event ID',
@@ -179,7 +181,8 @@ The URL-friendly identifier for your organization (found in your Sentry URL).
         projectId: {
           displayName: 'Project ID',
           shortDesc: 'The project to retrieve issues from',
-          longDesc: 'Select the project whose issues you want to list.',
+          longDesc:
+            'Select the project whose issues you want to list. The list of choices has at most the first 500 projects; for another one, type its ID.',
         },
         query: {
           displayName: 'Query filter',
@@ -262,7 +265,7 @@ The URL-friendly identifier for your organization (found in your Sentry URL).
           displayName: 'Project ID',
           shortDesc: 'The project containing the issue (optional)',
           longDesc:
-            'Optionally specify the project for context. While issues can be updated by ID alone, providing the project can be helpful for organization.',
+            'Optionally specify the project for context. While issues can be updated by ID alone, providing the project can be helpful for organization. The list of choices has at most the first 500 projects; for another one, type its ID.',
         },
         issueId: {
           displayName: 'Issue ID',
@@ -280,7 +283,7 @@ The URL-friendly identifier for your organization (found in your Sentry URL).
           displayName: 'Assigned to',
           shortDesc: 'User or team to assign the issue to',
           longDesc:
-            'Assign the issue to a specific user or team for ownership and accountability. Enter a team slug (e.g., "team:backend") or user ID.',
+            'Assign the issue to a specific user or team for ownership and accountability. Enter a team slug (e.g., "team:backend") or user ID. The list of choices has at most the first 500 teams; for another one, type its ID. Check it: a wrong ID can hit another team.',
         },
         hasSeen: {
           displayName: 'Has seen',
@@ -331,7 +334,7 @@ The URL-friendly identifier for your organization (found in your Sentry URL).
           displayName: 'Team ID',
           shortDesc: 'The team slug to retrieve',
           longDesc:
-            'Enter the team slug (URL-friendly identifier) of the team you want to retrieve details for.',
+            'Enter the team slug (URL-friendly identifier) of the team you want to retrieve details for. The list of choices has at most the first 500 teams; for another one, type its ID.',
         },
       },
     },

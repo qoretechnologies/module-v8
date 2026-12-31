@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { SENTRY_APP_NAME, SentryError } from '../constants';
 import { sentryApiClient } from '../helpers/constants';
 
@@ -34,7 +35,7 @@ const listTeams = QoreAppCreator.createLocalizedAction<typeof options>({
           previous?: { url: string; cursor: string; results: string };
         };
       }>({
-        path: `/api/0/organizations/${organization}/teams/`,
+        path: apiPath`/api/0/organizations/${organization}/teams/`,
         method: 'GET',
         params: {
           ...(cursor && { cursor }),
