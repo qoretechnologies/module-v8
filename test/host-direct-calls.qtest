@@ -443,6 +443,17 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
         set_return_value(main());
     }
 
+    #! The cases of a mode need its start: without a server, for example, calls would run in the current process
+    /** The stop runs always, so that nothing is left for the next mode.
+    */
+    addTestCase(string name, code call, *softlist<auto> args, *softlist<string> depends) {
+        *string mode = (name =~ x/^([^:]+): /)[0];
+        if (mode && inlist(mode, Modes) && !inlist(name, (mode + ": start", mode + ": stop"))) {
+            depends += mode + ": start";
+        }
+        QUnit::Test::addTestCase(name, call, args, depends);
+    }
+
     private globalSetUp() {
         server = new HttpServer(<HttpServerOptionInfo>{});
         server.setDefaultHandler("count", handler);
