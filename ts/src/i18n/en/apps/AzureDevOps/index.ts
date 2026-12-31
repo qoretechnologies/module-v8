@@ -17,7 +17,7 @@ const AzureDevOpsAppEn = {
           displayName: 'Project',
           shortDesc: 'The Azure DevOps project where the work item will be created',
           longDesc:
-            'Select the target project from your Azure DevOps organization where the new work item should be created.',
+            'Select the target project from your Azure DevOps organization where the new work item should be created. The list of choices has at most the first 200 projects; for another one, type its ID. Check it: a wrong ID can hit another project.',
         },
         itemType: {
           displayName: 'Work item type',
@@ -58,7 +58,8 @@ const AzureDevOpsAppEn = {
         project: {
           displayName: 'Project',
           shortDesc: 'The Azure DevOps project containing the work item',
-          longDesc: 'Select the project where the work item to be deleted is located.',
+          longDesc:
+            'Select the project where the work item to be deleted is located. The list of choices has at most the first 200 projects; for another one, type its ID. Check it: a wrong ID can hit another project.',
         },
         id: {
           displayName: 'Work item ID',
@@ -78,7 +79,8 @@ const AzureDevOpsAppEn = {
         project: {
           displayName: 'Project',
           shortDesc: 'The Azure DevOps project containing the work item',
-          longDesc: 'Select the project where the work item is located to retrieve its details.',
+          longDesc:
+            'Select the project where the work item is located to retrieve its details. The list of choices has at most the first 200 projects; for another one, type its ID.',
         },
         id: {
           displayName: 'Work item ID',
@@ -145,7 +147,8 @@ const AzureDevOpsAppEn = {
         project: {
           displayName: 'Project',
           shortDesc: 'The Azure DevOps project to search for work items',
-          longDesc: 'Select the project from which you want to retrieve work items.',
+          longDesc:
+            'Select the project from which you want to retrieve work items. The list of choices has at most the first 200 projects; for another one, type its ID.',
         },
         limit: {
           displayName: 'Limit',
@@ -182,7 +185,8 @@ const AzureDevOpsAppEn = {
         project: {
           displayName: 'Project',
           shortDesc: 'The Azure DevOps project containing the work item',
-          longDesc: 'Select the project where the work item to be updated is located.',
+          longDesc:
+            'Select the project where the work item to be updated is located. The list of choices has at most the first 200 projects; for another one, type its ID. Check it: a wrong ID can hit another project.',
         },
         itemId: {
           displayName: 'Work item ID',
@@ -225,7 +229,7 @@ const AzureDevOpsAppEn = {
           displayName: 'Project',
           shortDesc: 'The Azure DevOps project to monitor',
           longDesc:
-            'Select the project where you want to monitor for new work items being created.',
+            'Select the project where you want to monitor for new work items being created. The list of choices has at most the first 200 projects; for another one, type its ID.',
         },
         itemType: {
           displayName: 'Work item type filter',
@@ -245,7 +249,8 @@ const AzureDevOpsAppEn = {
         project: {
           displayName: 'Project',
           shortDesc: 'The Azure DevOps project to monitor',
-          longDesc: 'Select the project where you want to monitor for work item updates.',
+          longDesc:
+            'Select the project where you want to monitor for work item updates. The list of choices has at most the first 200 projects; for another one, type its ID.',
         },
         itemType: {
           displayName: 'Work item type filter',

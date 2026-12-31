@@ -66,7 +66,8 @@
     },
     "azure-devops": {
       "getAzureDevOpsProjectAllowedValues": {
-        "limit": 200
+        "limit": 200,
+        "says": "The list of choices has at most the first 200 projects; for another one, type its ID"
       }
     },
     "baserow": {
@@ -490,7 +491,8 @@
     },
     "zendesk": {
       "getCustomObjectAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 custom objects; for another one, type its ID"
       }
     },
     "zohocrm": {
@@ -501,13 +503,6 @@
     }
   },
   "open": {
-    "azure-devops": [
-      "create_work_item/project",
-      "list_work_items/project",
-      "new_work_item/project",
-      "update_work_item/project",
-      "updated_work_item/project"
-    ],
     "bigml": [
       "create_anomaly_score/anomaly",
       "create_batch_anomaly_score/anomaly",
@@ -578,8 +573,7 @@
       "update_bill/bill_id",
       "update_customer/customer_id",
       "update_invoice/invoice_id"
-    ],
-    "zendesk": ["new_custom_object_record/custom_object"]
+    ]
   },
   "not_sent": {
     "survey-monkey/update_collector/survey_id": "it only chooses the list of the collectors; the address has the collector",

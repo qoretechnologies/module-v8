@@ -1,11 +1,13 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { ZENDESK_APP_NAME } from '../app-constants';
 import { ZendeskError } from '../constants';
 import { zendeskApiClient } from '../helpers/constants';
 import { getZendeskFieldDynamicTypeFunction } from '../helpers/get-object-custom-fields';
 import { getCustomObjectAllowedValues } from '../helpers/get-custom-object-allowed-values';
+import { typedId } from '../helpers/typed-id';
 import { TZendeskCustomObjectSearchResponse } from '../helpers/record-based/types';
 
 const action = 'new_custom_object_record';
@@ -14,6 +16,7 @@ const options = {
   custom_object: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getCustomObjectAllowedValues,
     on_change: ['refetch'],
   },
@@ -45,11 +48,13 @@ const NewCustomObjectRecord = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: ZendeskError,
     });
 
+    const customObjectKey = typedId(custom_object, 'custom_object');
+
     const getItems = () => {
       return fetchLatestCustomObjectRecords({
         token,
         url,
-        customObjectKey: custom_object,
+        customObjectKey,
       });
     };
 
@@ -70,10 +75,12 @@ const NewCustomObjectRecord = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: ZendeskError,
     });
 
+    const customObjectKey = typedId(custom_object, 'custom_object');
+
     const records = await fetchLatestCustomObjectRecords({
       token,
       url,
-      customObjectKey: custom_object,
+      customObjectKey,
     });
 
     return records?.length > 0 ? records[0] : null;
@@ -127,7 +134,7 @@ const fetchLatestCustomObjectRecords = async (
 
   try {
     const response = await zendeskApiClient<TZendeskCustomObjectSearchResponse>({
-      path: `custom_objects/${customObjectKey}/records/search`,
+      path: apiPath`custom_objects/${customObjectKey}/records/search`,
       method: 'POST',
       token,
       url,

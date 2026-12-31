@@ -132,7 +132,7 @@ const TOTAL = 100000;
 
 interface IService {
   /** the answer to a request for a page of a list; "number" counts the pages, for a service that gets it in the body */
-  page: (url: URL, number: number) => unknown;
+  page: (url: URL, number: number, method?: string) => unknown;
   headers?: (number: number) => Record<string, string>;
   /** the answer to the requests of an action or a trigger; not given for a service that needs no special one */
   answer?: (url: URL, method?: string) => unknown;
@@ -266,6 +266,77 @@ const SERVICES: Record<string, IService> = {
       };
     },
     extraOpts: { attributes: { name: 'n' } },
+  },
+  'azure-devops': {
+    page: ({ pathname, searchParams }, _number, method?: string) => {
+      if (method === 'OPTIONS') {
+        const place = (id: string, area: string, resourceName: string, routeTemplate: string) => ({
+          id,
+          area,
+          resourceName,
+          routeTemplate,
+          resourceVersion: 3,
+          minVersion: '1.0',
+          maxVersion: '7.2',
+          releasedVersion: '7.1',
+        });
+        return {
+          count: 5,
+          value: [
+            place('e81700f7-3be2-46de-8624-2eb35882fcaa', 'Location', 'ResourceAreas', '_apis/{resource}'),
+            place('603fe2ac-9723-48b9-88ad-09305aa6c6e1', 'core', 'projects', '_apis/{area}/{resource}/{projectId}'),
+            place('1a9c53f7-f243-4447-b110-35ef023636e4', 'wit', 'wiql', '{project}/{team}/_apis/{area}/{resource}'),
+            place('62d3d110-0047-428c-ad3c-4fe872c91c74', 'wit', 'workItems', '{project}/_apis/{area}/{resource}/${type}'),
+            place('72c7ddf8-2cdc-4f60-90cd-ab71c14a399b', 'wit', 'workItems', '{project}/_apis/{area}/{resource}/{id}'),
+          ],
+        };
+      }
+      if (pathname.endsWith('/ResourceAreas')) {
+        return { count: 0, value: [] };
+      }
+      const top = Number(searchParams.get('$top') ?? 200);
+      return {
+        count: top,
+        value: page(0, top).map((item) => ({
+          id: `p${item.id}`,
+          name: item.name,
+          state: 'wellFormed',
+          visibility: 'private',
+        })),
+      };
+    },
+    answer: ({ pathname }, method) => {
+      if (method === 'OPTIONS') {
+        const place = (id: string, area: string, resourceName: string, routeTemplate: string) => ({
+          id,
+          area,
+          resourceName,
+          routeTemplate,
+          resourceVersion: 3,
+          minVersion: '1.0',
+          maxVersion: '7.2',
+          releasedVersion: '7.1',
+        });
+        return {
+          count: 5,
+          value: [
+            place('e81700f7-3be2-46de-8624-2eb35882fcaa', 'Location', 'ResourceAreas', '_apis/{resource}'),
+            place('603fe2ac-9723-48b9-88ad-09305aa6c6e1', 'core', 'projects', '_apis/{area}/{resource}/{projectId}'),
+            place('1a9c53f7-f243-4447-b110-35ef023636e4', 'wit', 'wiql', '{project}/{team}/_apis/{area}/{resource}'),
+            place('62d3d110-0047-428c-ad3c-4fe872c91c74', 'wit', 'workItems', '{project}/_apis/{area}/{resource}/${type}'),
+            place('72c7ddf8-2cdc-4f60-90cd-ab71c14a399b', 'wit', 'workItems', '{project}/_apis/{area}/{resource}/{id}'),
+          ],
+        };
+      }
+      if (pathname.endsWith('/ResourceAreas')) {
+        return { count: 0, value: [] };
+      }
+      if (pathname.endsWith('/wiql')) {
+        return { workItems: [{ id: 1 }] };
+      }
+      return { id: '1', fields: { 'System.Title': 't' }, count: 1, value: [{ id: 1, fields: {} }] };
+    },
+    reads: /\/_apis\/wit\/wiql\b/,
   },
   baserow: {
     page: ({ searchParams }) => {
@@ -670,6 +741,21 @@ const SERVICES: Record<string, IService> = {
       locked_count: '0',
     }),
   },
+  zendesk: {
+    page: ({ searchParams }) => {
+      const p = Number(searchParams.get('page') ?? 1);
+      const size = Number(searchParams.get('per_page') ?? 100);
+      const items = page((p - 1) * size, size).map((item) => ({
+        key: `obj_${item.id}`,
+        title: item.name,
+      }));
+      return {
+        custom_objects: items,
+        next_page: p * size < TOTAL ? `https://example.zendesk.com/api/v2/custom_objects?page=${p + 1}` : null,
+      };
+    },
+    answer: () => ({ custom_object_records: [{ id: '1', name: 'n', custom_object_fields: {} }] }),
+  },
 };
 const urlOf = (path: string) => new URL(path, 'http://localhost');
 
@@ -759,10 +845,10 @@ const longList = (app: string) => {
 
   return {
     headers,
-    answer: (_method: string, url: string) => {
+    answer: (method: string, url: string) => {
       const number = url.endsWith('/fields_get') ? count : count++;
       Object.assign(headers, headersOf?.(number));
-      return pageOf(urlOf(url), number);
+      return pageOf(urlOf(url), number, method);
     },
   };
 };
@@ -936,6 +1022,7 @@ describe('A typed ID', () => {
 const OPTIONAL_DONE = [
   'active-campaign',
   'attio',
+  'azure-devops',
   'clickup',
   'coppercrm',
   'front',

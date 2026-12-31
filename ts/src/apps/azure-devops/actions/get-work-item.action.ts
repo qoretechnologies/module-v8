@@ -5,6 +5,7 @@ import { createAzureDevOpsClient, mapAzureDevOpsWorkItem } from '../helpers/cons
 import { getAzureDevOpsProjectAllowedValues } from '../helpers/get-project-allowed-values';
 import { getAzureDevOpsWorkItemAllowedValues } from '../helpers/get-work-item-allowed-values';
 import { AzureDevOpsDefaultWorkItemResponseType } from '../helpers/get-work-item-fields';
+import { optionalTypedId } from '../helpers/typed-id';
 
 const action = 'get_work_item';
 
@@ -13,6 +14,7 @@ const options = {
     type: 'string',
     required: false,
     preselected: true,
+    allowed_values_creatable: true,
     get_allowed_values: getAzureDevOpsProjectAllowedValues,
     on_change: ['refetch'],
   },
@@ -39,10 +41,17 @@ const GetWorkItem = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const { project } = obj || {};
+      const checkedProject = optionalTypedId(project, 'project');
       const client = createAzureDevOpsClient({ token, organization });
       const coreApi = await client.getWorkItemTrackingApi();
 
-      const workItem = await coreApi.getWorkItem(id, undefined, undefined, undefined, project);
+      const workItem = await coreApi.getWorkItem(
+        id,
+        undefined,
+        undefined,
+        undefined,
+        checkedProject
+      );
 
       return mapAzureDevOpsWorkItem(workItem);
     } catch (error) {

@@ -205,7 +205,7 @@ export const fetchZendeskPaginatedRecords = async <
     }
   } while (items.length < maxResults && moreRecords);
 
-  return items;
+  return items.slice(0, maxResults);
 };
 
 export const fetchZendeskAllowedValues = async <ItemType = unknown>(
