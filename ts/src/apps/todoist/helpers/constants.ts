@@ -170,7 +170,9 @@ export const fetchTodoistPaginatedRecords = async <
         nameListByPath('Todoist', path),
         objectData?.length ?? 0
       );
-      await delay(fetchDelay);
+      if (cursor) {
+        await delay(fetchDelay);
+      }
     } else {
       cursor = undefined;
     }

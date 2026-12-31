@@ -324,6 +324,22 @@ const lists: IList[] = [
     other: () => ({ recordings: [{ sid: 'RE1' }], next_page_uri: null }),
   },
   limited(
+    'Airtable, bases',
+    () =>
+      require('../apps/airtable/helpers/record-based/constants').getAirtableBasesMap({
+        token: 'made-up',
+      }),
+    (ids, position) => ({ bases: objects(ids), offset: position })
+  ),
+  limited(
+    'Zendesk, custom_objects',
+    choice('zendesk/helpers/get-custom-object-allowed-values', 'getCustomObjectAllowedValues'),
+    (ids, position) => ({
+      custom_objects: ids.map((key) => ({ key, title: key })),
+      next_page: position ? `https://www.example.com/api/v2/custom_objects?page=${position}` : null,
+    })
+  ),
+  limited(
     'Attio, workspace_members',
     choice(
       'attio/helpers/get-workspace-member-allowed-values',

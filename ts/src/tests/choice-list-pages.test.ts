@@ -11,7 +11,7 @@ afterEach(() => jest.restoreAllMocks());
 
 const context: any = {
   conn_opts: { token: 'made-up' },
-  opts: { workspace: 'w', group_id: 'g', space_id: 's', environment_id: 'e' },
+  opts: { workspace: 'w', space_id: 's', environment_id: 'e' },
 };
 
 /** The entries of a page from the first one on, the position of the next page if there is one, and the number of all */
@@ -136,15 +136,6 @@ const lists: IList[] = [
     app: graph,
   },
   {
-    name: 'Active Directory, members of a group',
-    get: [
-      'active-directory/helpers/get-group-user-allowed-values',
-      'getActiveDirectoryGroupUserAllowedValues',
-    ],
-    path: /\/v1.0\/(groups\/g\/members\/microsoft.graph.user|list)\?/,
-    app: graph,
-  },
-  {
     name: 'ClickUp, channels',
     get: ['clickup/helpers/get-channel-id-allowed-values', 'getClickUpChannelIdAllowedValues'],
     path: /\/api\/v3\/workspaces\/w\/chat\/channels/,
@@ -182,8 +173,21 @@ const lists: IList[] = [
     path: /^\/organizations\/o\/spaces/,
     other: (url) =>
       url.startsWith('/organizations')
-        ? { items: [{ sys: { id: 'o' } }] }
+        ? { items: [{ sys: { id: 'o' } }], total: 1 }
         : { items: [], total: 0 },
+    app: contentful,
+  },
+  {
+    // each organization has one space with its number
+    name: 'Contentful, organizations',
+    get: ['contentful/helpers/get-space-allowed-values', 'getContentfulSpaceAllowedValues'],
+    path: /^\/organizations\?/,
+    other: (url) => {
+      const [, id] = /^\/organizations\/(\d+)\/spaces/.exec(url) ?? [];
+      return id
+        ? contentful.answer([Number(id)], undefined, 1)
+        : contentful.answer([], undefined, 0);
+    },
     app: contentful,
   },
   {

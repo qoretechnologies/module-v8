@@ -964,8 +964,9 @@ rest_modifiers: {
       again; before, it was read without an end
     - Attio, Canva, Figma, HubSpot (lists, forms), Notion (items of a data source), Sentry, Todoist and Zoho CRM: such a
       choice ends with the same error; before, it had some of its entries several times
-    - Attio, Canva, Figma, HubSpot (lists, forms), Outlook, Sentry, Teams, Todoist and Zoho CRM: a page without entries
-      no longer ends a list or a choice if the service says that more pages follow
+    - Airtable (bases), Attio, Canva, Figma, HubSpot (lists, forms), Outlook, Sentry, Teams, Todoist, Zendesk (custom
+      objects, fields) and Zoho CRM: a page without entries no longer ends a list or a choice if the service says that
+      more pages follow
     - the lists and choices of the apps named here end with the error also after 100 pages in a row without entries;
       those of Notion, Sentry and Shopify also if the service says that there is more, but not where it starts
     - Airtable: the triggers for new and for updated records and the choice of a record end with this error, too; the
@@ -978,7 +979,7 @@ rest_modifiers: {
     - Active Directory (users, groups), Brevo (lists, folders), ClickUp (documents, chat channels), Contentful (spaces,
       environments, content types, entries, assets) and YouTube (channels, playlists, subscriptions, videos): a choice
       has the first 1000 entries of the list; before, it had those of the first page.  The choice of an Active Directory
-      group has the group's description
+      group has the group's description, and that of a Contentful space reads every page of the organizations, too
     - Twilio: a poll of the triggers for new messages, recordings and transcriptions ends with an error if the service
       gives the position of an earlier page again, and the next poll starts over; before, it was read without an end
 

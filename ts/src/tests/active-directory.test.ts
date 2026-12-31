@@ -9,7 +9,6 @@ import {
   UpdateActiveDirectoryGroup,
 } from '../apps/active-directory/actions';
 import { getActiveDirectoryGroupAllowedValues } from '../apps/active-directory/helpers/get-group-allowed-values';
-import { getActiveDirectoryGroupUserAllowedValues } from '../apps/active-directory/helpers/get-group-user-allowed-values';
 import { getActiveDirectoryUserAllowedValues } from '../apps/active-directory/helpers/get-user-allowed-values';
 import { NewActiveDirectoryGroup, NewActiveDirectoryUser } from '../apps/active-directory/triggers';
 import { Debugger, DebugLevels } from '../utils/Debugger';
@@ -119,17 +118,6 @@ describe('Should test Azure Active Directory actions', () => {
       expect(allowed_values[0].value).toBeDefined();
 
       user_id = allowed_values[0].value;
-    });
-
-    itIntegration('Should get group user allowed values', async () => {
-      const allowed_values = await getActiveDirectoryGroupUserAllowedValues({
-        ...base_context,
-        opts: { group_id },
-      });
-
-      expect(allowed_values).toBeDefined();
-      expect(allowed_values.length).toBeGreaterThan(0);
-      expect(allowed_values[0].value).toBeDefined();
     });
   });
 

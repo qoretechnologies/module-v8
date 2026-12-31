@@ -168,7 +168,9 @@ export const fetchFigmaPaginatedRecords = async <
         nameListByPath('Figma', options.path),
         objectData?.length ?? 0
       );
-      await delay(fetchDelay);
+      if (nextPage) {
+        await delay(fetchDelay);
+      }
     } else {
       nextPage = undefined;
     }

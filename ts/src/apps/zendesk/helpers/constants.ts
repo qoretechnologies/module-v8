@@ -4,6 +4,7 @@
 import { IQoreAllowedValue, QorusRequest } from '@qoretechnologies/ts-toolkit';
 import axios from 'axios';
 import { get } from 'lodash';
+import { nextListPositionIfAny } from '../../../global/helpers/list-position';
 import { delay } from '../../../global/helpers';
 import { Debugger } from '../../../utils/Debugger';
 import { ZENDESK_APP_NAME } from '../app-constants';
@@ -154,6 +155,7 @@ export const fetchZendeskPaginatedRecords = async <
 
   const items: ItemType[] = [];
   const startTime = Date.now();
+  const seen = new Set<string>();
 
   let moreRecords = true;
   let page = 1;
@@ -186,10 +188,17 @@ export const fetchZendeskPaginatedRecords = async <
       break;
     } else {
       const objectData = get(response, object) as ItemType[] | undefined;
-      if (!objectData?.length) break;
-      items.push(...objectData);
+      // a page without entries can have an address of a next one
+      if (!objectData?.length && !response.next_page) break;
+      items.push(...(objectData ?? []));
       moreRecords = response.next_page !== null;
       if (items.length < maxResults && moreRecords) {
+        nextListPositionIfAny(
+          response.next_page,
+          seen,
+          `Zendesk, ${object}`,
+          objectData?.length ?? 0
+        );
         await delay(fetchDelay);
         page++;
       }

@@ -36,14 +36,18 @@ export const getContentfulSpaceAllowedValues: TQoreGetAllowedValuesFunction<
   }
 
   // If no spaces found, try via organizations (org-scoped tokens)
-  const orgs = await client.organization.getAll({});
+  const orgs = await readContentfulChoices(
+    'organizations',
+    (query) => client.organization.getAll({ query }),
+    toChoice
+  );
   const results: IQoreAllowedValue<string>[] = [];
 
-  for (const org of orgs.items) {
+  for (const org of orgs) {
     results.push(
       ...(await readContentfulChoices(
         'spaces of an organization',
-        (query) => client.space.getManyForOrganization({ organizationId: org.sys.id, query }),
+        (query) => client.space.getManyForOrganization({ organizationId: org.value, query }),
         toChoice
       ))
     );

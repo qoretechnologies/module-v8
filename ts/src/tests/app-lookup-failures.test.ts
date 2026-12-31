@@ -228,7 +228,7 @@ describe('nested lookup failures and successful results', () => {
   it('Contentful propagates a failed organization-scoped space lookup', async () => {
     request
       .mockResolvedValueOnce({ items: [] })
-      .mockResolvedValueOnce({ items: [{ sys: { id: 'org' } }] });
+      .mockResolvedValueOnce({ items: [{ sys: { id: 'org' } }], total: 1 });
     const {
       getContentfulSpaceAllowedValues,
     } = require('../apps/contentful/helpers/get-space-allowed-values');

@@ -180,7 +180,9 @@ export const fetchCanvaPaginatedRecords = async <
         nameListByPath('Canva', options.path),
         objectData?.length ?? 0
       );
-      await delay(fetchDelay);
+      if (continuation) {
+        await delay(fetchDelay);
+      }
     } else {
       continuation = undefined;
     }
