@@ -54,12 +54,12 @@ const getAttioNotes = QoreAppCreator.createLocalizedAction<typeof options>({
 
     const limit = obj?.limit;
     const offset = obj?.offset;
-    const parent_object =
-      obj?.parent_object !== undefined ? typedId(obj.parent_object, 'parent_object') : undefined;
-    const parent_record_id =
-      obj?.parent_record_id !== undefined
-        ? typedId(obj.parent_record_id, 'parent_record_id')
-        : undefined;
+    const parent_object = obj?.parent_object
+      ? typedId(obj.parent_object, 'parent_object')
+      : undefined;
+    const parent_record_id = obj?.parent_record_id
+      ? typedId(obj.parent_record_id, 'parent_record_id')
+      : undefined;
 
     try {
       const response = await QorusRequest.get<{ data: { data: any } }>(

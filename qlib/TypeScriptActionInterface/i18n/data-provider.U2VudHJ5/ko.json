@@ -656,8 +656,8 @@
           "message": "이슈를 할당할 사용자 또는 팀"
         },
         "app.U2VudHJ5.action.dXBkYXRlX2lzc3Vl.option.YXNzaWduZWRUbw.desc": {
-          "source": "Assign the issue to a specific user or team for ownership and accountability. Enter a team slug (e.g., \"team:backend\") or user ID. The list of choices has at most the first 500 teams; for another one, type its ID. Check it: a wrong ID can hit another team.",
-          "message": "소유권 및 책임을 위해 특정 사용자 또는 팀에 이슈를 할당합니다. 팀 슬러그(예: \"team:backend\") 또는 사용자 ID를 입력하세요. 선택 항목에는 처음 500개까지의 팀만 표시됩니다. 다른 팀은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 팀에 영향을 줄 수 있습니다."
+          "source": "Assign the issue to a specific user or team for ownership and accountability. Enter a team slug (e.g., \"team:backend\") or user ID. Leave empty to unassign the issue. The list of choices has at most the first 500 teams; for another one, type its ID. Check it: a wrong ID can hit another team.",
+          "message": "소유권 및 책임을 위해 특정 사용자 또는 팀에 이슈를 할당합니다. 팀 슬러그(예: \"team:backend\") 또는 사용자 ID를 입력하세요. 이슈 할당을 취소하려면 비워 두세요. 선택 항목에는 처음 500개까지의 팀만 표시됩니다. 다른 팀은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 팀에 영향을 줄 수 있습니다."
         },
         "app.U2VudHJ5.action.dXBkYXRlX2lzc3Vl.option.aGFzU2Vlbg.display_name": {
           "source": "Has seen",

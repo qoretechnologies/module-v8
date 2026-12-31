@@ -59,8 +59,7 @@ const listTasks = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     const { cursor, limit = 50, ids, section_id, project_id, label } = obj || {};
-    const checkedProjectId =
-      project_id !== undefined ? typedId(project_id, 'project_id') : undefined;
+    const checkedProjectId = project_id ? typedId(project_id, 'project_id') : undefined;
     const checkedIds = ids?.length ? ids.map((id) => typedId(id, 'ids')).join(',') : undefined;
 
     try {

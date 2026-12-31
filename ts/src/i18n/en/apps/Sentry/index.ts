@@ -283,7 +283,7 @@ The URL-friendly identifier for your organization (found in your Sentry URL).
           displayName: 'Assigned to',
           shortDesc: 'User or team to assign the issue to',
           longDesc:
-            'Assign the issue to a specific user or team for ownership and accountability. Enter a team slug (e.g., "team:backend") or user ID. The list of choices has at most the first 500 teams; for another one, type its ID. Check it: a wrong ID can hit another team.',
+            'Assign the issue to a specific user or team for ownership and accountability. Enter a team slug (e.g., "team:backend") or user ID. Leave empty to unassign the issue. The list of choices has at most the first 500 teams; for another one, type its ID. Check it: a wrong ID can hit another team.',
         },
         hasSeen: {
           displayName: 'Has seen',

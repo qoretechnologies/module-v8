@@ -765,6 +765,71 @@ describe('An optional field with a list of choices that is not complete', () => 
     }
   );
 
+  it.each(table(optionalTypedFields))(
+    'of %s accepts an empty value without error, as on develop',
+    async (_name, field) => {
+      const emptyCalls = await (async () => {
+        const { app, item, path, several } = field;
+        const more = Object.entries(SERVICES[app].opts ?? {}).filter(
+          ([name]) => name in item.options
+        );
+        const opts = {
+          ...inventedOptions(item.options, true),
+          ...SERVICES[app].extraOpts,
+          ...Object.fromEntries(more),
+        };
+        const last = path[path.length - 1];
+        const parent = path
+          .slice(0, -1)
+          .map(
+            (name) => (value: any) => (Array.isArray(value[name]) ? value[name][0] : value[name])
+          )
+          .reduce((value, next) => next(value), opts);
+        parent[last] = several ? [] : '';
+        const context = { conn_opts: inventedConnection, opts };
+        let answered = false;
+        const answer = (method: string, url: string) => {
+          answered = true;
+          return (
+            SERVICES[app].answer?.(urlOf(url), method) ?? { id: '1', data: [{ id: '1' }], total: 1 }
+          );
+        };
+        const calls = [
+          item.api_function && (() => item.api_function(opts, {}, context)),
+          item.webhook_register &&
+            (() => item.webhook_register(context, 'https://example.com/hook')),
+          item.event_function &&
+            (() =>
+              item.event_function(
+                context,
+                () => undefined,
+                () => answered
+              )),
+          item.get_example_event_data && (() => item.get_example_event_data(context)),
+        ].filter(Boolean);
+        const results = [];
+        for (const call of calls) {
+          answered = false;
+          const { error, reads, writes } = await service.run({ answer }, call);
+          results.push({ error, requests: [...reads, ...writes] });
+        }
+        return results;
+      })();
+      expect(emptyCalls.map(({ error }) => error)).toEqual(emptyCalls.map(() => undefined));
+      expect(emptyCalls.flatMap(({ requests }) => requests).length).toBeGreaterThan(0);
+      if (nameOf(field) === 'sentry/update_issue/assignedTo') {
+        expect(emptyCalls.flatMap(({ requests }) => requests).join('\n')).toContain(
+          '"assignedTo":""'
+        );
+      }
+      if (nameOf(field) === 'front/update_conversation_assignee/assigneeId') {
+        expect(emptyCalls.flatMap(({ requests }) => requests).join('\n')).toContain(
+          '"assignee_id":null'
+        );
+      }
+    }
+  );
+
   it.each(
     optionalSentFields.flatMap((field) =>
       (isNumber(field) ? NO_NUMBERS : NO_TEXTS).map((id) => [nameOf(field), id, field] as const)

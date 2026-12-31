@@ -74,7 +74,7 @@ const ClickUpNewTaskComment = QoreAppCreator.createLocalizedTrigger<typeof optio
         ...(space && { space_id: space }),
         ...(folder && { folder_id: folder }),
         ...(list && { list_id: list }),
-        ...(task != null && { task_id: typedId(task, 'task') }),
+        ...(task && { task_id: typedId(task, 'task') }),
         events: ['taskCommentPosted'],
       },
       { token }

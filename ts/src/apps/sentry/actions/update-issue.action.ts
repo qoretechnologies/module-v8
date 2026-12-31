@@ -77,7 +77,9 @@ const updateIssue = QoreAppCreator.createLocalizedAction<typeof options>({
     const body: Record<string, any> = {};
 
     if (status !== undefined) body.status = status;
-    if (assignedTo !== undefined) body.assignedTo = typedId(assignedTo, 'assignedTo');
+    if (assignedTo !== undefined) {
+      body.assignedTo = assignedTo === '' ? '' : typedId(assignedTo, 'assignedTo');
+    }
     if (hasSeen !== undefined) body.hasSeen = hasSeen;
     if (isBookmarked !== undefined) body.isBookmarked = isBookmarked;
     if (isSubscribed !== undefined) body.isSubscribed = isSubscribed;

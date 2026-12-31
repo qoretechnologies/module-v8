@@ -656,8 +656,8 @@
           "message": "User or team to assign the issue to"
         },
         "app.U2VudHJ5.action.dXBkYXRlX2lzc3Vl.option.YXNzaWduZWRUbw.desc": {
-          "source": "Assign the issue to a specific user or team for ownership and accountability. Enter a team slug (e.g., \"team:backend\") or user ID. The list of choices has at most the first 500 teams; for another one, type its ID. Check it: a wrong ID can hit another team.",
-          "message": "Assign the issue to a specific user or team for ownership and accountability. Enter a team slug (e.g., \"team:backend\") or user ID. The list of choices has at most the first 500 teams; for another one, type its ID. Check it: a wrong ID can hit another team."
+          "source": "Assign the issue to a specific user or team for ownership and accountability. Enter a team slug (e.g., \"team:backend\") or user ID. Leave empty to unassign the issue. The list of choices has at most the first 500 teams; for another one, type its ID. Check it: a wrong ID can hit another team.",
+          "message": "Assign the issue to a specific user or team for ownership and accountability. Enter a team slug (e.g., \"team:backend\") or user ID. Leave empty to unassign the issue. The list of choices has at most the first 500 teams; for another one, type its ID. Check it: a wrong ID can hit another team."
         },
         "app.U2VudHJ5.action.dXBkYXRlX2lzc3Vl.option.aGFzU2Vlbg.display_name": {
           "source": "Has seen",

@@ -37,8 +37,7 @@ const listSections = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     const { cursor, limit = 50, project_id } = obj || {};
-    const checkedProjectId =
-      project_id !== undefined ? typedId(project_id, 'project_id') : undefined;
+    const checkedProjectId = project_id ? typedId(project_id, 'project_id') : undefined;
 
     try {
       const response = await todoistApiClient<{

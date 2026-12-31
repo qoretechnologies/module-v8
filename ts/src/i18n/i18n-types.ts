@@ -20417,7 +20417,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * A​s​s​i​g​n​ ​t​h​e​ ​i​s​s​u​e​ ​t​o​ ​a​ ​s​p​e​c​i​f​i​c​ ​u​s​e​r​ ​o​r​ ​t​e​a​m​ ​f​o​r​ ​o​w​n​e​r​s​h​i​p​ ​a​n​d​ ​a​c​c​o​u​n​t​a​b​i​l​i​t​y​.​ ​E​n​t​e​r​ ​a​ ​t​e​a​m​ ​s​l​u​g​ ​(​e​.​g​.​,​ ​"​t​e​a​m​:​b​a​c​k​e​n​d​"​)​ ​o​r​ ​u​s​e​r​ ​I​D​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​t​e​a​m​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​t​e​a​m​.
+							 * A​s​s​i​g​n​ ​t​h​e​ ​i​s​s​u​e​ ​t​o​ ​a​ ​s​p​e​c​i​f​i​c​ ​u​s​e​r​ ​o​r​ ​t​e​a​m​ ​f​o​r​ ​o​w​n​e​r​s​h​i​p​ ​a​n​d​ ​a​c​c​o​u​n​t​a​b​i​l​i​t​y​.​ ​E​n​t​e​r​ ​a​ ​t​e​a​m​ ​s​l​u​g​ ​(​e​.​g​.​,​ ​"​t​e​a​m​:​b​a​c​k​e​n​d​"​)​ ​o​r​ ​u​s​e​r​ ​I​D​.​ ​L​e​a​v​e​ ​e​m​p​t​y​ ​t​o​ ​u​n​a​s​s​i​g​n​ ​t​h​e​ ​i​s​s​u​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​t​e​a​m​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​t​e​a​m​.
 							 */
 							longDesc: string
 						}
@@ -140231,7 +140231,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Assign the issue to a specific user or team for ownership and accountability. Enter a team slug (e.g., "team:backend") or user ID. The list of choices has at most the first 500 teams; for another one, type its ID. Check it: a wrong ID can hit another team.
+							 * Assign the issue to a specific user or team for ownership and accountability. Enter a team slug (e.g., "team:backend") or user ID. Leave empty to unassign the issue. The list of choices has at most the first 500 teams; for another one, type its ID. Check it: a wrong ID can hit another team.
 							 */
 							longDesc: () => LocalizedString
 						}

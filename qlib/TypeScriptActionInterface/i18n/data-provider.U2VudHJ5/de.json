@@ -656,8 +656,8 @@
           "message": "Benutzer oder Team, dem das Issue zugewiesen werden soll"
         },
         "app.U2VudHJ5.action.dXBkYXRlX2lzc3Vl.option.YXNzaWduZWRUbw.desc": {
-          "source": "Assign the issue to a specific user or team for ownership and accountability. Enter a team slug (e.g., \"team:backend\") or user ID. The list of choices has at most the first 500 teams; for another one, type its ID. Check it: a wrong ID can hit another team.",
-          "message": "Weisen Sie das Issue einem bestimmten Benutzer oder Team für Zuständigkeit und Verantwortlichkeit zu. Geben Sie einen Team-Slug (z. B. „team:backend“) oder eine Benutzer-ID ein. Zur Auswahl stehen höchstens die ersten 500 Teams; geben Sie für ein anderes dessen ID ein. Prüfen Sie die ID: Eine falsche kann ein anderes Team treffen."
+          "source": "Assign the issue to a specific user or team for ownership and accountability. Enter a team slug (e.g., \"team:backend\") or user ID. Leave empty to unassign the issue. The list of choices has at most the first 500 teams; for another one, type its ID. Check it: a wrong ID can hit another team.",
+          "message": "Weisen Sie das Issue einem bestimmten Benutzer oder Team für Zuständigkeit und Verantwortlichkeit zu. Geben Sie einen Team-Slug (z. B. „team:backend“) oder eine Benutzer-ID ein. Lassen Sie das Feld leer, um die Zuweisung des Issues aufzuheben. Zur Auswahl stehen höchstens die ersten 500 Teams; geben Sie für ein anderes dessen ID ein. Prüfen Sie die ID: Eine falsche kann ein anderes Team treffen."
         },
         "app.U2VudHJ5.action.dXBkYXRlX2lzc3Vl.option.aGFzU2Vlbg.display_name": {
           "source": "Has seen",

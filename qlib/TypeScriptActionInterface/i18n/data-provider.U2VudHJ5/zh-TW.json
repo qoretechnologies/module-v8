@@ -656,8 +656,8 @@
           "message": "要指派問題的使用者或團隊"
         },
         "app.U2VudHJ5.action.dXBkYXRlX2lzc3Vl.option.YXNzaWduZWRUbw.desc": {
-          "source": "Assign the issue to a specific user or team for ownership and accountability. Enter a team slug (e.g., \"team:backend\") or user ID. The list of choices has at most the first 500 teams; for another one, type its ID. Check it: a wrong ID can hit another team.",
-          "message": "將問題指派給特定使用者或團隊以明確歸屬與責任。請輸入團隊代稱（例如 \"team:backend\"）或使用者 ID。選項最多包含前 500 個團隊；如需其他團隊，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他團隊。"
+          "source": "Assign the issue to a specific user or team for ownership and accountability. Enter a team slug (e.g., \"team:backend\") or user ID. Leave empty to unassign the issue. The list of choices has at most the first 500 teams; for another one, type its ID. Check it: a wrong ID can hit another team.",
+          "message": "將問題指派給特定使用者或團隊以明確歸屬與責任。請輸入團隊代稱（例如 \"team:backend\"）或使用者 ID。保留為空白可取消指派問題。選項最多包含前 500 個團隊；如需其他團隊，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他團隊。"
         },
         "app.U2VudHJ5.action.dXBkYXRlX2lzc3Vl.option.aGFzU2Vlbg.display_name": {
           "source": "Has seen",

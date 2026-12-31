@@ -656,8 +656,8 @@
           "message": "課題を割り当てるユーザーまたはチーム"
         },
         "app.U2VudHJ5.action.dXBkYXRlX2lzc3Vl.option.YXNzaWduZWRUbw.desc": {
-          "source": "Assign the issue to a specific user or team for ownership and accountability. Enter a team slug (e.g., \"team:backend\") or user ID. The list of choices has at most the first 500 teams; for another one, type its ID. Check it: a wrong ID can hit another team.",
-          "message": "所有権と責任を明確にするために、課題を特定のユーザーまたはチームに割り当てます。チームスラッグ（例: \"team:backend\"）またはユーザーIDを入力します。選択肢に表示されるのは最初の 500 件までのチームです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のチームに影響することがあります。"
+          "source": "Assign the issue to a specific user or team for ownership and accountability. Enter a team slug (e.g., \"team:backend\") or user ID. Leave empty to unassign the issue. The list of choices has at most the first 500 teams; for another one, type its ID. Check it: a wrong ID can hit another team.",
+          "message": "所有権と責任を明確にするために、課題を特定のユーザーまたはチームに割り当てます。チームスラッグ（例: \"team:backend\"）またはユーザーIDを入力します。課題の割り当てを解除する場合は空のままにしてください。選択肢に表示されるのは最初の 500 件までのチームです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のチームに影響することがあります。"
         },
         "app.U2VudHJ5.action.dXBkYXRlX2lzc3Vl.option.aGFzU2Vlbg.display_name": {
           "source": "Has seen",

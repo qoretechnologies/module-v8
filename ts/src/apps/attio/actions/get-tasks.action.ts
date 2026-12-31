@@ -81,12 +81,12 @@ const getAttioTasks = QoreAppCreator.createLocalizedAction<typeof options>({
 
     const limit = obj?.limit;
     const offset = obj?.offset;
-    const linked_object =
-      obj?.linked_object !== undefined ? typedId(obj.linked_object, 'linked_object') : undefined;
-    const linked_record_id =
-      obj?.linked_record_id !== undefined
-        ? typedId(obj.linked_record_id, 'linked_record_id')
-        : undefined;
+    const linked_object = obj?.linked_object
+      ? typedId(obj.linked_object, 'linked_object')
+      : undefined;
+    const linked_record_id = obj?.linked_record_id
+      ? typedId(obj.linked_record_id, 'linked_record_id')
+      : undefined;
     const is_completed = obj?.is_completed;
     const sort = obj?.sort;
     const assignee = obj?.assignee;

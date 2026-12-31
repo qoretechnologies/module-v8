@@ -45,8 +45,7 @@ const moveTaskToSection = QoreAppCreator.createLocalizedAction<typeof options>({
 
     const checkedTaskId = typedId(task_id, 'task_id');
     const { section_id, project_id } = obj || {};
-    const checkedProjectId =
-      project_id !== undefined ? typedId(project_id, 'project_id') : undefined;
+    const checkedProjectId = project_id ? typedId(project_id, 'project_id') : undefined;
     try {
       const response = await todoistApiClient<{
         results: Record<string, any>[];

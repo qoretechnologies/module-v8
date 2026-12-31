@@ -56,7 +56,7 @@ const updateFrontConversationAssignee = QoreAppCreator.createLocalizedAction<typ
 
     try {
       const body: Record<string, any> = {
-        assignee_id: assigneeId != null ? typedId(assigneeId, 'assigneeId') : null,
+        assignee_id: assigneeId ? typedId(assigneeId, 'assigneeId') : null,
       };
 
       await frontClient.put(

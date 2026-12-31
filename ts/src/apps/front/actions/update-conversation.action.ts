@@ -73,7 +73,7 @@ const updateFrontConversation = QoreAppCreator.createLocalizedAction<typeof opti
       const body: Record<string, any> = {};
 
       if (status !== undefined) body.status = status;
-      if (inboxId !== undefined) body.inbox_id = typedId(inboxId, 'inboxId');
+      if (inboxId !== undefined) body.inbox_id = inboxId ? typedId(inboxId, 'inboxId') : inboxId;
       if (customFields !== undefined) body.custom_fields = customFields;
 
       if (Object.keys(body).length === 0) {

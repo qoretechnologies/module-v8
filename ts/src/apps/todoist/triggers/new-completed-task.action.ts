@@ -59,8 +59,7 @@ const NewCompletedTask = QoreAppCreator.createLocalizedTrigger({
     });
 
     const { project_id, section_id, query } = context.opts || {};
-    const checkedProjectId =
-      project_id !== undefined ? typedId(project_id, 'project_id') : undefined;
+    const checkedProjectId = project_id ? typedId(project_id, 'project_id') : undefined;
 
     let lastPollTime = new Date().toISOString();
 
@@ -102,8 +101,7 @@ const NewCompletedTask = QoreAppCreator.createLocalizedTrigger({
     const until = new Date().toISOString();
 
     const { project_id, section_id, query } = context.opts || {};
-    const checkedProjectId =
-      project_id !== undefined ? typedId(project_id, 'project_id') : undefined;
+    const checkedProjectId = project_id ? typedId(project_id, 'project_id') : undefined;
 
     const tasks = await fetchLatestTasks({
       token,

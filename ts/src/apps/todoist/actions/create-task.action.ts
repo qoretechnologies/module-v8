@@ -92,8 +92,7 @@ const createTask = QoreAppCreator.createLocalizedAction<typeof options>({
     const { description, due_datetime, duration, labels, order, priority, project_id, section_id } =
       obj || {};
 
-    const checkedProjectId =
-      project_id !== undefined ? typedId(project_id, 'project_id') : undefined;
+    const checkedProjectId = project_id ? typedId(project_id, 'project_id') : undefined;
 
     let duration_unit: string | undefined;
     let duration_amount: number | undefined;
