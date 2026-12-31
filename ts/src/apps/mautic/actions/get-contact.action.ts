@@ -1,9 +1,11 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { MAUTIC_APP_NAME, MauticError } from '../constants';
 import { mauticClient } from '../client';
 import { getMauticContactsAllowedValues } from '../helpers';
 import { MauticContactResponseType } from '../response-types';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'get_contact';
 
@@ -12,6 +14,7 @@ const options = {
     type: 'number',
     required: true,
     get_allowed_values: getMauticContactsAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -29,7 +32,7 @@ const getContact = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     try {
-      const response = await mauticClient.get(`contacts/${contact}`, {
+      const response = await mauticClient.get(apiPath`contacts/${typedId(contact, 'contact')}`, {
         connectionOptions: { instance_url, username, password },
       });
 

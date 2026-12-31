@@ -43,12 +43,14 @@ Your Mautic login password
         campaign: {
           displayName: 'Campaign',
           shortDesc: 'The campaign to add the contact to',
-          longDesc: 'Select the campaign that you want to add the contact to',
+          longDesc:
+            'Select the campaign that you want to add the contact to. The list of choices has at most the first 500 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign',
         },
         contact: {
           displayName: 'Contact',
           shortDesc: 'The contact to add to the campaign',
-          longDesc: 'Select the contact that you want to add to the campaign',
+          longDesc:
+            'Select the contact that you want to add to the campaign. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact',
         },
       },
     },
@@ -62,12 +64,14 @@ Your Mautic login password
         campaign: {
           displayName: 'Campaign',
           shortDesc: 'The campaign to remove the contact from',
-          longDesc: 'Select the campaign that you want to remove the contact from',
+          longDesc:
+            'Select the campaign that you want to remove the contact from. The list of choices has at most the first 500 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign',
         },
         contact: {
           displayName: 'Contact',
           shortDesc: 'The contact to remove from the campaign',
-          longDesc: 'Select the contact that you want to remove from the campaign',
+          longDesc:
+            'Select the contact that you want to remove from the campaign. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact',
         },
       },
     },
@@ -156,7 +160,8 @@ Your Mautic login password
         company: {
           displayName: 'Company',
           shortDesc: 'The company to delete',
-          longDesc: 'Select the company that you want to delete',
+          longDesc:
+            'Select the company that you want to delete. The list of choices has at most the first 500 companies; for another one, type its ID. Check it: a wrong ID can hit another company',
         },
       },
     },
@@ -169,7 +174,8 @@ Your Mautic login password
         company: {
           displayName: 'Company',
           shortDesc: 'The company to retrieve',
-          longDesc: 'Select the company that you want to get details for',
+          longDesc:
+            'Select the company that you want to get details for. The list of choices has at most the first 500 companies; for another one, type its ID',
         },
       },
     },
@@ -216,7 +222,8 @@ Your Mautic login password
         company: {
           displayName: 'Company',
           shortDesc: 'The company to update',
-          longDesc: 'Select the company that you want to update',
+          longDesc:
+            'Select the company that you want to update. The list of choices has at most the first 500 companies; for another one, type its ID. Check it: a wrong ID can hit another company',
         },
         companyname: {
           displayName: 'Company name',
@@ -297,12 +304,14 @@ Your Mautic login password
         company: {
           displayName: 'Company',
           shortDesc: 'The company to add the contact to',
-          longDesc: 'Select the company that you want to associate the contact with',
+          longDesc:
+            'Select the company that you want to associate the contact with. The list of choices has at most the first 500 companies; for another one, type its ID. Check it: a wrong ID can hit another company',
         },
         contact: {
           displayName: 'Contact',
           shortDesc: 'The contact to add to the company',
-          longDesc: 'Select the contact that you want to associate with the company',
+          longDesc:
+            'Select the contact that you want to associate with the company. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact',
         },
       },
     },
@@ -315,12 +324,14 @@ Your Mautic login password
         company: {
           displayName: 'Company',
           shortDesc: 'The company to remove the contact from',
-          longDesc: 'Select the company that you want to remove the contact from',
+          longDesc:
+            'Select the company that you want to remove the contact from. The list of choices has at most the first 500 companies; for another one, type its ID. Check it: a wrong ID can hit another company',
         },
         contact: {
           displayName: 'Contact',
           shortDesc: 'The contact to remove from the company',
-          longDesc: 'Select the contact that you want to remove from the company',
+          longDesc:
+            'Select the contact that you want to remove from the company. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact',
         },
       },
     },
@@ -424,7 +435,8 @@ Your Mautic login password
         contact: {
           displayName: 'Contact',
           shortDesc: 'The contact to delete',
-          longDesc: 'Select the contact that you want to delete',
+          longDesc:
+            'Select the contact that you want to delete. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact',
         },
       },
     },
@@ -438,7 +450,8 @@ Your Mautic login password
         contact: {
           displayName: 'Contact',
           shortDesc: 'The contact to modify points for',
-          longDesc: 'Select the contact whose points you want to modify',
+          longDesc:
+            'Select the contact whose points you want to modify. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact',
         },
         operation: {
           displayName: 'Operation',
@@ -463,7 +476,8 @@ Your Mautic login password
         contact: {
           displayName: 'Contact',
           shortDesc: 'The contact to modify DNC status for',
-          longDesc: 'Select the contact whose DNC status you want to modify',
+          longDesc:
+            'Select the contact whose DNC status you want to modify. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact',
         },
         channel: {
           displayName: 'Channel',
@@ -498,7 +512,8 @@ Your Mautic login password
         contact: {
           displayName: 'Contact',
           shortDesc: 'The contact to retrieve',
-          longDesc: 'Select the contact that you want to get details for',
+          longDesc:
+            'Select the contact that you want to get details for. The list of choices has at most the first 500 contacts; for another one, type its ID',
         },
       },
     },
@@ -545,12 +560,14 @@ Your Mautic login password
         email: {
           displayName: 'Email template',
           shortDesc: 'The email template to send',
-          longDesc: 'Select the Mautic email template that you want to send',
+          longDesc:
+            'Select the Mautic email template that you want to send. The list of choices has at most the first 500 emails; for another one, type its ID. Check it: a wrong ID can hit another email',
         },
         contact: {
           displayName: 'Contact',
           shortDesc: 'The contact to send the email to',
-          longDesc: 'Select the contact that you want to send the email to',
+          longDesc:
+            'Select the contact that you want to send the email to. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact',
         },
       },
     },
@@ -563,7 +580,8 @@ Your Mautic login password
         contact: {
           displayName: 'Contact',
           shortDesc: 'The contact to update',
-          longDesc: 'Select the contact that you want to update',
+          longDesc:
+            'Select the contact that you want to update. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact',
         },
         email: {
           displayName: 'Email address',
@@ -660,12 +678,14 @@ Your Mautic login password
         segment: {
           displayName: 'Segment',
           shortDesc: 'The segment to add the contact to',
-          longDesc: 'Select the segment that you want to add the contact to',
+          longDesc:
+            'Select the segment that you want to add the contact to. The list of choices has at most the first 500 segments; for another one, type its ID. Check it: a wrong ID can hit another segment',
         },
         contact: {
           displayName: 'Contact',
           shortDesc: 'The contact to add to the segment',
-          longDesc: 'Select the contact that you want to add to the segment',
+          longDesc:
+            'Select the contact that you want to add to the segment. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact',
         },
       },
     },
@@ -678,12 +698,14 @@ Your Mautic login password
         segment: {
           displayName: 'Segment',
           shortDesc: 'The segment to remove the contact from',
-          longDesc: 'Select the segment that you want to remove the contact from',
+          longDesc:
+            'Select the segment that you want to remove the contact from. The list of choices has at most the first 500 segments; for another one, type its ID. Check it: a wrong ID can hit another segment',
         },
         contact: {
           displayName: 'Contact',
           shortDesc: 'The contact to remove from the segment',
-          longDesc: 'Select the contact that you want to remove from the segment',
+          longDesc:
+            'Select the contact that you want to remove from the segment. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact',
         },
       },
     },
@@ -698,7 +720,7 @@ Your Mautic login password
           displayName: 'Segment email',
           shortDesc: 'The segment email to send',
           longDesc:
-            'Select the segment email that you want to send. This must be a "list" type email associated with a segment.',
+            'Select the segment email that you want to send. This must be a "list" type email associated with a segment. The list of choices has at most the segment emails among the first 500 emails; for another one, type its ID. Check it: a wrong ID can hit another email',
         },
       },
     },

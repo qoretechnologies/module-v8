@@ -9,6 +9,7 @@ import { MAUTIC_APP_NAME, MauticError } from '../constants';
 import { mauticClient } from '../client';
 import { getMauticContactsAllowedValues, getMauticEmailsAllowedValues } from '../helpers';
 import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'send_email_to_contact';
 
@@ -17,11 +18,13 @@ const options = {
     type: 'number',
     required: true,
     get_allowed_values: getMauticEmailsAllowedValues,
+    allowed_values_creatable: true,
   },
   contact: {
     type: 'number',
     required: true,
     get_allowed_values: getMauticContactsAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -50,7 +53,7 @@ const sendEmailToContact = QoreAppCreator.createLocalizedAction<typeof options>(
 
     try {
       await mauticClient.post(
-        apiPath`emails/${email}/contact/${contact}/send`,
+        apiPath`emails/${typedId(email, 'email')}/contact/${typedId(contact, 'contact')}/send`,
         {},
         {
           connectionOptions: { instance_url, username, password },

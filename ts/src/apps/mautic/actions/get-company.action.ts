@@ -1,9 +1,11 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { MAUTIC_APP_NAME, MauticError } from '../constants';
 import { mauticClient } from '../client';
 import { getMauticCompaniesAllowedValues } from '../helpers';
 import { MauticCompanyResponseType } from '../response-types';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'get_company';
 
@@ -12,6 +14,7 @@ const options = {
     type: 'number',
     required: true,
     get_allowed_values: getMauticCompaniesAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -29,7 +32,7 @@ const getCompany = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     try {
-      const response = await mauticClient.get(`companies/${company}`, {
+      const response = await mauticClient.get(apiPath`companies/${typedId(company, 'company')}`, {
         connectionOptions: { instance_url, username, password },
       });
 

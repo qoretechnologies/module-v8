@@ -564,8 +564,8 @@
           "message": "Контакт, який потрібно отримати"
         },
         "app.TWF1dGlj.action.Z2V0X2NvbnRhY3Q.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to get details for",
-          "message": "Виберіть контакт, відомості про який потрібно отримати"
+          "source": "Select the contact that you want to get details for. The list of choices has at most the first 500 contacts; for another one, type its ID",
+          "message": "Виберіть контакт, відомості про який потрібно отримати. Для вибору доступні щонайбільше перші 500 контактів; для іншого введіть його ID"
         },
         "app.TWF1dGlj.action.Z2V0X21hbnlfY29udGFjdHM.display_name": {
           "source": "Get many contacts",
@@ -692,8 +692,8 @@
           "message": "Контакт для оновлення"
         },
         "app.TWF1dGlj.action.dXBkYXRlX2NvbnRhY3Q.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to update",
-          "message": "Виберіть контакт, який ви хочете оновити"
+          "source": "Select the contact that you want to update. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Виберіть контакт, який ви хочете оновити. Для вибору доступні щонайбільше перші 500 контактів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого контакту"
         },
         "app.TWF1dGlj.action.dXBkYXRlX2NvbnRhY3Q.option.ZW1haWw.display_name": {
           "source": "Email address",
@@ -908,8 +908,8 @@
           "message": "Контакт для видалення"
         },
         "app.TWF1dGlj.action.ZGVsZXRlX2NvbnRhY3Q.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to delete",
-          "message": "Виберіть контакт, який потрібно видалити"
+          "source": "Select the contact that you want to delete. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Виберіть контакт, який потрібно видалити. Для вибору доступні щонайбільше перші 500 контактів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого контакту"
         },
         "app.TWF1dGlj.action.ZWRpdF9jb250YWN0X3BvaW50cw.display_name": {
           "source": "Edit contact points",
@@ -932,8 +932,8 @@
           "message": "Контакт, для якого потрібно змінити бали"
         },
         "app.TWF1dGlj.action.ZWRpdF9jb250YWN0X3BvaW50cw.option.Y29udGFjdA.desc": {
-          "source": "Select the contact whose points you want to modify",
-          "message": "Виберіть контакт, бали якого потрібно змінити"
+          "source": "Select the contact whose points you want to modify. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Виберіть контакт, бали якого потрібно змінити. Для вибору доступні щонайбільше перші 500 контактів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого контакту"
         },
         "app.TWF1dGlj.action.ZWRpdF9jb250YWN0X3BvaW50cw.option.b3BlcmF0aW9u.display_name": {
           "source": "Operation",
@@ -988,8 +988,8 @@
           "message": "Контакт, для якого потрібно змінити статус DNC"
         },
         "app.TWF1dGlj.action.ZWRpdF9kb19ub3RfY29udGFjdA.option.Y29udGFjdA.desc": {
-          "source": "Select the contact whose DNC status you want to modify",
-          "message": "Виберіть контакт, статус DNC якого потрібно змінити"
+          "source": "Select the contact whose DNC status you want to modify. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Виберіть контакт, статус DNC якого потрібно змінити. Для вибору доступні щонайбільше перші 500 контактів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого контакту"
         },
         "app.TWF1dGlj.action.ZWRpdF9kb19ub3RfY29udGFjdA.option.Y2hhbm5lbA.display_name": {
           "source": "Channel",
@@ -1088,8 +1088,8 @@
           "message": "Шаблон електронного листа для надсилання"
         },
         "app.TWF1dGlj.action.c2VuZF9lbWFpbF90b19jb250YWN0.option.ZW1haWw.desc": {
-          "source": "Select the Mautic email template that you want to send",
-          "message": "Виберіть шаблон електронного листа Mautic, який потрібно надіслати"
+          "source": "Select the Mautic email template that you want to send. The list of choices has at most the first 500 emails; for another one, type its ID. Check it: a wrong ID can hit another email",
+          "message": "Виберіть шаблон електронного листа Mautic, який потрібно надіслати. Для вибору доступні щонайбільше перші 500 електронних листів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого електронного листа"
         },
         "app.TWF1dGlj.action.c2VuZF9lbWFpbF90b19jb250YWN0.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1100,8 +1100,8 @@
           "message": "Контакт, якому потрібно надіслати електронний лист"
         },
         "app.TWF1dGlj.action.c2VuZF9lbWFpbF90b19jb250YWN0.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to send the email to",
-          "message": "Виберіть контакт, якому потрібно надіслати електронний лист"
+          "source": "Select the contact that you want to send the email to. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Виберіть контакт, якому потрібно надіслати електронний лист. Для вибору доступні щонайбільше перші 500 контактів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого контакту"
         },
         "app.TWF1dGlj.action.Y3JlYXRlX2NvbXBhbnk.display_name": {
           "source": "Create company",
@@ -1292,8 +1292,8 @@
           "message": "Компанія для отримання"
         },
         "app.TWF1dGlj.action.Z2V0X2NvbXBhbnk.option.Y29tcGFueQ.desc": {
-          "source": "Select the company that you want to get details for",
-          "message": "Виберіть компанію, відомості про яку потрібно отримати"
+          "source": "Select the company that you want to get details for. The list of choices has at most the first 500 companies; for another one, type its ID",
+          "message": "Виберіть компанію, відомості про яку потрібно отримати. Для вибору доступні щонайбільше перші 500 компаній; для іншої введіть її ID"
         },
         "app.TWF1dGlj.action.Z2V0X21hbnlfY29tcGFuaWVz.display_name": {
           "source": "Get many companies",
@@ -1408,8 +1408,8 @@
           "message": "Компанія для оновлення"
         },
         "app.TWF1dGlj.action.dXBkYXRlX2NvbXBhbnk.option.Y29tcGFueQ.desc": {
-          "source": "Select the company that you want to update",
-          "message": "Виберіть компанію, яку потрібно оновити"
+          "source": "Select the company that you want to update. The list of choices has at most the first 500 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "Виберіть компанію, яку потрібно оновити. Для вибору доступні щонайбільше перші 500 компаній; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої компанії"
         },
         "app.TWF1dGlj.action.dXBkYXRlX2NvbXBhbnk.option.Y29tcGFueW5hbWU.display_name": {
           "source": "Company name",
@@ -1588,8 +1588,8 @@
           "message": "Компанія для видалення"
         },
         "app.TWF1dGlj.action.ZGVsZXRlX2NvbXBhbnk.option.Y29tcGFueQ.desc": {
-          "source": "Select the company that you want to delete",
-          "message": "Виберіть компанію, яку потрібно видалити"
+          "source": "Select the company that you want to delete. The list of choices has at most the first 500 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "Виберіть компанію, яку потрібно видалити. Для вибору доступні щонайбільше перші 500 компаній; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої компанії"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fY29tcGFueQ.display_name": {
           "source": "Add contact to company",
@@ -1612,8 +1612,8 @@
           "message": "Компанія, до якої потрібно додати контакт"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fY29tcGFueQ.option.Y29tcGFueQ.desc": {
-          "source": "Select the company that you want to associate the contact with",
-          "message": "Виберіть компанію, з якою потрібно зв'язати контакт"
+          "source": "Select the company that you want to associate the contact with. The list of choices has at most the first 500 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "Виберіть компанію, з якою потрібно зв'язати контакт. Для вибору доступні щонайбільше перші 500 компаній; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої компанії"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fY29tcGFueQ.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1624,8 +1624,8 @@
           "message": "Контакт, який потрібно додати до компанії"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fY29tcGFueQ.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to associate with the company",
-          "message": "Виберіть контакт, який потрібно зв'язати з компанією"
+          "source": "Select the contact that you want to associate with the company. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Виберіть контакт, який потрібно зв'язати з компанією. Для вибору доступні щонайбільше перші 500 контактів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого контакту"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9jb21wYW55.display_name": {
           "source": "Remove contact from company",
@@ -1648,8 +1648,8 @@
           "message": "Компанія, з якої потрібно вилучити контакт"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9jb21wYW55.option.Y29tcGFueQ.desc": {
-          "source": "Select the company that you want to remove the contact from",
-          "message": "Виберіть компанію, з якої потрібно вилучити контакт"
+          "source": "Select the company that you want to remove the contact from. The list of choices has at most the first 500 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "Виберіть компанію, з якої потрібно вилучити контакт. Для вибору доступні щонайбільше перші 500 компаній; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої компанії"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9jb21wYW55.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1660,8 +1660,8 @@
           "message": "Контакт, який потрібно вилучити з компанії"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9jb21wYW55.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to remove from the company",
-          "message": "Виберіть контакт, який потрібно вилучити з компанії"
+          "source": "Select the contact that you want to remove from the company. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Виберіть контакт, який потрібно вилучити з компанії. Для вибору доступні щонайбільше перші 500 контактів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого контакту"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fY2FtcGFpZ24.display_name": {
           "source": "Add contact to campaign",
@@ -1684,8 +1684,8 @@
           "message": "Кампанія, до якої потрібно додати контакт"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fY2FtcGFpZ24.option.Y2FtcGFpZ24.desc": {
-          "source": "Select the campaign that you want to add the contact to",
-          "message": "Виберіть кампанію, до якої потрібно додати контакт"
+          "source": "Select the campaign that you want to add the contact to. The list of choices has at most the first 500 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign",
+          "message": "Виберіть кампанію, до якої потрібно додати контакт. Для вибору доступні щонайбільше перші 500 кампаній; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої кампанії"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fY2FtcGFpZ24.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1696,8 +1696,8 @@
           "message": "Контакт, який потрібно додати до кампанії"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fY2FtcGFpZ24.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to add to the campaign",
-          "message": "Виберіть контакт, який потрібно додати до кампанії"
+          "source": "Select the contact that you want to add to the campaign. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Виберіть контакт, який потрібно додати до кампанії. Для вибору доступні щонайбільше перші 500 контактів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого контакту"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9jYW1wYWlnbg.display_name": {
           "source": "Remove contact from campaign",
@@ -1720,8 +1720,8 @@
           "message": "Кампанія, з якої потрібно вилучити контакт"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9jYW1wYWlnbg.option.Y2FtcGFpZ24.desc": {
-          "source": "Select the campaign that you want to remove the contact from",
-          "message": "Виберіть кампанію, з якої потрібно вилучити контакт"
+          "source": "Select the campaign that you want to remove the contact from. The list of choices has at most the first 500 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign",
+          "message": "Виберіть кампанію, з якої потрібно вилучити контакт. Для вибору доступні щонайбільше перші 500 кампаній; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої кампанії"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9jYW1wYWlnbg.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1732,8 +1732,8 @@
           "message": "Контакт, який потрібно вилучити з кампанії"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9jYW1wYWlnbg.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to remove from the campaign",
-          "message": "Виберіть контакт, який потрібно вилучити з кампанії"
+          "source": "Select the contact that you want to remove from the campaign. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Виберіть контакт, який потрібно вилучити з кампанії. Для вибору доступні щонайбільше перші 500 контактів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого контакту"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fc2VnbWVudA.display_name": {
           "source": "Add contact to segment",
@@ -1756,8 +1756,8 @@
           "message": "Сегмент, до якого потрібно додати контакт"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fc2VnbWVudA.option.c2VnbWVudA.desc": {
-          "source": "Select the segment that you want to add the contact to",
-          "message": "Виберіть сегмент, до якого потрібно додати контакт"
+          "source": "Select the segment that you want to add the contact to. The list of choices has at most the first 500 segments; for another one, type its ID. Check it: a wrong ID can hit another segment",
+          "message": "Виберіть сегмент, до якого потрібно додати контакт. Для вибору доступні щонайбільше перші 500 сегментів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого сегмента"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fc2VnbWVudA.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1768,8 +1768,8 @@
           "message": "Контакт, який потрібно додати до сегмента"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fc2VnbWVudA.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to add to the segment",
-          "message": "Виберіть контакт, який потрібно додати до сегмента"
+          "source": "Select the contact that you want to add to the segment. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Виберіть контакт, який потрібно додати до сегмента. Для вибору доступні щонайбільше перші 500 контактів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого контакту"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9zZWdtZW50.display_name": {
           "source": "Remove contact from segment",
@@ -1792,8 +1792,8 @@
           "message": "Сегмент, з якого потрібно вилучити контакт"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9zZWdtZW50.option.c2VnbWVudA.desc": {
-          "source": "Select the segment that you want to remove the contact from",
-          "message": "Виберіть сегмент, з якого потрібно вилучити контакт"
+          "source": "Select the segment that you want to remove the contact from. The list of choices has at most the first 500 segments; for another one, type its ID. Check it: a wrong ID can hit another segment",
+          "message": "Виберіть сегмент, з якого потрібно вилучити контакт. Для вибору доступні щонайбільше перші 500 сегментів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого сегмента"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9zZWdtZW50.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1804,8 +1804,8 @@
           "message": "Контакт, який потрібно вилучити з сегмента"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9zZWdtZW50.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to remove from the segment",
-          "message": "Виберіть контакт, який потрібно вилучити з сегмента"
+          "source": "Select the contact that you want to remove from the segment. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Виберіть контакт, який потрібно вилучити з сегмента. Для вибору доступні щонайбільше перші 500 контактів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого контакту"
         },
         "app.TWF1dGlj.action.c2VuZF9lbWFpbF90b19zZWdtZW50.display_name": {
           "source": "Send email to segment",
@@ -1828,8 +1828,8 @@
           "message": "Електронний лист сегмента для надсилання"
         },
         "app.TWF1dGlj.action.c2VuZF9lbWFpbF90b19zZWdtZW50.option.ZW1haWw.desc": {
-          "source": "Select the segment email that you want to send. This must be a \"list\" type email associated with a segment.",
-          "message": "Виберіть електронний лист сегмента, який потрібно надіслати. Це має бути лист типу \"list\", пов'язаний із сегментом."
+          "source": "Select the segment email that you want to send. This must be a \"list\" type email associated with a segment. The list of choices has at most the segment emails among the first 500 emails; for another one, type its ID. Check it: a wrong ID can hit another email",
+          "message": "Виберіть електронний лист сегмента, який потрібно надіслати. Це має бути лист типу \"list\", пов'язаний із сегментом. Для вибору доступні щонайбільше листи сегментів із перших 500 електронних листів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого електронного листа"
         }
       }
     }

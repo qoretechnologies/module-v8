@@ -564,8 +564,8 @@
           "message": "Kontakt k načtení"
         },
         "app.TWF1dGlj.action.Z2V0X2NvbnRhY3Q.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to get details for",
-          "message": "Vyberte kontakt, pro který chcete získat podrobnosti"
+          "source": "Select the contact that you want to get details for. The list of choices has at most the first 500 contacts; for another one, type its ID",
+          "message": "Vyberte kontakt, pro který chcete získat podrobnosti. Nabídka obsahuje nejvýše prvních 500 kontaktů; pro jiný zadejte jeho ID"
         },
         "app.TWF1dGlj.action.Z2V0X21hbnlfY29udGFjdHM.display_name": {
           "source": "Get many contacts",
@@ -692,8 +692,8 @@
           "message": "Kontakt k aktualizaci"
         },
         "app.TWF1dGlj.action.dXBkYXRlX2NvbnRhY3Q.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to update",
-          "message": "Vyberte kontakt, který chcete aktualizovat"
+          "source": "Select the contact that you want to update. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Vyberte kontakt, který chcete aktualizovat. Nabídka obsahuje nejvýše prvních 500 kontaktů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný kontakt"
         },
         "app.TWF1dGlj.action.dXBkYXRlX2NvbnRhY3Q.option.ZW1haWw.display_name": {
           "source": "Email address",
@@ -908,8 +908,8 @@
           "message": "Kontakt k odstranění"
         },
         "app.TWF1dGlj.action.ZGVsZXRlX2NvbnRhY3Q.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to delete",
-          "message": "Vyberte kontakt, který chcete smazat"
+          "source": "Select the contact that you want to delete. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Vyberte kontakt, který chcete smazat. Nabídka obsahuje nejvýše prvních 500 kontaktů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný kontakt"
         },
         "app.TWF1dGlj.action.ZWRpdF9jb250YWN0X3BvaW50cw.display_name": {
           "source": "Edit contact points",
@@ -932,8 +932,8 @@
           "message": "Kontakt, pro který chcete upravit body"
         },
         "app.TWF1dGlj.action.ZWRpdF9jb250YWN0X3BvaW50cw.option.Y29udGFjdA.desc": {
-          "source": "Select the contact whose points you want to modify",
-          "message": "Vyberte kontakt, jehož body chcete upravit"
+          "source": "Select the contact whose points you want to modify. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Vyberte kontakt, jehož body chcete upravit. Nabídka obsahuje nejvýše prvních 500 kontaktů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný kontakt"
         },
         "app.TWF1dGlj.action.ZWRpdF9jb250YWN0X3BvaW50cw.option.b3BlcmF0aW9u.display_name": {
           "source": "Operation",
@@ -988,8 +988,8 @@
           "message": "Kontakt, u kterého chcete upravit stav DNC"
         },
         "app.TWF1dGlj.action.ZWRpdF9kb19ub3RfY29udGFjdA.option.Y29udGFjdA.desc": {
-          "source": "Select the contact whose DNC status you want to modify",
-          "message": "Vyberte kontakt, jehož stav DNC chcete upravit"
+          "source": "Select the contact whose DNC status you want to modify. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Vyberte kontakt, jehož stav DNC chcete upravit. Nabídka obsahuje nejvýše prvních 500 kontaktů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný kontakt"
         },
         "app.TWF1dGlj.action.ZWRpdF9kb19ub3RfY29udGFjdA.option.Y2hhbm5lbA.display_name": {
           "source": "Channel",
@@ -1088,8 +1088,8 @@
           "message": "E-mailová šablona k odeslání"
         },
         "app.TWF1dGlj.action.c2VuZF9lbWFpbF90b19jb250YWN0.option.ZW1haWw.desc": {
-          "source": "Select the Mautic email template that you want to send",
-          "message": "Vyberte e-mailovou šablonu Mautic, kterou chcete odeslat"
+          "source": "Select the Mautic email template that you want to send. The list of choices has at most the first 500 emails; for another one, type its ID. Check it: a wrong ID can hit another email",
+          "message": "Vyberte e-mailovou šablonu Mautic, kterou chcete odeslat. Nabídka obsahuje nejvýše prvních 500 e-mailů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný e-mail"
         },
         "app.TWF1dGlj.action.c2VuZF9lbWFpbF90b19jb250YWN0.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1100,8 +1100,8 @@
           "message": "Kontakt, kterému má být odeslán e-mail"
         },
         "app.TWF1dGlj.action.c2VuZF9lbWFpbF90b19jb250YWN0.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to send the email to",
-          "message": "Vyberte kontakt, kterému chcete odeslat e-mail"
+          "source": "Select the contact that you want to send the email to. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Vyberte kontakt, kterému chcete odeslat e-mail. Nabídka obsahuje nejvýše prvních 500 kontaktů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný kontakt"
         },
         "app.TWF1dGlj.action.Y3JlYXRlX2NvbXBhbnk.display_name": {
           "source": "Create company",
@@ -1292,8 +1292,8 @@
           "message": "Společnost k načtení"
         },
         "app.TWF1dGlj.action.Z2V0X2NvbXBhbnk.option.Y29tcGFueQ.desc": {
-          "source": "Select the company that you want to get details for",
-          "message": "Vyberte společnost, pro kterou chcete získat podrobnosti"
+          "source": "Select the company that you want to get details for. The list of choices has at most the first 500 companies; for another one, type its ID",
+          "message": "Vyberte společnost, pro kterou chcete získat podrobnosti. Nabídka obsahuje nejvýše prvních 500 společností; pro jinou zadejte její ID"
         },
         "app.TWF1dGlj.action.Z2V0X21hbnlfY29tcGFuaWVz.display_name": {
           "source": "Get many companies",
@@ -1408,8 +1408,8 @@
           "message": "Společnost k aktualizaci"
         },
         "app.TWF1dGlj.action.dXBkYXRlX2NvbXBhbnk.option.Y29tcGFueQ.desc": {
-          "source": "Select the company that you want to update",
-          "message": "Vyberte společnost, kterou chcete aktualizovat"
+          "source": "Select the company that you want to update. The list of choices has at most the first 500 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "Vyberte společnost, kterou chcete aktualizovat. Nabídka obsahuje nejvýše prvních 500 společností; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou společnost"
         },
         "app.TWF1dGlj.action.dXBkYXRlX2NvbXBhbnk.option.Y29tcGFueW5hbWU.display_name": {
           "source": "Company name",
@@ -1588,8 +1588,8 @@
           "message": "Společnost ke smazání"
         },
         "app.TWF1dGlj.action.ZGVsZXRlX2NvbXBhbnk.option.Y29tcGFueQ.desc": {
-          "source": "Select the company that you want to delete",
-          "message": "Vyberte společnost, kterou chcete smazat"
+          "source": "Select the company that you want to delete. The list of choices has at most the first 500 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "Vyberte společnost, kterou chcete smazat. Nabídka obsahuje nejvýše prvních 500 společností; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou společnost"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fY29tcGFueQ.display_name": {
           "source": "Add contact to company",
@@ -1612,8 +1612,8 @@
           "message": "Společnost, ke které se má kontakt přidat"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fY29tcGFueQ.option.Y29tcGFueQ.desc": {
-          "source": "Select the company that you want to associate the contact with",
-          "message": "Vyberte společnost, ke které chcete kontakt přiřadit"
+          "source": "Select the company that you want to associate the contact with. The list of choices has at most the first 500 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "Vyberte společnost, ke které chcete kontakt přiřadit. Nabídka obsahuje nejvýše prvních 500 společností; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou společnost"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fY29tcGFueQ.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1624,8 +1624,8 @@
           "message": "Kontakt k přidání ke společnosti"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fY29tcGFueQ.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to associate with the company",
-          "message": "Vyberte kontakt, který chcete přiřadit ke společnosti"
+          "source": "Select the contact that you want to associate with the company. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Vyberte kontakt, který chcete přiřadit ke společnosti. Nabídka obsahuje nejvýše prvních 500 kontaktů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný kontakt"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9jb21wYW55.display_name": {
           "source": "Remove contact from company",
@@ -1648,8 +1648,8 @@
           "message": "Společnost, ze které má být kontakt odebrán"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9jb21wYW55.option.Y29tcGFueQ.desc": {
-          "source": "Select the company that you want to remove the contact from",
-          "message": "Vyberte společnost, ze které chcete odebrat kontakt"
+          "source": "Select the company that you want to remove the contact from. The list of choices has at most the first 500 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "Vyberte společnost, ze které chcete odebrat kontakt. Nabídka obsahuje nejvýše prvních 500 společností; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou společnost"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9jb21wYW55.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1660,8 +1660,8 @@
           "message": "Kontakt k odebrání ze společnosti"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9jb21wYW55.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to remove from the company",
-          "message": "Vyberte kontakt, který chcete odebrat ze společnosti"
+          "source": "Select the contact that you want to remove from the company. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Vyberte kontakt, který chcete odebrat ze společnosti. Nabídka obsahuje nejvýše prvních 500 kontaktů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný kontakt"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fY2FtcGFpZ24.display_name": {
           "source": "Add contact to campaign",
@@ -1684,8 +1684,8 @@
           "message": "Kampaň, do které se má kontakt přidat"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fY2FtcGFpZ24.option.Y2FtcGFpZ24.desc": {
-          "source": "Select the campaign that you want to add the contact to",
-          "message": "Vyberte kampaň, do které chcete kontakt přidat"
+          "source": "Select the campaign that you want to add the contact to. The list of choices has at most the first 500 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign",
+          "message": "Vyberte kampaň, do které chcete kontakt přidat. Nabídka obsahuje nejvýše prvních 500 kampaní; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou kampaň"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fY2FtcGFpZ24.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1696,8 +1696,8 @@
           "message": "Kontakt k přidání do kampaně"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fY2FtcGFpZ24.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to add to the campaign",
-          "message": "Vyberte kontakt, který chcete přidat do kampaně"
+          "source": "Select the contact that you want to add to the campaign. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Vyberte kontakt, který chcete přidat do kampaně. Nabídka obsahuje nejvýše prvních 500 kontaktů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný kontakt"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9jYW1wYWlnbg.display_name": {
           "source": "Remove contact from campaign",
@@ -1720,8 +1720,8 @@
           "message": "Kampaň, ze které má být kontakt odebrán"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9jYW1wYWlnbg.option.Y2FtcGFpZ24.desc": {
-          "source": "Select the campaign that you want to remove the contact from",
-          "message": "Vyberte kampaň, ze které chcete odebrat kontakt"
+          "source": "Select the campaign that you want to remove the contact from. The list of choices has at most the first 500 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign",
+          "message": "Vyberte kampaň, ze které chcete odebrat kontakt. Nabídka obsahuje nejvýše prvních 500 kampaní; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou kampaň"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9jYW1wYWlnbg.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1732,8 +1732,8 @@
           "message": "Kontakt k odebrání z kampaně"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9jYW1wYWlnbg.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to remove from the campaign",
-          "message": "Vyberte kontakt, který chcete odebrat z kampaně"
+          "source": "Select the contact that you want to remove from the campaign. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Vyberte kontakt, který chcete odebrat z kampaně. Nabídka obsahuje nejvýše prvních 500 kontaktů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný kontakt"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fc2VnbWVudA.display_name": {
           "source": "Add contact to segment",
@@ -1756,8 +1756,8 @@
           "message": "Segment, do kterého se má kontakt přidat"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fc2VnbWVudA.option.c2VnbWVudA.desc": {
-          "source": "Select the segment that you want to add the contact to",
-          "message": "Vyberte segment, do kterého chcete kontakt přidat"
+          "source": "Select the segment that you want to add the contact to. The list of choices has at most the first 500 segments; for another one, type its ID. Check it: a wrong ID can hit another segment",
+          "message": "Vyberte segment, do kterého chcete kontakt přidat. Nabídka obsahuje nejvýše prvních 500 segmentů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný segment"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fc2VnbWVudA.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1768,8 +1768,8 @@
           "message": "Kontakt k přidání do segmentu"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fc2VnbWVudA.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to add to the segment",
-          "message": "Vyberte kontakt, který chcete přidat do segmentu"
+          "source": "Select the contact that you want to add to the segment. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Vyberte kontakt, který chcete přidat do segmentu. Nabídka obsahuje nejvýše prvních 500 kontaktů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný kontakt"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9zZWdtZW50.display_name": {
           "source": "Remove contact from segment",
@@ -1792,8 +1792,8 @@
           "message": "Segment, ze kterého má být kontakt odebrán"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9zZWdtZW50.option.c2VnbWVudA.desc": {
-          "source": "Select the segment that you want to remove the contact from",
-          "message": "Vyberte segment, ze kterého chcete odebrat kontakt"
+          "source": "Select the segment that you want to remove the contact from. The list of choices has at most the first 500 segments; for another one, type its ID. Check it: a wrong ID can hit another segment",
+          "message": "Vyberte segment, ze kterého chcete odebrat kontakt. Nabídka obsahuje nejvýše prvních 500 segmentů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný segment"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9zZWdtZW50.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1804,8 +1804,8 @@
           "message": "Kontakt k odebrání ze segmentu"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9zZWdtZW50.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to remove from the segment",
-          "message": "Vyberte kontakt, který chcete odebrat ze segmentu"
+          "source": "Select the contact that you want to remove from the segment. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Vyberte kontakt, který chcete odebrat ze segmentu. Nabídka obsahuje nejvýše prvních 500 kontaktů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný kontakt"
         },
         "app.TWF1dGlj.action.c2VuZF9lbWFpbF90b19zZWdtZW50.display_name": {
           "source": "Send email to segment",
@@ -1828,8 +1828,8 @@
           "message": "Segmentový e-mail k odeslání"
         },
         "app.TWF1dGlj.action.c2VuZF9lbWFpbF90b19zZWdtZW50.option.ZW1haWw.desc": {
-          "source": "Select the segment email that you want to send. This must be a \"list\" type email associated with a segment.",
-          "message": "Vyberte segmentový e-mail, který chcete odeslat. Musí jít o e-mail typu „list“ asociovaný se segmentem."
+          "source": "Select the segment email that you want to send. This must be a \"list\" type email associated with a segment. The list of choices has at most the segment emails among the first 500 emails; for another one, type its ID. Check it: a wrong ID can hit another email",
+          "message": "Vyberte segmentový e-mail, který chcete odeslat. Musí jít o e-mail typu „list“ asociovaný se segmentem. Nabídka obsahuje nejvýše segmentové e-maily z prvních 500 e-mailů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný e-mail"
         }
       }
     }

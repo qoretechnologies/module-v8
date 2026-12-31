@@ -9,6 +9,7 @@ import { MAUTIC_APP_NAME, MauticError } from '../constants';
 import { mauticClient } from '../client';
 import { getMauticCompaniesAllowedValues, getMauticContactsAllowedValues } from '../helpers';
 import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'add_contact_to_company';
 
@@ -17,11 +18,13 @@ const options = {
     type: 'number',
     required: true,
     get_allowed_values: getMauticCompaniesAllowedValues,
+    allowed_values_creatable: true,
   },
   contact: {
     type: 'number',
     required: true,
     get_allowed_values: getMauticContactsAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -50,7 +53,7 @@ const addContactToCompany = QoreAppCreator.createLocalizedAction<typeof options>
 
     try {
       await mauticClient.post(
-        apiPath`companies/${company}/contact/${contact}/add`,
+        apiPath`companies/${typedId(company, 'company')}/contact/${typedId(contact, 'contact')}/add`,
         {},
         {
           connectionOptions: { instance_url, username, password },

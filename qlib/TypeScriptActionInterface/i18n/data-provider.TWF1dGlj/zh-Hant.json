@@ -564,8 +564,8 @@
           "message": "要擷取的聯絡人"
         },
         "app.TWF1dGlj.action.Z2V0X2NvbnRhY3Q.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to get details for",
-          "message": "選取您要取得其詳細資訊的聯絡人"
+          "source": "Select the contact that you want to get details for. The list of choices has at most the first 500 contacts; for another one, type its ID",
+          "message": "選取您要取得其詳細資訊的聯絡人。選項最多包含前 500 位聯絡人；如需其他聯絡人，請輸入其 ID"
         },
         "app.TWF1dGlj.action.Z2V0X21hbnlfY29udGFjdHM.display_name": {
           "source": "Get many contacts",
@@ -692,8 +692,8 @@
           "message": "要更新的聯絡人"
         },
         "app.TWF1dGlj.action.dXBkYXRlX2NvbnRhY3Q.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to update",
-          "message": "選擇您要更新的聯絡人"
+          "source": "Select the contact that you want to update. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "選擇您要更新的聯絡人。選項最多包含前 500 位聯絡人；如需其他聯絡人，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人"
         },
         "app.TWF1dGlj.action.dXBkYXRlX2NvbnRhY3Q.option.ZW1haWw.display_name": {
           "source": "Email address",
@@ -908,8 +908,8 @@
           "message": "要刪除的聯絡人"
         },
         "app.TWF1dGlj.action.ZGVsZXRlX2NvbnRhY3Q.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to delete",
-          "message": "選取您要刪除的聯絡人"
+          "source": "Select the contact that you want to delete. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "選取您要刪除的聯絡人。選項最多包含前 500 位聯絡人；如需其他聯絡人，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人"
         },
         "app.TWF1dGlj.action.ZWRpdF9jb250YWN0X3BvaW50cw.display_name": {
           "source": "Edit contact points",
@@ -932,8 +932,8 @@
           "message": "要修改積分的聯絡人"
         },
         "app.TWF1dGlj.action.ZWRpdF9jb250YWN0X3BvaW50cw.option.Y29udGFjdA.desc": {
-          "source": "Select the contact whose points you want to modify",
-          "message": "選取您要修改其積分的聯絡人"
+          "source": "Select the contact whose points you want to modify. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "選取您要修改其積分的聯絡人。選項最多包含前 500 位聯絡人；如需其他聯絡人，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人"
         },
         "app.TWF1dGlj.action.ZWRpdF9jb250YWN0X3BvaW50cw.option.b3BlcmF0aW9u.display_name": {
           "source": "Operation",
@@ -988,8 +988,8 @@
           "message": "要修改 DNC 狀態的聯絡人"
         },
         "app.TWF1dGlj.action.ZWRpdF9kb19ub3RfY29udGFjdA.option.Y29udGFjdA.desc": {
-          "source": "Select the contact whose DNC status you want to modify",
-          "message": "選取您要修改其 DNC 狀態的聯絡人"
+          "source": "Select the contact whose DNC status you want to modify. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "選取您要修改其 DNC 狀態的聯絡人。選項最多包含前 500 位聯絡人；如需其他聯絡人，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人"
         },
         "app.TWF1dGlj.action.ZWRpdF9kb19ub3RfY29udGFjdA.option.Y2hhbm5lbA.display_name": {
           "source": "Channel",
@@ -1088,8 +1088,8 @@
           "message": "要傳送的電子郵件範本"
         },
         "app.TWF1dGlj.action.c2VuZF9lbWFpbF90b19jb250YWN0.option.ZW1haWw.desc": {
-          "source": "Select the Mautic email template that you want to send",
-          "message": "選取您要傳送的 Mautic 電子郵件範本"
+          "source": "Select the Mautic email template that you want to send. The list of choices has at most the first 500 emails; for another one, type its ID. Check it: a wrong ID can hit another email",
+          "message": "選取您要傳送的 Mautic 電子郵件範本。選項最多包含前 500 封電子郵件；如需其他電子郵件，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他電子郵件"
         },
         "app.TWF1dGlj.action.c2VuZF9lbWFpbF90b19jb250YWN0.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1100,8 +1100,8 @@
           "message": "要傳送電子郵件的聯絡人"
         },
         "app.TWF1dGlj.action.c2VuZF9lbWFpbF90b19jb250YWN0.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to send the email to",
-          "message": "選取您要傳送電子郵件的聯絡人"
+          "source": "Select the contact that you want to send the email to. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "選取您要傳送電子郵件的聯絡人。選項最多包含前 500 位聯絡人；如需其他聯絡人，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人"
         },
         "app.TWF1dGlj.action.Y3JlYXRlX2NvbXBhbnk.display_name": {
           "source": "Create company",
@@ -1292,8 +1292,8 @@
           "message": "要擷取的公司"
         },
         "app.TWF1dGlj.action.Z2V0X2NvbXBhbnk.option.Y29tcGFueQ.desc": {
-          "source": "Select the company that you want to get details for",
-          "message": "選取您要取得其詳細資訊的公司"
+          "source": "Select the company that you want to get details for. The list of choices has at most the first 500 companies; for another one, type its ID",
+          "message": "選取您要取得其詳細資訊的公司。選項最多包含前 500 家公司；如需其他公司，請輸入其 ID"
         },
         "app.TWF1dGlj.action.Z2V0X21hbnlfY29tcGFuaWVz.display_name": {
           "source": "Get many companies",
@@ -1408,8 +1408,8 @@
           "message": "要更新的公司"
         },
         "app.TWF1dGlj.action.dXBkYXRlX2NvbXBhbnk.option.Y29tcGFueQ.desc": {
-          "source": "Select the company that you want to update",
-          "message": "選取您要更新的公司"
+          "source": "Select the company that you want to update. The list of choices has at most the first 500 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "選取您要更新的公司。選項最多包含前 500 家公司；如需其他公司，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他公司"
         },
         "app.TWF1dGlj.action.dXBkYXRlX2NvbXBhbnk.option.Y29tcGFueW5hbWU.display_name": {
           "source": "Company name",
@@ -1588,8 +1588,8 @@
           "message": "要刪除的公司"
         },
         "app.TWF1dGlj.action.ZGVsZXRlX2NvbXBhbnk.option.Y29tcGFueQ.desc": {
-          "source": "Select the company that you want to delete",
-          "message": "選取您要刪除的公司"
+          "source": "Select the company that you want to delete. The list of choices has at most the first 500 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "選取您要刪除的公司。選項最多包含前 500 家公司；如需其他公司，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他公司"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fY29tcGFueQ.display_name": {
           "source": "Add contact to company",
@@ -1612,8 +1612,8 @@
           "message": "要新增聯絡人的公司"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fY29tcGFueQ.option.Y29tcGFueQ.desc": {
-          "source": "Select the company that you want to associate the contact with",
-          "message": "選取您要與聯絡人建立關聯的公司"
+          "source": "Select the company that you want to associate the contact with. The list of choices has at most the first 500 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "選取您要與聯絡人建立關聯的公司。選項最多包含前 500 家公司；如需其他公司，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他公司"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fY29tcGFueQ.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1624,8 +1624,8 @@
           "message": "要新增至公司的聯絡人"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fY29tcGFueQ.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to associate with the company",
-          "message": "選取您要與公司建立關聯的聯絡人"
+          "source": "Select the contact that you want to associate with the company. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "選取您要與公司建立關聯的聯絡人。選項最多包含前 500 位聯絡人；如需其他聯絡人，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9jb21wYW55.display_name": {
           "source": "Remove contact from company",
@@ -1648,8 +1648,8 @@
           "message": "要從中移除聯絡人的公司"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9jb21wYW55.option.Y29tcGFueQ.desc": {
-          "source": "Select the company that you want to remove the contact from",
-          "message": "選取您要從中移除聯絡人的公司"
+          "source": "Select the company that you want to remove the contact from. The list of choices has at most the first 500 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "選取您要從中移除聯絡人的公司。選項最多包含前 500 家公司；如需其他公司，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他公司"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9jb21wYW55.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1660,8 +1660,8 @@
           "message": "要從公司中移除的聯絡人"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9jb21wYW55.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to remove from the company",
-          "message": "選取您要從公司中移除的聯絡人"
+          "source": "Select the contact that you want to remove from the company. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "選取您要從公司中移除的聯絡人。選項最多包含前 500 位聯絡人；如需其他聯絡人，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fY2FtcGFpZ24.display_name": {
           "source": "Add contact to campaign",
@@ -1684,8 +1684,8 @@
           "message": "要新增聯絡人的行銷活動"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fY2FtcGFpZ24.option.Y2FtcGFpZ24.desc": {
-          "source": "Select the campaign that you want to add the contact to",
-          "message": "選取您要將聯絡人新增至其中的行銷活動"
+          "source": "Select the campaign that you want to add the contact to. The list of choices has at most the first 500 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign",
+          "message": "選取您要將聯絡人新增至其中的行銷活動。選項最多包含前 500 個行銷活動；如需其他行銷活動，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他行銷活動"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fY2FtcGFpZ24.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1696,8 +1696,8 @@
           "message": "要新增至行銷活動的聯絡人"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fY2FtcGFpZ24.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to add to the campaign",
-          "message": "選取您要新增至行銷活動的聯絡人"
+          "source": "Select the contact that you want to add to the campaign. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "選取您要新增至行銷活動的聯絡人。選項最多包含前 500 位聯絡人；如需其他聯絡人，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9jYW1wYWlnbg.display_name": {
           "source": "Remove contact from campaign",
@@ -1720,8 +1720,8 @@
           "message": "要從中移除聯絡人的行銷活動"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9jYW1wYWlnbg.option.Y2FtcGFpZ24.desc": {
-          "source": "Select the campaign that you want to remove the contact from",
-          "message": "選取您要從中移除聯絡人的行銷活動"
+          "source": "Select the campaign that you want to remove the contact from. The list of choices has at most the first 500 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign",
+          "message": "選取您要從中移除聯絡人的行銷活動。選項最多包含前 500 個行銷活動；如需其他行銷活動，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他行銷活動"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9jYW1wYWlnbg.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1732,8 +1732,8 @@
           "message": "要從行銷活動中移除的聯絡人"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9jYW1wYWlnbg.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to remove from the campaign",
-          "message": "選取您要從行銷活動中移除的聯絡人"
+          "source": "Select the contact that you want to remove from the campaign. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "選取您要從行銷活動中移除的聯絡人。選項最多包含前 500 位聯絡人；如需其他聯絡人，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fc2VnbWVudA.display_name": {
           "source": "Add contact to segment",
@@ -1756,8 +1756,8 @@
           "message": "要新增聯絡人的區隔"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fc2VnbWVudA.option.c2VnbWVudA.desc": {
-          "source": "Select the segment that you want to add the contact to",
-          "message": "選取您要將聯絡人新增至其中的區隔"
+          "source": "Select the segment that you want to add the contact to. The list of choices has at most the first 500 segments; for another one, type its ID. Check it: a wrong ID can hit another segment",
+          "message": "選取您要將聯絡人新增至其中的區隔。選項最多包含前 500 個區隔；如需其他區隔，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他區隔"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fc2VnbWVudA.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1768,8 +1768,8 @@
           "message": "要新增至區隔的聯絡人"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fc2VnbWVudA.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to add to the segment",
-          "message": "選取您要新增至區隔的聯絡人"
+          "source": "Select the contact that you want to add to the segment. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "選取您要新增至區隔的聯絡人。選項最多包含前 500 位聯絡人；如需其他聯絡人，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9zZWdtZW50.display_name": {
           "source": "Remove contact from segment",
@@ -1792,8 +1792,8 @@
           "message": "要從中移除聯絡人的受眾區隔"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9zZWdtZW50.option.c2VnbWVudA.desc": {
-          "source": "Select the segment that you want to remove the contact from",
-          "message": "選取您要從中移除聯絡人的受眾區隔"
+          "source": "Select the segment that you want to remove the contact from. The list of choices has at most the first 500 segments; for another one, type its ID. Check it: a wrong ID can hit another segment",
+          "message": "選取您要從中移除聯絡人的受眾區隔。選項最多包含前 500 個區隔；如需其他區隔，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他區隔"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9zZWdtZW50.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1804,8 +1804,8 @@
           "message": "要從受眾區隔中移除的聯絡人"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9zZWdtZW50.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to remove from the segment",
-          "message": "選取您要從受眾區隔中移除的聯絡人"
+          "source": "Select the contact that you want to remove from the segment. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "選取您要從受眾區隔中移除的聯絡人。選項最多包含前 500 位聯絡人；如需其他聯絡人，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人"
         },
         "app.TWF1dGlj.action.c2VuZF9lbWFpbF90b19zZWdtZW50.display_name": {
           "source": "Send email to segment",
@@ -1828,8 +1828,8 @@
           "message": "要傳送的受眾區隔電子郵件"
         },
         "app.TWF1dGlj.action.c2VuZF9lbWFpbF90b19zZWdtZW50.option.ZW1haWw.desc": {
-          "source": "Select the segment email that you want to send. This must be a \"list\" type email associated with a segment.",
-          "message": "選取您要傳送的受眾區隔電子郵件。這必須是與受眾區隔關聯的「list」類型電子郵件。"
+          "source": "Select the segment email that you want to send. This must be a \"list\" type email associated with a segment. The list of choices has at most the segment emails among the first 500 emails; for another one, type its ID. Check it: a wrong ID can hit another email",
+          "message": "選取您要傳送的受眾區隔電子郵件。這必須是與受眾區隔關聯的「list」類型電子郵件。選項最多包含前 500 封電子郵件中的受眾區隔電子郵件；如需其他電子郵件，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他電子郵件"
         }
       }
     }

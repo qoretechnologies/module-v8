@@ -219,6 +219,11 @@ const LITERAL_IDS: [string, string][] = [
   ['a?', 'a%3F'],
   ['a#', 'a%23'],
 ];
+const NUMBER_IDS: [any, string][] = [
+  [5, '5'],
+  ['12', '12'],
+  [' 7 ', '7'],
+];
 const REFUSED = [
   '',
   '   ',
@@ -463,54 +468,6 @@ const ROWS: TRow[] = [
     (id) => `DELETE /v2/customers/${id}`
   ),
   row(
-    'mautic',
-    'delete_company',
-    (id) => ({ company: id }),
-    (id) => `DELETE /api/companies/${id}/delete`
-  ),
-  row(
-    'mautic',
-    'delete_contact',
-    (id) => ({ contact: id }),
-    (id) => `DELETE /api/contacts/${id}/delete`
-  ),
-  row(
-    'mautic',
-    'remove_contact_from_company',
-    (id) => ({ company: 1, contact: id }),
-    (id) => `POST /api/companies/1/contact/${id}/remove`
-  ),
-  row(
-    'mautic',
-    'remove_contact_from_company',
-    (id) => ({ company: id, contact: 1 }),
-    (id) => `POST /api/companies/${id}/contact/1/remove`
-  ),
-  row(
-    'mautic',
-    'remove_contact_from_campaign',
-    (id) => ({ campaign: 1, contact: id }),
-    (id) => `POST /api/campaigns/1/contact/${id}/remove`
-  ),
-  row(
-    'mautic',
-    'remove_contact_from_segment',
-    (id) => ({ segment: 1, contact: id }),
-    (id) => `POST /api/segments/1/contact/${id}/remove`
-  ),
-  row(
-    'mautic',
-    'remove_contact_from_campaign',
-    (id) => ({ campaign: id, contact: 1 }),
-    (id) => `POST /api/campaigns/${id}/contact/1/remove`
-  ),
-  row(
-    'mautic',
-    'remove_contact_from_segment',
-    (id) => ({ segment: id, contact: 1 }),
-    (id) => `POST /api/segments/${id}/contact/1/remove`
-  ),
-  row(
     'outlook',
     'delete-contact',
     (id) => ({ contactId: id }),
@@ -735,6 +692,58 @@ const ROWS: TRow[] = [
 ];
 
 // a slash separates the names in the name of a message
+// the IDs of these apps are whole numbers
+const NUMBER_ROWS: TRow[] = [
+  row(
+    'mautic',
+    'delete_company',
+    (id) => ({ company: id }),
+    (id) => `DELETE /api/companies/${id}/delete`
+  ),
+  row(
+    'mautic',
+    'delete_contact',
+    (id) => ({ contact: id }),
+    (id) => `DELETE /api/contacts/${id}/delete`
+  ),
+  row(
+    'mautic',
+    'remove_contact_from_company',
+    (id) => ({ company: 1, contact: id }),
+    (id) => `POST /api/companies/1/contact/${id}/remove`
+  ),
+  row(
+    'mautic',
+    'remove_contact_from_company',
+    (id) => ({ company: id, contact: 1 }),
+    (id) => `POST /api/companies/${id}/contact/1/remove`
+  ),
+  row(
+    'mautic',
+    'remove_contact_from_campaign',
+    (id) => ({ campaign: 1, contact: id }),
+    (id) => `POST /api/campaigns/1/contact/${id}/remove`
+  ),
+  row(
+    'mautic',
+    'remove_contact_from_segment',
+    (id) => ({ segment: 1, contact: id }),
+    (id) => `POST /api/segments/1/contact/${id}/remove`
+  ),
+  row(
+    'mautic',
+    'remove_contact_from_campaign',
+    (id) => ({ campaign: id, contact: 1 }),
+    (id) => `POST /api/campaigns/${id}/contact/1/remove`
+  ),
+  row(
+    'mautic',
+    'remove_contact_from_segment',
+    (id) => ({ segment: id, contact: 1 }),
+    (id) => `POST /api/segments/${id}/contact/1/remove`
+  ),
+];
+
 const MESSAGE_ROWS: TRow[] = [
   row(
     'google-chat',
@@ -1106,6 +1115,7 @@ describe.each([
   ['an ID for Notion', NOTION_ROWS, IDS.filter(([id]) => !id.includes('..')), REFUSED],
   ['a message ID', MESSAGE_ROWS, IDS.filter(([id]) => !id.includes('/')), REFUSED],
   ['an ID that the client encodes', LITERAL_ROWS, LITERAL_IDS, REFUSED],
+  ['an ID that is a number', NUMBER_ROWS, NUMBER_IDS, REFUSED_NUMBERS],
 ])('the address with %s', (_kind, rows, ids, refused) => {
   describe.each(rows)('%s %s', (app, action, opts, target) => {
     it(`${target('<id>')}: the ID is one name`, async () => {

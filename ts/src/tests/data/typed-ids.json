@@ -111,22 +111,28 @@
     },
     "mautic": {
       "getMauticCampaignsAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 campaigns; for another one, type its ID"
       },
       "getMauticCompaniesAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 companies; for another one, type its ID"
       },
       "getMauticContactsAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 contacts; for another one, type its ID"
       },
       "getMauticEmailsAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 emails; for another one, type its ID"
       },
       "getMauticSegmentsAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 segments; for another one, type its ID"
       },
       "getSegmentEmailsAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the segment emails among the first 500 emails; for another one, type its ID"
       }
     },
     "notion": {
@@ -307,31 +313,6 @@
       "update_conversation_assignee/conversationId"
     ],
     "hubspot": ["get_list_records/listId"],
-    "mautic": [
-      "add_contact_to_campaign/campaign",
-      "add_contact_to_campaign/contact",
-      "add_contact_to_company/company",
-      "add_contact_to_company/contact",
-      "add_contact_to_segment/contact",
-      "add_contact_to_segment/segment",
-      "delete_company/company",
-      "delete_contact/contact",
-      "edit_contact_points/contact",
-      "edit_do_not_contact/contact",
-      "get_company/company",
-      "get_contact/contact",
-      "remove_contact_from_campaign/campaign",
-      "remove_contact_from_campaign/contact",
-      "remove_contact_from_company/company",
-      "remove_contact_from_company/contact",
-      "remove_contact_from_segment/contact",
-      "remove_contact_from_segment/segment",
-      "send_email_to_contact/contact",
-      "send_email_to_contact/email",
-      "send_email_to_segment/email",
-      "update_company/company",
-      "update_contact/contact"
-    ],
     "notion": ["update_database_item/item_id"],
     "odoo": [
       "confirm_purchase_order/purchase_order_id",
