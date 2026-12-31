@@ -38,7 +38,7 @@ export interface IScenario {
   read?: (count: number) => TOutcome;
   headers?: Record<string, string>;
   /** the body of an answer; default: an empty object */
-  answer?: (method: string, url: string) => unknown;
+  answer?: (method: string, url: string, body: string) => unknown;
   /** the text that takes the place of the body of an answer with an error status; it is no JSON */
   errorPage?: string;
 }
@@ -267,7 +267,7 @@ export class StandInService {
       response.end(run.errorPage);
       return;
     }
-    const answer = run.answer?.(method, request.url!) ?? {};
+    const answer = run.answer?.(method, request.url!, body) ?? {};
     const xml = typeof answer === 'string';
     response.writeHead(outcome, {
       'Content-Type': xml ? 'application/xml' : 'application/json',

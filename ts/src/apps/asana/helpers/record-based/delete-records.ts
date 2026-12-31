@@ -11,18 +11,9 @@ import { TQoreDeleteRecordsFunction } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../../global/helpers';
 import { Debugger } from '../../../../utils/Debugger';
 import { asanaClient } from '../../client';
-import { buildAsanaFilter, filterParamsToQueryParams } from './apply-where-condition';
-import {
-  AsanaError,
-  getAsanaCustomFields,
-  getAsanaProjectByPath,
-  MAX_PAGE_SIZE,
-} from './constants';
-
-type TTask = {
-  gid: string;
-  name: string;
-};
+import { buildAsanaFilter } from './apply-where-condition';
+import { AsanaError, getAsanaCustomFields, getAsanaProjectByPath } from './constants';
+import { getMatchingAsanaTasks } from './matching-tasks';
 
 /**
  * Delete tasks (records) from an Asana project that match the WHERE condition.
@@ -58,34 +49,14 @@ export const deleteAsanaRecords: TQoreDeleteRecordsFunction = async (context, wh
 
     // Build filter params from WHERE condition
     const filterParams = buildAsanaFilter(where, customFieldsMap);
-    const queryParams = filterParamsToQueryParams(filterParams);
-    queryParams['projects.any'] = projectGid;
-    queryParams.opt_fields = 'gid,name';
-    queryParams.limit = String(MAX_PAGE_SIZE);
 
-    const matchingTasks: TTask[] = [];
-    let offset: string | undefined;
-
-    // Paginate through all matching tasks
-    do {
-      const params: Record<string, string> = { ...queryParams };
-      if (offset) {
-        params.offset = offset;
-      }
-
-      const response = await asanaClient.get<{
-        data: TTask[];
-        next_page?: { offset: string } | null;
-      }>(`workspaces/${workspaceGid}/tasks/search`, {
-        token,
-        params,
-      });
-
-      const tasks = response?.data || [];
-      matchingTasks.push(...tasks);
-
-      offset = response?.next_page?.offset || undefined;
-    } while (offset);
+    // Find every matching task before the first one is deleted
+    const matchingTasks = await getMatchingAsanaTasks({
+      token,
+      workspaceGid,
+      projectGid,
+      filterParams,
+    });
 
     if (matchingTasks.length === 0) {
       return 0;

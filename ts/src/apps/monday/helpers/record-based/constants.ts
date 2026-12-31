@@ -1,3 +1,4 @@
+import { nextListPositionIfAny } from '../../../../global/helpers/list-position';
 import { MONDAY_BOARD_PAGE_SIZE, MONDAY_ITEMS_PAGE_SIZE } from '../../constants';
 import { callMondayAPI, fetchAllMondayPages } from '../constants';
 import {
@@ -106,11 +107,12 @@ export const fetchMondayRecordIds = async (options: {
   const formattedWhere = where ? await formatMondayQueryFieldValues(token, boardId, where) : null;
   const queryParams = formattedWhere ? buildMondayFilter(formattedWhere) : undefined;
 
-  const recordIds: string[] = [];
-  let cursor: string | null = null;
-  let hasMore = true;
+  // an item can come again if the list changes between two pages
+  const recordIds = new Set<string>();
+  const seen = new Set<string>();
+  let cursor: string | undefined;
 
-  const buildQuery = (cursorValue: string | null): string => {
+  const buildQuery = (cursorValue: string | undefined): string => {
     const itemsPageParams = [
       `limit: ${MONDAY_ITEMS_PAGE_SIZE}`,
       cursorValue ? `cursor: "${cursorValue}"` : null,
@@ -148,7 +150,7 @@ export const fetchMondayRecordIds = async (options: {
     `;
   };
 
-  while (hasMore) {
+  do {
     const query = buildQuery(cursor);
 
     const response = await callMondayAPI<TMondayItemsPageResponse>({
@@ -160,21 +162,20 @@ export const fetchMondayRecordIds = async (options: {
       ? response.data?.boards?.[0]?.groups?.[0]?.items_page
       : response.data?.boards?.[0]?.items_page;
 
-    // this list decides which records an update or a delete touches, so an unresolved page is an
+    // this list decides which records an update or a delete touches, so a page without a list is an
     // error: treating it as the end of the collection would quietly narrow the operation instead
-    if (!itemsPage) {
+    if (!Array.isArray(itemsPage?.items)) {
       throw new Error(
         `Monday returned no items page for board ${boardId}` +
           `${groupId ? ` group ${groupId}` : ''} while collecting record IDs`
       );
     }
 
-    const items = itemsPage.items || [];
-    recordIds.push(...items.map((item: any) => item.id));
+    itemsPage.items.forEach((item: any) => recordIds.add(item.id));
 
-    cursor = itemsPage.cursor;
-    hasMore = cursor !== null && items.length === MONDAY_ITEMS_PAGE_SIZE;
-  }
+    // only a page without a cursor is the last one
+    cursor = nextListPositionIfAny(itemsPage.cursor, seen, 'Monday, items');
+  } while (cursor);
 
-  return recordIds;
+  return [...recordIds];
 };
