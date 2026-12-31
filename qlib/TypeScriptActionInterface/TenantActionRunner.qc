@@ -1494,9 +1494,10 @@ public class TenantActionRunner {
 
         An app can also set \c connection_update on an error it throws or rejects a promise with. The same handler
         receives the plain options, without TLS options, and the caller receives the original action error without
-        the update. If storage fails, the module logs only option names. A call terminated by its time or memory
-        limit supplies no update. A call through exec() has no connection object and cannot hand over the update
-        on failure.
+        the update. If storage fails, the module logs only option names. If the time or memory limit of the call ends
+        it after the app has given this error, the handler receives the options as well, and the caller receives the
+        error of the limit; a call that a limit ends before supplies no update. A call through exec() has no connection
+        object and cannot hand over the update on failure.
 
         @throw TS-TENANT-ERROR the handler is set already, or the calling code is sandboxed
     */
@@ -4359,6 +4360,9 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         on_exit _tenant_call = old_call;
         hash<auto> rv = call_function(exec_call, pgm.pgm, work + {"bridge_key": pgm.bridge_key}, to_ms,
             limit.end, lim.heap_limit);
+        # taken before each check that ends the call with an error: the update goes to the handler, or its names to the
+        # log, also if a limit or a stop of the caller ends the call after the app's own error
+        update = rv.update;
         if (rv.not_started) {
             TenantActionRunner::throwTimeout(limit, False);
         }
@@ -4376,9 +4380,6 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             if (rv.error.err == ErrorLimit) {
                 throw rv.error.err, rv.error.desc, rv.error.arg;
             }
-            # taken before the check for a stop of the caller: also then the update goes to the handler, or its names
-            # to the log
-            update = rv.update;
             # a cancellation that ended the call: the wait for the function's result checks for one before it takes a
             # result, so that the error of a request that it ended does not come here in its place.  This holds for each
             # function: the program gets the error of a request only by the promise of fetch() or by an event of http,
@@ -4439,7 +4440,8 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         @param heap_limit the memory limit
 
         @return a hash with \c result, \c error (the exception), \c terminated (and \c over_heap; also if the result
-        was ready after the limit), or \c not_started if the time was used up before the function of the call started
+        was ready after the limit), or \c not_started if the time was used up before the function of the call started;
+        with \c error and \c terminated also \c update, if the app gave a connection update with its error
     */
     private:internal static hash<auto> execCall(V8::JavaScriptProgram js, hash<auto> work, int to_ms, *date end,
             int heap_limit) {
@@ -4504,12 +4506,12 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             return {"result": result};
         } catch (hash<ExceptionInfo> ex) {
             if (js.isTerminated()) {
-                return {"terminated": True, "over_heap": js.isOverHeap()};
+                return {"terminated": True, "over_heap": js.isOverHeap(), "update": update};
             }
             # the app's own timer or a request can end the call before the watchdog does: its time is over in either
             # case.  A stop of the thread and the limits of the runner stay what they are
             if (now_us() >= deadline && ex.err != ErrorLimit && !StopErrors{ex.err} && !TSAI::isStopped()) {
-                return {"terminated": True};
+                return {"terminated": True, "update": update};
             }
             return {"error": ex, "update": update};
         }

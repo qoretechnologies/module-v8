@@ -20,6 +20,9 @@
 
 %exec-class TenantActionRunnerTest
 
+#! The time limit of the call that gets its app's error in time and ends after its limit, in milliseconds
+const LateTimeout = 5000;
+
 #! Captures the messages of the host and the sandboxed caller in the same log
 class CaptureLogAppender inherits LoggerAppenderWithLayout {
     private {
@@ -37,6 +40,10 @@ class CaptureLogAppender inherits LoggerAppenderWithLayout {
                 AutoLock al(m);
                 push messages, params;
             });
+            # holds the call after the app's error until its time is over
+            if (params.toString() =~ /update-late.*error making async/) {
+                usleep(LateTimeout * 1000);
+            }
         }
     }
 
@@ -179,7 +186,8 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
             case \"update-reject\":
             case \"update-store\":
             case \"update-invalid\":
-            case \"update-timeout\": return {\"result\": prov.getChildProviderEx(kind).doRequest()};
+            case \"update-timeout\":
+            case \"update-late\": return {\"result\": prov.getChildProviderEx(kind).doRequest()};
             case \"pool\": return {\"result\": TypeScriptActionInterface::TypeScriptActionInterface::checkInProcessServer().get()};
         }
     } catch (hash<ExceptionInfo> ex) {
@@ -393,7 +401,7 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
                 return;
             }
             return {"tenant": "conn-" + conn.name, "connection": conn.name,
-                "timeout": conn.name == "update-timeout" ? 500 : NOTHING,
+                "timeout": {"update-timeout": 500, "update-late": LateTimeout}{conn.name},
                 "conn_opts": conn.getRealOptions() + {"url": "https://tenant.example.com"}};
         });
         TenantActionRunner::setConnectionUpdateHandler(sub (AbstractConnection conn, hash<auto> update) {
@@ -1240,7 +1248,8 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
         DataProvider::setGlobalLogger(logger);
         on_exit DataProvider::setGlobalLogger(prev);
 
-        foreach string kind in ("update-throw", "update-reject", "update-store", "update-invalid", "update-timeout") {
+        foreach string kind in ("update-throw", "update-reject", "update-store", "update-invalid", "update-timeout",
+            "update-late") {
             hash<auto> rv = connTenant(kind).callFunction("kind", conn(kind), kind);
             assertFalse(sprintf("%y", rv).contains("invented-"), kind);
             assertFalse(sprintf("%y", rv).contains("connection_update"), kind);
@@ -1249,6 +1258,12 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
             if (kind == "update-timeout") {
                 assertEq("TS-TENANT-TIMEOUT", rv.err);
                 assertEq(0, updates.size());
+                continue;
+            }
+            if (kind == "update-late") {
+                # the app has renewed its options before the limit ended the call
+                assertEq("TS-TENANT-TIMEOUT", rv.err);
+                assertEq(({"region": "invented-region"},), updates);
                 continue;
             }
             assertEq("TS-TENANT-ACTION-ERROR", rv.err, kind);

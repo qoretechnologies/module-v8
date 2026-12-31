@@ -600,7 +600,8 @@ exports.actionsCatalogue = {
 
         api.registerAction(action("reject-text", () => Promise.reject("plain rejection")));
 
-        for (const action of ["update-throw", "update-reject", "update-store", "update-invalid", "update-timeout"]) {
+        for (const action of ["update-throw", "update-reject", "update-store", "update-invalid", "update-timeout",
+            "update-late"]) {
             api.registerAction({
                 "app": "tenant-conn",
                 action,
