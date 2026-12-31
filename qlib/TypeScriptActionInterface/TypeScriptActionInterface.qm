@@ -1024,6 +1024,7 @@ rest_modifiers: {
       the file of the trigger, and every request failed
     - Amazon EC2 "Describe regions" also lists the regions that are not enabled for the account if "All regions" is
       set; before, the option had no effect
+    - the errors of Zoho CRM's actions have a text also if the service's answer has no details or an unknown code
     - @ref TypeScriptActionInterface::TypeScriptAppRestConnection::getSetCacheValue() "getSetCacheValue()" returns the
       value also from the first call, and does not block calls for other keys while the value is computed; a copy of
       the connection that is made meanwhile can be used
