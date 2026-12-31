@@ -8,6 +8,7 @@ import { bigMlApiClient } from '../helpers/constants';
 import { mapBigMlDatasetFieldsToQoreOptions } from '../helpers/get-dataset-fields';
 import { getBigMlProjectAllowedValues } from '../helpers/get-project-id-allowed-values';
 import { getBigMlTopicModelAllowedValues } from '../helpers/get-topic-model-allowed-values';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'create_topic_distribution';
 
@@ -15,6 +16,7 @@ const options = {
   topicmodel: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getBigMlTopicModelAllowedValues,
   },
   input_data: {
@@ -91,13 +93,14 @@ const createTopicDistribution = QoreAppCreator.createLocalizedAction<typeof opti
     const { description, project, name, tags } = obj || {};
 
     try {
+      const checkedTopicModel = typedId(topicmodel, 'topicmodel');
       const response = await bigMlApiClient({
         token,
         username,
         method: 'POST',
         path: `topicdistribution`,
         body: {
-          topicmodel,
+          topicmodel: checkedTopicModel,
           input_data,
           ...(name && { name }),
           ...(description && { description }),

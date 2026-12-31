@@ -345,6 +345,29 @@ const SERVICES: Record<string, IService> = {
       return { count: TOTAL, results: page((Number(searchParams.get('page')) - 1) * size, size) };
     },
   },
+  bigml: {
+    page: ({ pathname, searchParams }) => {
+      const offset = Number(searchParams.get('offset') ?? 0);
+      const limit = Number(searchParams.get('limit') ?? 100);
+      const kind = pathname.split('/').pop()!;
+      const objects = page(offset, limit).map((item) => ({
+        resource: `${kind}/${item.id}`,
+        name: item.name,
+        description: '',
+        creator: 'u1',
+      }));
+      return {
+        objects,
+        meta: {
+          offset,
+          limit,
+          total_count: TOTAL,
+          next: offset + limit < TOTAL ? `/andromeda/${kind}?offset=${offset + limit}&limit=${limit}` : undefined,
+        },
+      };
+    },
+    answer: () => ({ resource: 'res/1', code: 201 }),
+  },
   'business-central': {
     page: ({ searchParams }) => ({
       value: page(Number(searchParams.get('$skip')), Number(searchParams.get('$top'))).map(

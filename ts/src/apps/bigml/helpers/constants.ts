@@ -169,7 +169,7 @@ export const fetchBigMlPaginatedRecords = async <
     }
   } while (hasMore && items.length < maxResults);
 
-  return items;
+  return items.slice(0, maxResults);
 };
 
 export const fetchBigMlAllowedValues = async <ItemType = unknown>(

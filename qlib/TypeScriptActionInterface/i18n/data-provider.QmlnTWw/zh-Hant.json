@@ -360,8 +360,8 @@
           "message": "用於評分的異常檢測器"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2Fub21hbHlfc2NvcmU.option.YW5vbWFseQ.desc": {
-          "source": "Select the trained anomaly detector model that will be used to generate the anomaly score for the input data.",
-          "message": "選擇將用於為輸入資料產生異常分數的已訓練異常檢測器模型。"
+          "source": "Select the trained anomaly detector model that will be used to generate the anomaly score for the input data. The list of choices has at most the first 500 anomaly detectors; for another one, type its ID. Check it: a wrong ID can hit another anomaly detector.",
+          "message": "選擇將用於為輸入資料產生異常分數的已訓練異常檢測器模型。選項最多包含前 500 個異常偵測器；如需其他異常偵測器，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他異常偵測器。"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2Fub21hbHlfc2NvcmU.option.aW5wdXRfZGF0YQ.display_name": {
           "source": "Input data",
@@ -444,8 +444,8 @@
           "message": "用於批次評分的異常檢測器"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2JhdGNoX2Fub21hbHlfc2NvcmU.option.YW5vbWFseQ.desc": {
-          "source": "Select the trained anomaly detector model that will be used to generate anomaly scores for all data points in the dataset.",
-          "message": "選擇已訓練的異常檢測器模型，該模型將用於為資料集中的所有資料點生成異常分數。"
+          "source": "Select the trained anomaly detector model that will be used to generate anomaly scores for all data points in the dataset. The list of choices has at most the first 500 anomaly detectors; for another one, type its ID. Check it: a wrong ID can hit another anomaly detector.",
+          "message": "選擇已訓練的異常檢測器模型，該模型將用於為資料集中的所有資料點生成異常分數。選項最多包含前 500 個異常偵測器；如需其他異常偵測器，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他異常偵測器。"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2JhdGNoX2Fub21hbHlfc2NvcmU.option.ZGF0YXNldA.display_name": {
           "source": "Dataset",
@@ -456,8 +456,8 @@
           "message": "要分析異常值的資料集"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2JhdGNoX2Fub21hbHlfc2NvcmU.option.ZGF0YXNldA.desc": {
-          "source": "Select the dataset containing multiple data points that you want to analyze for anomalies using the selected anomaly detector.",
-          "message": "選擇包含多個資料點的資料集，您希望使用所選的異常檢測器來分析其中的異常值。"
+          "source": "Select the dataset containing multiple data points that you want to analyze for anomalies using the selected anomaly detector. The list of choices has at most the first 500 datasets; for another one, type its ID. Check it: a wrong ID can hit another dataset.",
+          "message": "選擇包含多個資料點的資料集，您希望使用所選的異常檢測器來分析其中的異常值。選項最多包含前 500 個資料集；如需其他資料集，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他資料集。"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2JhdGNoX2Fub21hbHlfc2NvcmU.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -4648,8 +4648,8 @@
           "message": "用於計算中心點的分群模型"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2NlbnRyb2lk.option.Y2x1c3Rlcg.desc": {
-          "source": "Select the trained cluster model that will be used to find the closest centroid for the input data.",
-          "message": "選擇已訓練的分群模型，該模型將用於尋找最接近輸入資料的中心點。"
+          "source": "Select the trained cluster model that will be used to find the closest centroid for the input data. The list of choices has at most the first 500 clusters; for another one, type its ID. Check it: a wrong ID can hit another cluster.",
+          "message": "選擇已訓練的分群模型，該模型將用於尋找最接近輸入資料的中心點。選項最多包含前 500 個叢集；如需其他叢集，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他叢集。"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2NlbnRyb2lk.option.aW5wdXRfZGF0YQ.display_name": {
           "source": "Input data",
@@ -5368,8 +5368,8 @@
           "message": "用於分佈分析的主題模型"
         },
         "app.QmlnTWw.action.Y3JlYXRlX3RvcGljX2Rpc3RyaWJ1dGlvbg.option.dG9waWNtb2RlbA.desc": {
-          "source": "Select the trained topic model that will be used to generate topic distributions for the input text data.",
-          "message": "選擇將用於為輸入文字資料生成主題分佈的已訓練主題模型。"
+          "source": "Select the trained topic model that will be used to generate topic distributions for the input text data. The list of choices has at most the first 500 topic models; for another one, type its ID. Check it: a wrong ID can hit another topic model.",
+          "message": "選擇將用於為輸入文字資料生成主題分佈的已訓練主題模型。選項最多包含前 500 個主題模型；如需其他主題模型，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他主題模型。"
         },
         "app.QmlnTWw.action.Y3JlYXRlX3RvcGljX2Rpc3RyaWJ1dGlvbg.option.aW5wdXRfZGF0YQ.display_name": {
           "source": "Input data",

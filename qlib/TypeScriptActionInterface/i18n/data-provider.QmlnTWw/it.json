@@ -360,8 +360,8 @@
           "message": "Il rilevatore di anomalie da utilizzare per il punteggio"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2Fub21hbHlfc2NvcmU.option.YW5vbWFseQ.desc": {
-          "source": "Select the trained anomaly detector model that will be used to generate the anomaly score for the input data.",
-          "message": "Seleziona il modello di rilevatore di anomalie addestrato che verrà utilizzato per generare il punteggio di anomalia per i dati di input."
+          "source": "Select the trained anomaly detector model that will be used to generate the anomaly score for the input data. The list of choices has at most the first 500 anomaly detectors; for another one, type its ID. Check it: a wrong ID can hit another anomaly detector.",
+          "message": "Seleziona il modello di rilevatore di anomalie addestrato che verrà utilizzato per generare il punteggio di anomalia per i dati di input. Le opzioni comprendono al massimo i primi 500 rilevatori di anomalie; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro rilevatore di anomalie."
         },
         "app.QmlnTWw.action.Y3JlYXRlX2Fub21hbHlfc2NvcmU.option.aW5wdXRfZGF0YQ.display_name": {
           "source": "Input data",
@@ -444,8 +444,8 @@
           "message": "Il rilevatore di anomalie da utilizzare per il punteggio in batch"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2JhdGNoX2Fub21hbHlfc2NvcmU.option.YW5vbWFseQ.desc": {
-          "source": "Select the trained anomaly detector model that will be used to generate anomaly scores for all data points in the dataset.",
-          "message": "Seleziona il modello di rilevatore di anomalie addestrato che verrà utilizzato per generare punteggi di anomalia per tutti i punti dati nel dataset."
+          "source": "Select the trained anomaly detector model that will be used to generate anomaly scores for all data points in the dataset. The list of choices has at most the first 500 anomaly detectors; for another one, type its ID. Check it: a wrong ID can hit another anomaly detector.",
+          "message": "Seleziona il modello di rilevatore di anomalie addestrato che verrà utilizzato per generare punteggi di anomalia per tutti i punti dati nel dataset. Le opzioni comprendono al massimo i primi 500 rilevatori di anomalie; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro rilevatore di anomalie."
         },
         "app.QmlnTWw.action.Y3JlYXRlX2JhdGNoX2Fub21hbHlfc2NvcmU.option.ZGF0YXNldA.display_name": {
           "source": "Dataset",
@@ -456,8 +456,8 @@
           "message": "Il dataset da analizzare per individuare anomalie"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2JhdGNoX2Fub21hbHlfc2NvcmU.option.ZGF0YXNldA.desc": {
-          "source": "Select the dataset containing multiple data points that you want to analyze for anomalies using the selected anomaly detector.",
-          "message": "Seleziona il dataset contenente più punti dati che desideri analizzare per individuare anomalie utilizzando il rilevatore di anomalie selezionato."
+          "source": "Select the dataset containing multiple data points that you want to analyze for anomalies using the selected anomaly detector. The list of choices has at most the first 500 datasets; for another one, type its ID. Check it: a wrong ID can hit another dataset.",
+          "message": "Seleziona il dataset contenente più punti dati che desideri analizzare per individuare anomalie utilizzando il rilevatore di anomalie selezionato. Le opzioni comprendono al massimo i primi 500 set di dati; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro set di dati."
         },
         "app.QmlnTWw.action.Y3JlYXRlX2JhdGNoX2Fub21hbHlfc2NvcmU.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -4648,8 +4648,8 @@
           "message": "Il modello di cluster da utilizzare per il calcolo del centroide"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2NlbnRyb2lk.option.Y2x1c3Rlcg.desc": {
-          "source": "Select the trained cluster model that will be used to find the closest centroid for the input data.",
-          "message": "Seleziona il modello di cluster addestrato che verrà utilizzato per trovare il centroide più vicino per i dati di input."
+          "source": "Select the trained cluster model that will be used to find the closest centroid for the input data. The list of choices has at most the first 500 clusters; for another one, type its ID. Check it: a wrong ID can hit another cluster.",
+          "message": "Seleziona il modello di cluster addestrato che verrà utilizzato per trovare il centroide più vicino per i dati di input. Le opzioni comprendono al massimo i primi 500 cluster; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro cluster."
         },
         "app.QmlnTWw.action.Y3JlYXRlX2NlbnRyb2lk.option.aW5wdXRfZGF0YQ.display_name": {
           "source": "Input data",
@@ -5368,8 +5368,8 @@
           "message": "Il modello di argomenti da utilizzare per l'analisi della distribuzione"
         },
         "app.QmlnTWw.action.Y3JlYXRlX3RvcGljX2Rpc3RyaWJ1dGlvbg.option.dG9waWNtb2RlbA.desc": {
-          "source": "Select the trained topic model that will be used to generate topic distributions for the input text data.",
-          "message": "Seleziona il modello di argomenti addestrato che verrà utilizzato per generare distribuzioni di argomenti per i dati di testo in ingresso."
+          "source": "Select the trained topic model that will be used to generate topic distributions for the input text data. The list of choices has at most the first 500 topic models; for another one, type its ID. Check it: a wrong ID can hit another topic model.",
+          "message": "Seleziona il modello di argomenti addestrato che verrà utilizzato per generare distribuzioni di argomenti per i dati di testo in ingresso. Le opzioni comprendono al massimo i primi 500 modelli tematici; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro modello tematico."
         },
         "app.QmlnTWw.action.Y3JlYXRlX3RvcGljX2Rpc3RyaWJ1dGlvbg.option.aW5wdXRfZGF0YQ.display_name": {
           "source": "Input data",

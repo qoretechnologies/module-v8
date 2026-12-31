@@ -8,6 +8,7 @@ import { bigMlApiClient } from '../helpers/constants';
 import { getBigMlAnomalyDetectorAllowedValues } from '../helpers/get-anomaly-detector-allowed-values';
 import { mapBigMlDatasetFieldsToQoreOptions } from '../helpers/get-dataset-fields';
 import { getBigMlProjectAllowedValues } from '../helpers/get-project-id-allowed-values';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'create_anomaly_score';
 
@@ -15,6 +16,7 @@ const options = {
   anomaly: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getBigMlAnomalyDetectorAllowedValues,
   },
   input_data: {
@@ -91,13 +93,14 @@ const createAnomalyScore = QoreAppCreator.createLocalizedAction<typeof options>(
     const { description, project, name, tags } = obj || {};
 
     try {
+      const checkedAnomaly = typedId(anomaly, 'anomaly');
       const response = await bigMlApiClient({
         token,
         username,
         method: 'POST',
         path: `anomalyscore`,
         body: {
-          anomaly,
+          anomaly: checkedAnomaly,
           input_data,
           ...(name && { name }),
           ...(description && { description }),

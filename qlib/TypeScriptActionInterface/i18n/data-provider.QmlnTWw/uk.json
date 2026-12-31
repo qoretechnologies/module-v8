@@ -360,8 +360,8 @@
           "message": "Детектор аномалій для оцінювання"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2Fub21hbHlfc2NvcmU.option.YW5vbWFseQ.desc": {
-          "source": "Select the trained anomaly detector model that will be used to generate the anomaly score for the input data.",
-          "message": "Виберіть модель навченого детектора аномалій, яка використовуватиметься для генерації оцінки аномальності для вхідних даних."
+          "source": "Select the trained anomaly detector model that will be used to generate the anomaly score for the input data. The list of choices has at most the first 500 anomaly detectors; for another one, type its ID. Check it: a wrong ID can hit another anomaly detector.",
+          "message": "Виберіть модель навченого детектора аномалій, яка використовуватиметься для генерації оцінки аномальності для вхідних даних. Для вибору доступні щонайбільше перші 500 детекторів аномалій; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого детектора аномалій."
         },
         "app.QmlnTWw.action.Y3JlYXRlX2Fub21hbHlfc2NvcmU.option.aW5wdXRfZGF0YQ.display_name": {
           "source": "Input data",
@@ -444,8 +444,8 @@
           "message": "Детектор аномалій для використання в пакетному оцінюванні"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2JhdGNoX2Fub21hbHlfc2NvcmU.option.YW5vbWFseQ.desc": {
-          "source": "Select the trained anomaly detector model that will be used to generate anomaly scores for all data points in the dataset.",
-          "message": "Виберіть навчену модель детектора аномалій, яка буде використовуватися для генерації оцінок аномальності для всіх точок даних у наборі даних."
+          "source": "Select the trained anomaly detector model that will be used to generate anomaly scores for all data points in the dataset. The list of choices has at most the first 500 anomaly detectors; for another one, type its ID. Check it: a wrong ID can hit another anomaly detector.",
+          "message": "Виберіть навчену модель детектора аномалій, яка буде використовуватися для генерації оцінок аномальності для всіх точок даних у наборі даних. Для вибору доступні щонайбільше перші 500 детекторів аномалій; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого детектора аномалій."
         },
         "app.QmlnTWw.action.Y3JlYXRlX2JhdGNoX2Fub21hbHlfc2NvcmU.option.ZGF0YXNldA.display_name": {
           "source": "Dataset",
@@ -456,8 +456,8 @@
           "message": "Набір даних для аналізу на наявність аномалій"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2JhdGNoX2Fub21hbHlfc2NvcmU.option.ZGF0YXNldA.desc": {
-          "source": "Select the dataset containing multiple data points that you want to analyze for anomalies using the selected anomaly detector.",
-          "message": "Виберіть набір даних, що містить кілька точок даних, які ви хочете проаналізувати на наявність аномалій за допомогою вибраного детектора аномалій."
+          "source": "Select the dataset containing multiple data points that you want to analyze for anomalies using the selected anomaly detector. The list of choices has at most the first 500 datasets; for another one, type its ID. Check it: a wrong ID can hit another dataset.",
+          "message": "Виберіть набір даних, що містить кілька точок даних, які ви хочете проаналізувати на наявність аномалій за допомогою вибраного детектора аномалій. Для вибору доступні щонайбільше перші 500 наборів даних; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого набору даних."
         },
         "app.QmlnTWw.action.Y3JlYXRlX2JhdGNoX2Fub21hbHlfc2NvcmU.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -4648,8 +4648,8 @@
           "message": "Модель кластеризації для обчислення центроїда"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2NlbnRyb2lk.option.Y2x1c3Rlcg.desc": {
-          "source": "Select the trained cluster model that will be used to find the closest centroid for the input data.",
-          "message": "Виберіть навчену модель кластеризації, яка буде використовуватися для пошуку найближчого центроїда для вхідних даних."
+          "source": "Select the trained cluster model that will be used to find the closest centroid for the input data. The list of choices has at most the first 500 clusters; for another one, type its ID. Check it: a wrong ID can hit another cluster.",
+          "message": "Виберіть навчену модель кластеризації, яка буде використовуватися для пошуку найближчого центроїда для вхідних даних. Для вибору доступні щонайбільше перші 500 кластерів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого кластера."
         },
         "app.QmlnTWw.action.Y3JlYXRlX2NlbnRyb2lk.option.aW5wdXRfZGF0YQ.display_name": {
           "source": "Input data",
@@ -5368,8 +5368,8 @@
           "message": "Тематична модель для аналізу розподілу"
         },
         "app.QmlnTWw.action.Y3JlYXRlX3RvcGljX2Rpc3RyaWJ1dGlvbg.option.dG9waWNtb2RlbA.desc": {
-          "source": "Select the trained topic model that will be used to generate topic distributions for the input text data.",
-          "message": "Оберіть навчену тематичну модель, яка використовуватиметься для генерації розподілів тем для вхідних текстових даних."
+          "source": "Select the trained topic model that will be used to generate topic distributions for the input text data. The list of choices has at most the first 500 topic models; for another one, type its ID. Check it: a wrong ID can hit another topic model.",
+          "message": "Оберіть навчену тематичну модель, яка використовуватиметься для генерації розподілів тем для вхідних текстових даних. Для вибору доступні щонайбільше перші 500 тематичних моделей; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої тематичної моделі."
         },
         "app.QmlnTWw.action.Y3JlYXRlX3RvcGljX2Rpc3RyaWJ1dGlvbg.option.aW5wdXRfZGF0YQ.display_name": {
           "source": "Input data",
