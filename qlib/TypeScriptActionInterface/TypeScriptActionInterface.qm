@@ -1027,6 +1027,10 @@ rest_modifiers: {
     - the module writes the owner's marks of the connections that it makes for its checks through one fixed operation
       of @ref Qore::SandboxManager::createSystemPolicyCall() "SandboxManager::createSystemPolicyCall()", also while
       the code of a tenant is on the stack
+    - @b Behaviour @b change: the checks of a connection's owner judge an object in the marks (\c sandboxed,
+      \c group_namespace) of its \c internal_info or of its configuration by its type and call no method of the
+      object, which counts as a mark; a host connection whose marks hold an object is now refused, where the object's
+      own \c toBool() or \c typeCode() decided before
 
     @section TypeScriptActionInterface_v1_5_2 TypeScriptActionInterface v1.5.2
     - version 2.4.1 of the v8 module is needed

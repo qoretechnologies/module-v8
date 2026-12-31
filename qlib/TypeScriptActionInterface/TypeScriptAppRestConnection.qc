@@ -2262,7 +2262,9 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         if (owner.unknown && tenants) {
             TypeScriptAppRestConnection::refuseUnknownOwner(conn);
         }
-        return conn.internal_info.sandboxed.toBool() || TypeScriptAppRestConnection::isTenantOwner(owner);
+        # an object in the marks has methods of its own under these names: call_pseudo() judges the value by its type
+        return call_pseudo(conn.internal_info.sandboxed, "toBool")
+            || TypeScriptAppRestConnection::isTenantOwner(owner);
     }
 
     #! Returns @ref True if restricted code made the connection
@@ -2285,7 +2287,8 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     /** Any value of \c group_namespace but @ref nothing and @ref null is a tenant's identification
     */
     private:internal static bool isTenantOwner(*hash<auto> h) {
-        return h.sandboxed.toBool() || TypeScriptAppRestConnection::hasGroup(h);
+        # an object in the marks has methods of its own under these names: call_pseudo() judges the value by its type
+        return call_pseudo(h.sandboxed, "toBool") || TypeScriptAppRestConnection::hasGroup(h);
     }
 
     #! Returns @ref True if a connection was created with a \c group_namespace by code that is not restricted
@@ -2300,7 +2303,8 @@ public class TypeScriptAppRestConnection inherits RestConnection {
 
     #! Returns @ref True if a configuration has a \c group_namespace
     private:internal static bool hasGroup(*hash<auto> h) {
-        return exists h.group_namespace && h.group_namespace.typeCode() != NT_NULL;
+        # an object in the marks has methods of its own under these names: call_pseudo() judges the value by its type
+        return exists h.group_namespace && call_pseudo(h.group_namespace, "typeCode") != NT_NULL;
     }
 
     #! Returns @ref True if a connection was created as the one of the tenant whose restricted code calls
@@ -2901,7 +2905,8 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     #! Returns @ref True if restricted code (a workspace) owns the connection, or if its owner is not known
     private:internal bool isWorkspaceConnection() {
         *hash<auto> owner = TypeScriptAppRestConnection::getOwner(self);
-        return owner.unknown || owner.restricted || internal_info.sandboxed.toBool()
+        # an object in the marks has methods of its own under these names: call_pseudo() judges the value by its type
+        return owner.unknown || owner.restricted || call_pseudo(internal_info.sandboxed, "toBool")
             || TypeScriptAppRestConnection::isTenantOwner(owner);
     }
 
