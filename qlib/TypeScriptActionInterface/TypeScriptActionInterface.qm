@@ -29,8 +29,8 @@
 %allow-weak-references
 
 # 3.12: DataProvider::getModuleHostHooks(); 3.31: a published REST schema keeps no types that it builds for code in a
-# sandbox; 3.40.1: code in a sandbox without reflection can use data types (qore#9939)
-%requires(reexport) DataProvider >= 3.40.1
+# sandbox; 3.40.1: code in a sandbox without reflection can use data types (qore#9939); 3.71: WebhookTriggerState
+%requires(reexport) DataProvider >= 3.71
 %requires(reexport) TypeScriptProxy >= 1.2
 # 3.10: AbstractConnection::callerMayUpdateStoredOptions(), which not every ConnectionProvider 3.9 has
 %requires ConnectionProvider >= 3.10
@@ -965,6 +965,7 @@ rest_modifiers: {
     - ActiveCampaign: the list of the tags to remove from a contact shows the names of these tags
     - Baserow: more than 200 records can be created, updated or deleted at once; they are sent in several requests, and
       an error of a later one says how many records the earlier ones have changed
+    - the module requires DataProvider 3.71
     - an app with a search function and without expressions of its own can be searched with a condition: the module
       applies it to the app's pages with the generic expressions of DataProvider, which the app's tables now have;
       before, each search with a condition failed with \c DATA-PROVIDER-EXPRESSION-ERROR
@@ -984,6 +985,13 @@ rest_modifiers: {
     - a search that a short page given again ends writes a warning with the provider's logger, also in the process
       server; see TypeScriptBulkRecordInterface::keepRepeatedPage() and TypeScriptBulkRecordInterface::takeRepeatedPage()
       (<a href="https://github.com/qoretechnologies/qore/issues/10000">issue 10000</a>)
+    - if the registration of a webhook fails, also if the service has it all the same, the address of the webhook is
+      removed before the error is raised, so that a second try does not give each event twice
+      (<a href="https://github.com/qoretechnologies/qore/issues/10472">issue 10472</a>)
+    - the address of a webhook is removed also if the service does not delete the webhook, and a webhook whose
+      registration ends after the stop of its trigger is deleted at the service; a trigger that is started already is
+      not started again, and a copy of its data provider has no webhook
+      (<a href="https://github.com/qoretechnologies/qore/issues/10472">issue 10472</a>)
 
     @section TypeScriptActionInterface_v1_5_3 TypeScriptActionInterface v1.5.3
     - version 2.4.2 of the v8 module is needed

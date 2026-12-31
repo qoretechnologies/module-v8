@@ -215,6 +215,14 @@ const NewEvent = QoreAppCreator.createLocalizedTrigger({
 });
 ```
 
+### When a Registration Fails
+
+If `webhook_register` throws, the module removes the address that it gave the function and raises the error. It does not
+call `webhook_deregister`, as there is no registration info. A service that has accepted the request all the same, for
+example if only its answer was lost, keeps an entry for an address that no longer exists; the trigger gets no events
+from it. If the trigger is stopped while `webhook_register` still runs, `webhook_deregister` is called as soon as it
+has returned.
+
 ### webhook_auth Types
 
 ```typescript

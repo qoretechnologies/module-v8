@@ -57,14 +57,17 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
         #! Event options for the webhook register and deregister calls
         *hash<auto> event_opts;
 
-        #! Any value returned by the webhook registration function
-        *hash<auto> reginfo;
+        #! The state of the trigger: which start or stop deletes a webhook (qoretechnologies/qore#10472)
+        /** Its methods that delete a webhook use the webhook API of the DataProvider module; this module has an API of
+            its own, so only the methods that change the state are used
+        */
+        WebhookTriggerState state();
 
-        #! Did the JS webhook registration function succeed?
-        bool js_webhook_registered;
+        #! What the registration function of the app returned, by the key that the state has for it
+        *hash<string, *hash<auto>> registrations;
 
-        #! The info hash returned after registering the webhook
-        hash<auto> wf_info;
+        #! Protects \c registrations
+        Mutex reg_lock();
     }
 
     #! Creates the object from the arguments
@@ -94,38 +97,89 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
         self.format_event_data = format_event_data;
     }
 
+    #! Copies the object
+    /** The webhook of a provider is not that of its copy: the copy is not started
+    */
+    copy() {
+        state = new WebhookTriggerState();
+        reg_lock = new Mutex();
+        remove registrations;
+    }
+
     destructor() {
-        stop();
+        stop(True);
     }
 
     #! Called when all observers have been added to the object
     /** This method is meant to trigger event generation
+
+        It does nothing if the trigger is started already, also if that start still waits for the service.  If the
+        registration fails, the webhook of the host is deleted before the error is raised: a webhook that the service
+        has all the same, as only its answer was lost, gives no event then (qoretechnologies/qore#10472)
     */
     observersReady() {
-        # register webhook
-        wf_info = TypeScriptActionInterface::createWebhook({
-            "method": method,
-            "auth": webhook_auth,
-            "perms": webhook_perms,
-            "event_loc": webhook_event_loc,
-            "echo_header": webhook_echo_header,
-            "echo_body_keys": webhook_echo_body_keys,
-            "confirmation_key_loc": webhook_confirmation_key_loc,
-            "confirmation_value": webhook_confirmation_value,
-            "confirmation_url_loc": webhook_confirmation_url_loc,
-            "confirmation_method": webhook_confirmation_method,
-            "assume_json": webhook_assume_json,
-            "callback": \callback(),
-        });
-        # the webhook's address is not logged: whoever has it may be able to send events
-        info("Registered the webhook of data provider %y", name);
+        WebhookTriggerState state = self.state;
+        *int start = state.start();
+        if (!exists start) {
+            return;
+        }
+        hash<auto> webhook;
+        try {
+            webhook = TypeScriptActionInterface::createWebhook({
+                "method": method,
+                "auth": webhook_auth,
+                "perms": webhook_perms,
+                "event_loc": webhook_event_loc,
+                "echo_header": webhook_echo_header,
+                "echo_body_keys": webhook_echo_body_keys,
+                "confirmation_key_loc": webhook_confirmation_key_loc,
+                "confirmation_value": webhook_confirmation_value,
+                "confirmation_url_loc": webhook_confirmation_url_loc,
+                "confirmation_method": webhook_confirmation_method,
+                "assume_json": webhook_assume_json,
+                "callback": sub (*hash<auto> event) {
+                    # an event can come before the answer to the registration, but not after a stop or a failed start
+                    if (state.isCurrent(start)) {
+                        callback(event);
+                    }
+                },
+            });
+        } catch (hash<ExceptionInfo> ex) {
+            state.fail(start);
+            rethrow;
+        }
+        if (!state.setWebhook(start, webhook)) {
+            # stopped meanwhile
+            TypeScriptActionInterface::deleteWebhook(webhook);
+            return;
+        }
 
-        event_opts += TSAI::getDataContextHash();
-        debug("Registering webhook for data provider %y opts %y", name, TypeScriptProxy::valueNames(event_opts));
-        on_error rethrow $1.err, sprintf("%s (while registering webhook URL %y with the server; options: %y)",
-            $1.desc, wf_info.url, TypeScriptProxy::valueNames(event_opts));
-        reginfo = getAsyncValue(webhook_register, getCallContextInfo(event_opts), wf_info.url);
-        js_webhook_registered = True;
+        *hash<auto> reginfo;
+        try {
+            # the webhook's address is not logged: whoever has it may be able to send events
+            info("Registered the webhook of data provider %y", name);
+            event_opts += TSAI::getDataContextHash();
+            debug("Registering webhook for data provider %y opts %y", name, TypeScriptProxy::valueNames(event_opts));
+            reginfo = getAsyncValue(webhook_register, getCallContextInfo(event_opts), webhook.url);
+        } catch (hash<ExceptionInfo> ex) {
+            # nothing if a stop has deleted it
+            if (*hash<auto> failed = state.fail(start)) {
+                deleteFailedWebhook(failed);
+            }
+            rethrow ex.err, sprintf("%s (while registering webhook URL %y with the server; options: %y)", ex.desc,
+                webhook.url, TypeScriptProxy::valueNames(event_opts));
+        }
+
+        string key = start.toString();
+        {
+            AutoLock al(reg_lock);
+            registrations{key} = reginfo;
+        }
+        if (!state.setRegistration(start, key)) {
+            # stopped meanwhile: the stop could not know what the service returned
+            deregister(webhook.url, key);
+            return;
+        }
         debug("Webhook for data provider %y registered (opts: %y, reginfo: %y)", name,
             TypeScriptProxy::valueNames(event_opts), TypeScriptProxy::valueNames(reginfo));
     }
@@ -137,21 +191,61 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
         stop();
     }
 
-    private stop() {
-        if (js_webhook_registered) {
-            js_webhook_registered = False;
-            try {
-                debug("Deregistering webhook for data provider %y (opts: %y, reginfo: %y)", name,
-                    TypeScriptProxy::valueNames(event_opts), TypeScriptProxy::valueNames(reginfo));
-                getAsyncValue(webhook_deregister, getCallContextInfo(event_opts), wf_info.url, reginfo);
-            } catch (hash<ExceptionInfo> ex) {
-                error("WEBHOOK-DEREGISTRATION-ERROR", "Error in data provider %y deregistering webhook %y: %s", name,
-                    wf_info.url, TSAI::getExceptionText(ex));
+    #! Stops the trigger: deletes the webhook at the service, and then that of the host in any case
+    /** @param last @ref True in the destructor: the trigger cannot be started again
+
+        @throw WEBHOOK-DEREGISTRATION-ERROR the service did not delete its webhook
+    */
+    private stop(bool last = False) {
+        hash<auto> stopped = state.stop(last);
+        on_exit {
+            if (stopped.webhook_info) {
+                # also if the thread is cancelled: nothing else knows of the webhook any more
+                defer_thread_cancel(sub () {
+                    TypeScriptActionInterface::deleteWebhook(stopped.webhook_info);
+                });
             }
         }
-        if (wf_info) {
-            TypeScriptActionInterface::deleteWebhook(remove wf_info);
+        if (exists stopped.registration) {
+            deregister(stopped.webhook_info.url, stopped.registration);
         }
+    }
+
+    #! Deletes a webhook at the service
+    /** @param url the address of the webhook
+        @param key the key of what the registration returned
+
+        @throw WEBHOOK-DEREGISTRATION-ERROR the service did not delete it
+    */
+    private:internal deregister(string url, string key) {
+        *hash<auto> reginfo;
+        {
+            AutoLock al(reg_lock);
+            reginfo = remove registrations{key};
+        }
+        try {
+            debug("Deregistering webhook for data provider %y (opts: %y, reginfo: %y)", name,
+                TypeScriptProxy::valueNames(event_opts), TypeScriptProxy::valueNames(reginfo));
+            getAsyncValue(webhook_deregister, getCallContextInfo(event_opts), url, reginfo);
+        } catch (hash<ExceptionInfo> ex) {
+            error("WEBHOOK-DEREGISTRATION-ERROR", "Error in data provider %y deregistering webhook %y: %s", name,
+                url, TSAI::getExceptionText(ex));
+        }
+    }
+
+    #! Deletes the host's webhook of a registration that failed; an error is only logged
+    /** The caller raises the error of the registration.  The text of the host's error can have the address of the
+        webhook, so the line has only its code
+    */
+    private:internal deleteFailedWebhook(hash<auto> info) {
+        # also if the thread is cancelled: nothing else knows of the webhook any more
+        defer_thread_cancel(sub () {
+            try {
+                TypeScriptActionInterface::deleteWebhook(info);
+            } catch (hash<ExceptionInfo> ex) {
+                warn("@%s/%s: the webhook of a registration that failed could not be deleted: %s", app, name, ex.err);
+            }
+        });
     }
 
     private callback(*hash<auto> event) {

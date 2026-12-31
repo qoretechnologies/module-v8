@@ -384,6 +384,7 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptEventCheckpointCommit::commit": "stores only with the object of the provider's current run, "
                 "which tenants cannot get; one that they create or keep from a finished run is refused",
             "TypeScriptActionWebhookEventDataProvider::constructor": "the caller's own provider",
+            "TypeScriptActionWebhookEventDataProvider::copy": "the copy has no webhook and is not started",
             "TypeScriptActionWebhookEventDataProvider::destructor": "runs for the caller's own object; the webhook "
                 "API refuses sandboxed code",
             "TypeScriptActionWebhookEventDataProvider::observersReady": "the webhook API refuses sandboxed code",
