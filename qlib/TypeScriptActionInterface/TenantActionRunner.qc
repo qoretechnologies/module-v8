@@ -394,12 +394,13 @@ hash<ExceptionInfo> sub get_timeout_error(string what, hash<TsTimeLimit> limit, 
         of the connection for it: nothing happened for the call (the code of the app can have made requests while it \
         loaded, which have no data of a tenant).  @ref True in all other cases, also for a function that the module \
         calls after a login: the call can have had effects, also if \c requests_sent is 0
-    |\c requests_sent|only if \c started is @ref True: the number of requests of the app's code that were let through \
-        until the call ended, each redirect counted as one, and the request of an action with a schema that the \
-        module sent itself and the service answered.  It can be larger than the number of requests that arrived, as \
-        one whose sending fails counts, and never smaller; no request is sent after it is taken.  Not counted are a \
-        login, the requests of the module for value lists and types, and requests that the app's code makes while it \
-        loads.  There is no such key in an error that the host maps with mapError(), as the number is not known there
+    |\c requests_sent|only if \c started is @ref Qore::True "True": the number of requests of the app's code that \
+        were let through until the call ended, each redirect counted as one, and the request of an action with a \
+        schema that the module sent itself and the service answered.  It can be larger than the number of requests \
+        that arrived, as one whose sending fails counts, and never smaller; no request is sent after it is taken. \
+        Not counted are a login, the requests of the module for value lists and types, and requests that the app's \
+        code makes while it loads.  There is no such key in an error that the host maps with mapError(), as the \
+        number is not known there
     |\c builtin|the builtin that the function needed while it ran; only if no sandbox governs the call
 
     If the args have no \c started, the call can have had effects.  The reason of a refusal is in the host's log and in
@@ -1636,9 +1637,10 @@ public class TenantActionRunner {
     }
 
     #! Makes a call of the main system's own code, which a sandbox governs, as a call of trusted code is made
-    /** Called by TypeScriptActionDataProviderBase::execAsyncValueArgs() if isHostCaller() returns @ref True: the
-        services, jobs and workflows of a host's main system call the actions of the apps in the current process,
-        although their parse options do not allow process control.  A tenant's code never gets here.
+    /** Called by TypeScriptActionDataProviderBase::execAsyncValueArgs() if isHostCaller() returns
+        @ref Qore::True "True": the services, jobs and workflows of a host's main system call the actions of the
+        apps in the current process, although their parse options do not allow process control.  A tenant's
+        code never gets here.
 
         The connection decides as for each call of trusted code (dispatchTrusted()): the app's function for a tenant's
         connection runs in the tenant's own program, under the sandbox that the host gives for it.

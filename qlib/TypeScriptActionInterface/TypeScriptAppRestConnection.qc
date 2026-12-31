@@ -2254,8 +2254,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     }
 
     #! Resets per-instance cache synchronization state on copy while keeping already-cached values
-    /** A copy (including via @ref ConnectionProvider::AbstractConnection::getLentCopy() "getLentCopy()" or
-        @ref ConnectionProvider::AbstractConnection::getLentFilePathCopy() "getLentFilePathCopy()") made while
+    /** A copy (including via \c getLentCopy() or \c getLentFilePathCopy()) made while
         another thread is computing a value in @ref getSetCacheValue() must not inherit \c m, \c cmap, \c wmap,
         or \c pmap, or calls for that key on the copy would wait forever for a broadcast that will never arrive.
     */
