@@ -21,7 +21,7 @@ const HelpScoutAppEn = {
           displayName: 'Conversation',
           shortDesc: 'The conversation to add the note to',
           longDesc:
-            'Select or enter the ID of the conversation where you want to add the note. You can search for conversations by number or subject.',
+            'Select or enter the ID of the conversation where you want to add the note. You can search for conversations by number or subject. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.',
         },
         text: {
           displayName: 'Note text',
@@ -60,7 +60,7 @@ const HelpScoutAppEn = {
           displayName: 'Mailbox',
           shortDesc: 'The mailbox to create the conversation in',
           longDesc:
-            'Select the Help Scout mailbox (inbox) where this conversation should be created. Each mailbox typically corresponds to a different support email address or team.',
+            'Select the Help Scout mailbox (inbox) where this conversation should be created. Each mailbox typically corresponds to a different support email address or team. The list of choices has at most the first 500 mailboxes; for another one, type its ID. Check it: a wrong ID can hit another mailbox.',
         },
         type: {
           displayName: 'Type',
@@ -78,7 +78,7 @@ const HelpScoutAppEn = {
           displayName: 'Customer ID',
           shortDesc: 'The ID of an existing customer',
           longDesc:
-            'Select an existing customer from Help Scout. Either Customer ID or Customer Email must be provided.',
+            'Select an existing customer from Help Scout. Either Customer ID or Customer Email must be provided. The list of choices has at most the first 500 customers; for another one, type its ID. Check it: a wrong ID can hit another customer.',
         },
         customerEmail: {
           displayName: 'Customer email',
@@ -200,7 +200,8 @@ const HelpScoutAppEn = {
         customerId: {
           displayName: 'Customer',
           shortDesc: 'The customer to update',
-          longDesc: 'Select the customer whose profile you want to update.',
+          longDesc:
+            'Select the customer whose profile you want to update. The list of choices has at most the first 500 customers; for another one, type its ID. Check it: a wrong ID can hit another customer.',
         },
         firstName: {
           displayName: 'First name',
@@ -255,13 +256,14 @@ const HelpScoutAppEn = {
         conversationId: {
           displayName: 'Conversation',
           shortDesc: 'The conversation to reply to',
-          longDesc: 'Select or enter the ID of the conversation you want to reply to.',
+          longDesc:
+            'Select or enter the ID of the conversation you want to reply to. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.',
         },
         customerId: {
           displayName: 'Customer',
           shortDesc: 'The customer being replied to',
           longDesc:
-            'Select the customer who will receive this reply. This should match the customer associated with the conversation.',
+            'Select the customer who will receive this reply. This should match the customer associated with the conversation. The list of choices has at most the first 500 customers; for another one, type its ID. Check it: a wrong ID can hit another customer.',
         },
         text: {
           displayName: 'Reply text',
@@ -317,7 +319,8 @@ const HelpScoutAppEn = {
         mailbox: {
           displayName: 'Mailbox',
           shortDesc: 'Filter by mailbox',
-          longDesc: 'Only return customers associated with conversations in this mailbox.',
+          longDesc:
+            'Only return customers associated with conversations in this mailbox. The list of choices has at most the first 500 mailboxes; for another one, type its ID.',
         },
         firstName: {
           displayName: 'First name',
@@ -366,7 +369,8 @@ const HelpScoutAppEn = {
         mailbox: {
           displayName: 'Mailbox',
           shortDesc: 'Filter by mailbox',
-          longDesc: 'Only return conversations from this mailbox.',
+          longDesc:
+            'Only return conversations from this mailbox. The list of choices has at most the first 500 mailboxes; for another one, type its ID.',
         },
         status: {
           displayName: 'Status',
@@ -444,7 +448,8 @@ const HelpScoutAppEn = {
         mailbox: {
           displayName: 'Mailbox',
           shortDesc: 'Filter by mailbox',
-          longDesc: 'Only return users associated with this mailbox.',
+          longDesc:
+            'Only return users associated with this mailbox. The list of choices has at most the first 500 mailboxes; for another one, type its ID.',
         },
         limit: {
           displayName: 'Limit',
@@ -566,7 +571,8 @@ const HelpScoutAppEn = {
         conversationId: {
           displayName: 'Conversation',
           shortDesc: 'The conversation to retrieve',
-          longDesc: 'Select or enter the ID of the conversation you want to retrieve.',
+          longDesc:
+            'Select or enter the ID of the conversation you want to retrieve. The list of choices has at most the first 500 conversations; for another one, type its ID.',
         },
       },
     },
@@ -580,7 +586,8 @@ const HelpScoutAppEn = {
         conversationId: {
           displayName: 'Conversation',
           shortDesc: 'The conversation to update',
-          longDesc: 'Select or enter the ID of the conversation you want to update.',
+          longDesc:
+            'Select or enter the ID of the conversation you want to update. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.',
         },
         subject: {
           displayName: 'Subject',
@@ -611,7 +618,8 @@ const HelpScoutAppEn = {
         conversationId: {
           displayName: 'Conversation',
           shortDesc: 'The conversation to delete',
-          longDesc: 'Select or enter the ID of the conversation you want to delete.',
+          longDesc:
+            'Select or enter the ID of the conversation you want to delete. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.',
         },
       },
     },
@@ -625,7 +633,8 @@ const HelpScoutAppEn = {
         conversationId: {
           displayName: 'Conversation',
           shortDesc: 'The conversation to add tags to',
-          longDesc: 'Select or enter the ID of the conversation you want to add tags to.',
+          longDesc:
+            'Select or enter the ID of the conversation you want to add tags to. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.',
         },
         tags: {
           displayName: 'Tags',
@@ -646,7 +655,7 @@ const HelpScoutAppEn = {
           displayName: 'Conversation',
           shortDesc: 'The conversation to list threads from',
           longDesc:
-            'Select or enter the ID of the conversation whose threads you want to retrieve.',
+            'Select or enter the ID of the conversation whose threads you want to retrieve. The list of choices has at most the first 500 conversations; for another one, type its ID.',
         },
         limit: {
           displayName: 'Limit',
@@ -665,12 +674,14 @@ const HelpScoutAppEn = {
         conversationId: {
           displayName: 'Conversation',
           shortDesc: 'The conversation containing the thread',
-          longDesc: 'Select or enter the ID of the conversation that contains the thread.',
+          longDesc:
+            'Select or enter the ID of the conversation that contains the thread. The list of choices has at most the first 500 conversations; for another one, type its ID.',
         },
         threadId: {
           displayName: 'Thread ID',
           shortDesc: 'The thread to retrieve',
-          longDesc: 'Enter the ID of the specific thread you want to retrieve.',
+          longDesc:
+            'Enter the ID of the specific thread you want to retrieve. The list of choices has at most the first 500 threads; for another one, type its ID.',
         },
       },
     },
@@ -684,7 +695,8 @@ const HelpScoutAppEn = {
         customerId: {
           displayName: 'Customer',
           shortDesc: 'The customer to retrieve',
-          longDesc: 'Select or enter the ID of the customer whose profile you want to retrieve.',
+          longDesc:
+            'Select or enter the ID of the customer whose profile you want to retrieve. The list of choices has at most the first 500 customers; for another one, type its ID.',
         },
       },
     },
@@ -698,7 +710,8 @@ const HelpScoutAppEn = {
         customerId: {
           displayName: 'Customer',
           shortDesc: 'The customer to delete',
-          longDesc: 'Select or enter the ID of the customer you want to delete.',
+          longDesc:
+            'Select or enter the ID of the customer you want to delete. The list of choices has at most the first 500 customers; for another one, type its ID. Check it: a wrong ID can hit another customer.',
         },
       },
     },
@@ -743,7 +756,7 @@ const HelpScoutAppEn = {
           displayName: 'Mailbox',
           shortDesc: 'The mailbox to list saved replies from',
           longDesc:
-            'Select the mailbox whose saved replies you want to retrieve. Saved replies are specific to each mailbox.',
+            'Select the mailbox whose saved replies you want to retrieve. Saved replies are specific to each mailbox. The list of choices has at most the first 500 mailboxes; for another one, type its ID.',
         },
         limit: {
           displayName: 'Limit',
@@ -789,7 +802,7 @@ const HelpScoutAppEn = {
           displayName: 'Mailbox',
           shortDesc: 'Filter by mailbox',
           longDesc:
-            'Optionally filter to only trigger for conversations in a specific mailbox. Leave empty to trigger for all mailboxes.',
+            'Optionally filter to only trigger for conversations in a specific mailbox. Leave empty to trigger for all mailboxes. The list of choices has at most the first 500 mailboxes; for another one, type its ID.',
         },
       },
     },
@@ -804,7 +817,7 @@ const HelpScoutAppEn = {
           displayName: 'Mailbox',
           shortDesc: 'Filter by mailbox',
           longDesc:
-            'Optionally filter to only trigger for conversations in a specific mailbox. Leave empty to trigger for all mailboxes.',
+            'Optionally filter to only trigger for conversations in a specific mailbox. Leave empty to trigger for all mailboxes. The list of choices has at most the first 500 mailboxes; for another one, type its ID.',
         },
       },
     },

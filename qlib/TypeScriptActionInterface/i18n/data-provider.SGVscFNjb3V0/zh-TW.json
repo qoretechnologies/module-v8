@@ -360,8 +360,8 @@
           "message": "要新增備忘的對話"
         },
         "app.SGVscFNjb3V0.action.YWRkX25vdGU.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation where you want to add the note. You can search for conversations by number or subject.",
-          "message": "選取或輸入要新增備忘的對話 ID。您可以依編號或主旨搜尋對話。"
+          "source": "Select or enter the ID of the conversation where you want to add the note. You can search for conversations by number or subject. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "選取或輸入要新增備忘的對話 ID。您可以依編號或主旨搜尋對話。選項最多包含前 500 個對話；如需其他對話，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他對話。"
         },
         "app.SGVscFNjb3V0.action.YWRkX25vdGU.option.dGV4dA.display_name": {
           "source": "Note text",
@@ -440,8 +440,8 @@
           "message": "要新增標籤的對話"
         },
         "app.SGVscFNjb3V0.action.YWRkX3RhZ3M.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to add tags to.",
-          "message": "選取或輸入要新增標籤的對話 ID。"
+          "source": "Select or enter the ID of the conversation you want to add tags to. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "選取或輸入要新增標籤的對話 ID。選項最多包含前 500 個對話；如需其他對話，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他對話。"
         },
         "app.SGVscFNjb3V0.action.YWRkX3RhZ3M.option.dGFncw.display_name": {
           "source": "Tags",
@@ -488,8 +488,8 @@
           "message": "用於建立對話的信箱"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.bWFpbGJveElk.desc": {
-          "source": "Select the Help Scout mailbox (inbox) where this conversation should be created. Each mailbox typically corresponds to a different support email address or team.",
-          "message": "選取要建立此對話的 Help Scout 信箱（收件匣）。每個信箱通常對應不同的支援電子郵件地址或團隊。"
+          "source": "Select the Help Scout mailbox (inbox) where this conversation should be created. Each mailbox typically corresponds to a different support email address or team. The list of choices has at most the first 500 mailboxes; for another one, type its ID. Check it: a wrong ID can hit another mailbox.",
+          "message": "選取要建立此對話的 Help Scout 信箱（收件匣）。每個信箱通常對應不同的支援電子郵件地址或團隊。選項最多包含前 500 個信箱；如需其他信箱，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他信箱。"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.dHlwZQ.display_name": {
           "source": "Type",
@@ -548,8 +548,8 @@
           "message": "現有客戶的 ID"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select an existing customer from Help Scout. Either Customer ID or Customer Email must be provided.",
-          "message": "從 Help Scout 中選取現有客戶。必須提供客戶 ID 或客戶電子郵件地址其中之一。"
+          "source": "Select an existing customer from Help Scout. Either Customer ID or Customer Email must be provided. The list of choices has at most the first 500 customers; for another one, type its ID. Check it: a wrong ID can hit another customer.",
+          "message": "從 Help Scout 中選取現有客戶。必須提供客戶 ID 或客戶電子郵件地址其中之一。選項最多包含前 500 位客戶；如需其他客戶，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他客戶。"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.Y3VzdG9tZXJFbWFpbA.display_name": {
           "source": "Customer email",
@@ -664,8 +664,8 @@
           "message": "要刪除的對話"
         },
         "app.SGVscFNjb3V0.action.ZGVsZXRlX2NvbnZlcnNhdGlvbg.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to delete.",
-          "message": "選取或輸入您要刪除的對話 ID。"
+          "source": "Select or enter the ID of the conversation you want to delete. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "選取或輸入您要刪除的對話 ID。選項最多包含前 500 個對話；如需其他對話，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他對話。"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2NvbnZlcnNhdGlvbg.display_name": {
           "source": "Get conversation",
@@ -688,8 +688,8 @@
           "message": "要擷取的對話"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2NvbnZlcnNhdGlvbg.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to retrieve.",
-          "message": "選取或輸入您要擷取的對話 ID。"
+          "source": "Select or enter the ID of the conversation you want to retrieve. The list of choices has at most the first 500 conversations; for another one, type its ID.",
+          "message": "選取或輸入您要擷取的對話 ID。選項最多包含前 500 個對話；如需其他對話，請輸入其 ID。"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.display_name": {
           "source": "List conversations",
@@ -712,8 +712,8 @@
           "message": "依信箱篩選"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.option.bWFpbGJveA.desc": {
-          "source": "Only return conversations from this mailbox.",
-          "message": "僅傳回來自此信箱的對話。"
+          "source": "Only return conversations from this mailbox. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "僅傳回來自此信箱的對話。選項最多包含前 500 個信箱；如需其他信箱，請輸入其 ID。"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.option.c3RhdHVz.display_name": {
           "source": "Status",
@@ -896,8 +896,8 @@
           "message": "要更新的對話"
         },
         "app.SGVscFNjb3V0.action.dXBkYXRlX2NvbnZlcnNhdGlvbg.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to update.",
-          "message": "選取或輸入您要更新的對話 ID。"
+          "source": "Select or enter the ID of the conversation you want to update. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "選取或輸入您要更新的對話 ID。選項最多包含前 500 個對話；如需其他對話，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他對話。"
         },
         "app.SGVscFNjb3V0.action.dXBkYXRlX2NvbnZlcnNhdGlvbg.option.c3ViamVjdA.display_name": {
           "source": "Subject",
@@ -968,8 +968,8 @@
           "message": "要擷取的客戶"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2N1c3RvbWVy.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select or enter the ID of the customer whose profile you want to retrieve.",
-          "message": "選取或輸入要擷取其個人資料的客戶 ID。"
+          "source": "Select or enter the ID of the customer whose profile you want to retrieve. The list of choices has at most the first 500 customers; for another one, type its ID.",
+          "message": "選取或輸入要擷取其個人資料的客戶 ID。選項最多包含前 500 位客戶；如需其他客戶，請輸入其 ID。"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2N1c3RvbWVy.display_name": {
           "source": "Create customer",
@@ -1196,8 +1196,8 @@
           "message": "要刪除的客戶"
         },
         "app.SGVscFNjb3V0.action.ZGVsZXRlX2N1c3RvbWVy.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select or enter the ID of the customer you want to delete.",
-          "message": "選取或輸入您要刪除的客戶 ID。"
+          "source": "Select or enter the ID of the customer you want to delete. The list of choices has at most the first 500 customers; for another one, type its ID. Check it: a wrong ID can hit another customer.",
+          "message": "選取或輸入您要刪除的客戶 ID。選項最多包含前 500 位客戶；如需其他客戶，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他客戶。"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jdXN0b21lcnM.display_name": {
           "source": "List customers",
@@ -1220,8 +1220,8 @@
           "message": "依信箱篩選"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jdXN0b21lcnM.option.bWFpbGJveA.desc": {
-          "source": "Only return customers associated with conversations in this mailbox.",
-          "message": "僅傳回與此信箱中對話關聯的客戶。"
+          "source": "Only return customers associated with conversations in this mailbox. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "僅傳回與此信箱中對話關聯的客戶。選項最多包含前 500 個信箱；如需其他信箱，請輸入其 ID。"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jdXN0b21lcnM.option.Zmlyc3ROYW1l.display_name": {
           "source": "First name",
@@ -1436,8 +1436,8 @@
           "message": "要更新的客戶"
         },
         "app.SGVscFNjb3V0.action.dXBkYXRlX2N1c3RvbWVy.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select the customer whose profile you want to update.",
-          "message": "選擇要更新其個人檔案的客戶。"
+          "source": "Select the customer whose profile you want to update. The list of choices has at most the first 500 customers; for another one, type its ID. Check it: a wrong ID can hit another customer.",
+          "message": "選擇要更新其個人檔案的客戶。選項最多包含前 500 位客戶；如需其他客戶，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他客戶。"
         },
         "app.SGVscFNjb3V0.action.dXBkYXRlX2N1c3RvbWVy.option.Zmlyc3ROYW1l.display_name": {
           "source": "First name",
@@ -1796,8 +1796,8 @@
           "message": "要列出討論串的對話"
         },
         "app.SGVscFNjb3V0.action.bGlzdF90aHJlYWRz.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation whose threads you want to retrieve.",
-          "message": "選取或輸入您要擷取其討論串的對話 ID。"
+          "source": "Select or enter the ID of the conversation whose threads you want to retrieve. The list of choices has at most the first 500 conversations; for another one, type its ID.",
+          "message": "選取或輸入您要擷取其討論串的對話 ID。選項最多包含前 500 個對話；如需其他對話，請輸入其 ID。"
         },
         "app.SGVscFNjb3V0.action.bGlzdF90aHJlYWRz.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -1832,8 +1832,8 @@
           "message": "包含該討論串的對話"
         },
         "app.SGVscFNjb3V0.action.Z2V0X3RocmVhZA.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation that contains the thread.",
-          "message": "選取或輸入包含該討論串的對話 ID。"
+          "source": "Select or enter the ID of the conversation that contains the thread. The list of choices has at most the first 500 conversations; for another one, type its ID.",
+          "message": "選取或輸入包含該討論串的對話 ID。選項最多包含前 500 個對話；如需其他對話，請輸入其 ID。"
         },
         "app.SGVscFNjb3V0.action.Z2V0X3RocmVhZA.option.dGhyZWFkSWQ.display_name": {
           "source": "Thread ID",
@@ -1844,8 +1844,8 @@
           "message": "要擷取的討論串"
         },
         "app.SGVscFNjb3V0.action.Z2V0X3RocmVhZA.option.dGhyZWFkSWQ.desc": {
-          "source": "Enter the ID of the specific thread you want to retrieve.",
-          "message": "輸入您要擷取的特定討論串 ID。"
+          "source": "Enter the ID of the specific thread you want to retrieve. The list of choices has at most the first 500 threads; for another one, type its ID.",
+          "message": "輸入您要擷取的特定討論串 ID。選項最多包含前 500 個討論串；如需其他討論串，請輸入其 ID。"
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.display_name": {
           "source": "Send reply",
@@ -1868,8 +1868,8 @@
           "message": "要回覆的對話"
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to reply to.",
-          "message": "選取或輸入您要回覆的對話 ID。"
+          "source": "Select or enter the ID of the conversation you want to reply to. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "選取或輸入您要回覆的對話 ID。選項最多包含前 500 個對話；如需其他對話，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他對話。"
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.option.Y3VzdG9tZXJJZA.display_name": {
           "source": "Customer",
@@ -1880,8 +1880,8 @@
           "message": "接收回覆的客戶"
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select the customer who will receive this reply. This should match the customer associated with the conversation.",
-          "message": "選擇將接收此回覆的客戶。這應與對話關聯的客戶相符。"
+          "source": "Select the customer who will receive this reply. This should match the customer associated with the conversation. The list of choices has at most the first 500 customers; for another one, type its ID. Check it: a wrong ID can hit another customer.",
+          "message": "選擇將接收此回覆的客戶。這應與對話關聯的客戶相符。選項最多包含前 500 位客戶；如需其他客戶，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他客戶。"
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.option.dGV4dA.display_name": {
           "source": "Reply text",
@@ -2008,8 +2008,8 @@
           "message": "要列出其儲存回覆的信箱"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9zYXZlZF9yZXBsaWVz.option.bWFpbGJveElk.desc": {
-          "source": "Select the mailbox whose saved replies you want to retrieve. Saved replies are specific to each mailbox.",
-          "message": "選擇要擷取其儲存回覆的信箱。儲存的回覆專屬於各個信箱。"
+          "source": "Select the mailbox whose saved replies you want to retrieve. Saved replies are specific to each mailbox. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "選擇要擷取其儲存回覆的信箱。儲存的回覆專屬於各個信箱。選項最多包含前 500 個信箱；如需其他信箱，請輸入其 ID。"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9zYXZlZF9yZXBsaWVz.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -2080,8 +2080,8 @@
           "message": "依信箱篩選"
         },
         "app.SGVscFNjb3V0.action.bGlzdF91c2Vycw.option.bWFpbGJveA.desc": {
-          "source": "Only return users associated with this mailbox.",
-          "message": "僅傳回與此信箱相關聯的使用者。"
+          "source": "Only return users associated with this mailbox. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "僅傳回與此信箱相關聯的使用者。選項最多包含前 500 個信箱；如需其他信箱，請輸入其 ID。"
         },
         "app.SGVscFNjb3V0.action.bGlzdF91c2Vycw.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -2152,8 +2152,8 @@
           "message": "依信箱篩選"
         },
         "app.SGVscFNjb3V0.action.bmV3X2NvbnZlcnNhdGlvbg.option.bWFpbGJveElk.desc": {
-          "source": "Optionally filter to only trigger for conversations in a specific mailbox. Leave empty to trigger for all mailboxes.",
-          "message": "選擇性篩選僅針對特定信箱中的對話觸發。留空以針對所有信箱觸發。"
+          "source": "Optionally filter to only trigger for conversations in a specific mailbox. Leave empty to trigger for all mailboxes. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "選擇性篩選僅針對特定信箱中的對話觸發。留空以針對所有信箱觸發。選項最多包含前 500 個信箱；如需其他信箱，請輸入其 ID。"
         },
         "app.SGVscFNjb3V0.action.YXNzaWduZWRfY29udmVyc2F0aW9u.display_name": {
           "source": "Assigned conversation",
@@ -2176,8 +2176,8 @@
           "message": "依信箱篩選"
         },
         "app.SGVscFNjb3V0.action.YXNzaWduZWRfY29udmVyc2F0aW9u.option.bWFpbGJveElk.desc": {
-          "source": "Optionally filter to only trigger for conversations in a specific mailbox. Leave empty to trigger for all mailboxes.",
-          "message": "選擇性篩選僅針對特定信箱中的對話觸發。留空以針對所有信箱觸發。"
+          "source": "Optionally filter to only trigger for conversations in a specific mailbox. Leave empty to trigger for all mailboxes. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "選擇性篩選僅針對特定信箱中的對話觸發。留空以針對所有信箱觸發。選項最多包含前 500 個信箱；如需其他信箱，請輸入其 ID。"
         }
       }
     }

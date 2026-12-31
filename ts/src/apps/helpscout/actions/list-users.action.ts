@@ -8,6 +8,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { HELPSCOUT_APP_NAME, HelpScoutError } from '../constants';
 import { fetchHelpScoutPaginatedRecords } from '../helpers/constants';
 import { getHelpScoutMailboxAllowedValues } from '../helpers/get-mailbox-allowed-values';
+import { optionalTypedId } from '../helpers/typed-id';
 
 const action = 'list_users';
 
@@ -20,6 +21,7 @@ const options = {
     type: 'integer',
     required: false,
     get_allowed_values: getHelpScoutMailboxAllowedValues,
+    allowed_values_creatable: true,
   },
   limit: {
     type: 'integer',
@@ -75,10 +77,11 @@ const listHelpScoutUsers = QoreAppCreator.createLocalizedAction<typeof options>(
     const { email, mailbox, limit } = obj || {};
 
     try {
+      const checkedMailbox = optionalTypedId(mailbox, 'mailbox');
       const params: Record<string, string> = {};
 
       if (email) params.email = email;
-      if (mailbox) params.mailbox = String(mailbox);
+      if (checkedMailbox !== undefined) params.mailbox = String(checkedMailbox);
 
       return await fetchHelpScoutPaginatedRecords({
         token,

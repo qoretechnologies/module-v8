@@ -1,9 +1,11 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { HELPSCOUT_APP_NAME, HelpScoutError } from '../constants';
 import { helpScoutApiClient } from '../helpers/constants';
 import { formatHelpScoutResponse } from '../helpers/format-response';
 import { getHelpScoutCustomerAllowedValues } from '../helpers/get-customer-allowed-values';
+import { typedId } from '../helpers/typed-id';
 import { HelpScoutCustomerResponseType } from '../response-types/customer';
 
 const action = 'get_customer';
@@ -13,6 +15,7 @@ const options = {
     type: 'integer',
     required: true,
     get_allowed_values: getHelpScoutCustomerAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -33,9 +36,10 @@ const getHelpScoutCustomer = QoreAppCreator.createLocalizedAction<typeof options
     });
 
     try {
+      const checkedCustomerId = typedId(customerId, 'customerId');
       const customer = await helpScoutApiClient<Record<string, any>>({
         token,
-        path: `customers/${customerId}`,
+        path: apiPath`customers/${checkedCustomerId}`,
         method: 'GET',
       });
 

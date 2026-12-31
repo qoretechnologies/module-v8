@@ -296,16 +296,20 @@
     },
     "helpscout": {
       "getHelpScoutConversationAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 conversations; for another one, type its ID"
       },
       "getHelpScoutCustomerAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 customers; for another one, type its ID"
       },
       "getHelpScoutMailboxAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 mailboxes; for another one, type its ID"
       },
       "getHelpScoutThreadAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 threads; for another one, type its ID"
       }
     },
     "hubspot": {
@@ -514,21 +518,6 @@
     }
   },
   "open": {
-    "helpscout": [
-      "add_tags/conversationId",
-      "create_conversation/mailboxId",
-      "delete_conversation/conversationId",
-      "delete_customer/customerId",
-      "get_conversation/conversationId",
-      "get_customer/customerId",
-      "get_thread/conversationId",
-      "get_thread/threadId",
-      "list_saved_replies/mailboxId",
-      "list_threads/conversationId",
-      "send_reply/customerId",
-      "update_conversation/conversationId",
-      "update_customer/customerId"
-    ],
     "hubspot": ["get_list_records/listId"],
     "quickbooks": [
       "create_bill/vendor_id",

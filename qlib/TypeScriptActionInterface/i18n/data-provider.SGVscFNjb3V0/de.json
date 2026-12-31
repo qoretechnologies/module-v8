@@ -360,8 +360,8 @@
           "message": "Die Konversation, zu der die Notiz hinzugefügt werden soll"
         },
         "app.SGVscFNjb3V0.action.YWRkX25vdGU.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation where you want to add the note. You can search for conversations by number or subject.",
-          "message": "Wählen Sie die ID der Konversation aus oder geben Sie sie ein, zu der Sie die Notiz hinzufügen möchten. Sie können nach Konversationen anhand der Nummer oder des Betreffs suchen."
+          "source": "Select or enter the ID of the conversation where you want to add the note. You can search for conversations by number or subject. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "Wählen Sie die ID der Konversation aus oder geben Sie sie ein, zu der Sie die Notiz hinzufügen möchten. Sie können nach Konversationen anhand der Nummer oder des Betreffs suchen. Zur Auswahl stehen höchstens die ersten 500 Konversationen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Konversation treffen."
         },
         "app.SGVscFNjb3V0.action.YWRkX25vdGU.option.dGV4dA.display_name": {
           "source": "Note text",
@@ -440,8 +440,8 @@
           "message": "Die Konversation, zu der Tags hinzugefügt werden sollen"
         },
         "app.SGVscFNjb3V0.action.YWRkX3RhZ3M.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to add tags to.",
-          "message": "Wählen Sie die ID der Konversation aus oder geben Sie sie ein, der Sie Tags hinzufügen möchten."
+          "source": "Select or enter the ID of the conversation you want to add tags to. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "Wählen Sie die ID der Konversation aus oder geben Sie sie ein, der Sie Tags hinzufügen möchten. Zur Auswahl stehen höchstens die ersten 500 Konversationen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Konversation treffen."
         },
         "app.SGVscFNjb3V0.action.YWRkX3RhZ3M.option.dGFncw.display_name": {
           "source": "Tags",
@@ -488,8 +488,8 @@
           "message": "Das Postfach, in dem die Konversation erstellt werden soll"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.bWFpbGJveElk.desc": {
-          "source": "Select the Help Scout mailbox (inbox) where this conversation should be created. Each mailbox typically corresponds to a different support email address or team.",
-          "message": "Wählen Sie das Help Scout-Postfach (Posteingang) aus, in dem diese Konversation erstellt werden soll. Jedes Postfach entspricht in der Regel einer anderen Support-E-Mail-Adresse oder einem anderen Team."
+          "source": "Select the Help Scout mailbox (inbox) where this conversation should be created. Each mailbox typically corresponds to a different support email address or team. The list of choices has at most the first 500 mailboxes; for another one, type its ID. Check it: a wrong ID can hit another mailbox.",
+          "message": "Wählen Sie das Help Scout-Postfach (Posteingang) aus, in dem diese Konversation erstellt werden soll. Jedes Postfach entspricht in der Regel einer anderen Support-E-Mail-Adresse oder einem anderen Team. Zur Auswahl stehen höchstens die ersten 500 Postfächer; geben Sie für ein anderes dessen ID ein. Prüfen Sie die ID: Eine falsche kann ein anderes Postfach treffen."
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.dHlwZQ.display_name": {
           "source": "Type",
@@ -548,8 +548,8 @@
           "message": "Die ID eines bestehenden Kunden"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select an existing customer from Help Scout. Either Customer ID or Customer Email must be provided.",
-          "message": "Wählen Sie einen bestehenden Kunden aus Help Scout aus. Es muss entweder die Kunden-ID oder die E-Mail-Adresse des Kunden angegeben werden."
+          "source": "Select an existing customer from Help Scout. Either Customer ID or Customer Email must be provided. The list of choices has at most the first 500 customers; for another one, type its ID. Check it: a wrong ID can hit another customer.",
+          "message": "Wählen Sie einen bestehenden Kunden aus Help Scout aus. Es muss entweder die Kunden-ID oder die E-Mail-Adresse des Kunden angegeben werden. Zur Auswahl stehen höchstens die ersten 500 Kunden; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Kunden treffen."
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.Y3VzdG9tZXJFbWFpbA.display_name": {
           "source": "Customer email",
@@ -664,8 +664,8 @@
           "message": "Die zu löschende Konversation"
         },
         "app.SGVscFNjb3V0.action.ZGVsZXRlX2NvbnZlcnNhdGlvbg.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to delete.",
-          "message": "Wählen Sie die ID der Konversation aus oder geben Sie sie ein, die Sie löschen möchten."
+          "source": "Select or enter the ID of the conversation you want to delete. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "Wählen Sie die ID der Konversation aus oder geben Sie sie ein, die Sie löschen möchten. Zur Auswahl stehen höchstens die ersten 500 Konversationen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Konversation treffen."
         },
         "app.SGVscFNjb3V0.action.Z2V0X2NvbnZlcnNhdGlvbg.display_name": {
           "source": "Get conversation",
@@ -688,8 +688,8 @@
           "message": "Die abzurufende Konversation"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2NvbnZlcnNhdGlvbg.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to retrieve.",
-          "message": "Wählen Sie die ID der Konversation aus oder geben Sie sie ein, die Sie abrufen möchten."
+          "source": "Select or enter the ID of the conversation you want to retrieve. The list of choices has at most the first 500 conversations; for another one, type its ID.",
+          "message": "Wählen Sie die ID der Konversation aus oder geben Sie sie ein, die Sie abrufen möchten. Zur Auswahl stehen höchstens die ersten 500 Konversationen; geben Sie für eine andere deren ID ein."
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.display_name": {
           "source": "List conversations",
@@ -712,8 +712,8 @@
           "message": "Nach Postfach filtern"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.option.bWFpbGJveA.desc": {
-          "source": "Only return conversations from this mailbox.",
-          "message": "Nur Konversationen aus dieser Mailbox zurückgeben."
+          "source": "Only return conversations from this mailbox. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "Nur Konversationen aus dieser Mailbox zurückgeben. Zur Auswahl stehen höchstens die ersten 500 Postfächer; geben Sie für ein anderes dessen ID ein."
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.option.c3RhdHVz.display_name": {
           "source": "Status",
@@ -896,8 +896,8 @@
           "message": "Die zu aktualisierende Konversation"
         },
         "app.SGVscFNjb3V0.action.dXBkYXRlX2NvbnZlcnNhdGlvbg.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to update.",
-          "message": "Wählen Sie die ID der Konversation aus oder geben Sie sie ein, die Sie aktualisieren möchten."
+          "source": "Select or enter the ID of the conversation you want to update. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "Wählen Sie die ID der Konversation aus oder geben Sie sie ein, die Sie aktualisieren möchten. Zur Auswahl stehen höchstens die ersten 500 Konversationen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Konversation treffen."
         },
         "app.SGVscFNjb3V0.action.dXBkYXRlX2NvbnZlcnNhdGlvbg.option.c3ViamVjdA.display_name": {
           "source": "Subject",
@@ -968,8 +968,8 @@
           "message": "Der abzurufende Kunde"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2N1c3RvbWVy.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select or enter the ID of the customer whose profile you want to retrieve.",
-          "message": "Wählen Sie die ID des Kunden aus oder geben Sie sie ein, dessen Profil Sie abrufen möchten."
+          "source": "Select or enter the ID of the customer whose profile you want to retrieve. The list of choices has at most the first 500 customers; for another one, type its ID.",
+          "message": "Wählen Sie die ID des Kunden aus oder geben Sie sie ein, dessen Profil Sie abrufen möchten. Zur Auswahl stehen höchstens die ersten 500 Kunden; geben Sie für einen anderen dessen ID ein."
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2N1c3RvbWVy.display_name": {
           "source": "Create customer",
@@ -1196,8 +1196,8 @@
           "message": "Der zu löschende Kunde"
         },
         "app.SGVscFNjb3V0.action.ZGVsZXRlX2N1c3RvbWVy.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select or enter the ID of the customer you want to delete.",
-          "message": "Wählen Sie die ID des Kunden aus oder geben Sie sie ein, den Sie löschen möchten."
+          "source": "Select or enter the ID of the customer you want to delete. The list of choices has at most the first 500 customers; for another one, type its ID. Check it: a wrong ID can hit another customer.",
+          "message": "Wählen Sie die ID des Kunden aus oder geben Sie sie ein, den Sie löschen möchten. Zur Auswahl stehen höchstens die ersten 500 Kunden; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Kunden treffen."
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jdXN0b21lcnM.display_name": {
           "source": "List customers",
@@ -1220,8 +1220,8 @@
           "message": "Nach Postfach filtern"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jdXN0b21lcnM.option.bWFpbGJveA.desc": {
-          "source": "Only return customers associated with conversations in this mailbox.",
-          "message": "Nur Kunden zurückgeben, die Konversationen in diesem Postfach zugeordnet sind."
+          "source": "Only return customers associated with conversations in this mailbox. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "Nur Kunden zurückgeben, die Konversationen in diesem Postfach zugeordnet sind. Zur Auswahl stehen höchstens die ersten 500 Postfächer; geben Sie für ein anderes dessen ID ein."
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jdXN0b21lcnM.option.Zmlyc3ROYW1l.display_name": {
           "source": "First name",
@@ -1436,8 +1436,8 @@
           "message": "Der zu aktualisierende Kunde"
         },
         "app.SGVscFNjb3V0.action.dXBkYXRlX2N1c3RvbWVy.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select the customer whose profile you want to update.",
-          "message": "Wählen Sie den Kunden aus, dessen Profil Sie aktualisieren möchten."
+          "source": "Select the customer whose profile you want to update. The list of choices has at most the first 500 customers; for another one, type its ID. Check it: a wrong ID can hit another customer.",
+          "message": "Wählen Sie den Kunden aus, dessen Profil Sie aktualisieren möchten. Zur Auswahl stehen höchstens die ersten 500 Kunden; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Kunden treffen."
         },
         "app.SGVscFNjb3V0.action.dXBkYXRlX2N1c3RvbWVy.option.Zmlyc3ROYW1l.display_name": {
           "source": "First name",
@@ -1796,8 +1796,8 @@
           "message": "Die Konversation, aus der Threads aufgelistet werden sollen"
         },
         "app.SGVscFNjb3V0.action.bGlzdF90aHJlYWRz.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation whose threads you want to retrieve.",
-          "message": "Wählen Sie die ID der Konversation aus oder geben Sie sie ein, deren Threads Sie abrufen möchten."
+          "source": "Select or enter the ID of the conversation whose threads you want to retrieve. The list of choices has at most the first 500 conversations; for another one, type its ID.",
+          "message": "Wählen Sie die ID der Konversation aus oder geben Sie sie ein, deren Threads Sie abrufen möchten. Zur Auswahl stehen höchstens die ersten 500 Konversationen; geben Sie für eine andere deren ID ein."
         },
         "app.SGVscFNjb3V0.action.bGlzdF90aHJlYWRz.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -1832,8 +1832,8 @@
           "message": "Die Konversation, die den Thread enthält"
         },
         "app.SGVscFNjb3V0.action.Z2V0X3RocmVhZA.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation that contains the thread.",
-          "message": "Wählen Sie die ID der Konversation aus oder geben Sie sie ein, die den Thread enthält."
+          "source": "Select or enter the ID of the conversation that contains the thread. The list of choices has at most the first 500 conversations; for another one, type its ID.",
+          "message": "Wählen Sie die ID der Konversation aus oder geben Sie sie ein, die den Thread enthält. Zur Auswahl stehen höchstens die ersten 500 Konversationen; geben Sie für eine andere deren ID ein."
         },
         "app.SGVscFNjb3V0.action.Z2V0X3RocmVhZA.option.dGhyZWFkSWQ.display_name": {
           "source": "Thread ID",
@@ -1844,8 +1844,8 @@
           "message": "Der abzurufende Thread"
         },
         "app.SGVscFNjb3V0.action.Z2V0X3RocmVhZA.option.dGhyZWFkSWQ.desc": {
-          "source": "Enter the ID of the specific thread you want to retrieve.",
-          "message": "Geben Sie die ID des spezifischen Threads ein, den Sie abrufen möchten."
+          "source": "Enter the ID of the specific thread you want to retrieve. The list of choices has at most the first 500 threads; for another one, type its ID.",
+          "message": "Geben Sie die ID des spezifischen Threads ein, den Sie abrufen möchten. Zur Auswahl stehen höchstens die ersten 500 Threads; geben Sie für einen anderen dessen ID ein."
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.display_name": {
           "source": "Send reply",
@@ -1868,8 +1868,8 @@
           "message": "Die Unterhaltung, auf die geantwortet werden soll"
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to reply to.",
-          "message": "Wählen Sie die ID der Unterhaltung aus oder geben Sie sie ein, auf die Sie antworten möchten."
+          "source": "Select or enter the ID of the conversation you want to reply to. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "Wählen Sie die ID der Unterhaltung aus oder geben Sie sie ein, auf die Sie antworten möchten. Zur Auswahl stehen höchstens die ersten 500 Konversationen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Konversation treffen."
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.option.Y3VzdG9tZXJJZA.display_name": {
           "source": "Customer",
@@ -1880,8 +1880,8 @@
           "message": "Der Kunde, dem geantwortet wird"
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select the customer who will receive this reply. This should match the customer associated with the conversation.",
-          "message": "Wählen Sie den Kunden aus, der diese Antwort erhalten soll. Dies sollte mit dem der Konversation zugeordneten Kunden übereinstimmen."
+          "source": "Select the customer who will receive this reply. This should match the customer associated with the conversation. The list of choices has at most the first 500 customers; for another one, type its ID. Check it: a wrong ID can hit another customer.",
+          "message": "Wählen Sie den Kunden aus, der diese Antwort erhalten soll. Dies sollte mit dem der Konversation zugeordneten Kunden übereinstimmen. Zur Auswahl stehen höchstens die ersten 500 Kunden; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Kunden treffen."
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.option.dGV4dA.display_name": {
           "source": "Reply text",
@@ -2008,8 +2008,8 @@
           "message": "Das Postfach, aus dem gespeicherte Antworten aufgelistet werden sollen"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9zYXZlZF9yZXBsaWVz.option.bWFpbGJveElk.desc": {
-          "source": "Select the mailbox whose saved replies you want to retrieve. Saved replies are specific to each mailbox.",
-          "message": "Wählen Sie das Postfach aus, dessen gespeicherte Antworten Sie abrufen möchten. Gespeicherte Antworten sind spezifisch für jedes Postfach."
+          "source": "Select the mailbox whose saved replies you want to retrieve. Saved replies are specific to each mailbox. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "Wählen Sie das Postfach aus, dessen gespeicherte Antworten Sie abrufen möchten. Gespeicherte Antworten sind spezifisch für jedes Postfach. Zur Auswahl stehen höchstens die ersten 500 Postfächer; geben Sie für ein anderes dessen ID ein."
         },
         "app.SGVscFNjb3V0.action.bGlzdF9zYXZlZF9yZXBsaWVz.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -2080,8 +2080,8 @@
           "message": "Nach Postfach filtern"
         },
         "app.SGVscFNjb3V0.action.bGlzdF91c2Vycw.option.bWFpbGJveA.desc": {
-          "source": "Only return users associated with this mailbox.",
-          "message": "Nur Benutzer zurückgeben, die dieser Mailbox zugeordnet sind."
+          "source": "Only return users associated with this mailbox. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "Nur Benutzer zurückgeben, die dieser Mailbox zugeordnet sind. Zur Auswahl stehen höchstens die ersten 500 Postfächer; geben Sie für ein anderes dessen ID ein."
         },
         "app.SGVscFNjb3V0.action.bGlzdF91c2Vycw.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -2152,8 +2152,8 @@
           "message": "Nach Postfach filtern"
         },
         "app.SGVscFNjb3V0.action.bmV3X2NvbnZlcnNhdGlvbg.option.bWFpbGJveElk.desc": {
-          "source": "Optionally filter to only trigger for conversations in a specific mailbox. Leave empty to trigger for all mailboxes.",
-          "message": "Optional filtern, um nur für Konversationen in einem bestimmten Postfach auszulösen. Leer lassen, um für alle Postfächer auszulösen."
+          "source": "Optionally filter to only trigger for conversations in a specific mailbox. Leave empty to trigger for all mailboxes. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "Optional filtern, um nur für Konversationen in einem bestimmten Postfach auszulösen. Leer lassen, um für alle Postfächer auszulösen. Zur Auswahl stehen höchstens die ersten 500 Postfächer; geben Sie für ein anderes dessen ID ein."
         },
         "app.SGVscFNjb3V0.action.YXNzaWduZWRfY29udmVyc2F0aW9u.display_name": {
           "source": "Assigned conversation",
@@ -2176,8 +2176,8 @@
           "message": "Nach Postfach filtern"
         },
         "app.SGVscFNjb3V0.action.YXNzaWduZWRfY29udmVyc2F0aW9u.option.bWFpbGJveElk.desc": {
-          "source": "Optionally filter to only trigger for conversations in a specific mailbox. Leave empty to trigger for all mailboxes.",
-          "message": "Optional filtern, um nur für Konversationen in einem bestimmten Postfach auszulösen. Leer lassen, um für alle Postfächer auszulösen."
+          "source": "Optionally filter to only trigger for conversations in a specific mailbox. Leave empty to trigger for all mailboxes. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "Optional filtern, um nur für Konversationen in einem bestimmten Postfach auszulösen. Leer lassen, um für alle Postfächer auszulösen. Zur Auswahl stehen höchstens die ersten 500 Postfächer; geben Sie für ein anderes dessen ID ein."
         }
       }
     }

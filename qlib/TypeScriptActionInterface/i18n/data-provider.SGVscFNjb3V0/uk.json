@@ -360,8 +360,8 @@
           "message": "Розмова, до якої додається нотатка"
         },
         "app.SGVscFNjb3V0.action.YWRkX25vdGU.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation where you want to add the note. You can search for conversations by number or subject.",
-          "message": "Виберіть або введіть ID розмови, до якої потрібно додати нотатку. Ви можете шукати розмови за номером або темою."
+          "source": "Select or enter the ID of the conversation where you want to add the note. You can search for conversations by number or subject. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "Виберіть або введіть ID розмови, до якої потрібно додати нотатку. Ви можете шукати розмови за номером або темою. Для вибору доступні щонайбільше перші 500 розмов; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої розмови."
         },
         "app.SGVscFNjb3V0.action.YWRkX25vdGU.option.dGV4dA.display_name": {
           "source": "Note text",
@@ -440,8 +440,8 @@
           "message": "Розмова, до якої додаються теги"
         },
         "app.SGVscFNjb3V0.action.YWRkX3RhZ3M.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to add tags to.",
-          "message": "Виберіть або введіть ID розмови, до якої потрібно додати теги."
+          "source": "Select or enter the ID of the conversation you want to add tags to. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "Виберіть або введіть ID розмови, до якої потрібно додати теги. Для вибору доступні щонайбільше перші 500 розмов; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої розмови."
         },
         "app.SGVscFNjb3V0.action.YWRkX3RhZ3M.option.dGFncw.display_name": {
           "source": "Tags",
@@ -488,8 +488,8 @@
           "message": "Скринька, у якій потрібно створити розмову"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.bWFpbGJveElk.desc": {
-          "source": "Select the Help Scout mailbox (inbox) where this conversation should be created. Each mailbox typically corresponds to a different support email address or team.",
-          "message": "Виберіть скриньку (вхідні) Help Scout, де слід створити цю розмову. Кожна скринька зазвичай відповідає окремій адресі електронної пошти служби підтримки або команді."
+          "source": "Select the Help Scout mailbox (inbox) where this conversation should be created. Each mailbox typically corresponds to a different support email address or team. The list of choices has at most the first 500 mailboxes; for another one, type its ID. Check it: a wrong ID can hit another mailbox.",
+          "message": "Виберіть скриньку (вхідні) Help Scout, де слід створити цю розмову. Кожна скринька зазвичай відповідає окремій адресі електронної пошти служби підтримки або команді. Для вибору доступні щонайбільше перші 500 поштових скриньок; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої поштової скриньки."
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.dHlwZQ.display_name": {
           "source": "Type",
@@ -548,8 +548,8 @@
           "message": "Ідентифікатор наявного клієнта"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select an existing customer from Help Scout. Either Customer ID or Customer Email must be provided.",
-          "message": "Виберіть наявного клієнта з Help Scout. Необхідно вказати Customer ID або Customer Email."
+          "source": "Select an existing customer from Help Scout. Either Customer ID or Customer Email must be provided. The list of choices has at most the first 500 customers; for another one, type its ID. Check it: a wrong ID can hit another customer.",
+          "message": "Виберіть наявного клієнта з Help Scout. Необхідно вказати Customer ID або Customer Email. Для вибору доступні щонайбільше перші 500 клієнтів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого клієнта."
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.Y3VzdG9tZXJFbWFpbA.display_name": {
           "source": "Customer email",
@@ -664,8 +664,8 @@
           "message": "Розмова для видалення"
         },
         "app.SGVscFNjb3V0.action.ZGVsZXRlX2NvbnZlcnNhdGlvbg.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to delete.",
-          "message": "Виберіть або введіть ID розмови, яку потрібно видалити."
+          "source": "Select or enter the ID of the conversation you want to delete. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "Виберіть або введіть ID розмови, яку потрібно видалити. Для вибору доступні щонайбільше перші 500 розмов; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої розмови."
         },
         "app.SGVscFNjb3V0.action.Z2V0X2NvbnZlcnNhdGlvbg.display_name": {
           "source": "Get conversation",
@@ -688,8 +688,8 @@
           "message": "Розмова, яку потрібно отримати"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2NvbnZlcnNhdGlvbg.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to retrieve.",
-          "message": "Виберіть або введіть ID розмови, яку потрібно отримати."
+          "source": "Select or enter the ID of the conversation you want to retrieve. The list of choices has at most the first 500 conversations; for another one, type its ID.",
+          "message": "Виберіть або введіть ID розмови, яку потрібно отримати. Для вибору доступні щонайбільше перші 500 розмов; для іншої введіть її ID."
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.display_name": {
           "source": "List conversations",
@@ -712,8 +712,8 @@
           "message": "Фільтрувати за поштовою скринькою"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.option.bWFpbGJveA.desc": {
-          "source": "Only return conversations from this mailbox.",
-          "message": "Повертати лише розмови з цієї поштової скриньки."
+          "source": "Only return conversations from this mailbox. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "Повертати лише розмови з цієї поштової скриньки. Для вибору доступні щонайбільше перші 500 поштових скриньок; для іншої введіть її ID."
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.option.c3RhdHVz.display_name": {
           "source": "Status",
@@ -896,8 +896,8 @@
           "message": "Розмова для оновлення"
         },
         "app.SGVscFNjb3V0.action.dXBkYXRlX2NvbnZlcnNhdGlvbg.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to update.",
-          "message": "Виберіть або введіть ID розмови, яку потрібно оновити."
+          "source": "Select or enter the ID of the conversation you want to update. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "Виберіть або введіть ID розмови, яку потрібно оновити. Для вибору доступні щонайбільше перші 500 розмов; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої розмови."
         },
         "app.SGVscFNjb3V0.action.dXBkYXRlX2NvbnZlcnNhdGlvbg.option.c3ViamVjdA.display_name": {
           "source": "Subject",
@@ -968,8 +968,8 @@
           "message": "Клієнт для отримання"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2N1c3RvbWVy.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select or enter the ID of the customer whose profile you want to retrieve.",
-          "message": "Виберіть або введіть ID клієнта, профіль якого ви хочете отримати."
+          "source": "Select or enter the ID of the customer whose profile you want to retrieve. The list of choices has at most the first 500 customers; for another one, type its ID.",
+          "message": "Виберіть або введіть ID клієнта, профіль якого ви хочете отримати. Для вибору доступні щонайбільше перші 500 клієнтів; для іншого введіть його ID."
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2N1c3RvbWVy.display_name": {
           "source": "Create customer",
@@ -1196,8 +1196,8 @@
           "message": "Клієнт для видалення"
         },
         "app.SGVscFNjb3V0.action.ZGVsZXRlX2N1c3RvbWVy.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select or enter the ID of the customer you want to delete.",
-          "message": "Виберіть або введіть ID клієнта, якого потрібно видалити."
+          "source": "Select or enter the ID of the customer you want to delete. The list of choices has at most the first 500 customers; for another one, type its ID. Check it: a wrong ID can hit another customer.",
+          "message": "Виберіть або введіть ID клієнта, якого потрібно видалити. Для вибору доступні щонайбільше перші 500 клієнтів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого клієнта."
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jdXN0b21lcnM.display_name": {
           "source": "List customers",
@@ -1220,8 +1220,8 @@
           "message": "Фільтрувати за поштовою скринькою"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jdXN0b21lcnM.option.bWFpbGJveA.desc": {
-          "source": "Only return customers associated with conversations in this mailbox.",
-          "message": "Повертати лише клієнтів, пов'язаних із розмовами в цій поштовій скриньці."
+          "source": "Only return customers associated with conversations in this mailbox. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "Повертати лише клієнтів, пов'язаних із розмовами в цій поштовій скриньці. Для вибору доступні щонайбільше перші 500 поштових скриньок; для іншої введіть її ID."
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jdXN0b21lcnM.option.Zmlyc3ROYW1l.display_name": {
           "source": "First name",
@@ -1436,8 +1436,8 @@
           "message": "Клієнт для оновлення"
         },
         "app.SGVscFNjb3V0.action.dXBkYXRlX2N1c3RvbWVy.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select the customer whose profile you want to update.",
-          "message": "Виберіть клієнта, профіль якого потрібно оновити."
+          "source": "Select the customer whose profile you want to update. The list of choices has at most the first 500 customers; for another one, type its ID. Check it: a wrong ID can hit another customer.",
+          "message": "Виберіть клієнта, профіль якого потрібно оновити. Для вибору доступні щонайбільше перші 500 клієнтів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого клієнта."
         },
         "app.SGVscFNjb3V0.action.dXBkYXRlX2N1c3RvbWVy.option.Zmlyc3ROYW1l.display_name": {
           "source": "First name",
@@ -1796,8 +1796,8 @@
           "message": "Розмова для отримання списку гілок"
         },
         "app.SGVscFNjb3V0.action.bGlzdF90aHJlYWRz.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation whose threads you want to retrieve.",
-          "message": "Виберіть або введіть ID розмови, гілки якої потрібно отримати."
+          "source": "Select or enter the ID of the conversation whose threads you want to retrieve. The list of choices has at most the first 500 conversations; for another one, type its ID.",
+          "message": "Виберіть або введіть ID розмови, гілки якої потрібно отримати. Для вибору доступні щонайбільше перші 500 розмов; для іншої введіть її ID."
         },
         "app.SGVscFNjb3V0.action.bGlzdF90aHJlYWRz.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -1832,8 +1832,8 @@
           "message": "Розмова, що містить гілку"
         },
         "app.SGVscFNjb3V0.action.Z2V0X3RocmVhZA.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation that contains the thread.",
-          "message": "Виберіть або введіть ID розмови, яка містить гілку."
+          "source": "Select or enter the ID of the conversation that contains the thread. The list of choices has at most the first 500 conversations; for another one, type its ID.",
+          "message": "Виберіть або введіть ID розмови, яка містить гілку. Для вибору доступні щонайбільше перші 500 розмов; для іншої введіть її ID."
         },
         "app.SGVscFNjb3V0.action.Z2V0X3RocmVhZA.option.dGhyZWFkSWQ.display_name": {
           "source": "Thread ID",
@@ -1844,8 +1844,8 @@
           "message": "Гілка для отримання"
         },
         "app.SGVscFNjb3V0.action.Z2V0X3RocmVhZA.option.dGhyZWFkSWQ.desc": {
-          "source": "Enter the ID of the specific thread you want to retrieve.",
-          "message": "Введіть ID конкретної гілки, яку потрібно отримати."
+          "source": "Enter the ID of the specific thread you want to retrieve. The list of choices has at most the first 500 threads; for another one, type its ID.",
+          "message": "Введіть ID конкретної гілки, яку потрібно отримати. Для вибору доступні щонайбільше перші 500 гілок; для іншої введіть її ID."
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.display_name": {
           "source": "Send reply",
@@ -1868,8 +1868,8 @@
           "message": "Розмова, на яку потрібно відповісти"
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to reply to.",
-          "message": "Виберіть або введіть ID розмови, на яку ви хочете відповісти."
+          "source": "Select or enter the ID of the conversation you want to reply to. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "Виберіть або введіть ID розмови, на яку ви хочете відповісти. Для вибору доступні щонайбільше перші 500 розмов; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої розмови."
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.option.Y3VzdG9tZXJJZA.display_name": {
           "source": "Customer",
@@ -1880,8 +1880,8 @@
           "message": "Клієнт, якому надсилається відповідь"
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select the customer who will receive this reply. This should match the customer associated with the conversation.",
-          "message": "Виберіть клієнта, який отримає цю відповідь. Це має збігатися з клієнтом, пов'язаним із розмовою."
+          "source": "Select the customer who will receive this reply. This should match the customer associated with the conversation. The list of choices has at most the first 500 customers; for another one, type its ID. Check it: a wrong ID can hit another customer.",
+          "message": "Виберіть клієнта, який отримає цю відповідь. Це має збігатися з клієнтом, пов'язаним із розмовою. Для вибору доступні щонайбільше перші 500 клієнтів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого клієнта."
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.option.dGV4dA.display_name": {
           "source": "Reply text",
@@ -2008,8 +2008,8 @@
           "message": "Поштова скринька для отримання збережених відповідей"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9zYXZlZF9yZXBsaWVz.option.bWFpbGJveElk.desc": {
-          "source": "Select the mailbox whose saved replies you want to retrieve. Saved replies are specific to each mailbox.",
-          "message": "Виберіть поштову скриньку, збережені відповіді якої потрібно отримати. Збережені відповіді є специфічними для кожної поштової скриньки."
+          "source": "Select the mailbox whose saved replies you want to retrieve. Saved replies are specific to each mailbox. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "Виберіть поштову скриньку, збережені відповіді якої потрібно отримати. Збережені відповіді є специфічними для кожної поштової скриньки. Для вибору доступні щонайбільше перші 500 поштових скриньок; для іншої введіть її ID."
         },
         "app.SGVscFNjb3V0.action.bGlzdF9zYXZlZF9yZXBsaWVz.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -2080,8 +2080,8 @@
           "message": "Фільтрувати за поштовою скринькою"
         },
         "app.SGVscFNjb3V0.action.bGlzdF91c2Vycw.option.bWFpbGJveA.desc": {
-          "source": "Only return users associated with this mailbox.",
-          "message": "Повертати лише користувачів, пов'язаних із цією поштовою скринькою."
+          "source": "Only return users associated with this mailbox. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "Повертати лише користувачів, пов'язаних із цією поштовою скринькою. Для вибору доступні щонайбільше перші 500 поштових скриньок; для іншої введіть її ID."
         },
         "app.SGVscFNjb3V0.action.bGlzdF91c2Vycw.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -2152,8 +2152,8 @@
           "message": "Фільтрувати за поштовою скринькою"
         },
         "app.SGVscFNjb3V0.action.bmV3X2NvbnZlcnNhdGlvbg.option.bWFpbGJveElk.desc": {
-          "source": "Optionally filter to only trigger for conversations in a specific mailbox. Leave empty to trigger for all mailboxes.",
-          "message": "За бажанням фільтруйте, щоб тригер спрацьовував лише для розмов у конкретній поштовій скриньці. Залиште порожнім, щоб спрацьовувати для всіх поштових скриньок."
+          "source": "Optionally filter to only trigger for conversations in a specific mailbox. Leave empty to trigger for all mailboxes. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "За бажанням фільтруйте, щоб тригер спрацьовував лише для розмов у конкретній поштовій скриньці. Залиште порожнім, щоб спрацьовувати для всіх поштових скриньок. Для вибору доступні щонайбільше перші 500 поштових скриньок; для іншої введіть її ID."
         },
         "app.SGVscFNjb3V0.action.YXNzaWduZWRfY29udmVyc2F0aW9u.display_name": {
           "source": "Assigned conversation",
@@ -2176,8 +2176,8 @@
           "message": "Фільтрувати за поштовою скринькою"
         },
         "app.SGVscFNjb3V0.action.YXNzaWduZWRfY29udmVyc2F0aW9u.option.bWFpbGJveElk.desc": {
-          "source": "Optionally filter to only trigger for conversations in a specific mailbox. Leave empty to trigger for all mailboxes.",
-          "message": "За бажанням фільтруйте, щоб тригер спрацьовував лише для розмов у конкретній поштовій скриньці. Залиште порожнім, щоб спрацьовувати для всіх поштових скриньок."
+          "source": "Optionally filter to only trigger for conversations in a specific mailbox. Leave empty to trigger for all mailboxes. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "За бажанням фільтруйте, щоб тригер спрацьовував лише для розмов у конкретній поштовій скриньці. Залиште порожнім, щоб спрацьовувати для всіх поштових скриньок. Для вибору доступні щонайбільше перші 500 поштових скриньок; для іншої введіть її ID."
         }
       }
     }

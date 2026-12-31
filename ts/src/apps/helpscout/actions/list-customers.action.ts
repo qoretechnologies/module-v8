@@ -9,6 +9,7 @@ import { HELPSCOUT_APP_NAME, HelpScoutError } from '../constants';
 import { fetchHelpScoutPaginatedRecords } from '../helpers/constants';
 import { formatHelpScoutResponse } from '../helpers/format-response';
 import { getHelpScoutMailboxAllowedValues } from '../helpers/get-mailbox-allowed-values';
+import { optionalTypedId } from '../helpers/typed-id';
 import { HelpScoutCustomerResponseType } from '../response-types/customer';
 
 const action = 'list_customers';
@@ -30,6 +31,7 @@ const options = {
     type: 'integer',
     required: false,
     get_allowed_values: getHelpScoutMailboxAllowedValues,
+    allowed_values_creatable: true,
   },
   firstName: {
     type: 'string',
@@ -88,9 +90,10 @@ const listHelpScoutCustomers = QoreAppCreator.createLocalizedAction<typeof optio
       obj || {};
 
     try {
+      const checkedMailbox = optionalTypedId(mailbox, 'mailbox');
       const params: Record<string, string> = {};
 
-      if (mailbox) params.mailbox = String(mailbox);
+      if (checkedMailbox !== undefined) params.mailbox = String(checkedMailbox);
       if (firstName) params.firstName = firstName;
       if (lastName) params.lastName = lastName;
       if (sortField) params.sortField = sortField;

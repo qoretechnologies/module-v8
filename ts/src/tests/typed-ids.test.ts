@@ -669,6 +669,52 @@ const SERVICES: Record<string, IService> = {
     }),
     answer: () => ({ id: '1', title: 't', items: [] }),
   },
+  helpscout: {
+    page: ({ pathname, searchParams }) => {
+      const p = Number(searchParams.get('page') ?? 1);
+      const size = Number(searchParams.get('size') ?? 200);
+      const kind = pathname.split('/').pop()!;
+      const items = page((p - 1) * size, size).map((item) => ({
+        id: item.id,
+        number: item.id,
+        subject: item.name,
+        status: 'active',
+        state: 'published',
+        mailboxId: 1,
+        createdAt: '2026-01-01T00:00:00Z',
+        preview: 'p',
+        firstName: item.name,
+        lastName: 'L',
+        gender: 'unknown',
+        age: 30,
+        name: item.name,
+        slug: `s${item.id}`,
+        email: `u${item.id}@example.com`,
+        type: 'customer',
+        body: 'b',
+        createdBy: { first: 'F', last: 'L', email: 'u@example.com' },
+      }));
+      return {
+        _embedded: { [kind]: items },
+        page: { size, total_elements: TOTAL, total_pages: Math.ceil(TOTAL / size), number: p },
+      };
+    },
+    answer: () => ({
+      id: 1,
+      tags: [{ tag: 'existing' }],
+      _embedded: {
+        conversations: [{ id: 1 }],
+        customers: [{ id: 1 }],
+        mailboxes: [{ id: 1 }],
+        threads: [{ id: 1 }],
+        savedReplies: [{ id: 1 }],
+        users: [{ id: 1 }],
+      },
+      page: { size: 1, total_elements: 1, total_pages: 1, number: 1 },
+    }),
+    numbers: true,
+    opts: { customerEmail: 'u@example.com', subject: 's', firstName: 'f' },
+  },
   mautic: {
     page: ({ searchParams }) => {
       const items = page(Number(searchParams.get('start')), Number(searchParams.get('limit')));
@@ -1102,6 +1148,7 @@ const OPTIONAL_DONE = [
   'google-chat',
   'google-contacts',
   'google-sheets',
+  'helpscout',
   'odoo',
   'sendgrid',
   'sentry',
@@ -1289,7 +1336,9 @@ describe('An optional field with a list of choices that is not complete', () => 
       requests.some((request) => typed.sent.test(request))
     );
     expect(sends).toContain(true);
-    const calls = await run(field, id);
+    // Help Scout optional IDs treat numeric 0 as unset (tested below) while refusing the text "0"
+    const calls =
+      field.app === 'helpscout' && id === '0' ? await runWith(field, id) : await run(field, id);
     expect(
       calls.filter((_call, index) => sends[index]).flatMap(({ requests }) => requests)
     ).toEqual([]);
@@ -1316,6 +1365,35 @@ describe('An optional field with a list of choices that is not complete', () => 
     expect(uriReqs.length).toBeGreaterThan(0);
     expect(uriReqs.join('\n')).toContain(uri);
     expect(uriReqs.join('\n')).not.toContain('event_types/https');
+  });
+
+  it.each([
+    'helpscout/list_conversations/mailbox',
+    'helpscout/list_customers/mailbox',
+    'helpscout/list_users/mailbox',
+    'helpscout/assigned_conversation/mailboxId',
+    'helpscout/new_conversation/mailboxId',
+  ])('Help Scout %s treats 0 as no filter', async (target) => {
+    const field = optionalSentFields.find((f) => nameOf(f) === target);
+    expect(field).toBeDefined();
+    const calls = await runWith(field!, 0);
+    expect(calls.every(({ error }) => !error)).toBe(true);
+    const reqs = calls.flatMap(({ requests }) => requests);
+    expect(reqs.length).toBeGreaterThan(0);
+    expect(reqs.join('\n')).not.toMatch(/mailbox=0|"mailboxIds":\[0\]/);
+  });
+
+  it('Help Scout create_conversation falls through to customerEmail when customerId is 0', async () => {
+    const field = optionalSentFields.find(
+      (f) => nameOf(f) === 'helpscout/create_conversation/customerId'
+    );
+    expect(field).toBeDefined();
+    const calls = await runWith(field!, 0);
+    expect(calls.every(({ error }) => !error)).toBe(true);
+    const reqs = calls.flatMap(({ requests }) => requests);
+    expect(reqs.length).toBeGreaterThan(0);
+    expect(reqs.join('\n')).not.toContain('"id":0');
+    expect(reqs.join('\n')).toContain('"email":');
   });
 });
 
