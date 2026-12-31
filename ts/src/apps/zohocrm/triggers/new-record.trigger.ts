@@ -1,6 +1,7 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { ZOHO_CRM_APP_NAME, ZohoCrmError } from '../constants';
 import { TZohoCrmRequestOptions, zohoCrmApiClient } from '../helpers/constants';
 import { extractZohoCrmErrorMessage } from '../helpers/extract-error';
@@ -11,6 +12,7 @@ import {
   getZohoCrmModuleFields,
   getZohoCrmModuleFieldsResponseType,
 } from '../helpers/get-module-fields';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'new_record';
 
@@ -194,7 +196,7 @@ const fetchLatestRecords = async (options: TFetchRowsOptions): Promise<TRecordsR
     if (!phone && !email && !word && (!field_filter || field_filter.length === 0)) {
       records = await zohoCrmApiClient<TRecordsResponse>({
         ...requestConfig,
-        path: module,
+        path: apiPath`${typedId(module, 'module')}`,
         params: {
           ...commonParams,
           ...(fields?.length ? { fields: fields.join(',') } : { fields: 'id' }),
@@ -209,7 +211,7 @@ const fetchLatestRecords = async (options: TFetchRowsOptions): Promise<TRecordsR
 
       records = await zohoCrmApiClient<TRecordsResponse>({
         ...requestConfig,
-        path: `${module}/search`,
+        path: apiPath`${typedId(module, 'module')}/search`,
         params: {
           ...commonParams,
           ...(phone && { phone }),

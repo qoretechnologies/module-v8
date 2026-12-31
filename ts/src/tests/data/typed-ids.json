@@ -225,7 +225,8 @@
     },
     "zohocrm": {
       "getZohoCrmRecordIdAllowedValues": {
-        "limit": 500
+        "limit": 600,
+        "says": "The list of choices has at most the 600 most recent records; for another one, type its ID"
       }
     }
   },
@@ -303,8 +304,7 @@
       "get_task/task_id",
       "move_task_to_section/task_id",
       "update_task/task_id"
-    ],
-    "zohocrm": ["delete_record/record_id", "get_record/record_id", "update_record/record_id"]
+    ]
   },
   "not_sent": {
     "survey-monkey/update_collector/survey_id": "it only chooses the list of the collectors; the address has the collector",

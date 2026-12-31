@@ -588,8 +588,8 @@
           "message": "Nach bestimmten Datensatz-IDs filtern"
         },
         "app.Wm9ob0NSTQ.action.bGlzdF9yZWNvcmRz.option.aWRz.desc": {
-          "source": "Optional list of specific record IDs to retrieve. When provided, only records with these IDs will be returned. This is useful for fetching a specific set of records rather than paginating through all records.",
-          "message": "Optionale Liste bestimmter Datensatz-IDs, die abgerufen werden sollen. Wenn angegeben, werden nur Datensätze mit diesen IDs zurückgegeben. Dies ist nützlich, um eine bestimmte Menge von Datensätzen abzurufen, anstatt alle Datensätze zu paginieren."
+          "source": "Optional list of specific record IDs to retrieve. When provided, only records with these IDs will be returned. This is useful for fetching a specific set of records rather than paginating through all records. The list of choices has at most the 600 most recent records; for another one, type its ID.",
+          "message": "Optionale Liste bestimmter Datensatz-IDs, die abgerufen werden sollen. Wenn angegeben, werden nur Datensätze mit diesen IDs zurückgegeben. Dies ist nützlich, um eine bestimmte Menge von Datensätzen abzurufen, anstatt alle Datensätze zu paginieren. Zur Auswahl stehen höchstens die 600 neuesten Datensätze; geben Sie für einen anderen dessen ID ein."
         },
         "app.Wm9ob0NSTQ.action.bGlzdF9yZWNvcmRz.option.c29ydA.display_name": {
           "source": "Sort configuration",
@@ -744,8 +744,8 @@
           "message": "Die eindeutige Kennung des zu aktualisierenden Datensatzes"
         },
         "app.Wm9ob0NSTQ.action.dXBkYXRlX3JlY29yZA.option.cmVjb3JkX2lk.desc": {
-          "source": "Enter or select the unique record ID of the record you want to update. Record IDs can be retrieved using the Get Records API or from webhook notifications. The record must exist in the specified module.",
-          "message": "Geben Sie die eindeutige Datensatz-ID des Datensatzes ein, den Sie aktualisieren möchten, oder wählen Sie diese aus. Datensatz-IDs können über die Get Records API oder aus Webhook-Benachrichtigungen abgerufen werden. Der Datensatz muss im angegebenen Modul vorhanden sein."
+          "source": "Enter or select the unique record ID of the record you want to update. Record IDs can be retrieved using the Get Records API or from webhook notifications. The record must exist in the specified module. The list of choices has at most the 600 most recent records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "Geben Sie die eindeutige Datensatz-ID des Datensatzes ein, den Sie aktualisieren möchten, oder wählen Sie diese aus. Datensatz-IDs können über die Get Records API oder aus Webhook-Benachrichtigungen abgerufen werden. Der Datensatz muss im angegebenen Modul vorhanden sein. Zur Auswahl stehen höchstens die 600 neuesten Datensätze; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Datensatz treffen."
         },
         "app.Wm9ob0NSTQ.action.dXBkYXRlX3JlY29yZA.option.cHJvcGVydGllcw.display_name": {
           "source": "Updated properties",
@@ -792,8 +792,8 @@
           "message": "Die eindeutige Kennung des zu löschenden Datensatzes"
         },
         "app.Wm9ob0NSTQ.action.ZGVsZXRlX3JlY29yZA.option.cmVjb3JkX2lk.desc": {
-          "source": "Enter or select the unique record ID of the record you want to delete. Record IDs can be retrieved using the Get Records API. Deleting a record that has already been deleted will result in an error.",
-          "message": "Geben Sie die eindeutige Datensatz-ID des Datensatzes ein oder wählen Sie sie aus, den Sie löschen möchten. Datensatz-IDs können über die Get Records-API abgerufen werden. Das Löschen eines bereits gelöschten Datensatzes führt zu einem Fehler."
+          "source": "Enter or select the unique record ID of the record you want to delete. Record IDs can be retrieved using the Get Records API. Deleting a record that has already been deleted will result in an error. The list of choices has at most the 600 most recent records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "Geben Sie die eindeutige Datensatz-ID des Datensatzes ein oder wählen Sie sie aus, den Sie löschen möchten. Datensatz-IDs können über die Get Records-API abgerufen werden. Das Löschen eines bereits gelöschten Datensatzes führt zu einem Fehler. Zur Auswahl stehen höchstens die 600 neuesten Datensätze; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Datensatz treffen."
         },
         "app.Wm9ob0NSTQ.action.Z2V0X3JlY29yZA.display_name": {
           "source": "Get record",
@@ -828,8 +828,8 @@
           "message": "Die eindeutige Kennung des abzurufenden Datensatzes"
         },
         "app.Wm9ob0NSTQ.action.Z2V0X3JlY29yZA.option.cmVjb3JkX2lk.desc": {
-          "source": "Enter or select the unique record ID of the record you want to fetch. Record IDs can be obtained from the Get Records API, search results, or webhook notifications. The record must exist in the specified module.",
-          "message": "Geben Sie die eindeutige Datensatz-ID des Datensatzes ein oder wählen Sie sie aus, den Sie abrufen möchten. Datensatz-IDs können über die Get Records-API, Suchergebnisse oder Webhook-Benachrichtigungen abgerufen werden. Der Datensatz muss im angegebenen Modul existieren."
+          "source": "Enter or select the unique record ID of the record you want to fetch. Record IDs can be obtained from the Get Records API, search results, or webhook notifications. The record must exist in the specified module. The list of choices has at most the 600 most recent records; for another one, type its ID.",
+          "message": "Geben Sie die eindeutige Datensatz-ID des Datensatzes ein oder wählen Sie sie aus, den Sie abrufen möchten. Datensatz-IDs können über die Get Records-API, Suchergebnisse oder Webhook-Benachrichtigungen abgerufen werden. Der Datensatz muss im angegebenen Modul existieren. Zur Auswahl stehen höchstens die 600 neuesten Datensätze; geben Sie für einen anderen dessen ID ein."
         },
         "app.Wm9ob0NSTQ.action.bGlzdF91c2Vycw.display_name": {
           "source": "List users",
@@ -1076,8 +1076,8 @@
           "message": "IDs der zu taggenden Datensätze"
         },
         "app.Wm9ob0NSTQ.action.YWRkX3RhZ3NfdG9fcmVjb3Jkcw.option.cmVjb3Jkcw.desc": {
-          "source": "List of unique record IDs to which you want to add tags. You can specify a maximum of 500 record IDs per API call. Use the Get Records API or search API to retrieve valid record IDs.",
-          "message": "Liste eindeutiger Datensatz-IDs, denen Sie Tags hinzufügen möchten. Sie können maximal 500 Datensatz-IDs pro API-Aufruf angeben. Verwenden Sie die Get Records-API oder die Such-API, um gültige Datensatz-IDs abzurufen."
+          "source": "List of unique record IDs to which you want to add tags. You can specify a maximum of 500 record IDs per API call. Use the Get Records API or search API to retrieve valid record IDs. The list of choices has at most the 600 most recent records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "Liste eindeutiger Datensatz-IDs, denen Sie Tags hinzufügen möchten. Sie können maximal 500 Datensatz-IDs pro API-Aufruf angeben. Verwenden Sie die Get Records-API oder die Such-API, um gültige Datensatz-IDs abzurufen. Zur Auswahl stehen höchstens die 600 neuesten Datensätze; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Datensatz treffen."
         },
         "app.Wm9ob0NSTQ.action.YWRkX3RhZ3NfdG9fcmVjb3Jkcw.option.b3Zlcl93cml0ZQ.display_name": {
           "source": "Overwrite existing tags",

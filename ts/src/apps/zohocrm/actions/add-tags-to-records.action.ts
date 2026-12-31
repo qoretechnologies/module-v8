@@ -6,6 +6,7 @@ import { extractZohoCrmErrorMessage } from '../helpers/extract-error';
 import { getZohoCRMModuleApiNameAllowedValues } from '../helpers/get-module-allowed-values';
 import { getZohoCrmRecordIdAllowedValues } from '../helpers/get-record-id-allowed-values';
 import { getZohoCRMTagsAllowedValues } from '../helpers/get-tag-allowed-values';
+import { typedId } from '../helpers/typed-id';
 import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'add_tags_to_records';
@@ -74,13 +75,13 @@ const AddTagsToRecords = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const response = await zohoCrmApiClient<TAddTagsResponse>({
-        path: apiPath`${module}/actions/add_tags`,
+        path: apiPath`${typedId(module, 'module')}/actions/add_tags`,
         method: 'POST',
         token,
         url,
         body: {
           tags,
-          ids: records,
+          ids: records.map((id: string) => typedId(id, 'records')),
           over_write,
         },
       });

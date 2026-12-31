@@ -5,7 +5,8 @@ import { zohoCrmApiClient } from '../helpers/constants';
 import { extractZohoCrmErrorMessage } from '../helpers/extract-error';
 import { getZohoCRMModuleApiNameAllowedValues } from '../helpers/get-module-allowed-values';
 import { getZohoCrmRecordIdAllowedValues } from '../helpers/get-record-id-allowed-values';
-import { encodePathId } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'delete_record';
 
@@ -20,6 +21,7 @@ const options = {
     type: 'string',
     required: true,
     depends_on: ['module'],
+    allowed_values_creatable: true,
     get_allowed_values: getZohoCrmRecordIdAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -39,7 +41,7 @@ const DeleteRecord = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       await zohoCrmApiClient({
-        path: `${encodePathId(module, 'module', ZohoCrmError)}/${encodePathId(record_id, 'record_id', ZohoCrmError)}`,
+        path: apiPath`${typedId(module, 'module')}/${typedId(record_id, 'record_id')}`,
         method: 'DELETE',
         token,
         url,

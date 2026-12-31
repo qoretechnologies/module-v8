@@ -11186,7 +11186,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * E​n​t​e​r​ ​o​r​ ​s​e​l​e​c​t​ ​t​h​e​ ​u​n​i​q​u​e​ ​r​e​c​o​r​d​ ​I​D​ ​o​f​ ​t​h​e​ ​r​e​c​o​r​d​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​u​p​d​a​t​e​.​ ​R​e​c​o​r​d​ ​I​D​s​ ​c​a​n​ ​b​e​ ​r​e​t​r​i​e​v​e​d​ ​u​s​i​n​g​ ​t​h​e​ ​G​e​t​ ​R​e​c​o​r​d​s​ ​A​P​I​ ​o​r​ ​f​r​o​m​ ​w​e​b​h​o​o​k​ ​n​o​t​i​f​i​c​a​t​i​o​n​s​.​ ​T​h​e​ ​r​e​c​o​r​d​ ​m​u​s​t​ ​e​x​i​s​t​ ​i​n​ ​t​h​e​ ​s​p​e​c​i​f​i​e​d​ ​m​o​d​u​l​e​.
+							 * E​n​t​e​r​ ​o​r​ ​s​e​l​e​c​t​ ​t​h​e​ ​u​n​i​q​u​e​ ​r​e​c​o​r​d​ ​I​D​ ​o​f​ ​t​h​e​ ​r​e​c​o​r​d​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​u​p​d​a​t​e​.​ ​R​e​c​o​r​d​ ​I​D​s​ ​c​a​n​ ​b​e​ ​r​e​t​r​i​e​v​e​d​ ​u​s​i​n​g​ ​t​h​e​ ​G​e​t​ ​R​e​c​o​r​d​s​ ​A​P​I​ ​o​r​ ​f​r​o​m​ ​w​e​b​h​o​o​k​ ​n​o​t​i​f​i​c​a​t​i​o​n​s​.​ ​T​h​e​ ​r​e​c​o​r​d​ ​m​u​s​t​ ​e​x​i​s​t​ ​i​n​ ​t​h​e​ ​s​p​e​c​i​f​i​e​d​ ​m​o​d​u​l​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​6​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​r​e​c​o​r​d​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​r​e​c​o​r​d​.
 							 */
 							longDesc: string
 						}
@@ -11244,7 +11244,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * E​n​t​e​r​ ​o​r​ ​s​e​l​e​c​t​ ​t​h​e​ ​u​n​i​q​u​e​ ​r​e​c​o​r​d​ ​I​D​ ​o​f​ ​t​h​e​ ​r​e​c​o​r​d​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​d​e​l​e​t​e​.​ ​R​e​c​o​r​d​ ​I​D​s​ ​c​a​n​ ​b​e​ ​r​e​t​r​i​e​v​e​d​ ​u​s​i​n​g​ ​t​h​e​ ​G​e​t​ ​R​e​c​o​r​d​s​ ​A​P​I​.​ ​D​e​l​e​t​i​n​g​ ​a​ ​r​e​c​o​r​d​ ​t​h​a​t​ ​h​a​s​ ​a​l​r​e​a​d​y​ ​b​e​e​n​ ​d​e​l​e​t​e​d​ ​w​i​l​l​ ​r​e​s​u​l​t​ ​i​n​ ​a​n​ ​e​r​r​o​r​.
+							 * E​n​t​e​r​ ​o​r​ ​s​e​l​e​c​t​ ​t​h​e​ ​u​n​i​q​u​e​ ​r​e​c​o​r​d​ ​I​D​ ​o​f​ ​t​h​e​ ​r​e​c​o​r​d​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​d​e​l​e​t​e​.​ ​R​e​c​o​r​d​ ​I​D​s​ ​c​a​n​ ​b​e​ ​r​e​t​r​i​e​v​e​d​ ​u​s​i​n​g​ ​t​h​e​ ​G​e​t​ ​R​e​c​o​r​d​s​ ​A​P​I​.​ ​D​e​l​e​t​i​n​g​ ​a​ ​r​e​c​o​r​d​ ​t​h​a​t​ ​h​a​s​ ​a​l​r​e​a​d​y​ ​b​e​e​n​ ​d​e​l​e​t​e​d​ ​w​i​l​l​ ​r​e​s​u​l​t​ ​i​n​ ​a​n​ ​e​r​r​o​r​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​6​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​r​e​c​o​r​d​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​r​e​c​o​r​d​.
 							 */
 							longDesc: string
 						}
@@ -11288,7 +11288,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * E​n​t​e​r​ ​o​r​ ​s​e​l​e​c​t​ ​t​h​e​ ​u​n​i​q​u​e​ ​r​e​c​o​r​d​ ​I​D​ ​o​f​ ​t​h​e​ ​r​e​c​o​r​d​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​f​e​t​c​h​.​ ​R​e​c​o​r​d​ ​I​D​s​ ​c​a​n​ ​b​e​ ​o​b​t​a​i​n​e​d​ ​f​r​o​m​ ​t​h​e​ ​G​e​t​ ​R​e​c​o​r​d​s​ ​A​P​I​,​ ​s​e​a​r​c​h​ ​r​e​s​u​l​t​s​,​ ​o​r​ ​w​e​b​h​o​o​k​ ​n​o​t​i​f​i​c​a​t​i​o​n​s​.​ ​T​h​e​ ​r​e​c​o​r​d​ ​m​u​s​t​ ​e​x​i​s​t​ ​i​n​ ​t​h​e​ ​s​p​e​c​i​f​i​e​d​ ​m​o​d​u​l​e​.
+							 * E​n​t​e​r​ ​o​r​ ​s​e​l​e​c​t​ ​t​h​e​ ​u​n​i​q​u​e​ ​r​e​c​o​r​d​ ​I​D​ ​o​f​ ​t​h​e​ ​r​e​c​o​r​d​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​f​e​t​c​h​.​ ​R​e​c​o​r​d​ ​I​D​s​ ​c​a​n​ ​b​e​ ​o​b​t​a​i​n​e​d​ ​f​r​o​m​ ​t​h​e​ ​G​e​t​ ​R​e​c​o​r​d​s​ ​A​P​I​,​ ​s​e​a​r​c​h​ ​r​e​s​u​l​t​s​,​ ​o​r​ ​w​e​b​h​o​o​k​ ​n​o​t​i​f​i​c​a​t​i​o​n​s​.​ ​T​h​e​ ​r​e​c​o​r​d​ ​m​u​s​t​ ​e​x​i​s​t​ ​i​n​ ​t​h​e​ ​s​p​e​c​i​f​i​e​d​ ​m​o​d​u​l​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​6​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​r​e​c​o​r​d​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -11374,7 +11374,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * O​p​t​i​o​n​a​l​ ​l​i​s​t​ ​o​f​ ​s​p​e​c​i​f​i​c​ ​r​e​c​o​r​d​ ​I​D​s​ ​t​o​ ​r​e​t​r​i​e​v​e​.​ ​W​h​e​n​ ​p​r​o​v​i​d​e​d​,​ ​o​n​l​y​ ​r​e​c​o​r​d​s​ ​w​i​t​h​ ​t​h​e​s​e​ ​I​D​s​ ​w​i​l​l​ ​b​e​ ​r​e​t​u​r​n​e​d​.​ ​T​h​i​s​ ​i​s​ ​u​s​e​f​u​l​ ​f​o​r​ ​f​e​t​c​h​i​n​g​ ​a​ ​s​p​e​c​i​f​i​c​ ​s​e​t​ ​o​f​ ​r​e​c​o​r​d​s​ ​r​a​t​h​e​r​ ​t​h​a​n​ ​p​a​g​i​n​a​t​i​n​g​ ​t​h​r​o​u​g​h​ ​a​l​l​ ​r​e​c​o​r​d​s​.
+							 * O​p​t​i​o​n​a​l​ ​l​i​s​t​ ​o​f​ ​s​p​e​c​i​f​i​c​ ​r​e​c​o​r​d​ ​I​D​s​ ​t​o​ ​r​e​t​r​i​e​v​e​.​ ​W​h​e​n​ ​p​r​o​v​i​d​e​d​,​ ​o​n​l​y​ ​r​e​c​o​r​d​s​ ​w​i​t​h​ ​t​h​e​s​e​ ​I​D​s​ ​w​i​l​l​ ​b​e​ ​r​e​t​u​r​n​e​d​.​ ​T​h​i​s​ ​i​s​ ​u​s​e​f​u​l​ ​f​o​r​ ​f​e​t​c​h​i​n​g​ ​a​ ​s​p​e​c​i​f​i​c​ ​s​e​t​ ​o​f​ ​r​e​c​o​r​d​s​ ​r​a​t​h​e​r​ ​t​h​a​n​ ​p​a​g​i​n​a​t​i​n​g​ ​t​h​r​o​u​g​h​ ​a​l​l​ ​r​e​c​o​r​d​s​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​6​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​r​e​c​o​r​d​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -11688,7 +11688,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * L​i​s​t​ ​o​f​ ​u​n​i​q​u​e​ ​r​e​c​o​r​d​ ​I​D​s​ ​t​o​ ​w​h​i​c​h​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​a​d​d​ ​t​a​g​s​.​ ​Y​o​u​ ​c​a​n​ ​s​p​e​c​i​f​y​ ​a​ ​m​a​x​i​m​u​m​ ​o​f​ ​5​0​0​ ​r​e​c​o​r​d​ ​I​D​s​ ​p​e​r​ ​A​P​I​ ​c​a​l​l​.​ ​U​s​e​ ​t​h​e​ ​G​e​t​ ​R​e​c​o​r​d​s​ ​A​P​I​ ​o​r​ ​s​e​a​r​c​h​ ​A​P​I​ ​t​o​ ​r​e​t​r​i​e​v​e​ ​v​a​l​i​d​ ​r​e​c​o​r​d​ ​I​D​s​.
+							 * L​i​s​t​ ​o​f​ ​u​n​i​q​u​e​ ​r​e​c​o​r​d​ ​I​D​s​ ​t​o​ ​w​h​i​c​h​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​a​d​d​ ​t​a​g​s​.​ ​Y​o​u​ ​c​a​n​ ​s​p​e​c​i​f​y​ ​a​ ​m​a​x​i​m​u​m​ ​o​f​ ​5​0​0​ ​r​e​c​o​r​d​ ​I​D​s​ ​p​e​r​ ​A​P​I​ ​c​a​l​l​.​ ​U​s​e​ ​t​h​e​ ​G​e​t​ ​R​e​c​o​r​d​s​ ​A​P​I​ ​o​r​ ​s​e​a​r​c​h​ ​A​P​I​ ​t​o​ ​r​e​t​r​i​e​v​e​ ​v​a​l​i​d​ ​r​e​c​o​r​d​ ​I​D​s​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​6​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​r​e​c​o​r​d​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​r​e​c​o​r​d​.
 							 */
 							longDesc: string
 						}
@@ -131000,7 +131000,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Enter or select the unique record ID of the record you want to update. Record IDs can be retrieved using the Get Records API or from webhook notifications. The record must exist in the specified module.
+							 * Enter or select the unique record ID of the record you want to update. Record IDs can be retrieved using the Get Records API or from webhook notifications. The record must exist in the specified module. The list of choices has at most the 600 most recent records; for another one, type its ID. Check it: a wrong ID can hit another record.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -131058,7 +131058,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Enter or select the unique record ID of the record you want to delete. Record IDs can be retrieved using the Get Records API. Deleting a record that has already been deleted will result in an error.
+							 * Enter or select the unique record ID of the record you want to delete. Record IDs can be retrieved using the Get Records API. Deleting a record that has already been deleted will result in an error. The list of choices has at most the 600 most recent records; for another one, type its ID. Check it: a wrong ID can hit another record.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -131102,7 +131102,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Enter or select the unique record ID of the record you want to fetch. Record IDs can be obtained from the Get Records API, search results, or webhook notifications. The record must exist in the specified module.
+							 * Enter or select the unique record ID of the record you want to fetch. Record IDs can be obtained from the Get Records API, search results, or webhook notifications. The record must exist in the specified module. The list of choices has at most the 600 most recent records; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -131188,7 +131188,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Optional list of specific record IDs to retrieve. When provided, only records with these IDs will be returned. This is useful for fetching a specific set of records rather than paginating through all records.
+							 * Optional list of specific record IDs to retrieve. When provided, only records with these IDs will be returned. This is useful for fetching a specific set of records rather than paginating through all records. The list of choices has at most the 600 most recent records; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -131502,7 +131502,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * List of unique record IDs to which you want to add tags. You can specify a maximum of 500 record IDs per API call. Use the Get Records API or search API to retrieve valid record IDs.
+							 * List of unique record IDs to which you want to add tags. You can specify a maximum of 500 record IDs per API call. Use the Get Records API or search API to retrieve valid record IDs. The list of choices has at most the 600 most recent records; for another one, type its ID. Check it: a wrong ID can hit another record.
 							 */
 							longDesc: () => LocalizedString
 						}

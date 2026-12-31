@@ -588,8 +588,8 @@
           "message": "Фільтрувати за певними ID записів"
         },
         "app.Wm9ob0NSTQ.action.bGlzdF9yZWNvcmRz.option.aWRz.desc": {
-          "source": "Optional list of specific record IDs to retrieve. When provided, only records with these IDs will be returned. This is useful for fetching a specific set of records rather than paginating through all records.",
-          "message": "Необов'язковий список конкретних ID записів для отримання. Якщо вказано, повертатимуться лише записи з цими ID. Це корисно для вибірки конкретного набору записів замість пагінації по всіх записах."
+          "source": "Optional list of specific record IDs to retrieve. When provided, only records with these IDs will be returned. This is useful for fetching a specific set of records rather than paginating through all records. The list of choices has at most the 600 most recent records; for another one, type its ID.",
+          "message": "Необов'язковий список конкретних ID записів для отримання. Якщо вказано, повертатимуться лише записи з цими ID. Це корисно для вибірки конкретного набору записів замість пагінації по всіх записах. Для вибору доступні щонайбільше 600 найновіших записів; для іншого введіть його ID."
         },
         "app.Wm9ob0NSTQ.action.bGlzdF9yZWNvcmRz.option.c29ydA.display_name": {
           "source": "Sort configuration",
@@ -744,8 +744,8 @@
           "message": "Унікальний ідентифікатор запису для оновлення"
         },
         "app.Wm9ob0NSTQ.action.dXBkYXRlX3JlY29yZA.option.cmVjb3JkX2lk.desc": {
-          "source": "Enter or select the unique record ID of the record you want to update. Record IDs can be retrieved using the Get Records API or from webhook notifications. The record must exist in the specified module.",
-          "message": "Введіть або виберіть унікальний ID запису, який потрібно оновити. Ідентифікатори записів можна отримати за допомогою Get Records API або зі сповіщень вебхуків. Запис повинен існувати у вказаному модулі."
+          "source": "Enter or select the unique record ID of the record you want to update. Record IDs can be retrieved using the Get Records API or from webhook notifications. The record must exist in the specified module. The list of choices has at most the 600 most recent records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "Введіть або виберіть унікальний ID запису, який потрібно оновити. Ідентифікатори записів можна отримати за допомогою Get Records API або зі сповіщень вебхуків. Запис повинен існувати у вказаному модулі. Для вибору доступні щонайбільше 600 найновіших записів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого запису."
         },
         "app.Wm9ob0NSTQ.action.dXBkYXRlX3JlY29yZA.option.cHJvcGVydGllcw.display_name": {
           "source": "Updated properties",
@@ -792,8 +792,8 @@
           "message": "Унікальний ідентифікатор запису для видалення"
         },
         "app.Wm9ob0NSTQ.action.ZGVsZXRlX3JlY29yZA.option.cmVjb3JkX2lk.desc": {
-          "source": "Enter or select the unique record ID of the record you want to delete. Record IDs can be retrieved using the Get Records API. Deleting a record that has already been deleted will result in an error.",
-          "message": "Введіть або виберіть унікальний ідентифікатор (ID) запису, який потрібно видалити. Ідентифікатори записів можна отримати за допомогою Get Records API. Видалення запису, який уже було видалено, призведе до помилки."
+          "source": "Enter or select the unique record ID of the record you want to delete. Record IDs can be retrieved using the Get Records API. Deleting a record that has already been deleted will result in an error. The list of choices has at most the 600 most recent records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "Введіть або виберіть унікальний ідентифікатор (ID) запису, який потрібно видалити. Ідентифікатори записів можна отримати за допомогою Get Records API. Видалення запису, який уже було видалено, призведе до помилки. Для вибору доступні щонайбільше 600 найновіших записів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого запису."
         },
         "app.Wm9ob0NSTQ.action.Z2V0X3JlY29yZA.display_name": {
           "source": "Get record",
@@ -828,8 +828,8 @@
           "message": "Унікальний ідентифікатор запису для отримання"
         },
         "app.Wm9ob0NSTQ.action.Z2V0X3JlY29yZA.option.cmVjb3JkX2lk.desc": {
-          "source": "Enter or select the unique record ID of the record you want to fetch. Record IDs can be obtained from the Get Records API, search results, or webhook notifications. The record must exist in the specified module.",
-          "message": "Введіть або виберіть унікальний ID запису, який потрібно отримати. ID записів можна отримати з Get Records API, результатів пошуку або сповіщень вебхуків. Запис повинен існувати у вказаному модулі."
+          "source": "Enter or select the unique record ID of the record you want to fetch. Record IDs can be obtained from the Get Records API, search results, or webhook notifications. The record must exist in the specified module. The list of choices has at most the 600 most recent records; for another one, type its ID.",
+          "message": "Введіть або виберіть унікальний ID запису, який потрібно отримати. ID записів можна отримати з Get Records API, результатів пошуку або сповіщень вебхуків. Запис повинен існувати у вказаному модулі. Для вибору доступні щонайбільше 600 найновіших записів; для іншого введіть його ID."
         },
         "app.Wm9ob0NSTQ.action.bGlzdF91c2Vycw.display_name": {
           "source": "List users",
@@ -1076,8 +1076,8 @@
           "message": "ID записів для додавання тегів"
         },
         "app.Wm9ob0NSTQ.action.YWRkX3RhZ3NfdG9fcmVjb3Jkcw.option.cmVjb3Jkcw.desc": {
-          "source": "List of unique record IDs to which you want to add tags. You can specify a maximum of 500 record IDs per API call. Use the Get Records API or search API to retrieve valid record IDs.",
-          "message": "Список унікальних ID записів, до яких потрібно додати теги. Можна вказати щонайбільше 500 ID записів на один виклик API. Використовуйте Get Records API або API пошуку для отримання дійсних ID записів."
+          "source": "List of unique record IDs to which you want to add tags. You can specify a maximum of 500 record IDs per API call. Use the Get Records API or search API to retrieve valid record IDs. The list of choices has at most the 600 most recent records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "Список унікальних ID записів, до яких потрібно додати теги. Можна вказати щонайбільше 500 ID записів на один виклик API. Використовуйте Get Records API або API пошуку для отримання дійсних ID записів. Для вибору доступні щонайбільше 600 найновіших записів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого запису."
         },
         "app.Wm9ob0NSTQ.action.YWRkX3RhZ3NfdG9fcmVjb3Jkcw.option.b3Zlcl93cml0ZQ.display_name": {
           "source": "Overwrite existing tags",

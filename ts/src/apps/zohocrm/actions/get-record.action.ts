@@ -1,11 +1,13 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { ZOHO_CRM_APP_NAME, ZohoCrmError } from '../constants';
 import { zohoCrmApiClient } from '../helpers/constants';
 import { extractZohoCrmErrorMessage } from '../helpers/extract-error';
 import { getZohoCRMModuleApiNameAllowedValues } from '../helpers/get-module-allowed-values';
 import { getZohoCrmModuleFieldsResponseType } from '../helpers/get-module-fields';
 import { getZohoCrmRecordIdAllowedValues } from '../helpers/get-record-id-allowed-values';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'get_record';
 
@@ -20,6 +22,7 @@ const options = {
     type: 'string',
     required: true,
     depends_on: ['module'],
+    allowed_values_creatable: true,
     get_allowed_values: getZohoCrmRecordIdAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -39,7 +42,7 @@ const GetRecord = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const response = await zohoCrmApiClient<{ data: Array<Record<string, any>> }>({
-        path: `${module}/${record_id}`,
+        path: apiPath`${typedId(module, 'module')}/${typedId(record_id, 'record_id')}`,
         method: 'GET',
         token,
         url,

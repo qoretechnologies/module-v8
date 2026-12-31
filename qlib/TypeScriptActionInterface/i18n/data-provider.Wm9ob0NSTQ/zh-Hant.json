@@ -588,8 +588,8 @@
           "message": "依特定記錄 ID 篩選"
         },
         "app.Wm9ob0NSTQ.action.bGlzdF9yZWNvcmRz.option.aWRz.desc": {
-          "source": "Optional list of specific record IDs to retrieve. When provided, only records with these IDs will be returned. This is useful for fetching a specific set of records rather than paginating through all records.",
-          "message": "要檢索的特定記錄 ID 選用清單。提供時，將僅傳回具有這些 ID 的記錄。這對於擷取一組特定記錄而不是逐頁瀏覽所有記錄非常有用。"
+          "source": "Optional list of specific record IDs to retrieve. When provided, only records with these IDs will be returned. This is useful for fetching a specific set of records rather than paginating through all records. The list of choices has at most the 600 most recent records; for another one, type its ID.",
+          "message": "要檢索的特定記錄 ID 選用清單。提供時，將僅傳回具有這些 ID 的記錄。這對於擷取一組特定記錄而不是逐頁瀏覽所有記錄非常有用。選項最多包含最近的 600 筆記錄；如需其他記錄，請輸入其 ID。"
         },
         "app.Wm9ob0NSTQ.action.bGlzdF9yZWNvcmRz.option.c29ydA.display_name": {
           "source": "Sort configuration",
@@ -744,8 +744,8 @@
           "message": "要更新之記錄的唯一識別碼"
         },
         "app.Wm9ob0NSTQ.action.dXBkYXRlX3JlY29yZA.option.cmVjb3JkX2lk.desc": {
-          "source": "Enter or select the unique record ID of the record you want to update. Record IDs can be retrieved using the Get Records API or from webhook notifications. The record must exist in the specified module.",
-          "message": "輸入或選取要更新之記錄的唯一記錄 ID。記錄 ID 可使用 Get Records API 或從 Webhook 通知中擷取。該記錄必須存在於指定的模組中。"
+          "source": "Enter or select the unique record ID of the record you want to update. Record IDs can be retrieved using the Get Records API or from webhook notifications. The record must exist in the specified module. The list of choices has at most the 600 most recent records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "輸入或選取要更新之記錄的唯一記錄 ID。記錄 ID 可使用 Get Records API 或從 Webhook 通知中擷取。該記錄必須存在於指定的模組中。選項最多包含最近的 600 筆記錄；如需其他記錄，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他記錄。"
         },
         "app.Wm9ob0NSTQ.action.dXBkYXRlX3JlY29yZA.option.cHJvcGVydGllcw.display_name": {
           "source": "Updated properties",
@@ -792,8 +792,8 @@
           "message": "要刪除記錄的唯一識別碼"
         },
         "app.Wm9ob0NSTQ.action.ZGVsZXRlX3JlY29yZA.option.cmVjb3JkX2lk.desc": {
-          "source": "Enter or select the unique record ID of the record you want to delete. Record IDs can be retrieved using the Get Records API. Deleting a record that has already been deleted will result in an error.",
-          "message": "輸入或選取要刪除的記錄之唯一記錄 ID。記錄 ID 可使用「取得記錄」API 檢索。刪除已刪除的記錄將會導致錯誤。"
+          "source": "Enter or select the unique record ID of the record you want to delete. Record IDs can be retrieved using the Get Records API. Deleting a record that has already been deleted will result in an error. The list of choices has at most the 600 most recent records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "輸入或選取要刪除的記錄之唯一記錄 ID。記錄 ID 可使用「取得記錄」API 檢索。刪除已刪除的記錄將會導致錯誤。選項最多包含最近的 600 筆記錄；如需其他記錄，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他記錄。"
         },
         "app.Wm9ob0NSTQ.action.Z2V0X3JlY29yZA.display_name": {
           "source": "Get record",
@@ -828,8 +828,8 @@
           "message": "要檢索之記錄的唯一識別碼"
         },
         "app.Wm9ob0NSTQ.action.Z2V0X3JlY29yZA.option.cmVjb3JkX2lk.desc": {
-          "source": "Enter or select the unique record ID of the record you want to fetch. Record IDs can be obtained from the Get Records API, search results, or webhook notifications. The record must exist in the specified module.",
-          "message": "輸入或選取您要擷取之記錄的唯一記錄 ID。記錄 ID 可從 Get Records API、搜尋結果或 Webhook 通知中取得。該記錄必須存在於指定的模組中。"
+          "source": "Enter or select the unique record ID of the record you want to fetch. Record IDs can be obtained from the Get Records API, search results, or webhook notifications. The record must exist in the specified module. The list of choices has at most the 600 most recent records; for another one, type its ID.",
+          "message": "輸入或選取您要擷取之記錄的唯一記錄 ID。記錄 ID 可從 Get Records API、搜尋結果或 Webhook 通知中取得。該記錄必須存在於指定的模組中。選項最多包含最近的 600 筆記錄；如需其他記錄，請輸入其 ID。"
         },
         "app.Wm9ob0NSTQ.action.bGlzdF91c2Vycw.display_name": {
           "source": "List users",
@@ -1076,8 +1076,8 @@
           "message": "要加上標籤的記錄 ID"
         },
         "app.Wm9ob0NSTQ.action.YWRkX3RhZ3NfdG9fcmVjb3Jkcw.option.cmVjb3Jkcw.desc": {
-          "source": "List of unique record IDs to which you want to add tags. You can specify a maximum of 500 record IDs per API call. Use the Get Records API or search API to retrieve valid record IDs.",
-          "message": "要對其新增標籤的唯一記錄 ID 清單。每次 API 呼叫最多可指定 500 個記錄 ID。使用 Get Records API 或搜尋 API 來檢索有效的記錄 ID。"
+          "source": "List of unique record IDs to which you want to add tags. You can specify a maximum of 500 record IDs per API call. Use the Get Records API or search API to retrieve valid record IDs. The list of choices has at most the 600 most recent records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "要對其新增標籤的唯一記錄 ID 清單。每次 API 呼叫最多可指定 500 個記錄 ID。使用 Get Records API 或搜尋 API 來檢索有效的記錄 ID。選項最多包含最近的 600 筆記錄；如需其他記錄，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他記錄。"
         },
         "app.Wm9ob0NSTQ.action.YWRkX3RhZ3NfdG9fcmVjb3Jkcw.option.b3Zlcl93cml0ZQ.display_name": {
           "source": "Overwrite existing tags",

@@ -225,6 +225,22 @@ const SERVICES: Record<string, IService> = {
       return { items, orders: items, pagination: { total: TOTAL } };
     },
   },
+  zohocrm: {
+    page: (_url, number) => ({
+      data: page(number * 200, 200).map((item) => ({
+        ...item,
+        id: `z${item.id}`,
+        Last_Name: item.name,
+      })),
+      info: { more_records: (number + 1) * 200 < TOTAL, next_page_token: `p${number + 1}` },
+    }),
+    answer: () => ({
+      data: [{ id: '1', status: 'success', details: { id: '1' } }],
+      info: { count: 1 },
+      success_count: '1',
+      locked_count: '0',
+    }),
+  },
 };
 const urlOf = (path: string) => new URL(path, 'http://localhost');
 
@@ -450,6 +466,144 @@ describe('A typed ID', () => {
         expect(requests).not.toEqual([]);
         expect(requests.filter((request) => request.includes(id))).toEqual([]);
       }
+    }
+  });
+});
+
+/** Optional fields with a cut list covered by these commits */
+const OPTIONAL_DONE = ['zohocrm'];
+
+const optionalFieldsOf = (app: string): IField[] => {
+  const found: IField[] = [];
+  const walk = (item: any, options: any, path: string[]) => {
+    for (const [name, option] of Object.entries<any>(options ?? {})) {
+      if (!option || typeof option !== 'object') {
+        continue;
+      }
+      const at = [...path, name];
+      for (const several of [false, true]) {
+        const get = several ? option.get_element_allowed_values : option.get_allowed_values;
+        const typed = several
+          ? option.element_allowed_values_creatable
+          : option.allowed_values_creatable;
+        if (get && !option.required) {
+          const named = get.name && !/^get_(element_)?allowed_values$/.test(get.name);
+          const getter = named ? get.name : `(${name})`;
+          if (incomplete[app]?.[getter]) {
+            found.push({
+              app,
+              item,
+              path: at,
+              option,
+              get,
+              getter,
+              several,
+              typed: Boolean(typed),
+            });
+          }
+        }
+      }
+      if (option.type && typeof option.type === 'object') {
+        walk(item, option.type.fields, at);
+        walk(item, option.type.element_type?.fields, at);
+      }
+    }
+  };
+  for (const item of require(`../apps/${app}`).default('en').actions) {
+    walk(item, item.options, []);
+  }
+  return found;
+};
+
+const optionalTypedFields = OPTIONAL_DONE.flatMap(optionalFieldsOf);
+
+describe('An optional field with a list of choices that is not complete', () => {
+  it.each(OPTIONAL_DONE)('takes a typed ID in %s', (app) => {
+    const appFields = optionalTypedFields.filter((field) => field.app === app);
+    expect(appFields.length).toBeGreaterThan(0);
+    expect(appFields.filter((field) => !field.typed).map(nameOf)).toEqual([]);
+  });
+
+  it.each(table(optionalTypedFields))(
+    'gives in %s as many entries of a longer list as its description says',
+    async (_name, field) => {
+      const { limit, says } = limitOf(field)!;
+      expect(field.option.desc).toContain(`. ${says}`);
+      const context = {
+        conn_opts: inventedConnection,
+        opts: inventedOptions(field.item.options),
+      };
+      let count = 0;
+      const { result, error } = await service.run(
+        {
+          answer: (_method, url) =>
+            SERVICES[field.app].page(urlOf(url), url.endsWith('/fields_get') ? count : count++),
+          headers: SERVICES[field.app].headers,
+        },
+        () => field.get(context)
+      );
+      expect(error).toBeUndefined();
+      expect(result).toHaveLength(limit);
+      expect(new Set(result.map(({ value }: any) => value)).size).toBe(limit);
+    }
+  );
+
+  it.each(OPTIONAL_DONE)('says the number of entries in every language in %s', (app) => {
+    const encode = (name: string) => Buffer.from(name).toString('base64url');
+    const { name } = require(`../apps/${app}`).default('en');
+    const directory = join(CATALOGUES, `data-provider.${encode(name)}`);
+    for (const locale of LOCALES) {
+      const catalogue = JSON.parse(readFileSync(join(directory, `${locale}.json`), 'utf8'));
+      const { messages } = catalogue.locales[locale];
+      for (const field of optionalTypedFields.filter((entry) => entry.app === app)) {
+        const action = encode(field.item.action);
+        const option = field.path.map(encode).join('.field.');
+        const key = `app.${encode(name)}.action.${action}.option.${option}.desc`;
+        expect([locale, key, messages[key]?.source]).toEqual([locale, key, field.option.desc]);
+        const numbers = messages[key].message.replace(/(\d)[\s.,](?=\d{3})/g, '$1');
+        expect(numbers).toContain(`${limitOf(field)!.limit}`);
+        const ids = field.option.desc.includes('. Check it: ') ? 2 : 1;
+        expect(messages[key].message.split('ID').length - 1).toBeGreaterThanOrEqual(ids);
+      }
+    }
+  });
+
+  it.each(table(optionalTypedFields))(
+    'of %s is one name in the address, or a value in the body, and the text warns of a wrong one',
+    async (_name, field) => {
+      const typed = typedOf(field);
+      const calls = await run(field, typed.id);
+      expect(calls.map(({ error }) => error)).toEqual(calls.map(() => undefined));
+      const requests = calls.flatMap((call) => call.requests);
+      expect(requests.some((request) => typed.sent.test(request))).toBe(true);
+      const addresses = requests.map((request) => request.split(' ')[1]);
+      expect(addresses.filter((address) => typed.raw && address.includes(typed.raw))).toEqual([]);
+      const changes =
+        Boolean(field.item.api_function) &&
+        calls.some(({ writes }) => writes.some((request) => typed.sent.test(request)));
+      expect(/\. Check it: a wrong ID can hit another [a-z ]+\.?$/.test(field.option.desc)).toBe(
+        changes
+      );
+    }
+  );
+
+  it.each(
+    optionalTypedFields.flatMap((field) =>
+      (isNumber(field) ? NO_NUMBERS : NO_TEXTS).map((id) => [nameOf(field), id, field] as const)
+    )
+  )('of %s that is no ID is refused before any request: "%s"', async (_name, id, field) => {
+    const typed = typedOf(field);
+    const sends = (await run(field, typed.id)).map(({ requests }) =>
+      requests.some((request) => typed.sent.test(request))
+    );
+    expect(sends).toContain(true);
+    const calls = await run(field, id);
+    expect(
+      calls.filter((_call, index) => sends[index]).flatMap(({ requests }) => requests)
+    ).toEqual([]);
+    for (const { error } of calls.filter((_call, index) => sends[index])) {
+      expect(error?.message).toMatch(/needs an ID|must be the ID|is required|missing/i);
+      expect(error?.message).toContain(field.path[field.path.length - 1]);
     }
   });
 });
