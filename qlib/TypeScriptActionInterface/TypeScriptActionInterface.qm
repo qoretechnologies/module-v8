@@ -951,6 +951,11 @@ rest_modifiers: {
       for tenants also after a probe
     - the args of \c TS-TENANT-APP-UNSUPPORTED have \c started and \c requests_sent, so that a host knows if the call
       did anything; see @ref tenant_app_refusals
+    - loading a catalogue, starting an app and creating another program in a pool keep the process working directory
+      unchanged (<a href="https://github.com/qoretechnologies/qore/issues/10449">issue 10449</a>).
+      Relative schema and module paths use the app's registration directory.
+      \c require() loads from the script's directory.  JavaScript code that uses \c process.cwd(), relative file
+      names with \c fs or \c path.resolve() sees the host directory.  Use \c __dirname for files beside the script.
 
     @section TypeScriptActionInterface_v1_5_2 TypeScriptActionInterface v1.5.2
     - version 2.4.1 of the v8 module is needed

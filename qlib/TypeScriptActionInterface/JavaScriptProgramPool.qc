@@ -37,14 +37,15 @@ public class JavaScriptProgramPool {
     private:internal {
         # JavaScript source
         string source;
-        # JavaScript source path
+        # Source label used for inventory reporting, and the absolute path captured at creation
         string path;
+        string script_path;
 
         # The single JavaScript program instance
         JavaScriptProgram pgm;
 
-        # current working directory of program, so require() calls can work when cloning the code
-        string cwd = getcwd();
+        # Resolved script directory shared by the program and its clones
+        string cwd;
         # initialization code
         code init;
 
@@ -53,9 +54,6 @@ public class JavaScriptProgramPool {
 
         # indicates the first program unique hash for each holder
         static hash<string, bool> firstmap = {};
-
-        #! Mutex to serialize chdir() calls during program creation (chdir is process-global)
-        static Mutex chdir_mutex();
 
         #! Gives the unchecked implementations of the checked methods to the module's own code
         static bool internal_set = TsaiProcessState::setInternal({
@@ -78,15 +76,22 @@ public class JavaScriptProgramPool {
         TsaiProcessState::checkHostScope("create a TypeScript action program pool");
         self.source = source;
         self.path = path;
+        script_path = absolute_path(path) ? path : getcwd() + DirSep + path;
+        cwd = dirname(script_path);
+        try {
+            cwd = realpath(cwd);
+        } catch (hash<ExceptionInfo> ex) {
+            # A script supplied in memory can have a label with no directory on disk.
+            if (ex.err != "REALPATH-ERROR") {
+                rethrow;
+            }
+        }
         self.init = init;
         createProgram(True);
     }
 
     #! Returns the absolute path of the pool's script
-    /** The program is created in the script's directory (TypeScriptActionInterfacePriv::createPool()), which is
-        \c cwd
-
-        @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the path is the
+    /** @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the path is the
         host's
     */
     string getScriptPath() [dom=PROCESS_CONTROL] {
@@ -151,7 +156,7 @@ public class JavaScriptProgramPool {
 
     #! Returns the absolute path of the pool's script
     private:internal string getScriptPathIntern() {
-        return absolute_path(path) ? path : cwd + DirSep + basename(path);
+        return script_path;
     }
 
     #! Gives the module's registration interface to the given catalogue object
@@ -261,7 +266,7 @@ public class JavaScriptProgramPool {
         return path;
     }
 
-    #! Returns the current working directory
+    #! Returns the resolved script directory
     /** @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the directory is
         the host's
     */
@@ -293,18 +298,10 @@ public class JavaScriptProgramPool {
     JavaScriptProgram createProgramForPool() [dom=PROCESS_CONTROL] {
         # the host's catalogue (qoretechnologies/qore#7185)
         TsaiProcessState::checkHostScope("create a program of a TypeScript action program pool");
-        # serialize chdir() calls — chdir is process-global and concurrent calls race
-        chdir_mutex.lock();
-        on_exit chdir_mutex.unlock();
-
-        string olddir = getcwd();
-        chdir(cwd);
-        on_exit chdir(olddir);
-
         date start = now_us();
         on_exit infoIntern("perf: JavaScriptProgramPool new pool program for %y: %y", (path, now_us() - start));
 
-        JavaScriptProgram new_pgm = new JavaScriptProgram(source, path);
+        JavaScriptProgram new_pgm = newProgram();
         string h0 = new_pgm.uniqueHash();
         pmap{h0} = self;
         on_error remove pmap{h0};
@@ -312,19 +309,22 @@ public class JavaScriptProgramPool {
         return new_pgm;
     }
 
+    #! Give this program its own CommonJS loader without changing the host's working directory
+    private:internal JavaScriptProgram newProgram() {
+        # Resolve packages above the physical directory even when the script directory is a link. Run
+        # the source as its own script so a leading 'use strict' directive and line numbers stay intact.
+        # Restricted programs build their own loader and never execute this bootstrap.
+        string bootstrap = sprintf("globalThis.require = require('module').createRequire(%s);"
+            "require('node:vm').runInThisContext(%s, { filename: %s });",
+            make_json(cwd + DirSep + basename(path)), make_json(source), make_json(script_path));
+        return new JavaScriptProgram(bootstrap, path);
+    }
+
     private:internal createProgram(*bool first) {
-        # serialize chdir() calls — chdir is process-global and concurrent calls race
-        chdir_mutex.lock();
-        on_exit chdir_mutex.unlock();
-
-        string olddir = getcwd();
-        chdir(cwd);
-        on_exit chdir(olddir);
-
         date start = now_us();
         on_exit infoIntern("perf: JavaScriptProgramPool new program for %y: %y", (path, now_us() - start));
 
-        pgm = new JavaScriptProgram(source, path);
+        pgm = newProgram();
         string h0 = pgm.uniqueHash();
         pmap{h0} = self;
         if (first) {

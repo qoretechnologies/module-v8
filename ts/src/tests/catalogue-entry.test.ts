@@ -33,6 +33,11 @@ describe('Catalogue entry point', () => {
         [process.cwd()]
       );
       expect(Reflect.get(globalThis, 'testApi')).toBe(api);
+      await qtester.run(api, __dirname);
+      expect(runCLI).toHaveBeenLastCalledWith(
+        expect.objectContaining({ config: require('path').join(__dirname, 'jest.config.js') }),
+        [__dirname]
+      );
     } finally {
       if (originalApi) {
         Object.defineProperty(globalThis, 'testApi', originalApi);

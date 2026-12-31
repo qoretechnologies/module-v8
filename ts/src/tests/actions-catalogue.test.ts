@@ -246,6 +246,12 @@ describe('Qorus Apps Catalogue tests', () => {
     });
   });
 
+  it('Resolves a relative CUSTOM_APPS_DIR from the catalogue entry point', () => {
+    withCustomAppsDir(join('..', 'examples', 'customApps'), () => {
+      expect(freshCatalogue().apps.example.name).toBe('External-app');
+    });
+  });
+
   it('Registers the custom apps a CUSTOM_APPS_DIR holds', () => {
     const previous = process.env.CUSTOM_APPS_DIR;
     // the example of the custom app format: built and shipped by nothing, loaded here as a user's folder would be

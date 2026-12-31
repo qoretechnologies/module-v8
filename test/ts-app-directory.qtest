@@ -1,0 +1,218 @@
+#!/usr/bin/env qore
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+# test-platform: macos - process working directory during concurrent app starts
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires QUnit
+%requires v8
+%requires ConnectionProvider
+%requires FsUtil
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires TypeScriptActionInterface
+%endif
+%exec-class AppDirectoryTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+class AppDirectoryTest inherits QUnit::Test {
+    constructor() : Test("App working directory", "1.0") {
+        addTestCase("a pool and its clone load from the script directory", \poolTest());
+        addTestCase("in-memory scripts can name missing directories", \missingDirectoryTest());
+        addTestCase("a relative action script registers from its directory", \scriptTest());
+        addTestCase("a schema path belongs to its app", \schemaTest());
+        addTestCase("overlapping app starts leave relative reads alone", \startsTest());
+        set_return_value(main());
+    }
+
+    private hash<auto> appInfo(string name) {
+        return {"name": name, "display_name": name, "short_desc": "App initialization fixture",
+            "desc": "Verify independent app initialization and recovery.",
+            "groups": (AppGroup::ApiIntegration,), "logo": make_base64_string(<00>),
+            "logo_file_name": "fixture.svg", "logo_mime_type": "image/svg+xml", "dynamic": True};
+    }
+
+    private writeFile(string path, string data) {
+        File f();
+        f.open2(path, O_CREAT | O_EXCL | O_WRONLY, 0600);
+        f.write(data);
+        f.close();
+    }
+
+    private missingDirectoryTest() {
+        TmpDir host("cwd-label-");
+        string saved = getcwd();
+        on_exit chdir(saved);
+        chdir(host.path);
+        foreach string label in ("missing/app.js", host.path + "/absent/app.js") {
+            JavaScriptProgramPool pool("globalThis.x = 1;", label, sub (JavaScriptProgram pgm) {});
+            assertEq(label, pool.getPath());
+            assertEq(1, pool.getProgram().getGlobal().x);
+            assertEq(1, pool.createProgramForPool().getGlobal().x);
+        }
+    }
+
+    private poolTest() {
+        TmpDir host("cwd-pool-");
+        string saved = getcwd();
+        on_exit chdir(saved);
+        chdir(host.path);
+        mkdir("real");
+        mkdir("real/scripts");
+        mkdir("real/node_modules");
+        symlink("real/scripts", "linked");
+        writeFile("real/node_modules/cwd-package.js", "module.exports = 41;");
+        writeFile("real/scripts/local.js", "module.exports = () => import('./item.mjs').then(m => m.default);");
+        writeFile("real/scripts/item.mjs", "export default 1;");
+        string source = "'use strict'; globalThis.strictMode = (function() { return this === undefined; })();"
+            "globalThis.answer = require('cwd-package'); globalThis.item = require('./local')();"
+            "globalThis.directory = process.cwd();";
+        JavaScriptProgramPool pool(source, "linked/app.js", sub (JavaScriptProgram pgm) {});
+        assertTrue(pool.getProgram().getGlobal().strictMode);
+        assertEq("linked/app.js", pool.getPath());
+        assertEq(41, pool.getProgram().getGlobal().answer);
+        JavaScriptPromise item = pool.getProgram().getGlobal().item;
+        item.wait();
+        assertEq(1, item.getResult());
+        assertEq(getcwd(), pool.getProgram().getGlobal().directory);
+        assertEq(realpath("linked"), pool.getCwd());
+        chdir(saved);
+        JavaScriptProgram clone = pool.createProgramForPool();
+        assertEq(41, clone.getGlobal().answer);
+        item = clone.getGlobal().item;
+        item.wait();
+        assertEq(1, item.getResult());
+        assertEq(saved, clone.getGlobal().directory);
+    }
+
+    private scriptTest() {
+        TmpDir host("cwd-script-");
+        string saved = getcwd();
+        on_exit chdir(saved);
+        string example = realpath(get_script_dir() + "/PetStore.swagger.yaml");
+        chdir(host.path);
+        mkdir("scripts");
+        symlink(example, "scripts/spec.yaml");
+        writeFile("scripts/sibling.js", "module.exports = 'spec.yaml';");
+        hash<auto> app = appInfo("CwdScript");
+        writeFile("scripts/index.js", "exports.actionsCatalogue = {registerAppActions(api) {"
+            "if (__dirname !== process.cwd() + '/scripts' || __filename !== __dirname + '/index.js') "
+            "throw Error('wrong directory');"
+            "api.registerApp({... " + make_json(app) + ", swagger: require('./sibling')}); }};");
+        hash<auto> env = ENV - ("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT", "QORE_TYPESCRIPT_ACTION_TEST_SCRIPTS",
+            "QORE_DATA_PROVIDERS", "QORE_CONNECTION_PROVIDERS", "QORE_DATASOURCE_PROVIDERS", "QORE_V8_CACHE_DIR");
+        env.QORE_PROVIDER_INDEX_DIR = host.path;
+        env.QORE_TYPESCRIPT_ACTION_SCRIPTS = "scripts/index.js";
+        env.QORE_MODULE_DIR = (ENV.QORE_V8_TEST_QMOD_DIR ?? (dirname(example) + "/../qlib"))
+            + ":" + (ENV.QORE_MODULE_DIR ?? "");
+        hash<auto> child = Process::run(Process::getExecutablePath(),
+            ("-b", "-l", "TypeScriptActionInterface", "-e", "%modern\nchdir('/');\n"
+                "TypeScriptActionInterface::initApp('CwdScript');\n"), {"env": env});
+        assertEq(0, child.exit_code, child.stderr);
+    }
+
+    private schemaTest() {
+        TmpDir host("cwd-schema-");
+        string saved = getcwd();
+        on_exit chdir(saved);
+        string example = realpath(get_script_dir() + "/PetStore.swagger.yaml");
+        chdir(host.path);
+        mkdir("catalogue");
+        symlink(example, "catalogue/spec.yaml");
+        JavaScriptProgramPool pool("", "schema.js", sub (JavaScriptProgram pgm) {});
+        TypeScriptActionInterface::setAppBaseDir("catalogue");
+        on_exit TypeScriptActionInterface::setAppBaseDir();
+        hash<auto> single = appInfo("CwdSingle");
+        single.swagger = "spec.yaml";
+        TypeScriptActionInterface::registerApp(single, pool);
+        hash<auto> multi = appInfo("CwdMulti");
+        multi.openapi_schema_map = {"api": {"openapi": "file://spec.yaml"}};
+        TypeScriptActionInterface::registerApp(multi, pool);
+        chdir(saved);
+        writeFile(host.path + "/catalogue/CwdFixture.qm", "module CwdFixture {\n"
+            "version = \"1.0\"; desc = \"fixture\"; author = \"test\"; license = \"MIT\"; }\n"
+            "public namespace CwdFixture { public class CwdFixture { static registerChild() {} } }\n");
+        TypeScriptActionInterface::registerExistingApp({"name": "CwdExisting", "module": "CwdFixture.qm",
+            "root_provider": "CwdFixture"}, pool);
+        assertTrue(exists get_module_hash().CwdFixture);
+        assertTrue(TypeScriptActionInterface::initApp("CwdSingle"));
+        assertTrue(TypeScriptActionInterface::initApp("CwdMulti"));
+        assertEq(saved, getcwd());
+    }
+
+    private register(string name, string dir, JavaScriptProgramPool pool, Queue entered, Queue resume) {
+        TypeScriptActionInterface::setAppBaseDir(dir);
+        on_exit TypeScriptActionInterface::setAppBaseDir();
+        hash<auto> app = appInfo(name);
+        app.schema_metadata = hash<auto> sub () {
+            entered.push(name);
+            resume.get(5m);
+            return {};
+        };
+        TypeScriptActionInterface::registerApp(app, pool);
+    }
+
+    private start(string name, Queue done) {
+        background sub () {
+            try {
+                done.push(TypeScriptActionInterface::initApp(name));
+            } catch (hash<ExceptionInfo> ex) {
+                done.push(ex.err);
+            }
+        }();
+    }
+
+    private startsTest() {
+        TmpDir host("cwd-host-");
+        TmpDir first("cwd-first-");
+        TmpDir second("cwd-second-");
+        string saved = getcwd();
+        on_exit chdir(saved);
+        chdir(host.path);
+        writeFile("marker", "host");
+        writeFile(first.path + "/marker", "first");
+        writeFile(second.path + "/marker", "second");
+        JavaScriptProgramPool pool("", "cwd.js", sub (JavaScriptProgram pgm) {});
+        Queue entered();
+        Queue resume1();
+        Queue resume2();
+        Queue done1();
+        Queue done2();
+        on_exit {
+            resume1.push(True);
+            resume2.push(True);
+        }
+        register("CwdFirst", first.path, pool, entered, resume1);
+        register("CwdSecond", second.path, pool, entered, resume2);
+        start("CwdFirst", done1);
+        assertEq("CwdFirst", entered.get(5m));
+        string during_dir = getcwd();
+        string during_first = File::readTextFile("marker");
+        start("CwdSecond", done2);
+        assertEq("CwdSecond", entered.get(5m));
+        string during_both = File::readTextFile("marker");
+        # End the first start before the second so restoring a saved process directory also fails.
+        resume1.push(True);
+        auto result1 = done1.get(5m);
+        resume2.push(True);
+        auto result2 = done2.get(5m);
+        assertEq(("host", "host", "host"), (during_first, during_both, File::readTextFile("marker")));
+        assertEq(realpath(host.path), during_dir);
+        assertEq((True, True), (result1, result2));
+    }
+}
+%else
+class AppDirectoryTest inherits QUnit::Test {
+    constructor() : Test("TypeScript app initialization", "1.0") {
+        addTestCase("external dependencies", sub () { testSkip("json, process and uuid modules are required"); });
+        set_return_value(main());
+    }
+}
+%endif

@@ -242,7 +242,8 @@ const importIndexFilesFromDir = (dir: string) => {
 importIndexFilesFromDir(appsDir);
 // Load user defined custom apps
 if (process.env.CUSTOM_APPS_DIR) {
-  importIndexFilesFromDir(path.resolve(process.env.CUSTOM_APPS_DIR));
+  // Resolve once against the catalogue entry point, including when a pool recreates the program.
+  importIndexFilesFromDir(path.resolve(__dirname, '..', process.env.CUSTOM_APPS_DIR));
 }
 
 /**

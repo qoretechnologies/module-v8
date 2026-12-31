@@ -1281,7 +1281,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
 
     #! The unchecked implementation of setAppBaseDir(), for the module's own code
     private:internal static setAppBaseDirUnchecked(*string dir) {
-        app_base_dir = dir;
+        app_base_dir = exists dir && !absolute_path(dir) ? getcwd() + DirSep + dir : dir;
     }
 
     #! Returns the base directory used to resolve paths in app definitions relative to the app catalogue
@@ -1296,7 +1296,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
 
     #! The unchecked implementation of getAppBaseDir(), for the module's own code
     private:internal static string getAppBaseDirUnchecked() {
-        return app_base_dir ?? getcwd();
+        return _app_script_dir ?? app_base_dir ?? getcwd();
     }
 
     #! Returns the directory that the paths in the definition of an app that is being registered are relative to
@@ -1345,6 +1345,9 @@ TypeScriptActionInterface::registerDiscoveryInventory((
 
     #! The unchecked implementation of registerPendingAppsFromIndex(), for the module's own code
     private:internal static int registerPendingAppsFromIndexUnchecked(string apps_dir) {
+        if (!absolute_path(apps_dir)) {
+            apps_dir = getcwd() + DirSep + apps_dir;
+        }
         # The app directory name is not derivable from the app name (e.g. dir
         # "active-directory" -> app "AzureActiveDirectory", "esignature" ->
         # "DocuSignESignature"), so use the directory <-> app-name map written by a
@@ -2353,12 +2356,18 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             DynamicAppContextHelper::addApp(app.name);
         }
 
-        # load the referenced module immediately
-        load_module(app."module");
+        # ModuleManager treats names containing a dot or a path separator as paths. Leave feature names
+        # on the normal module search path and keep the original name for the provider.
+        string dir = TypeScriptActionInterface::getRegistrationDir();
+        string mod = app."module";
+        if (!absolute_path(mod) && mod =~ /[.\/\\]/) {
+            mod = dir + DirSep + mod;
+        }
+        load_module(mod);
 
         hash<AppInfo> info = <AppInfo>{
             "app": app,
-            "cwd": TypeScriptActionInterface::getRegistrationDir(),
+            "cwd": dir,
             "pool": pool,
         };
 
@@ -3142,6 +3151,16 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         }
     }
 
+    #! Resolve local schema locations before the cache lookup, keeping other location handlers unchanged
+    private:internal static string appLocation(string dir, string loc) {
+        *string scheme = (loc =~ x/^([A-Za-z0-9_][A-Za-z0-9_+.-]*):\/\//)[0];
+        if (scheme && scheme != "file") {
+            return loc;
+        }
+        string path = scheme ? loc.substr(7) : loc;
+        return absolute_path(path) ? loc : (scheme ? "file://" : "") + dir + DirSep + path;
+    }
+
     #! Performs app initialization; must be called only with this app's in-progress marker held (see initApp())
     /** No global serialization lock is held here so that the module loads performed during app
         registration cannot deadlock against a concurrent module load that calls back into initApp().
@@ -3197,10 +3216,6 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         on_error if (!initmap{info.app.name} && TypeScriptActionInterface::isCurrentStart(info.app.name)) {
             TypeScriptActionInterface::reportAppFailure(info.app.name, $1);
         }
-        # change the cwd to process relative paths and restore on exit
-        string cwd = getcwd();
-        on_exit chdir(cwd);
-        chdir(info.cwd);
         if (!do_actions) {
             # mark the app with action capabilities before registering
             map info.app{ActionCodeFlagMap{$1.action.action_code}} = True, actionmap{info.app.name}.iterator(),
@@ -3232,10 +3247,6 @@ TypeScriptActionInterface::registerDiscoveryInventory((
     }
 
     private:internal static bool initExistingAppIntern(hash<AppInfo> info) {
-        # change the cwd to process relative paths and restore on exit
-        string cwd = getcwd();
-        on_exit chdir(cwd);
-        chdir(info.cwd);
         TypeScriptActionInterface::registerExistingAppIntern(info);
         return True;
     }
@@ -3410,7 +3421,8 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                 throw "APP-ERROR", "Invalid 'openapi_schema_map' property; this property "
                     "cannot be given if `openapi` is provided";
             }
-            schema = TypeScriptActionInterface::getRestSchemaUnchecked(appname, openapi_loc, remove app.openapi_options,
+            schema = TypeScriptActionInterface::getRestSchemaUnchecked(appname,
+                TypeScriptActionInterface::appLocation(info.cwd, openapi_loc), remove app.openapi_options,
                 remove app.openapi_paths, remove app.openapi_type_overrides);
         # Handle schema map
         } else if (*hash<auto> smap = remove app.openapi_schema_map) {
@@ -3436,7 +3448,8 @@ TypeScriptActionInterface::registerDiscoveryInventory((
                     throw "APP-ERROR", sprintf("Schema map entry %y must have an 'openapi' key",
                         i.key);
                 }
-                schema_schema_map{i.key} = TypeScriptActionInterface::getRestSchemaUnchecked(appname, schema_loc,
+                schema_schema_map{i.key} = TypeScriptActionInterface::getRestSchemaUnchecked(appname,
+                    TypeScriptActionInterface::appLocation(info.cwd, schema_loc),
                     remove i.value.openapi_options ?? schema_options,
                     remove i.value.openapi_paths, remove i.value.openapi_type_overrides);
             }
