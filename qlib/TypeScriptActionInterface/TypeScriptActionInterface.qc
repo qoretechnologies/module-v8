@@ -185,6 +185,8 @@ public class TypeScriptActionInterface {
             "getDynamicAppPath": \TypeScriptActionInterface::getDynamicAppPathUnchecked(),
             "init": \TypeScriptActionInterface::initUnchecked(),
             "getCallTimeout": \TypeScriptActionInterface::getCallTimeoutUnchecked(),
+            "getChildIdleTimeout": \TypeScriptActionInterface::getChildIdleTimeoutUnchecked(),
+            "getMaxEventSources": \TypeScriptActionInterface::getMaxEventSourcesUnchecked(),
             "getPendingApps": \TypeScriptActionInterface::getPendingAppsUnchecked(),
             "getPendingAppSummaryInfo": \TypeScriptActionInterface::getPendingAppSummaryInfoUnchecked(),
             "getDiscoveryInventory": \TypeScriptActionInterface::getDiscoveryInventoryUnchecked(),
@@ -286,6 +288,27 @@ public class TypeScriptActionInterface {
         /** @see setCallTimeout()
         */
         const CallTimeoutEnv = "QORE_TYPESCRIPT_CALL_TIMEOUT_SECS";
+
+        #! Default time without use after which a \c ts-proxy child process is ended
+        /** @see setChildIdleTimeout()
+
+            @since v8 2.6
+        */
+        const DefaultChildIdleTimeout = 10m;
+
+        #! Environment variable that sets the idle time of the child processes in seconds when the module is loaded
+        /** @see setChildIdleTimeout()
+
+            @since v8 2.6
+        */
+        const ChildIdleTimeoutEnv = "QORE_TYPESCRIPT_PROXY_IDLE_TIMEOUT_SECS";
+
+        #! Environment variable that sets the limit of the running event sources when the module is loaded
+        /** @see setMaxEventSources()
+
+            @since v8 2.6
+        */
+        const MaxEventSourcesEnv = "QORE_TYPESCRIPT_MAX_EVENT_SOURCES";
 
         #! Default time after the failed start of an app until the module starts it again
         const DefaultAppRetryDelay = 10m;
@@ -607,6 +630,13 @@ public class TypeScriptActionInterface {
 
         #! Time limit for calls of app and action functions; see setCallTimeout()
         static date call_timeout = TypeScriptActionInterfacePriv::getEnvTimeout(CallTimeoutEnv, DefaultCallTimeout);
+
+        #! Time without use after which a child process is ended, or 0 for never; see setChildIdleTimeout()
+        static date child_idle_timeout = seconds(TypeScriptActionInterfacePriv::getEnvNumber(ChildIdleTimeoutEnv,
+            DefaultChildIdleTimeout.durationSeconds()));
+
+        #! The number of event sources that can run in child processes, or 0 for no limit; see setMaxEventSources()
+        static int max_event_sources = TypeScriptActionInterfacePriv::getEnvNumber(MaxEventSourcesEnv, 0);
     }
 
     #! Sets the time limit for calls of app and action functions
@@ -657,6 +687,116 @@ TypeScriptActionInterface::setCallTimeout(1h);
     #! The unchecked implementation of getCallTimeout(), for the module's own code
     private:internal static date getCallTimeoutUnchecked() {
         return call_timeout;
+    }
+
+    #! Sets the time without use after which a \c ts-proxy child process of the process server is ended
+    /** A child process is unused when no call, no search and no event source has it.  An event source has its process
+        until it is stopped, also if it gets no events.  The unused process that was used last stays, so that the next
+        call does not wait for the start of a process.  See @ref typescriptactioninterface_child_processes.
+
+        The setting applies to the processes that run already as well.  When the module is loaded, it is taken from the
+        \c QORE_TYPESCRIPT_PROXY_IDLE_TIMEOUT_SECS environment variable (a number of seconds, 0 for no end) if it is
+        set, and is @ref DefaultChildIdleTimeout (10 minutes) otherwise.
+
+        @param timeout the time without use; 0 means that unused processes run until the server is shut down
+
+        @throw CHILD-IDLE-TIMEOUT-ERROR the time is negative or not a relative time
+        @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the setting is
+        process-wide
+
+        @par Example:
+        @code{.py}
+# give the memory of unused processes back after a minute
+TypeScriptActionInterface::setChildIdleTimeout(1m);
+        @endcode
+
+        @since v8 2.6
+    */
+    static setChildIdleTimeout(date timeout) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the idle time of the TypeScript action child processes");
+        if (timeout.absolute() || timeout.durationMicroseconds() < 0) {
+            throw "CHILD-IDLE-TIMEOUT-ERROR", sprintf("the idle time must be a relative time that is not negative; "
+                "got %y", timeout);
+        }
+        child_idle_timeout = timeout;
+        # the threads that end unused processes wait until the end of the old time
+        IdleProxies::wakeAll();
+    }
+
+    #! Returns the time without use after which a \c ts-proxy child process of the process server is ended
+    /** @return the time, or 0 if unused processes run until the server is shut down
+
+        @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the setting is the
+        host's configuration
+
+        @see setChildIdleTimeout()
+
+        @since v8 2.6
+    */
+    static date getChildIdleTimeout() [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("get the idle time of the TypeScript action child processes");
+        return child_idle_timeout;
+    }
+
+    #! The unchecked implementation of getChildIdleTimeout(), for the module's own code
+    private:internal static date getChildIdleTimeoutUnchecked() {
+        return child_idle_timeout;
+    }
+
+    #! Sets the number of event sources that can run in \c ts-proxy child processes at the same time
+    /** Each running event source (a started
+        @ref TypeScriptActionInterface::TypeScriptActionEventDataProvider "TypeScriptActionEventDataProvider") has a
+        child process of its own.  The start of another one is refused with \c EVENT-SOURCE-LIMIT-ERROR when the limit
+        is reached, before anything is started.  See @ref typescriptactioninterface_child_processes for how to choose
+        the number.
+
+        An event source counts from its start until its stop has returned.  A child process that is started again, and
+        an event source that is started again because its connection was updated, keep their place.  Calls and searches
+        are not counted and never refused, so more processes than the limit can run.  A limit below the number of event
+        sources that run stops none of them; it applies to the next start.
+
+        When the module is loaded, the limit is taken from the \c QORE_TYPESCRIPT_MAX_EVENT_SOURCES environment
+        variable if it is set; otherwise there is no limit.
+
+        @param limit the number of event sources; 0 means no limit
+
+        @throw EVENT-SOURCE-LIMIT-ERROR the number is negative
+        @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the setting is
+        process-wide
+
+        @par Example:
+        @code{.py}
+TypeScriptActionInterface::setMaxEventSources(20);
+        @endcode
+
+        @since v8 2.6
+    */
+    static setMaxEventSources(int limit) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the limit of the TypeScript action event sources");
+        if (limit < 0) {
+            throw "EVENT-SOURCE-LIMIT-ERROR", sprintf("the limit must not be negative; got %d", limit);
+        }
+        max_event_sources = limit;
+    }
+
+    #! Returns the number of event sources that can run in \c ts-proxy child processes at the same time
+    /** @return the limit, or 0 if there is none
+
+        @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the setting is the
+        host's configuration
+
+        @see setMaxEventSources()
+
+        @since v8 2.6
+    */
+    static int getMaxEventSources() [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("get the limit of the TypeScript action event sources");
+        return max_event_sources;
+    }
+
+    #! The unchecked implementation of getMaxEventSources(), for the module's own code
+    private:internal static int getMaxEventSourcesUnchecked() {
+        return max_event_sources;
     }
 
     #! Returns the time limit of a call of a function of an app or action with the given \c io_timeout_secs value

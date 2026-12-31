@@ -95,10 +95,52 @@ stopped provider's proxy goes back to the pool and is used again; after a failed
 and the next command starts a new one. A release that is refused (`EVENT-ERROR`: the proxy does not have the event or
 the observer) gives nothing back.
 
-The number of processes has no limit, and idle ones run until the server is shut down, so the memory stays at the
-highest number of event sources that ran at the same time. Each event source also asks its service for new events
-itself: two triggers with equal options make twice as many requests as one.
+Each event source also asks its service for new events itself: two triggers with equal options make twice as many
+requests as one.
 
+### Unused Children
+A proxy is unused while it is in the pool's `IdleProxies` object: no call, search or event source has it. An event
+source without events, and one that is set up, restarted or released, has its proxy among the active ones (`amap`), so
+the pool never decides by the events. The pool gives out the proxy that was used last, so that the others can reach the
+idle time (`setChildIdleTimeout()`, qore#10466).
+
+One thread for each pool ends the children. It waits on a condition with the global lock until the first proxy, which
+has been unused for longest, reaches the idle time on the monotonic clock, or without a limit if there is no more than
+`MinProcesses` or no idle time; it is woken when a proxy too many becomes unused, when the idle time changes and when
+the pool is destroyed. It takes the proxy out of the pool with the lock held, so that no other thread gets it, and
+deletes it without the lock, as `shutdownAll()` does: another reference, for example of a listener thread, does not
+delay the end of the child. The destructor waits for the proxy's event listener thread, which can still be in the code
+of an observer when the listener itself released the event source; the ends of further children wait then, and so does
+a shutdown.
+
+The thread has a reference to `IdleProxies` only, never to the pool, or a pool that is only dropped would not be
+destroyed. The pool starts it as the last step of its constructor, and its destructor tells it to end and waits for it
+before it ends the other proxies. The cancellation of the thread is deferred. In a child process of `fork()`, the
+thread does not exist: the destructor of an inherited pool takes no lock and waits for nothing.
+
+### The Limit of the Event Sources
+`EventSourcePlaces` counts the event sources of a pool under the global lock. A place is taken before anything else in
+`JavaScriptThreadProcessPool::setupEventSource()`, also before a new proxy is created, for which the lock is released,
+and it is given up when the setup fails or the release has returned; `ProxyCacheInfo::event_source` marks the proxies
+with a place. A restart of the child happens in the same proxy and changes nothing.
+
+The updates of one provider, and its start by `observersReady()`, run one after the other in the order of the calls:
+`turns` has the TIDs of the threads, and the first one has its turn. It is a queue and not a lock, so `m` is free
+while the child process releases the event source and the listener calls `terminated()`. A call in the thread that has
+the turn is refused, as it would wait for itself. `stop()` takes no turn: it ends the events also during an update,
+and `end_count` tells the update that it must not start them again. The destructor ends the waiting updates and waits
+for the running one. A stop waits for the event listener, so an observer that updates or starts the provider while it
+handles one of its events is refused as well: `delivering` has the threads that give events to the observers.
+
+Sandboxed code cannot stop an event source that runs in a child process, and `stop()` refuses it also while an update
+is between the stop and the start, when the provider has no proxy.
+
+`updateConnectionObjects()` stops the event source and starts it again. It gives the release an `EventSourcePlace`
+object, which gets the place in the same section in which the proxy becomes unused, so that no other start can take it,
+and gives that object to the setup. The object belongs to the updating thread, which gives up a place that was not used
+on every path, also when it is cancelled. A place of a pool that has been destroyed since is not used in another pool.
+
+### More Observers of a Proxy
 A proxy itself can have more observers of its event (`addEventSourceLocked()`), which the pool does not use. Such an
 observer is added at once, also while the setup of the event still runs, and is told that the event source is ready.
 When that setup fails, for any reason, only the first observer gets the error. For the others, the child is ended if it

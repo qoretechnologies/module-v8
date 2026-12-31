@@ -292,10 +292,9 @@ map printf("%s: %s: %s\n", $1.app, $1.error, $1.description),
 
     Each running event source (a started
     @ref TypeScriptActionInterface::TypeScriptActionEventDataProvider "TypeScriptActionEventDataProvider") has a child
-    process of its own until it is stopped, so a host with many running triggers needs memory for as many processes.
-    The number of processes has no limit.  The process of a stopped event source is used again; idle processes run until
-    the server is shut down, so their number does not go down before.  Each event source also asks its service for new
-    events itself: two running triggers with equal options make twice as many requests as one.
+    process of its own until it is stopped, also if it gets no events, so a host with many running triggers needs memory
+    for as many processes; see @ref typescriptactioninterface_child_processes.  Each event source also asks its service
+    for new events itself: two running triggers with equal options make twice as many requests as one.
 
     The server is shut down when the program ends, also if it never called
     @ref TypeScriptActionInterface::TypeScriptActionInterface::shutdownServer() "shutdownServer()", and the process
@@ -314,6 +313,39 @@ set_signal_handler(SIGTERM, sub (int sig) {
     TypeScriptActionInterface::shutdownServer();
     exit(128 + sig);
 });
+    @endcode
+
+    @section typescriptactioninterface_child_processes The Number of Child Processes
+
+    The process server starts a \c ts-proxy child process when a call, a search or an event source needs one and none
+    is unused. When they have ended, their process is unused, and the next one gets it, the one that was used last
+    first.
+
+    <b>The end of unused processes:</b> a process that has been unused for 10 minutes is ended, and its memory is free
+    again. The one that was used last stays, so that the next call does not wait for the start of a process. If that
+    process has ended itself, as after the stop of an event source that did not return in time, the next call starts a
+    new one. The process of an event source is in use until the event source has been stopped, also if there are no
+    events. Set another time with @ref TypeScriptActionInterface::TypeScriptActionInterface::setChildIdleTimeout()
+    "setChildIdleTimeout()", or with the \c QORE_TYPESCRIPT_PROXY_IDLE_TIMEOUT_SECS environment variable before the
+    module is loaded; with 0, unused processes run until the server is shut down. All that the apps keep in the memory
+    of a process, such as cached values, is lost when it ends. Unused processes are ended one after the other: while
+    the observer of an event source that has ended is still busy with its last event, the end of its process waits for
+    it, and the ends of others come later; a shutdown of the server waits for the observer as well.
+
+    <b>The limit of the event sources:</b> by default, any number of event sources can run at the same time. Set a
+    limit with @ref TypeScriptActionInterface::TypeScriptActionInterface::setMaxEventSources() "setMaxEventSources()",
+    or with the \c QORE_TYPESCRIPT_MAX_EVENT_SOURCES environment variable before the module is loaded. A further one
+    is then refused with \c EVENT-SOURCE-LIMIT-ERROR before anything is started, and the ones that run go on. An event
+    source counts from its start until its stop has returned; it keeps its place while its process is started again
+    and while its connection is updated. Calls and searches are not counted and never refused.
+
+    To choose the limit, divide the memory of the host that triggers can use by the memory of a process: about 300
+    MiB, or 600 MiB if the module has no provider index and each process loads all apps. Leave memory for the calls
+    and searches that run at the same time, which have processes of their own. For example, 12 GiB for triggers are
+    enough for 40 event sources:
+
+    @code{.py}
+TypeScriptActionInterface::setMaxEventSources(40);
     @endcode
 
     @section typescriptactioninterface_time_limits Time Limits

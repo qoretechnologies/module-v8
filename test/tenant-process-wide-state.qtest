@@ -92,6 +92,10 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "startServerOnDemand": "TypeScriptActionInterface::startServerOnDemand(); return \"set\";",
             "disableServerOnDemand": "TypeScriptActionInterface::disableServerOnDemand(); return \"set\";",
             "setCallTimeout": "TypeScriptActionInterface::setCallTimeout(7s); return \"set\";",
+            "setChildIdleTimeout": "TypeScriptActionInterface::setChildIdleTimeout(7s); return \"set\";",
+            "getChildIdleTimeout": "return sprintf(\"%y\", TypeScriptActionInterface::getChildIdleTimeout());",
+            "setMaxEventSources": "TypeScriptActionInterface::setMaxEventSources(7); return \"set\";",
+            "getMaxEventSources": "return sprintf(\"%y\", TypeScriptActionInterface::getMaxEventSources());",
             "shutdownInProcessServer": "TypeScriptActionInterface::shutdownInProcessServer(); return \"set\";",
             "createConnection": "return TypeScriptActionInterface::createConnection(\"" + HostApp + "\", {});",
             "getConnection": "return TypeScriptActionInterface::getConnection(\"" + HostApp + "\").name;",
@@ -798,6 +802,10 @@ class TenantProcessWideStateTest inherits QUnit::Test {
         #! The call time limit before the test
         date old_timeout;
 
+        #! The idle time of the child processes and the limit of the event sources before the test
+        date old_idle_timeout = TypeScriptActionInterface::getChildIdleTimeout();
+        int old_max_sources = TypeScriptActionInterface::getMaxEventSources();
+
         #! The startup timeout of the proxies before the test
         date old_startup_timeout = JavaScriptProgramProxy::getStartupTimeout();
 
@@ -948,6 +956,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             TypeScriptActionInterface::deregisterDynamicApp(schema_app);
         }
         TypeScriptActionInterface::setCallTimeout(old_timeout);
+        TypeScriptActionInterface::setChildIdleTimeout(old_idle_timeout);
+        TypeScriptActionInterface::setMaxEventSources(old_max_sources);
         TypeScriptActionInterface::setAppBaseDir(old_base_dir == getcwd() ? NOTHING : old_base_dir);
         JavaScriptProgramProxy::setStartupTimeout(old_startup_timeout);
         TypeScriptActionInterface::disableServerOnDemand();
@@ -1107,6 +1117,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "in-process server": True,
             "in-process server state": "running",
             "call time limit": old_timeout,
+            "child idle time": old_idle_timeout,
+            "event source limit": old_max_sources,
             "call": "host",
             "tenant app load path": NOTHING,
             "webhook calls": (),
@@ -1118,6 +1130,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "in-process server": TypeScriptActionInterface::checkInProcessServer() == host_ip,
             "in-process server state": pool_state,
             "call time limit": TypeScriptActionInterface::getCallTimeout(),
+            "child idle time": TypeScriptActionInterface::getChildIdleTimeout(),
+            "event source limit": TypeScriptActionInterface::getMaxEventSources(),
             "call": TypeScriptActionInterface::getCall(HostCallKey).label,
             "tenant app load path": TypeScriptActionInterface::getAppLoadPath(TenantApp),
             "webhook calls": webhook_calls,
@@ -1157,6 +1171,12 @@ class TenantProcessWideStateTest inherits QUnit::Test {
         TypeScriptActionInterface::setCallTimeout(9s);
         assertEq(9s, TypeScriptActionInterface::getCallTimeout());
         TypeScriptActionInterface::setCallTimeout(old_timeout);
+        TypeScriptActionInterface::setChildIdleTimeout(9s);
+        assertEq(9s, TypeScriptActionInterface::getChildIdleTimeout());
+        TypeScriptActionInterface::setChildIdleTimeout(old_idle_timeout);
+        TypeScriptActionInterface::setMaxEventSources(9);
+        assertEq(9, TypeScriptActionInterface::getMaxEventSources());
+        TypeScriptActionInterface::setMaxEventSources(old_max_sources);
         TypeScriptActionInterface::setInProcessServer(tenant_ip);
         assertTrue(TypeScriptActionInterface::checkInProcessServer() == tenant_ip);
         TypeScriptActionInterface::setInProcessServer(host_ip);

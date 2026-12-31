@@ -31,6 +31,10 @@
       called the object's own JavaScript function of that name, such as \c util.types.isNativeError() of Node.js
       (use @ref V8::JavaScriptObject::getProperty() "getProperty()" and
       @ref V8::JavaScriptObject::callAsFunction() "callAsFunction()" for it)
+    - @b Behaviour @b change: the TypeScript action interface ends \c ts-proxy child processes that have been unused for
+      10 minutes, except for one, and can limit the number of event sources that run in child processes (see the release
+      notes of the TypeScriptActionInterface module)
+      (<a href="https://github.com/qoretechnologies/qore/issues/10466">issue 10466</a>)
     - this version comes with TypeScriptActionInterface 1.7
 
     @section v8_2_5 v8 Module Version 2.5

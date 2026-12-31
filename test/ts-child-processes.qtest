@@ -1,0 +1,1317 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+# test-platform: macos - the end of unused ts-proxy child processes in a thread of its own, their event listener threads and fork()
+
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires FsUtil
+%requires QUnit
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires TypeScriptActionInterface
+%endif
+%requires v8
+
+%exec-class TsChildProcessesTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! The idle time of the ts-proxy child processes and the limit of the event sources (qoretechnologies/qore#10466)
+/** The tests wait for events of the module's test hooks and of the event functions, and never for a time: an idle time
+    of a microsecond has always passed when the thread of the pool looks at it
+*/
+public class TsChildProcessesTest inherits QUnit::Test {
+    public {
+        #! The app of the event functions
+        const App = "js-openapi-test";
+
+        #! Raises events until it is stopped
+        const LoopAction = "js-event-checkpoint-loop";
+
+        #! Raises one event, and no more until it is stopped
+        const SilentAction = "js-event-checkpoint-final";
+
+        #! Raises one event and ends
+        const EndingAction = "js-event-checkpoint";
+
+        #! The key of the call of the event function of LoopAction
+        const LoopKey = sprintf("app-%s-%s-event_function", App, LoopAction);
+
+        #! An idle time that has always passed
+        const NoTime = 1us;
+
+        #! Safety ceiling for a wait: only a deadlock guard, never a measure of time
+        const DeadlockGuard = 2m;
+
+        #! The script of the processes that read the settings from the environment
+        const SettingsScript = "%modern
+%requires TypeScriptActionInterface
+printf(\"idle: %d\\n\", TypeScriptActionInterface::getChildIdleTimeout().durationSeconds());
+printf(\"sources: %d\\n\", TypeScriptActionInterface::getMaxEventSources());
+";
+
+        #! The script of a process that shuts the process server down in a child process created with fork()
+        const ForkScript = "%modern
+%requires process
+%requires Logger
+%requires TypeScriptActionInterface
+Logger logger(\"null\", LoggerLevel::getLevelFatal());
+logger.addAppender(new LoggerAppenderNull());
+DataProvider::setGlobalLogger(logger);
+TypeScriptActionInterface::startServer();
+int pid = fork();
+if (!pid) {
+    # the thread of the parent's pool does not exist here: it is neither woken nor waited for
+    TypeScriptActionInterface::setChildIdleTimeout(1s);
+    TypeScriptActionInterface::shutdownServer();
+    printf(\"child: shut down\\n\");
+    flush();
+    return;
+}
+Process p(pid);
+p.detach();
+if (!p.wait(120s)) {
+    kill(pid, SIGKILL);
+    printf(\"child: did not end\\n\");
+    exit(2);
+}
+printf(\"child: %d\\n\", p.exitCode());
+TypeScriptActionInterface::shutdownServer();
+printf(\"parent: shut down\\n\");
+";
+    }
+
+    constructor() : Test("TsChildProcessesTest", "1.0") {
+        DataProvider::setGlobalLogger(new Logger("console", LoggerLevel::getLevelFatal()));
+        addTestCase("the settings", \settingsTest());
+        addTestCase("the settings from the environment", \environmentTest());
+        addTestCase("unused child processes end, and one stays", \unusedTest());
+        addTestCase("the proxy that was used last is used first", \lastUsedTest());
+        addTestCase("the child processes of a silent event source and of a release stay", \busyTest());
+        addTestCase("the child process of a setup stays", \setupTest());
+        addTestCase("an event listener that is still busy delays the end of its child process", \lateListenerTest());
+        addTestCase("a shutdown waits for the end of an unused child process", \shutdownTest());
+        addTestCase("a pool that is only dropped ends its thread and its child processes", \droppedPoolTest());
+        addTestCase("a start over the limit is refused", \limitTest());
+        addTestCase("calls are not limited, and a failed start gives its place up", \failedStartTest());
+        addTestCase("a cancelled stop releases the event source", \cancelledStopTest());
+        addTestCase("a restarted child process takes no other place", \restartTest());
+        addTestCase("an event source keeps its place when its connection is updated", \updateTest());
+        addTestCase("a failed update gives the place up", \failedUpdateTest(), "error");
+        addTestCase("a cancelled update gives the place up", \failedUpdateTest(), "cancel");
+        addTestCase("an update of a stopped event source needs a place", \stoppedUpdateTest());
+        addTestCase("an update during which the server is replaced", \replacedServerTest());
+        addTestCase("two updates of one provider at the same time", \concurrentUpdatesTest());
+        addTestCase("a failed or cancelled update lets the next one go on", \failedTurnTest());
+        addTestCase("events stopped during an update stay stopped", \stopDuringUpdateTest());
+        addTestCase("an update that starts nothing leaves no run", \noRunTest());
+        addTestCase("a provider deleted during an update", \deleteDuringUpdateTest());
+        addTestCase("a start and an update in the turn of an update", \startDuringUpdateTest());
+        addTestCase("an observer cannot update the provider of its event", \updateByObserverTest());
+        addTestCase("an observer of an event function in this process", \updateByObserverInProcessTest());
+        addTestCase("sandboxed code cannot stop the events during an update", \refusedStopTest());
+        addTestCase("a shutdown in a child process created with fork()", \forkTest());
+        set_return_value(main());
+    }
+
+    private {
+        #! The directory of the test, which can be started with a relative path
+        string dir;
+    }
+
+    globalSetUp() {
+        dir = realpath(get_script_dir());
+        chdir(dir);
+        # the proxies start the ts-proxy program of this tree
+        string local_bin = dir + DirSep + ".." + DirSep + "bin";
+        if (is_executable(local_bin + DirSep + "ts-proxy")) {
+            setenv("PATH", local_bin + ":" + (getenv("PATH") ?? ""));
+        }
+        # the child process loads the app from the script
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", dir + DirSep + "example.js");
+        JavaScriptProgramPool pool("var exports = {};\n" + File::readTextFile("example.js"), "example.js",
+            sub (JavaScriptProgram pgm) {});
+        JavaScriptObject obj = pool.getProgram().getGlobal().exports;
+        obj.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+    }
+
+    settingsTest() {
+        on_exit {
+            TypeScriptActionInterface::setChildIdleTimeout(TypeScriptActionInterface::DefaultChildIdleTimeout);
+            TypeScriptActionInterface::setMaxEventSources(0);
+        }
+        TypeScriptActionInterface::setChildIdleTimeout(90s);
+        assertEq(90s, TypeScriptActionInterface::getChildIdleTimeout());
+        TypeScriptActionInterface::setChildIdleTimeout(0s);
+        assertEq(0, TypeScriptActionInterface::getChildIdleTimeout().durationMicroseconds());
+        assertThrows("CHILD-IDLE-TIMEOUT-ERROR", \TypeScriptActionInterface::setChildIdleTimeout(), -1s);
+        assertThrows("CHILD-IDLE-TIMEOUT-ERROR", \TypeScriptActionInterface::setChildIdleTimeout(), 2026-12-31);
+        assertEq(0, TypeScriptActionInterface::getChildIdleTimeout().durationMicroseconds(), "a refused time");
+
+        TypeScriptActionInterface::setMaxEventSources(3);
+        assertEq(3, TypeScriptActionInterface::getMaxEventSources());
+        assertThrows("EVENT-SOURCE-LIMIT-ERROR", "must not be negative",
+            \TypeScriptActionInterface::setMaxEventSources(), -1);
+        assertEq(3, TypeScriptActionInterface::getMaxEventSources(), "a refused number");
+        TypeScriptActionInterface::setMaxEventSources(0);
+        assertEq(0, TypeScriptActionInterface::getMaxEventSources());
+    }
+
+    environmentTest() {
+        # neither is set
+        hash<auto> r = runSettings("", "");
+        assertEq(0, r.rc, r.err);
+        assertEq(("idle: 600", "sources: 0"), r.lines);
+        r = runSettings("90", "12");
+        assertEq(("idle: 90", "sources: 12"), r.lines, r.err);
+        # 0 is a value of its own: no end, and no limit
+        r = runSettings("0", "0");
+        assertEq(("idle: 0", "sources: 0"), r.lines, r.err);
+        assertFalse(r.err =~ /ignoring/, r.err);
+        # the module can still be loaded with a value that is not valid
+        r = runSettings("-1", "many");
+        assertEq(("idle: 600", "sources: 0"), r.lines, r.err);
+        assertRegex("ignoring " + TypeScriptActionInterface::ChildIdleTimeoutEnv, r.err);
+        assertRegex("ignoring " + TypeScriptActionInterface::MaxEventSourcesEnv, r.err);
+    }
+
+    #! Loads the module in a process of its own with the given variables, and returns what it prints
+    private hash<auto> runSettings(string idle, string sources) {
+        hash<auto> vars;
+        vars{TypeScriptActionInterface::ChildIdleTimeoutEnv} = idle;
+        vars{TypeScriptActionInterface::MaxEventSourcesEnv} = sources;
+        return runScript(SettingsScript, vars);
+    }
+
+    #! The children that are unused for longest end first; the last one stays until the server is shut down
+    unusedTest() {
+        skipIfNoHooks();
+        Server server();
+        # the thread waits with a limit that is not reached, and is woken when the time changes
+        TypeScriptActionInterface::setChildIdleTimeout(1h);
+        list<Source> sources = map new Source(getProvider(LoopAction)), xrange(3);
+        list<int> pids = server.getPids();
+        assertEq(3, pids.size(), "each event source has a child process");
+        map $1.stop(), sources;
+        assertEq(3, server.count());
+
+        TypeScriptActionInterface::setChildIdleTimeout(NoTime);
+        assertEq(pids[0], server.waitForEnded());
+        assertEq(pids[1], server.waitForEnded());
+        assertEq(1, server.count());
+        assertTrue(Process::checkPid(pids[2]), "the child that was used last");
+
+        # a new event source gets it
+        Source next(getProvider(LoopAction));
+        assertEq(3, server.getPids().size(), "no other child has been started");
+        next.stop();
+        # the shutdown waits for the thread: no other child has been ended by it
+        TypeScriptActionInterface::shutdownServer();
+        assertEq(0, server.ended.size(), "one unused child stays");
+        assertEq(0, server.count());
+    }
+
+    #! Rare calls use the same child, so that the others stay unused
+    lastUsedTest() {
+        TypeScriptActionInterface::shutdownServer();
+        TypeScriptActionInterface::setChildIdleTimeout(0s);
+        on_exit TypeScriptActionInterface::setChildIdleTimeout(TypeScriptActionInterface::DefaultChildIdleTimeout);
+        JavaScriptThreadProcessPool pool();
+        on_exit delete pool;
+        TypeScriptActionEventDataProvider a = getProvider(LoopAction);
+        TypeScriptActionEventDataProvider b = getProvider(LoopAction);
+        JavaScriptProgramProxy pa = pool.setupEventSource(a, App, LoopAction, LoopKey);
+        JavaScriptProgramProxy pb = pool.setupEventSource(b, App, LoopAction, LoopKey);
+        assertNeq(pa.uniqueHash(), pb.uniqueHash());
+        pool.releaseEventSource(pa, a, LoopKey);
+        pool.releaseEventSource(pb, b, LoopKey);
+        for (int i = 0; i < 3; ++i) {
+            JavaScriptProgramProxy call = pool.get();
+            on_exit pool.release(call);
+            assertEq(pb.uniqueHash(), call.uniqueHash(), sprintf("call %d", i));
+        }
+        JavaScriptProgramProxy pc = pool.setupEventSource(a, App, LoopAction, LoopKey);
+        assertEq(pb.uniqueHash(), pc.uniqueHash(), "an event source");
+        pool.releaseEventSource(pc, a, LoopKey);
+    }
+
+    #! An event source without events and one that is being released are not unused
+    busyTest() {
+        skipIfNoHooks();
+        Server server();
+        Source silent(getProvider(SilentAction));
+        Source released(getProvider(LoopAction));
+        Source u1(getProvider(LoopAction));
+        Source u2(getProvider(LoopAction));
+        list<int> pids = server.getPids();
+        assertEq(4, pids.size());
+        u1.stop();
+        u2.stop();
+
+        Queue held();
+        Queue go();
+        JavaScriptProgramProxy::setTestReleaseUnlockedHook(sub () {
+            JavaScriptProgramProxy::setTestReleaseUnlockedHook();
+            held.push(True);
+            go.get(DeadlockGuard);
+        });
+        on_exit {
+            JavaScriptProgramProxy::setTestReleaseUnlockedHook();
+            go.push(True);
+        }
+        Queue done = start(sub () { released.stop(); });
+        held.get(DeadlockGuard);
+
+        TypeScriptActionInterface::setChildIdleTimeout(NoTime);
+        assertEq(pids[2], server.waitForEnded(), "an unused child");
+        assertEq((pids[0], pids[1], pids[3]), server.getRunning());
+        go.push(True);
+        assertNothing(done.get(DeadlockGuard), "the release");
+        # from now on, the child of the released event source is unused, for a shorter time than the other one
+        assertEq(pids[3], server.waitForEnded());
+        assertEq((pids[0], pids[1]), server.getRunning());
+        assertTrue(silent.prov.isActive(), "the event source without events");
+        silent.stop();
+        assertEq(pids[1], server.waitForEnded());
+        assertEq((pids[0],), server.getRunning());
+    }
+
+    #! A child with which an event source is being set up is not unused
+    setupTest() {
+        skipIfNoHooks();
+        Server server();
+        list<Source> sources = map new Source(getProvider(LoopAction)), xrange(3);
+        list<int> pids = server.getPids();
+        assertEq(3, pids.size());
+        map $1.stop(), sources;
+
+        *LoggerInterface previous = DataProvider::getGlobalLogger();
+        HoldingLogger logger("Event source for .* ready$");
+        on_exit {
+            DataProvider::setGlobalLogger(previous);
+            logger.go();
+        }
+        DataProvider::setGlobalLogger(logger);
+        *Source next;
+        Queue done = start(sub () { next = new Source(getProvider(LoopAction)); });
+        logger.held.get(DeadlockGuard);
+
+        TypeScriptActionInterface::setChildIdleTimeout(NoTime);
+        assertEq(pids[0], server.waitForEnded(), "an unused child");
+        assertEq((pids[1], pids[2]), server.getRunning());
+        logger.go();
+        assertNothing(done.get(DeadlockGuard), "the setup");
+        assertTrue(next.prov.isActive());
+        next.stop();
+        assertEq(pids[1], server.waitForEnded());
+        assertEq(3, server.getPids().size(), "the setup had the child that was used last");
+    }
+
+    #! The listener of an event source that ended by itself is held: the thread waits for it, and other threads do not
+    lateListenerTest() {
+        skipIfNoHooks();
+        Server server();
+        Source first(getProvider(LoopAction));
+        Queue held();
+        Queue go();
+        JavaScriptProgramProxy::setTestListenerEndHook(sub (string stage, *bool restart) {
+            # the release by the listener is done
+            if (stage == "check") {
+                JavaScriptProgramProxy::setTestListenerEndHook();
+                held.push(True);
+                go.get(DeadlockGuard);
+            }
+        });
+        on_exit {
+            JavaScriptProgramProxy::setTestListenerEndHook();
+            go.push(True);
+        }
+        Source ending(getProvider(EndingAction));
+        held.get(DeadlockGuard);
+        assertFalse(ending.prov.isActive());
+        list<int> pids = server.getPids();
+        assertEq(2, pids.size());
+        # used after the child of the event source that ended
+        first.stop();
+
+        TypeScriptActionInterface::setChildIdleTimeout(NoTime);
+        assertEq(pids[1], server.ending.get(DeadlockGuard));
+        # the pool works meanwhile
+        first.start();
+        first.waitForMore();
+        assertEq(0, server.ended.size(), "the end waits for the listener");
+        go.push(True);
+        assertEq(pids[1], server.waitForEnded());
+        assertEq((pids[0],), server.getRunning());
+        first.stop();
+    }
+
+    #! The server is shut down while the thread of its pool ends a child
+    shutdownTest() {
+        skipIfNoHooks();
+        Server server();
+        Source a(getProvider(LoopAction));
+        Source b(getProvider(LoopAction));
+        list<int> pids = server.getPids();
+        a.stop();
+        b.stop();
+        server.hold = True;
+        TypeScriptActionInterface::setChildIdleTimeout(NoTime);
+        assertEq(pids[0], server.ending.get(DeadlockGuard));
+        Queue done = start(sub () { TypeScriptActionInterface::shutdownServer(); });
+        server.stopping.get(DeadlockGuard);
+        assertEq(0, done.size(), "the shutdown waits");
+        server.go();
+        assertNothing(done.get(DeadlockGuard), "the shutdown");
+        assertEq(pids[0], server.waitForEnded());
+        assertEq(0, server.ended.size());
+        assertEq((), server.getRunning());
+    }
+
+    #! The thread does not keep the pool
+    droppedPoolTest() {
+        skipIfNoHooks();
+        Server server(False);
+        {
+            JavaScriptThreadProcessPool pool();
+            assertEq(1, server.count());
+        }
+        # the thread that made the first child can have the last reference
+        assertTrue(server.stopping.get(DeadlockGuard), "the pool is destroyed");
+        # returns when all proxies have been destroyed
+        JavaScriptProgramProxy::shutdown();
+        assertEq((), server.getRunning());
+        # a pool can be created again
+        JavaScriptThreadProcessPool pool();
+        assertEq(1, server.count());
+        delete pool;
+        assertEq((), server.getRunning());
+    }
+
+    limitTest() {
+        skipIfNoHooks();
+        Server server();
+        TypeScriptActionInterface::setMaxEventSources(1);
+        Source a(getProvider(LoopAction));
+        TypeScriptActionEventDataProvider b = getProvider(LoopAction);
+        EventObserver observer();
+        b.registerObserver(observer);
+        checkRefused(b, 1, 1);
+        assertEq(1, server.count(), "no child has been started");
+        a.waitForMore();
+        # the place is free when the stop has returned
+        a.stop();
+        b.observersReady();
+        on_exit b.stopEvents();
+        observer.waitForMore(1);
+
+        TypeScriptActionInterface::setMaxEventSources(2);
+        a.start();
+        TypeScriptActionEventDataProvider c = getProvider(LoopAction);
+        checkRefused(c, 2, 2);
+        # a lower limit stops nothing
+        TypeScriptActionInterface::setMaxEventSources(1);
+        a.waitForMore();
+        observer.waitForMore(1);
+        checkRefused(c, 1, 2);
+        a.stop();
+        checkRefused(c, 1, 1);
+        TypeScriptActionInterface::setMaxEventSources(0);
+        a.start();
+        c.observersReady();
+        c.stopEvents();
+    }
+
+    #! A call gets a child at the limit; a start whose child cannot be created gives its place up
+    failedStartTest() {
+        skipIfNoHooks();
+        Server server(False);
+        TypeScriptActionInterface::setMaxEventSources(1);
+        JavaScriptThreadProcessPool pool();
+        on_exit delete pool;
+        TypeScriptActionEventDataProvider a = getProvider(LoopAction);
+        TypeScriptActionEventDataProvider b = getProvider(LoopAction);
+        JavaScriptProgramProxy pa = pool.setupEventSource(a, App, LoopAction, LoopKey);
+        {
+            JavaScriptProgramProxy call = pool.get();
+            on_exit pool.release(call);
+            assertNeq(pa.uniqueHash(), call.uniqueHash());
+            assertEq(2, server.count(), "a call at the limit has a child");
+            pool.releaseEventSource(pa, a, LoopKey);
+            # the unused child is used by another thread, so that the start needs a new one
+            Queue go();
+            Queue got();
+            Queue done = start(sub () {
+                JavaScriptProgramProxy other = pool.get();
+                on_exit pool.release(other);
+                got.push(True);
+                go.get(DeadlockGuard);
+            });
+            on_exit go.push(True);
+            got.get(DeadlockGuard);
+            foreach string how in ("error", "cancel") {
+                server.fail = how;
+                *hash<ExceptionInfo> ex = start(sub () { pool.setupEventSource(a, App, LoopAction, LoopKey); })
+                    .get(DeadlockGuard);
+                assertEq(how == "error" ? "TEST-ERROR" : "THREAD-CANCELLED", ex.err, ex.desc);
+                remove server.fail;
+            }
+            go.push(True);
+            assertNothing(done.get(DeadlockGuard));
+        }
+        # both have given the place up
+        pa = pool.setupEventSource(a, App, LoopAction, LoopKey);
+        assertThrows("EVENT-SOURCE-LIMIT-ERROR", \pool.setupEventSource(), (b, App, LoopAction, LoopKey));
+        # so does a setup that the child refuses
+        pool.releaseEventSource(pa, a, LoopKey);
+        {
+            *hash<ExceptionInfo> ex = start(sub () { pool.setupEventSource(a, App, "unknown", "unknown"); })
+                .get(DeadlockGuard);
+            assertTrue(exists ex, "the child does not know the event function");
+            assertNeq("EVENT-SOURCE-LIMIT-ERROR", ex.err, ex.desc);
+        }
+        pa = pool.setupEventSource(b, App, LoopAction, LoopKey);
+        pool.releaseEventSource(pa, b, LoopKey);
+    }
+
+    #! The thread is cancelled when the provider has given up its proxy: no other thread could release it any more
+    cancelledStopTest() {
+        skipIfNoHooks();
+        Server server();
+        TypeScriptActionInterface::setMaxEventSources(1);
+        Source a(getProvider(LoopAction));
+        *string cancelled;
+        TypeScriptActionEventDataProvider::setTestStopHook(sub (string stage) {
+            if (stage == "releasing") {
+                TypeScriptActionEventDataProvider::setTestStopHook();
+                try {
+                    TsChildProcessesTest::endHere("cancel");
+                } catch (hash<ExceptionInfo> ex) {
+                    # the cancellation is still pending; an assertion would raise its error again
+                    cancelled = ex.err;
+                }
+            }
+        });
+        on_exit TypeScriptActionEventDataProvider::setTestStopHook();
+        assertEq("THREAD-CANCELLED", start(sub () { a.stop(); }).get(DeadlockGuard).err, "the stop");
+        assertEq("THREAD-CANCELLED", cancelled, "before the release");
+        assertFalse(a.prov.isActive());
+        # the place is free, and the proxy is unused: the event source gets it, maybe with a new child
+        Source b(getProvider(LoopAction));
+        assertEq(1, server.count());
+        b.stop();
+        # the provider can be started again
+        a.start();
+        a.waitForMore();
+        a.stop();
+    }
+
+    restartTest() {
+        skipIfNoHooks();
+        Server server();
+        TypeScriptActionInterface::setMaxEventSources(1);
+        Source a(getProvider(LoopAction));
+        Process::terminate(server.getPids()[0]);
+        server.waitForStarted(2);
+        TypeScriptActionEventDataProvider b = getProvider(LoopAction);
+        checkRefused(b, 1, 1);
+        assertTrue(a.prov.isActive());
+        a.stop();
+        Source c(b);
+        c.stop();
+    }
+
+    #! No other event source can start between the stop and the start of an update
+    updateTest() {
+        skipIfNoHooks();
+        Server server();
+        TypeScriptActionInterface::setMaxEventSources(1);
+        Source a(getProvider(LoopAction));
+        TypeScriptActionEventDataProvider b = getProvider(LoopAction);
+        int stopped = 0;
+        TypeScriptActionEventDataProvider::setTestStopHook(sub (string stage) {
+            if (stage == "stopped") {
+                ++stopped;
+                assertFalse(a.prov.isActive());
+                checkRefused(b, 1, 1);
+            }
+        });
+        on_exit TypeScriptActionEventDataProvider::setTestStopHook();
+        for (int i = 1; i <= 2; ++i) {
+            update(a.prov);
+            assertEq(i, stopped);
+            assertTrue(a.prov.isActive(), "the event source runs with the new connection");
+            a.waitForMore();
+            checkRefused(b, 1, 1);
+        }
+        a.stop();
+        Source c(b);
+        c.stop();
+    }
+
+    #! The start of an update is not reached
+    failedUpdateTest(string how) {
+        skipIfNoHooks();
+        Server server();
+        TypeScriptActionInterface::setMaxEventSources(1);
+        Source a(getProvider(LoopAction));
+        TypeScriptActionEventDataProvider::setTestStopHook(sub (string stage) {
+            if (stage == "stopped") {
+                TsChildProcessesTest::endHere(how);
+            }
+        });
+        on_exit TypeScriptActionEventDataProvider::setTestStopHook();
+        # the update raises an error
+        start(sub () { update(a.prov); }).get(DeadlockGuard);
+        TypeScriptActionEventDataProvider::setTestStopHook();
+        assertFalse(a.prov.isActive());
+        Source b(getProvider(LoopAction));
+        checkRefused(a.prov, 1, 1);
+        b.stop();
+    }
+
+    #! An event source that did not run before the update is started as any other one
+    stoppedUpdateTest() {
+        Server server();
+        TypeScriptActionInterface::setMaxEventSources(1);
+        Source a(getProvider(LoopAction));
+        a.stop();
+        Source b(getProvider(LoopAction));
+        assertThrows("EVENT-ERROR", "EVENT-SOURCE-LIMIT-ERROR", sub () { update(a.prov); });
+        assertFalse(a.prov.isActive(), "the limit is reached");
+        b.waitForMore();
+        b.stop();
+        update(a.prov);
+        assertTrue(a.prov.isActive());
+        a.stop();
+    }
+
+    #! The place of a server that has been shut down is no place of the next one
+    replacedServerTest() {
+        skipIfNoHooks();
+        Server server();
+        TypeScriptActionInterface::setMaxEventSources(1);
+        Source a(getProvider(LoopAction));
+        TypeScriptActionEventDataProvider::setTestStopHook(sub (string stage) {
+            if (stage == "stopped") {
+                TypeScriptActionInterface::shutdownServer();
+                TypeScriptActionInterface::startServer();
+            }
+        });
+        on_exit TypeScriptActionEventDataProvider::setTestStopHook();
+        update(a.prov);
+        TypeScriptActionEventDataProvider::setTestStopHook();
+        assertTrue(a.prov.isActive());
+        a.waitForMore();
+        checkRefused(getProvider(LoopAction), 1, 1);
+        a.stop();
+        Source b(getProvider(LoopAction));
+        b.stop();
+    }
+
+    #! The stop and the start of an update belong together: the provider has one event source afterwards
+    concurrentUpdatesTest() {
+        skipIfNoHooks();
+        Server server();
+        Source a(getProvider(LoopAction));
+        Queue stages();
+        Queue go();
+        setHoldingHook(stages, go);
+        on_exit {
+            TypeScriptActionEventDataProvider::setTestStopHook();
+            map go.push(True), xrange(2);
+        }
+        Queue first = start(sub () { update(a.prov, "first"); });
+        assertEq("stopped", stages.get(DeadlockGuard));
+        Queue second = start(sub () { update(a.prov, "second"); });
+        # the second update has stopped the provider as well, or it waits for the first one
+        string stage = stages.get(DeadlockGuard);
+        map go.push(True), xrange(2);
+        assertNothing(first.get(DeadlockGuard), "the first update");
+        assertNothing(second.get(DeadlockGuard), "the second update");
+        assertTrue(a.prov.isActive());
+
+        TypeScriptActionInterface::setMaxEventSources(1);
+        checkRefused(getProvider(LoopAction), 1, 1);
+        assertEq("waiting", stage, "the second update");
+        a.waitForName("second/x");
+        # no event source is left behind
+        a.stop();
+        Source b(getProvider(LoopAction));
+        b.stop();
+    }
+
+    #! Neither the error of an update nor the cancellation of a waiting one stops the updates after it
+    failedTurnTest() {
+        skipIfNoHooks();
+        Server server();
+        Source a(getProvider(LoopAction));
+        Queue stages();
+        Queue go();
+        int held = 0;
+        int waiting = 0;
+        TypeScriptActionEventDataProvider::setTestStopHook(sub (string stage) {
+            if (stage == "stopped" && !held++) {
+                stages.push(stage);
+                go.get(DeadlockGuard);
+                throw "TEST-ERROR", "the first update fails";
+            } else if (stage == "waiting") {
+                if (!waiting++) {
+                    try {
+                        TsChildProcessesTest::endHere("cancel");
+                    } catch (hash<ExceptionInfo> ex) {
+                        # the cancellation is still pending: the wait raises it
+                    }
+                    return;
+                }
+                stages.push(stage);
+            }
+        });
+        on_exit {
+            TypeScriptActionEventDataProvider::setTestStopHook();
+            go.push(True);
+        }
+        Queue first = start(sub () { update(a.prov, "first"); });
+        assertEq("stopped", stages.get(DeadlockGuard));
+        # it ends while the first one has its turn
+        assertEq("THREAD-CANCELLED", start(sub () { update(a.prov, "second"); }).get(DeadlockGuard).err);
+        Queue third = start(sub () { update(a.prov, "third"); });
+        assertEq("waiting", stages.get(DeadlockGuard));
+        go.push(True);
+        assertEq("EVENT-ERROR", first.get(DeadlockGuard).err, "the first update");
+        assertNothing(third.get(DeadlockGuard), "the third update");
+        a.waitForName("third/x");
+        assertFalse(a.hasName("second/x"));
+        checkOneSource(a);
+    }
+
+    #! The end of the events is not undone by updates that were called before
+    stopDuringUpdateTest() {
+        skipIfNoHooks();
+        Server server();
+        Source a(getProvider(LoopAction));
+        Queue stages();
+        Queue go();
+        setHoldingHook(stages, go);
+        on_exit {
+            TypeScriptActionEventDataProvider::setTestStopHook();
+            map go.push(True), xrange(2);
+        }
+        Queue first = start(sub () { update(a.prov, "first"); });
+        assertEq("stopped", stages.get(DeadlockGuard));
+        Queue second = start(sub () { update(a.prov, "second"); });
+        assertEq("waiting", stages.get(DeadlockGuard));
+        a.stop();
+        Queue third = start(sub () { a.start(); });
+        assertEq("waiting", stages.get(DeadlockGuard));
+        map go.push(True), xrange(2);
+        assertNothing(first.get(DeadlockGuard), "the first update");
+        assertNothing(second.get(DeadlockGuard), "the second update");
+        # an update that starts the events would make this start fail; it has the connection of the last update
+        assertNothing(third.get(DeadlockGuard), "the new start");
+        a.waitForName("second/x");
+        assertFalse(a.hasName("first/x"));
+        checkOneSource(a);
+    }
+
+    #! The host can configure the checkpoints after such an update, which is refused while there is a run
+    noRunTest() {
+        skipIfNoHooks();
+        Server server();
+        Source a(getProvider(LoopAction));
+        Queue stages();
+        Queue go();
+        setHoldingHook(stages, go);
+        on_exit {
+            TypeScriptActionEventDataProvider::setTestStopHook();
+            go.push(True);
+        }
+        Queue first = start(sub () { update(a.prov, "first"); });
+        assertEq("stopped", stages.get(DeadlockGuard));
+        a.stop();
+        go.push(True);
+        assertNothing(first.get(DeadlockGuard), "the update");
+        assertFalse(a.prov.isActive());
+        # raises an error if the update has left the commit object of a run
+        Queue saved();
+        a.prov.setCheckpointPersistence(NOTHING, sub (hash<auto> checkpoint) { saved.push(checkpoint); });
+        a.start();
+        a.waitForName("first/x");
+        assertEq(1, saved.get(DeadlockGuard).version, "the new saver is used");
+        checkOneSource(a);
+    }
+
+    #! The destructor ends the waiting update and waits for the running one, which starts nothing
+    deleteDuringUpdateTest() {
+        skipIfNoHooks();
+        Server server();
+        Source a(getProvider(LoopAction));
+        Queue stages();
+        Queue go();
+        setHoldingHook(stages, go);
+        on_exit {
+            TypeScriptActionEventDataProvider::setTestStopHook();
+            go.push(True);
+        }
+        Queue first = start(sub () { update(a.prov, "first"); });
+        assertEq("stopped", stages.get(DeadlockGuard));
+        Queue second = start(sub () { update(a.prov, "second"); });
+        assertEq("waiting", stages.get(DeadlockGuard));
+        Queue deleted = start(sub () { a.destroy(); });
+        assertEq("UPDATE-CONNECTION-ERROR", second.get(DeadlockGuard).err, "the waiting update");
+        assertTrue(deleted.empty(), "the first update still runs");
+        go.push(True);
+        assertNothing(first.get(DeadlockGuard), "the first update");
+        assertNothing(deleted.get(DeadlockGuard), "the deletion");
+        TypeScriptActionInterface::setMaxEventSources(1);
+        Source b(getProvider(LoopAction));
+        checkOneSource(b);
+    }
+
+    #! A start waits for the update, and a call by the thread of the update itself is refused
+    startDuringUpdateTest() {
+        skipIfNoHooks();
+        Server server();
+        Source a(getProvider(LoopAction));
+        Queue stages();
+        Queue go();
+        *string nested;
+        TypeScriptActionEventDataProvider::setTestStopHook(sub (string stage) {
+            if (stage == "stopped") {
+                try {
+                    update(a.prov, "nested");
+                } catch (hash<ExceptionInfo> ex) {
+                    nested = ex.err;
+                }
+                stages.push(stage);
+                go.get(DeadlockGuard);
+            } else if (stage == "waiting") {
+                stages.push(stage);
+            }
+        });
+        on_exit {
+            TypeScriptActionEventDataProvider::setTestStopHook();
+            go.push(True);
+        }
+        Queue first = start(sub () { update(a.prov, "first"); });
+        assertEq("stopped", stages.get(DeadlockGuard));
+        assertEq("UPDATE-CONNECTION-ERROR", nested);
+        Queue second = start(sub () { a.start(); });
+        assertEq("waiting", stages.get(DeadlockGuard));
+        go.push(True);
+        assertNothing(first.get(DeadlockGuard), "the update");
+        assertEq("OBSERVABLE-ERROR", second.get(DeadlockGuard).err, "the events run already");
+        a.waitForName("first/x");
+        assertFalse(a.hasName("nested/x"));
+        checkOneSource(a);
+    }
+
+    #! The call would wait for the end of the delivery, which the observer's own thread makes
+    updateByObserverTest() {
+        Server server();
+        TypeScriptActionEventDataProvider prov = getProvider(LoopAction);
+        Queue errors();
+        prov.registerObserver(new UpdatingObserver(errors, sub () { update(prov, "nested"); }));
+        prov.registerObserver(new UpdatingObserver(errors, sub () { prov.observersReady(); }));
+        Source a(prov);
+        assertEq("UPDATE-CONNECTION-ERROR", errors.get(DeadlockGuard));
+        assertEq("UPDATE-CONNECTION-ERROR", errors.get(DeadlockGuard));
+        # the events go on, and another thread can update the provider
+        a.waitForMore();
+        update(prov, "second");
+        a.waitForName("second/x");
+        assertFalse(a.hasName("nested/x"));
+        checkOneSource(a);
+    }
+
+    #! The same without a process server: the event function runs in a thread of this process
+    updateByObserverInProcessTest() {
+        Server server(False);
+        TypeScriptActionEventDataProvider prov = getProvider(LoopAction);
+        Queue errors();
+        prov.registerObserver(new UpdatingObserver(errors, sub () { update(prov, "nested"); }));
+        Source a(prov);
+        assertEq("UPDATE-CONNECTION-ERROR", errors.get(DeadlockGuard));
+        a.waitForMore();
+        update(prov, "second");
+        a.waitForName("second/x");
+        assertFalse(a.hasName("nested/x"));
+        assertEq(0, server.count(), "no child process");
+        a.stop();
+        assertFalse(prov.isActive());
+    }
+
+    #! Sandboxed code cannot end the events of the host while an update has stopped them
+    refusedStopTest() {
+        skipIfNoHooks();
+        Server server();
+        Source a(getProvider(LoopAction));
+        Queue stages();
+        Queue go();
+        setHoldingHook(stages, go);
+        on_exit {
+            TypeScriptActionEventDataProvider::setTestStopHook();
+            go.push(True);
+        }
+        Queue first = start(sub () { update(a.prov, "first"); });
+        assertEq("stopped", stages.get(DeadlockGuard));
+        assertEq("SANDBOX-REGISTRATION-ERROR", TsChildProcessesTest::callSandboxed(a.prov, "stopEvents"));
+        go.push(True);
+        assertNothing(first.get(DeadlockGuard), "the update");
+        assertTrue(a.prov.isActive());
+        a.waitForName("first/x");
+        checkOneSource(a);
+    }
+
+    #! Returns the error that sandboxed code gets from a method of the object
+    private static *string callSandboxed(object obj, string method) {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse("*string sub run(object obj) { try { obj." + method + "(); } catch (hash<ExceptionInfo> ex) { "
+            "return ex.err; } }", "sandboxed");
+        p.setSandboxManager(new SandboxManager());
+        return p.callFunction("run", obj);
+    }
+
+    #! Holds each update after its stop, and tells when one waits
+    private setHoldingHook(Queue stages, Queue go) {
+        TypeScriptActionEventDataProvider::setTestStopHook(sub (string stage) {
+            if (stage == "stopped") {
+                stages.push(stage);
+                go.get(DeadlockGuard);
+            } else if (stage == "waiting") {
+                stages.push(stage);
+            }
+        });
+    }
+
+    #! Checks that the source is the only one of the process server, and that its stop leaves none
+    private checkOneSource(Source source) {
+        TypeScriptActionInterface::setMaxEventSources(1);
+        assertTrue(source.prov.isActive());
+        checkRefused(getProvider(LoopAction), 1, 1);
+        source.stop();
+        Source other(getProvider(LoopAction));
+        other.stop();
+    }
+
+    forkTest() {
+        hash<auto> r = runScript(ForkScript, {});
+        assertEq(0, r.rc, r.err);
+        assertEq(("child: shut down", "child: 0", "parent: shut down"), r.lines, r.err);
+    }
+
+    #! Checks that the start of an event source is refused and leaves nothing behind
+    private checkRefused(TypeScriptActionEventDataProvider prov, int limit, int running) {
+        *hash<ExceptionInfo> ex;
+        try {
+            prov.observersReady();
+        } catch (hash<ExceptionInfo> ex0) {
+            ex = ex0;
+        }
+        assertEq("EVENT-SOURCE-LIMIT-ERROR", ex.err, ex.desc);
+        assertEq({"limit": limit, "running": running}, ex.arg);
+        assertRegex(sprintf("^%d event source.* the limit of this process is %d;", running, limit), ex.desc);
+        assertFalse(prov.isActive());
+    }
+
+    #! Gives a provider another connection
+    private update(TypeScriptActionEventDataProvider prov, string name = "test") {
+        TypeScriptAppRestConnection conn = getConnection(name);
+        prov.updateConnectionObjects(conn, conn.get(False));
+    }
+
+    #! Runs code in a thread; the queue gets its exception or nothing when it has ended
+    private static Queue start(code c) {
+        Queue rv();
+        background sub () {
+            *hash<ExceptionInfo> ex;
+            on_exit defer_thread_cancel(sub () { rv.push(ex); });
+            try {
+                c();
+            } catch (hash<ExceptionInfo> ex0) {
+                ex = ex0;
+            }
+        }();
+        return rv;
+    }
+
+    #! Raises an error, or cancels the calling thread, which raises the error of the cancellation
+    static endHere(string how) {
+        if (how == "error") {
+            throw "TEST-ERROR", "the test ends the operation";
+        }
+        int tid = gettid();
+        Counter cancelled(1);
+        background sub () {
+            on_exit cancelled.dec();
+            cancel_thread(tid);
+        }();
+        cancelled.waitForZero(DeadlockGuard);
+        # a cancellation point, if the wait was over before
+        Mutex m();
+        m.lock();
+        m.unlock();
+    }
+
+    #! Runs a script with the modules of this tree in a process of its own
+    private hash<auto> runScript(string source, hash<auto> vars) {
+        TmpDir tmp("ts-child-processes-");
+        string path = tmp.path + DirSep + "script.q";
+        {
+            File f();
+            f.open2(path, O_CREAT | O_EXCL | O_WRONLY, 0600);
+            f.write(source);
+        }
+        string module_dir = ENV.QORE_V8_TEST_QMOD_DIR ?? (dir + DirSep + ".." + DirSep + "qlib");
+        hash<auto> env = JavaScriptProgram::getEnvironment() + {
+            "QORE_MODULE_DIR": module_dir + ":" + (getenv("QORE_MODULE_DIR") ?? ""),
+            "TS_PROXY_LOGDIR": tmp.path,
+        } + vars;
+        Process p(ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY ?? QORE_ARGV[0], ("-b", path), {"env": env});
+        if (!p.wait(2 * DeadlockGuard)) {
+            p.terminate();
+            p.wait();
+            throw "TEST-ERROR", "the script did not end";
+        }
+        string out = "";
+        while (*string str = p.readStdout(4096)) {
+            out += str;
+        }
+        string err = "";
+        while (*string str = p.readStderr(4096)) {
+            err += str;
+        }
+        return {
+            "rc": p.exitCode(),
+            # the module can write log lines to stdout
+            "lines": (select out.split("\n"), $1 =~ /^(idle|sources|child|parent): /),
+            "err": out + err,
+        };
+    }
+
+    private skipIfNoHooks() {
+        # the hooks are the module's: also a binary module compiled without debugging has none
+        if (!JavaScriptProgramProxy::testHooksActive()) {
+            testSkip("the test hooks need the module with debugging enabled (--enable-debug)");
+        }
+    }
+
+    private static TypeScriptAppRestConnection getConnection(string name = "test") {
+        # registers the app's REST options
+        DataProviderActionCatalog::getAppEx(App);
+        return new TypeScriptAppRestConnection({
+            "name": name,
+            "url": "tsrest-js-openapi-test://",
+            "opts": {
+                "subdomain": name,
+                "token": "x",
+            },
+        });
+    }
+
+    #! Returns a new provider of the event function, which is not started
+    private static TypeScriptActionEventDataProvider getProvider(string action) {
+        TypeScriptActionEventDataProvider rv = cast<TypeScriptActionEventDataProvider>(
+            TypeScriptActionInterface::getDataProvider(App, TsChildProcessesTest::getConnection())
+                .getChildProviderEx(action));
+        # the event functions store their positions
+        rv.setCheckpointPersistence(NOTHING, sub (hash<auto> checkpoint) {});
+        return rv;
+    }
+}
+
+#! A process server with its child processes; the settings and hooks have their defaults again when it is destroyed
+/** No child is ended before the test sets an idle time
+*/
+class Server {
+    public {
+        #! gets the PID of each unused child before it is ended
+        Queue ending();
+        #! gets the PID of each unused child when it has ended
+        Queue ended();
+        #! gets a value when the destructor of the pool waits for the thread
+        Queue stopping();
+        #! True to hold the thread before it ends a child, until go() is called
+        bool hold = False;
+        #! what happens to a thread that starts a child; see TsChildProcessesTest::endHere()
+        *string fail;
+    }
+
+    private {
+        #! the PIDs of the children in the order of their start
+        list<int> pids = ();
+        Queue started();
+        Queue go_on();
+    }
+
+    #! @param start False if the test makes a pool of its own
+    constructor(bool start = True) {
+        # the end of a pool ends the proxies of all pools
+        TypeScriptActionInterface::shutdownServer();
+        TypeScriptActionInterface::setChildIdleTimeout(0s);
+        JavaScriptProgramProxy::setTestChildStartHook(\childHook());
+        JavaScriptThreadProcessPool::setTestIdleHook(\idleHook());
+        if (start) {
+            TypeScriptActionInterface::startServer();
+        }
+    }
+
+    #! Ends the test of the server; the hooks do not keep the object, as the references of methods are weak
+    destructor() {
+        go();
+        TypeScriptActionInterface::shutdownServer();
+        JavaScriptProgramProxy::setTestChildStartHook();
+        JavaScriptThreadProcessPool::setTestIdleHook();
+        TypeScriptActionInterface::setChildIdleTimeout(TypeScriptActionInterface::DefaultChildIdleTimeout);
+        TypeScriptActionInterface::setMaxEventSources(0);
+    }
+
+    private childHook(string stage, *int pid) {
+        if (stage == "started") {
+            started.push(pid);
+        } else if (stage == "created" && fail) {
+            TsChildProcessesTest::endHere(fail);
+        }
+    }
+
+    private idleHook(string stage, *int pid) {
+        switch (stage) {
+            case "ending":
+                ending.push(pid);
+                if (hold) {
+                    go_on.get(TsChildProcessesTest::DeadlockGuard);
+                }
+                break;
+            case "ended":
+                ended.push(pid);
+                break;
+            case "stopping":
+                stopping.push(True);
+                break;
+        }
+    }
+
+    #! Lets the held thread go on
+    go() {
+        hold = False;
+        go_on.push(True);
+    }
+
+    #! Returns the PIDs of all children that have been started
+    list<int> getPids() {
+        while (started.size()) {
+            pids += started.get();
+        }
+        return pids;
+    }
+
+    #! Returns the PIDs of the children that run
+    list<int> getRunning() {
+        return (select getPids(), Process::checkPid($1)) ?? ();
+    }
+
+    #! Returns the number of children that run
+    int count() {
+        return getRunning().size();
+    }
+
+    #! Waits until the given number of children has been started
+    waitForStarted(int num) {
+        while (getPids().size() < num) {
+            pids += started.get(TsChildProcessesTest::DeadlockGuard);
+        }
+    }
+
+    #! Waits until the thread has ended a child, and returns its PID
+    int waitForEnded() {
+        return ended.get(TsChildProcessesTest::DeadlockGuard);
+    }
+}
+
+#! Calls code when it handles the first event, and tells the code of its error
+class UpdatingObserver inherits Observer {
+    private {
+        Queue errors;
+        *code call;
+    }
+
+    constructor(Queue errors, code call) {
+        self.errors = errors;
+        self.call = call;
+    }
+
+    update(string event_id, hash<auto> data_) {
+        *code c = remove call;
+        if (!c) {
+            return;
+        }
+        try {
+            c();
+            errors.push("no error");
+        } catch (hash<ExceptionInfo> ex) {
+            errors.push(ex.err);
+        }
+    }
+}
+
+#! Counts the events, and waits for more
+class EventObserver inherits Observer {
+    private {
+        int events = 0;
+        #! the names of the events: the subdomain of the connection and the option of the run
+        hash<string, bool> names = {};
+        Mutex m();
+        Condition cond();
+    }
+
+    update(string event_id, hash<auto> data_) {
+        AutoLock al(m);
+        ++events;
+        names{data_.name} = True;
+        cond.broadcast();
+    }
+
+    #! Returns True if there was an event with the name
+    bool hasName(string name) {
+        AutoLock al(m);
+        return names{name} ?? False;
+    }
+
+    #! Waits for an event with the name
+    waitForName(string name) {
+        AutoLock al(m);
+        while (!names{name}) {
+            if (cond.wait(m, TsChildProcessesTest::DeadlockGuard) && !names{name}) {
+                throw "TEST-ERROR", sprintf("there is no event %y; got %y", name, keys names);
+            }
+        }
+    }
+
+    #! Waits for the given number of further events
+    waitForMore(int num) {
+        AutoLock al(m);
+        int until = events + num;
+        while (events < until) {
+            if (cond.wait(m, TsChildProcessesTest::DeadlockGuard) && events < until) {
+                throw "TEST-ERROR", sprintf("%d event(s) are missing", until - events);
+            }
+        }
+    }
+
+    #! Waits for the first event
+    waitForFirst() {
+        AutoLock al(m);
+        while (!events) {
+            if (cond.wait(m, TsChildProcessesTest::DeadlockGuard) && !events) {
+                throw "TEST-ERROR", "there is no event";
+            }
+        }
+    }
+}
+
+#! A provider that has been started and has raised an event
+class Source {
+    public {
+        TypeScriptActionEventDataProvider prov;
+    }
+
+    private {
+        EventObserver observer();
+    }
+
+    constructor(TypeScriptActionEventDataProvider prov) {
+        self.prov = prov;
+        prov.registerObserver(observer);
+        start();
+        observer.waitForFirst();
+    }
+
+    destructor() {
+        if (prov) {
+            prov.stopEvents();
+        }
+    }
+
+    #! Starts the event function with an option, so that the events of LoopAction have the name of the connection
+    start() {
+        DataProviderDataContextHelper ctx({"label": "x"});
+        prov.observersReady();
+    }
+
+    stop() {
+        prov.stopEvents();
+    }
+
+    waitForName(string name) {
+        observer.waitForName(name);
+    }
+
+    #! Returns True if there was an event with the name
+    bool hasName(string name) {
+        return observer.hasName(name);
+    }
+
+    #! Deletes the provider while other code still uses it
+    destroy() {
+        delete prov;
+    }
+
+    #! Waits until the event function has raised a further event
+    waitForMore() {
+        observer.waitForMore(1);
+    }
+}
+
+#! Holds the first thread that writes a message with the pattern
+class HoldingLogger inherits Logger {
+    public {
+        Queue held();
+    }
+
+    private {
+        string pattern;
+        bool done = False;
+        Queue go_on();
+    }
+
+    constructor(string pattern) : Logger("holding", LoggerLevel::getLevelAll()) {
+        self.pattern = pattern;
+    }
+
+    logArgs(LoggerLevel level, string msg, *softlist<auto> args) {
+        if (!done && regex(vsprintf(msg, args), pattern)) {
+            done = True;
+            held.push(True);
+            go_on.get(TsChildProcessesTest::DeadlockGuard);
+        }
+    }
+
+    go() {
+        done = True;
+        go_on.push(True);
+    }
+}
+%else
+class TsChildProcessesTest inherits QUnit::Test {
+    constructor() : Test("External module dependencies", "1.0", \ARGV) {
+        addTestCase("process/uuid dependencies", sub() {
+            testSkip("process or uuid module is unavailable");
+        });
+        set_return_value(main());
+    }
+}
+%endif

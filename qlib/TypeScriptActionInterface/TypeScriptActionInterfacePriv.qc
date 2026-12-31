@@ -408,6 +408,22 @@ function setenv(vr, value) {
         return seconds(secs.toInt());
     }
 
+    #! Returns the number set in the given environment variable, which can be 0, or the default
+    /** An invalid value is reported on stderr and the default is used, so that the module can still be loaded
+    */
+    static int getEnvNumber(string var, int default_number) {
+        *string value = getenv(var);
+        if (!value.val()) {
+            return default_number;
+        }
+        if (value !~ /^[0-9]{1,9}$/) {
+            stderr.printf("TypeScriptActionInterface: ignoring %s=%y: expecting a number from 0 to 999999999; "
+                "using the default (%d)\n", var, value, default_number);
+            return default_number;
+        }
+        return value.toInt();
+    }
+
     #! Returns the module's logger
     /** Trusted code gets the process's global logger, which the host may set after the module's initialization, and
         keeps it for sandboxed callers, which DataProvider gives none (qoretechnologies/qore#6746); a sandboxed caller
