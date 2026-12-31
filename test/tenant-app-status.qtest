@@ -510,7 +510,7 @@ async function runWithTimeout(p, d) { return await (typeof p === 'function' ? p(
 
     discardTest() {
         register("st-discard");
-        foreach string how in ("invalidate", "replace", "remove") {
+        foreach string how in ("invalidate", "move", "replace", "remove") {
             Queue results();
             Counter release(1);
             holdProbe("st-discard", results, release);
@@ -519,6 +519,9 @@ async function runWithTimeout(p, d) { return await (typeof p === 'function' ? p(
                 switch (how) {
                     case "invalidate":
                         TenantActionRunner::invalidateAppStatuses("st-discard");
+                        break;
+                    case "move":
+                        TypeScriptActionInterface::recordAppLoadPath("st-discard", tmp.path + "/moved");
                         break;
                     case "remove":
                         TypeScriptActionInterface::deregisterDynamicApp("st-discard");
@@ -535,8 +538,19 @@ async function runWithTimeout(p, d) { return await (typeof p === 'function' ? p(
             assertEq(how == "remove" ? NOTHING : "unprobed", status.state, how);
         }
         register("st-discard");
+        string path = tmp.path + "/first";
+        TypeScriptActionInterface::recordAppLoadPath("st-discard", path);
         assertTrue(TenantActionRunner::probeApps("st-discard")."st-discard".available);
         assertEq("available", TenantActionRunner::getAppStatus("st-discard").state);
+
+        # the result stays if the same directory is recorded again, and is forgotten with another one
+        hash<TsTenantAppStatus> before = TenantActionRunner::getAppStatus("st-discard");
+        TypeScriptActionInterface::recordAppLoadPath("st-discard", path);
+        assertEq(before, TenantActionRunner::getAppStatus("st-discard"));
+        TypeScriptActionInterface::recordAppLoadPath("st-discard", tmp.path + "/moved");
+        hash<TsTenantAppStatus> after = TenantActionRunner::getAppStatus("st-discard");
+        assertEq(("unprobed", "none", "moved", False), (after.state, after.source, after.id, exists after.probed));
+        assertGt(before.generation, after.generation);
     }
 
     #! What a call finds out about an app is not recorded for the one that has its name meanwhile

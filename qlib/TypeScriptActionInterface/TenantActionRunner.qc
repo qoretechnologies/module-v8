@@ -2408,7 +2408,7 @@ public class TenantActionRunner {
 
         @since TypeScriptActionInterface 1.5.3
     */
-    static *hash<TsTenantAppStatus> getAppStatus(string app) {
+    static *hash<TsTenantAppStatus> getAppStatus(string app) [dom=PROCESS_CONTROL] {
         TenantActionRunner::checkStatusCaller("getAppStatus");
         *hash<TsTenantAppStatus> rv = TenantAppStatuses::get(app);
         return rv && SandboxManager::isSandboxed() ? TenantActionRunner::withoutReasons(rv) : rv;
@@ -2421,7 +2421,7 @@ public class TenantActionRunner {
 
         @since TypeScriptActionInterface 1.5.3
     */
-    static hash<string, hash<TsTenantAppStatus>> getAppStatuses() {
+    static hash<string, hash<TsTenantAppStatus>> getAppStatuses() [dom=PROCESS_CONTROL] {
         TenantActionRunner::checkStatusCaller("getAppStatuses");
         hash<string, hash<TsTenantAppStatus>> rv = TenantAppStatuses::getAll();
         if (SandboxManager::isSandboxed()) {
@@ -2440,7 +2440,7 @@ public class TenantActionRunner {
 
         @since TypeScriptActionInterface 1.5.3
     */
-    static int getAppStatusGeneration() {
+    static int getAppStatusGeneration() [dom=PROCESS_CONTROL] {
         TenantActionRunner::checkStatusCaller("getAppStatusGeneration");
         return TenantAppStatuses::getGeneration();
     }

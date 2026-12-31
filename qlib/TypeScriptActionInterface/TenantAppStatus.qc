@@ -96,7 +96,7 @@ public hashdecl TsTenantAppStatus {
     #! the actions whose sources name a builtin that tenants do not get, by name: a hint, no call is refused for it
     hash<string, hash<TsTenantUnavailableAction>> possibly_unavailable = {};
 
-    #! the calls that were refused while a function of the app ran, since the app was registered, invalidated or probed
+    #! the calls that were refused while a function of the app ran, since it was registered, moved, invalidated or probed
     /** A hint, no later call is refused for it.  Each action and builtin is there once, with at most 100 entries for an
         app and 10 for an action: a list with so many entries can be incomplete.  A refusal that the app handles, or
         whose error it replaces by its own, is not there; an error of the app that has the text of a refusal is there.
@@ -165,15 +165,15 @@ class TenantAppStatuses {
     #! Makes an app known that is registered from the index or that is completed; an entry that exists stays
     /** @param app the app
         @param id the directory of the app in the catalogue
-        @param moved if the app is loaded from another directory from now on: what a call finds out about the files of
-        the old one is not recorded any more
+        @param moved if the app is loaded from another directory from now on: what is known of the files of the old one
+        is forgotten, and what a call or a probe finds out about them is not recorded any more
     */
     static note(string app, *string id, bool moved = False) {
         AutoLock al(lock);
         if (!entries{app}) {
             TenantAppStatuses::addLocked(app);
         } else if (moved) {
-            entries{app}.mark = ++last_mark;
+            TenantAppStatuses::resetLocked(app);
         }
         if (id) {
             entries{app}.status.id = id;
