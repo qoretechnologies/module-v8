@@ -986,7 +986,7 @@ rest_modifiers: {
       gives the position of an earlier page again, and the next poll starts over; before, it was read without an end
     - ActiveCampaign, Copper and Odoo: an optional field whose list of choices has only the first entries of the
       service also takes a typed ID, as the required fields do since version 1.6; an empty field acts as before
-    - Odoo: a trigger with a partner that is no whole number from 1 on ends at once with an error
+    - Copper and Odoo: a trigger with an ID that is no whole number from 1 on ends at once with an error
 
     @section TypeScriptActionInterface_v1_6 TypeScriptActionInterface v1.6
     - the module requires DataProvider 3.71

@@ -17,8 +17,9 @@ import { StandInService } from './helpers/stand-in-service';
 // - "one_answer": functions that use the client for pages with a service that gives all entries in one answer
 // - "others": every other function of a required field that takes only an entry of its list.  Before a new function comes
 //   here, look whether it stops at a number of entries: then it belongs to "incomplete"
-// A function without a name stands with the name of its field in brackets.  Optional fields, and the fields that appear
-// only after another choice (get_dependent_options), are not looked at.
+// A function without a name stands with the name of its field in brackets.  Optional fields are looked at only in the
+// apps of OPTIONAL_DONE, and only if their function is known here; fields that appear only after another choice
+// (get_dependent_options) are not looked at.
 // A typed ID is checked for its form before any request, and is one name in an address
 
 interface IIncomplete {

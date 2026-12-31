@@ -97,6 +97,11 @@
         "limit": 1000
       }
     },
+    "business-central": {
+      "getBusinessCentralObjectAllowedValues": {
+        "limit": 1000
+      }
+    },
     "calendly": {
       "getCalendlyEventIdAllowedValues": {
         "limit": 200
@@ -153,6 +158,9 @@
         "limit": 100
       },
       "getFacebookPageIdAllowedValues": {
+        "limit": 100
+      },
+      "getFacebookPostIdAllowedValues": {
         "limit": 100
       }
     },
@@ -485,6 +493,7 @@
       "update_company/companyId",
       "update_deal/dealId"
     ],
+    "business-central": ["new_record/object", "updated_record/object"],
     "calendly": [
       "cancel_event/event_id",
       "create_scheduling_link/event_type",
@@ -499,13 +508,19 @@
       "create_page_post/page_id",
       "get_page/page_id",
       "get_page_post/page_id",
+      "get_page_post/post_id",
       "get_page_post_insights/page_id",
+      "get_page_post_insights/post_id",
       "get_post_comments/page_id",
+      "get_post_comments/post_id",
       "like_comment/comment_id",
       "like_comment/page_id",
+      "like_comment/post_id",
       "new_post/page_id",
       "new_post_comment/page_id",
+      "new_post_comment/post_id",
       "reply_to_comment/page_id",
+      "reply_to_comment/post_id",
       "search_page_posts/page_id"
     ],
     "firestore": [
@@ -656,6 +671,7 @@
     "airtable": ["getAirtableBaseIdAllowedValues"],
     "asana": ["getAsanaTaskIdAllowedValues", "getAsanaWorkspaceProjectIdAllowedValues"],
     "brevo": ["getBrevoFolderAllowedValues", "getBrevoListAllowedValues"],
+    "browse-ai": ["getBrowseAiRobotIdAllowedValues"],
     "clickup": ["getClickUpChannelIdAllowedValues", "getClickUpDocumentIdAllowedValues"],
     "contentful": [
       "getContentfulAssetAllowedValues",
@@ -663,6 +679,7 @@
       "getContentfulEntryAllowedValues",
       "getContentfulSpaceAllowedValues"
     ],
+    "patreon": ["getPatreonCampaignAllowedValues"],
     "sendgrid": ["getSendGridTemplateAllowedValues"],
     "youtube": [
       "getYouTubeUserChannelsAllowedValues",
@@ -683,8 +700,6 @@
       "getBrevoCompanyAttributesAllowedValues",
       "getBrevoContactAttributesAllowedValues"
     ],
-    "browse-ai": ["getBrowseAiRobotIdAllowedValues"],
-    "business-central": ["getBusinessCentralObjectAllowedValues"],
     "clickup": [
       "getClickUpFolderIdAllowedValues",
       "getClickUpListIdAllowedValues",
@@ -693,7 +708,6 @@
     "contentful": ["getContentfulFieldAllowedValues"],
     "craft": ["(id)", "getCraftCollectionAllowedValues", "getCraftCollectionItemAllowedValues"],
     "esignature": ["(accountId)"],
-    "facebook-pages": ["getFacebookPostIdAllowedValues"],
     "freshdesk": ["getFreshdeskTicketStatusAllowedValues"],
     "google-ads": ["getGoogleAdsCustomerAllowedValues"],
     "google-analytics": ["getGoogleAnalyticsPropertyIdAllowedValues"],
@@ -718,7 +732,6 @@
       "getOutlookContactIdAllowedValues",
       "getOutlookEventIdAllowedValues"
     ],
-    "patreon": ["getPatreonCampaignAllowedValues"],
     "seatable": ["getSeaTableTableAllowedValues"],
     "sendgrid": ["getSendGridListAllowedValues", "getSendGridSenderAllowedValues"],
     "serenity": ["(agentCode)", "getSerenityConversationAllowedValues"],
