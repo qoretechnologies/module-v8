@@ -3493,7 +3493,7 @@ public:
     //! The Qore side releases the call reference; the function then raises CALLBACK-ERROR when called
     /** Can be called in any thread
     */
-    DLLLOCAL virtual void destroy() {
+    DLLLOCAL virtual void destroy() override {
         ResolvedCallReferenceNode* r;
         {
             // the lock is not acquired in a child process created with fork(): a thread that does not exist in the

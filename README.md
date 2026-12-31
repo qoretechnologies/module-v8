@@ -23,7 +23,12 @@ if the real file is unversioned (for example, a regular file named `libnode.so`)
 even with `-DLIBNODE`. Install a versioned libnode matching the headers so
 CMake can verify the ABI.
 On macOS, point `NODE_LIB_DIR` at the directory containing the matching
-versioned dylib (for example, `/opt/nodejs/lib/libnode.115.dylib` for ABI 115).
+versioned dylib (for example, `/opt/nodejs/lib/libnode.137.dylib` for ABI 137).
+
+The module needs Node 22 (V8 12.4, ABI 127) or newer. If the first Node that
+CMake finds is older, it takes a newer one from its search prefixes or from
+beside it (for example, `/opt/nodejs-22` beside `/opt/nodejs`). An older one that
+is set with `NODE_INCLUDE_DIR`, `NODE_LIB_DIR` or `-DLIBNODE` is refused.
 
 Where the Node.js library that the module embeds is built without Amaro, its
 TypeScript type stripper (as Debian's and Ubuntu's are: there
