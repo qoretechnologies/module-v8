@@ -1340,8 +1340,8 @@
           "message": "Zaktualizuj powiązania kontaktów"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this company. Replaces existing associations.",
-          "message": "Tablica identyfikatorów kontaktów do powiązania z tą firmą. Zastępuje istniejące powiązania."
+          "source": "Array of contact IDs to associate with this company. Adds links; existing ones stay.",
+          "message": "Tablica identyfikatorów kontaktów do powiązania z tą firmą. Dodaje powiązania; istniejące pozostają."
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkRGVhbHM.display_name": {
           "source": "Associated deals",
@@ -1352,8 +1352,8 @@
           "message": "Zaktualizuj powiązania transakcji"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkRGVhbHM.desc": {
-          "source": "Array of deal IDs to associate with this company. Replaces existing associations. The list of choices has at most the first 1000 deals; for another one, type its ID.",
-          "message": "Tablica identyfikatorów transakcji do powiązania z tą firmą. Zastępuje istniejące powiązania. Do wyboru jest najwyżej pierwszych 1000 transakcji; aby użyć innej, wpisz jej ID."
+          "source": "Array of deal IDs to associate with this company. Adds links; existing ones stay. The list of choices has at most the first 1000 deals; for another one, type its ID. Check it: a wrong ID can hit another deal.",
+          "message": "Tablica identyfikatorów transakcji do powiązania z tą firmą. Dodaje powiązania; istniejące pozostają. Do wyboru jest najwyżej pierwszych 1000 transakcji; aby użyć innej, wpisz jej ID. Sprawdź go: błędny ID może dotyczyć innej transakcji."
         },
         "app.QnJldm8.action.Y3JlYXRlX2RlYWw.display_name": {
           "source": "Create deal",
@@ -1612,8 +1612,8 @@
           "message": "Zaktualizuj powiązania kontaktów"
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this deal. Replaces existing associations.",
-          "message": "Tablica identyfikatorów kontaktów do powiązania z tą transakcją. Zastępuje istniejące powiązania."
+          "source": "Array of contact IDs to associate with this deal. Adds links; existing ones stay.",
+          "message": "Tablica identyfikatorów kontaktów do powiązania z tą transakcją. Dodaje powiązania; istniejące pozostają."
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWRz.display_name": {
           "source": "Associated companies",
@@ -1624,8 +1624,8 @@
           "message": "Zaktualizuj powiązania firm"
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWRz.desc": {
-          "source": "Array of company IDs to associate with this deal. Replaces existing associations. The list of choices has at most the first 1000 companies; for another one, type its ID.",
-          "message": "Tablica identyfikatorów firm do powiązania z tą transakcją. Zastępuje istniejące powiązania. Do wyboru jest najwyżej pierwszych 1000 firm; aby użyć innej, wpisz jej ID."
+          "source": "Array of company IDs to associate with this deal. Adds links; existing ones stay. The list of choices has at most the first 1000 companies; for another one, type its ID. Check it: a wrong ID can hit another company.",
+          "message": "Tablica identyfikatorów firm do powiązania z tą transakcją. Dodaje powiązania; istniejące pozostają. Do wyboru jest najwyżej pierwszych 1000 firm; aby użyć innej, wpisz jej ID. Sprawdź go: błędny ID może dotyczyć innej firmy."
         },
         "app.QnJldm8.action.bmV3X2NvbXBhbnk.display_name": {
           "source": "New company",

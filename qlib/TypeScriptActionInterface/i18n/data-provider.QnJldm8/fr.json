@@ -1340,8 +1340,8 @@
           "message": "Mettre à jour les associations de contacts"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this company. Replaces existing associations.",
-          "message": "Tableau d'identifiants de contact à associer à cette entreprise. Remplace les associations existantes."
+          "source": "Array of contact IDs to associate with this company. Adds links; existing ones stay.",
+          "message": "Tableau d'identifiants de contact à associer à cette entreprise. Ajoute des liens ; les liens existants restent."
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkRGVhbHM.display_name": {
           "source": "Associated deals",
@@ -1352,8 +1352,8 @@
           "message": "Mettre à jour les associations de transactions"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkRGVhbHM.desc": {
-          "source": "Array of deal IDs to associate with this company. Replaces existing associations. The list of choices has at most the first 1000 deals; for another one, type its ID.",
-          "message": "Tableau d'identifiants de transaction à associer à cette entreprise. Remplace les associations existantes. La liste propose au maximum les 1000 premières opportunités ; pour une autre, saisissez son ID."
+          "source": "Array of deal IDs to associate with this company. Adds links; existing ones stay. The list of choices has at most the first 1000 deals; for another one, type its ID. Check it: a wrong ID can hit another deal.",
+          "message": "Tableau d'identifiants de transaction à associer à cette entreprise. Ajoute des liens ; les liens existants restent. La liste propose au maximum les 1000 premières opportunités ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre opportunité."
         },
         "app.QnJldm8.action.Y3JlYXRlX2RlYWw.display_name": {
           "source": "Create deal",
@@ -1612,8 +1612,8 @@
           "message": "Mettre à jour les associations de contacts"
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this deal. Replaces existing associations.",
-          "message": "Tableau d'identifiants de contact à associer à cette transaction. Remplace les associations existantes."
+          "source": "Array of contact IDs to associate with this deal. Adds links; existing ones stay.",
+          "message": "Tableau d'identifiants de contact à associer à cette transaction. Ajoute des liens ; les liens existants restent."
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWRz.display_name": {
           "source": "Associated companies",
@@ -1624,8 +1624,8 @@
           "message": "Mettre à jour les associations d'entreprises"
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWRz.desc": {
-          "source": "Array of company IDs to associate with this deal. Replaces existing associations. The list of choices has at most the first 1000 companies; for another one, type its ID.",
-          "message": "Tableau d'identifiants d'entreprise à associer à cette transaction. Remplace les associations existantes. La liste propose au maximum les 1000 premières entreprises ; pour une autre, saisissez son ID."
+          "source": "Array of company IDs to associate with this deal. Adds links; existing ones stay. The list of choices has at most the first 1000 companies; for another one, type its ID. Check it: a wrong ID can hit another company.",
+          "message": "Tableau d'identifiants d'entreprise à associer à cette transaction. Ajoute des liens ; les liens existants restent. La liste propose au maximum les 1000 premières entreprises ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre entreprise."
         },
         "app.QnJldm8.action.bmV3X2NvbXBhbnk.display_name": {
           "source": "New company",

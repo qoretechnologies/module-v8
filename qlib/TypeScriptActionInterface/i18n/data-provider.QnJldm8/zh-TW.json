@@ -1340,8 +1340,8 @@
           "message": "更新聯絡人關聯"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this company. Replaces existing associations.",
-          "message": "要與此公司關聯的聯絡人 ID 陣列。這將取代現有的關聯。"
+          "source": "Array of contact IDs to associate with this company. Adds links; existing ones stay.",
+          "message": "要與此公司關聯的聯絡人 ID 陣列。新增連結；現有連結會保留。"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkRGVhbHM.display_name": {
           "source": "Associated deals",
@@ -1352,8 +1352,8 @@
           "message": "更新交易關聯"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkRGVhbHM.desc": {
-          "source": "Array of deal IDs to associate with this company. Replaces existing associations. The list of choices has at most the first 1000 deals; for another one, type its ID.",
-          "message": "要與此公司關聯的交易 ID 陣列。這將取代現有的關聯。選項最多包含前 1000 筆交易；如需其他交易，請輸入其 ID。"
+          "source": "Array of deal IDs to associate with this company. Adds links; existing ones stay. The list of choices has at most the first 1000 deals; for another one, type its ID. Check it: a wrong ID can hit another deal.",
+          "message": "要與此公司關聯的交易 ID 陣列。新增連結；現有連結會保留。選項最多包含前 1000 筆交易；如需其他交易，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他交易。"
         },
         "app.QnJldm8.action.Y3JlYXRlX2RlYWw.display_name": {
           "source": "Create deal",
@@ -1612,8 +1612,8 @@
           "message": "更新聯絡人關聯"
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this deal. Replaces existing associations.",
-          "message": "要與此交易關聯的聯絡人 ID 陣列。這將取代現有的關聯。"
+          "source": "Array of contact IDs to associate with this deal. Adds links; existing ones stay.",
+          "message": "要與此交易關聯的聯絡人 ID 陣列。新增連結；現有連結會保留。"
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWRz.display_name": {
           "source": "Associated companies",
@@ -1624,8 +1624,8 @@
           "message": "更新公司關聯"
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWRz.desc": {
-          "source": "Array of company IDs to associate with this deal. Replaces existing associations. The list of choices has at most the first 1000 companies; for another one, type its ID.",
-          "message": "要與此交易關聯的公司 ID 陣列。這將取代現有的關聯。選項最多包含前 1000 家公司；如需其他公司，請輸入其 ID。"
+          "source": "Array of company IDs to associate with this deal. Adds links; existing ones stay. The list of choices has at most the first 1000 companies; for another one, type its ID. Check it: a wrong ID can hit another company.",
+          "message": "要與此交易關聯的公司 ID 陣列。新增連結；現有連結會保留。選項最多包含前 1000 家公司；如需其他公司，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他公司。"
         },
         "app.QnJldm8.action.bmV3X2NvbXBhbnk.display_name": {
           "source": "New company",

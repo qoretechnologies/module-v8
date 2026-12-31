@@ -1211,10 +1211,8 @@ const OPTIONAL_EXTRA: Record<string, Record<string, IIncomplete>> = {
 };
 const optionalLimitOf = ({ app, getter }: IField): IIncomplete | undefined =>
   incomplete[app]?.[getter] ?? OPTIONAL_EXTRA[app]?.[getter];
-/** Optional fields whose value only chooses another option's list or is dropped by the SDK on develop */
+/** Optional fields whose value only chooses another option's list and is not sent by the action */
 const OPTIONAL_NOT_SENT = new Set([
-  'brevo/update_company/linkedDeals',
-  'brevo/update_deal/linkedCompaniesIds',
   'google-chat/delete_message/spaceId',
   'google-chat/get_member/spaceId',
   'google-chat/get_message/spaceId',

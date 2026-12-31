@@ -1340,8 +1340,8 @@
           "message": "Оновити зв'язки з контактами"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this company. Replaces existing associations.",
-          "message": "Масив ідентифікаторів контактів для зв'язку з цією компанією. Замінює наявні зв'язки."
+          "source": "Array of contact IDs to associate with this company. Adds links; existing ones stay.",
+          "message": "Масив ідентифікаторів контактів для зв'язку з цією компанією. Додає зв'язки; наявні залишаються."
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkRGVhbHM.display_name": {
           "source": "Associated deals",
@@ -1352,8 +1352,8 @@
           "message": "Оновити зв'язки з угодами"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkRGVhbHM.desc": {
-          "source": "Array of deal IDs to associate with this company. Replaces existing associations. The list of choices has at most the first 1000 deals; for another one, type its ID.",
-          "message": "Масив ідентифікаторів угод для зв'язку з цією компанією. Замінює наявні зв'язки. Для вибору доступні щонайбільше перші 1000 угод; для іншої введіть її ID."
+          "source": "Array of deal IDs to associate with this company. Adds links; existing ones stay. The list of choices has at most the first 1000 deals; for another one, type its ID. Check it: a wrong ID can hit another deal.",
+          "message": "Масив ідентифікаторів угод для зв'язку з цією компанією. Додає зв'язки; наявні залишаються. Для вибору доступні щонайбільше перші 1000 угод; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої угоди."
         },
         "app.QnJldm8.action.Y3JlYXRlX2RlYWw.display_name": {
           "source": "Create deal",
@@ -1612,8 +1612,8 @@
           "message": "Оновити зв'язки з контактами"
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this deal. Replaces existing associations.",
-          "message": "Масив ідентифікаторів контактів для зв'язку з цією угодою. Замінює наявні зв'язки."
+          "source": "Array of contact IDs to associate with this deal. Adds links; existing ones stay.",
+          "message": "Масив ідентифікаторів контактів для зв'язку з цією угодою. Додає зв'язки; наявні залишаються."
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWRz.display_name": {
           "source": "Associated companies",
@@ -1624,8 +1624,8 @@
           "message": "Оновити зв'язки з компаніями"
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWRz.desc": {
-          "source": "Array of company IDs to associate with this deal. Replaces existing associations. The list of choices has at most the first 1000 companies; for another one, type its ID.",
-          "message": "Масив ідентифікаторів компаній для зв'язку з цією угодою. Замінює наявні зв'язки. Для вибору доступні щонайбільше перші 1000 компаній; для іншої введіть її ID."
+          "source": "Array of company IDs to associate with this deal. Adds links; existing ones stay. The list of choices has at most the first 1000 companies; for another one, type its ID. Check it: a wrong ID can hit another company.",
+          "message": "Масив ідентифікаторів компаній для зв'язку з цією угодою. Додає зв'язки; наявні залишаються. Для вибору доступні щонайбільше перші 1000 компаній; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої компанії."
         },
         "app.QnJldm8.action.bmV3X2NvbXBhbnk.display_name": {
           "source": "New company",

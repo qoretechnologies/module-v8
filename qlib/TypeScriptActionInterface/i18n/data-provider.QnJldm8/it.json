@@ -1340,8 +1340,8 @@
           "message": "Aggiorna le associazioni dei contatti"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this company. Replaces existing associations.",
-          "message": "Array di ID contatto da associare a questa azienda. Sostituisce le associazioni esistenti."
+          "source": "Array of contact IDs to associate with this company. Adds links; existing ones stay.",
+          "message": "Array di ID contatto da associare a questa azienda. Aggiunge collegamenti; quelli esistenti restano."
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkRGVhbHM.display_name": {
           "source": "Associated deals",
@@ -1352,8 +1352,8 @@
           "message": "Aggiorna le associazioni delle trattative"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkRGVhbHM.desc": {
-          "source": "Array of deal IDs to associate with this company. Replaces existing associations. The list of choices has at most the first 1000 deals; for another one, type its ID.",
-          "message": "Array di ID trattativa da associare a questa azienda. Sostituisce le associazioni esistenti. Le opzioni comprendono al massimo le prime 1000 trattative; per un'altra, digita il suo ID."
+          "source": "Array of deal IDs to associate with this company. Adds links; existing ones stay. The list of choices has at most the first 1000 deals; for another one, type its ID. Check it: a wrong ID can hit another deal.",
+          "message": "Array di ID trattativa da associare a questa azienda. Aggiunge collegamenti; quelli esistenti restano. Le opzioni comprendono al massimo le prime 1000 trattative; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra trattativa."
         },
         "app.QnJldm8.action.Y3JlYXRlX2RlYWw.display_name": {
           "source": "Create deal",
@@ -1612,8 +1612,8 @@
           "message": "Aggiorna le associazioni dei contatti"
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this deal. Replaces existing associations.",
-          "message": "Array di ID contatto da associare a questa trattativa. Sostituisce le associazioni esistenti."
+          "source": "Array of contact IDs to associate with this deal. Adds links; existing ones stay.",
+          "message": "Array di ID contatto da associare a questa trattativa. Aggiunge collegamenti; quelli esistenti restano."
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWRz.display_name": {
           "source": "Associated companies",
@@ -1624,8 +1624,8 @@
           "message": "Aggiorna le associazioni aziendali"
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWRz.desc": {
-          "source": "Array of company IDs to associate with this deal. Replaces existing associations. The list of choices has at most the first 1000 companies; for another one, type its ID.",
-          "message": "Array di ID azienda da associare a questa trattativa. Sostituisce le associazioni esistenti. Le opzioni comprendono al massimo le prime 1000 aziende; per un'altra, digita il suo ID."
+          "source": "Array of company IDs to associate with this deal. Adds links; existing ones stay. The list of choices has at most the first 1000 companies; for another one, type its ID. Check it: a wrong ID can hit another company.",
+          "message": "Array di ID azienda da associare a questa trattativa. Aggiunge collegamenti; quelli esistenti restano. Le opzioni comprendono al massimo le prime 1000 aziende; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra azienda."
         },
         "app.QnJldm8.action.bmV3X2NvbXBhbnk.display_name": {
           "source": "New company",

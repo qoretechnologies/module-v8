@@ -437,13 +437,13 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
           displayName: 'Associated contacts',
           shortDesc: 'Update contact associations',
           longDesc:
-            'Array of contact IDs to associate with this company. Replaces existing associations.',
+            'Array of contact IDs to associate with this company. Adds links; existing ones stay.',
         },
         linkedDeals: {
           displayName: 'Associated deals',
           shortDesc: 'Update deal associations',
           longDesc:
-            'Array of deal IDs to associate with this company. Replaces existing associations. The list of choices has at most the first 1000 deals; for another one, type its ID.',
+            'Array of deal IDs to associate with this company. Adds links; existing ones stay. The list of choices has at most the first 1000 deals; for another one, type its ID. Check it: a wrong ID can hit another deal.',
         },
       },
     },
@@ -581,13 +581,13 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
           displayName: 'Associated contacts',
           shortDesc: 'Update contact associations',
           longDesc:
-            'Array of contact IDs to associate with this deal. Replaces existing associations.',
+            'Array of contact IDs to associate with this deal. Adds links; existing ones stay.',
         },
         linkedCompaniesIds: {
           displayName: 'Associated companies',
           shortDesc: 'Update company associations',
           longDesc:
-            'Array of company IDs to associate with this deal. Replaces existing associations. The list of choices has at most the first 1000 companies; for another one, type its ID.',
+            'Array of company IDs to associate with this deal. Adds links; existing ones stay. The list of choices has at most the first 1000 companies; for another one, type its ID. Check it: a wrong ID can hit another company.',
         },
       },
     },

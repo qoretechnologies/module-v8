@@ -1340,8 +1340,8 @@
           "message": "연락처 연결 관계 업데이트"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this company. Replaces existing associations.",
-          "message": "이 회사와 연결할 연락처 ID 배열입니다. 기존 연결 관계를 대체합니다."
+          "source": "Array of contact IDs to associate with this company. Adds links; existing ones stay.",
+          "message": "이 회사와 연결할 연락처 ID 배열입니다. 연결을 추가하며 기존 연결은 그대로 유지됩니다."
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkRGVhbHM.display_name": {
           "source": "Associated deals",
@@ -1352,8 +1352,8 @@
           "message": "거래 연결 관계 업데이트"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkRGVhbHM.desc": {
-          "source": "Array of deal IDs to associate with this company. Replaces existing associations. The list of choices has at most the first 1000 deals; for another one, type its ID.",
-          "message": "이 회사와 연결할 거래 ID 배열입니다. 기존 연결 관계를 대체합니다. 선택 항목에는 처음 1000개까지의 딜만 표시됩니다. 다른 딜은 ID를 입력하세요."
+          "source": "Array of deal IDs to associate with this company. Adds links; existing ones stay. The list of choices has at most the first 1000 deals; for another one, type its ID. Check it: a wrong ID can hit another deal.",
+          "message": "이 회사와 연결할 거래 ID 배열입니다. 연결을 추가하며 기존 연결은 그대로 유지됩니다. 선택 항목에는 처음 1000개까지의 딜만 표시됩니다. 다른 딜은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 딜에 영향을 줄 수 있습니다."
         },
         "app.QnJldm8.action.Y3JlYXRlX2RlYWw.display_name": {
           "source": "Create deal",
@@ -1612,8 +1612,8 @@
           "message": "연락처 연결 관계 업데이트"
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this deal. Replaces existing associations.",
-          "message": "이 거래와 연결할 연락처 ID 배열입니다. 기존 연결 관계를 대체합니다."
+          "source": "Array of contact IDs to associate with this deal. Adds links; existing ones stay.",
+          "message": "이 거래와 연결할 연락처 ID 배열입니다. 연결을 추가하며 기존 연결은 그대로 유지됩니다."
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWRz.display_name": {
           "source": "Associated companies",
@@ -1624,8 +1624,8 @@
           "message": "회사 연결 관계 업데이트"
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWRz.desc": {
-          "source": "Array of company IDs to associate with this deal. Replaces existing associations. The list of choices has at most the first 1000 companies; for another one, type its ID.",
-          "message": "이 거래와 연결할 회사 ID 배열입니다. 기존 연결 관계를 대체합니다. 선택 항목에는 처음 1000개까지의 회사만 표시됩니다. 다른 회사는 ID를 입력하세요."
+          "source": "Array of company IDs to associate with this deal. Adds links; existing ones stay. The list of choices has at most the first 1000 companies; for another one, type its ID. Check it: a wrong ID can hit another company.",
+          "message": "이 거래와 연결할 회사 ID 배열입니다. 연결을 추가하며 기존 연결은 그대로 유지됩니다. 선택 항목에는 처음 1000개까지의 회사만 표시됩니다. 다른 회사는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 회사에 영향을 줄 수 있습니다."
         },
         "app.QnJldm8.action.bmV3X2NvbXBhbnk.display_name": {
           "source": "New company",

@@ -1340,8 +1340,8 @@
           "message": "Aktualizovat propojení kontaktů"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this company. Replaces existing associations.",
-          "message": "Pole ID kontaktů, které mají být propojeny s touto společností. Nahrazuje stávající propojení."
+          "source": "Array of contact IDs to associate with this company. Adds links; existing ones stay.",
+          "message": "Pole ID kontaktů, které mají být propojeny s touto společností. Přidá propojení; stávající zůstanou."
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkRGVhbHM.display_name": {
           "source": "Associated deals",
@@ -1352,8 +1352,8 @@
           "message": "Aktualizovat propojení obchodů"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkRGVhbHM.desc": {
-          "source": "Array of deal IDs to associate with this company. Replaces existing associations. The list of choices has at most the first 1000 deals; for another one, type its ID.",
-          "message": "Pole ID obchodů, které mají být propojeny s touto společností. Nahrazuje stávající propojení. Nabídka obsahuje nejvýše prvních 1000 obchodů; pro jiný zadejte jeho ID."
+          "source": "Array of deal IDs to associate with this company. Adds links; existing ones stay. The list of choices has at most the first 1000 deals; for another one, type its ID. Check it: a wrong ID can hit another deal.",
+          "message": "Pole ID obchodů, které mají být propojeny s touto společností. Přidá propojení; stávající zůstanou. Nabídka obsahuje nejvýše prvních 1000 obchodů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný obchod."
         },
         "app.QnJldm8.action.Y3JlYXRlX2RlYWw.display_name": {
           "source": "Create deal",
@@ -1612,8 +1612,8 @@
           "message": "Aktualizovat propojení kontaktů"
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this deal. Replaces existing associations.",
-          "message": "Pole ID kontaktů, které mají být propojeny s tímto obchodem. Nahrazuje stávající propojení."
+          "source": "Array of contact IDs to associate with this deal. Adds links; existing ones stay.",
+          "message": "Pole ID kontaktů, které mají být propojeny s tímto obchodem. Přidá propojení; stávající zůstanou."
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWRz.display_name": {
           "source": "Associated companies",
@@ -1624,8 +1624,8 @@
           "message": "Aktualizovat propojení společností"
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWRz.desc": {
-          "source": "Array of company IDs to associate with this deal. Replaces existing associations. The list of choices has at most the first 1000 companies; for another one, type its ID.",
-          "message": "Pole ID společností, které mají být propojeny s tímto obchodem. Nahrazuje stávající propojení. Nabídka obsahuje nejvýše prvních 1000 společností; pro jinou zadejte její ID."
+          "source": "Array of company IDs to associate with this deal. Adds links; existing ones stay. The list of choices has at most the first 1000 companies; for another one, type its ID. Check it: a wrong ID can hit another company.",
+          "message": "Pole ID společností, které mají být propojeny s tímto obchodem. Přidá propojení; stávající zůstanou. Nabídka obsahuje nejvýše prvních 1000 společností; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou společnost."
         },
         "app.QnJldm8.action.bmV3X2NvbXBhbnk.display_name": {
           "source": "New company",

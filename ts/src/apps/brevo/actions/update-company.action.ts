@@ -66,15 +66,40 @@ const updateCompany = QoreAppCreator.createLocalizedAction<typeof options>({
     const client = createBrevoClient(token);
 
     try {
-      await client.companiesClient.companiesIdPatch(checkedCompanyId, {
+      const updateBody = {
         ...(name && { name }),
         ...(attributes && Object.keys(attributes).length > 0 && { attributes }),
-        ...(checkedLinkedDeals?.length && { linkedDeals: checkedLinkedDeals }),
-        ...(linkedContactsIds?.length && { linkedContactsIds }),
-      });
+      };
+      const linkBody = {
+        ...(checkedLinkedDeals?.length && { linkDealsIds: checkedLinkedDeals }),
+        ...(linkedContactsIds?.length && { linkContactIds: linkedContactsIds }),
+      };
+      const hasUpdate = Object.keys(updateBody).length > 0;
+      const hasLinks = Object.keys(linkBody).length > 0;
+
+      let fieldsSaved = false;
+      if (hasUpdate || !hasLinks) {
+        await client.companiesClient.companiesIdPatch(checkedCompanyId, updateBody);
+        fieldsSaved = hasUpdate;
+      }
+      if (hasLinks) {
+        try {
+          await client.companiesClient.companiesLinkUnlinkIdPatch(checkedCompanyId, linkBody);
+        } catch (linkError) {
+          if (fieldsSaved) {
+            throw new BrevoError(
+              `Failed to ${humanizeNameTitle(action)}: company fields were saved, but links were not updated: ${extractBrevoError(linkError)}`
+            );
+          }
+          throw linkError;
+        }
+      }
 
       return { success: true };
     } catch (error) {
+      if (error instanceof BrevoError) {
+        throw error;
+      }
       throw new BrevoError(`Failed to ${humanizeNameTitle(action)}: ${extractBrevoError(error)}`);
     }
   },
