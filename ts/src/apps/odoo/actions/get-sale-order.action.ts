@@ -13,6 +13,7 @@ const options = {
     type: 'integer',
     required: true,
     get_allowed_values: getOdooSaleOrderAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 

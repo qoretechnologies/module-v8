@@ -900,8 +900,8 @@
           "message": "검증할 이동"
         },
         "app.T2Rvbw.action.dmFsaWRhdGVfdHJhbnNmZXI.option.dHJhbnNmZXJfaWQ.desc": {
-          "source": "The transfer to validate, as \"WH/IN/00001\". It cannot be done or cancelled.",
-          "message": "검증할 이동(예: \"WH/IN/00001\"). 완료되었거나 취소된 이동은 지정할 수 없습니다."
+          "source": "The transfer to validate, as \"WH/IN/00001\". It cannot be done or cancelled. The list of choices has at most the 1000 most recent transfers; for another one, type its ID. Check it: a wrong ID can hit another transfer.",
+          "message": "검증할 이동(예: \"WH/IN/00001\"). 완료되었거나 취소된 이동은 지정할 수 없습니다. 선택 항목에는 최근 1000개까지의 이동만 표시됩니다. 다른 이동은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 이동에 영향을 줄 수 있습니다."
         },
         "app.T2Rvbw.action.dmFsaWRhdGVfdHJhbnNmZXI.option.cXVhbnRpdGllcw.display_name": {
           "source": "Quantities",
@@ -924,8 +924,8 @@
           "message": "이동의 제품"
         },
         "app.T2Rvbw.action.dmFsaWRhdGVfdHJhbnNmZXI.option.cXVhbnRpdGllcw.field.cHJvZHVjdF9pZA.desc": {
-          "source": "A product of the transfer. Each product can be listed once.",
-          "message": "이동의 제품. 각 제품은 한 번만 나열할 수 있습니다."
+          "source": "A product of the transfer. Each product can be listed once. The list of choices has at most the first 1000 products; for another one, type its ID.",
+          "message": "이동의 제품. 각 제품은 한 번만 나열할 수 있습니다. 선택 항목에는 처음 1000개까지의 제품만 표시됩니다. 다른 제품은 ID를 입력하세요."
         },
         "app.T2Rvbw.action.dmFsaWRhdGVfdHJhbnNmZXI.option.cXVhbnRpdGllcw.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -980,8 +980,8 @@
           "message": "업데이트할 파트너 ID"
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cGFydG5lcl9pZA.desc": {
-          "source": "The unique identifier of the partner record to update in Odoo.",
-          "message": "Odoo에서 업데이트할 파트너 레코드의 고유 식별자입니다."
+          "source": "The unique identifier of the partner record to update in Odoo. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.",
+          "message": "Odoo에서 업데이트할 파트너 레코드의 고유 식별자입니다. 선택 항목에는 처음 1000개까지의 파트너만 표시됩니다. 다른 파트너는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 파트너에 영향을 줄 수 있습니다."
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -1404,8 +1404,8 @@
           "message": "업데이트할 리드의 ID"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.bGVhZF9pZA.desc": {
-          "source": "The unique identifier of the lead record to update in Odoo CRM.",
-          "message": "Odoo CRM에서 업데이트할 리드 레코드의 고유 식별자입니다."
+          "source": "The unique identifier of the lead record to update in Odoo CRM. The list of choices has at most the first 1000 leads; for another one, type its ID. Check it: a wrong ID can hit another lead.",
+          "message": "Odoo CRM에서 업데이트할 리드 레코드의 고유 식별자입니다. 선택 항목에는 처음 1000개까지의 리드만 표시됩니다. 다른 리드는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 리드에 영향을 줄 수 있습니다."
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -3180,8 +3180,8 @@
           "message": "가져올 이동"
         },
         "app.T2Rvbw.action.Z2V0X3RyYW5zZmVy.option.dHJhbnNmZXJfaWQ.desc": {
-          "source": "The transfer to get, as \"WH/IN/00001\".",
-          "message": "가져올 이동(예: \"WH/IN/00001\")."
+          "source": "The transfer to get, as \"WH/IN/00001\". The list of choices has at most the 1000 most recent transfers; for another one, type its ID.",
+          "message": "가져올 이동(예: \"WH/IN/00001\"). 선택 항목에는 최근 1000개까지의 이동만 표시됩니다. 다른 이동은 ID를 입력하세요."
         },
         "app.T2Rvbw.action.Z2V0X3N0b2NrX29uX2hhbmQ.display_name": {
           "source": "Get stock on hand",
@@ -3276,8 +3276,8 @@
           "message": "가져올 판매 주문"
         },
         "app.T2Rvbw.action.Z2V0X3NhbGVfb3JkZXI.option.c2FsZV9vcmRlcl9pZA.desc": {
-          "source": "The sales order or quotation to get, as \"S00001\".",
-          "message": "가져올 판매 주문 또는 견적서(예: \"S00001\")."
+          "source": "The sales order or quotation to get, as \"S00001\". The list of choices has at most the 1000 most recent sales orders; for another one, type its ID.",
+          "message": "가져올 판매 주문 또는 견적서(예: \"S00001\"). 선택 항목에는 최근 1000개까지의 판매 주문만 표시됩니다. 다른 판매 주문은 ID를 입력하세요."
         },
         "app.T2Rvbw.action.Z2V0X3B1cmNoYXNlX29yZGVy.display_name": {
           "source": "Get purchase order",
@@ -3300,8 +3300,8 @@
           "message": "가져올 구매 주문"
         },
         "app.T2Rvbw.action.Z2V0X3B1cmNoYXNlX29yZGVy.option.cHVyY2hhc2Vfb3JkZXJfaWQ.desc": {
-          "source": "The purchase order or request for quotation to get, as \"P00001\".",
-          "message": "가져올 구매 주문 또는 견적 요청(예: \"P00001\")."
+          "source": "The purchase order or request for quotation to get, as \"P00001\". The list of choices has at most the 1000 most recent purchase orders; for another one, type its ID.",
+          "message": "가져올 구매 주문 또는 견적 요청(예: \"P00001\"). 선택 항목에는 최근 1000개까지의 구매 주문만 표시됩니다. 다른 구매 주문은 ID를 입력하세요."
         },
         "app.T2Rvbw.action.Z2V0X3Byb2R1Y3Q.display_name": {
           "source": "Get product",
@@ -3324,8 +3324,8 @@
           "message": "가져올 제품"
         },
         "app.T2Rvbw.action.Z2V0X3Byb2R1Y3Q.option.cHJvZHVjdF9pZA.desc": {
-          "source": "The product (variant) to get.",
-          "message": "가져올 제품(변형)."
+          "source": "The product (variant) to get. The list of choices has at most the first 1000 products; for another one, type its ID.",
+          "message": "가져올 제품(변형). 선택 항목에는 처음 1000개까지의 제품만 표시됩니다. 다른 제품은 ID를 입력하세요."
         },
         "app.T2Rvbw.action.Z2V0X3BhcnRuZXI.display_name": {
           "source": "Get partner",
@@ -3348,8 +3348,8 @@
           "message": "가져올 파트너의 ID"
         },
         "app.T2Rvbw.action.Z2V0X3BhcnRuZXI.option.cGFydG5lcl9pZA.desc": {
-          "source": "The unique identifier of the partner record to fetch from Odoo.",
-          "message": "Odoo에서 가져올 파트너 레코드의 고유 식별자입니다."
+          "source": "The unique identifier of the partner record to fetch from Odoo. The list of choices has at most the first 1000 partners; for another one, type its ID.",
+          "message": "Odoo에서 가져올 파트너 레코드의 고유 식별자입니다. 선택 항목에는 처음 1000개까지의 파트너만 표시됩니다. 다른 파트너는 ID를 입력하세요."
         },
         "app.T2Rvbw.action.Z2V0X3BhcnRuZXI.option.ZmllbGRz.display_name": {
           "source": "Fields to retrieve",
@@ -3396,8 +3396,8 @@
           "message": "가져올 리드의 ID"
         },
         "app.T2Rvbw.action.Z2V0X2xlYWQ.option.bGVhZF9pZA.desc": {
-          "source": "The unique identifier of the lead record in Odoo CRM.",
-          "message": "Odoo CRM에 있는 리드 레코드의 고유 식별자입니다."
+          "source": "The unique identifier of the lead record in Odoo CRM. The list of choices has at most the first 1000 leads; for another one, type its ID.",
+          "message": "Odoo CRM에 있는 리드 레코드의 고유 식별자입니다. 선택 항목에는 처음 1000개까지의 리드만 표시됩니다. 다른 리드는 ID를 입력하세요."
         },
         "app.T2Rvbw.action.Z2V0X2xlYWQ.option.ZmllbGRz.display_name": {
           "source": "Fields",
@@ -3432,8 +3432,8 @@
           "message": "삭제할 파트너의 ID"
         },
         "app.T2Rvbw.action.ZGVsZXRlX3BhcnRuZXI.option.cGFydG5lcl9pZA.desc": {
-          "source": "The unique identifier of the partner record to delete from Odoo.",
-          "message": "Odoo에서 삭제할 파트너 레코드의 고유 식별자입니다."
+          "source": "The unique identifier of the partner record to delete from Odoo. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.",
+          "message": "Odoo에서 삭제할 파트너 레코드의 고유 식별자입니다. 선택 항목에는 처음 1000개까지의 파트너만 표시됩니다. 다른 파트너는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 파트너에 영향을 줄 수 있습니다."
         },
         "app.T2Rvbw.action.ZGVsZXRlX2xlYWQ.display_name": {
           "source": "Delete lead",
@@ -3456,8 +3456,8 @@
           "message": "삭제할 리드의 ID"
         },
         "app.T2Rvbw.action.ZGVsZXRlX2xlYWQ.option.bGVhZF9pZA.desc": {
-          "source": "The unique identifier of the lead record to permanently delete from Odoo CRM.",
-          "message": "Odoo CRM에서 영구적으로 삭제할 리드 레코드의 고유 식별자입니다."
+          "source": "The unique identifier of the lead record to permanently delete from Odoo CRM. The list of choices has at most the first 1000 leads; for another one, type its ID. Check it: a wrong ID can hit another lead.",
+          "message": "Odoo CRM에서 영구적으로 삭제할 리드 레코드의 고유 식별자입니다. 선택 항목에는 처음 1000개까지의 리드만 표시됩니다. 다른 리드는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 리드에 영향을 줄 수 있습니다."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.display_name": {
           "source": "Create sales order",
@@ -3480,8 +3480,8 @@
           "message": "판매할 고객"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.cGFydG5lcl9pZA.desc": {
-          "source": "The customer (a partner) to sell the products to.",
-          "message": "제품을 판매할 고객(파트너)."
+          "source": "The customer (a partner) to sell the products to. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.",
+          "message": "제품을 판매할 고객(파트너). 선택 항목에는 처음 1000개까지의 파트너만 표시됩니다. 다른 파트너는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 파트너에 영향을 줄 수 있습니다."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.bGluZXM.display_name": {
           "source": "Lines",
@@ -3540,8 +3540,8 @@
           "message": "판매할 제품"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.bGluZXM.field.cHJvZHVjdF9pZA.desc": {
-          "source": "The product (variant) to sell.",
-          "message": "판매할 제품(변형)."
+          "source": "The product (variant) to sell. The list of choices has at most the first 1000 products; for another one, type its ID. Check it: a wrong ID can hit another product.",
+          "message": "판매할 제품(변형). 선택 항목에는 처음 1000개까지의 제품만 표시됩니다. 다른 제품은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 제품에 영향을 줄 수 있습니다."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -3660,8 +3660,8 @@
           "message": "구매할 공급업체"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGFydG5lcl9pZA.desc": {
-          "source": "The vendor (a partner) to buy the products from.",
-          "message": "제품을 구매할 공급업체(파트너)."
+          "source": "The vendor (a partner) to buy the products from. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.",
+          "message": "제품을 구매할 공급업체(파트너). 선택 항목에는 처음 1000개까지의 파트너만 표시됩니다. 다른 파트너는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 파트너에 영향을 줄 수 있습니다."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.bGluZXM.display_name": {
           "source": "Lines",
@@ -3720,8 +3720,8 @@
           "message": "구매할 제품"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.bGluZXM.field.cHJvZHVjdF9pZA.desc": {
-          "source": "The product (variant) to buy.",
-          "message": "구매할 제품(변형)."
+          "source": "The product (variant) to buy. The list of choices has at most the first 1000 products; for another one, type its ID. Check it: a wrong ID can hit another product.",
+          "message": "구매할 제품(변형). 선택 항목에는 처음 1000개까지의 제품만 표시됩니다. 다른 제품은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 제품에 영향을 줄 수 있습니다."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -4908,8 +4908,8 @@
           "message": "확정할 견적서"
         },
         "app.T2Rvbw.action.Y29uZmlybV9zYWxlX29yZGVy.option.c2FsZV9vcmRlcl9pZA.desc": {
-          "source": "The quotation to confirm, as \"S00001\".",
-          "message": "확정할 견적서(예: \"S00001\")."
+          "source": "The quotation to confirm, as \"S00001\". The list of choices has at most the 1000 most recent sales orders; for another one, type its ID. Check it: a wrong ID can hit another sales order.",
+          "message": "확정할 견적서(예: \"S00001\"). 선택 항목에는 최근 1000개까지의 판매 주문만 표시됩니다. 다른 판매 주문은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 판매 주문에 영향을 줄 수 있습니다."
         },
         "app.T2Rvbw.action.Y29uZmlybV9wdXJjaGFzZV9vcmRlcg.display_name": {
           "source": "Confirm purchase order",
@@ -4932,8 +4932,8 @@
           "message": "확정할 견적 요청"
         },
         "app.T2Rvbw.action.Y29uZmlybV9wdXJjaGFzZV9vcmRlcg.option.cHVyY2hhc2Vfb3JkZXJfaWQ.desc": {
-          "source": "The request for quotation to confirm, as \"P00001\".",
-          "message": "확정할 견적 요청(예: \"P00001\")."
+          "source": "The request for quotation to confirm, as \"P00001\". The list of choices has at most the 1000 most recent purchase orders; for another one, type its ID. Check it: a wrong ID can hit another purchase order.",
+          "message": "확정할 견적 요청(예: \"P00001\"). 선택 항목에는 최근 1000개까지의 구매 주문만 표시됩니다. 다른 구매 주문은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 구매 주문에 영향을 줄 수 있습니다."
         }
       }
     }

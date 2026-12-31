@@ -900,8 +900,8 @@
           "message": "Presun, ktorý sa má validovať"
         },
         "app.T2Rvbw.action.dmFsaWRhdGVfdHJhbnNmZXI.option.dHJhbnNmZXJfaWQ.desc": {
-          "source": "The transfer to validate, as \"WH/IN/00001\". It cannot be done or cancelled.",
-          "message": "Presun, ktorý sa má validovať, napríklad \"WH/IN/00001\". Nesmie byť hotový ani zrušený."
+          "source": "The transfer to validate, as \"WH/IN/00001\". It cannot be done or cancelled. The list of choices has at most the 1000 most recent transfers; for another one, type its ID. Check it: a wrong ID can hit another transfer.",
+          "message": "Presun, ktorý sa má validovať, napríklad \"WH/IN/00001\". Nesmie byť hotový ani zrušený. Ponuka obsahuje najviac 1000 najnovších presunov; pre iný zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iný presun."
         },
         "app.T2Rvbw.action.dmFsaWRhdGVfdHJhbnNmZXI.option.cXVhbnRpdGllcw.display_name": {
           "source": "Quantities",
@@ -924,8 +924,8 @@
           "message": "Produkt presunu"
         },
         "app.T2Rvbw.action.dmFsaWRhdGVfdHJhbnNmZXI.option.cXVhbnRpdGllcw.field.cHJvZHVjdF9pZA.desc": {
-          "source": "A product of the transfer. Each product can be listed once.",
-          "message": "Produkt presunu. Každý produkt možno uviesť iba raz."
+          "source": "A product of the transfer. Each product can be listed once. The list of choices has at most the first 1000 products; for another one, type its ID.",
+          "message": "Produkt presunu. Každý produkt možno uviesť iba raz. Ponuka obsahuje najviac prvých 1000 produktov; pre iný zadajte jeho ID."
         },
         "app.T2Rvbw.action.dmFsaWRhdGVfdHJhbnNmZXI.option.cXVhbnRpdGllcw.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -980,8 +980,8 @@
           "message": "ID partnera na aktualizáciu"
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cGFydG5lcl9pZA.desc": {
-          "source": "The unique identifier of the partner record to update in Odoo.",
-          "message": "Jedinečný identifikátor záznamu partnera na aktualizáciu v Odoo."
+          "source": "The unique identifier of the partner record to update in Odoo. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.",
+          "message": "Jedinečný identifikátor záznamu partnera na aktualizáciu v Odoo. Ponuka obsahuje najviac prvých 1000 partnerov; pre iného zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iného partnera."
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -1404,8 +1404,8 @@
           "message": "ID potenciálneho zákazníka na aktualizáciu"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.bGVhZF9pZA.desc": {
-          "source": "The unique identifier of the lead record to update in Odoo CRM.",
-          "message": "Jedinečný identifikátor záznamu potenciálneho zákazníka na aktualizáciu v Odoo CRM."
+          "source": "The unique identifier of the lead record to update in Odoo CRM. The list of choices has at most the first 1000 leads; for another one, type its ID. Check it: a wrong ID can hit another lead.",
+          "message": "Jedinečný identifikátor záznamu potenciálneho zákazníka na aktualizáciu v Odoo CRM. Ponuka obsahuje najviac prvých 1000 záujemcov; pre iného zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iného záujemcu."
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -3180,8 +3180,8 @@
           "message": "Presun, ktorý sa má získať"
         },
         "app.T2Rvbw.action.Z2V0X3RyYW5zZmVy.option.dHJhbnNmZXJfaWQ.desc": {
-          "source": "The transfer to get, as \"WH/IN/00001\".",
-          "message": "Presun, ktorý sa má získať, napríklad \"WH/IN/00001\"."
+          "source": "The transfer to get, as \"WH/IN/00001\". The list of choices has at most the 1000 most recent transfers; for another one, type its ID.",
+          "message": "Presun, ktorý sa má získať, napríklad \"WH/IN/00001\". Ponuka obsahuje najviac 1000 najnovších presunov; pre iný zadajte jeho ID."
         },
         "app.T2Rvbw.action.Z2V0X3N0b2NrX29uX2hhbmQ.display_name": {
           "source": "Get stock on hand",
@@ -3276,8 +3276,8 @@
           "message": "Predajná objednávka, ktorá sa má získať"
         },
         "app.T2Rvbw.action.Z2V0X3NhbGVfb3JkZXI.option.c2FsZV9vcmRlcl9pZA.desc": {
-          "source": "The sales order or quotation to get, as \"S00001\".",
-          "message": "Predajná objednávka alebo ponuka, ktorá sa má získať, napríklad \"S00001\"."
+          "source": "The sales order or quotation to get, as \"S00001\". The list of choices has at most the 1000 most recent sales orders; for another one, type its ID.",
+          "message": "Predajná objednávka alebo ponuka, ktorá sa má získať, napríklad \"S00001\". Ponuka obsahuje najviac 1000 najnovších predajných objednávok; pre inú zadajte jej ID."
         },
         "app.T2Rvbw.action.Z2V0X3B1cmNoYXNlX29yZGVy.display_name": {
           "source": "Get purchase order",
@@ -3300,8 +3300,8 @@
           "message": "Nákupná objednávka, ktorá sa má získať"
         },
         "app.T2Rvbw.action.Z2V0X3B1cmNoYXNlX29yZGVy.option.cHVyY2hhc2Vfb3JkZXJfaWQ.desc": {
-          "source": "The purchase order or request for quotation to get, as \"P00001\".",
-          "message": "Nákupná objednávka alebo dopyt, ktorý sa má získať, napríklad \"P00001\"."
+          "source": "The purchase order or request for quotation to get, as \"P00001\". The list of choices has at most the 1000 most recent purchase orders; for another one, type its ID.",
+          "message": "Nákupná objednávka alebo dopyt, ktorý sa má získať, napríklad \"P00001\". Ponuka obsahuje najviac 1000 najnovších nákupných objednávok; pre inú zadajte jej ID."
         },
         "app.T2Rvbw.action.Z2V0X3Byb2R1Y3Q.display_name": {
           "source": "Get product",
@@ -3324,8 +3324,8 @@
           "message": "Produkt, ktorý sa má získať"
         },
         "app.T2Rvbw.action.Z2V0X3Byb2R1Y3Q.option.cHJvZHVjdF9pZA.desc": {
-          "source": "The product (variant) to get.",
-          "message": "Produkt (variant), ktorý sa má získať."
+          "source": "The product (variant) to get. The list of choices has at most the first 1000 products; for another one, type its ID.",
+          "message": "Produkt (variant), ktorý sa má získať. Ponuka obsahuje najviac prvých 1000 produktov; pre iný zadajte jeho ID."
         },
         "app.T2Rvbw.action.Z2V0X3BhcnRuZXI.display_name": {
           "source": "Get partner",
@@ -3348,8 +3348,8 @@
           "message": "ID partnera, ktorý sa má načítať"
         },
         "app.T2Rvbw.action.Z2V0X3BhcnRuZXI.option.cGFydG5lcl9pZA.desc": {
-          "source": "The unique identifier of the partner record to fetch from Odoo.",
-          "message": "Jedinečný identifikátor záznamu partnera, ktorý sa má načítať z Odoo."
+          "source": "The unique identifier of the partner record to fetch from Odoo. The list of choices has at most the first 1000 partners; for another one, type its ID.",
+          "message": "Jedinečný identifikátor záznamu partnera, ktorý sa má načítať z Odoo. Ponuka obsahuje najviac prvých 1000 partnerov; pre iného zadajte jeho ID."
         },
         "app.T2Rvbw.action.Z2V0X3BhcnRuZXI.option.ZmllbGRz.display_name": {
           "source": "Fields to retrieve",
@@ -3396,8 +3396,8 @@
           "message": "ID potenciálneho zákazníka, ktorý sa má načítať"
         },
         "app.T2Rvbw.action.Z2V0X2xlYWQ.option.bGVhZF9pZA.desc": {
-          "source": "The unique identifier of the lead record in Odoo CRM.",
-          "message": "Jedinečný identifikátor záznamu potenciálneho zákazníka v Odoo CRM."
+          "source": "The unique identifier of the lead record in Odoo CRM. The list of choices has at most the first 1000 leads; for another one, type its ID.",
+          "message": "Jedinečný identifikátor záznamu potenciálneho zákazníka v Odoo CRM. Ponuka obsahuje najviac prvých 1000 záujemcov; pre iného zadajte jeho ID."
         },
         "app.T2Rvbw.action.Z2V0X2xlYWQ.option.ZmllbGRz.display_name": {
           "source": "Fields",
@@ -3432,8 +3432,8 @@
           "message": "ID partnera, ktorý sa má vymazať"
         },
         "app.T2Rvbw.action.ZGVsZXRlX3BhcnRuZXI.option.cGFydG5lcl9pZA.desc": {
-          "source": "The unique identifier of the partner record to delete from Odoo.",
-          "message": "Jedinečný identifikátor záznamu partnera, ktorý sa má vymazať z Odoo."
+          "source": "The unique identifier of the partner record to delete from Odoo. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.",
+          "message": "Jedinečný identifikátor záznamu partnera, ktorý sa má vymazať z Odoo. Ponuka obsahuje najviac prvých 1000 partnerov; pre iného zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iného partnera."
         },
         "app.T2Rvbw.action.ZGVsZXRlX2xlYWQ.display_name": {
           "source": "Delete lead",
@@ -3456,8 +3456,8 @@
           "message": "ID potenciálneho zákazníka, ktorý sa má vymazať"
         },
         "app.T2Rvbw.action.ZGVsZXRlX2xlYWQ.option.bGVhZF9pZA.desc": {
-          "source": "The unique identifier of the lead record to permanently delete from Odoo CRM.",
-          "message": "Jedinečný identifikátor záznamu potenciálneho zákazníka, ktorý sa má natrvalo vymazať z Odoo CRM."
+          "source": "The unique identifier of the lead record to permanently delete from Odoo CRM. The list of choices has at most the first 1000 leads; for another one, type its ID. Check it: a wrong ID can hit another lead.",
+          "message": "Jedinečný identifikátor záznamu potenciálneho zákazníka, ktorý sa má natrvalo vymazať z Odoo CRM. Ponuka obsahuje najviac prvých 1000 záujemcov; pre iného zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iného záujemcu."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.display_name": {
           "source": "Create sales order",
@@ -3480,8 +3480,8 @@
           "message": "Zákazník, ktorému sa predáva"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.cGFydG5lcl9pZA.desc": {
-          "source": "The customer (a partner) to sell the products to.",
-          "message": "Zákazník (partner), ktorému sa produkty predávajú."
+          "source": "The customer (a partner) to sell the products to. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.",
+          "message": "Zákazník (partner), ktorému sa produkty predávajú. Ponuka obsahuje najviac prvých 1000 partnerov; pre iného zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iného partnera."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.bGluZXM.display_name": {
           "source": "Lines",
@@ -3540,8 +3540,8 @@
           "message": "Produkt na predaj"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.bGluZXM.field.cHJvZHVjdF9pZA.desc": {
-          "source": "The product (variant) to sell.",
-          "message": "Produkt (variant) na predaj."
+          "source": "The product (variant) to sell. The list of choices has at most the first 1000 products; for another one, type its ID. Check it: a wrong ID can hit another product.",
+          "message": "Produkt (variant) na predaj. Ponuka obsahuje najviac prvých 1000 produktov; pre iný zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iný produkt."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -3660,8 +3660,8 @@
           "message": "Dodávateľ, od ktorého sa nakupuje"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGFydG5lcl9pZA.desc": {
-          "source": "The vendor (a partner) to buy the products from.",
-          "message": "Dodávateľ (partner), od ktorého sa produkty nakupujú."
+          "source": "The vendor (a partner) to buy the products from. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.",
+          "message": "Dodávateľ (partner), od ktorého sa produkty nakupujú. Ponuka obsahuje najviac prvých 1000 partnerov; pre iného zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iného partnera."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.bGluZXM.display_name": {
           "source": "Lines",
@@ -3720,8 +3720,8 @@
           "message": "Produkt na nákup"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.bGluZXM.field.cHJvZHVjdF9pZA.desc": {
-          "source": "The product (variant) to buy.",
-          "message": "Produkt (variant) na nákup."
+          "source": "The product (variant) to buy. The list of choices has at most the first 1000 products; for another one, type its ID. Check it: a wrong ID can hit another product.",
+          "message": "Produkt (variant) na nákup. Ponuka obsahuje najviac prvých 1000 produktov; pre iný zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iný produkt."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -4908,8 +4908,8 @@
           "message": "Ponuka, ktorá sa má potvrdiť"
         },
         "app.T2Rvbw.action.Y29uZmlybV9zYWxlX29yZGVy.option.c2FsZV9vcmRlcl9pZA.desc": {
-          "source": "The quotation to confirm, as \"S00001\".",
-          "message": "Ponuka, ktorá sa má potvrdiť, napríklad \"S00001\"."
+          "source": "The quotation to confirm, as \"S00001\". The list of choices has at most the 1000 most recent sales orders; for another one, type its ID. Check it: a wrong ID can hit another sales order.",
+          "message": "Ponuka, ktorá sa má potvrdiť, napríklad \"S00001\". Ponuka obsahuje najviac 1000 najnovších predajných objednávok; pre inú zadajte jej ID. Skontrolujte ho: nesprávne ID môže zasiahnuť inú predajnú objednávku."
         },
         "app.T2Rvbw.action.Y29uZmlybV9wdXJjaGFzZV9vcmRlcg.display_name": {
           "source": "Confirm purchase order",
@@ -4932,8 +4932,8 @@
           "message": "Dopyt, ktorý sa má potvrdiť"
         },
         "app.T2Rvbw.action.Y29uZmlybV9wdXJjaGFzZV9vcmRlcg.option.cHVyY2hhc2Vfb3JkZXJfaWQ.desc": {
-          "source": "The request for quotation to confirm, as \"P00001\".",
-          "message": "Dopyt, ktorý sa má potvrdiť, napríklad \"P00001\"."
+          "source": "The request for quotation to confirm, as \"P00001\". The list of choices has at most the 1000 most recent purchase orders; for another one, type its ID. Check it: a wrong ID can hit another purchase order.",
+          "message": "Dopyt, ktorý sa má potvrdiť, napríklad \"P00001\". Ponuka obsahuje najviac 1000 najnovších nákupných objednávok; pre inú zadajte jej ID. Skontrolujte ho: nesprávne ID môže zasiahnuť inú nákupnú objednávku."
         }
       }
     }

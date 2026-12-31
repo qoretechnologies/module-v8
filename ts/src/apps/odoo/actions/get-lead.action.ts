@@ -10,6 +10,7 @@ import { createOdooClient, getOdooConnection } from '../helpers/constants';
 import { getOdooLeadFieldsAllowedValues } from '../helpers/get-fields-allowed-values';
 import { mapOdooFieldsToQoreType } from '../helpers/map-odoo-field-type-to-qore-type';
 import { getOdooLeadIdAllowedValues } from '../helpers/get-lead-allowed-values';
+import { getOdooId } from '../helpers/supply-chain';
 
 const defaultLeadFields = ['id', 'name', 'email_from', 'contact_name', 'partner_name'];
 
@@ -18,6 +19,7 @@ const options = {
     type: 'number',
     required: true,
     get_allowed_values: getOdooLeadIdAllowedValues,
+    allowed_values_creatable: true,
   },
   fields: {
     type: {
@@ -41,6 +43,7 @@ const getLead = QoreAppCreator.createLocalizedAction<typeof options>({
       optionFields: ['lead_id'],
       ErrorClass: OdooError,
     });
+    const id = getOdooId(lead_id, 'lead_id');
     const connection = getOdooConnection(context);
 
     const fields = obj?.fields || defaultLeadFields;
@@ -48,7 +51,7 @@ const getLead = QoreAppCreator.createLocalizedAction<typeof options>({
     try {
       const client = await createOdooClient(connection);
 
-      const result = await client.read('crm.lead', lead_id, fields);
+      const result = await client.read('crm.lead', id, fields);
 
       return result[0];
     } catch (error) {

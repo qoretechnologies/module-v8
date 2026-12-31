@@ -900,8 +900,8 @@
           "message": "検証する移動"
         },
         "app.T2Rvbw.action.dmFsaWRhdGVfdHJhbnNmZXI.option.dHJhbnNmZXJfaWQ.desc": {
-          "source": "The transfer to validate, as \"WH/IN/00001\". It cannot be done or cancelled.",
-          "message": "検証する移動（「WH/IN/00001」など）。完了済みまたはキャンセル済みの移動は指定できません。"
+          "source": "The transfer to validate, as \"WH/IN/00001\". It cannot be done or cancelled. The list of choices has at most the 1000 most recent transfers; for another one, type its ID. Check it: a wrong ID can hit another transfer.",
+          "message": "検証する移動（「WH/IN/00001」など）。完了済みまたはキャンセル済みの移動は指定できません。選択肢に表示されるのは最新の 1000 件までの移動です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の移動に影響することがあります。"
         },
         "app.T2Rvbw.action.dmFsaWRhdGVfdHJhbnNmZXI.option.cXVhbnRpdGllcw.display_name": {
           "source": "Quantities",
@@ -924,8 +924,8 @@
           "message": "移動の商品"
         },
         "app.T2Rvbw.action.dmFsaWRhdGVfdHJhbnNmZXI.option.cXVhbnRpdGllcw.field.cHJvZHVjdF9pZA.desc": {
-          "source": "A product of the transfer. Each product can be listed once.",
-          "message": "移動の商品。各商品は 1 回だけリストできます。"
+          "source": "A product of the transfer. Each product can be listed once. The list of choices has at most the first 1000 products; for another one, type its ID.",
+          "message": "移動の商品。各商品は 1 回だけリストできます。選択肢に表示されるのは最初の 1000 件までの商品です。それ以外は ID を入力してください。"
         },
         "app.T2Rvbw.action.dmFsaWRhdGVfdHJhbnNmZXI.option.cXVhbnRpdGllcw.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -980,8 +980,8 @@
           "message": "更新するパートナーのID"
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cGFydG5lcl9pZA.desc": {
-          "source": "The unique identifier of the partner record to update in Odoo.",
-          "message": "Odooで更新するパートナーレコードの一意の識別子。"
+          "source": "The unique identifier of the partner record to update in Odoo. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.",
+          "message": "Odooで更新するパートナーレコードの一意の識別子。選択肢に表示されるのは最初の 1000 件までのパートナーです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のパートナーに影響することがあります。"
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -1404,8 +1404,8 @@
           "message": "更新するリードの ID"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.bGVhZF9pZA.desc": {
-          "source": "The unique identifier of the lead record to update in Odoo CRM.",
-          "message": "Odoo CRM で更新するリードレコードの一意の識別子。"
+          "source": "The unique identifier of the lead record to update in Odoo CRM. The list of choices has at most the first 1000 leads; for another one, type its ID. Check it: a wrong ID can hit another lead.",
+          "message": "Odoo CRM で更新するリードレコードの一意の識別子。選択肢に表示されるのは最初の 1000 件までのリードです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のリードに影響することがあります。"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -3180,8 +3180,8 @@
           "message": "取得する移動"
         },
         "app.T2Rvbw.action.Z2V0X3RyYW5zZmVy.option.dHJhbnNmZXJfaWQ.desc": {
-          "source": "The transfer to get, as \"WH/IN/00001\".",
-          "message": "取得する移動（「WH/IN/00001」など）。"
+          "source": "The transfer to get, as \"WH/IN/00001\". The list of choices has at most the 1000 most recent transfers; for another one, type its ID.",
+          "message": "取得する移動（「WH/IN/00001」など）。選択肢に表示されるのは最新の 1000 件までの移動です。それ以外は ID を入力してください。"
         },
         "app.T2Rvbw.action.Z2V0X3N0b2NrX29uX2hhbmQ.display_name": {
           "source": "Get stock on hand",
@@ -3276,8 +3276,8 @@
           "message": "取得する販売オーダ"
         },
         "app.T2Rvbw.action.Z2V0X3NhbGVfb3JkZXI.option.c2FsZV9vcmRlcl9pZA.desc": {
-          "source": "The sales order or quotation to get, as \"S00001\".",
-          "message": "取得する販売オーダまたは見積（「S00001」など）。"
+          "source": "The sales order or quotation to get, as \"S00001\". The list of choices has at most the 1000 most recent sales orders; for another one, type its ID.",
+          "message": "取得する販売オーダまたは見積（「S00001」など）。選択肢に表示されるのは最新の 1000 件までの販売オーダです。それ以外は ID を入力してください。"
         },
         "app.T2Rvbw.action.Z2V0X3B1cmNoYXNlX29yZGVy.display_name": {
           "source": "Get purchase order",
@@ -3300,8 +3300,8 @@
           "message": "取得する購買オーダ"
         },
         "app.T2Rvbw.action.Z2V0X3B1cmNoYXNlX29yZGVy.option.cHVyY2hhc2Vfb3JkZXJfaWQ.desc": {
-          "source": "The purchase order or request for quotation to get, as \"P00001\".",
-          "message": "取得する購買オーダまたは見積依頼（「P00001」など）。"
+          "source": "The purchase order or request for quotation to get, as \"P00001\". The list of choices has at most the 1000 most recent purchase orders; for another one, type its ID.",
+          "message": "取得する購買オーダまたは見積依頼（「P00001」など）。選択肢に表示されるのは最新の 1000 件までの購買オーダです。それ以外は ID を入力してください。"
         },
         "app.T2Rvbw.action.Z2V0X3Byb2R1Y3Q.display_name": {
           "source": "Get product",
@@ -3324,8 +3324,8 @@
           "message": "取得する商品"
         },
         "app.T2Rvbw.action.Z2V0X3Byb2R1Y3Q.option.cHJvZHVjdF9pZA.desc": {
-          "source": "The product (variant) to get.",
-          "message": "取得する商品（バリアント）。"
+          "source": "The product (variant) to get. The list of choices has at most the first 1000 products; for another one, type its ID.",
+          "message": "取得する商品（バリアント）。選択肢に表示されるのは最初の 1000 件までの商品です。それ以外は ID を入力してください。"
         },
         "app.T2Rvbw.action.Z2V0X3BhcnRuZXI.display_name": {
           "source": "Get partner",
@@ -3348,8 +3348,8 @@
           "message": "取得するパートナーのID"
         },
         "app.T2Rvbw.action.Z2V0X3BhcnRuZXI.option.cGFydG5lcl9pZA.desc": {
-          "source": "The unique identifier of the partner record to fetch from Odoo.",
-          "message": "Odooから取得するパートナーレコードの一意の識別子。"
+          "source": "The unique identifier of the partner record to fetch from Odoo. The list of choices has at most the first 1000 partners; for another one, type its ID.",
+          "message": "Odooから取得するパートナーレコードの一意の識別子。選択肢に表示されるのは最初の 1000 件までのパートナーです。それ以外は ID を入力してください。"
         },
         "app.T2Rvbw.action.Z2V0X3BhcnRuZXI.option.ZmllbGRz.display_name": {
           "source": "Fields to retrieve",
@@ -3396,8 +3396,8 @@
           "message": "取得するリードのID"
         },
         "app.T2Rvbw.action.Z2V0X2xlYWQ.option.bGVhZF9pZA.desc": {
-          "source": "The unique identifier of the lead record in Odoo CRM.",
-          "message": "Odoo CRMにおけるリードレコードの一意の識別子。"
+          "source": "The unique identifier of the lead record in Odoo CRM. The list of choices has at most the first 1000 leads; for another one, type its ID.",
+          "message": "Odoo CRMにおけるリードレコードの一意の識別子。選択肢に表示されるのは最初の 1000 件までのリードです。それ以外は ID を入力してください。"
         },
         "app.T2Rvbw.action.Z2V0X2xlYWQ.option.ZmllbGRz.display_name": {
           "source": "Fields",
@@ -3432,8 +3432,8 @@
           "message": "削除するパートナーのID"
         },
         "app.T2Rvbw.action.ZGVsZXRlX3BhcnRuZXI.option.cGFydG5lcl9pZA.desc": {
-          "source": "The unique identifier of the partner record to delete from Odoo.",
-          "message": "Odooから削除するパートナーレコードの一意の識別子。"
+          "source": "The unique identifier of the partner record to delete from Odoo. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.",
+          "message": "Odooから削除するパートナーレコードの一意の識別子。選択肢に表示されるのは最初の 1000 件までのパートナーです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のパートナーに影響することがあります。"
         },
         "app.T2Rvbw.action.ZGVsZXRlX2xlYWQ.display_name": {
           "source": "Delete lead",
@@ -3456,8 +3456,8 @@
           "message": "削除するリードのID"
         },
         "app.T2Rvbw.action.ZGVsZXRlX2xlYWQ.option.bGVhZF9pZA.desc": {
-          "source": "The unique identifier of the lead record to permanently delete from Odoo CRM.",
-          "message": "Odoo CRMから完全に削除するリードレコードの一意の識別子。"
+          "source": "The unique identifier of the lead record to permanently delete from Odoo CRM. The list of choices has at most the first 1000 leads; for another one, type its ID. Check it: a wrong ID can hit another lead.",
+          "message": "Odoo CRMから完全に削除するリードレコードの一意の識別子。選択肢に表示されるのは最初の 1000 件までのリードです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のリードに影響することがあります。"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.display_name": {
           "source": "Create sales order",
@@ -3480,8 +3480,8 @@
           "message": "販売先の顧客"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.cGFydG5lcl9pZA.desc": {
-          "source": "The customer (a partner) to sell the products to.",
-          "message": "商品の販売先となる顧客（パートナー）。"
+          "source": "The customer (a partner) to sell the products to. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.",
+          "message": "商品の販売先となる顧客（パートナー）。選択肢に表示されるのは最初の 1000 件までのパートナーです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のパートナーに影響することがあります。"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.bGluZXM.display_name": {
           "source": "Lines",
@@ -3540,8 +3540,8 @@
           "message": "販売する商品"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.bGluZXM.field.cHJvZHVjdF9pZA.desc": {
-          "source": "The product (variant) to sell.",
-          "message": "販売する商品（バリアント）。"
+          "source": "The product (variant) to sell. The list of choices has at most the first 1000 products; for another one, type its ID. Check it: a wrong ID can hit another product.",
+          "message": "販売する商品（バリアント）。選択肢に表示されるのは最初の 1000 件までの商品です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の商品に影響することがあります。"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -3660,8 +3660,8 @@
           "message": "購入先の仕入先"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGFydG5lcl9pZA.desc": {
-          "source": "The vendor (a partner) to buy the products from.",
-          "message": "商品の購入先となる仕入先（パートナー）。"
+          "source": "The vendor (a partner) to buy the products from. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.",
+          "message": "商品の購入先となる仕入先（パートナー）。選択肢に表示されるのは最初の 1000 件までのパートナーです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のパートナーに影響することがあります。"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.bGluZXM.display_name": {
           "source": "Lines",
@@ -3720,8 +3720,8 @@
           "message": "購入する商品"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.bGluZXM.field.cHJvZHVjdF9pZA.desc": {
-          "source": "The product (variant) to buy.",
-          "message": "購入する商品（バリアント）。"
+          "source": "The product (variant) to buy. The list of choices has at most the first 1000 products; for another one, type its ID. Check it: a wrong ID can hit another product.",
+          "message": "購入する商品（バリアント）。選択肢に表示されるのは最初の 1000 件までの商品です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の商品に影響することがあります。"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -4908,8 +4908,8 @@
           "message": "確定する見積"
         },
         "app.T2Rvbw.action.Y29uZmlybV9zYWxlX29yZGVy.option.c2FsZV9vcmRlcl9pZA.desc": {
-          "source": "The quotation to confirm, as \"S00001\".",
-          "message": "確定する見積（「S00001」など）。"
+          "source": "The quotation to confirm, as \"S00001\". The list of choices has at most the 1000 most recent sales orders; for another one, type its ID. Check it: a wrong ID can hit another sales order.",
+          "message": "確定する見積（「S00001」など）。選択肢に表示されるのは最新の 1000 件までの販売オーダです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の販売オーダに影響することがあります。"
         },
         "app.T2Rvbw.action.Y29uZmlybV9wdXJjaGFzZV9vcmRlcg.display_name": {
           "source": "Confirm purchase order",
@@ -4932,8 +4932,8 @@
           "message": "確定する見積依頼"
         },
         "app.T2Rvbw.action.Y29uZmlybV9wdXJjaGFzZV9vcmRlcg.option.cHVyY2hhc2Vfb3JkZXJfaWQ.desc": {
-          "source": "The request for quotation to confirm, as \"P00001\".",
-          "message": "確定する見積依頼（「P00001」など）。"
+          "source": "The request for quotation to confirm, as \"P00001\". The list of choices has at most the 1000 most recent purchase orders; for another one, type its ID. Check it: a wrong ID can hit another purchase order.",
+          "message": "確定する見積依頼（「P00001」など）。選択肢に表示されるのは最新の 1000 件までの購買オーダです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の購買オーダに影響することがあります。"
         }
       }
     }

@@ -112,48 +112,113 @@ const page = (first: number, count: number) =>
     return { id, orderId: `${id}`, name: `n${id}`, emailType: 'list', fields: {}, fieldData: {} };
   });
 const TOTAL = 100000;
-/** The answer of each service to a request for a page; "number" counts the pages, for the ones that ask in the body */
-const PAGES: Record<string, (query: URLSearchParams, number: number) => unknown> = {
-  coppercrm: (_query, number) => page(number * 200, 200),
-  mautic: (query) => {
-    const items = page(Number(query.get('start')), Number(query.get('limit')));
-    const byId = Object.fromEntries(items.map((item) => [item.id, item]));
-    const names = ['contacts', 'companies', 'campaigns', 'emails', 'lists'];
 
-    return { total: TOTAL, ...Object.fromEntries(names.map((name) => [name, byId])) };
+interface IService {
+  /** the answer to a request for a page of a list; "number" counts the pages, for a service that gets it in the body */
+  page: (url: URL, number: number) => unknown;
+  headers?: Record<string, string>;
+  /** the answer to the requests of an action or a trigger; not given for a service that needs no special one */
+  answer?: (url: URL) => unknown;
+  /** values of optional fields, for an update that needs something to change */
+  opts?: Record<string, unknown>;
+  /** the requests that only read, for a service that gets them as POST requests */
+  reads?: RegExp;
+}
+
+/** A record with everything that the actions of Odoo look at */
+const ODOO_RECORD = {
+  id: 5,
+  name: 'n',
+  state: 'draft',
+  type: 'consu',
+  picking_ids: [],
+  product_id: [Number(NUMBER.id), 'p'],
+  quantity: 1,
+  picked: false,
+};
+const ODOO_FIELDS = Object.fromEntries(
+  Object.keys(ODOO_RECORD).map((name) => [
+    name,
+    name === 'product_id' ? { type: 'many2one', relation: 'product.product' } : { type: 'char' },
+  ])
+);
+
+const SERVICES: Record<string, IService> = {
+  coppercrm: {
+    page: (_url, number) => page(number * 200, 200),
+    headers: { 'x-pw-total': `${TOTAL}` },
   },
-  'survey-monkey': (query) => {
-    const [number, size] = [Number(query.get('page') ?? 1), Number(query.get('per_page') ?? 50)];
+  mautic: {
+    page: ({ searchParams }) => {
+      const items = page(Number(searchParams.get('start')), Number(searchParams.get('limit')));
+      const byId = Object.fromEntries(items.map((item) => [item.id, item]));
+      const names = ['contacts', 'companies', 'campaigns', 'emails', 'lists'];
 
-    return { data: page((number - 1) * size, size), total: TOTAL, page: number, per_page: size };
+      return { total: TOTAL, ...Object.fromEntries(names.map((name) => [name, byId])) };
+    },
   },
-  webflow: (query) => {
-    const items = page(Number(query.get('offset')), Number(query.get('limit')));
+  odoo: {
+    page: ({ pathname }, number) =>
+      pathname.endsWith('/fields_get') ? ODOO_FIELDS : page(number * 500, 500),
+    answer: ({ pathname }) => {
+      if (pathname.endsWith('/fields_get')) {
+        return ODOO_FIELDS;
+      }
 
-    return { items, orders: items, pagination: { total: TOTAL } };
+      return /\/(search_read|read)$/.test(pathname)
+        ? [ODOO_RECORD]
+        : pathname.endsWith('/create')
+          ? [ODOO_RECORD.id]
+          : true;
+    },
+    opts: { name: 'n' },
+    reads: /\/(search_read|read|fields_get|default_get) /,
+  },
+  'survey-monkey': {
+    page: ({ searchParams }) => {
+      const number = Number(searchParams.get('page') ?? 1);
+      const size = Number(searchParams.get('per_page') ?? 50);
+
+      return { data: page((number - 1) * size, size), total: TOTAL, page: number, per_page: size };
+    },
+  },
+  webflow: {
+    page: ({ searchParams }) => {
+      const items = page(Number(searchParams.get('offset')), Number(searchParams.get('limit')));
+
+      return { items, orders: items, pagination: { total: TOTAL } };
+    },
   },
 };
-
-/** The headers of these answers */
-const HEADERS: Record<string, Record<string, string>> = {
-  coppercrm: { 'x-pw-total': `${TOTAL}` },
-};
+const urlOf = (path: string) => new URL(path, 'http://localhost');
 
 const service = new StandInService();
 beforeAll(() => service.start());
 afterAll(() => service.stop());
 
 /** The requests of an action, or of a trigger that is started and asked for an example, with this value of a field */
-const run = async ({ item, path, several }: IField, id: string) => {
-  const opts = inventedOptions(item.options, true);
+const run = async (field: IField, text: string) => {
+  const { app, item, path, several } = field;
+  // a field for a number gets a number
+  const id = isNumber(field) && /^-?\d+(\.\d+)?$/.test(text) ? Number(text) : text;
+  const more = Object.entries(SERVICES[app].opts ?? {}).filter(([name]) => name in item.options);
+  const opts = { ...inventedOptions(item.options, true), ...Object.fromEntries(more) };
   const last = path[path.length - 1];
-  const parent = path.slice(0, -1).reduce((value, name) => value[name], opts);
+  // a field of a list of hashes is in its first entry, which an optional list does not have yet
+  const [first, ...rest] = path;
+  if (rest.length && !opts[first]) {
+    opts[first] = inventedOptions({ [first]: item.options[first] })[first];
+  }
+  const parent = path
+    .slice(0, -1)
+    .map((name) => (value: any) => (Array.isArray(value[name]) ? value[name][0] : value[name]))
+    .reduce((value, next) => next(value), opts);
   parent[last] = several ? ['1', id] : id;
   const context = { conn_opts: inventedConnection, opts };
   let answered = false;
-  const answer = () => {
+  const answer = (_method: string, url: string) => {
     answered = true;
-    return { id: '1', data: [{ id: '1' }], total: 1 };
+    return SERVICES[app].answer?.(urlOf(url)) ?? { id: '1', data: [{ id: '1' }], total: 1 };
   };
   const calls = [
     item.api_function && (() => item.api_function(opts, {}, context)),
@@ -172,7 +237,11 @@ const run = async ({ item, path, several }: IField, id: string) => {
   for (const call of calls) {
     answered = false;
     const { error, reads, writes } = await service.run({ answer }, call);
-    results.push({ error, writes, requests: [...reads, ...writes] });
+    results.push({
+      error,
+      writes: writes.filter((request) => !SERVICES[app].reads?.test(request)),
+      requests: [...reads, ...writes],
+    });
   }
 
   return results;
@@ -215,8 +284,8 @@ describe('A required field with a list of choices that is not complete', () => {
       const { result, error } = await service.run(
         {
           answer: (_method, url) =>
-            PAGES[field.app](new URL(url, 'http://localhost').searchParams, count++),
-          headers: HEADERS[field.app],
+            SERVICES[field.app].page(urlOf(url), url.endsWith('/fields_get') ? count : count++),
+          headers: SERVICES[field.app].headers,
         },
         () => field.get(context)
       );
@@ -234,7 +303,8 @@ describe('A required field with a list of choices that is not complete', () => {
       const catalogue = JSON.parse(readFileSync(join(directory, `${locale}.json`), 'utf8'));
       const { messages } = catalogue.locales[locale];
       for (const field of typedFields.filter((entry) => entry.app === app)) {
-        const [action, option] = [field.item.action, field.path.join('.')].map(encode);
+        const action = encode(field.item.action);
+        const option = field.path.map(encode).join('.field.');
         const key = `app.${encode(name)}.action.${action}.option.${option}.desc`;
         expect([locale, key, messages[key]?.source]).toEqual([locale, key, field.option.desc]);
         const numbers = messages[key].message.replace(/(\d)[\s.,](?=\d{3})/g, '$1');
@@ -311,7 +381,7 @@ describe('A typed ID', () => {
       const changes =
         Boolean(field.item.api_function) &&
         calls.some(({ writes }) => writes.some((request) => typed.sent.test(request)));
-      expect(/\. Check it: a wrong ID can hit another [a-z ]+$/.test(field.option.desc)).toBe(
+      expect(/\. Check it: a wrong ID can hit another [a-z ]+\.?$/.test(field.option.desc)).toBe(
         changes
       );
     }
@@ -329,7 +399,7 @@ describe('A typed ID', () => {
     const calls = await run(field, id);
     expect(calls.flatMap(({ requests }) => requests)).toEqual([]);
     for (const { error } of calls.filter((_call, index) => sends[index])) {
-      expect(error?.message).toMatch(/needs an ID|is required|missing/i);
+      expect(error?.message).toMatch(/needs an ID|must be the ID|is required|missing/i);
       expect(error?.message).toContain(field.path[field.path.length - 1]);
     }
   });
@@ -338,10 +408,11 @@ describe('A typed ID', () => {
     const others = typedFields.filter((field) => nameOf(field) in notSent);
     expect(others.map(nameOf).sort()).toEqual(Object.keys(notSent).sort());
     for (const field of others) {
-      for (const { error, requests } of await run(field, 'typed-1')) {
+      const id = isNumber(field) ? NUMBER.id : 'typed-1';
+      for (const { error, requests } of await run(field, id)) {
         expect(error).toBeUndefined();
-        expect(requests).toHaveLength(1);
-        expect(requests[0]).not.toContain('typed-1');
+        expect(requests).not.toEqual([]);
+        expect(requests.filter((request) => request.includes(id))).toEqual([]);
       }
     }
   });

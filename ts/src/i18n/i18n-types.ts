@@ -61982,7 +61982,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​p​a​r​t​n​e​r​ ​r​e​c​o​r​d​ ​t​o​ ​f​e​t​c​h​ ​f​r​o​m​ ​O​d​o​o​.
+							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​p​a​r​t​n​e​r​ ​r​e​c​o​r​d​ ​t​o​ ​f​e​t​c​h​ ​f​r​o​m​ ​O​d​o​o​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​p​a​r​t​n​e​r​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -62046,7 +62046,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​p​a​r​t​n​e​r​ ​r​e​c​o​r​d​ ​t​o​ ​u​p​d​a​t​e​ ​i​n​ ​O​d​o​o​.
+							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​p​a​r​t​n​e​r​ ​r​e​c​o​r​d​ ​t​o​ ​u​p​d​a​t​e​ ​i​n​ ​O​d​o​o​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​p​a​r​t​n​e​r​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​p​a​r​t​n​e​r​.
 							 */
 							longDesc: string
 						}
@@ -62596,7 +62596,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​p​a​r​t​n​e​r​ ​r​e​c​o​r​d​ ​t​o​ ​d​e​l​e​t​e​ ​f​r​o​m​ ​O​d​o​o​.
+							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​p​a​r​t​n​e​r​ ​r​e​c​o​r​d​ ​t​o​ ​d​e​l​e​t​e​ ​f​r​o​m​ ​O​d​o​o​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​p​a​r​t​n​e​r​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​p​a​r​t​n​e​r​.
 							 */
 							longDesc: string
 						}
@@ -63318,7 +63318,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​l​e​a​d​ ​r​e​c​o​r​d​ ​i​n​ ​O​d​o​o​ ​C​R​M​.
+							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​l​e​a​d​ ​r​e​c​o​r​d​ ​i​n​ ​O​d​o​o​ ​C​R​M​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​l​e​a​d​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -63982,7 +63982,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​l​e​a​d​ ​r​e​c​o​r​d​ ​t​o​ ​u​p​d​a​t​e​ ​i​n​ ​O​d​o​o​ ​C​R​M​.
+							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​l​e​a​d​ ​r​e​c​o​r​d​ ​t​o​ ​u​p​d​a​t​e​ ​i​n​ ​O​d​o​o​ ​C​R​M​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​l​e​a​d​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​l​e​a​d​.
 							 */
 							longDesc: string
 						}
@@ -64612,7 +64612,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​l​e​a​d​ ​r​e​c​o​r​d​ ​t​o​ ​p​e​r​m​a​n​e​n​t​l​y​ ​d​e​l​e​t​e​ ​f​r​o​m​ ​O​d​o​o​ ​C​R​M​.
+							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​l​e​a​d​ ​r​e​c​o​r​d​ ​t​o​ ​p​e​r​m​a​n​e​n​t​l​y​ ​d​e​l​e​t​e​ ​f​r​o​m​ ​O​d​o​o​ ​C​R​M​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​l​e​a​d​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​l​e​a​d​.
 							 */
 							longDesc: string
 						}
@@ -64782,7 +64782,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​t​r​a​n​s​f​e​r​ ​t​o​ ​g​e​t​,​ ​a​s​ ​"​W​H​/​I​N​/​0​0​0​0​1​"​.
+							 * T​h​e​ ​t​r​a​n​s​f​e​r​ ​t​o​ ​g​e​t​,​ ​a​s​ ​"​W​H​/​I​N​/​0​0​0​0​1​"​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​1​0​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​t​r​a​n​s​f​e​r​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -64818,7 +64818,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​t​r​a​n​s​f​e​r​ ​t​o​ ​v​a​l​i​d​a​t​e​,​ ​a​s​ ​"​W​H​/​I​N​/​0​0​0​0​1​"​.​ ​I​t​ ​c​a​n​n​o​t​ ​b​e​ ​d​o​n​e​ ​o​r​ ​c​a​n​c​e​l​l​e​d​.
+							 * T​h​e​ ​t​r​a​n​s​f​e​r​ ​t​o​ ​v​a​l​i​d​a​t​e​,​ ​a​s​ ​"​W​H​/​I​N​/​0​0​0​0​1​"​.​ ​I​t​ ​c​a​n​n​o​t​ ​b​e​ ​d​o​n​e​ ​o​r​ ​c​a​n​c​e​l​l​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​1​0​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​t​r​a​n​s​f​e​r​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​t​r​a​n​s​f​e​r​.
 							 */
 							longDesc: string
 						}
@@ -64848,7 +64848,7 @@ type RootTranslation = {
 											 */
 											shortDesc: string
 											/**
-											 * A​ ​p​r​o​d​u​c​t​ ​o​f​ ​t​h​e​ ​t​r​a​n​s​f​e​r​.​ ​E​a​c​h​ ​p​r​o​d​u​c​t​ ​c​a​n​ ​b​e​ ​l​i​s​t​e​d​ ​o​n​c​e​.
+											 * A​ ​p​r​o​d​u​c​t​ ​o​f​ ​t​h​e​ ​t​r​a​n​s​f​e​r​.​ ​E​a​c​h​ ​p​r​o​d​u​c​t​ ​c​a​n​ ​b​e​ ​l​i​s​t​e​d​ ​o​n​c​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​p​r​o​d​u​c​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 											 */
 											longDesc: string
 										}
@@ -65050,7 +65050,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r​ ​o​r​ ​r​e​q​u​e​s​t​ ​f​o​r​ ​q​u​o​t​a​t​i​o​n​ ​t​o​ ​g​e​t​,​ ​a​s​ ​"​P​0​0​0​0​1​"​.
+							 * T​h​e​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r​ ​o​r​ ​r​e​q​u​e​s​t​ ​f​o​r​ ​q​u​o​t​a​t​i​o​n​ ​t​o​ ​g​e​t​,​ ​a​s​ ​"​P​0​0​0​0​1​"​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​1​0​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -65086,7 +65086,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​v​e​n​d​o​r​ ​(​a​ ​p​a​r​t​n​e​r​)​ ​t​o​ ​b​u​y​ ​t​h​e​ ​p​r​o​d​u​c​t​s​ ​f​r​o​m​.
+							 * T​h​e​ ​v​e​n​d​o​r​ ​(​a​ ​p​a​r​t​n​e​r​)​ ​t​o​ ​b​u​y​ ​t​h​e​ ​p​r​o​d​u​c​t​s​ ​f​r​o​m​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​p​a​r​t​n​e​r​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​p​a​r​t​n​e​r​.
 							 */
 							longDesc: string
 						}
@@ -65116,7 +65116,7 @@ type RootTranslation = {
 											 */
 											shortDesc: string
 											/**
-											 * T​h​e​ ​p​r​o​d​u​c​t​ ​(​v​a​r​i​a​n​t​)​ ​t​o​ ​b​u​y​.
+											 * T​h​e​ ​p​r​o​d​u​c​t​ ​(​v​a​r​i​a​n​t​)​ ​t​o​ ​b​u​y​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​p​r​o​d​u​c​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​p​r​o​d​u​c​t​.
 											 */
 											longDesc: string
 										}
@@ -65310,7 +65310,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​r​e​q​u​e​s​t​ ​f​o​r​ ​q​u​o​t​a​t​i​o​n​ ​t​o​ ​c​o​n​f​i​r​m​,​ ​a​s​ ​"​P​0​0​0​0​1​"​.
+							 * T​h​e​ ​r​e​q​u​e​s​t​ ​f​o​r​ ​q​u​o​t​a​t​i​o​n​ ​t​o​ ​c​o​n​f​i​r​m​,​ ​a​s​ ​"​P​0​0​0​0​1​"​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​1​0​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​p​u​r​c​h​a​s​e​ ​o​r​d​e​r​.
 							 */
 							longDesc: string
 						}
@@ -65480,7 +65480,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​s​a​l​e​s​ ​o​r​d​e​r​ ​o​r​ ​q​u​o​t​a​t​i​o​n​ ​t​o​ ​g​e​t​,​ ​a​s​ ​"​S​0​0​0​0​1​"​.
+							 * T​h​e​ ​s​a​l​e​s​ ​o​r​d​e​r​ ​o​r​ ​q​u​o​t​a​t​i​o​n​ ​t​o​ ​g​e​t​,​ ​a​s​ ​"​S​0​0​0​0​1​"​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​1​0​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​s​a​l​e​s​ ​o​r​d​e​r​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -65516,7 +65516,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​c​u​s​t​o​m​e​r​ ​(​a​ ​p​a​r​t​n​e​r​)​ ​t​o​ ​s​e​l​l​ ​t​h​e​ ​p​r​o​d​u​c​t​s​ ​t​o​.
+							 * T​h​e​ ​c​u​s​t​o​m​e​r​ ​(​a​ ​p​a​r​t​n​e​r​)​ ​t​o​ ​s​e​l​l​ ​t​h​e​ ​p​r​o​d​u​c​t​s​ ​t​o​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​p​a​r​t​n​e​r​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​p​a​r​t​n​e​r​.
 							 */
 							longDesc: string
 						}
@@ -65546,7 +65546,7 @@ type RootTranslation = {
 											 */
 											shortDesc: string
 											/**
-											 * T​h​e​ ​p​r​o​d​u​c​t​ ​(​v​a​r​i​a​n​t​)​ ​t​o​ ​s​e​l​l​.
+											 * T​h​e​ ​p​r​o​d​u​c​t​ ​(​v​a​r​i​a​n​t​)​ ​t​o​ ​s​e​l​l​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​p​r​o​d​u​c​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​p​r​o​d​u​c​t​.
 											 */
 											longDesc: string
 										}
@@ -65740,7 +65740,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​q​u​o​t​a​t​i​o​n​ ​t​o​ ​c​o​n​f​i​r​m​,​ ​a​s​ ​"​S​0​0​0​0​1​"​.
+							 * T​h​e​ ​q​u​o​t​a​t​i​o​n​ ​t​o​ ​c​o​n​f​i​r​m​,​ ​a​s​ ​"​S​0​0​0​0​1​"​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​1​0​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​s​a​l​e​s​ ​o​r​d​e​r​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​s​a​l​e​s​ ​o​r​d​e​r​.
 							 */
 							longDesc: string
 						}
@@ -65974,7 +65974,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​p​r​o​d​u​c​t​ ​(​v​a​r​i​a​n​t​)​ ​t​o​ ​g​e​t​.
+							 * T​h​e​ ​p​r​o​d​u​c​t​ ​(​v​a​r​i​a​n​t​)​ ​t​o​ ​g​e​t​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​p​r​o​d​u​c​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -181796,7 +181796,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The unique identifier of the partner record to fetch from Odoo.
+							 * The unique identifier of the partner record to fetch from Odoo. The list of choices has at most the first 1000 partners; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -181860,7 +181860,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The unique identifier of the partner record to update in Odoo.
+							 * The unique identifier of the partner record to update in Odoo. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -182410,7 +182410,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The unique identifier of the partner record to delete from Odoo.
+							 * The unique identifier of the partner record to delete from Odoo. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -183132,7 +183132,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The unique identifier of the lead record in Odoo CRM.
+							 * The unique identifier of the lead record in Odoo CRM. The list of choices has at most the first 1000 leads; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -183796,7 +183796,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The unique identifier of the lead record to update in Odoo CRM.
+							 * The unique identifier of the lead record to update in Odoo CRM. The list of choices has at most the first 1000 leads; for another one, type its ID. Check it: a wrong ID can hit another lead.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -184426,7 +184426,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The unique identifier of the lead record to permanently delete from Odoo CRM.
+							 * The unique identifier of the lead record to permanently delete from Odoo CRM. The list of choices has at most the first 1000 leads; for another one, type its ID. Check it: a wrong ID can hit another lead.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -184596,7 +184596,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The transfer to get, as "WH/IN/00001".
+							 * The transfer to get, as "WH/IN/00001". The list of choices has at most the 1000 most recent transfers; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -184632,7 +184632,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The transfer to validate, as "WH/IN/00001". It cannot be done or cancelled.
+							 * The transfer to validate, as "WH/IN/00001". It cannot be done or cancelled. The list of choices has at most the 1000 most recent transfers; for another one, type its ID. Check it: a wrong ID can hit another transfer.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -184662,7 +184662,7 @@ export type TranslationFunctions = {
 											 */
 											shortDesc: () => LocalizedString
 											/**
-											 * A product of the transfer. Each product can be listed once.
+											 * A product of the transfer. Each product can be listed once. The list of choices has at most the first 1000 products; for another one, type its ID.
 											 */
 											longDesc: () => LocalizedString
 										}
@@ -184864,7 +184864,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The purchase order or request for quotation to get, as "P00001".
+							 * The purchase order or request for quotation to get, as "P00001". The list of choices has at most the 1000 most recent purchase orders; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -184900,7 +184900,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The vendor (a partner) to buy the products from.
+							 * The vendor (a partner) to buy the products from. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -184930,7 +184930,7 @@ export type TranslationFunctions = {
 											 */
 											shortDesc: () => LocalizedString
 											/**
-											 * The product (variant) to buy.
+											 * The product (variant) to buy. The list of choices has at most the first 1000 products; for another one, type its ID. Check it: a wrong ID can hit another product.
 											 */
 											longDesc: () => LocalizedString
 										}
@@ -185124,7 +185124,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The request for quotation to confirm, as "P00001".
+							 * The request for quotation to confirm, as "P00001". The list of choices has at most the 1000 most recent purchase orders; for another one, type its ID. Check it: a wrong ID can hit another purchase order.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -185294,7 +185294,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The sales order or quotation to get, as "S00001".
+							 * The sales order or quotation to get, as "S00001". The list of choices has at most the 1000 most recent sales orders; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -185330,7 +185330,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The customer (a partner) to sell the products to.
+							 * The customer (a partner) to sell the products to. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -185360,7 +185360,7 @@ export type TranslationFunctions = {
 											 */
 											shortDesc: () => LocalizedString
 											/**
-											 * The product (variant) to sell.
+											 * The product (variant) to sell. The list of choices has at most the first 1000 products; for another one, type its ID. Check it: a wrong ID can hit another product.
 											 */
 											longDesc: () => LocalizedString
 										}
@@ -185554,7 +185554,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The quotation to confirm, as "S00001".
+							 * The quotation to confirm, as "S00001". The list of choices has at most the 1000 most recent sales orders; for another one, type its ID. Check it: a wrong ID can hit another sales order.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -185788,7 +185788,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The product (variant) to get.
+							 * The product (variant) to get. The list of choices has at most the first 1000 products; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}

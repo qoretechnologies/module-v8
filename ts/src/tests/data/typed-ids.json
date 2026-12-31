@@ -147,22 +147,28 @@
     },
     "odoo": {
       "getOdooLeadIdAllowedValues": {
-        "limit": 1000
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 leads; for another one, type its ID"
       },
       "getOdooPartnerAllowedValues": {
-        "limit": 1000
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 partners; for another one, type its ID"
       },
       "getOdooProductAllowedValues": {
-        "limit": 1000
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 products; for another one, type its ID"
       },
       "getOdooPurchaseOrderAllowedValues": {
-        "limit": 1000
+        "limit": 1000,
+        "says": "The list of choices has at most the 1000 most recent purchase orders; for another one, type its ID"
       },
       "getOdooSaleOrderAllowedValues": {
-        "limit": 1000
+        "limit": 1000,
+        "says": "The list of choices has at most the 1000 most recent sales orders; for another one, type its ID"
       },
       "getOdooTransferAllowedValues": {
-        "limit": 1000
+        "limit": 1000,
+        "says": "The list of choices has at most the 1000 most recent transfers; for another one, type its ID"
       }
     },
     "sentry": {
@@ -303,26 +309,6 @@
     ],
     "hubspot": ["get_list_records/listId"],
     "notion": ["update_database_item/item_id"],
-    "odoo": [
-      "confirm_purchase_order/purchase_order_id",
-      "confirm_sale_order/sale_order_id",
-      "create_purchase_order/lines.product_id",
-      "create_purchase_order/partner_id",
-      "create_sale_order/lines.product_id",
-      "create_sale_order/partner_id",
-      "delete_lead/lead_id",
-      "delete_partner/partner_id",
-      "get_lead/lead_id",
-      "get_partner/partner_id",
-      "get_product/product_id",
-      "get_purchase_order/purchase_order_id",
-      "get_sale_order/sale_order_id",
-      "get_transfer/transfer_id",
-      "update_lead/lead_id",
-      "update_partner/partner_id",
-      "validate_transfer/quantities.product_id",
-      "validate_transfer/transfer_id"
-    ],
     "sentry": [
       "get_event/projectId",
       "get_project/projectId",
@@ -346,7 +332,8 @@
   },
   "not_sent": {
     "survey-monkey/update_collector/survey_id": "it only chooses the list of the collectors; the address has the collector",
-    "survey-monkey/delete_collector/survey_id": "it only chooses the list of the collectors; the address has the collector"
+    "survey-monkey/delete_collector/survey_id": "it only chooses the list of the collectors; the address has the collector",
+    "odoo/validate_transfer/quantities.product_id": "it finds the move of the transfer, and a product that is not in the transfer is refused"
   },
   "first_page": {
     "active-directory": [

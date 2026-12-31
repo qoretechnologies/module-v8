@@ -8,12 +8,14 @@ import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { ODOO_APP_NAME, OdooError } from '../constants';
 import { createOdooClient, getOdooConnection } from '../helpers/constants';
 import { getOdooLeadIdAllowedValues } from '../helpers/get-lead-allowed-values';
+import { getOdooId } from '../helpers/supply-chain';
 
 const options = {
   lead_id: {
     type: 'number',
     required: true,
     get_allowed_values: getOdooLeadIdAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -28,12 +30,13 @@ const deleteLead = QoreAppCreator.createLocalizedAction<typeof options>({
       optionFields: ['lead_id'],
       ErrorClass: OdooError,
     });
+    const id = getOdooId(lead_id, 'lead_id');
     const connection = getOdooConnection(context);
 
     try {
       const client = await createOdooClient(connection);
 
-      const result = await client.delete('crm.lead', lead_id);
+      const result = await client.delete('crm.lead', id);
 
       return {
         success: result,

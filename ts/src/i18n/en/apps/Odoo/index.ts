@@ -217,7 +217,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
         partner_id: {
           displayName: 'Partner ID',
           shortDesc: 'ID of the partner to retrieve',
-          longDesc: 'The unique identifier of the partner record to fetch from Odoo.',
+          longDesc:
+            'The unique identifier of the partner record to fetch from Odoo. The list of choices has at most the first 1000 partners; for another one, type its ID.',
         },
         fields: {
           displayName: 'Fields to retrieve',
@@ -244,7 +245,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
         partner_id: {
           displayName: 'Partner ID',
           shortDesc: 'ID of the partner to update',
-          longDesc: 'The unique identifier of the partner record to update in Odoo.',
+          longDesc:
+            'The unique identifier of the partner record to update in Odoo. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.',
         },
         name: {
           displayName: 'Name',
@@ -463,7 +465,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
         partner_id: {
           displayName: 'Partner ID',
           shortDesc: 'ID of the partner to delete',
-          longDesc: 'The unique identifier of the partner record to delete from Odoo.',
+          longDesc:
+            'The unique identifier of the partner record to delete from Odoo. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.',
         },
       },
     },
@@ -761,7 +764,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
         lead_id: {
           displayName: 'Lead ID',
           shortDesc: 'The ID of the lead to retrieve',
-          longDesc: 'The unique identifier of the lead record in Odoo CRM.',
+          longDesc:
+            'The unique identifier of the lead record in Odoo CRM. The list of choices has at most the first 1000 leads; for another one, type its ID.',
         },
         fields: {
           displayName: 'Fields',
@@ -1049,7 +1053,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
         lead_id: {
           displayName: 'Lead ID',
           shortDesc: 'The ID of the lead to update',
-          longDesc: 'The unique identifier of the lead record to update in Odoo CRM.',
+          longDesc:
+            'The unique identifier of the lead record to update in Odoo CRM. The list of choices has at most the first 1000 leads; for another one, type its ID. Check it: a wrong ID can hit another lead.',
         },
         name: {
           displayName: 'Name',
@@ -1291,7 +1296,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
         lead_id: {
           displayName: 'Lead ID',
           shortDesc: 'The ID of the lead to delete',
-          longDesc: 'The unique identifier of the lead record to permanently delete from Odoo CRM.',
+          longDesc:
+            'The unique identifier of the lead record to permanently delete from Odoo CRM. The list of choices has at most the first 1000 leads; for another one, type its ID. Check it: a wrong ID can hit another lead.',
         },
       },
     },
@@ -1362,7 +1368,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
         transfer_id: {
           displayName: 'Transfer',
           shortDesc: 'The transfer to get',
-          longDesc: 'The transfer to get, as "WH/IN/00001".',
+          longDesc:
+            'The transfer to get, as "WH/IN/00001". The list of choices has at most the 1000 most recent transfers; for another one, type its ID.',
         },
       },
     },
@@ -1377,7 +1384,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
         transfer_id: {
           displayName: 'Transfer',
           shortDesc: 'The transfer to validate',
-          longDesc: 'The transfer to validate, as "WH/IN/00001". It cannot be done or cancelled.',
+          longDesc:
+            'The transfer to validate, as "WH/IN/00001". It cannot be done or cancelled. The list of choices has at most the 1000 most recent transfers; for another one, type its ID. Check it: a wrong ID can hit another transfer.',
         },
         quantities: {
           displayName: 'Quantities',
@@ -1390,7 +1398,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
                 product_id: {
                   displayName: 'Product',
                   shortDesc: 'A product of the transfer',
-                  longDesc: 'A product of the transfer. Each product can be listed once.',
+                  longDesc:
+                    'A product of the transfer. Each product can be listed once. The list of choices has at most the first 1000 products; for another one, type its ID.',
                 },
                 quantity: {
                   displayName: 'Quantity',
@@ -1475,7 +1484,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
         purchase_order_id: {
           displayName: 'Purchase order',
           shortDesc: 'The purchase order to get',
-          longDesc: 'The purchase order or request for quotation to get, as "P00001".',
+          longDesc:
+            'The purchase order or request for quotation to get, as "P00001". The list of choices has at most the 1000 most recent purchase orders; for another one, type its ID.',
         },
       },
     },
@@ -1490,7 +1500,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
         partner_id: {
           displayName: 'Vendor',
           shortDesc: 'The vendor to buy from',
-          longDesc: 'The vendor (a partner) to buy the products from.',
+          longDesc:
+            'The vendor (a partner) to buy the products from. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.',
         },
         lines: {
           displayName: 'Lines',
@@ -1503,7 +1514,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
                 product_id: {
                   displayName: 'Product',
                   shortDesc: 'The product to buy',
-                  longDesc: 'The product (variant) to buy.',
+                  longDesc:
+                    'The product (variant) to buy. The list of choices has at most the first 1000 products; for another one, type its ID. Check it: a wrong ID can hit another product.',
                 },
                 quantity: {
                   displayName: 'Quantity',
@@ -1585,7 +1597,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
         purchase_order_id: {
           displayName: 'Purchase order',
           shortDesc: 'The request for quotation to confirm',
-          longDesc: 'The request for quotation to confirm, as "P00001".',
+          longDesc:
+            'The request for quotation to confirm, as "P00001". The list of choices has at most the 1000 most recent purchase orders; for another one, type its ID. Check it: a wrong ID can hit another purchase order.',
         },
       },
     },
@@ -1654,7 +1667,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
         sale_order_id: {
           displayName: 'Sales order',
           shortDesc: 'The sales order to get',
-          longDesc: 'The sales order or quotation to get, as "S00001".',
+          longDesc:
+            'The sales order or quotation to get, as "S00001". The list of choices has at most the 1000 most recent sales orders; for another one, type its ID.',
         },
       },
     },
@@ -1669,7 +1683,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
         partner_id: {
           displayName: 'Customer',
           shortDesc: 'The customer to sell to',
-          longDesc: 'The customer (a partner) to sell the products to.',
+          longDesc:
+            'The customer (a partner) to sell the products to. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.',
         },
         lines: {
           displayName: 'Lines',
@@ -1682,7 +1697,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
                 product_id: {
                   displayName: 'Product',
                   shortDesc: 'The product to sell',
-                  longDesc: 'The product (variant) to sell.',
+                  longDesc:
+                    'The product (variant) to sell. The list of choices has at most the first 1000 products; for another one, type its ID. Check it: a wrong ID can hit another product.',
                 },
                 quantity: {
                   displayName: 'Quantity',
@@ -1764,7 +1780,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
         sale_order_id: {
           displayName: 'Sales order',
           shortDesc: 'The quotation to confirm',
-          longDesc: 'The quotation to confirm, as "S00001".',
+          longDesc:
+            'The quotation to confirm, as "S00001". The list of choices has at most the 1000 most recent sales orders; for another one, type its ID. Check it: a wrong ID can hit another sales order.',
         },
       },
     },
@@ -1860,7 +1877,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
         product_id: {
           displayName: 'Product',
           shortDesc: 'The product to get',
-          longDesc: 'The product (variant) to get.',
+          longDesc:
+            'The product (variant) to get. The list of choices has at most the first 1000 products; for another one, type its ID.',
         },
       },
     },

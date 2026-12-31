@@ -18,6 +18,7 @@ import {
   ODOO_PARTNER_BANK_ACCOUNT_TYPE,
 } from '../helpers/partner-banks';
 import { getOdooActionError } from '../helpers/records';
+import { getOdooId } from '../helpers/supply-chain';
 
 const defaultPartnerFields = ['id', 'name', 'display_name', 'email', 'phone', 'is_company'];
 
@@ -26,6 +27,7 @@ const options = {
     type: 'number',
     required: true,
     get_allowed_values: getOdooPartnerAllowedValues,
+    allowed_values_creatable: true,
   },
   fields: {
     type: {
@@ -54,6 +56,7 @@ const getPartner = QoreAppCreator.createLocalizedAction<typeof options>({
       optionFields: ['partner_id'],
       ErrorClass: OdooError,
     });
+    const id = getOdooId(partner_id, 'partner_id');
     const connection = getOdooConnection(context);
 
     const fields = obj?.fields || defaultPartnerFields;
@@ -62,7 +65,7 @@ const getPartner = QoreAppCreator.createLocalizedAction<typeof options>({
     try {
       const client = await createOdooClient(connection);
 
-      const result = await client.read('res.partner', partner_id, fields);
+      const result = await client.read('res.partner', id, fields);
       const partner = result[0];
 
       if (!partner || !includeBankAccounts) {
@@ -70,7 +73,7 @@ const getPartner = QoreAppCreator.createLocalizedAction<typeof options>({
       }
 
       const bankAccounts = await listOdooPartnerBankAccounts(client, {
-        partnerId: partner_id,
+        partnerId: id,
         fetchAll: true,
       });
 
