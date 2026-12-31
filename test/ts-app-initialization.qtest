@@ -329,7 +329,10 @@ class AppInitializationTest inherits QUnit::Test {
                 return {};
             };
             TypeScriptActionInterface::registerApp(info, pool);
-            TypeScriptActionInterface::registerAction(actionInfo(app), pool);
+            # an action would start the app again at once after the app's own error, which removes the recorded error
+            if (kind != "the app's own error") {
+                TypeScriptActionInterface::registerAction(actionInfo(app), pool);
+            }
             hash<auto> rv = {};
             try {
                 DataProviderActionCatalog::getAppEx(app);
@@ -346,22 +349,36 @@ class AppInitializationTest inherits QUnit::Test {
                 }
             }
             scope.release();
+            list<hash<DataProviderInitializationFailureInfo>> failures
+                = DataProviderActionCatalog::getInitializationFailures((app,));
+            if (kind == "the app's own error") {
+                # the code alone is no stop of this thread: the catalogue records the error and goes on without the app
+                assertEq("APP-ERROR", rv.err, kind);
+                assertNothing(rv.arg, kind);
+                assertEq(-1, rv.desc.find("made-up"), rv.desc);
+                assertEq((("app", "THREAD-CANCELLED", NOTHING),),
+                    (map ($1.kind, $1.error, $1.argument), failures), kind);
+                assertEq(-1, failures[0].description.find("made-up"), failures[0].description);
+                # the next action starts the app again
+                TypeScriptActionInterface::registerAction(actionInfo(app), pool);
+                assertEq(app, DataProviderActionCatalog::getAppEx(app).name, kind);
+                assertEq((), DataProviderActionCatalog::getInitializationFailures((app,)), kind);
+                continue;
+            }
             assertEq("THREAD-CANCELLED", rv.err, kind);
             # with the scope, the catalogue can itself reach a check while the cancellation is pending, which then comes
             # to this thread directly from there; that is the caller's own error, with the caller's own reason, and none
-            # that the catalogue got.  Which check is the first is not fixed.  Any other error has neither text nor
-            # argument of the first one
+            # that the catalogue got.  Which check is the first is not fixed.  Any other error has neither the text of
+            # the first one nor its reason: raised by code of another Program, it has an argument that names neither
+            # the reason nor the scope
             if (!rv.raised) {
-                assertNothing(rv.arg, kind);
+                assertNothing(rv.arg.reason, kind);
+                assertNothing(rv.arg.scope_id, kind);
                 assertEq(-1, rv.desc.find("made-up"), rv.desc);
             }
-            if (kind == "the app's own error") {
-                assertFalse(rv.raised, kind);
-            } else {
-                assertTrue(own, kind);
-            }
+            assertTrue(own, kind);
             # a stop is no failure of the app, and the next caller starts it
-            assertEq((), DataProviderActionCatalog::getInitializationFailures((app,)), kind);
+            assertEq((), failures, kind);
             assertEq(app, DataProviderActionCatalog::getAppEx(app).name, kind);
         }
     }
