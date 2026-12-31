@@ -950,10 +950,10 @@ rest_modifiers: {
       The form of the ID is checked before any request; the service answers whether the ID exists.  In this version:
       ActiveCampaign (accounts, campaigns, contacts, deals, forms, lists, tags, tasks and users), Attio (lists, objects
       and records), Baserow (rows), Canva (designs), ClickUp (tasks), Copper (companies, leads, opportunities, people
-      and tasks), Front (accounts, contacts, contact lists, conversations, tags and teammates), Mautic (companies,
-      contacts, campaigns, segments and emails), Odoo (leads, partners, products, purchase orders, sales orders and
-      transfers), Sentry (projects and teams), SurveyMonkey (surveys, collectors, contacts and contact lists), Todoist
-      (projects and tasks), Webflow (items and orders) and Zoho CRM (records)
+      and tasks), Front (accounts, contacts, contact lists, conversations, inboxes, tags and teammates), Mautic
+      (companies, contacts, campaigns, segments and emails), Odoo (leads, partners, products, purchase orders, sales
+      orders and transfers), Sentry (projects and teams), SurveyMonkey (surveys, collectors, contacts and contact
+      lists), Todoist (projects and tasks), Webflow (items and orders) and Zoho CRM (records)
     - ActiveCampaign, Attio, Baserow, Canva, ClickUp, Copper, Front, Mautic, Sentry, SurveyMonkey, Todoist, Webflow and
       Zoho CRM: every ID is one encoded name in the address, also in the actions that read data and in the examples of
       the triggers

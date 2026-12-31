@@ -471,7 +471,7 @@ describe('A required field with a list of choices that is not complete', () => {
   it.each(table(typedFields))(
     'gives in %s as many entries of a longer list as its description says',
     async (_name, field) => {
-      const { limit, says } = limitOf(field)!;
+      const { limit, says } = optionalLimitOf(field)!;
       expect(says).toContain(` ${limit} `);
       expect(says).toMatch(/; for another one, type its (ID|short name)/);
       expect(field.option.desc).toContain(`. ${says}`);
@@ -507,7 +507,7 @@ describe('A required field with a list of choices that is not complete', () => {
         const key = `app.${encode(name)}.action.${action}.option.${option}.desc`;
         expect([locale, key, messages[key]?.source]).toEqual([locale, key, field.option.desc]);
         const numbers = messages[key].message.replace(/(\d)[\s.,](?=\d{3})/g, '$1');
-        expect(numbers).toContain(`${limitOf(field)!.limit}`);
+        expect(numbers).toContain(`${optionalLimitOf(field)!.limit}`);
         // the ID that is typed, and in the warning the one that can be wrong
         const ids = field.option.desc.includes('. Check it: ') ? 2 : 1;
         expect(messages[key].message.split('ID').length - 1).toBeGreaterThanOrEqual(ids);
@@ -618,7 +618,18 @@ describe('A typed ID', () => {
 });
 
 /** Optional fields with a cut list covered by these commits */
-const OPTIONAL_DONE = ['attio', 'clickup', 'sentry', 'todoist', 'zohocrm'];
+const OPTIONAL_DONE = ['attio', 'clickup', 'front', 'sentry', 'todoist', 'zohocrm'];
+/** Cut-list getters used only on optional fields (not in typed-ids.json's required-field incomplete map) */
+const OPTIONAL_EXTRA: Record<string, Record<string, IIncomplete>> = {
+  front: {
+    getFrontInboxAllowedValues: {
+      limit: 500,
+      says: 'The list of choices has at most the first 500 inboxes; for another one, type its ID',
+    },
+  },
+};
+const optionalLimitOf = ({ app, getter }: IField): IIncomplete | undefined =>
+  incomplete[app]?.[getter] ?? OPTIONAL_EXTRA[app]?.[getter];
 /** Optional fields whose value only chooses another option's list and is not sent by the action */
 const OPTIONAL_NOT_SENT = new Set(['sentry/update_issue/projectId']);
 
@@ -638,7 +649,7 @@ const optionalFieldsOf = (app: string): IField[] => {
         if (get && !option.required) {
           const named = get.name && !/^get_(element_)?allowed_values$/.test(get.name);
           const getter = named ? get.name : `(${name})`;
-          if (incomplete[app]?.[getter]) {
+          if (incomplete[app]?.[getter] || OPTIONAL_EXTRA[app]?.[getter]) {
             found.push({
               app,
               item,
@@ -682,7 +693,7 @@ describe('An optional field with a list of choices that is not complete', () => 
   it.each(table(optionalTypedFields))(
     'gives in %s as many entries of a longer list as its description says',
     async (_name, field) => {
-      const { limit, says } = limitOf(field)!;
+      const { limit, says } = optionalLimitOf(field)!;
       expect(field.option.desc).toContain(`. ${says}`);
       const context = {
         conn_opts: inventedConnection,
@@ -716,7 +727,7 @@ describe('An optional field with a list of choices that is not complete', () => 
         const key = `app.${encode(name)}.action.${action}.option.${option}.desc`;
         expect([locale, key, messages[key]?.source]).toEqual([locale, key, field.option.desc]);
         const numbers = messages[key].message.replace(/(\d)[\s.,](?=\d{3})/g, '$1');
-        expect(numbers).toContain(`${limitOf(field)!.limit}`);
+        expect(numbers).toContain(`${optionalLimitOf(field)!.limit}`);
         const ids = field.option.desc.includes('. Check it: ') ? 2 : 1;
         expect(messages[key].message.split('ID').length - 1).toBeGreaterThanOrEqual(ids);
       }

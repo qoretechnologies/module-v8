@@ -542,7 +542,7 @@ const FrontAppEn = {
           displayName: 'Inbox',
           shortDesc: 'Filter by inbox',
           longDesc:
-            'Optionally filter conversations to a specific inbox. Leave empty to retrieve conversations from all inboxes.',
+            'Optionally filter conversations to a specific inbox. Leave empty to retrieve conversations from all inboxes. The list of choices has at most the first 500 inboxes; for another one, type its ID',
         },
         status: {
           displayName: 'Status',
@@ -613,7 +613,8 @@ const FrontAppEn = {
         inboxId: {
           displayName: 'Inbox',
           shortDesc: 'Move to inbox',
-          longDesc: 'Move the conversation to a different inbox.',
+          longDesc:
+            'Move the conversation to a different inbox. The list of choices has at most the first 500 inboxes; for another one, type its ID. Check it: a wrong ID can hit another inbox',
         },
         customFields: {
           displayName: 'Custom fields',
@@ -639,7 +640,7 @@ const FrontAppEn = {
           displayName: 'Assignee',
           shortDesc: 'The teammate to assign',
           longDesc:
-            'Select a teammate to assign the conversation to. Leave empty to unassign the conversation.',
+            'Select a teammate to assign the conversation to. Leave empty to unassign the conversation. The list of choices has at most the first 500 teammates; for another one, type its ID. Check it: a wrong ID can hit another teammate',
         },
       },
     },
@@ -852,7 +853,7 @@ const FrontAppEn = {
           displayName: 'Inbox',
           shortDesc: 'Filter by inbox',
           longDesc:
-            'Optionally filter to only trigger for conversations in a specific inbox. Leave empty to trigger for all inboxes.',
+            'Optionally filter to only trigger for conversations in a specific inbox. Leave empty to trigger for all inboxes. The list of choices has at most the first 500 inboxes; for another one, type its ID',
         },
         status: {
           displayName: 'Status',

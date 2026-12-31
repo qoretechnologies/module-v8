@@ -24,6 +24,7 @@ const options = {
   assigneeId: {
     type: 'string',
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getFrontTeammateAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -55,7 +56,7 @@ const updateFrontConversationAssignee = QoreAppCreator.createLocalizedAction<typ
 
     try {
       const body: Record<string, any> = {
-        assignee_id: assigneeId || null,
+        assignee_id: assigneeId != null ? typedId(assigneeId, 'assigneeId') : null,
       };
 
       await frontClient.put(

@@ -86372,7 +86372,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * O​p​t​i​o​n​a​l​l​y​ ​f​i​l​t​e​r​ ​c​o​n​v​e​r​s​a​t​i​o​n​s​ ​t​o​ ​a​ ​s​p​e​c​i​f​i​c​ ​i​n​b​o​x​.​ ​L​e​a​v​e​ ​e​m​p​t​y​ ​t​o​ ​r​e​t​r​i​e​v​e​ ​c​o​n​v​e​r​s​a​t​i​o​n​s​ ​f​r​o​m​ ​a​l​l​ ​i​n​b​o​x​e​s​.
+							 * O​p​t​i​o​n​a​l​l​y​ ​f​i​l​t​e​r​ ​c​o​n​v​e​r​s​a​t​i​o​n​s​ ​t​o​ ​a​ ​s​p​e​c​i​f​i​c​ ​i​n​b​o​x​.​ ​L​e​a​v​e​ ​e​m​p​t​y​ ​t​o​ ​r​e​t​r​i​e​v​e​ ​c​o​n​v​e​r​s​a​t​i​o​n​s​ ​f​r​o​m​ ​a​l​l​ ​i​n​b​o​x​e​s​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​i​n​b​o​x​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D
 							 */
 							longDesc: string
 						}
@@ -86550,7 +86550,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * M​o​v​e​ ​t​h​e​ ​c​o​n​v​e​r​s​a​t​i​o​n​ ​t​o​ ​a​ ​d​i​f​f​e​r​e​n​t​ ​i​n​b​o​x​.
+							 * M​o​v​e​ ​t​h​e​ ​c​o​n​v​e​r​s​a​t​i​o​n​ ​t​o​ ​a​ ​d​i​f​f​e​r​e​n​t​ ​i​n​b​o​x​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​i​n​b​o​x​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​i​n​b​o​x
 							 */
 							longDesc: string
 						}
@@ -86614,7 +86614,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​a​ ​t​e​a​m​m​a​t​e​ ​t​o​ ​a​s​s​i​g​n​ ​t​h​e​ ​c​o​n​v​e​r​s​a​t​i​o​n​ ​t​o​.​ ​L​e​a​v​e​ ​e​m​p​t​y​ ​t​o​ ​u​n​a​s​s​i​g​n​ ​t​h​e​ ​c​o​n​v​e​r​s​a​t​i​o​n​.
+							 * S​e​l​e​c​t​ ​a​ ​t​e​a​m​m​a​t​e​ ​t​o​ ​a​s​s​i​g​n​ ​t​h​e​ ​c​o​n​v​e​r​s​a​t​i​o​n​ ​t​o​.​ ​L​e​a​v​e​ ​e​m​p​t​y​ ​t​o​ ​u​n​a​s​s​i​g​n​ ​t​h​e​ ​c​o​n​v​e​r​s​a​t​i​o​n​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​t​e​a​m​m​a​t​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​t​e​a​m​m​a​t​e
 							 */
 							longDesc: string
 						}
@@ -87146,7 +87146,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * O​p​t​i​o​n​a​l​l​y​ ​f​i​l​t​e​r​ ​t​o​ ​o​n​l​y​ ​t​r​i​g​g​e​r​ ​f​o​r​ ​c​o​n​v​e​r​s​a​t​i​o​n​s​ ​i​n​ ​a​ ​s​p​e​c​i​f​i​c​ ​i​n​b​o​x​.​ ​L​e​a​v​e​ ​e​m​p​t​y​ ​t​o​ ​t​r​i​g​g​e​r​ ​f​o​r​ ​a​l​l​ ​i​n​b​o​x​e​s​.
+							 * O​p​t​i​o​n​a​l​l​y​ ​f​i​l​t​e​r​ ​t​o​ ​o​n​l​y​ ​t​r​i​g​g​e​r​ ​f​o​r​ ​c​o​n​v​e​r​s​a​t​i​o​n​s​ ​i​n​ ​a​ ​s​p​e​c​i​f​i​c​ ​i​n​b​o​x​.​ ​L​e​a​v​e​ ​e​m​p​t​y​ ​t​o​ ​t​r​i​g​g​e​r​ ​f​o​r​ ​a​l​l​ ​i​n​b​o​x​e​s​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​i​n​b​o​x​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D
 							 */
 							longDesc: string
 						}
@@ -206186,7 +206186,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Optionally filter conversations to a specific inbox. Leave empty to retrieve conversations from all inboxes.
+							 * Optionally filter conversations to a specific inbox. Leave empty to retrieve conversations from all inboxes. The list of choices has at most the first 500 inboxes; for another one, type its ID
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -206364,7 +206364,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Move the conversation to a different inbox.
+							 * Move the conversation to a different inbox. The list of choices has at most the first 500 inboxes; for another one, type its ID. Check it: a wrong ID can hit another inbox
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -206428,7 +206428,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select a teammate to assign the conversation to. Leave empty to unassign the conversation.
+							 * Select a teammate to assign the conversation to. Leave empty to unassign the conversation. The list of choices has at most the first 500 teammates; for another one, type its ID. Check it: a wrong ID can hit another teammate
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -206960,7 +206960,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Optionally filter to only trigger for conversations in a specific inbox. Leave empty to trigger for all inboxes.
+							 * Optionally filter to only trigger for conversations in a specific inbox. Leave empty to trigger for all inboxes. The list of choices has at most the first 500 inboxes; for another one, type its ID
 							 */
 							longDesc: () => LocalizedString
 						}

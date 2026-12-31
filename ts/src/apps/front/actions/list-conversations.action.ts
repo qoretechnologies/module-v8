@@ -19,6 +19,7 @@ const options = {
   inboxId: {
     type: 'string',
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getFrontInboxAllowedValues,
   },
   status: {
@@ -59,9 +60,10 @@ const listFrontConversations = QoreAppCreator.createLocalizedAction<typeof optio
     const { inboxId, status, limit } = obj || {};
 
     try {
-      const path = inboxId
-        ? apiPath`inboxes/${typedId(inboxId, 'inboxId')}/conversations`
-        : 'conversations';
+      const path =
+        inboxId != null && inboxId !== ''
+          ? apiPath`inboxes/${typedId(inboxId, 'inboxId')}/conversations`
+          : 'conversations';
       const params: Record<string, any> = {};
 
       if (status) {
