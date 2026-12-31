@@ -1164,8 +1164,8 @@
           "message": "Parent task"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX3Rhc2s.option.cGFyZW50.desc": {
-          "source": "Parent task to create this as a subtask",
-          "message": "Parent task to create this as a subtask"
+          "source": "Parent task to create this as a subtask. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "Parent task to create this as a subtask. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX3Rhc2s.option.bWFya2Rvd25fY29udGVudA.display_name": {
           "source": "Markdown content",
@@ -1188,8 +1188,8 @@
           "message": "Linked task"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX3Rhc2s.option.bGlua3NfdG8.desc": {
-          "source": "Task to create a link relationship with",
-          "message": "Task to create a link relationship with"
+          "source": "Task to create a link relationship with. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "Task to create a link relationship with. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX3Rhc2s.option.Y2hlY2tfcmVxdWlyZWRfY3VzdG9tX2ZpZWxkcw.display_name": {
           "source": "Check required custom fields",
@@ -2520,8 +2520,8 @@
           "message": "Parent task"
         },
         "app.Q2xpY2tVcA.action.dXBkYXRlX3Rhc2s.option.cGFyZW50.desc": {
-          "source": "Updated parent task to make this a subtask",
-          "message": "Updated parent task to make this a subtask"
+          "source": "Updated parent task to make this a subtask. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "Updated parent task to make this a subtask. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task"
         },
         "app.Q2xpY2tVcA.action.dXBkYXRlX3Rhc2s.option.bWFya2Rvd25fY29udGVudA.display_name": {
           "source": "Markdown content",
@@ -2544,8 +2544,8 @@
           "message": "Linked task"
         },
         "app.Q2xpY2tVcA.action.dXBkYXRlX3Rhc2s.option.bGlua3NfdG8.desc": {
-          "source": "Task to create or update a link relationship with",
-          "message": "Task to create or update a link relationship with"
+          "source": "Task to create or update a link relationship with. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "Task to create or update a link relationship with. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task"
         },
         "app.Q2xpY2tVcA.action.dXBkYXRlX3Rhc2s.option.Y2hlY2tfcmVxdWlyZWRfY3VzdG9tX2ZpZWxkcw.display_name": {
           "source": "Check required custom fields",
@@ -2724,8 +2724,8 @@
           "message": "Filter by specific task"
         },
         "app.Q2xpY2tVcA.action.bmV3X3Rhc2tfY29tbWVudA.option.dGFzaw.desc": {
-          "source": "Optional: Only trigger for comments on this specific task",
-          "message": "Optional: Only trigger for comments on this specific task"
+          "source": "Optional: Only trigger for comments on this specific task. The list of choices has at most the first 500 tasks; for another one, type its ID",
+          "message": "Optional: Only trigger for comments on this specific task. The list of choices has at most the first 500 tasks; for another one, type its ID"
         },
         "app.Q2xpY2tVcA.action.dGFza191cGRhdGVk.display_name": {
           "source": "Task updated",

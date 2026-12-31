@@ -1164,8 +1164,8 @@
           "message": "Батьківське завдання"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX3Rhc2s.option.cGFyZW50.desc": {
-          "source": "Parent task to create this as a subtask",
-          "message": "Батьківське завдання, щоб створити це як підзавдання"
+          "source": "Parent task to create this as a subtask. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "Батьківське завдання, щоб створити це як підзавдання. Для вибору доступні щонайбільше перші 500 завдань; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого завдання"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX3Rhc2s.option.bWFya2Rvd25fY29udGVudA.display_name": {
           "source": "Markdown content",
@@ -1188,8 +1188,8 @@
           "message": "Пов'язане завдання"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX3Rhc2s.option.bGlua3NfdG8.desc": {
-          "source": "Task to create a link relationship with",
-          "message": "Завдання, з яким потрібно створити зв'язок"
+          "source": "Task to create a link relationship with. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "Завдання, з яким потрібно створити зв'язок. Для вибору доступні щонайбільше перші 500 завдань; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого завдання"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX3Rhc2s.option.Y2hlY2tfcmVxdWlyZWRfY3VzdG9tX2ZpZWxkcw.display_name": {
           "source": "Check required custom fields",
@@ -2520,8 +2520,8 @@
           "message": "Батьківське завдання"
         },
         "app.Q2xpY2tVcA.action.dXBkYXRlX3Rhc2s.option.cGFyZW50.desc": {
-          "source": "Updated parent task to make this a subtask",
-          "message": "Оновлене батьківське завдання, щоб зробити це підзавданням"
+          "source": "Updated parent task to make this a subtask. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "Оновлене батьківське завдання, щоб зробити це підзавданням. Для вибору доступні щонайбільше перші 500 завдань; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого завдання"
         },
         "app.Q2xpY2tVcA.action.dXBkYXRlX3Rhc2s.option.bWFya2Rvd25fY29udGVudA.display_name": {
           "source": "Markdown content",
@@ -2544,8 +2544,8 @@
           "message": "Пов'язане завдання"
         },
         "app.Q2xpY2tVcA.action.dXBkYXRlX3Rhc2s.option.bGlua3NfdG8.desc": {
-          "source": "Task to create or update a link relationship with",
-          "message": "Завдання, з яким потрібно створити або оновити зв'язок"
+          "source": "Task to create or update a link relationship with. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "Завдання, з яким потрібно створити або оновити зв'язок. Для вибору доступні щонайбільше перші 500 завдань; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого завдання"
         },
         "app.Q2xpY2tVcA.action.dXBkYXRlX3Rhc2s.option.Y2hlY2tfcmVxdWlyZWRfY3VzdG9tX2ZpZWxkcw.display_name": {
           "source": "Check required custom fields",
@@ -2724,8 +2724,8 @@
           "message": "Фільтрувати за конкретним завданням"
         },
         "app.Q2xpY2tVcA.action.bmV3X3Rhc2tfY29tbWVudA.option.dGFzaw.desc": {
-          "source": "Optional: Only trigger for comments on this specific task",
-          "message": "Необов'язково: спрацьовувати лише для коментарів до цього конкретного завдання"
+          "source": "Optional: Only trigger for comments on this specific task. The list of choices has at most the first 500 tasks; for another one, type its ID",
+          "message": "Необов'язково: спрацьовувати лише для коментарів до цього конкретного завдання. Для вибору доступні щонайбільше перші 500 завдань; для іншого введіть його ID"
         },
         "app.Q2xpY2tVcA.action.dGFza191cGRhdGVk.display_name": {
           "source": "Task updated",

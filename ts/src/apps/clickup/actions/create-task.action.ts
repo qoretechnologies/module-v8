@@ -10,6 +10,7 @@ import { getClickUpTaskIdAllowedValues } from '../helpers/get-task-id-allowed-va
 import { getClickUpTaskTypeAllowedValues } from '../helpers/get-task-type-allowed-values';
 import { getClickUpWorkspaceMemberIdAllowedValues } from '../helpers/get-workspace-member-id-allowed-values';
 import { getClickUpWorkspaceIdAllowedValues } from '../helpers/get-workspace-id-allowed-values';
+import { typedId } from '../helpers/typed-id';
 import { apiPath } from '../../../global/helpers/path-id';
 
 const options = {
@@ -105,6 +106,7 @@ const options = {
   parent: {
     type: 'string',
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getClickUpTaskIdAllowedValues,
   },
   markdown_content: {
@@ -114,6 +116,7 @@ const options = {
   links_to: {
     type: 'string',
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getClickUpTaskIdAllowedValues,
   },
   check_required_custom_fields: {
@@ -177,26 +180,30 @@ const createTask = QoreAppCreator.createLocalizedAction<typeof options>({
     const startDateTime = start_date ? new Date(start_date).getTime() : undefined;
 
     try {
-      return await clickUpClient.post(apiPath`list/${list}/task`, {
-        name,
-        ...(description && { description }),
-        ...(assignees?.length && { assignees }),
-        ...(group_assignees?.length && { group_assignees }),
-        ...(tags?.length && { tags }),
-        ...(priority && { priority }),
-        ...(dueDateTime && { due_date: dueDateTime }),
-        ...(startDateTime && { start_date: startDateTime }),
-        ...(time_estimate && { time_estimate }),
-        ...(points && { points }),
-        ...(notify_all && { notify_all }),
-        ...(parent && { parent }),
-        ...(markdown_content && { markdown_content }),
-        ...(links_to && { links_to }),
-        ...(check_required_custom_fields && { check_required_custom_fields }),
-        ...(custom_fields && { custom_fields }),
-        ...(custom_item_id && { custom_item_id }),
-        ...(archived && { archived }),
-      }, { token });
+      return await clickUpClient.post(
+        apiPath`list/${list}/task`,
+        {
+          name,
+          ...(description && { description }),
+          ...(assignees?.length && { assignees }),
+          ...(group_assignees?.length && { group_assignees }),
+          ...(tags?.length && { tags }),
+          ...(priority && { priority }),
+          ...(dueDateTime && { due_date: dueDateTime }),
+          ...(startDateTime && { start_date: startDateTime }),
+          ...(time_estimate && { time_estimate }),
+          ...(points && { points }),
+          ...(notify_all && { notify_all }),
+          ...(parent != null && { parent: typedId(parent, 'parent') }),
+          ...(markdown_content && { markdown_content }),
+          ...(links_to != null && { links_to: typedId(links_to, 'links_to') }),
+          ...(check_required_custom_fields && { check_required_custom_fields }),
+          ...(custom_fields && { custom_fields }),
+          ...(custom_item_id && { custom_item_id }),
+          ...(archived && { archived }),
+        },
+        { token }
+      );
     } catch (error) {
       throw new ClickUpError(`Failed to create task: ${error}`);
     }

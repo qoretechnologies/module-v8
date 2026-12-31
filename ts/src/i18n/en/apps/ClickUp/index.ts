@@ -423,7 +423,8 @@ const ClickUpAppEn = {
         parent: {
           displayName: 'Parent task',
           shortDesc: 'Parent task',
-          longDesc: 'Parent task to create this as a subtask',
+          longDesc:
+            'Parent task to create this as a subtask. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task',
         },
         markdown_content: {
           displayName: 'Markdown content',
@@ -433,7 +434,8 @@ const ClickUpAppEn = {
         links_to: {
           displayName: 'Links to',
           shortDesc: 'Linked task',
-          longDesc: 'Task to create a link relationship with',
+          longDesc:
+            'Task to create a link relationship with. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task',
         },
         check_required_custom_fields: {
           displayName: 'Check required custom fields',
@@ -916,7 +918,8 @@ const ClickUpAppEn = {
         parent: {
           displayName: 'Parent task',
           shortDesc: 'Parent task',
-          longDesc: 'Updated parent task to make this a subtask',
+          longDesc:
+            'Updated parent task to make this a subtask. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task',
         },
         markdown_content: {
           displayName: 'Markdown content',
@@ -926,7 +929,8 @@ const ClickUpAppEn = {
         links_to: {
           displayName: 'Links to',
           shortDesc: 'Linked task',
-          longDesc: 'Task to create or update a link relationship with',
+          longDesc:
+            'Task to create or update a link relationship with. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task',
         },
         check_required_custom_fields: {
           displayName: 'Check required custom fields',
@@ -1031,7 +1035,8 @@ const ClickUpAppEn = {
         task: {
           displayName: 'Task',
           shortDesc: 'Filter by specific task',
-          longDesc: 'Optional: Only trigger for comments on this specific task',
+          longDesc:
+            'Optional: Only trigger for comments on this specific task. The list of choices has at most the first 500 tasks; for another one, type its ID',
         },
       },
     },

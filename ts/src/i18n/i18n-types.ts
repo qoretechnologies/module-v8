@@ -38114,7 +38114,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * P​a​r​e​n​t​ ​t​a​s​k​ ​t​o​ ​c​r​e​a​t​e​ ​t​h​i​s​ ​a​s​ ​a​ ​s​u​b​t​a​s​k
+							 * P​a​r​e​n​t​ ​t​a​s​k​ ​t​o​ ​c​r​e​a​t​e​ ​t​h​i​s​ ​a​s​ ​a​ ​s​u​b​t​a​s​k​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​t​a​s​k​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​t​a​s​k
 							 */
 							longDesc: string
 						}
@@ -38142,7 +38142,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​a​s​k​ ​t​o​ ​c​r​e​a​t​e​ ​a​ ​l​i​n​k​ ​r​e​l​a​t​i​o​n​s​h​i​p​ ​w​i​t​h
+							 * T​a​s​k​ ​t​o​ ​c​r​e​a​t​e​ ​a​ ​l​i​n​k​ ​r​e​l​a​t​i​o​n​s​h​i​p​ ​w​i​t​h​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​t​a​s​k​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​t​a​s​k
 							 */
 							longDesc: string
 						}
@@ -39456,7 +39456,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * U​p​d​a​t​e​d​ ​p​a​r​e​n​t​ ​t​a​s​k​ ​t​o​ ​m​a​k​e​ ​t​h​i​s​ ​a​ ​s​u​b​t​a​s​k
+							 * U​p​d​a​t​e​d​ ​p​a​r​e​n​t​ ​t​a​s​k​ ​t​o​ ​m​a​k​e​ ​t​h​i​s​ ​a​ ​s​u​b​t​a​s​k​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​t​a​s​k​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​t​a​s​k
 							 */
 							longDesc: string
 						}
@@ -39484,7 +39484,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​a​s​k​ ​t​o​ ​c​r​e​a​t​e​ ​o​r​ ​u​p​d​a​t​e​ ​a​ ​l​i​n​k​ ​r​e​l​a​t​i​o​n​s​h​i​p​ ​w​i​t​h
+							 * T​a​s​k​ ​t​o​ ​c​r​e​a​t​e​ ​o​r​ ​u​p​d​a​t​e​ ​a​ ​l​i​n​k​ ​r​e​l​a​t​i​o​n​s​h​i​p​ ​w​i​t​h​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​t​a​s​k​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​t​a​s​k
 							 */
 							longDesc: string
 						}
@@ -39738,7 +39738,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * O​p​t​i​o​n​a​l​:​ ​O​n​l​y​ ​t​r​i​g​g​e​r​ ​f​o​r​ ​c​o​m​m​e​n​t​s​ ​o​n​ ​t​h​i​s​ ​s​p​e​c​i​f​i​c​ ​t​a​s​k
+							 * O​p​t​i​o​n​a​l​:​ ​O​n​l​y​ ​t​r​i​g​g​e​r​ ​f​o​r​ ​c​o​m​m​e​n​t​s​ ​o​n​ ​t​h​i​s​ ​s​p​e​c​i​f​i​c​ ​t​a​s​k​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​t​a​s​k​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D
 							 */
 							longDesc: string
 						}
@@ -157928,7 +157928,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Parent task to create this as a subtask
+							 * Parent task to create this as a subtask. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -157956,7 +157956,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Task to create a link relationship with
+							 * Task to create a link relationship with. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -159270,7 +159270,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Updated parent task to make this a subtask
+							 * Updated parent task to make this a subtask. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -159298,7 +159298,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Task to create or update a link relationship with
+							 * Task to create or update a link relationship with. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -159552,7 +159552,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Optional: Only trigger for comments on this specific task
+							 * Optional: Only trigger for comments on this specific task. The list of choices has at most the first 500 tasks; for another one, type its ID
 							 */
 							longDesc: () => LocalizedString
 						}

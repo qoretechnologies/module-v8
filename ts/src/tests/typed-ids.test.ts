@@ -618,7 +618,7 @@ describe('A typed ID', () => {
 });
 
 /** Optional fields with a cut list covered by these commits */
-const OPTIONAL_DONE = ['attio', 'sentry', 'todoist', 'zohocrm'];
+const OPTIONAL_DONE = ['attio', 'clickup', 'sentry', 'todoist', 'zohocrm'];
 /** Optional fields whose value only chooses another option's list and is not sent by the action */
 const OPTIONAL_NOT_SENT = new Set(['sentry/update_issue/projectId']);
 
