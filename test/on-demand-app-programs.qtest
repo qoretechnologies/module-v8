@@ -24,7 +24,10 @@ class OnDemandAppProgramsLauncher {
         TmpDir dir();
 
         #! the apps of the catalogue by their directories
-        const Apps = {"first": "OnDemandFirst", "second": "OnDemandSecond", "loads": "OnDemandLoads"};
+        const Apps = {"first": "OnDemandFirst", "second": "OnDemandSecond", "loads": "OnDemandLoads",
+            "late": "OnDemandLate"};
+        #! the app that is not in the index: the test loads it in the catalogue's program, without a load path
+        const Late = "late";
 
         #! the catalogue: each program has its own ID and counts the loads of each app in it
         const Catalogue = "exports.actionsCatalogue = (() => {
@@ -46,7 +49,8 @@ class OnDemandAppProgramsLauncher {
             loads[app] = (loads[app] ?? 0) + 1;
             api.registerApp({name: app, ...text(app), groups: ['Other'], logo: 'PHN2Zy8+', logo_file_name: 'test.svg',
                 logo_mime_type: 'image/svg+xml',
-                rest: {data: 'json', url: 'tsrest-' + app.toLowerCase() + '://app.example', oauth2_grant_type: 'none'}});
+                rest: {data: 'json', url: 'tsrest-' + app.toLowerCase() + '://app.example',
+                    oauth2_grant_type: 'none'}});
             api.registerAction({app, action: 'where', ...text('where'), action_code: 2,
                 api_function: async () => ({program, loads: loads[app]})});
             api.registerAction({app, action: 'events', ...text('events'), action_code: 1,
@@ -56,6 +60,13 @@ class OnDemandAppProgramsLauncher {
                     while (!should_stop()) {
                         await new Promise((resolve) => setTimeout(resolve, 10));
                     }
+                },
+                event_info: {desc: 'events', type: {type: 'hash', fields: {program: {type: 'string',
+                    display_name: 'p', short_desc: 'p', desc: 'p'}}}}});
+            api.registerAction({app, action: 'failing-events', ...text('failing-events'), action_code: 1,
+                event_function: async (ctx, update) => {
+                    update({program});
+                    throw new Error('the events failed');
                 },
                 event_info: {desc: 'events', type: {type: 'hash', fields: {program: {type: 'string',
                     display_name: 'p', short_desc: 'p', desc: 'p'}}}}});
@@ -71,14 +82,18 @@ class OnDemandAppProgramsLauncher {
         map mkdir(cat + $1), ("", "/apps");
         map mkdir(cat + "/apps/" + $1), keys Apps;
         write(cat + "/ts-app-dirs.yaml", foldl $1 + $2, (map sprintf("%s: %s\n", $1.key, $1.value),
-            Apps.pairIterator()));
+            Apps.pairIterator(), $1.key != Late));
         write(cat + "/index.js", sprintf(Catalogue, make_json(Apps)));
+        list<string> indexed = map $1.value, Apps.pairIterator(), $1.key != Late;
         map ProviderIndexUtil::addAppToCache({"name": $1, "scheme": "tsrest-" + $1.lwr(), "display_name": $1,
-            "short_desc": $1, "desc": $1}), Apps.iterator();
+            "short_desc": $1, "desc": $1}), indexed;
         # read when the module is loaded
         setenv("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT", cat + "/index.js");
         unsetenv("QORE_TYPESCRIPT_ACTION_SCRIPTS");
         setenv("QORE_V8_TEST_APP_DIR", cat + "/apps");
+        # loaded here, so that the module has the debugging of this program (its test hooks) and not that of the program
+        # below
+        load_module("TypeScriptActionInterface");
 
         Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
         p.setScriptPath(get_script_path());

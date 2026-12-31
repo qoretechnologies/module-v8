@@ -994,6 +994,13 @@ rest_modifiers: {
     - with the @ref TypeScriptActionInterface::JavaScriptInProcessPool "in-process pool", the actions and event
       functions of an app that the master catalogue loads on demand failed with \c POOL-CALL-ERROR: the app is now
       loaded into the pool's program at its first call there
+    - without a process server or an in-process pool, an event function runs in a program of its own, made from the
+      pool of its catalogue as those of the in-process pool are: it held the catalogue's program while it ran, so no
+      other call of the catalogue was answered, and no second event function of it started, until it was stopped; each
+      running event function now costs the memory of one program of its catalogue, which is ended when the event
+      function ends; an event function whose app the catalogue's new programs cannot load (an app registered in the
+      catalogue's program after its initialization, or one with no load path) still runs in the catalogue's program
+      (<a href="https://github.com/qoretechnologies/qore/issues/10082">issue 10082</a>)
 
     @section TypeScriptActionInterface_v1_6 TypeScriptActionInterface v1.6
     - the module requires DataProvider 3.71

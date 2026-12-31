@@ -9,6 +9,7 @@
 %requires FsUtil
 %requires ConnectionProvider
 %requires DataProvider
+%requires v8
 %requires TypeScriptActionInterface
 %exec-class OnDemandAppProgramsTest
 
@@ -28,11 +29,36 @@ class EventObserver inherits DataProvider::Observer {
     }
 }
 
+#! The events of an event provider of an app
+class Events {
+    private {
+        AbstractDataProvider events;
+        EventObserver observer();
+    }
+
+    constructor(string app) {
+        TypeScriptAppRestConnection conn({"name": app.lwr(), "url": "tsrest-" + app.lwr() + "://app.example"});
+        events = conn.getDataProvider().getChildProviderEx("events");
+        events.registerObserver(observer);
+        events.observersReady();
+    }
+
+    hash<auto> next() {
+        return observer.next();
+    }
+
+    stop() {
+        events.stopEvents();
+    }
+}
+
 class OnDemandAppProgramsTest inherits QUnit::Test {
     private {
         const First = "OnDemandFirst";
         const Second = "OnDemandSecond";
         const Loads = "OnDemandLoads";
+        #! the app that the test loads in the catalogue's program without its load path
+        const Late = "OnDemandLate";
 
         #! the program of the master catalogue
         string master;
@@ -44,15 +70,27 @@ class OnDemandAppProgramsTest inherits QUnit::Test {
         addTestCase("the in-process pool: the event function of an app loaded on demand", \poolEventTest());
         addTestCase("the in-process pool: two apps in one program", \poolTwoAppsTest());
         addTestCase("the in-process pool: an app whose load fails", \poolLoadFailsTest());
+        addTestCase("direct mode: the event function runs in a program of its own", \directEventTest());
+        addTestCase("direct mode: a call and a second event function while one runs, stopped in its order",
+            \directEventsTest(), True);
+        addTestCase("direct mode: a call and a second event function while one runs, stopped in the other order",
+            \directEventsTest(), False);
+        addTestCase("direct mode: an event function that the pool's programs do not have", \directSharedEventTest());
+        addTestCase("direct mode: an event function that ends with an error", \directFailingEventTest());
+        addTestCase("direct mode: the load path of an app that ran in the catalogue's program is recorded",
+            \directLoadPathTest());
         set_return_value(main());
     }
 
     globalSetUp() {
         map TypeScriptActionInterface::initApp($1, True), (First, Second, Loads);
+        # the catalogue's own program, before any pool is set
+        master = locate(First).program;
     }
 
     globalTearDown() {
         TypeScriptActionInterface::shutdownInProcessServer();
+        TypeScriptActionDataProviderBase::setTestEventProgramHook();
     }
 
     setUp() {
@@ -61,8 +99,7 @@ class OnDemandAppProgramsTest inherits QUnit::Test {
 
     directTest() {
         hash<auto> rv = locate(First);
-        assertEq(1, rv.loads);
-        master = rv.program;
+        assertEq({"program": master, "loads": 1}, rv);
         assertEq(master, locate(Second).program);
         assertEq(master, locate(Loads).program);
     }
@@ -119,6 +156,180 @@ class OnDemandAppProgramsTest inherits QUnit::Test {
         unlink(marker);
         hash<auto> rv = locate(Loads);
         assertEq({"program": first.program, "loads": 1}, rv);
+    }
+
+    directEventTest() {
+        Events events(First);
+        on_exit events.stop();
+        string program = events.next().program;
+        assertNeq(master, program);
+        if (program == master) {
+            # the call below would wait for the event function (qoretechnologies/qore#10082)
+            return;
+        }
+        # the catalogue's own program answers while the event function runs
+        assertEq(master, locate(First).program);
+    }
+
+    directEventsTest(bool in_order) {
+        # the hook is the module's: a module without debugging has none
+        if (!JavaScriptProgramProxy::testHooksActive()) {
+            testSkip("the test hooks need the module with debugging enabled (--enable-debug)");
+        }
+        Queue programs();
+        TypeScriptActionDataProviderBase::setTestEventProgramHook(sub (V8::JavaScriptProgram pgm) {
+            programs.push(pgm);
+        });
+        on_exit TypeScriptActionDataProviderBase::setTestEventProgramHook();
+
+        Events first(First);
+        on_exit first.stop();
+        string first_id = first.next().program;
+        assertNeq(master, first_id);
+        if (first_id == master) {
+            # the call below would wait for the event function (qoretechnologies/qore#10082)
+            return;
+        }
+        V8::JavaScriptProgram first_pgm = programs.get(1m);
+        # a call of the same catalogue, and a second event function of the same app
+        assertEq({"program": master, "loads": 1}, locate(First));
+        Events second(First);
+        on_exit second.stop();
+        string second_id = second.next().program;
+        V8::JavaScriptProgram second_pgm = programs.get(1m);
+        assertEq(0, programs.size());
+        assertEq(3, (map {$1: True}, (master, first_id, second_id)).size(), "three programs");
+
+        list<auto> order = in_order ? ((first, first_pgm), (second, second_pgm))
+            : ((second, second_pgm), (first, first_pgm));
+        foreach list<auto> stopped in (order) {
+            assertFalse(stopped[1].isTerminated());
+            stopped[0].stop();
+            # the program of an event function that stopped is ended and no pool's
+            assertTrue(stopped[1].isTerminated());
+            assertThrows("ACTION-ERROR", \JavaScriptProgramPool::getPool(), (stopped[1], \in_order));
+            # the other one goes on
+            if ($# == 0) {
+                assertFalse(order[1][1].isTerminated());
+                assertEq(master, locate(First).program);
+            }
+        }
+        assertEq(0, programs.size());
+    }
+
+    directSharedEventTest() {
+        if (!JavaScriptProgramProxy::testHooksActive()) {
+            testSkip("the test hooks need the module with debugging enabled (--enable-debug)");
+        }
+        # the pool's initialization registers nothing: the app is registered in the pool's program afterwards
+        string script = "var exports = {};
+globalThis.program = String(Math.random());
+const text = (n) => ({display_name: n, short_desc: n, desc: n});
+exports.actionsCatalogue = {registerAppActions: (api) => {
+    api.registerApp({name: 'SharedEvents', ...text('SharedEvents'), groups: ['Other'], logo: 'PHN2Zy8+',
+        logo_file_name: 'test.svg', logo_mime_type: 'image/svg+xml',
+        rest: {data: 'json', url: 'tsrest-sharedevents://app.example', oauth2_grant_type: 'none'}});
+    api.registerAction({app: 'SharedEvents', action: 'events', ...text('events'), action_code: 1,
+        event_function: async (ctx, update, should_stop) => {
+            update({program});
+            while (!should_stop()) {
+                await new Promise((resolve) => setTimeout(resolve, 10));
+            }
+        },
+        event_info: {desc: 'events', type: {type: 'hash', fields: {program: {type: 'string',
+            display_name: 'p', short_desc: 'p', desc: 'p'}}}}});
+}};
+";
+        JavaScriptProgramPool pool(script, getenv("QORE_V8_TEST_APP_DIR") + "/shared-events.js",
+            sub (V8::JavaScriptProgram pgm) {});
+        pool.getProgram().getGlobal().exports.actionsCatalogue.registerAppActions(
+            TypeScriptActionInterface::getInterface());
+        TypeScriptActionInterface::initApp("SharedEvents", True);
+        string shared = pool.getProgram().getGlobal().program;
+
+        Queue programs();
+        TypeScriptActionDataProviderBase::setTestEventProgramHook(sub (V8::JavaScriptProgram pgm) {
+            programs.push(pgm);
+        });
+        on_exit TypeScriptActionDataProviderBase::setTestEventProgramHook();
+        # the event function runs in the catalogue's program, as without this module's programs, also the second time
+        foreach int i in (xrange(2)) {
+            Events events("SharedEvents");
+            on_exit events.stop();
+            assertEq(shared, events.next().program, sprintf("start %d", i + 1));
+        }
+        assertEq(0, programs.size());
+    }
+
+    directFailingEventTest() {
+        if (!JavaScriptProgramProxy::testHooksActive()) {
+            testSkip("the test hooks need the module with debugging enabled (--enable-debug)");
+        }
+        Queue programs();
+        TypeScriptActionDataProviderBase::setTestEventProgramHook(sub (V8::JavaScriptProgram pgm) {
+            programs.push(pgm);
+        });
+        on_exit TypeScriptActionDataProviderBase::setTestEventProgramHook();
+
+        AbstractDataProvider events = provider(First, "failing-events");
+        EventObserver observer();
+        events.registerObserver(observer);
+        events.observersReady();
+        on_exit events.stopEvents();
+        string program = observer.next().program;
+        assertNeq(master, program);
+        if (program == master) {
+            return;
+        }
+        V8::JavaScriptProgram pgm = programs.get(1m);
+        # the function has ended with its error: the stop only waits for the thread of the events, which ended the
+        # program on its way out
+        events.stopEvents();
+        # the program of the function is ended and no pool's, as after an ordinary stop
+        assertTrue(pgm.isTerminated());
+        bool first;
+        assertThrows("ACTION-ERROR", \JavaScriptProgramPool::getPool(), (pgm, \first));
+        assertEq(0, programs.size());
+        # the catalogue's program goes on
+        assertEq(master, locate(First).program);
+    }
+
+    directLoadPathTest() {
+        if (!JavaScriptProgramProxy::testHooksActive()) {
+            testSkip("the test hooks need the module with debugging enabled (--enable-debug)");
+        }
+        # the app is in the catalogue's program, but has no load path: no other program can load it
+        string path = getenv("QORE_V8_TEST_APP_DIR") + "/late";
+        assertEq(NOTHING, TypeScriptActionInterface::getAppLoadPath(Late));
+        TypeScriptActionInterface::getAppPool(First).getProgram().getGlobal().exports.actionsCatalogue
+            .loadAppFromPath(TypeScriptActionInterface::getInterface(), path);
+        TypeScriptActionInterface::initApp(Late, True);
+
+        Queue programs();
+        TypeScriptActionDataProviderBase::setTestEventProgramHook(sub (V8::JavaScriptProgram pgm) {
+            programs.push(pgm);
+        });
+        on_exit TypeScriptActionDataProviderBase::setTestEventProgramHook();
+        {
+            Events events(Late);
+            on_exit events.stop();
+            assertEq(master, events.next().program, "without a load path");
+        }
+        assertEq(0, programs.size());
+
+        # with the load path, the next start has a program of its own
+        TypeScriptActionInterface::recordAppLoadPath(Late, path);
+        Events events(Late);
+        on_exit events.stop();
+        string program = events.next().program;
+        assertNeq(master, program, "with the load path");
+        if (program == master) {
+            return;
+        }
+        V8::JavaScriptProgram pgm = programs.get(1m);
+        assertFalse(pgm.isTerminated());
+        events.stop();
+        assertTrue(pgm.isTerminated());
     }
 
     private startPool() {

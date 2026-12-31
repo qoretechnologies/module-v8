@@ -101,6 +101,14 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         #! Data cache for retrieving allowed values
         static TypeScriptDataCache cache();
 
+        #! Called in debug mode with each program that an event function runs in by itself (for tests)
+        static *code test_event_program_hook;
+
+        #! The event functions that the programs of their pool do not have: pool, load path of the app and key -> True
+        static hash<string, bool> shared_event_calls;
+        #! Protects \c shared_event_calls
+        static Mutex event_program_lock();
+
         #! The declared functions, if the provider has functions of an answer; see keepDeclaredFunctions()
         *hash<string, *hash<string, hash<AsyncCallInfo>>> declared_functions;
 
@@ -692,7 +700,115 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             return proxy.getAsyncValue(api, args);
         }
 
+        # an event function holds its program until its events are stopped: it runs in a program of its own, as with
+        # the in-process pool, so that the other calls of the catalogue do not wait for it (qoretechnologies/qore#10082)
+        if (api.type == "event_function" && api.unlimited) {
+            if (*JavaScriptProgramPool pool = TsaiProcessState::app_pools{api.app}) {
+                return TypeScriptActionDataProviderBase::execEventFunctionDirect(logger, pool, api, args);
+            }
+        }
+
         return execAsyncValueDirectUnchecked(logger, api, args);
+    }
+
+    #! Runs an event function in a program of its own, made from the pool of the app's catalogue
+    /** Used without a process server or an in-process pool: the event function holds its program for as long as it
+        runs, and in the catalogue's own program it would block every other call of the catalogue
+        (qoretechnologies/qore#10082).  The program is made as those of the in-process pool are, with the same
+        catalogue, its initialization and its options; an app that the master catalogue loads on demand is loaded into
+        it.  Each running event function costs the memory of one program of its catalogue.
+
+        When the event function ends, also by an error or by a cancellation of the thread, the program is terminated,
+        so that no thread waits for it any more, and removed from the program map.
+
+        An event function that such a program does not have, as the pool's initialization does not register its app
+        (the app was registered in the catalogue's program by other code), runs in the catalogue's program, as before;
+        this is noted for the pool, the load path of the app and the call, so that no program is made for it again
+        until the app has another load path.
+
+        @param logger optional logger for post-processing callbacks
+        @param pool the pool of the app's catalogue
+        @param api the event function
+        @param args the arguments of the call
+
+        @return the result of the event function
+    */
+    private:internal static auto execEventFunctionDirect(*LoggerInterface logger, JavaScriptProgramPool pool,
+            hash<AsyncCallInfo> api, *softlist<auto> args) {
+        # with the load path of the app: a path that is recorded later can give the program the app
+        string shared_key = sprintf("%s-%s-%s", TsaiProcessState::Internal.poolUniqueHash(pool),
+            TsaiProcessState::app_load_paths{api.app} ?? "", api.key);
+        bool shared;
+        {
+            AutoLock al(event_program_lock);
+            shared = shared_event_calls{shared_key} ?? False;
+        }
+        *hash<auto> own = shared ? NOTHING : TypeScriptActionDataProviderBase::makeEventProgram(pool, api);
+        if (!own) {
+            if (!shared) {
+                TSAI::info("%y: the programs of the catalogue's pool do not have the event function; it runs in the "
+                    "catalogue's program", api.label);
+                AutoLock al(event_program_lock);
+                shared_event_calls{shared_key} = True;
+            }
+            return execAsyncValueDirectUnchecked(logger, api, args);
+        }
+        JavaScriptProgram pgm = own.pgm;
+        on_exit TypeScriptActionDataProviderBase::endEventProgram(pgm);
+        @debug {
+            # TEST: gives the program to a test (test/on-demand-app-programs.qtest)
+            *code hook = test_event_program_hook;
+            if (hook) {
+                hook(pgm);
+            }
+        }
+        api.async_call = own.call;
+        return execAsyncValueDirectUnchecked(logger, api, args);
+    }
+
+    #! Makes the program of an event function; see execEventFunctionDirect()
+    /** @return a hash with the program (\c pgm) and the event function in it (\c call), or @ref nothing if the program
+        does not have the event function; the program is ended then
+    */
+    private:internal static *hash<auto> makeEventProgram(JavaScriptProgramPool pool, hash<AsyncCallInfo> api) {
+        JavaScriptProgram pgm;
+        *hash<string, code> calls;
+        {
+            PoolCloneModeHelper clone_helper();
+            pgm = pool.createProgramForPool();
+            calls = PoolCloneModeHelper::getClosures();
+        }
+        on_error TypeScriptActionDataProviderBase::endEventProgram(pgm);
+        if (!calls{api.key}) {
+            calls += TypeScriptActionInterfacePriv::loadAppIntoPoolProgram(pool, pgm, api.app);
+        }
+        if (*code call = calls{api.key}) {
+            return {"pgm": pgm, "call": call};
+        }
+        TypeScriptActionDataProviderBase::endEventProgram(pgm);
+    }
+
+    #! Ends the program of an event function: terminates it, so that no thread waits for it, and unmaps it
+    private:internal static endEventProgram(JavaScriptProgram pgm) {
+        string id = pgm.uniqueHash();
+        # also when the thread is cancelled: a program that is not ended keeps the threads that wait for it
+        defer_thread_cancel(sub () {
+            pgm.terminate();
+            TsaiProcessState::Internal.poolUnmapProgram(id);
+        });
+    }
+
+    #! Sets the code that is called in debug mode with each program that an event function runs in by itself, without
+    #! a process server or an in-process pool (for tests)
+    /** The hook is called with the program before the event function starts
+
+        @param hook the code to call, or @ref nothing to remove it
+
+        @throw SANDBOX-REGISTRATION-ERROR the caller is sandboxed or acts for sandboxed code
+    */
+    static setTestEventProgramHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the event functions of the TypeScript action interface");
+        test_event_program_hook = hook;
     }
 
     #! Executes the async call directly (no pool/server dispatch)
