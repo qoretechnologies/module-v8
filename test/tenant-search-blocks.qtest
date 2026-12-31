@@ -76,6 +76,8 @@ class TenantSearchBlocksTest inherits QUnit::Test {
             addTestCase(caller + ": the max_records option", \maxRecordsTest(), (caller,));
             addTestCase(caller + ": the tenant's limit of records", \tenantLimitTest(), (caller,));
             addTestCase(caller + ": an app that never gives an empty answer", \endlessTest(), (caller,));
+            addTestCase(caller + ": a record action and a search give the same records and end the same way",
+                \recordTest(), (caller,));
             addTestCase(caller + ": an app that gives the same records again and again", \sameTest(), (caller,));
             addTestCase(caller + ": the last page is full", \fullTest(), (caller,));
             addTestCase(caller + ": an error after the last page", \errorTest(), (caller,));
@@ -317,6 +319,72 @@ class TenantSearchBlocksTest inherits QUnit::Test {
         TenantActionRunner::setTenantLimits(lim);
         assertThrows("TS-TENANT-TIMEOUT", \blocks(), (caller, "endless", 1000));
         check(caller, "n1", 1, 1000);
+    }
+
+    #! Runs the record action "search" of a table, as a tenant's call
+    private list<auto> recordSearch(string caller, string name, *hash<auto> cond) {
+        hash<TsTenantContext> c = cast<hash<TsTenantContext>>({"tenant": "7", "connection": conn.name,
+            "conn_opts": conn.getRealOptions() + {"url": conn.real_url}});
+        return callAs(caller, auto sub () {
+            return TenantActionRunner::exec(c, "blocks-app", "search", {"table": name, "where": cond ?? {}});
+        });
+    }
+
+    #! A record action of a tenant reads the app's pages in another way than a search: it must end as a search does
+    #! (qoretechnologies/qore#10000)
+    recordTest(string caller) {
+        hash<TsTenantLimits> old = TenantActionRunner::getTenantLimits();
+        on_exit TenantActionRunner::setTenantLimits(old);
+        # one call at a time: a place that a call kept would refuse the call after it
+        hash<TsTenantLimits> one = old;
+        one.max_concurrent = 1;
+        TenantActionRunner::setTenantLimits(one);
+
+        # short pages are joined, in order
+        assertEq((map $1, xrange(1, 2501)), (map $1.id, recordSearch(caller, "short2500")), "short2500");
+        # the same short page twice: both are records, on both ways
+        list<int> twice = (map $1, xrange(1, 101)) + (map $1, xrange(1, 101));
+        assertEq(twice, (map $1.id, recordSearch(caller, "twice")), "twice: record action");
+        list<int> got = ();
+        map got += $1.id, blocks(caller, "twice", 1000);
+        assertEq(twice, got, "twice: search");
+        # the same page again and again: no page is dropped, and the tenant's limit ends it with an error
+        handler.take();
+        assertThrows("TS-TENANT-LIMIT", "more than 10000 records", \recordSearch(), (caller, "same"));
+        assertEq(101, handler.take(), "same: the 10000 records, and the page that is one too many");
+        recordSearch(caller, "n1");
+        # an app that never gives an empty answer: the records
+        assertThrows("TS-TENANT-LIMIT", "more than 10000 records", \recordSearch(), (caller, "endless"));
+        assertEq(1, recordSearch(caller, "n1").size());
+
+        # the memory: 1 KB for each record, and no limit of records before it
+        hash<TsTenantLimits> lim = one;
+        lim.max_records = 100000000;
+        lim.heap_limit = 32 * 1024 * 1024;
+        TenantActionRunner::setTenantLimits(lim);
+        assertThrows("TS-TENANT-LIMIT", "memory limit", \recordSearch(), (caller, "wide"));
+        # pages with columns of their own: the block that would join them is counted before it is made, on both ways
+        assertThrows("TS-TENANT-LIMIT", "memory limit", \recordSearch(), (caller, "manycolumns"));
+        assertThrows("TS-TENANT-LIMIT", "memory limit", \blocks(), (caller, "manycolumns", 1000));
+        # the pages are small, but each record that a record action gives out has the text or the name again: the
+        # records are counted with a size of their own; a search gives its blocks.  The conversion of the result
+        # counts no plain value, so only the count of the records refuses "longtext"
+        foreach string name in (("longtext", "longnames")) {
+            assertThrows("TS-TENANT-LIMIT", "the call exceeded the tenant's memory limit", \recordSearch(),
+                (caller, name));
+            list<int> ids = ();
+            map ids += $1.id, blocks(caller, name, 1000);
+            assertEq((map $1, xrange(1, 1001)), ids, name + ": search");
+        }
+        assertEq(1, recordSearch(caller, "n1").size());
+
+        # the time: no limit of records or memory before it
+        lim = one;
+        lim.max_records = 100000000;
+        lim.max_timeout = 2s;
+        TenantActionRunner::setTenantLimits(lim);
+        assertThrows("TS-TENANT-TIMEOUT", \recordSearch(), (caller, "endless"));
+        assertEq(1, recordSearch(caller, "n1").size());
     }
 
     sameTest(string caller) {

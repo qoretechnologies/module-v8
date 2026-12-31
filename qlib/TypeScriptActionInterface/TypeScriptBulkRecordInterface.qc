@@ -98,7 +98,7 @@ public class TypeScriptBulkRecordInterface inherits AbstractDataProviderBulkReco
         @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the warning is the
         host's
 
-        @since TypeScriptActionInterface 1.5.1
+        @since TypeScriptActionInterface 1.6
     */
     keepRepeatedPage() [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("keep the warning of a search");
@@ -112,11 +112,31 @@ public class TypeScriptBulkRecordInterface inherits AbstractDataProviderBulkReco
         @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the warning is the
         host's
 
-        @since TypeScriptActionInterface 1.5.1
+        @since TypeScriptActionInterface 1.6
     */
     *int takeRepeatedPage() [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("take the warning of a search");
         return remove repeated_page;
+    }
+
+    #! Called for each page of the app that is not empty, as it arrives, before it is filtered or joined
+    /** A subclass can count it and end the search with an exception; the default does nothing
+
+        @param page the page as the app gave it
+
+        @since TypeScriptActionInterface 1.6
+    */
+    private pageArrived(hash<auto> page) {
+    }
+
+    #! Returns True if a short page that the app gives again unchanged ends the search (the default)
+    /** A subclass that returns False compares no page: another limit must then end an app that never gives an empty
+        answer
+
+        @since TypeScriptActionInterface 1.6
+    */
+    private bool repeatEndsSearch() {
+        return True;
     }
 
     #! Returns the record description, if available
@@ -179,6 +199,7 @@ public class TypeScriptBulkRecordInterface inherits AbstractDataProviderBulkReco
             return;
         }
         int wanted = limit ? min(block_size, limit - record_count) : block_size;
+        bool repeat_ends_search = repeatEndsSearch();
         if (wanted <= 0) {
             return;
         }
@@ -215,10 +236,12 @@ public class TypeScriptBulkRecordInterface inherits AbstractDataProviderBulkReco
                 break;
             }
             int raw_size = results.firstValue().lsize();
+            pageArrived(results);
             # If the previous page was short and the app returned the exact same page again, end the search and drop
             # the repeat.  Full pages (raw_size >= ask) are never saved as prev_short_page (and clear any prior one),
-            # so a repeating full page is not compared and does not end the search.
-            if (exists prev_short_page && results === prev_short_page) {
+            # so a repeating full page is not compared and does not end the search.  A subclass can turn the rule off
+            # (see repeatEndsSearch()).
+            if (repeat_ends_search && exists prev_short_page && results === prev_short_page) {
                 exhausted = True;
                 remove prev_short_page;
                 # the app is not given an offset, so a real second page that is the same can't be told apart from a
@@ -230,7 +253,7 @@ public class TypeScriptBulkRecordInterface inherits AbstractDataProviderBulkReco
                 }
                 break;
             }
-            if (raw_size < ask) {
+            if (repeat_ends_search && raw_size < ask) {
                 prev_short_page = results;
             } else {
                 remove prev_short_page;

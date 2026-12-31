@@ -965,6 +965,17 @@ rest_modifiers: {
     - ActiveCampaign: the list of the tags to remove from a contact shows the names of these tags
     - Baserow: more than 200 records can be created, updated or deleted at once; they are sent in several requests, and
       an error of a later one says how many records the earlier ones have changed
+    - a tenant's search, also a tenant's record action (\c search and \c search-single), ends only at an empty answer
+      and no longer at a short page, where records were missing without an error; no page is dropped, and an app that
+      never gives an empty answer is ended by the tenant's limits of records, memory and time
+      (<a href="https://github.com/qoretechnologies/qore/issues/10000">issue 10000</a>)
+    - each page of a tenant's search counts for the tenant's limits as it arrives: all its records, also those that
+      the module's condition takes none of, and its memory with the biggest block that joining the pages can make; so
+      a page with more records than the limit is refused also for \c search-single and a search with \c limit
+      (<a href="https://github.com/qoretechnologies/qore/issues/10000">issue 10000</a>)
+    - a search that a short page given again ends writes a warning with the provider's logger, also in the process
+      server; see TypeScriptBulkRecordInterface::keepRepeatedPage() and TypeScriptBulkRecordInterface::takeRepeatedPage()
+      (<a href="https://github.com/qoretechnologies/qore/issues/10000">issue 10000</a>)
 
     @section TypeScriptActionInterface_v1_5_3 TypeScriptActionInterface v1.5.3
     - version 2.4.2 of the v8 module is needed
@@ -1154,14 +1165,6 @@ rest_modifiers: {
       it is reached, the search ends with an error, not with fewer records; see
       @ref typescriptactioninterface_time_limits; for the limits of pages by number, see
       @ref typescriptactioninterface_search_pages
-      (<a href="https://github.com/qoretechnologies/qore/issues/10000">issue 10000</a>)
-    - a tenant's search does not end at a short page of the app any more, where records were missing without an error:
-      only an empty answer ends it, and an app that never gives one is ended with an error by the tenant's limits of
-      records and memory, or by the time limit of its call; no page is dropped, also not one that is the same as the
-      page before it (<a href="https://github.com/qoretechnologies/qore/issues/10000">issue 10000</a>)
-    - a search that a short page given again ends writes a warning with the provider's logger, also in the process
-      server: the app, the action, the table and the number of records of the page that was dropped; see
-      TypeScriptBulkRecordInterface::keepRepeatedPage() and TypeScriptBulkRecordInterface::takeRepeatedPage()
       (<a href="https://github.com/qoretechnologies/qore/issues/10000">issue 10000</a>)
     - the in-process pool keeps its programs, and its waiting threads are woken, also when the thread of a call is
       cancelled or a program cannot be created

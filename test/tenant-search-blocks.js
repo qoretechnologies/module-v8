@@ -6,6 +6,10 @@
 // the tables "same", "full" and "error" get their pages from the server that the connection names
 // the tables "endless" and "wide" never give an empty answer: "endless" gives 100 new records each time, and "wide"
 // 1000 new records each time, each with 1 KB in "extra"
+// "twice" gives the same 100 records twice and then an empty answer; "manycolumns" never gives an empty answer, and
+// gives one record at a time in a column of its own ("c1", "c2", ...)
+// "longtext" and "longnames" give 10 pages of 100 records: "longtext" with one text of 100 KB for all records of a
+// page, "longnames" with a column whose name has 100 KB
 // the tables of "restart-app" give at most 100 records at a time, "restart1500" 1000, and handle the "limit" option;
 // after their last record they start with the first one again
 const text = (n) => ({'display_name': n, 'short_desc': n, 'desc': n});
@@ -18,7 +22,8 @@ exports.actionsCatalogue = {
             'rest': {'data': 'json', 'url': 'tsrest-blocks-app://conn.example.com'},
             'rest_modifiers': {'options': {'instance_url': {'type': 'string', ...text('instance_url')}}},
             'get_table_list': async () => ['n0', 'n1', 'n1000', 'n1001', 'n2000', 'n2500', 'n10000', 'n10001',
-                'short2500', 'columns', 'same', 'full', 'error', 'endless', 'wide'],
+                'short2500', 'columns', 'same', 'full', 'error', 'endless', 'wide', 'twice', 'manycolumns', 'longtext',
+                'longnames'],
             'get_record_type': async () => ({'type': 'hash', 'fields': {
                 'id': {'type': 'int', ...text('id'), 'example_value': 1, 'required': true},
                 'part': {'type': 'int', ...text('part'), 'example_value': 1},
@@ -33,6 +38,27 @@ exports.actionsCatalogue = {
                         }
                         return {'id': await r.json()};
                     };
+                }
+                if (ctx.opts.table === 'twice') {
+                    let page = 0;
+                    const id = Array.from({length: 100}, (v, i) => i + 1);
+                    return async () => ++page <= 2 ? {'id': id} : undefined;
+                }
+                if (['longtext', 'longnames'].includes(ctx.opts.table)) {
+                    const long = 'x'.repeat(100 * 1024);
+                    let page = 0;
+                    return async () => {
+                        if (page === 10) {
+                            return undefined;
+                        }
+                        const id = Array.from({length: 100}, (v, i) => page * 100 + i + 1);
+                        ++page;
+                        return ctx.opts.table === 'longtext' ? {'id': id, 'text': long} : {'id': id, [long]: id};
+                    };
+                }
+                if (ctx.opts.table === 'manycolumns') {
+                    let next = 0;
+                    return async () => ({['c' + ++next]: [next]});
                 }
                 if (['endless', 'wide'].includes(ctx.opts.table)) {
                     const wide = ctx.opts.table === 'wide';

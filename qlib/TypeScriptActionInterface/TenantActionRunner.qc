@@ -1903,6 +1903,10 @@ public class TenantActionRunner {
         joined and split as the caller asks, so that only the last result has fewer records than asked for
         (qoretechnologies/qore#10000).
 
+        A joined result has a value for each of its records in each column of any block, also of the blocks that
+        don't have the column: TenantSearchCount::pageArrived() has counted that much for every block that was read,
+        before any block was joined, in the call's memory and time limits, so no join here can exceed them.
+
         @param blocks the blocks that were read, each a hash of columns; the blocks taken are removed
         @param pos the number of records already taken from the first block
         @param block_size the number of records asked for
@@ -4117,6 +4121,8 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         string bridge_key = remove work.bridge_key;
         Counter done(1);
         date deadline = end ?? (now_us() + milliseconds(to_ms));
+        # the pages of a search are counted in the call, with its time limit (see TenantSearchCount)
+        work.deadline = deadline;
         background sub () {
             while (done.waitForZero(100ms)) {
                 if (now_us() > deadline) {
@@ -4188,8 +4194,12 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         switch (req.code) {
             case DPAT_FIND: {
                 list<hash<auto>> rv = ();
+                # each page is counted as it arrives, with the records and the memory of the call
+                # (qoretechnologies/qore#10000); the records that are given out are counted again, with a size of
+                # their own: each record is a hash with all the names of the columns, which a page has only once
                 int size = 0;
-                AbstractDataProviderRecordIterator i = prov.tenantSearch(req.where, req.options);
+                AbstractDataProviderRecordIterator i = prov.tenantSearch(req.where, req.options,
+                    new TenantSearchCount(work));
                 while (i.next()) {
                     if (rv.size() == max) {
                         throw ErrorLimit, sprintf("the search returns more than %d records", max),
@@ -4202,7 +4212,8 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
                 return rv;
             }
             case DPAT_FIND_SINGLE: {
-                AbstractDataProviderRecordIterator i = prov.tenantSearch(req.where, req.options);
+                AbstractDataProviderRecordIterator i = prov.tenantSearch(req.where, req.options,
+                    new TenantSearchCount(work));
                 return i.next() ? i.getValue() : NOTHING;
             }
             case DPAT_CREATE: {
@@ -4238,7 +4249,8 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
     /** The app is asked for blocks of DrainBlockSize records until it gives an empty answer or no hash.  A block with
         fewer records does not end the search, and no block is dropped: the same block given again is two pages of
         records (qoretechnologies/qore#10000).  An app that never gives an empty answer is ended with an error by the
-        tenant's limits of records and memory, and by the time limit of its call.
+        tenant's limits of records and memory, and by the time limit of its call, which TenantSearchCount checks for
+        each block as it arrives, as for a record action.
     */
     private:internal static list<auto> drainRecords(hash<auto> work, auto get_records) {
         list<auto> blocks = ();
@@ -4249,20 +4261,15 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         api.type = "get_records";
         api.label += " (records)";
         api.async_call = get_records;
-        int count = 0;
-        int size = 0;
+        # the same count as for the pages of a record action (see TenantBulkRecordInterface)
+        TenantSearchCount counter(work);
         while (True) {
             auto block = TsaiProcessState::Internal.execAsyncValueDirect(NOTHING, api,
                 (work.args[0], DrainBlockSize));
             if (block.typeCode() != NT_HASH || !block.firstValue().lsize()) {
                 break;
             }
-            count += block.firstValue().lsize();
-            if (count > work.max_records) {
-                throw ErrorLimit, sprintf("the search returns more than %d records", work.max_records),
-                    {"limit": "records", "max": work.max_records};
-            }
-            TenantActionRunner::addDataSize(\size, block, work.max_size);
+            counter.pageArrived(block);
             blocks += block;
         }
         return blocks;
@@ -6687,7 +6694,13 @@ class TenantRecordProvider inherits TypeScriptActionRecordBasedDataProvider {
     }
 
     #! Searches with the app's search function in the tenant's program; no pool or server is used
-    AbstractDataProviderRecordIterator tenantSearch(*hash<auto> where_cond, *hash<auto> search_options) {
+    /** @param where_cond the search condition
+        @param search_options the search options
+        @param counter counts each page as it arrives, with the tenant's limits; a page given again does not end the
+        search (see TenantBulkRecordInterface)
+    */
+    AbstractDataProviderRecordIterator tenantSearch(*hash<auto> where_cond, *hash<auto> search_options,
+            TenantSearchCount counter) {
         if (!supportsSearchRecords()) {
             throw "INVALID-OPERATION", sprintf("Data provider %y does not support searching", getName());
         }
@@ -6697,8 +6710,95 @@ class TenantRecordProvider inherits TypeScriptActionRecordBasedDataProvider {
             search_options));
         *code get_records = searchRecordsCall(cctx, info.expressions ? convertExpression(exp) : NOTHING,
             info.expressions ? search_options : NOTHING);
-        return new TypeScriptBulkRecordInterface(1000, self, get_records, cctx, info.expressions ? NOTHING : exp,
-            search_options, getSearchLimit()).getRecordIterator();
+        return new TenantBulkRecordInterface(1000, self, get_records, cctx, info.expressions ? NOTHING : exp,
+            search_options, getSearchLimit(), counter).getRecordIterator();
+    }
+}
+
+#! Counts the pages of a tenant's search as they arrive from the app, in the tenant's call (module-internal)
+/** Both ways of a tenant's search use it, so that they can't differ: dispatch() (TenantActionRunner::drainRecords())
+    and a record action (TenantBulkRecordInterface).  Each page counts as it arrives, before it is filtered or joined
+    (qoretechnologies/qore#10000):
+    - its records count for the tenant's limit of records, also those that a condition of the module takes none of
+    - its size counts for the tenant's memory limit, together with the most that joining the pages can make of them:
+      every column of any page for every record read, as a block pads the columns that a page doesn't have and
+      repeats a scalar for each record; a record action counts the records that it gives out again (each has all
+      the names of the columns), with a size of its own
+    - the time limit of the call is checked, so that pages that come at once can't keep the call past it
+*/
+class TenantSearchCount {
+    private:internal {
+        int max_records;
+        int max_size;
+        *date deadline;
+        # the records read
+        int count;
+        # the size of the pages that were read
+        int size;
+        # the columns of all pages
+        hash<string, bool> columns;
+
+        #! the size of a value in a block's column (V8::JavaScriptProgram::getDataSize() of a list counts 16 bytes
+        #! for each element)
+        const CellSize = 16;
+    }
+
+    constructor(hash<auto> work) {
+        max_records = work.max_records;
+        max_size = work.max_size;
+        deadline = work.deadline;
+    }
+
+    #! Counts a page that is not empty; raises the error of the limit that it exceeds
+    /** @throw TS-TENANT-LIMIT the search exceeds the tenant's limit of records or memory
+        @throw TS-TENANT-TIMEOUT the call's time is over; the call ends with the error of its time limit
+    */
+    pageArrived(hash<auto> page) {
+        count += page.firstValue().lsize();
+        if (count > max_records) {
+            throw TenantActionRunner::ErrorLimit, sprintf("the search returns more than %d records", max_records),
+                {"limit": "records", "max": max_records};
+        }
+        size += V8::JavaScriptProgram::getDataSize(page);
+        map columns{$1} = True, keys page;
+        # the most that a joined block takes, before it is made
+        if (size + columns.size() * count * CellSize > max_size) {
+            throw TenantActionRunner::ErrorLimit, "the call exceeded the tenant's memory limit", {"limit": "memory",
+                "max": max_size};
+        }
+        if (deadline && now_us() >= deadline) {
+            throw TenantActionRunner::ErrorTimeout, "the time of the call is over while it reads the pages of a search";
+        }
+    }
+}
+
+#! The bulk interface of a tenant's record action (module-internal): the pages count as they arrive
+/** A page that the app gives again does not end the search, as for dispatch(): the tenant's limits end an app that
+    never gives an empty answer, with an error (qoretechnologies/qore#10000).  Each page is counted as it arrives
+    (TenantSearchCount::pageArrived()), before the condition of the module filters it and before
+    TypeScriptBulkRecordInterface joins it with others: the count covers the biggest block that a join can make.
+    The records that a record action gives out are counted again by TenantActionRunner::execRecord(), with a size of
+    their own, as each of them has all the names of the columns
+*/
+class TenantBulkRecordInterface inherits TypeScriptBulkRecordInterface {
+    private:internal {
+        TenantSearchCount counter;
+    }
+
+    constructor(int block_size, TypeScriptActionRecordBasedDataProvider prov, *code get_records,
+            *hash<DataContextInfo> cctx, *hash<DataProviderExpression> where_exp, *hash<auto> search_options,
+            *date call_limit, TenantSearchCount counter)
+            : TypeScriptBulkRecordInterface(block_size, prov, get_records, cctx, where_exp, search_options,
+                call_limit) {
+        self.counter = counter;
+    }
+
+    private pageArrived(hash<auto> page) {
+        counter.pageArrived(page);
+    }
+
+    private bool repeatEndsSearch() {
+        return False;
     }
 }
 }

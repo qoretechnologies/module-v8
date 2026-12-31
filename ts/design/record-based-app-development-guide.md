@@ -263,12 +263,16 @@ The interface does not pass an offset to `get_records`, so it cannot tell a real
 one before it from a repeat: **pages that can legitimately repeat need a distinguishing column** (such as an id or a row
 number), **or must fill the block**. Otherwise the second page is dropped as a repeat.
 
-A tenant's search (`TenantActionRunner`) ends differently: its records are read in the tenant's call, in pages of 1000,
-until `get_records` gives an empty answer (`null`, `undefined`, `{}` or an empty first column). A short page does not end
-it, and no page is dropped, also not one that equals the page before it. An app that never gives an empty answer is ended
-with an error by the tenant's limits: `TS-TENANT-LIMIT` for its number of records or its memory, or `TS-TENANT-TIMEOUT`
-for the time limit of the call. An app that a tenant can use must therefore give an empty answer, or `null`, after its
-last record.
+A tenant's search (`TenantActionRunner`) ends differently, both a search of a tenant's connection and a tenant's record
+action (`search` and `search-single`): its records are read in the tenant's call, in pages of 1000, until `get_records`
+gives an empty answer (`null`, `undefined`, `{}` or an empty first column). A short page does not end it, and no page is
+dropped, also not one that equals the page before it. An app that never gives an empty answer is ended with an error by
+the tenant's limits: `TS-TENANT-LIMIT` for its number of records or its memory, or `TS-TENANT-TIMEOUT` for the time limit
+of the call. Each page counts as it arrives: all its records count for the limit of records, also those that a condition
+of the module takes none of, and its memory counts together with the most that joining the pages can make of them (a
+value for each record in every column of any page). The records that a record action gives out count for the memory
+limit again, as each of them has all the names of the columns. An app that a tenant can use must therefore give an
+empty answer, or `null`, after its last record.
 
 Rules for app authors:
 

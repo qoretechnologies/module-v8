@@ -20,7 +20,6 @@
 %requires json
 %exec-class TsSearchPagesTest
 
-#! Loopback HTTP handler for page call counts, page-2 errors, and held pages for cancellation tests
 #! Keeps the messages of a logger
 class KeepAppender inherits LoggerAppenderWithLayout {
     public {
@@ -44,6 +43,38 @@ class KeepAppender inherits LoggerAppenderWithLayout {
     }
 }
 
+#! A bulk interface whose hooks the test sets: it counts the pages that arrive and can end the search after some
+class CountingBulkRecordInterface inherits TypeScriptBulkRecordInterface {
+    public {
+        # the number of records of each page that arrived
+        list<int> arrived = ();
+    }
+
+    private:internal {
+        *int stop_after;
+        bool repeat_ends;
+    }
+
+    constructor(int block_size, TypeScriptActionRecordBasedDataProvider prov, code get_records,
+            *hash<DataProviderExpression> where_exp, bool repeat_ends, *int stop_after)
+            : TypeScriptBulkRecordInterface(block_size, prov, get_records, NOTHING, where_exp) {
+        self.repeat_ends = repeat_ends;
+        self.stop_after = stop_after;
+    }
+
+    private pageArrived(hash<auto> page) {
+        push arrived, page.firstValue().lsize();
+        if (stop_after && arrived.size() == stop_after) {
+            throw "PAGE-LIMIT", sprintf("%d pages", stop_after);
+        }
+    }
+
+    private bool repeatEndsSearch() {
+        return repeat_ends;
+    }
+}
+
+#! Loopback HTTP handler for page call counts, page-2 errors, and held pages for cancellation tests
 class PagesTestHandler inherits AbstractHttpRequestHandler {
     public {
         const Headers = {"Content-Type": MimeTypeJson, "Connection": "close"};
@@ -239,6 +270,7 @@ async function runWithTimeout(promise, delay) {
             addTestCase(mode + ": one-page apps (null, hash, empty list)", \onePageAppsTest(), mode);
             addTestCase(mode + ": repeated short page ends search", \repeatedShortPageTest(), mode);
             addTestCase(mode + ": repeated full page does not end search", \repeatedFullPageTest(), mode);
+            addTestCase(mode + ": the hooks of a subclass for the pages that arrive", \pageHooksTest(), mode);
             addTestCase(mode + ": updates and deletions by search across pages", \updateDeleteMultiPageTest(), mode);
             addTestCase(mode + ": stop", \stopModeTest(), mode);
         }
@@ -464,6 +496,47 @@ async function runWithTimeout(promise, delay) {
             list<auto> notes = ();
             map notes += $1.note, blks;
             assertEq(("a", "b", "i", "j"), notes, sprintf("%s: bs=%d notes aligned", mode, bs));
+        }
+    }
+
+    #! A subclass sees each page as it arrives, before the filter, and can turn the repeat rule off
+    #! (qoretechnologies/qore#10000)
+    pageHooksTest(string mode) {
+        TypeScriptActionRecordBasedDataProvider t = cast<TypeScriptActionRecordBasedDataProvider>(
+            getTable("pages-filter-test", "main"));
+        hash<DataProviderExpression> none = <DataProviderExpression>{
+            "exp": "==",
+            "args": (<DataProviderFieldReference>{"field": "keep"}, True),
+        };
+        # pages that the condition takes none of, and no empty answer: only the hook ends the search
+        int next = 0;
+        code endless = hash<auto> sub (*hash<auto> cctx, int count) {
+            list<int> id = map ++next, xrange(10);
+            return {"id": id, "keep": map False, id};
+        };
+        CountingBulkRecordInterface i(100, t, endless, none, True, 50);
+        assertThrows("PAGE-LIMIT", "50 pages", \readBlocks(), (i,), mode + ": pages that match nothing");
+        assertEq((map 10, xrange(50)), i.arrived, mode + ": each page arrived, also those that match nothing");
+        assertEq(500, next, mode + ": the search ended at the page that the hook refused");
+
+        # the same short page twice, then an empty answer
+        list<hash<auto>> pages = ({"id": (1, 2, 3)}, {"id": (1, 2, 3)});
+        foreach bool repeat_ends in ((True, False)) {
+            int idx = 0;
+            code twice = *hash<auto> sub (*hash<auto> cctx, int count) {
+                return idx < pages.size() ? pages[idx++] : NOTHING;
+            };
+            CountingBulkRecordInterface j(100, t, twice, NOTHING, repeat_ends);
+            string what = sprintf("%s: repeat rule %s", mode, repeat_ends ? "on" : "off");
+            if (!repeat_ends) {
+                # the rule writes a warning only when it drops a page
+                assertEq((1, 2, 3, 1, 2, 3), flattenIds(readBlocks(j)), what + ": no page is dropped");
+            } else {
+                j.keepRepeatedPage();
+                assertEq((1, 2, 3), flattenIds(readBlocks(j)), what + ": the page given again is dropped");
+                assertEq(3, j.takeRepeatedPage(), what + ": the dropped page");
+            }
+            assertEq((3, 3), j.arrived, what + ": both pages arrived");
         }
     }
 
