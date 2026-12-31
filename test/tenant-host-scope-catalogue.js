@@ -27,7 +27,9 @@ exports.actionsCatalogue = {
             "short_desc": "throw-lines",
             "desc": "throw-lines",
             "action_code": 2,
-            "api_function": async () => { throw new Error("tenant-line-1\ninjected-line-2 " + "x".repeat(3000)); },
+            "api_function": async () => {
+                throw new Error("tenant-line-1 " + "y".repeat(3000) + "\ninjected-line-2 " + "x".repeat(3000));
+            },
         });
         // registers an app identity with the interface kept from the registration
         api.registerAction({
