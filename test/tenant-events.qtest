@@ -93,6 +93,7 @@ string sub start(string tenant, string app, string action) {
 
     constructor() : QUnit::Test("TenantEvents", "1.0", \ARGV) {
         addTestCase("events are pulled with the function's checkpoint", \ticksTest());
+        addTestCase("a source can set its checkpoint in the form of a single poll", \setFormsTest());
         addTestCase("an app that checks its own I/O against the sandbox gives its events", \sandboxAwareTest());
         addTestCase("a subscription belongs to its tenant", \ownerTest());
         addTestCase("a sandboxed caller cannot start another tenant's events", \startDomainTest());
@@ -231,6 +232,16 @@ string sub start(string tenant, string app, string action) {
         assertEq((3, 4), (map $1.n, pollFor("a", id, 2).events));
         call("stop", "a", (id,));
         assertEq("TS-TENANT-ERROR", call("poll", "a", (id,)).err);
+    }
+
+    #! checkpoint.set() takes the second argument of a single poll, which has no meaning for a source
+    setFormsTest() {
+        string id = start("a", "set-forms");
+        on_exit call("stop", "a", (id,));
+        hash<auto> rv = pollFor("a", id, 2);
+        assertNothing(rv.err, sprintf("%y", rv));
+        assertEq((1, 2), (map $1.n, rv.events));
+        assertEq({"n": 2}, rv.checkpoint);
     }
 
     #! An app that declares external_io and sandbox_aware gives sandboxed code its events

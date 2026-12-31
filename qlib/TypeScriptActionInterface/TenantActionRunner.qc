@@ -6070,7 +6070,8 @@ class TenantEventSource {
                     "get": auto sub () {
                         return checkpoint;
                     },
-                    "set": sub (auto state) {
+                    # the second argument is for single polls (see TenantPoll); it has no meaning here
+                    "set": sub (auto state, auto more) {
                         # converted without the lock: the conversion can run code of the program
                         state = pgm.pgm.toData(state, True);
                         m.lock();

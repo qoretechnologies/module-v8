@@ -1300,7 +1300,13 @@ exports.actionsCatalogue = {
                 if (checkpoint) {
                     // stored only after the event has been raised: a position stored first would be a
                     // position for an event that may never have been delivered
-                    await checkpoint.set({"cursor": (restored && restored.cursor ? restored.cursor : 0) + 1});
+                    const state = {"cursor": (restored && restored.cursor ? restored.cursor : 0) + 1};
+                    if (restored && restored.more_arg) {
+                        // with the second argument of a single poll, which has no meaning here
+                        await checkpoint.set(state, false);
+                    } else {
+                        await checkpoint.set(state);
+                    }
                 }
                 // returns once the position has been stored: update() delivers synchronously, so there is
                 // nothing left to wait for, and looping here would only tie up the JavaScript thread

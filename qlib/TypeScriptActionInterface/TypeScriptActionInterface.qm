@@ -1039,6 +1039,8 @@ rest_modifiers: {
       in the errors of the calls of the main system's own code, of the further calls of a search, of an action whose
       service has answered, and of the clients of a connection whose URL has a secret path
     - in a child process created with @ref Qore::fork() "fork()", the call of an app's function raises its error at once
+    - an event function that keeps running can give \c checkpoint.set() the second argument that a single poll takes; it
+      has no meaning there
 
     @section TypeScriptActionInterface_v1_5_2 TypeScriptActionInterface v1.5.2
     - version 2.4.1 of the v8 module is needed
