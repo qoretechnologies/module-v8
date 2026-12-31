@@ -3,6 +3,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { CANVA_APP_NAME, CanvaError } from '../constants';
 import { canvaApiClient } from '../helpers/constants';
 import { getCanvaDesignAllowedValues } from '../helpers/get-design-allowed-values';
+import { typedId } from '../helpers/typed-id';
 import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'create_thread';
@@ -11,6 +12,7 @@ const options = {
   design: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getCanvaDesignAllowedValues,
   },
   message: {
@@ -40,7 +42,7 @@ const createThread = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const res = await canvaApiClient<{ thread: Record<string, any> }>({
-        path: apiPath`designs/${design}/comments`,
+        path: apiPath`designs/${typedId(design, 'design')}/comments`,
         method: 'POST',
         token,
         body: {

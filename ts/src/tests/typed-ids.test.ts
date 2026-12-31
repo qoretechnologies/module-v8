@@ -169,6 +169,17 @@ const SERVICES: Record<string, IService> = {
       return { count: TOTAL, results: page((Number(searchParams.get('page')) - 1) * size, size) };
     },
   },
+  canva: {
+    page: (_url, number) => ({
+      items: page(number * 100, 100).map((item) => ({
+        ...item,
+        id: `d${item.id}`,
+        title: item.name,
+      })),
+      continuation: (number + 1) * 100 < TOTAL ? `c${number + 1}` : undefined,
+    }),
+    answer: () => ({ id: '1', reply: { id: '1' }, thread: { id: '1' }, items: [{ id: '1' }] }),
+  },
   coppercrm: {
     page: (_url, number) => page(number * 200, 200),
     headers: { 'x-pw-total': `${TOTAL}` },

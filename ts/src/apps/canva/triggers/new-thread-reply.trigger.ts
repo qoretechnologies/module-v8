@@ -3,9 +3,11 @@ import { DEFAULT_TRIGGER_LIST_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { listItemsForTrigger } from '../../../global/helpers/list-for-trigger';
+import { apiPath } from '../../../global/helpers/path-id';
 import { CANVA_APP_NAME, CanvaError } from '../constants';
 import { CANVA_MAX_PAGE_SIZE, canvaApiClient, TCanvaPage } from '../helpers/constants';
 import { getCanvaDesignAllowedValues } from '../helpers/get-design-allowed-values';
+import { typedId } from '../helpers/typed-id';
 
 const trigger = 'new_thread_reply';
 
@@ -13,6 +15,7 @@ const options = {
   design: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getCanvaDesignAllowedValues,
   },
   thread: {
@@ -34,11 +37,14 @@ const newThreadReply = QoreAppCreator.createLocalizedTrigger<typeof options>({
       ErrorClass: CanvaError,
     });
 
+    const designId = typedId(design, 'design');
+    const threadId = typedId(thread, 'thread');
+
     const getItems = () => {
       return fetchLatestThreadReplies({
         token,
-        design,
-        thread,
+        design: designId,
+        thread: threadId,
       });
     };
 
@@ -63,8 +69,8 @@ const newThreadReply = QoreAppCreator.createLocalizedTrigger<typeof options>({
 
     const replies = await fetchLatestThreadReplies({
       token,
-      design,
-      thread,
+      design: typedId(design, 'design'),
+      thread: typedId(thread, 'thread'),
     });
 
     return replies?.length ? replies[0] : null;
@@ -117,7 +123,7 @@ const fetchLatestThreadReplies = async (options: {
   try {
     return await listItemsForTrigger(async (next) => {
       const replies = await canvaApiClient<TCanvaPage>({
-        path: `designs/${design}/comments/${thread}/replies`,
+        path: apiPath`designs/${typedId(design, 'design')}/comments/${typedId(thread, 'thread')}/replies`,
         method: 'GET',
         params: {
           limit: CANVA_MAX_PAGE_SIZE.toString(),

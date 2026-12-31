@@ -107238,7 +107238,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​C​a​n​v​a​ ​d​e​s​i​g​n​ ​w​h​e​r​e​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​c​r​e​a​t​e​ ​t​h​e​ ​c​o​m​m​e​n​t​ ​t​h​r​e​a​d
+							 * S​e​l​e​c​t​ ​t​h​e​ ​C​a​n​v​a​ ​d​e​s​i​g​n​ ​w​h​e​r​e​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​c​r​e​a​t​e​ ​t​h​e​ ​c​o​m​m​e​n​t​ ​t​h​r​e​a​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​d​e​s​i​g​n​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​d​e​s​i​g​n
 							 */
 							longDesc: string
 						}
@@ -107296,7 +107296,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​C​a​n​v​a​ ​d​e​s​i​g​n​ ​t​h​a​t​ ​c​o​n​t​a​i​n​s​ ​t​h​e​ ​c​o​m​m​e​n​t​ ​t​h​r​e​a​d
+							 * S​e​l​e​c​t​ ​t​h​e​ ​C​a​n​v​a​ ​d​e​s​i​g​n​ ​t​h​a​t​ ​c​o​n​t​a​i​n​s​ ​t​h​e​ ​c​o​m​m​e​n​t​ ​t​h​r​e​a​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​d​e​s​i​g​n​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​d​e​s​i​g​n
 							 */
 							longDesc: string
 						}
@@ -107382,7 +107382,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​C​a​n​v​a​ ​d​e​s​i​g​n​ ​t​h​a​t​ ​c​o​n​t​a​i​n​s​ ​t​h​e​ ​c​o​m​m​e​n​t​ ​t​h​r​e​a​d
+							 * S​e​l​e​c​t​ ​t​h​e​ ​C​a​n​v​a​ ​d​e​s​i​g​n​ ​t​h​a​t​ ​c​o​n​t​a​i​n​s​ ​t​h​e​ ​c​o​m​m​e​n​t​ ​t​h​r​e​a​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​d​e​s​i​g​n​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D
 							 */
 							longDesc: string
 						}
@@ -107472,7 +107472,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​C​a​n​v​a​ ​d​e​s​i​g​n​ ​t​h​a​t​ ​c​o​n​t​a​i​n​s​ ​t​h​e​ ​c​o​m​m​e​n​t​ ​t​h​r​e​a​d​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​m​o​n​i​t​o​r​ ​f​o​r​ ​n​e​w​ ​r​e​p​l​i​e​s
+							 * S​e​l​e​c​t​ ​t​h​e​ ​C​a​n​v​a​ ​d​e​s​i​g​n​ ​t​h​a​t​ ​c​o​n​t​a​i​n​s​ ​t​h​e​ ​c​o​m​m​e​n​t​ ​t​h​r​e​a​d​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​m​o​n​i​t​o​r​ ​f​o​r​ ​n​e​w​ ​r​e​p​l​i​e​s​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​d​e​s​i​g​n​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D
 							 */
 							longDesc: string
 						}
@@ -227052,7 +227052,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Canva design where you want to create the comment thread
+							 * Select the Canva design where you want to create the comment thread. The list of choices has at most the first 500 designs; for another one, type its ID. Check it: a wrong ID can hit another design
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -227110,7 +227110,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Canva design that contains the comment thread
+							 * Select the Canva design that contains the comment thread. The list of choices has at most the first 500 designs; for another one, type its ID. Check it: a wrong ID can hit another design
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -227196,7 +227196,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Canva design that contains the comment thread
+							 * Select the Canva design that contains the comment thread. The list of choices has at most the first 500 designs; for another one, type its ID
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -227286,7 +227286,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Canva design that contains the comment thread you want to monitor for new replies
+							 * Select the Canva design that contains the comment thread you want to monitor for new replies. The list of choices has at most the first 500 designs; for another one, type its ID
 							 */
 							longDesc: () => LocalizedString
 						}

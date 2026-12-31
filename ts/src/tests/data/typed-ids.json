@@ -66,7 +66,8 @@
     },
     "canva": {
       "getCanvaDesignAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 designs; for another one, type its ID"
       }
     },
     "clickup": {
@@ -242,12 +243,6 @@
       "update_list_entry/list",
       "update_object_record/object",
       "update_object_record/record_id"
-    ],
-    "canva": [
-      "create_reply/design",
-      "create_thread/design",
-      "list_replies/design",
-      "new_thread_reply/design"
     ],
     "clickup": ["delete_task/task", "get_task/task", "update_task/task"],
     "front": [
