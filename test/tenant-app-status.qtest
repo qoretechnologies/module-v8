@@ -70,6 +70,11 @@ class TenantAppStatusTest inherits QUnit::Test {
     handled: async () => { try { require('fs'); } catch (e) {} return {ok: true}; },
     unused: async (o) => { if (o.never) { await import('fs'); } return {ok: true}; },
     other: async () => { require('vm'); },
+    text: async (o) => { throw new Error(o.url); },
+    body: async (o) => {
+        await fetch(o.url, {method: 'POST', body: 'x'.repeat(2000)}).catch(() => {});
+        require('fs');
+    },
 }";
     }
 
@@ -83,7 +88,11 @@ class TenantAppStatusTest inherits QUnit::Test {
         addTestCase("two probes of one app", \sharedProbeTest());
         addTestCase("a probe that is cancelled", \cancelTest());
         addTestCase("a probe whose app changes meanwhile", \discardTest());
+        addTestCase("a call whose app changes meanwhile", \changedTest());
         addTestCase("refusals while a function runs", \runningTest());
+        addTestCase("the text of a refusal in an error of the app", \textTest());
+        addTestCase("the names of a refusal", \namesTest());
+        addTestCase("a refusal after the refusal of a body", \bodyTest());
         addTestCase("refusals of a poll and an event source", \eventTest());
         addTestCase("a refusal in an error that the host maps", \mapErrorTest());
         addTestCase("a refusal after a login", \loginTest());
@@ -526,6 +535,65 @@ async function runWithTimeout(p, d) { return await (typeof p === 'function' ? p(
         assertEq("available", TenantActionRunner::getAppStatus("st-discard").state);
     }
 
+    #! What a call finds out about an app is not recorded for the one that has its name meanwhile
+    changedTest() {
+        foreach hash<auto> i in ((
+            # the build of the program fails; the app has no result before
+            {"what": "build", "action": "plain", "head": "require('vm');\n"},
+            # the function is refused a builtin
+            {"what": "refusal", "action": "first", "head": ""},
+        )) {
+            foreach string how in ("nothing", "invalidate", "probe", "replace", "remove") {
+                string label = i.what + ": " + how;
+                string script = register("st-changed");
+                write(script, i.head + ReadOnlyFile::readTextFile(script));
+                assertEq("unprobed", TenantActionRunner::getAppStatus("st-changed").state, label);
+                int called = 0;
+                TenantActionRunner::setTestProbeHook(sub (string what, string app) {
+                    if (what != i.what || app != "st-changed") {
+                        return;
+                    }
+                    ++called;
+                    switch (how) {
+                        case "invalidate":
+                            TenantActionRunner::invalidateAppStatuses("st-changed");
+                            break;
+                        case "probe":
+                            # the file was repaired after the program was built
+                            write(script, substr(ReadOnlyFile::readTextFile(script), i.head.size()));
+                            TenantActionRunner::probeApps("st-changed");
+                            break;
+                        case "remove":
+                        case "replace":
+                            TypeScriptActionInterface::deregisterDynamicApp("st-changed");
+                            if (how == "replace") {
+                                register("st-changed");
+                            }
+                            break;
+                    }
+                });
+                # the call itself is refused in each case
+                assertEq(Unsupported, exec("st-changed", i.action, NOTHING).err, label);
+                TenantActionRunner::setTestProbeHook();
+                assertEq(1, called, label);
+                *hash<TsTenantAppStatus> status = TenantActionRunner::getAppStatus("st-changed");
+                if (how == "remove") {
+                    assertNothing(status, label);
+                    continue;
+                }
+                bool recorded = how == "nothing";
+                assertEq(how == "probe" ? "available" : (recorded && i.what == "build" ? "unavailable" : "unprobed"),
+                    status.state, label);
+                assertEq(recorded && i.what == "refusal" ? ("first",) : (), (map $1.action,
+                    status.refused_at_runtime), label);
+                if (how == "replace") {
+                    assertEq({"result": {"ok": True}}, exec("st-changed", "plain", NOTHING), label);
+                }
+                TypeScriptActionInterface::deregisterDynamicApp("st-changed");
+            }
+        }
+    }
+
     runningTest() {
         register("st-run");
         # how many requests arrive, and how many are reported
@@ -569,6 +637,77 @@ async function runWithTimeout(p, d) { return await (typeof p === 'function' ? p(
         # an app without a hint after the next probe
         TenantActionRunner::probeApps("st-run");
         assertEq((), TenantActionRunner::getAppStatus("st-run").refused_at_runtime);
+    }
+
+    #! Returns the text of a refusal, as any code can write it
+    private static string refusalText(string name) {
+        return sprintf("QORE_TENANT_DENIED_BUILTIN: %s is not available in a restricted program", name);
+    }
+
+    #! Maps an error with the text of a refusal, as a host does with an error of an event function
+    private static mapText(string app, string name) {
+        try {
+            throw "JAVASCRIPT-EXCEPTION", "Error: " + TenantAppStatusTest::refusalText(name);
+        } catch (hash<ExceptionInfo> ex) {
+            TenantActionRunner::mapError(app, ex);
+        }
+    }
+
+    #! A tenant or a server can bring the text of a refusal into an error of the app: its words are not recorded
+    textTest() {
+        register("st-text");
+        int before = TenantActionRunner::getAppStatusGeneration();
+        foreach string name in ("my own words", "a/b", "fsx", strmul("x", 100)) {
+            hash<auto> rv = exec("st-text", "text", {"url": refusalText(name)});
+            assertEq(Unsupported, rv.err, name);
+            assertFalse(rv.arg.hasKey("builtin"), name);
+        }
+        assertEq(before + 1, TenantActionRunner::getAppStatusGeneration());
+        list<auto> refused = TenantActionRunner::getAppStatus("st-text").refused_at_runtime;
+        assertEq((("text", False),), (map ($1.action, exists $1.builtin), refused));
+
+        # many names: one entry, and one change
+        map TenantAppStatusTest::mapText("st-text", sprintf("name%d", $1)), xrange(1000);
+        assertEq(before + 2, TenantActionRunner::getAppStatusGeneration());
+        assertEq((("text", False), (NOTHING, False)), (map ($1.action, exists $1.builtin),
+            TenantActionRunner::getAppStatus("st-text").refused_at_runtime));
+        assertEq("unprobed", TenantActionRunner::getAppStatus("st-text").state);
+
+        # names that a program gives, for an error without an action and for two actions: the list has an end
+        list<string> names = keys TenantActionRunner::RefusedNames;
+        map TenantAppStatusTest::mapText("st-text", $1), names;
+        assertEq(2 + names.size(), TenantActionRunner::getAppStatus("st-text").refused_at_runtime.size());
+        foreach string name in (names) {
+            if ($# > 100 - names.size()) {
+                break;
+            }
+            assertEq(name, exec("st-text", "text", {"url": refusalText(name)}).arg.builtin);
+        }
+        assertEq(100, TenantActionRunner::getAppStatus("st-text").refused_at_runtime.size());
+        before = TenantActionRunner::getAppStatusGeneration();
+        exec("st-text", "first", NOTHING);
+        assertEq(before, TenantActionRunner::getAppStatusGeneration());
+    }
+
+    #! Every builtin of the Node.js version that runs has its name in the list
+    namesTest() {
+        JavaScriptProgram pgm("globalThis.names = JSON.stringify(require('module').builtinModules);", "names.js");
+        list<auto> names = map replace($1, "node:", ""), parse_json(pgm.getGlobal().names);
+        assertTrue(inlist("fs", names));
+        assertEq((), (select names, !TenantActionRunner::RefusedNames{$1}));
+    }
+
+    #! The error of the app is mapped with its action, also if the error of the call is another one
+    bodyTest() {
+        register("st-body");
+        hash<TsTenantLimits> old = TenantActionRunner::getTenantLimits();
+        on_exit TenantActionRunner::setTenantLimits(old);
+        TenantActionRunner::setTenantLimits(cast<hash<TsTenantLimits>>(old + {"max_request_body": 1000}));
+        hash<auto> rv = exec("st-body", "body", {"url": url});
+        assertEq("TS-TENANT-LIMIT", rv.err, sprintf("%y", rv));
+        assertRegex("action \"body\" of app \"st-body\"", rv.arg.app_error);
+        assertEq((("body", "fs"),), (map ($1.action, $1.builtin),
+            TenantActionRunner::getAppStatus("st-body").refused_at_runtime));
     }
 
     eventTest() {
@@ -647,8 +786,9 @@ async function runWithTimeout(p, d) { return await (typeof p === 'function' ? p(
             "probed"});
         assertEq(keys all.possibly_unavailable, keys rv.possibly_unavailable);
         assertEq((), (select rv.possibly_unavailable.iterator(), exists $1.builtin || exists $1.package));
-        assertEq((("action": "first"), ("action": "other")), map $1{"action",}, rv.refused_at_runtime);
-        assertEq((), (select rv.refused_at_runtime, exists $1.builtin));
+        # what the calls of other tenants did, and when, is not for it
+        assertEq(("first", "other"), (map $1.action, all.refused_at_runtime));
+        assertEq((), rv.refused_at_runtime);
         assertEq(rv, sandbox_pgm.callFunction("run", hash<TsTenantAppStatus> sub () {
             return TenantActionRunner::getAppStatuses()."st-box";
         }));

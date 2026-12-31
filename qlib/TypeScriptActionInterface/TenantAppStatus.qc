@@ -44,7 +44,7 @@ public hashdecl TsTenantRuntimeRefusal {
     #! the action; not set for a function that belongs to the app and to no action
     *string action;
 
-    #! the builtin of Node.js; not set while a sandbox governs the code that asks, or if a file was refused
+    #! the builtin of Node.js; not set if a file was refused
     *string builtin;
 
     #! when it was refused for the first time
@@ -95,8 +95,11 @@ public hashdecl TsTenantAppStatus {
     #! the actions whose sources name a builtin that tenants do not get, by name: a hint, no call is refused for it
     hash<string, hash<TsTenantUnavailableAction>> possibly_unavailable = {};
 
-    #! what was refused while functions of the app ran, since the app was registered or probed: a hint, no later call
-    #! is refused for it
+    #! the calls that were refused while a function of the app ran, since the app was registered, invalidated or probed
+    /** A hint, no later call is refused for it.  Each action and builtin is there once, with at most 100 entries for an
+        app.  A refusal that the app handles, or whose error it replaces by its own, is not there; an error of the app
+        that has the text of a refusal is there.  Empty while a sandbox governs the code that asks
+    */
     list<hash<TsTenantRuntimeRefusal>> refused_at_runtime = ();
 }
 }
@@ -121,6 +124,10 @@ hashdecl TsAppEntry {
 
     #! the probe that runs; removed by a registration or an invalidation, so that its result is discarded
     *TenantAppProbe probe;
+
+    #! new with each registration, invalidation and result of a probe, also if the app had no result before; see
+    #! TenantAppStatuses::getMark()
+    int mark;
 }
 
 #! The table of the statuses
@@ -142,6 +149,12 @@ class TenantAppStatuses {
 
         #! grows with every change of a status
         static int generation = 0;
+
+        #! the maximum number of entries in \c refused_at_runtime of an app
+        const MaxRuntimeRefusals = 100;
+
+        #! the last mark that was given; see getMark()
+        static int last_mark = 0;
     }
 
     #! Makes an app known that is registered from the index or that is completed; an entry that exists stays
@@ -220,11 +233,27 @@ class TenantAppStatuses {
         return entries{app}.status;
     }
 
+    #! Returns the mark of an app, which changes when the app is registered again, invalidated or probed
+    /** Taken before the source of the app is read: what a call finds out about this source is recorded only if the mark
+        is still the same then, so that it is not recorded for another app with the name
+
+        @return the mark; 0 if the app is not known
+    */
+    static int getMark(string app) {
+        AutoLock al(lock);
+        return entries{app}.mark ?? 0;
+    }
+
     #! Records that the program of a call could not be built, as the app needs a builtin
-    static noteBuild(string app, string builtin) {
+    /** @param app the app
+        @param mark the mark of the app from before the build; see getMark()
+        @param builtin the builtin
+    */
+    static noteBuild(string app, int mark, string builtin) {
         AutoLock al(lock);
         *hash<TsTenantAppStatus> old = entries{app}.status;
-        if (!old || (old.state == TenantActionRunner::AppUnavailable && old.builtin == builtin)) {
+        if (!old || entries{app}.mark != mark
+            || (old.state == TenantActionRunner::AppUnavailable && old.builtin == builtin)) {
             return;
         }
         hash<TsTenantAppStatus> status = TenantAppStatuses::newStatus(app, old.id);
@@ -239,9 +268,16 @@ class TenantAppStatuses {
     }
 
     #! Records that something was refused while a function of an app ran; each action and builtin once
-    static noteRefusal(string app, *string action, *string builtin) {
+    /** @param app the app
+        @param mark the mark of the app from before the build of the program that ran the function; see getMark(); not
+        given if the program is not known (see TenantActionRunner::mapError())
+        @param action the action, if the function belongs to one
+        @param builtin the builtin that was refused, if any
+    */
+    static noteRefusal(string app, *int mark, *string action, *string builtin) {
         AutoLock al(lock);
-        if (!entries{app}
+        if (!entries{app} || (exists mark && entries{app}.mark != mark)
+            || entries{app}.status.refused_at_runtime.size() >= MaxRuntimeRefusals
             || (select entries{app}.status.refused_at_runtime, $1.action == action && $1.builtin == builtin)) {
             return;
         }
@@ -310,6 +346,8 @@ class TenantAppStatuses {
                 status.id = id;
             }
             entries{app}.status = status;
+            # what an older program finds out is not valid after the probe: the files can have been repaired before it
+            entries{app}.mark = ++last_mark;
         }
         TenantAppStatuses::changedLocked(app);
         cond.broadcast();
@@ -331,7 +369,7 @@ class TenantAppStatuses {
     }
 
     private:internal static addLocked(string app) {
-        entries{app} = <TsAppEntry>{"status": TenantAppStatuses::newStatus(app)};
+        entries{app} = <TsAppEntry>{"status": TenantAppStatuses::newStatus(app), "mark": ++last_mark};
         if (remove removed{app}) {
             TenantAppStatuses::changedLocked(app);
         }
@@ -343,6 +381,7 @@ class TenantAppStatuses {
             probe.done = True;
             cond.broadcast();
         }
+        entries{app}.mark = ++last_mark;
         hash<TsTenantAppStatus> old = entries{app}.status;
         # an app without any result stays as it is
         if (probe || old.source != "none" || old.refused_at_runtime) {

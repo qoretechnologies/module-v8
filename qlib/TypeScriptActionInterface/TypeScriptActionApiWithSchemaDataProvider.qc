@@ -1126,7 +1126,7 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
         } catch (hash<ExceptionInfo> ex) {
             # a request that only reads can be repeated
             if (DataProviderReadOnlyHttpMethods{prov.getMethod().upr()}) {
-                rethrow;
+                rethrow ex.err, ex.desc, countRequest(ex.err, ex.arg);
             }
             hash<auto> err = getAnsweredError(answer, ex);
             rethrow err.err, err.desc, err.arg;
@@ -1173,6 +1173,7 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
                     # the key tells about the converter's call only; the request of the action was carried out
                     arg.may_have_completed = True;
                 }
+                arg = countRequest(ex.err, arg);
             }
             return {"err": ex.err, "desc": desc, "arg": arg};
         }
@@ -1186,6 +1187,21 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
                 "err": ex.err,
             },
         };
+    }
+
+    #! Returns the argument of an error with the action's own request, which the service answered, in the count
+    /** The converter's call knows its own requests only
+
+        @param err the error code
+        @param arg the argument of the error
+
+        @return the argument; changed for a refusal of the converter (\c TS-TENANT-APP-UNSUPPORTED) only
+    */
+    private:internal static auto countRequest(string err, auto arg) {
+        if (err != TenantActionRunner::ErrorUnsupported || arg.typeCode() != NT_HASH) {
+            return arg;
+        }
+        return cast<hash>(arg) + {"started": True, "requests_sent": (arg.requests_sent ?? 0) + 1};
     }
 
     #! Returns the ID that the service gave with its answer, if it can be shown

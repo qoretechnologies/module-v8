@@ -127,6 +127,7 @@ class ConvertedAnswerTest inherits QUnit::Test {
         addTestCase("the ID in the answer of the service", \idTest());
         addTestCase("without child processes: the converter fails", \failedConverterTest());
         addTestCase("a tenant's converter fails", \tenantTest());
+        addTestCase("a tenant's converter is refused", \refusedTest());
         addTestCase("a tenant's time is over before the converter starts", \tenantTimeTest());
         addTestCase("start of the process server", \startTest());
         addTestCase("with child processes: the converter fails", \failedConverterTest());
@@ -181,6 +182,14 @@ class ConvertedAnswerTest inherits QUnit::Test {
         await new Promise(() => {});
     }});
     action('waits', {response_data_converter: async () => { await fetch(http + '/hold'); return {body: {}}; }});
+    // a tenant's program refuses the builtin
+    action('refused', {response_data_converter: async () => { require('fs'); }});
+    action('refused-after-request', {response_data_converter: async () => {
+        await fetch(http + '/other');
+        require('fs');
+    }});
+    action('read-refused', {openapi_path: '/items/GET', response_data_converter: async () => { require('fs'); }});
+    action('request-refused', {request_data_converter: async () => { require('fs'); }});
     action('request', {request_data_converter: (req) => req, response_data_converter: (res) => res});
 }};
 ", make_json(App), make_json(sprintf("http://127.0.0.1:%d", http_port)), make_json(base + "schema.json"),
@@ -288,6 +297,17 @@ class ConvertedAnswerTest inherits QUnit::Test {
         # nothing else of the answer
         assertNRegex("Customer Name", sprintf("%s %y", r.ex.desc, r.ex.arg), msg);
         assertNRegex("Customer Name", r.log, msg);
+    }
+
+    #! The error of a refused converter has the request of the action in its count
+    refusedTest() {
+        foreach hash<auto> i in ({"refused": 1, "refused-after-request": 2, "read-refused": 1,
+            "request-refused": 0}.pairIterator()) {
+            hash<CallResult> r = call(i.key, "own");
+            assertEq((1, i.value), (r.calls, r.requests), i.key);
+            assertEq("TS-TENANT-APP-UNSUPPORTED", r.ex.err, i.key + ": " + r.ex.desc);
+            assertEq((True, i.value), (r.ex.arg.started, r.ex.arg.requests_sent), i.key);
+        }
     }
 
     idTest() {
