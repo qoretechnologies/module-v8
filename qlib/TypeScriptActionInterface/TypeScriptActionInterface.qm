@@ -950,6 +950,7 @@ rest_modifiers: {
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
     @section TypeScriptActionInterface_v1_6 TypeScriptActionInterface v1.6
+    - the module requires DataProvider 3.71
     - a required field whose list of choices has only the first entries of the service also takes a typed ID; its
       description says how many entries the list has, and warns if the request changes, deletes or sends the item.
       The form of the ID is checked before any request; the service answers whether the ID exists.  In this version:
@@ -965,7 +966,6 @@ rest_modifiers: {
     - ActiveCampaign: the list of the tags to remove from a contact shows the names of these tags
     - Baserow: more than 200 records can be created, updated or deleted at once; they are sent in several requests, and
       an error of a later one says how many records the earlier ones have changed
-    - the module requires DataProvider 3.71
     - an app with a search function and without expressions of its own can be searched with a condition: the module
       applies it to the app's pages with the generic expressions of DataProvider, which the app's tables now have
       (<a href="https://github.com/qoretechnologies/qore/issues/10000">issue 10000</a>)
