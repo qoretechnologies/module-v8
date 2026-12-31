@@ -1,0 +1,183 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+# The code of a tenant that makes a call for each event of its WebSocket connections (qoretechnologies/qore#10232): the
+# calls that wait keep the threads that deliver the events of this tenant, and none of another one
+
+%modern
+%no-child-restrictions
+
+%requires QUnit
+%requires v8
+%requires DataProvider
+%requires AsyncSocketIo
+%requires HttpServer
+%requires WebSocketHandler
+%requires WebSocketClient
+%requires TypeScriptActionInterface
+
+%include TenantWaitingCallsBase.qc
+
+%exec-class TenantWaitingCallsEventsTest
+
+#! A connection that tells the name of its flow in its first message
+class FlowConnection inherits WebSocketConnection {
+    public {
+        FlowHandler flows;
+        string cid;
+    }
+
+    constructor(FlowHandler handler, string cid) : WebSocketConnection(handler) {
+        flows = handler;
+        self.cid = cid;
+    }
+
+    gotMessage(string msg) {
+        flows.connected.push({"flow": msg, "cid": cid});
+    }
+}
+
+class FlowHandler inherits WebSocketHandler {
+    public {
+        #! gets the flow and the ID of each connection
+        Queue connected();
+    }
+
+    WebSocketConnection getConnectionImpl(hash<auto> cx, hash<auto> hdr, string cid) {
+        return new FlowConnection(self, cid);
+    }
+}
+
+class TenantWaitingCallsEventsTest inherits TenantWaitingCallsBase {
+    public {
+        #! the threads that deliver the events of a tenant
+        const Threads = AsyncSocketIo::ApplicationDelivery::MaxSandboxedThreads;
+
+        #! the tenant's code: it makes a call for each event
+        const TenantSource = "%modern
+%requires TypeScriptActionInterface
+%requires WebSocketClient
+our hash<string, WebSocketClient::WebSocketClient> clients;
+our Queue results();
+sub subscribe(string url, string flow, string tenant) {
+    WebSocketClient::WebSocketClient client(sub (*data event) {
+        if (!event) {
+            # the end of the connection
+            return;
+        }
+        # a hash for values of any type
+        hash<auto> rv = {};
+        rv.event = event;
+        try {
+            rv.result = TypeScriptActionInterface::TenantActionRunner::exec(
+                <TypeScriptActionInterface::TsTenantContext>{\"tenant\": tenant,
+                    \"conn_opts\": {\"url\": \"https://api.example.com\"}}, \"waiting-app\", \"echo\", {\"v\": 1});
+        } catch (hash<ExceptionInfo> ex) {
+            rv += {\"err\": ex.err, \"desc\": ex.desc};
+        }
+        results.push(rv);
+    }, {\"url\": url});
+    clients{flow} = client;
+    client.connect();
+    client.send(flow);
+}
+hash<auto> sub take(timeout guard) {
+    return results.get(guard);
+}
+int sub ready() {
+    return results.size();
+}
+sub disconnect() {
+    map $1.disconnect(), clients.iterator();
+    remove clients;
+}
+";
+    }
+
+    constructor() : TenantWaitingCallsBase("TenantWaitingCallsEvents") {
+        addTestCase("the events of a tenant whose delivery threads all wait", \eventsTest());
+        set_return_value(main());
+    }
+
+    #! Returns the tenant's Program, whose sandbox has the tenant as its isolation domain
+    private static Program newProgram(string tenant) {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(TenantSource, "tenant");
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        sm.setIsolationDomain(tenant);
+        p.setSandboxManager(sm);
+        # creates the queue of the results
+        p.run();
+        return p;
+    }
+
+    eventsTest() {
+        if (!V8::SandboxCapture::hasIsolationDomains()) {
+            testSkip("the calls of a tenant's code need isolation domains");
+        }
+        TenantActionRunner::setTenantLimits(<TsTenantLimits>{"max_concurrent": 2, "max_programs": 2, "max_wait": Long,
+            "max_waiting_calls": Threads, "max_waiting_calls_total": 2 * Threads});
+        FlowHandler handler();
+        HttpServer server(<HttpServerOptionInfo>{});
+        on_exit server.stop();
+        server.setHandler("flows", "", NOTHING, handler);
+        server.setDefaultHandler("flows", handler);
+        string url = sprintf("ws://127.0.0.1:%d/",
+            server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port);
+
+        Program a = newProgram("tenant-a");
+        Program b = newProgram("tenant-b");
+        on_exit {
+            # a connection ends when its calls have ended, also those that a failed check left waiting
+            map $1.release(), held;
+            map $1.callFunction("disconnect"), (a, b);
+        }
+        # one more flow than threads
+        list<string> flows = map "flow " + $1, xrange(1, Threads + 2);
+        map a.callFunction("subscribe", url, $1, "tenant-a"), flows;
+        b.callFunction("subscribe", url, "other flow", "tenant-b");
+        hash<string, string> cids = {};
+        while (cids.size() <= flows.size()) {
+            hash<auto> h = handler.connected.get(HangGuard);
+            cids{h.flow} = h.cid;
+        }
+        assertEq(sort(flows + "other flow"), sort(keys cids), "each flow has its connection");
+
+        # both places of the tenant are taken
+        list<HeldCall> l = map hold("tenant-a"), xrange(0, 2);
+        foreach string flow in (flows[0..Threads - 1]) {
+            handler.sendOne(cids{flow}, flow);
+            assertTrue(waiting.get(HangGuard), flow + " waits");
+        }
+        counts("tenant-a", 2, Threads);
+        # two events that find no thread: one of the last flow, and a second one of the first flow
+        string last_flow = flows[Threads];
+        handler.sendOne(cids{last_flow}, last_flow);
+        handler.sendOne(cids{flows[0]}, "second event");
+
+        # the other tenant's event is delivered, and its call runs
+        handler.sendOne(cids."other flow", "other event");
+        assertEq({"event": "other event", "result": Answer}, b.callFunction("take", HangGuard));
+        counts("tenant-a", 2, Threads);
+        assertEq(0, a.callFunction("ready"), "no call of the first tenant has ended");
+
+        map $1.release(), l;
+        map assertEq({"result": Answer}, $1.result.get(HangGuard)), l;
+        # each event has made its call once, and none was refused
+        list<string> events = ();
+        while (events.size() <= flows.size()) {
+            hash<auto> h = a.callFunction("take", HangGuard);
+            assertEq({"event": h.event, "result": Answer}, h);
+            events += h.event;
+        }
+        assertEq(sort(flows + "second event"), sort(events));
+        list<string> of_first = (flows[0], "second event");
+        assertEq(of_first, (select events, inlist($1, of_first)), "the events of a flow keep their order");
+        assertEq(0, a.callFunction("ready"));
+        assertEq(0, b.callFunction("ready"));
+        map counts($1, 0, 0), ("tenant-a", "tenant-b");
+    }
+}

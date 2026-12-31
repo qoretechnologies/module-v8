@@ -46,7 +46,7 @@
 %requires Util
 # 1.5: LoggerWrapper::getLoggerForCaller()
 %requires Logger >= 1.5
-%requires AsyncSocketIo
+%requires AsyncSocketIo >= 3.10
 %requires GoogleDataProvider
 
 %requires json
@@ -56,6 +56,11 @@
 %requires v8 >= 2.4.2
 %requires yaml
 %requires uuid
+
+# for the number of CPUs where the process's CPU mask cannot be read; see TenantActionRunner::getCpus()
+%try-module sysconf
+%define NO_SYSCONF
+%endtry
 
 module TypeScriptActionInterface {
     version = "1.6";
@@ -1003,6 +1008,11 @@ rest_modifiers: {
     - Jira: a trigger whose webhook Jira refuses raises an error with Jira's reasons when it is started
     - Zendesk: if the second step of the registration for new tickets fails, the webhook of the first one is deleted; if
       Zendesk refuses this as well, a warning says that the webhook is left there
+    - a call of a tenant over its limit of concurrent calls or programs waits for a free place, by default for up to 30
+      seconds, instead of failing at once; @ref TypeScriptActionInterface::TsTenantLimits "TsTenantLimits" has the new
+      limits \c max_wait, \c max_waiting_calls and \c max_waiting_calls_total, and the args of \c TS-TENANT-LIMIT have
+      \c waited_ms and \c retry; see @ref tenant_waiting_calls
+    - the module requires AsyncSocketIo 3.10
 
     @section TypeScriptActionInterface_v1_5_3 TypeScriptActionInterface v1.5.3
     - version 2.4.2 of the v8 module is needed

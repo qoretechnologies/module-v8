@@ -233,7 +233,10 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
 
     #! Checks that the only place is taken
     private checkTaken(string tenant, string limit, string msg) {
-        hash<auto> rv = call(caller(tenant), "echo", {"x": 1});
+        # it would wait for the place otherwise
+        hash<auto> rv = TenantActionRunner::callWithoutWaiting(hash<auto> sub () {
+            return call(caller(tenant), "echo", {"x": 1});
+        });
         assertEq("TS-TENANT-LIMIT", rv.err, sprintf("%s: %y", msg, rv));
         assertEq(limit, rv.arg.limit, msg);
     }

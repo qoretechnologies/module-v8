@@ -93,6 +93,55 @@ hashdecl TsTimeLimit {
     int run_ms;
 }
 
+#! What the calls, the single polls and the event sources of a tenant hold, and which calls wait
+/** A change replaces the whole value with one assignment (see TenantActionRunner::grantLocked())
+*/
+hashdecl TsTenantPlaces {
+    #! the number of places that are taken: by calls, polls and event sources
+    int running = 0;
+
+    #! how many of the places event sources hold that have started: these do not become free by themselves
+    int sources = 0;
+
+    #! the number of programs per app that are taken
+    hash<string, int> programs = {};
+
+    #! how many of the programs of an app event sources hold that have started
+    hash<string, int> source_programs = {};
+
+    #! the waiting calls, in the order in which they came
+    list<TenantPlace> queue = ();
+}
+
+#! A place that the calling thread holds (see TenantActionRunner::getHeldPlaces())
+hashdecl TsHeldPlace {
+    string tenant;
+
+    #! the app whose program the thread holds too, if it has one already
+    *string app;
+
+    #! if the place and the program are those of an event source that is counted as one (see TsTenantPlaces::sources)
+    bool source = False;
+}
+
+#! What a call finds when it asks for its place (see TenantActionRunner::enterPlace())
+hashdecl TsPlaceEntry {
+    #! the limits of the tenants
+    hash<TsTenantLimits> lim;
+
+    #! the time limit of the call
+    hash<TsTimeLimit> limit;
+
+    #! when the call asked
+    date entered;
+
+    #! the number of shutdowns of the runner then
+    int seen;
+
+    #! if the call waits
+    bool waits = False;
+}
+
 #! The values of a call that are counted together for its limits (see TenantActionRunner::plainCopy())
 hashdecl TsPlainCount {
     #! the greatest size in bytes, or 0 for no limit
@@ -108,8 +157,10 @@ hashdecl TsPlainCount {
 #! The limits of the calls of tenants (see TenantActionRunner::setTenantLimits())
 public hashdecl TsTenantLimits {
     #! the maximum number of calls that a tenant can run at a time
-    /** Whoever raises it raises \c max_unfetched_polls with it, as a single poll that was just started counts there until
-        a thread waits for it
+    /** A call over the limit waits for a free place; see @ref tenant_waiting_calls
+
+        Whoever raises it raises \c max_unfetched_polls with it, as a single poll that was just started counts there
+        until a thread waits for it
     */
     int max_concurrent = 4;
 
@@ -125,7 +176,41 @@ public hashdecl TsTenantLimits {
 
     #! the maximum number of programs that a tenant has for an app at a time: one for each of its running calls and
     #! event sources, as a program serves one call and is then discarded
+    /** A call over the limit waits for a free program; see @ref tenant_waiting_calls
+    */
     int max_programs = 2;
+
+    #! the longest time that a call waits for a free place and a free program
+    /** An integer is a number of milliseconds.  A call never waits longer than its own time limit; see
+        @ref tenant_waiting_calls.  A call that waits already keeps the value that it began with
+
+        @since TypeScriptActionInterface 1.6
+    */
+    timeout max_wait = 30s;
+
+    #! the maximum number of calls of a tenant that wait at the same time
+    /** A tenant never has more than half of \c max_waiting_calls_total, rounded up
+
+        @since TypeScriptActionInterface 1.6
+    */
+    int max_waiting_calls = 16;
+
+    #! the maximum number of calls of all tenants that wait at the same time, at least 2; if not set, the number of
+    #! CPUs that the process can use, but at least 2
+    /** The CPU quota of a container is not taken into account: a host that runs in a container with a CPU quota sets
+        this limit itself.
+
+        Each waiting call holds its thread.  The limit does not guarantee a free thread for the requests of a server, as
+        a running call holds its thread too: the server's own limit of requests per tenant does that.  The module also
+        does not see the size of a server's thread pool: a host whose pool is smaller than the default sets this limit
+        to match it.
+
+        With the limit 2, as with 2 CPUs, a tenant has one waiting call: while a call for one app waits, a call for
+        another app that finds no room is refused at once
+
+        @since TypeScriptActionInterface 1.6
+    */
+    *int max_waiting_calls_total;
 
     #! the maximum time limit of a call
     /** An integer is a number of milliseconds (\c 30 is 30 milliseconds; \c 30s is 30 seconds)
@@ -278,18 +363,20 @@ hash<ExceptionInfo> sub get_timeout_error(string what, hash<TsTimeLimit> limit, 
     - a redirect keeps the credentials and the body of a request only at the same origin (the scheme, the host and the
       port), and from \c http with the port 80 to \c https with the port 443 at the same host
     - the requests to the connection's own address use its TLS options: see @ref tenant_tls_options
-    - a call has a time limit, a heap cap and a limit of concurrent calls per tenant (setTenantLimits())
+    - a call has a time limit, a heap cap and a limit of concurrent calls per tenant (setTenantLimits()); a call over
+      the limit of calls or programs waits for its turn: see @ref tenant_waiting_calls
 
     The errors are defined: \c TS-TENANT-ERROR (an invalid context, an unknown app or action, or an argument
     that is not plain data: its args are a hash with \c path, where the value is, and \c type, its type),
     \c TS-TENANT-TIMEOUT (the call's time limit; the program is discarded; see @ref tenant_time_limits for the args),
     \c TS-TENANT-EGRESS-DENIED (a request
-    refused by the sandbox or by the host's hook), \c TS-TENANT-LIMIT (the concurrency or memory limit),
+    refused by the sandbox or by the host's hook), \c TS-TENANT-LIMIT (the concurrency or memory limit; see
+    @ref tenant_waiting_calls for the args),
     \c TS-TENANT-APP-UNSUPPORTED (the app or the action is not available for tenants, whatever the reason; see
     @ref tenant_app_refusals),
     \c TS-TENANT-HOOK-MISSING (a tenant's call that the host has not given the hooks for: the
-    args are a hash with \c hook), \c TS-TENANT-CANCELLED (a single poll that was stopped, or a start while the
-    runner is shut down) and
+    args are a hash with \c hook), \c TS-TENANT-CANCELLED (a single poll that was stopped, or a start or a waiting call
+    while the runner is shut down) and
     \c TS-TENANT-ACTION-ERROR (an error of the action); their args are plain data and never contain credentials or
     request headers.
 
@@ -325,8 +412,9 @@ hash<ExceptionInfo> sub get_timeout_error(string what, hash<TsTimeLimit> limit, 
     @anchor tenant_time_limits
     <b>Time limits</b>: a call has the limit of its context (TsTenantContext::timeout), else the action's own, else the
     runner's maximum (TsTenantLimits::max_timeout), which also caps the others.  Its time counts from the start of the
-    program's code.  If the context names the source of its limit (TsTenantContext::timeout_source), the shortest of the
-    three applies, and the time counts from the start of the call.  A single poll has the shorter of its own limit
+    program's code; a wait for a free place (@ref tenant_waiting_calls) counts too, the build of the program does not.
+    If the context names the source of its limit (TsTenantContext::timeout_source), the shortest of the three applies,
+    and the time counts from the start of the call.  A single poll has the shorter of its own limit
     (TsTenantPollOptions::timeout) and the maximum, and with a source also that of the context; its time always counts
     from startPoll() on.
 
@@ -345,6 +433,52 @@ hash<ExceptionInfo> sub get_timeout_error(string what, hash<TsTimeLimit> limit, 
         must not repeat the call by itself
 
     The build of a program cannot be broken off: a call whose time ends meanwhile returns when the build ends.
+
+    @anchor tenant_waiting_calls
+    <b>Waiting calls</b>: a call needs one of the tenant's places (TsTenantLimits::max_concurrent) and one of its
+    programs for the app (TsTenantLimits::max_programs).  If one of them is not free, the call waits until it gets both;
+    it holds neither while it waits.  The calls of a tenant for an app get them in the order in which they came; a call
+    for an app that has a free program does not wait for the calls for another app.
+
+    A call waits until its own time limit is over, but never longer than TsTenantLimits::max_wait.  When its own time is
+    over first, or at the same time, it raises \c TS-TENANT-TIMEOUT with \c may_have_completed @ref False; else
+    \c TS-TENANT-LIMIT.  A cancellation of its thread, an interruption of its sandbox and a shutdown of the runner end
+    the wait at once.
+
+    These are never made to wait; they get what is free or raise \c TS-TENANT-LIMIT at once:
+    - startPoll() and startEvents()
+    - a call that the host's code makes while the same thread serves another call, a poll or an event source, from its
+      start until it has given back its place and its program, for example in the egress policy, the meter or the
+      logger: it could wait for its own caller
+    - a call on a callback worker, a task worker or an I/O thread of @ref Qore::AsyncIoController "AsyncIoController"
+    - a call in callWithoutWaiting()
+    - a call that finds TsTenantLimits::max_waiting_calls or TsTenantLimits::max_waiting_calls_total calls waiting
+    - a call for which all places or programs are held by event sources that have started, as these do not end by
+      themselves
+
+    No limit turns the waiting off for the whole process, as TsTenantLimits::max_wait must be greater than 0: a host
+    that needs an answer at once makes each such call in callWithoutWaiting().
+
+    A host does not make a call while it holds a lock that one of its hooks needs.
+
+    The host's logger may call exec(), but while it handles a line of the runner about an event source, it must not poll
+    or stop that source, nor wait for a thread that does.  The appenders of a logger with a queue run on the thread of
+    the queue: a call that one of them makes there can wait for up to TsTenantLimits::max_wait and holds up the queue
+    meanwhile, which callWithoutWaiting() avoids.
+
+    The args of \c TS-TENANT-LIMIT for the limits \c "concurrency", \c "programs" and \c "unfetched_polls" are a hash:
+    |!Key|!Description
+    |\c limit|the name of the limit
+    |\c max|its value
+    |\c waited_ms|how long the call waited, in milliseconds; 0 if it was refused at once
+    |\c retry|for \c "concurrency" and \c "programs", @ref True if the call can succeed later without a change by the \
+        tenant or the host: a call or a poll holds what is missing and ends by itself; @ref False if event sources or \
+        the calling thread itself hold it.  Always @ref True for \c "unfetched_polls": the call can succeed when the \
+        host has fetched a result with waitPoll(), or when the results are dropped (see \
+        TsTenantLimits::max_unfetched_polls).  A host that repeats the call does so after a delay, as a refusal can \
+        come at once
+    |\c waiting|the number of the tenant's calls that can wait; only if that many wait already
+    |\c waiting_total|the number of calls of all tenants that can wait; only if that many wait already
 
     @anchor tenant_tls_options
     <b>TLS</b>: the server of a request that an app's own code makes is verified with the default CA certificates.  A
@@ -482,6 +616,9 @@ public class TenantActionRunner {
               (since TypeScriptActionInterface 1.5.3)
             - \c refusal_started: the args \c started and \c requests_sent of \c TS-TENANT-APP-UNSUPPORTED (see
               @ref tenant_app_refusals; since TypeScriptActionInterface 1.5.3)
+            - \c waiting_calls: a call over a limit waits (see @ref tenant_waiting_calls), and the limits
+              \c max_wait, \c max_waiting_calls and \c max_waiting_calls_total (since
+              TypeScriptActionInterface 1.6)
 
             @since TypeScriptActionInterface 1.5.1
         */
@@ -490,6 +627,7 @@ public class TenantActionRunner {
             "timeout_binding": True,
             "app_status": True,
             "refusal_started": True,
+            "waiting_calls": True,
         };
 
         #! The name the host gives its hooks for this module under (DataProvider::setModuleHostHooks())
@@ -663,6 +801,7 @@ public class TenantActionRunner {
         static bool internal_set = TsaiProcessState::setInternal({
             "runnerReleaseConcurrency": \TenantActionRunner::releaseConcurrencyInternal(),
             "runnerReleaseEventProgram": \TenantActionRunner::releaseEventProgramInternal(),
+            "runnerCountSource": \TenantActionRunner::countSource(),
             "runnerNoteRejections": \TenantActionRunner::noteRejections(),
             "runnerMapError": \TenantActionRunner::mapErrorInternal(),
             "runnerPositionCopy": \TenantActionRunner::positionCopy(),
@@ -718,6 +857,13 @@ public class TenantActionRunner {
         #! starts a tenant's single poll as trusted code; created when the module is initialized
         static code poll_call;
 
+        #! creates the entry of a call for the queue of its tenant as trusted code; created when the module is
+        #! initialized
+        static code place_call;
+
+        #! logs the errors of grants as trusted code; created when the module is initialized
+        static code grant_errors_call;
+
         #! what the ID of a single poll begins with
         const PollIdPrefix = "poll-";
 
@@ -766,11 +912,15 @@ public class TenantActionRunner {
         static hash<string, hash<string, hash<auto>>> requests = {};
         static int request_seq = 0;
 
-        #! the number of programs per tenant and app (each serves a call or an event source)
-        static hash<string, hash<string, int>> count;
+        #! what each tenant's calls, polls and event sources hold, and its waiting calls; no entry for a tenant that has
+        #! none of them
+        static hash<string, hash<TsTenantPlaces>> places = {};
 
-        #! the number of running calls per tenant
-        static hash<string, int> running;
+        #! the errors of grants that are not in the log yet (see grantLocked())
+        static list<hash<auto>> grant_errors = ();
+
+        #! the limit of the waiting calls of all tenants if the host sets none; set when the module is initialized
+        static int default_waiting_total = 2;
 
         #! the apps whose load error for tenants is in the host's log
         static hash<string, bool> load_errors_logged;
@@ -803,6 +953,12 @@ public class TenantActionRunner {
 
         #! Test hook called in debug mode by probeApps() (see setTestProbeHook())
         static *code test_probe_hook;
+
+        #! Test hook called in debug mode when a call has entered the queue of its tenant (see setTestWaitHook())
+        static *code test_wait_hook;
+
+        #! Test hook called in debug mode when places are given to waiting calls (see setTestGrantHook())
+        static *code test_grant_hook;
 
         #! Replaces RejectionLogTime in debug mode (see setTestRejectionLogTime())
         static *int test_rejection_log_time;
@@ -864,6 +1020,10 @@ public class TenantActionRunner {
         leave_request_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::leaveRequest());
         # the threads of a single poll, for the same reason
         poll_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::startPollThreads());
+        # other threads use the entry of a waiting call: it must carry no sandbox of the caller
+        place_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::createPlace());
+        grant_errors_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::writeGrantErrors());
+        default_waiting_total = max(2, TenantActionRunner::getCpus() ?? 0);
         # the calls of the main system's own code are those of trusted code; the functions take no code of the caller
         host_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::execHostCall());
         host_records_call = SandboxManager::createTrustedBuildCall(\TenantActionRunner::readHostRecords());
@@ -879,6 +1039,37 @@ public class TenantActionRunner {
         if ((*string script = getenv("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT")).val()) {
             app_dirs += TenantActionRunner::readAppDirs(script);
         }
+    }
+
+    #! Returns the number of CPUs that the process can use, or @ref NOTHING if it is not known
+    /** The CPUs of the process's affinity mask (Linux), else those of the machine.  The CPU quota of a container is not
+        read.
+    */
+    private:internal static *int getCpus() {
+        try {
+            string status = ReadOnlyFile::readTextFile("/proc/self/status");
+            if (*string cpus = (status =~ x/^Cpus_allowed_list:\s*(\S+)$/m)[0]) {
+                return TenantActionRunner::countCpus(cpus);
+            }
+        } catch () {
+            # not Linux, or the file cannot be read or has another form
+        }
+%ifndef NO_SYSCONF
+        int cpus = sysconf(SC_NPROCESSORS_ONLN);
+        if (cpus > 0) {
+            return cpus;
+        }
+%endif
+    }
+
+    #! Returns the number of CPUs in a list such as \c "0-3,8"
+    private:internal static int countCpus(string cpus) {
+        int rv = 0;
+        foreach string range in (cpus.split(",")) {
+            list<string> ends = range.split("-");
+            rv += (ends[1] ?? ends[0]).toInt() - ends[0].toInt() + 1;
+        }
+        return rv;
     }
 
     #! Applies the hooks the host set before the module was loaded (qoretechnologies/qore#6845)
@@ -990,12 +1181,13 @@ public class TenantActionRunner {
     /** A limit of 0 or less would remove a cap (a heap cap of 0 is none) or refuse every call; a host that wants a
         limit's default leaves it out
 
-        @throw TS-TENANT-ERROR a limit is not greater than 0, or a limit of request bodies is greater than the limit
-        that includes it
+        @throw TS-TENANT-ERROR a limit is not greater than 0, a limit of request bodies is greater than the limit that
+        includes it, or \c max_waiting_calls_total is less than 2
     */
     private:internal static checkLimits(hash<TsTenantLimits> lim) {
         foreach hash<auto> i in (lim.pairIterator()) {
-            if (i.value <= 0) {
+            # a limit that has no value has a default that the runner computes
+            if (exists i.value && i.value <= 0) {
                 throw ErrorContext, sprintf("tenant limit %y must be greater than 0; got %y", i.key, i.value);
             }
         }
@@ -1006,6 +1198,11 @@ public class TenantActionRunner {
                 throw ErrorContext, sprintf("tenant limit %y (%d) must not be greater than %y (%d)", l[0],
                     lim{l[0]}, l[1], lim{l[1]});
             }
+        }
+        # one tenant never gets all of them
+        if (exists lim.max_waiting_calls_total && lim.max_waiting_calls_total < 2) {
+            throw ErrorContext, sprintf("tenant limit \"max_waiting_calls_total\" must be at least 2; got %d",
+                lim.max_waiting_calls_total);
         }
     }
 
@@ -2249,13 +2446,59 @@ public class TenantActionRunner {
     #! Sets the limits of the tenants' calls
     /** Unlike the hooks, the limits can be set again by trusted code: the last limits set apply
 
-        @throw TS-TENANT-ERROR the calling code is sandboxed, or a limit is not greater than 0
+        @throw TS-TENANT-ERROR the calling code is sandboxed, a limit is not greater than 0, or
+        \c max_waiting_calls_total is less than 2
     */
     static setTenantLimits(hash<TsTenantLimits> new_limits) [dom=PROCESS_CONTROL] {
         TenantActionRunner::checkTrusted("setTenantLimits");
         TenantActionRunner::checkLimits(new_limits);
+        {
+            AutoLock al(lock);
+            limits = new_limits;
+        }
+        # a waiting call can have room now, or never get it anymore
+        defer_thread_cancel(\TenantActionRunner::grantPlaces());
+    }
+
+    #! Returns how many places the calls of a tenant hold, and how many of its calls wait (trusted code only)
+    /** @param tenant the tenant
+
+        @return a hash with \c running (the calls, single polls and event sources), \c waiting (the waiting calls) and
+        \c sources (how many of \c running are event sources that have started)
+
+        @throw TS-TENANT-ERROR the calling code is sandboxed: the numbers are those of every tenant
+
+        @since TypeScriptActionInterface 1.6
+    */
+    static hash<string, int> getCallCounts(string tenant) [dom=PROCESS_CONTROL] {
+        TenantActionRunner::checkTrusted("getCallCounts");
         AutoLock al(lock);
-        limits = new_limits;
+        *hash<TsTenantPlaces> p = places{tenant};
+        return {
+            "running": p.running ?? 0,
+            "waiting": p ? p.queue.size() : 0,
+            "sources": p.sources ?? 0,
+        };
+    }
+
+    #! Calls code of the host whose calls for tenants do not wait (trusted code only)
+    /** A call that the code makes on this thread and that finds no free place or program raises \c TS-TENANT-LIMIT at
+        once; see @ref tenant_waiting_calls
+
+        @param call the code; it is called without arguments
+
+        @return the return value of the code
+
+        @throw TS-TENANT-ERROR the calling code is sandboxed
+
+        @since TypeScriptActionInterface 1.6
+    */
+    static auto callWithoutWaiting(code call) [dom=PROCESS_CONTROL] {
+        TenantActionRunner::checkTrusted("callWithoutWaiting");
+        *bool no_wait_before = _no_wait;
+        _no_wait = True;
+        on_exit _no_wait = no_wait_before;
+        return call_function(call);
     }
 
     #! Returns the catalog information of an action, with \c tenant_available telling whether tenants can run it
@@ -2339,7 +2582,9 @@ public class TenantActionRunner {
         reference or a reference (at any depth; args: \c path and \c type); the call is refused before it starts
         @throw TS-TENANT-TIMEOUT the call's time limit expired; see @ref tenant_time_limits for the args
         @throw TS-TENANT-EGRESS-DENIED a request of the action was refused
-        @throw TS-TENANT-LIMIT the tenant's concurrency or memory limit was exceeded
+        @throw TS-TENANT-LIMIT the tenant's memory limit was exceeded, or the call waited in vain for a free place or
+        program, or could not wait; see @ref tenant_waiting_calls for the args
+        @throw TS-TENANT-CANCELLED the runner was shut down while the call waited
         @throw TS-TENANT-APP-UNSUPPORTED the app does not load for tenants or needs a Node.js builtin
         unavailable to tenants
         @throw TS-TENANT-ACTION-ERROR the action failed
@@ -2646,6 +2891,9 @@ public class TenantActionRunner {
         string key = TenantActionRunner::getEventFunctionKey(info);
         hash<TsTenantLimits> lim;
         int seen;
+        # restored after the last release on this thread
+        *list<hash<TsHeldPlace>> held_before = _held_places;
+        on_exit _held_places = held_before;
         {
             AutoLock al(lock);
             seen = shutdowns;
@@ -2658,12 +2906,14 @@ public class TenantActionRunner {
                     {"limit": "event_sources", "max": lim.max_event_sources};
             }
             TenantActionRunner::checkConcurrencyLocked(tenant, lim);
-            ++running{tenant};
+            TenantActionRunner::addPlaceLocked(tenant);
         }
         bool started;
+        # until the source has started, its place and its program can become free as those of a call
         on_exit if (!started) {
             TenantActionRunner::releaseConcurrencyInternal(tenant);
         }
+        TenantActionRunner::holdPlace(tenant);
         # plain data only, copied once when the call has its place: the source runs as trusted code, and only the copies
         # are used, so that no later change of the caller's variables reaches it, also while its program is built
         # (qoretechnologies/qore#9266)
@@ -2815,6 +3065,10 @@ public class TenantActionRunner {
         other calls.  The program is taken after the start, so waitPoll() can raise \c TS-TENANT-LIMIT as well as this
         call; in both cases the host keeps its position and polls again later.
 
+        A poll never waits for a place or a program (see @ref tenant_waiting_calls), and what becomes free goes to the
+        waiting calls first.  There is no upper bound for this: as long as calls for the app always wait, no poll gets a
+        program.  The events then come late, but none is lost, as the host keeps its position.
+
         @param ctx the context of the poll; the poll belongs to its tenant
         @param app the app
         @param action the event action; see supportsPoll()
@@ -2853,6 +3107,9 @@ public class TenantActionRunner {
         }
         hash<TsTenantLimits> lim;
         int seen;
+        # as in startEvents()
+        *list<hash<TsHeldPlace>> held_before = _held_places;
+        on_exit _held_places = held_before;
         {
             AutoLock al(lock);
             seen = shutdowns;
@@ -2865,14 +3122,15 @@ public class TenantActionRunner {
             if (unfetched >= lim.max_unfetched_polls) {
                 throw ErrorLimit, sprintf("the results of %d polls of the tenant were not fetched, its limit; each "
                     "poll is fetched with waitPoll()", unfetched),
-                    {"limit": "unfetched_polls", "max": lim.max_unfetched_polls};
+                    {"limit": "unfetched_polls", "max": lim.max_unfetched_polls, "waited_ms": 0, "retry": True};
             }
-            ++running{tenant};
+            TenantActionRunner::addPlaceLocked(tenant);
         }
         bool started;
         on_exit if (!started) {
             TenantActionRunner::releaseConcurrencyInternal(tenant);
         }
+        TenantActionRunner::holdPlace(tenant);
         # plain data only, copied once when the call has its place, as in startEvents() (qoretechnologies/qore#9266)
         TenantActionRunner::placeTaken();
         hash<TsTenantContext> c = TenantActionRunner::getContext(caller, ctx, \used);
@@ -2910,6 +3168,7 @@ public class TenantActionRunner {
             "connection": c.connection,
             "capture": capture,
             "tls": TenantActionRunner::getConnectionTls(c, info.app),
+            "held": (<TsHeldPlace>{"tenant": tenant, "app": info.app},),
         }, seen);
         # the poll's own thread releases the call and the program from now on; no loop and no call that can wait may
         # stand between its start and this line: a cancellation raised there would release the call twice
@@ -3034,7 +3293,7 @@ public class TenantActionRunner {
     #! Raises STACK-LIMIT-EXCEEDED if the thread does not have the stack that giving back what a call takes needs
     /** Called before a call takes a lock or a place: code that recurses can call the runner at any depth, and nothing
         must be taken where it cannot be given back.  The releases are nested calls of defer_thread_cancel(), at most
-        three deep, and so is this check, with many more levels (a level can use half the stack of a level of the
+        five deep, and so is this check, with many more levels (a level can use half the stack of a level of the
         releases, as code that is called often is compiled).  A call needs more stack than this to run JavaScript.
     */
     private:internal static checkStack(int levels = 16) {
@@ -3082,7 +3341,7 @@ public class TenantActionRunner {
     #! Stops every event source and every single poll, and frees their programs
     /** The build of a program cannot be broken off: a poll that is still building its program ends only after that
         build, and this call does not wait for it.  A startEvents() or startPoll() call that runs meanwhile raises
-        \c TS-TENANT-CANCELLED; later calls start as before.
+        \c TS-TENANT-CANCELLED, and so does every call that waits for a free place; later calls start as before.
     */
     static shutdown() [dom=PROCESS_CONTROL] {
         TenantActionRunner::checkTrusted("shutdown");
@@ -3102,7 +3361,9 @@ public class TenantActionRunner {
             sources = {};
             map all += $1, polls.iterator();
             polls = {};
+            TenantActionRunner::refuseWaitingLocked();
         }
+        TenantActionRunner::logGrantErrors();
         map $1.requestStop(), all;
         return all;
     }
@@ -3170,36 +3431,67 @@ public class TenantActionRunner {
     #! Releases a call of a tenant's concurrency limit, for the module's own code; never below none
     /** The thread can be cancelled, or its %Program interrupted: the release is made in either case
     */
-    private:internal static releaseConcurrencyInternal(string tenant) {
-        defer_thread_cancel(\TenantActionRunner::doReleaseConcurrency(), tenant);
+    private:internal static releaseConcurrencyInternal(string tenant, bool source = False) {
+        defer_thread_cancel(\TenantActionRunner::doReleaseConcurrency(), tenant, source);
     }
 
-    #! Releases a call of a tenant's concurrency limit; called with the cancellation of the thread deferred
-    private:internal static doReleaseConcurrency(string tenant) {
-        AutoLock al(lock);
-        if (!running{tenant}) {
-            return;
+    #! Releases a call of a tenant's concurrency limit, and gives what is free to the tenant's waiting calls; called
+    #! with the cancellation of the thread deferred
+    private:internal static doReleaseConcurrency(string tenant, bool source) {
+        {
+            AutoLock al(lock);
+            *hash<TsTenantPlaces> p = places{tenant};
+            if (!p.running) {
+                return;
+            }
+            --p.running;
+            # a host can release a place without telling whose it was
+            if (p.sources && (source || p.sources > p.running)) {
+                --p.sources;
+            }
+            # the release first: an error of the grant does not undo it
+            TenantActionRunner::setPlacesLocked(tenant, p);
+            TenantActionRunner::grantLocked(tenant);
         }
-        if (!--running{tenant}) {
-            remove running{tenant};
-        }
+        TenantActionRunner::logGrantErrors();
     }
 
     #! Releases the program of an event source; it is discarded (trusted code only)
-    /** @throw TS-TENANT-ERROR the calling code is sandboxed: the programs are those of every tenant
+    /** What the tenant's event sources that have started hold stays counted as theirs, as far as the tenant has as many
+        programs for the app
+
+        @throw TS-TENANT-ERROR the calling code is sandboxed: the programs are those of every tenant
         (qoretechnologies/qore#7227)
     */
     static releaseEventProgram(string tenant, string app, hash<auto> pgm) [dom=PROCESS_CONTROL] {
         TenantActionRunner::checkTrusted("releaseEventProgram");
+        # only the module knows if a source was counted
         TenantActionRunner::releaseProgram(tenant, app, pgm);
     }
 
     #! Releases the program of an event source, for the module's own code
-    private:internal static releaseEventProgramInternal(string tenant, string app, hash<auto> pgm) {
+    /** @param counted if countSource() counted the source
+    */
+    private:internal static releaseEventProgramInternal(string tenant, string app, hash<auto> pgm, bool counted) {
         on_exit if (pgm.bridge_key) {
             defer_thread_cancel(\TenantActionRunner::forgetRequests(), pgm.bridge_key);
         }
-        TenantActionRunner::releaseProgram(tenant, app, pgm);
+        TenantActionRunner::releaseProgram(tenant, app, pgm, counted);
+    }
+
+    #! Counts the place and the program of an event source as those of a source, as it has started; called on the thread
+    #! of the source, with the cancellation of the thread deferred
+    private:internal static countSource(string tenant, string app) {
+        {
+            AutoLock al(lock);
+            hash<TsTenantPlaces> p = places{tenant} ?? <TsTenantPlaces>{};
+            ++p.sources;
+            ++p.source_programs{app};
+            TenantActionRunner::setPlacesLocked(tenant, p);
+            # a call that waits only for what event sources hold is refused now
+            TenantActionRunner::grantLocked(tenant);
+        }
+        TenantActionRunner::logGrantErrors();
     }
 
     #! Creates an event source and starts its thread; runs as trusted code (see init())
@@ -3261,6 +3553,8 @@ public class TenantActionRunner {
         # announced also if this thread is cancelled, as the caller waits for it
         on_exit defer_thread_cancel(\p.finish());
         on_exit TenantActionRunner::releaseConcurrencyInternal(p.tenant);
+        # the thread holds the place of the poll until it ends, also in the releases (see getHeldPlaces())
+        TenantActionRunner::holdPlace(p.tenant);
         # kept until the error of the function is mapped, which has the number of its requests
         *string bridge_key;
         on_exit if (bridge_key) {
@@ -3944,7 +4238,8 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         @param start the start of the call
         @param key the key of the function, if the call is one of a function; the function's own time limit is used
         @param get_work returns the copies of the values of the call, with its context (\c ctx); called when the call
-        has its place among the tenant's concurrent calls, so that the calls of a tenant that are refused hold no copies
+        has its place among the tenant's concurrent calls, so that the calls of a tenant that wait or are refused hold
+        no copies
         @param call_capture the sandbox of the requests, if it is not that of the calling code
         @param action the action, if the function of the call belongs to one
         @param conn the connection that accepts updates, if the call has one
@@ -3969,19 +4264,26 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         }
         TenantActionRunner::checkStack();
         *date own = key ? TsaiProcessState::acmap{key}.to : NOTHING;
-        hash<TsTenantLimits> lim;
-        hash<TsTimeLimit> limit;
-        {
-            AutoLock al(lock);
-            TenantActionRunner::checkAppAvailable(app);
-            lim = limits;
-            limit = TenantActionRunner::getTimeLimit(caller, "app", own ? own.durationMilliseconds() : NOTHING,
-                lim.max_timeout, start);
-            TenantActionRunner::checkConcurrencyLocked(tenant, lim);
-            ++running{tenant};
-        }
-        on_exit TenantActionRunner::releaseConcurrencyInternal(tenant);
+        # the place and the program of the call are taken together, and given back together when the call ends; before
+        # the call asks for them, so that it leaves the queue however its wait ends
+        TenantPlace place = call_function(place_call, tenant, app);
+        on_exit defer_thread_cancel(\TenantActionRunner::leavePlace(), place);
+        hash<TsPlaceEntry> entry = defer_thread_cancel(\TenantActionRunner::enterPlace(), place, caller,
+            own ? own.durationMilliseconds() : NOTHING, start, TenantActionRunner::mayWait());
+        hash<TsTenantLimits> lim = entry.lim;
+        hash<TsTimeLimit> limit = entry.waits
+            ? TenantActionRunner::waitForPlace(place, entry, capture)
+            : entry.limit;
+        # a call that the host's code makes from here on, on this thread or on one that serves this call, is a call in a
+        # call
+        *list<hash<TsHeldPlace>> held_before = _held_places;
+        on_exit _held_places = held_before;
+        TenantActionRunner::holdPlace(tenant, app);
         TenantActionRunner::placeTaken();
+        if (entry.waits) {
+            # the limits can have changed meanwhile, but not the time limit, which the wait is a part of
+            lim = TenantActionRunner::checkWaited(app, entry.seen, capture);
+        }
 
         hash<auto> work = call_function(get_work);
         hash<TsTenantContext> ctx = remove work.ctx;
@@ -3998,11 +4300,11 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         if (limit.end && now_us() >= limit.end) {
             TenantActionRunner::throwTimeout(limit, False);
         }
-        hash<auto> pgm = TenantActionRunner::getProgram(ctx.tenant, app);
+        hash<auto> pgm = TenantActionRunner::newProgram(app);
         # the program is discarded after the call, never used again: work that the call left (a timer, an immediate,
         # a promise) runs when a program's event loop runs next, and nothing tells its requests from those of a later
         # call, which could have another sandbox; so it never meets a later call, and its requests are refused
-        on_exit TenantActionRunner::releaseProgram(ctx.tenant, app, pgm);
+        on_exit TenantActionRunner::discardProgram(app, pgm);
         on_exit defer_thread_cancel(\TenantActionRunner::forgetRequests(), pgm.bridge_key);
         pgm.action = remove work.action;
 
@@ -4045,6 +4347,7 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             "capture": capture,
             "tls": TenantActionRunner::getConnectionTls(ctx, app),
             "deadline": limit.end ?? (now_us() + milliseconds(to_ms)),
+            "held": _held_places,
         };
         ProgramCallBinding binding(pgm.bridge_key, call, pgm.mark);
         # the binding ends with the call, before the program is discarded
@@ -4598,11 +4901,478 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         return c;
     }
 
-    #! Refuses a call if the tenant has its limit of concurrent calls already; called with the lock held
+    #! Refuses a single poll or an event source if the tenant has its limit of concurrent calls already; called with the
+    #! lock held
     private:internal static checkConcurrencyLocked(string tenant, hash<TsTenantLimits> lim) {
-        if (running{tenant} >= lim.max_concurrent) {
-            throw ErrorLimit, sprintf("the tenant runs %d calls already, its limit", running{tenant}),
-                {"limit": "concurrency", "max": lim.max_concurrent};
+        *hash<ExceptionInfo> refusal = TenantActionRunner::getRefusal(tenant,
+            places{tenant} ?? <TsTenantPlaces>{}, lim, True, NOTHING, TenantActionRunner::getHeldPlaces());
+        if (refusal) {
+            throw refusal.err, refusal.desc, refusal.arg;
+        }
+    }
+
+    #! Takes a place for a single poll or an event source, after checkConcurrencyLocked(); called with the lock held
+    private:internal static addPlaceLocked(string tenant) {
+        hash<TsTenantPlaces> p = places{tenant} ?? <TsTenantPlaces>{};
+        ++p.running;
+        places{tenant} = p;
+    }
+
+    #! Sets what a tenant holds; called with the lock held
+    private:internal static setPlacesLocked(string tenant, hash<TsTenantPlaces> p) {
+        if (p.running || p.programs || p.queue) {
+            places{tenant} = p;
+        } else {
+            remove places{tenant};
+        }
+    }
+
+    #! Returns the places that this thread holds, outermost first
+    /** Those of the calls that the thread makes itself, and of the poll or the event source that it starts or runs,
+        from the taking of the place until the last release; or, on a thread that makes a request for a program, those
+        of the call that the program serves
+    */
+    private:internal static list<hash<TsHeldPlace>> getHeldPlaces() {
+        return _held_places ?? _tenant_call.held ?? ();
+    }
+
+    #! Adds a place to those that this thread holds; the caller restores them after the last release
+    private:internal static holdPlace(string tenant, *string app) {
+        list<hash<TsHeldPlace>> held = TenantActionRunner::getHeldPlaces();
+        held += <TsHeldPlace>{"tenant": tenant, "app": app};
+        _held_places = held;
+    }
+
+    #! Returns @ref False if a call on this thread must not wait for a place; see @ref tenant_waiting_calls
+    private:internal static bool mayWait() {
+        return !_no_wait
+            # a call of a thread that holds a place could wait for its own caller
+            && !_held_places && !_tenant_call
+            # a worker or an I/O thread of the asynchronous I/O controller
+            && !AsyncIoController::onCallbackWorker() && !AsyncIoController::onTaskWorker()
+            && !AsyncIoController::onIoExecutionPath();
+    }
+
+    #! Returns the refusal for a tenant that has no room, or @ref NOTHING if it has room
+    /** Only reads its arguments, so that it can be used before a change is made
+
+        @param tenant the tenant
+        @param p what the tenant holds
+        @param lim the limits
+        @param place if a place is needed
+        @param app the app whose program is needed, if any
+        @param held the places that the calling thread holds
+
+        @return the exception; its arg has \c retry @ref False if no other call or poll can make room by its end
+    */
+    private:internal static *hash<ExceptionInfo> getRefusal(string tenant, hash<TsTenantPlaces> p,
+            hash<TsTenantLimits> lim, bool place, *string app, list<hash<TsHeldPlace>> held) {
+        int programs = app ? p.programs{app} ?? 0 : 0;
+        bool no_place = place && p.running >= lim.max_concurrent;
+        bool no_program = exists app && programs >= lim.max_programs;
+        if (!no_place && !no_program) {
+            return NOTHING;
+        }
+        # what is not given back while the caller waits: what event sources hold, and what the calling thread holds; a
+        # source that counts as one is not counted again
+        int source_programs = app ? p.source_programs{app} ?? 0 : 0;
+        int kept = p.sources + (select held, $1.tenant == tenant && !$1.source).size();
+        int kept_programs = source_programs
+            + (select held, $1.tenant == tenant && $1.app == app && !$1.source).size();
+        bool never_place = no_place && kept >= lim.max_concurrent;
+        bool never_program = no_program && kept_programs >= lim.max_programs;
+        bool retry = !never_place && !never_program;
+        # the limit that is named is the one that keeps the call from running for good, if there is one
+        if (retry ? no_place : never_place) {
+            return <ExceptionInfo>{
+                "err": ErrorLimit,
+                "desc": p.sources >= lim.max_concurrent
+                    ? sprintf("the running triggers of the tenant hold all %d places for its calls; stop one or raise "
+                        "\"max_concurrent\"", lim.max_concurrent)
+                    : sprintf("the tenant runs %d calls already, its limit", p.running),
+                "arg": {"limit": "concurrency", "max": lim.max_concurrent, "waited_ms": 0, "retry": retry},
+            };
+        }
+        return <ExceptionInfo>{
+            "err": ErrorLimit,
+            "desc": source_programs >= lim.max_programs
+                ? sprintf("the running triggers of the tenant hold all %d programs of app %y; stop one or raise "
+                    "\"max_programs\"", lim.max_programs, app)
+                : sprintf("the tenant uses %d programs for app %y already, its limit", programs, app),
+            "arg": {"limit": "programs", "max": lim.max_programs, "waited_ms": 0, "retry": retry},
+        };
+    }
+
+    #! Returns the refusal for a call that has room, but waits for its turn after other calls for its app; called with
+    #! the lock held
+    private:internal static hash<ExceptionInfo> getTurnRefusal(string app) {
+        return <ExceptionInfo>{
+            "err": ErrorLimit,
+            "desc": sprintf("other calls of the tenant for app %y wait too", app),
+            "arg": {"limit": "programs", "max": limits.max_programs, "waited_ms": 0, "retry": True},
+        };
+    }
+
+    #! Returns the error of a call that waited when the runner was shut down
+    private:internal static hash<ExceptionInfo> getShutdownRefusal() {
+        return <ExceptionInfo>{
+            "err": ErrorCancelled,
+            "desc": "the tenant action runner was shut down",
+        };
+    }
+
+    #! Creates the entry of a call for its place; runs as trusted code (see init())
+    private:internal static TenantPlace createPlace(string tenant, string app) {
+        return new TenantPlace(tenant, app);
+    }
+
+    #! Takes the place and the program of a call, or puts the call in the queue of its tenant; called with the
+    #! cancellation of the thread deferred
+    /** The time limit of the call is computed here, before it waits.
+
+        @param place the entry of the call
+        @param caller the context that the time limit depends on
+        @param own the time limit of the action in milliseconds, if there is one
+        @param start the start of the call
+        @param may_wait if the call can wait
+
+        @throw TS-TENANT-LIMIT there is no room, and the call cannot wait
+        @throw TS-TENANT-APP-UNSUPPORTED the app is not available for tenants
+    */
+    private:internal static hash<TsPlaceEntry> enterPlace(TenantPlace place, hash<TsTenantContext> caller, *int own,
+            date start, bool may_wait) {
+        # what an earlier grant left because of an error
+        TenantActionRunner::grantPlaces(place.tenant);
+        AutoLock al(lock);
+        TenantActionRunner::checkAppAvailable(place.app);
+        hash<TsPlaceEntry> rv = <TsPlaceEntry>{
+            "lim": limits,
+            "limit": TenantActionRunner::getTimeLimit(caller, "app", own, limits.max_timeout, start),
+            "entered": now_us(),
+            "seen": shutdowns,
+        };
+        hash<TsTenantPlaces> p = places{place.tenant} ?? <TsTenantPlaces>{};
+        # after close() nobody waits anymore
+        may_wait = may_wait && !closed;
+        *hash<ExceptionInfo> refusal = TenantActionRunner::getRefusal(place.tenant, p, limits, True, place.app,
+            TenantActionRunner::getHeldPlaces());
+        if (!refusal) {
+            if (!may_wait || !(select p.queue, $1.app == place.app)) {
+                ++p.running;
+                ++p.programs{place.app};
+                places{place.tenant} = p;
+                place.state = TenantPlaceState::Granted;
+                return rv;
+            }
+            # a call for the same app that came before keeps its turn; the limits of waiting calls apply here too
+            refusal = TenantActionRunner::getTurnRefusal(place.app);
+        }
+        if (may_wait && refusal.arg.retry) {
+            int total = limits.max_waiting_calls_total ?? default_waiting_total;
+            int own_max = min(limits.max_waiting_calls, (total + 1) / 2);
+            if (p.queue.size() >= own_max) {
+                refusal.desc += sprintf(", and %d of its calls wait already", own_max);
+                refusal.arg.waiting = own_max;
+                may_wait = False;
+            } else if ((foldl $1 + $2, (map $1.queue.size(), places.iterator())) >= total) {
+                refusal.desc += sprintf(", and %d calls of all tenants wait already", total);
+                refusal.arg.waiting_total = total;
+                may_wait = False;
+            }
+        }
+        if (!may_wait || !refusal.arg.retry) {
+            throw refusal.err, refusal.desc, refusal.arg;
+        }
+        place.refusal = refusal;
+        p.queue += place;
+        places{place.tenant} = p;
+        place.state = TenantPlaceState::Waiting;
+        rv.waits = True;
+        return rv;
+    }
+
+    #! Waits until a call in the queue of its tenant has its place and its program
+    /** @param place the entry of the call
+        @param entry the result of enterPlace()
+        @param capture the sandbox of the call: its interruption ends the wait
+
+        @return the time limit of the call; if its time counts from the start of the program's code, the wait is taken
+        off it
+
+        @throw TS-TENANT-LIMIT there was no room until the longest wait was over, or there can be none anymore
+        @throw TS-TENANT-TIMEOUT the time limit of the call is over
+        @throw TS-TENANT-CANCELLED the runner was shut down
+    */
+    private:internal static hash<TsTimeLimit> waitForPlace(TenantPlace place, hash<TsPlaceEntry> entry,
+            V8::SandboxCapture capture) {
+        TenantActionRunner::placeAwaited();
+        hash<TsTimeLimit> limit = entry.limit;
+        # computed once: the check and the wait use the same end
+        date own_end = limit.end ?? (entry.entered + milliseconds(limit.run_ms));
+        date longest_end = entry.entered + milliseconds(entry.lim.max_wait);
+        date end = own_end <= longest_end ? own_end : longest_end;
+        if (capture.isSandboxed()) {
+            capture.call(\TenantActionRunner::waitGranted(), place, end);
+        } else {
+            TenantActionRunner::waitGranted(place, end);
+        }
+        int waited = (now_us() - entry.entered).durationMilliseconds();
+        if (place.state != TenantPlaceState::Granted) {
+            hash<ExceptionInfo> refusal = place.refusal;
+            if (refusal.err == ErrorLimit) {
+                # the time of the call was over, and not only the longest wait
+                if (refusal.arg.retry && own_end <= longest_end) {
+                    TenantActionRunner::throwTimeout(limit, False);
+                }
+                refusal.arg.waited_ms = waited;
+            }
+            throw refusal.err, refusal.desc, refusal.arg;
+        }
+        if (!limit.end) {
+            limit.run_ms -= waited;
+        }
+        # a place that came when the time was over is given back by the caller
+        if (limit.end ? now_us() >= limit.end : limit.run_ms <= 0) {
+            TenantActionRunner::throwTimeout(limit, False);
+        }
+        return limit;
+    }
+
+    #! Waits until a call is not in the queue anymore, or until \a end; called under the sandbox of the call
+    /** An exception leaves the entry as it is: its owner gives back what it has (see leavePlace())
+    */
+    private:internal static waitGranted(TenantPlace place, date end) {
+        {
+            AutoLock al(lock);
+            # the state is read again after each wake-up, also after one whose time was over: a place that was given
+            # then counts, and an interruption of another thread wakes this one too
+            while (place.state == TenantPlaceState::Waiting) {
+                int left = (end - now_us()).durationMicroseconds();
+                if (left <= 0) {
+                    defer_thread_cancel(\TenantActionRunner::endWaitLocked(), place);
+                    break;
+                }
+                # in whole milliseconds, rounded up: the wait does not end early, and it is never 0, which has no end
+                place.cond.wait(lock, (left + 999) / 1000);
+            }
+        }
+        defer_thread_cancel(\TenantActionRunner::logGrantErrors());
+    }
+
+    #! Ends the wait of a call whose time is over; called with the lock held and the cancellation of the thread deferred
+    private:internal static endWaitLocked(TenantPlace place) {
+        # what is free is given first: an earlier grant can have failed
+        TenantActionRunner::grantLocked(place.tenant);
+        if (place.state != TenantPlaceState::Waiting) {
+            return;
+        }
+        hash<TsTenantPlaces> p = places{place.tenant} ?? <TsTenantPlaces>{};
+        place.refusal = (select p.queue, $1.id == place.id)
+            # each call that waits has the reason that it had when it came
+            ? TenantActionRunner::getRefusal(place.tenant, p, limits, True, place.app, ()) ?? place.refusal
+            # an error kept a shutdown from telling the call
+            : TenantActionRunner::getShutdownRefusal();
+        p.queue = TenantActionRunner::withoutPlace(p.queue, place);
+        TenantActionRunner::setPlacesLocked(place.tenant, p);
+        place.state = TenantPlaceState::Refused;
+    }
+
+    #! Returns a queue without an entry
+    private:internal static list<TenantPlace> withoutPlace(list<TenantPlace> queue, TenantPlace place) {
+        list<TenantPlace> rv = ();
+        map rv += $1, queue, $1.id != place.id;
+        return rv;
+    }
+
+    #! Checks a call that has waited and has its place now as a call that starts now
+    /** @return the limits of the tenants now
+
+        @throw TS-TENANT-CANCELLED the runner was shut down since the call asked for its place
+        @throw TS-TENANT-APP-UNSUPPORTED the app was found not to be available for tenants
+    */
+    private:internal static hash<TsTenantLimits> checkWaited(string app, int seen, V8::SandboxCapture capture) {
+        # a cancellation of the thread or an interruption of the sandbox that came with the place
+        if (capture.isSandboxed()) {
+            capture.call(\TenantActionRunner::checkStopped());
+        } else {
+            TenantActionRunner::checkStopped();
+        }
+        AutoLock al(lock);
+        TenantActionRunner::checkOpenLocked(seen);
+        TenantActionRunner::checkAppAvailable(app);
+        return limits;
+    }
+
+    #! A wait, however short, sees a cancellation of the thread and an interruption of the sandbox that it runs under
+    private:internal static checkStopped() {
+        usleep(1us);
+    }
+
+    #! Gives back what a call has: its place and its program, or its position in the queue; called with the cancellation
+    #! of the thread deferred
+    /** It does so once, and nothing for a call that has nothing
+    */
+    private:internal static leavePlace(TenantPlace place) {
+        {
+            AutoLock al(lock);
+            TenantPlaceState state = place.state;
+            if (state != TenantPlaceState::Waiting && state != TenantPlaceState::Granted) {
+                return;
+            }
+            # a host that gives back a place itself can have removed the entry
+            hash<TsTenantPlaces> p = places{place.tenant} ?? <TsTenantPlaces>{};
+            if (state == TenantPlaceState::Waiting) {
+                p.queue = TenantActionRunner::withoutPlace(p.queue, place);
+            } else {
+                p = TenantActionRunner::withoutProgram(p, place.app, False);
+                if (p.running) {
+                    --p.running;
+                }
+            }
+            TenantActionRunner::setPlacesLocked(place.tenant, p);
+            place.state = TenantPlaceState::Left;
+            TenantActionRunner::grantLocked(place.tenant);
+        }
+        TenantActionRunner::logGrantErrors();
+    }
+
+    #! Returns what a tenant holds after one of its programs for an app was given back
+    private:internal static hash<TsTenantPlaces> withoutProgram(hash<TsTenantPlaces> p, string app, bool source) {
+        if (p.programs{app} && !--p.programs{app}) {
+            remove p.programs{app};
+        }
+        # a host can release a program without telling whose it was
+        if (p.source_programs{app} && (source || p.source_programs{app} > (p.programs{app} ?? 0))
+                && !--p.source_programs{app}) {
+            remove p.source_programs{app};
+        }
+        return p;
+    }
+
+    #! Gives the free places and programs to the waiting calls of a tenant, or of all tenants; called with the
+    #! cancellation of the thread deferred
+    private:internal static grantPlaces(*string tenant) {
+        {
+            AutoLock al(lock);
+            map TenantActionRunner::grantLocked($1), exists tenant ? (tenant,) : keys places;
+        }
+        TenantActionRunner::logGrantErrors();
+    }
+
+    #! Gives the free places and programs of a tenant to its waiting calls, in their order; called with the lock held
+    #! and the cancellation of the thread deferred
+    /** Called at each change that can make room.  A call for whose app there is no program is passed over and keeps its
+        position.  A call that only event sources keep from running is refused.
+
+        No exception is raised, as the caller often ends another call, whose result must not change: the errors are kept
+        for logGrantErrors().  Everything that can fail comes before the first change.  If it fails, what is free stays
+        free until the next change of the tenant's places, or until a waiting call of the tenant reaches the end of its
+        time, which tries again: at most TsTenantLimits::max_wait.
+    */
+    private:internal static grantLocked(string tenant) {
+        *hash<TsTenantPlaces> p = places{tenant};
+        if (!p.queue) {
+            return;
+        }
+        list<TenantPlace> granted = ();
+        list<hash<auto>> refused = ();
+        try {
+            TenantActionRunner::grantStep("grant");
+            list<TenantPlace> waiting = ();
+            foreach TenantPlace place in (p.queue) {
+                *hash<ExceptionInfo> refusal = TenantActionRunner::getRefusal(tenant, p, limits, True, place.app, ());
+                if (!refusal) {
+                    ++p.running;
+                    ++p.programs{place.app};
+                    granted += place;
+                } else if (refusal.arg.retry) {
+                    waiting += place;
+                } else {
+                    refused += {"place": place, "refusal": refusal};
+                }
+            }
+            if (!granted && !refused) {
+                return;
+            }
+            p.queue = waiting;
+        } catch (hash<ExceptionInfo> ex) {
+            grant_errors += {"tenant": tenant, "ex": ex};
+            return;
+        }
+        # the counters have the calls before the calls know it
+        places{tenant} = p;
+        foreach TenantPlace place in (granted) {
+            place.state = TenantPlaceState::Granted;
+        }
+        foreach hash<auto> i in (refused) {
+            i.place.refusal = i.refusal;
+            i.place.state = TenantPlaceState::Refused;
+        }
+        map TenantActionRunner::wakeLocked($1), granted;
+        map TenantActionRunner::wakeLocked($1.place), refused;
+    }
+
+    #! Wakes a call that does not wait anymore; called with the lock held
+    /** If this fails, the call sleeps with what it was given until its time is over, at most TsTenantLimits::max_wait,
+        and goes on then, as it reads its state again
+    */
+    private:internal static wakeLocked(TenantPlace place) {
+        try {
+            TenantActionRunner::grantStep("signal");
+            place.cond.signal();
+        } catch (hash<ExceptionInfo> ex) {
+            grant_errors += {"tenant": place.tenant, "ex": ex};
+        }
+    }
+
+    #! Ends the wait of every call when the runner is shut down; called with the lock held and the cancellation of the
+    #! thread deferred
+    private:internal static refuseWaitingLocked() {
+        hash<ExceptionInfo> refusal = TenantActionRunner::getShutdownRefusal();
+        foreach string tenant in (keys places) {
+            hash<TsTenantPlaces> p = places{tenant};
+            list<TenantPlace> waiting = p.queue;
+            if (!waiting) {
+                continue;
+            }
+            p.queue = ();
+            TenantActionRunner::setPlacesLocked(tenant, p);
+            foreach TenantPlace place in (waiting) {
+                place.refusal = refusal;
+                place.state = TenantPlaceState::Refused;
+                TenantActionRunner::wakeLocked(place);
+            }
+        }
+    }
+
+    #! Writes the errors of grants to the log; called without the lock, as a logger can wait, and with the cancellation
+    #! of the thread deferred; raises no exception
+    private:internal static logGrantErrors() {
+        list<hash<auto>> errors;
+        {
+            AutoLock al(lock);
+            if (!grant_errors) {
+                return;
+            }
+            errors = grant_errors;
+            grant_errors = ();
+        }
+        try {
+            call_function(grant_errors_call, errors);
+        } catch () {
+            # the end of a call is not changed by a line of the log
+        }
+    }
+
+    #! Writes the errors of grants to the log; runs as trusted code (see init())
+    private:internal static writeGrantErrors(list<hash<auto>> errors) {
+        # a call that the logger makes does not wait
+        *bool no_wait_before = _no_wait;
+        _no_wait = True;
+        on_exit _no_wait = no_wait_before;
+        foreach hash<auto> i in (errors) {
+            TSAI::logIntern(LoggerLevel::LevelError, "tenant %y: free places could not be given to waiting calls: "
+                "%s: %s", (i.tenant, i.ex.err, i.ex.desc), stderr);
         }
     }
 
@@ -4639,6 +5409,28 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         test_probe_hook = hook;
     }
 
+    #! Sets a hook for tests that is called when a call has entered the queue of its tenant; debug mode only
+    /** The hook is called with no lock held, on the thread of the call, before the call waits
+
+        @throw TS-TENANT-ERROR the calling code is sandboxed
+    */
+    static setTestWaitHook(*code hook) [dom=PROCESS_CONTROL] {
+        TenantActionRunner::checkTrusted("setTestWaitHook");
+        test_wait_hook = hook;
+    }
+
+    #! Sets a hook for tests that is called when places are given to waiting calls; debug mode only
+    /** The hook is called with the runner's lock held, on the thread that gives the places: with \c "grant" before
+        anything is changed, and with \c "signal" before each call is woken.  An exception that it raises is handled as
+        an error of that step
+
+        @throw TS-TENANT-ERROR the calling code is sandboxed
+    */
+    static setTestGrantHook(*code hook) [dom=PROCESS_CONTROL] {
+        TenantActionRunner::checkTrusted("setTestGrantHook");
+        test_grant_hook = hook;
+    }
+
     #! Sets the time between two lines of the log about promise rejections for tests; debug mode only
     /** @param us the time in microseconds; if not given, RejectionLogTime
 
@@ -4666,6 +5458,26 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             *code hook = test_probe_hook;
             if (hook) {
                 hook(what, app);
+            }
+        }
+    }
+
+    #! Called when a call has entered the queue of its tenant
+    private:internal static placeAwaited() {
+        @debug {
+            *code hook = test_wait_hook;
+            if (hook) {
+                hook();
+            }
+        }
+    }
+
+    #! Called in the steps of a grant; the caller holds the lock
+    private:internal static grantStep(string step) {
+        @debug {
+            *code hook = test_grant_hook;
+            if (hook) {
+                hook(step);
             }
         }
     }
@@ -4816,18 +5628,41 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         return call_function(build, app);
     }
 
-    #! Builds a new program of the tenant for the app: a program serves one call or one event source
+    #! Builds a new program of a single poll or an event source: a program serves one call or one event source
+    /** @param tenant the tenant
+        @param app the app
+
+        @throw TS-TENANT-LIMIT the tenant has its limit of programs for the app already: a poll or an event source does
+        not wait
+    */
     private:internal static hash<auto> getProgram(string tenant, string app) {
-        hash<TsTenantLimits> lim;
+        defer_thread_cancel(\TenantActionRunner::takeProgram(), tenant, app);
+        on_error defer_thread_cancel(\TenantActionRunner::doReleaseProgram(), tenant, app, NOTHING, False);
+        # the thread holds the program with its last place from here on (see getHeldPlaces())
+        if (*list<hash<TsHeldPlace>> held = _held_places) {
+            held[held.size() - 1].app = app;
+            _held_places = held;
+        }
+        return TenantActionRunner::newProgram(app);
+    }
+
+    #! Counts a program of a single poll or an event source; called with the cancellation of the thread deferred
+    private:internal static takeProgram(string tenant, string app) {
         {
             AutoLock al(lock);
-            lim = limits;
-            if (count{tenant}{app} >= lim.max_programs) {
-                throw ErrorLimit, sprintf("the tenant uses %d programs for app %y already, its limit",
-                    count{tenant}{app}, app), {"limit": "programs", "max": lim.max_programs};
+            hash<TsTenantPlaces> p = places{tenant} ?? <TsTenantPlaces>{};
+            *hash<ExceptionInfo> refusal = TenantActionRunner::getRefusal(tenant, p, limits, False, app,
+                TenantActionRunner::getHeldPlaces());
+            if (refusal) {
+                throw refusal.err, refusal.desc, refusal.arg;
             }
-            ++count{tenant}{app};
+            ++p.programs{app};
+            places{tenant} = p;
         }
+    }
+
+    #! Builds a new program for an app; the caller has counted it for its tenant
+    private:internal static hash<auto> newProgram(string app) {
         # before the source is read: a registration sets the new source first, and then the mark
         # not known if the thread is stopped before
         int mark = 0;
@@ -4837,32 +5672,56 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             pgm.mark = mark;
             return pgm;
         } catch (hash<ExceptionInfo> ex) {
-            defer_thread_cancel(\TenantActionRunner::doReleaseProgram(), tenant, app);
             hash<ExceptionInfo> mapped = TenantActionRunner::mapBuildError(app, mark, ex);
             throw mapped.err, mapped.desc, mapped.arg;
         }
     }
 
+    #! Discards the program of a single poll or an event source, and gives it back; see discardProgram()
+    /** @param source if the program is counted as one of an event source (see countSource())
+    */
+    private:internal static releaseProgram(string tenant, string app, hash<auto> pgm, bool source = False) {
+        on_exit defer_thread_cancel(\TenantActionRunner::doReleaseProgram(), tenant, app, pgm.id, source);
+        TenantActionRunner::readRejections(app, pgm);
+    }
+
     #! Discards a program that served its call or event source; it is never used again
     /** The trusted code that ran it terminated it before (see execCall() and TenantEventSource::cleanup()); a program
         whose call did not start ran no code of a call.  The thread can be cancelled, or its %Program interrupted:
-        the release is made in either case.
+        the program is discarded in either case.  The program of a call is given back with its place (see leavePlace()).
     */
-    private:internal static releaseProgram(string tenant, string app, hash<auto> pgm) {
-        on_exit defer_thread_cancel(\TenantActionRunner::doReleaseProgram(), tenant, app, pgm.id);
+    private:internal static discardProgram(string app, hash<auto> pgm) {
+        on_exit defer_thread_cancel(\TenantActionRunner::unmapProgram(), pgm.id);
+        TenantActionRunner::readRejections(app, pgm);
+    }
+
+    #! Reads the promise rejections of a program that is discarded, for the last time
+    private:internal static readRejections(string app, hash<auto> pgm) {
         on_exit defer_thread_cancel(\TenantActionRunner::endRejections(), pgm.id);
         # also when the thread is cancelled: nothing else reads the rejections of the program
         defer_thread_cancel(\TenantActionRunner::noteRejections(), app, pgm.action, pgm);
     }
 
-    #! Releases a program of a tenant, and its entry in the program map, if any; called with the cancellation of the
-    #! thread deferred
-    private:internal static doReleaseProgram(string tenant, string app, *string id) {
+    #! Removes the entry of a program from the program map; called with the cancellation of the thread deferred
+    private:internal static unmapProgram(string id) {
         AutoLock al(lock);
-        --count{tenant}{app};
-        if (id) {
-            TsaiProcessState::Internal.poolUnmapProgram(id);
+        TsaiProcessState::Internal.poolUnmapProgram(id);
+    }
+
+    #! Gives back a program of a tenant, to its waiting calls first, and removes its entry in the program map, if any;
+    #! called with the cancellation of the thread deferred
+    private:internal static doReleaseProgram(string tenant, string app, *string id, bool source) {
+        {
+            AutoLock al(lock);
+            if (*hash<TsTenantPlaces> p = places{tenant}) {
+                TenantActionRunner::setPlacesLocked(tenant, TenantActionRunner::withoutProgram(p, app, source));
+                TenantActionRunner::grantLocked(tenant);
+            }
+            if (id) {
+                TsaiProcessState::Internal.poolUnmapProgram(id);
+            }
         }
+        TenantActionRunner::logGrantErrors();
     }
 
     #! Returns the catalogue of an app: its pool, its script and the directories that its programs may load from
@@ -6023,6 +6882,8 @@ class TenantEventSource {
         *hash<ExceptionInfo> error;
         Counter done();
         int tid;
+        #! if the runner counts the place and the program as those of an event source; set by the source's thread
+        bool counted = False;
     }
 
     constructor(string tenant, string app, hash<auto> pgm, int max_queued, int heap_limit, auto checkpoint) {
@@ -6080,12 +6941,26 @@ class TenantEventSource {
         _tenant_call = call;
         # a cancellation or an interrupt that is pending cannot end the cleanup at one of its locks
         on_exit defer_thread_cancel(\cleanup());
-        started.dec();
         try {
+            {
+                # the start returns when the source is counted, or when that failed
+                on_exit started.dec();
+                # the thread holds the place and the program until it ends, also in the cleanup (see
+                # TenantActionRunner::getHeldPlaces())
+                _held_places = (<TsHeldPlace>{"tenant": tenant, "app": app},);
+                defer_thread_cancel(\count());
+            }
             runFunction(api, dctx, call);
         } catch (hash<ExceptionInfo> ex) {
             defer_thread_cancel(\setError(), ex, api.action, call.capture.isSandboxed());
         }
+    }
+
+    #! Counts the source, which has started; called with the cancellation of the thread deferred
+    private:internal count() {
+        TsaiProcessState::Internal.runnerCountSource(tenant, app);
+        counted = True;
+        _held_places = (<TsHeldPlace>{"tenant": tenant, "app": app, "source": True},);
     }
 
     #! Records the error that ended the function; called with the cancellation of the thread deferred
@@ -6107,8 +6982,8 @@ class TenantEventSource {
         # a stop waits for done: it is released whatever the releases raise; the module's own releases, which are
         # not checked as the public ones are
         on_exit done.dec();
-        on_exit TsaiProcessState::Internal.runnerReleaseEventProgram(tenant, app, pgm);
-        on_exit TsaiProcessState::Internal.runnerReleaseConcurrency(tenant);
+        on_exit TsaiProcessState::Internal.runnerReleaseEventProgram(tenant, app, pgm, counted);
+        on_exit TsaiProcessState::Internal.runnerReleaseConcurrency(tenant, counted);
         # the program is terminated before it is released (on the function's own thread, which is trusted): work
         # that the function left ends now
         on_exit {
@@ -6204,7 +7079,13 @@ class TenantEventSource {
     }
 
     #! Returns the error of an event function that exceeded the tenant's memory limit, and logs it
+    /** The function's watchdog can call this with the lock of the source, which the source needs to give back its
+        place: a call that the host's logger makes here does not wait
+    */
     static hash<ExceptionInfo> heapError(string app, string tenant, int heap_limit, int used) {
+        *bool no_wait_before = _no_wait;
+        _no_wait = True;
+        on_exit _no_wait = no_wait_before;
         TSAI::error("tenant %y: the event function of app %y used %d bytes of memory, over the cap of %d bytes; it is "
             "stopped", tenant, app, used, heap_limit);
         return TenantEventSource::getHeapError(heap_limit);
@@ -6858,6 +7739,59 @@ class TenantBulkRecordInterface inherits TypeScriptBulkRecordInterface {
 #! the tenant's call that this thread serves, for TSAI::forTenant(); the bridge finds a program's call by the program
 #! (see ProgramCallBinding), as the program's code can run on other threads
 thread_local *hash<auto> _tenant_call;
+
+#! the places of the calls that this thread makes, outermost first; see TenantActionRunner::getHeldPlaces()
+thread_local *list<hash<TsHeldPlace>> _held_places;
+
+#! if the calls of this thread do not wait; see TenantActionRunner::callWithoutWaiting()
+thread_local *bool _no_wait;
+
+#! How far a call is that needs a place and a program (see TenantPlace)
+enum TenantPlaceState : string {
+    #! it has not asked yet
+    New = "new",
+
+    #! it is in the queue of its tenant
+    Waiting = "waiting",
+
+    #! it has its place and its program
+    Granted = "granted",
+
+    #! it was taken from the queue: it gets none
+    Refused = "refused",
+
+    #! it has given back what it had
+    Left = "left",
+}
+
+#! The place and the program of a call, or its wait for them
+/** Its members are read and written with the runner's lock held; a call can read the state without it when it does not
+    wait anymore, as only its own thread changes it then
+*/
+class TenantPlace {
+    public {
+        #! tells the entries of a queue apart
+        int id = ids.next();
+
+        string tenant;
+        string app;
+
+        TenantPlaceState state = TenantPlaceState::New;
+
+        #! signalled when the state is not \c Waiting anymore
+        Condition cond();
+
+        #! why the call gets no place, when it is refused
+        *hash<ExceptionInfo> refusal;
+
+        static Sequence ids();
+    }
+
+    constructor(string tenant, string app) {
+        self.tenant = tenant;
+        self.app = app;
+    }
+}
 
 #! Binds a call to the program that serves it, for the program's bridge, until it is deleted
 class ProgramCallBinding {

@@ -1,0 +1,198 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+# The waiting calls of three tenants on a small server (qoretechnologies/qore#10232): how many threads of the server
+# they can take together.  The cases run here with the limit of two CPUs, and in a child process that has two CPUs and the
+# default limit
+
+%modern
+
+%requires QUnit
+%requires v8
+%requires reflection
+%requires DataProvider
+%requires AsyncSocketIo
+%requires HttpServer
+%requires json
+%requires TypeScriptActionInterface
+
+%include TenantWaitingCallsBase.qc
+
+%exec-class TenantWaitingCallsServerTest
+
+#! Answers a request itself, or with the result of a call for a tenant
+class AskingHandler inherits AbstractHttpRequestHandler {
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        *string tenant = (hdr.path =~ x/\/?ask\/(.+)$/)[0];
+        return makeResponse(200, make_json(tenant ? TenantWaitingCallsBase::exec(tenant) : {"plain": True}),
+            {"Content-Type": MimeTypeJson});
+    }
+}
+
+class TenantWaitingCallsServerTest inherits TenantWaitingCallsBase {
+    public {
+        #! set for the child process
+        const ChildVar = "QORE_V8_TEST_TWO_CPUS";
+
+        #! the threads of a server with two CPUs
+        const ServerThreads = 4;
+
+        const Tenants = ("tenant-a", "tenant-b", "tenant-c");
+    }
+
+    private {
+        bool child = exists getenv(ChildVar);
+    }
+
+    constructor() : TenantWaitingCallsBase("TenantWaitingCallsServer") {
+        if (child) {
+            addTestCase("the default limit with two CPUs", \defaultTest());
+        }
+        addTestCase("a request that needs no program is answered while calls wait", \answeredTest());
+        addTestCase("a higher limit lets the waiting calls take all threads of the server", \allThreadsTest());
+        if (!child) {
+            addTestCase("a process with two CPUs", \childTest());
+        }
+        set_return_value(main());
+    }
+
+    #! Each tenant can have one call; the child process has the default limit of the waiting calls of all tenants
+    private setLimits(*int total) {
+        hash<TsTenantLimits> lim = <TsTenantLimits>{"max_concurrent": 1, "max_programs": 1, "max_wait": Long};
+        if (!child) {
+            total = total ?? 2;
+        }
+        if (total) {
+            lim.max_waiting_calls_total = total;
+        }
+        TenantActionRunner::setTenantLimits(lim);
+    }
+
+    private HttpServer startServer(*hash<auto> opts) {
+        HttpServer rv(cast<hash<HttpServerOptionInfo>>({"max_handler_threads": ServerThreads} + opts));
+        rv.setDefaultHandler("asking", new AskingHandler());
+        return rv;
+    }
+
+    #! Sends a request on a thread of its own; the queue gets its status and its answer
+    private Queue request(int port, string path, *Queue result) {
+        Queue rv = result ?? new Queue();
+        background sub () {
+            hash<auto> h;
+            try {
+                HTTPClient client({"url": sprintf("http://127.0.0.1:%d", port), "timeout": Long,
+                    "connect_timeout": HangGuard});
+                hash<auto> resp = client.send(NOTHING, "GET", path);
+                h = {"status": resp.status_code, "body": parse_json(resp.body)};
+            } catch (hash<ExceptionInfo> ex) {
+                h = {"status": ex.arg.typeCode() == NT_HASH ? ex.arg.status_code : NOTHING, "err": ex.err,
+                    "desc": ex.desc};
+            }
+            rv.push(h);
+        }();
+        return rv;
+    }
+
+    #! Checks that a call that a request makes is refused at once
+    private refused(int port, string tenant, hash<auto> more) {
+        hash<auto> h = request(port, "/ask/" + tenant).get(HangGuard);
+        assertEq(200, h.status, sprintf("%s: %y", tenant, h));
+        assertEq(Limit, h.body.err, sprintf("%s: %y", tenant, h));
+        assertEq({"limit": "concurrency", "max": 1, "waited_ms": 0, "retry": True} + more, h.body.arg, tenant);
+    }
+
+    defaultTest() {
+        assertEq(2, Class::forName("TypeScriptActionInterface::TenantActionRunner")
+            .getStaticMember("default_waiting_total").getValue());
+    }
+
+    answeredTest() {
+        setLimits();
+        HttpServer server = startServer();
+        on_exit server.stop();
+        int port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port;
+        list<HeldCall> l = map hold($1), Tenants;
+        # one call of a tenant can wait, and two of all
+        list<Queue> answers = ();
+        foreach string tenant in (Tenants[0..1]) {
+            answers += request(port, "/ask/" + tenant);
+            assertTrue(waiting.get(HangGuard), tenant + ": the call waits");
+            refused(port, tenant, {"waiting": 1});
+        }
+        map refused(port, Tenants[2], {"waiting_total": 2}), xrange(0, 2);
+        map counts(Tenants[$1], 1, $1 < 2 ? 1 : 0), xrange(0, 3);
+        # the waiting calls keep two of the four threads
+        map assertEq({"status": 200, "body": {"plain": True}}, request(port, "/").get(HangGuard)), xrange(0, 3);
+        assertTrue(answers[0].empty() && answers[1].empty(), "the calls still wait");
+        map $1.release(), l;
+        map assertEq({"result": Answer}, $1.result.get(HangGuard)), l;
+        map assertEq({"status": 200, "body": {"result": Answer}}, $1.get(HangGuard)), answers;
+        map counts($1, 0, 0), Tenants;
+    }
+
+    #! A server that has a place for one waiting request refuses the next one: this shows that no thread is free
+    allThreadsTest() {
+        setLimits(8);
+        HttpServer server = startServer({"max_waiting_requests": 1});
+        on_exit server.stop();
+        int port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port;
+        list<HeldCall> l = map hold($1), Tenants[0..1];
+        list<Queue> answers = ();
+        foreach int i in (xrange(0, ServerThreads)) {
+            answers += request(port, "/ask/" + Tenants[i % 2]);
+            assertTrue(waiting.get(HangGuard), sprintf("call %d waits", i));
+        }
+        map counts($1, 1, 2), Tenants[0..1];
+        Queue plain();
+        map request(port, "/", plain), xrange(0, 2);
+        # one of the two waits for a thread, and the other one is refused
+        hash<auto> h = plain.get(HangGuard);
+        assertEq(503, h.status, sprintf("%y", h));
+        assertTrue(plain.empty(), "the other request has no answer");
+        map $1.release(), l;
+        assertEq({"status": 200, "body": {"plain": True}}, plain.get(HangGuard));
+        map assertEq({"result": Answer}, $1.result.get(HangGuard)), l;
+        map assertEq({"status": 200, "body": {"result": Answer}}, $1.get(HangGuard)), answers;
+        map counts($1, 0, 0), Tenants[0..1];
+    }
+
+    #! Returns the first two CPUs that this process can use, or @ref NOTHING if they are not known
+    private static *string getTwoCpus() {
+        if (!is_readable("/proc/self/status")) {
+            return;
+        }
+        *string cpus = (ReadOnlyFile::readTextFile("/proc/self/status") =~ x/^Cpus_allowed_list:\s*(\S+)$/m)[0];
+        if (!cpus) {
+            return;
+        }
+        list<string> l = ();
+        foreach string range in (cpus.split(",")) {
+            list<string> ends = range.split("-");
+            for (int i = ends[0].toInt(); i <= (ends[1] ?? ends[0]).toInt() && l.size() < 2; ++i) {
+                l += string(i);
+            }
+        }
+        return l.size() == 2 ? l.join(",") : NOTHING;
+    }
+
+    childTest() {
+        *string cpus = TenantWaitingCallsServerTest::getTwoCpus();
+        int rc;
+        if (cpus) {
+            backquote(sprintf("taskset -c %s true 2>/dev/null", cpus), \rc);
+        }
+        if (!cpus || rc) {
+            testSkip("a process with two CPUs needs taskset and a machine with two CPUs");
+        }
+        # the interpreter: this one, unless this test runs as an executable that qcc compiled
+        string qore = ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        *string mode = (select QORE_ARGV, $1 =~ /^--exec-mode=/)[0];
+        string out = backquote(sprintf("%s=1 taskset -c %s '%s' --enable-debug %s '%s' -vv 2>&1", ChildVar, cpus, qore,
+            mode ? "'" + mode + "'" : "", get_script_path()), \rc);
+        assertEq(0, rc, out.substr(-2000));
+        assertRegex("Ran 3 test cases, 3 succeeded", out);
+    }
+}
