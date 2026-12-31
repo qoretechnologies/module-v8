@@ -96,10 +96,12 @@
     },
     "brevo": {
       "getBrevoCompanyAllowedValues": {
-        "limit": 1000
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 companies; for another one, type its ID"
       },
       "getBrevoDealAllowedValues": {
-        "limit": 1000
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 deals; for another one, type its ID"
       }
     },
     "business-central": {
@@ -507,14 +509,6 @@
     }
   },
   "open": {
-    "brevo": [
-      "delete_company/companyId",
-      "delete_deal/dealId",
-      "get_company/companyId",
-      "get_deal/dealId",
-      "update_company/companyId",
-      "update_deal/dealId"
-    ],
     "calendly": [
       "cancel_event/event_id",
       "create_scheduling_link/event_type",

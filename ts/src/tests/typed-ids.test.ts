@@ -368,6 +368,18 @@ const SERVICES: Record<string, IService> = {
     },
     answer: () => ({ resource: 'res/1', code: 201 }),
   },
+  brevo: {
+    page: ({ searchParams }) => {
+      const limit = Number(searchParams.get('limit') ?? 1000);
+      return {
+        items: page(0, limit).map((item) => ({
+          id: `b${item.id}`,
+          attributes: { name: item.name, deal_name: item.name, amount: 1 },
+        })),
+      };
+    },
+    answer: () => ({ id: '1', items: [{ id: '1', attributes: {} }], count: 1 }),
+  },
   'business-central': {
     page: ({ searchParams }) => ({
       value: page(Number(searchParams.get('$skip')), Number(searchParams.get('$top'))).map(
@@ -1046,6 +1058,7 @@ const OPTIONAL_DONE = [
   'active-campaign',
   'attio',
   'azure-devops',
+  'brevo',
   'clickup',
   'coppercrm',
   'front',
@@ -1070,8 +1083,10 @@ const OPTIONAL_EXTRA: Record<string, Record<string, IIncomplete>> = {
 };
 const optionalLimitOf = ({ app, getter }: IField): IIncomplete | undefined =>
   incomplete[app]?.[getter] ?? OPTIONAL_EXTRA[app]?.[getter];
-/** Optional fields whose value only chooses another option's list and is not sent by the action */
+/** Optional fields whose value only chooses another option's list or is dropped by the SDK on develop */
 const OPTIONAL_NOT_SENT = new Set([
+  'brevo/update_company/linkedDeals',
+  'brevo/update_deal/linkedCompaniesIds',
   'google-chat/delete_message/spaceId',
   'google-chat/get_member/spaceId',
   'google-chat/get_message/spaceId',

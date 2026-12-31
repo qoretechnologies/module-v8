@@ -12,6 +12,7 @@ import { createBrevoClient } from '../helpers/constants';
 import { getBrevoCompanyAllowedValues } from '../helpers/get-company-allowed-values';
 import { getBrevoContactAllowedValues } from '../helpers/get-contact-allowed-values';
 import { getBrevoDealAttributeOptionsTypeWithoutAllowedValues } from '../helpers/get-deal-attributes-allowed-values';
+import { optionalTypedId } from '../helpers/typed-id';
 
 const action = 'list_deals';
 
@@ -75,6 +76,7 @@ const options = {
   },
   linkedCompaniesId: {
     type: 'string',
+    allowed_values_creatable: true,
     get_allowed_values: getBrevoCompanyAllowedValues,
     required: false,
   },
@@ -117,12 +119,13 @@ const listDeals = QoreAppCreator.createLocalizedAction<typeof options>({
       dealName,
     } = obj || {};
 
+    const checkedLinkedCompaniesId = optionalTypedId(linkedCompaniesId, 'linkedCompaniesId');
     const client = createBrevoClient(token);
 
     try {
       const response = await client.dealsClient.crmDealsGet(
         dealName,
-        linkedCompaniesId,
+        checkedLinkedCompaniesId,
         linkedContactsId?.toString(),
         offset,
         limit,

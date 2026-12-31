@@ -6,6 +6,7 @@ import { BREVO_APP_NAME, BrevoError } from '../constants';
 import { createBrevoClient } from '../helpers/constants';
 import { getBrevoContactAllowedValues } from '../helpers/get-contact-allowed-values';
 import { getBrevoDealAllowedValues } from '../helpers/get-deal-allowed-values';
+import { optionalTypedId } from '../helpers/typed-id';
 
 const BrevoNewCompanyTrigger = QoreAppCreator.createLocalizedTrigger({
   app: BREVO_APP_NAME,
@@ -20,6 +21,7 @@ const BrevoNewCompanyTrigger = QoreAppCreator.createLocalizedTrigger({
     linkedDealsId: {
       type: 'string',
       required: false,
+      allowed_values_creatable: true,
       get_allowed_values: getBrevoDealAllowedValues,
     },
   },
@@ -31,7 +33,7 @@ const BrevoNewCompanyTrigger = QoreAppCreator.createLocalizedTrigger({
     });
 
     const linkedContactsId = context?.opts?.linkedContactsId;
-    const linkedDealsId = context?.opts?.linkedDealsId;
+    const linkedDealsId = optionalTypedId(context?.opts?.linkedDealsId, 'linkedDealsId');
 
     const getItems = () => {
       return fetchLatestCompanies(token, linkedContactsId, linkedDealsId);
@@ -54,7 +56,7 @@ const BrevoNewCompanyTrigger = QoreAppCreator.createLocalizedTrigger({
     });
 
     const linkedContactsId = context?.opts?.linkedContactsId;
-    const linkedDealsId = context?.opts?.linkedDealsId;
+    const linkedDealsId = optionalTypedId(context?.opts?.linkedDealsId, 'linkedDealsId');
     const companies = await fetchLatestCompanies(token, linkedContactsId, linkedDealsId);
 
     return companies?.length > 0 ? companies[0] : null;

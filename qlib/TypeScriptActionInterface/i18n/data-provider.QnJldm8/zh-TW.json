@@ -1104,8 +1104,8 @@
           "message": "將交易連結至公司"
         },
         "app.QnJldm8.action.Y3JlYXRlX2NvbXBhbnk.option.bGlua2VkRGVhbHM.desc": {
-          "source": "Array of deal IDs to associate with this company.",
-          "message": "要與此公司關聯的交易 ID 陣列。"
+          "source": "Array of deal IDs to associate with this company. The list of choices has at most the first 1000 deals; for another one, type its ID. Check it: a wrong ID can hit another deal.",
+          "message": "要與此公司關聯的交易 ID 陣列。選項最多包含前 1000 筆交易；如需其他交易，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他交易。"
         },
         "app.QnJldm8.action.ZGVsZXRlX2NvbXBhbnk.display_name": {
           "source": "Delete company",
@@ -1128,8 +1128,8 @@
           "message": "要刪除的公司"
         },
         "app.QnJldm8.action.ZGVsZXRlX2NvbXBhbnk.option.Y29tcGFueUlk.desc": {
-          "source": "Unique identifier of the company to delete permanently from your account.",
-          "message": "要從您的帳戶中永久刪除的公司唯一識別碼。"
+          "source": "Unique identifier of the company to delete permanently from your account. The list of choices has at most the first 1000 companies; for another one, type its ID. Check it: a wrong ID can hit another company.",
+          "message": "要從您的帳戶中永久刪除的公司唯一識別碼。選項最多包含前 1000 家公司；如需其他公司，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他公司。"
         },
         "app.QnJldm8.action.Z2V0X2NvbXBhbnk.display_name": {
           "source": "Get company",
@@ -1152,8 +1152,8 @@
           "message": "要檢索的公司"
         },
         "app.QnJldm8.action.Z2V0X2NvbXBhbnk.option.Y29tcGFueUlk.desc": {
-          "source": "Unique identifier of the company to retrieve details for.",
-          "message": "要擷取詳細資訊之公司的唯一識別碼。"
+          "source": "Unique identifier of the company to retrieve details for. The list of choices has at most the first 1000 companies; for another one, type its ID.",
+          "message": "要擷取詳細資訊之公司的唯一識別碼。選項最多包含前 1000 家公司；如需其他公司，請輸入其 ID。"
         },
         "app.QnJldm8.action.bGlzdF9jb21wYW5pZXM.display_name": {
           "source": "List companies",
@@ -1244,8 +1244,8 @@
           "message": "連結至交易的公司"
         },
         "app.QnJldm8.action.bGlzdF9jb21wYW5pZXM.option.bGlua2VkRGVhbHNJZA.desc": {
-          "source": "Filter companies that are associated with a specific deal.",
-          "message": "篩選與特定交易相關聯的公司。"
+          "source": "Filter companies that are associated with a specific deal. The list of choices has at most the first 1000 deals; for another one, type its ID.",
+          "message": "篩選與特定交易相關聯的公司。選項最多包含前 1000 筆交易；如需其他交易，請輸入其 ID。"
         },
         "app.QnJldm8.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.display_name": {
           "source": "Attribute filter",
@@ -1304,8 +1304,8 @@
           "message": "要更新的公司"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.Y29tcGFueUlk.desc": {
-          "source": "Unique identifier of the company to update.",
-          "message": "要更新的公司之唯一識別碼。"
+          "source": "Unique identifier of the company to update. The list of choices has at most the first 1000 companies; for another one, type its ID. Check it: a wrong ID can hit another company.",
+          "message": "要更新的公司之唯一識別碼。選項最多包含前 1000 家公司；如需其他公司，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他公司。"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bmFtZQ.display_name": {
           "source": "Company name",
@@ -1352,8 +1352,8 @@
           "message": "更新交易關聯"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkRGVhbHM.desc": {
-          "source": "Array of deal IDs to associate with this company. Replaces existing associations.",
-          "message": "要與此公司關聯的交易 ID 陣列。這將取代現有的關聯。"
+          "source": "Array of deal IDs to associate with this company. Replaces existing associations. The list of choices has at most the first 1000 deals; for another one, type its ID.",
+          "message": "要與此公司關聯的交易 ID 陣列。這將取代現有的關聯。選項最多包含前 1000 筆交易；如需其他交易，請輸入其 ID。"
         },
         "app.QnJldm8.action.Y3JlYXRlX2RlYWw.display_name": {
           "source": "Create deal",
@@ -1412,8 +1412,8 @@
           "message": "將公司連結至交易"
         },
         "app.QnJldm8.action.Y3JlYXRlX2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWRz.desc": {
-          "source": "Array of company IDs to associate with this deal.",
-          "message": "要與此交易關聯的公司 ID 陣列。"
+          "source": "Array of company IDs to associate with this deal. The list of choices has at most the first 1000 companies; for another one, type its ID. Check it: a wrong ID can hit another company.",
+          "message": "要與此交易關聯的公司 ID 陣列。選項最多包含前 1000 家公司；如需其他公司，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他公司。"
         },
         "app.QnJldm8.action.ZGVsZXRlX2RlYWw.display_name": {
           "source": "Delete deal",
@@ -1436,8 +1436,8 @@
           "message": "要刪除的交易"
         },
         "app.QnJldm8.action.ZGVsZXRlX2RlYWw.option.ZGVhbElk.desc": {
-          "source": "Unique identifier of the deal to delete permanently from your pipeline.",
-          "message": "要從您的管道中永久刪除的交易唯一識別碼。"
+          "source": "Unique identifier of the deal to delete permanently from your pipeline. The list of choices has at most the first 1000 deals; for another one, type its ID. Check it: a wrong ID can hit another deal.",
+          "message": "要從您的管道中永久刪除的交易唯一識別碼。選項最多包含前 1000 筆交易；如需其他交易，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他交易。"
         },
         "app.QnJldm8.action.Z2V0X2RlYWw.display_name": {
           "source": "Get deal",
@@ -1460,8 +1460,8 @@
           "message": "要擷取的交易"
         },
         "app.QnJldm8.action.Z2V0X2RlYWw.option.ZGVhbElk.desc": {
-          "source": "Unique identifier of the deal to retrieve details for.",
-          "message": "要擷取詳細資訊的交易唯一識別碼。"
+          "source": "Unique identifier of the deal to retrieve details for. The list of choices has at most the first 1000 deals; for another one, type its ID.",
+          "message": "要擷取詳細資訊的交易唯一識別碼。選項最多包含前 1000 筆交易；如需其他交易，請輸入其 ID。"
         },
         "app.QnJldm8.action.bGlzdF9kZWFscw.display_name": {
           "source": "List deals",
@@ -1540,8 +1540,8 @@
           "message": "連結至公司的交易"
         },
         "app.QnJldm8.action.bGlzdF9kZWFscw.option.bGlua2VkQ29tcGFuaWVzSWQ.desc": {
-          "source": "Filter deals that are associated with a specific company.",
-          "message": "篩選與特定公司關聯的交易。"
+          "source": "Filter deals that are associated with a specific company. The list of choices has at most the first 1000 companies; for another one, type its ID.",
+          "message": "篩選與特定公司關聯的交易。選項最多包含前 1000 家公司；如需其他公司，請輸入其 ID。"
         },
         "app.QnJldm8.action.bGlzdF9kZWFscw.option.ZGVhbE5hbWU.display_name": {
           "source": "Deal name filter",
@@ -1576,8 +1576,8 @@
           "message": "要更新的交易"
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.ZGVhbElk.desc": {
-          "source": "Unique identifier of the deal to update.",
-          "message": "要更新的交易之唯一識別碼。"
+          "source": "Unique identifier of the deal to update. The list of choices has at most the first 1000 deals; for another one, type its ID. Check it: a wrong ID can hit another deal.",
+          "message": "要更新的交易之唯一識別碼。選項最多包含前 1000 筆交易；如需其他交易，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他交易。"
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bmFtZQ.display_name": {
           "source": "Deal name",
@@ -1624,8 +1624,8 @@
           "message": "更新公司關聯"
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWRz.desc": {
-          "source": "Array of company IDs to associate with this deal. Replaces existing associations.",
-          "message": "要與此交易關聯的公司 ID 陣列。這將取代現有的關聯。"
+          "source": "Array of company IDs to associate with this deal. Replaces existing associations. The list of choices has at most the first 1000 companies; for another one, type its ID.",
+          "message": "要與此交易關聯的公司 ID 陣列。這將取代現有的關聯。選項最多包含前 1000 家公司；如需其他公司，請輸入其 ID。"
         },
         "app.QnJldm8.action.bmV3X2NvbXBhbnk.display_name": {
           "source": "New company",
@@ -1660,8 +1660,8 @@
           "message": "僅對連結至交易的公司觸發"
         },
         "app.QnJldm8.action.bmV3X2NvbXBhbnk.option.bGlua2VkRGVhbHNJZA.desc": {
-          "source": "Optional filter to only trigger when companies are created that are linked to the specified deal.",
-          "message": "選填篩選條件，僅在建立連結至指定交易的公司時觸發。"
+          "source": "Optional filter to only trigger when companies are created that are linked to the specified deal. The list of choices has at most the first 1000 deals; for another one, type its ID.",
+          "message": "選填篩選條件，僅在建立連結至指定交易的公司時觸發。選項最多包含前 1000 筆交易；如需其他交易，請輸入其 ID。"
         },
         "app.QnJldm8.action.bmV3X2xpc3Q.display_name": {
           "source": "New list",
@@ -1732,8 +1732,8 @@
           "message": "僅對連結至公司的交易觸發"
         },
         "app.QnJldm8.action.bmV3X2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWQ.desc": {
-          "source": "Optional filter to only trigger when deals are created that are linked to the specified companies.",
-          "message": "選填篩選條件，僅在建立連結至指定公司的交易時觸發。"
+          "source": "Optional filter to only trigger when deals are created that are linked to the specified companies. The list of choices has at most the first 1000 companies; for another one, type its ID.",
+          "message": "選填篩選條件，僅在建立連結至指定公司的交易時觸發。選項最多包含前 1000 家公司；如需其他公司，請輸入其 ID。"
         }
       }
     }

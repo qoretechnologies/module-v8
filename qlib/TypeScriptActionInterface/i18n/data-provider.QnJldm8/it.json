@@ -1104,8 +1104,8 @@
           "message": "Collega trattative all'azienda"
         },
         "app.QnJldm8.action.Y3JlYXRlX2NvbXBhbnk.option.bGlua2VkRGVhbHM.desc": {
-          "source": "Array of deal IDs to associate with this company.",
-          "message": "Array di ID trattativa da associare a questa azienda."
+          "source": "Array of deal IDs to associate with this company. The list of choices has at most the first 1000 deals; for another one, type its ID. Check it: a wrong ID can hit another deal.",
+          "message": "Array di ID trattativa da associare a questa azienda. Le opzioni comprendono al massimo le prime 1000 trattative; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra trattativa."
         },
         "app.QnJldm8.action.ZGVsZXRlX2NvbXBhbnk.display_name": {
           "source": "Delete company",
@@ -1128,8 +1128,8 @@
           "message": "Azienda da eliminare"
         },
         "app.QnJldm8.action.ZGVsZXRlX2NvbXBhbnk.option.Y29tcGFueUlk.desc": {
-          "source": "Unique identifier of the company to delete permanently from your account.",
-          "message": "Identificatore univoco dell'azienda da eliminare definitivamente dal tuo account."
+          "source": "Unique identifier of the company to delete permanently from your account. The list of choices has at most the first 1000 companies; for another one, type its ID. Check it: a wrong ID can hit another company.",
+          "message": "Identificatore univoco dell'azienda da eliminare definitivamente dal tuo account. Le opzioni comprendono al massimo le prime 1000 aziende; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra azienda."
         },
         "app.QnJldm8.action.Z2V0X2NvbXBhbnk.display_name": {
           "source": "Get company",
@@ -1152,8 +1152,8 @@
           "message": "Azienda da recuperare"
         },
         "app.QnJldm8.action.Z2V0X2NvbXBhbnk.option.Y29tcGFueUlk.desc": {
-          "source": "Unique identifier of the company to retrieve details for.",
-          "message": "Identificatore univoco dell'azienda di cui recuperare i dettagli."
+          "source": "Unique identifier of the company to retrieve details for. The list of choices has at most the first 1000 companies; for another one, type its ID.",
+          "message": "Identificatore univoco dell'azienda di cui recuperare i dettagli. Le opzioni comprendono al massimo le prime 1000 aziende; per un'altra, digita il suo ID."
         },
         "app.QnJldm8.action.bGlzdF9jb21wYW5pZXM.display_name": {
           "source": "List companies",
@@ -1244,8 +1244,8 @@
           "message": "Aziende collegate all'opportunità"
         },
         "app.QnJldm8.action.bGlzdF9jb21wYW5pZXM.option.bGlua2VkRGVhbHNJZA.desc": {
-          "source": "Filter companies that are associated with a specific deal.",
-          "message": "Filtra le aziende associate a un'opportunità specifica."
+          "source": "Filter companies that are associated with a specific deal. The list of choices has at most the first 1000 deals; for another one, type its ID.",
+          "message": "Filtra le aziende associate a un'opportunità specifica. Le opzioni comprendono al massimo le prime 1000 trattative; per un'altra, digita il suo ID."
         },
         "app.QnJldm8.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.display_name": {
           "source": "Attribute filter",
@@ -1304,8 +1304,8 @@
           "message": "Azienda da aggiornare"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.Y29tcGFueUlk.desc": {
-          "source": "Unique identifier of the company to update.",
-          "message": "Identificatore univoco dell'azienda da aggiornare."
+          "source": "Unique identifier of the company to update. The list of choices has at most the first 1000 companies; for another one, type its ID. Check it: a wrong ID can hit another company.",
+          "message": "Identificatore univoco dell'azienda da aggiornare. Le opzioni comprendono al massimo le prime 1000 aziende; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra azienda."
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bmFtZQ.display_name": {
           "source": "Company name",
@@ -1352,8 +1352,8 @@
           "message": "Aggiorna le associazioni delle trattative"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkRGVhbHM.desc": {
-          "source": "Array of deal IDs to associate with this company. Replaces existing associations.",
-          "message": "Array di ID trattativa da associare a questa azienda. Sostituisce le associazioni esistenti."
+          "source": "Array of deal IDs to associate with this company. Replaces existing associations. The list of choices has at most the first 1000 deals; for another one, type its ID.",
+          "message": "Array di ID trattativa da associare a questa azienda. Sostituisce le associazioni esistenti. Le opzioni comprendono al massimo le prime 1000 trattative; per un'altra, digita il suo ID."
         },
         "app.QnJldm8.action.Y3JlYXRlX2RlYWw.display_name": {
           "source": "Create deal",
@@ -1412,8 +1412,8 @@
           "message": "Collega aziende alla trattativa"
         },
         "app.QnJldm8.action.Y3JlYXRlX2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWRz.desc": {
-          "source": "Array of company IDs to associate with this deal.",
-          "message": "Array di ID azienda da associare a questa trattativa."
+          "source": "Array of company IDs to associate with this deal. The list of choices has at most the first 1000 companies; for another one, type its ID. Check it: a wrong ID can hit another company.",
+          "message": "Array di ID azienda da associare a questa trattativa. Le opzioni comprendono al massimo le prime 1000 aziende; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra azienda."
         },
         "app.QnJldm8.action.ZGVsZXRlX2RlYWw.display_name": {
           "source": "Delete deal",
@@ -1436,8 +1436,8 @@
           "message": "Opportunità da eliminare"
         },
         "app.QnJldm8.action.ZGVsZXRlX2RlYWw.option.ZGVhbElk.desc": {
-          "source": "Unique identifier of the deal to delete permanently from your pipeline.",
-          "message": "Identificatore univoco dell'opportunità da eliminare definitivamente dalla tua pipeline."
+          "source": "Unique identifier of the deal to delete permanently from your pipeline. The list of choices has at most the first 1000 deals; for another one, type its ID. Check it: a wrong ID can hit another deal.",
+          "message": "Identificatore univoco dell'opportunità da eliminare definitivamente dalla tua pipeline. Le opzioni comprendono al massimo le prime 1000 trattative; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra trattativa."
         },
         "app.QnJldm8.action.Z2V0X2RlYWw.display_name": {
           "source": "Get deal",
@@ -1460,8 +1460,8 @@
           "message": "Opportunità da recuperare"
         },
         "app.QnJldm8.action.Z2V0X2RlYWw.option.ZGVhbElk.desc": {
-          "source": "Unique identifier of the deal to retrieve details for.",
-          "message": "Identificatore univoco dell'opportunità di cui recuperare i dettagli."
+          "source": "Unique identifier of the deal to retrieve details for. The list of choices has at most the first 1000 deals; for another one, type its ID.",
+          "message": "Identificatore univoco dell'opportunità di cui recuperare i dettagli. Le opzioni comprendono al massimo le prime 1000 trattative; per un'altra, digita il suo ID."
         },
         "app.QnJldm8.action.bGlzdF9kZWFscw.display_name": {
           "source": "List deals",
@@ -1540,8 +1540,8 @@
           "message": "Trattative collegate all'azienda"
         },
         "app.QnJldm8.action.bGlzdF9kZWFscw.option.bGlua2VkQ29tcGFuaWVzSWQ.desc": {
-          "source": "Filter deals that are associated with a specific company.",
-          "message": "Filtra le trattative associate a un'azienda specifica."
+          "source": "Filter deals that are associated with a specific company. The list of choices has at most the first 1000 companies; for another one, type its ID.",
+          "message": "Filtra le trattative associate a un'azienda specifica. Le opzioni comprendono al massimo le prime 1000 aziende; per un'altra, digita il suo ID."
         },
         "app.QnJldm8.action.bGlzdF9kZWFscw.option.ZGVhbE5hbWU.display_name": {
           "source": "Deal name filter",
@@ -1576,8 +1576,8 @@
           "message": "Trattativa da aggiornare"
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.ZGVhbElk.desc": {
-          "source": "Unique identifier of the deal to update.",
-          "message": "Identificatore univoco della trattativa da aggiornare."
+          "source": "Unique identifier of the deal to update. The list of choices has at most the first 1000 deals; for another one, type its ID. Check it: a wrong ID can hit another deal.",
+          "message": "Identificatore univoco della trattativa da aggiornare. Le opzioni comprendono al massimo le prime 1000 trattative; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra trattativa."
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bmFtZQ.display_name": {
           "source": "Deal name",
@@ -1624,8 +1624,8 @@
           "message": "Aggiorna le associazioni aziendali"
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWRz.desc": {
-          "source": "Array of company IDs to associate with this deal. Replaces existing associations.",
-          "message": "Array di ID azienda da associare a questa trattativa. Sostituisce le associazioni esistenti."
+          "source": "Array of company IDs to associate with this deal. Replaces existing associations. The list of choices has at most the first 1000 companies; for another one, type its ID.",
+          "message": "Array di ID azienda da associare a questa trattativa. Sostituisce le associazioni esistenti. Le opzioni comprendono al massimo le prime 1000 aziende; per un'altra, digita il suo ID."
         },
         "app.QnJldm8.action.bmV3X2NvbXBhbnk.display_name": {
           "source": "New company",
@@ -1660,8 +1660,8 @@
           "message": "Attiva solo per le aziende collegate alla trattativa"
         },
         "app.QnJldm8.action.bmV3X2NvbXBhbnk.option.bGlua2VkRGVhbHNJZA.desc": {
-          "source": "Optional filter to only trigger when companies are created that are linked to the specified deal.",
-          "message": "Filtro opzionale per attivare la funzione solo quando vengono create aziende collegate alla trattativa specificata."
+          "source": "Optional filter to only trigger when companies are created that are linked to the specified deal. The list of choices has at most the first 1000 deals; for another one, type its ID.",
+          "message": "Filtro opzionale per attivare la funzione solo quando vengono create aziende collegate alla trattativa specificata. Le opzioni comprendono al massimo le prime 1000 trattative; per un'altra, digita il suo ID."
         },
         "app.QnJldm8.action.bmV3X2xpc3Q.display_name": {
           "source": "New list",
@@ -1732,8 +1732,8 @@
           "message": "Attiva solo per le trattative collegate ad aziende"
         },
         "app.QnJldm8.action.bmV3X2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWQ.desc": {
-          "source": "Optional filter to only trigger when deals are created that are linked to the specified companies.",
-          "message": "Filtro opzionale per attivare la funzione solo quando vengono create trattative collegate alle aziende specificate."
+          "source": "Optional filter to only trigger when deals are created that are linked to the specified companies. The list of choices has at most the first 1000 companies; for another one, type its ID.",
+          "message": "Filtro opzionale per attivare la funzione solo quando vengono create trattative collegate alle aziende specificate. Le opzioni comprendono al massimo le prime 1000 aziende; per un'altra, digita il suo ID."
         }
       }
     }

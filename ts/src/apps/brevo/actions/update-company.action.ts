@@ -6,6 +6,7 @@ import { getBrevoCompanyAllowedValues } from '../helpers/get-company-allowed-val
 import { getBrevoCompanyAttributeOptionsTypeWithAllowedValues } from '../helpers/get-company-attributes-allowed-values';
 import { getBrevoContactAllowedValues } from '../helpers/get-contact-allowed-values';
 import { getBrevoDealAllowedValues } from '../helpers/get-deal-allowed-values';
+import { optionalTypedIds, typedId } from '../helpers/typed-id';
 
 const action = 'update_company';
 
@@ -13,6 +14,7 @@ const options = {
   companyId: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getBrevoCompanyAllowedValues,
   },
   name: {
@@ -38,6 +40,7 @@ const options = {
       type: 'list',
       element_type: 'string',
     },
+    element_allowed_values_creatable: true,
     get_element_allowed_values: getBrevoDealAllowedValues,
     required: false,
   },
@@ -57,14 +60,16 @@ const updateCompany = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     const { name, attributes, linkedContactsIds, linkedDeals } = obj || {};
+    const checkedCompanyId = typedId(companyId, 'companyId');
+    const checkedLinkedDeals = optionalTypedIds(linkedDeals, 'linkedDeals');
 
     const client = createBrevoClient(token);
 
     try {
-      await client.companiesClient.companiesIdPatch(companyId, {
+      await client.companiesClient.companiesIdPatch(checkedCompanyId, {
         ...(name && { name }),
         ...(attributes && Object.keys(attributes).length > 0 && { attributes }),
-        ...(linkedDeals?.length && { linkedDeals }),
+        ...(checkedLinkedDeals?.length && { linkedDeals: checkedLinkedDeals }),
         ...(linkedContactsIds?.length && { linkedContactsIds }),
       });
 
