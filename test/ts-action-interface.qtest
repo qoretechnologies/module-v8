@@ -65,6 +65,7 @@ public class TypeScriptActionInterfaceTest inherits QUnit::Test {
         addTestCase("event provider copies", \eventProviderCopyTest());
         addTestCase("tenants cannot store the host's event checkpoints", \eventCheckpointTenantTest());
         addTestCase("event final checkpoint", \eventFinalCheckpointTest());
+        addTestCase("event checkpoint in the form of a single poll", \eventCheckpointFormTest());
         addTestCase("event provider copy checkpoints", \eventCopyCheckpointTest());
         addTestCase("event provider restart", \eventRestartTest());
         addTestCase("event checkpoint persistence of a running provider", \eventRunningPersistenceTest());
@@ -548,6 +549,25 @@ async function runWithTimeout(promise, delay) {
         # the stop waits for the event function, which stores its final position as the run ends
         prov.stopEvents();
         assertEq(({"version": 1, "seq": 1, "state": {"final": 1}},), saved.get());
+    }
+
+    #! checkpoint.set() takes the second argument of a single poll, which has no meaning here
+    private eventCheckpointFormTest() {
+        TypeScriptAppRestConnection conn = getTestConnection();
+        TypeScriptActionEventDataProvider prov = getEventProvider(conn, "js-event-checkpoint");
+        WaitableList saved();
+        MyObserver o();
+        prov.registerObserver(o);
+        prov.setCheckpointPersistence({"version": 1, "seq": 1, "state": {"cursor": 1, "more_arg": True}},
+            sub (hash<auto> checkpoint) {
+                saved.add(checkpoint);
+            });
+        prov.observersReady();
+        on_exit prov.stopEvents();
+        assertEq(1, o.waitForEvent().data.code);
+        # the stop waits for the event function, which stores its position and returns
+        prov.stopEvents();
+        assertEq(({"version": 1, "seq": 2, "state": {"cursor": 2}},), saved.get());
     }
 
     #! A copy of a provider does not store with the saver that the host configured for the original

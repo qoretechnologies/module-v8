@@ -1,0 +1,220 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# Every write of the module into the internal_info or the transient_info of a connection is made by
+# TypeScriptAppRestConnection::writeInfoIntern(), the fixed operation of the capability that the module makes while it
+# is initialized; this test reads the module's sources and finds any other write
+#
+# Not found (named limits of the scanner): a write through a computed name (c{"internal_" + "info"}) or through a
+# member name in a variable, parentheses around the member itself ((c.internal_info) = ...), remove or delete with
+# braces or a call before the member (remove c{"x"}.internal_info), braces of a value that go over several lines, a
+# write by a function that is given the value (not a reference) and changes an object in it, and the TypeScript and
+# JavaScript sources of the apps below ts/, whose code has no Qore objects
+%modern
+%requires qore >= 3.0
+%requires QUnit
+%requires Util
+%exec-class ConnectionInfoWritesTest
+
+class ConnectionInfoWritesTest inherits QUnit::Test {
+    public {
+        #! the method that makes the writes, and the file that has it
+        const WriterFile = "qlib/TypeScriptActionInterface/TypeScriptAppRestConnection.qc";
+        const Writer = "writeInfoIntern";
+
+        #! the suffixes of the files that are read
+        const Suffixes = ("qc", "qm", "q", "ql", "qr", "qpp", "cpp", "h", "js", "cjs", "mjs", "ts");
+
+        #! the name of a member
+        const Member = "\\b(internal_info|transient_info)\\b";
+        #! one of its values (also with a quoted name) or a slice of it
+        const Suffix = "(\\.\\s*\\w+|\\.\\s*\"[^\"]*\"|\\{[^}]*\\}|\\[[^]]*\\])*";
+        #! an assignment operator
+        const Ops = "(:=|@=|=(?![=~])|\\+=|-=|\\*=|/=|%=|&=|\\|=|\\^=|<<=|>>=|\\?\\?=|\\?\\*=|\\+\\+|--"
+            "|=~\\s*(s|tr|y)\\b)";
+        #! a member, one of its values or a slice of it, then an assignment operator
+        const AssignPattern = Member + "\\s*" + Suffix + "\\s*" + Ops;
+        #! a list assignment, whose last element is the member
+        const ListAssignPattern = Member + "[^;=()]*\\)\\s*=(?![=~])";
+        #! the member at the end of a line, written by the next line
+        const LineEndPattern = Member + "\\s*" + Suffix + "\\s*$";
+        #! the start of a line that writes the member at the end of the line before
+        const LineStartPattern = "^\\s*" + Ops;
+        #! an operator that changes its operand, or a reference
+        const ChangePattern = "(\\b(remove|delete|splice|extract|push|unshift|pop|shift|trim|chomp)\\b"
+            "|\\\\|\\+\\+|--)\\s*"
+            "[\\w.]*\\b(internal_info|transient_info)\\b";
+        #! the name of the member as a string, as for a write by name
+        const NamePattern = "[\"'](internal_info|transient_info)[\"']";
+    }
+
+    constructor() : QUnit::Test("ConnectionInfoWrites", "1.0", \ARGV) {
+        addTestCase("the scanner finds each form of a write", \scannerTest());
+        addTestCase("the scanner finds no write in reads and comments", \readsTest());
+        addTestCase("the module writes the members only in its fixed operation", \moduleTest());
+        addTestCase("the fixed operation is the target of the capability", \capabilityTest());
+        set_return_value(main());
+    }
+
+    scannerTest() {
+        list<string> writes = (
+            "c.internal_info = info;",
+            "probe.internal_info += {\"sandboxed\": True};",
+            "probe.internal_info.sandboxed = False;",
+            "c.internal_info{\"a\"} = 1;",
+            "c.internal_info{\"a\", \"b\"} = h;",
+            "c.transient_info{name}{k} = value{k};",
+            "c.internal_info -= \"a\";",
+            "c.internal_info ??= {};",
+            "c.internal_info := info;",
+            "c.internal_info @= info;",
+            "c.internal_info.\"sandboxed\" = True;",
+            "c.internal_info.name =~ s/a/b/;",
+            "c.internal_info.name =~ tr/a-z/A-Z/;",
+            "trim c.internal_info.name;",
+            "chomp c.transient_info.name;",
+            "(a, c.internal_info) = l;",
+            "remove c.internal_info.sandboxed;",
+            "delete c.transient_info;",
+            "push c.internal_info.list, 1;",
+            "splice c.internal_info.list, 0, 1;",
+            "reference r = \\c.internal_info;",
+            "f(\\c.transient_info);",
+            "c.internal_info.count++;",
+            "++c.internal_info.count;",
+            "c{\"internal_info\"} = info;",
+            "set_member(c, 'transient_info', info);",
+        );
+        foreach string line in (writes) {
+            assertEq(1, scanText(line).size(), sprintf("found in %y", line));
+        }
+        # a write split over two lines is found at its first line
+        assertEq((1,), (map $1.line, scanText("c.internal_info\n    = info;")), "a write over two lines");
+        assertEq((2,), (map $1.line, scanText("x();\nc.internal_info{\"a\"}\n    += {};")), "a write over two lines");
+    }
+
+    readsTest() {
+        list<string> reads = (
+            "if (conn.internal_info.sandboxed === True) {",
+            "hash<auto> info = conn.internal_info ?? {};",
+            "return conn.internal_info == other.internal_info;",
+            "if (conn.internal_info =~ /x/) {",
+            "if (conn.internal_info.sandboxed) a = 1;",
+            "f(conn.internal_info);\n    x = 1;",
+            "# probe.internal_info = info;",
+            "    \\c internal_info is public",
+            "// c.transient_info = x;",
+        );
+        foreach string line in (reads) {
+            assertEq(0, scanText(line).size(), sprintf("not found in %y", line));
+        }
+    }
+
+    moduleTest() {
+        string root = normalize_dir(get_script_dir() + "/..");
+        list<string> found = ();
+        int files;
+        foreach string dir in (("qlib", "src")) {
+            foreach string path in (listFiles(root + "/" + dir)) {
+                ++files;
+                string rel = path.substr(root.size() + 1);
+                string text = ReadOnlyFile::readTextFile(path);
+                foreach hash<auto> w in (scanText(text)) {
+                    if (rel == WriterFile && inWriter(text, w.line)) {
+                        continue;
+                    }
+                    found += sprintf("%s:%d: %s", rel, w.line, trim(w.text));
+                }
+            }
+        }
+        assertGt(0, files, "the module's sources are read");
+        assertEq((), found, "no write of internal_info or transient_info outside " + Writer + "()");
+        # the fixed operation has its two writes
+        string text = ReadOnlyFile::readTextFile(root + "/" + WriterFile);
+        int in_writer = (select scanText(text), inWriter(text, $1.line)).size();
+        assertEq(2, in_writer, "the fixed operation replaces the value or adds the owner's marks");
+    }
+
+    capabilityTest() {
+        string root = normalize_dir(get_script_dir() + "/..");
+        string text = ReadOnlyFile::readTextFile(root + "/" + WriterFile);
+        # the file is not given to the assertions, which would show all of it
+        assertTrue(regex(text, "static code write_info\\s*=\\s*SandboxManager::createSystemPolicyCall\\(\\s*"
+            "\\\\TypeScriptAppRestConnection::" + Writer + "\\(\\)\\);"), "the capability is made in a static "
+            "member, while the module is initialized");
+        assertTrue(regex(text, "private:internal static " + Writer + "\\("), "the fixed operation is private:internal");
+        # the capability is named twice: where it is made, and in writeInfo(), which calls it
+        assertEq(2, (text =~ x/\b(write_info)\b/g).size(), "the capability is used only by writeInfo()");
+        assertEq(1, (text =~ x/(call_function\(write_info\b)/g).size(), "one call of the capability");
+    }
+
+    #! Returns the writes in a text: the line number and its text
+    private list<hash<auto>> scanText(string text) {
+        list<hash<auto>> rv = ();
+        list<string> lines = text.split("\n");
+        for (int i = 0; i < lines.size(); ++i) {
+            string code = stripComment(lines[i]);
+            if (!code.val()) {
+                continue;
+            }
+            if (regex(code, AssignPattern) || regex(code, ChangePattern) || regex(code, NamePattern)
+                || regex(code, ListAssignPattern)
+                || (regex(code, LineEndPattern) && (i + 1) < lines.size()
+                    && regex(stripComment(lines[i + 1]), LineStartPattern))) {
+                rv += {"line": i + 1, "text": lines[i]};
+            }
+        }
+        return rv;
+    }
+
+    #! Returns the code of a line without a comment; a documentation line has no code
+    private string stripComment(string line) {
+        string t = trim(line);
+        if (t =~ /^(#|\/\/|\/\*\*|\*|@)/ || t =~ /^\\c /) {
+            return "";
+        }
+        # a comment after the code
+        return (line =~ x/^([^#]*?)\s+#\s/)[0] ?? line;
+    }
+
+    #! Returns True if a line is in the body of the fixed operation
+    private bool inWriter(string text, int line) {
+        list<string> lines = text.split("\n");
+        int start = -1;
+        for (int i = 0; i < lines.size(); ++i) {
+            if (regex(lines[i], "private:internal static " + Writer + "\\(")) {
+                start = i + 1;
+                break;
+            }
+        }
+        if (start < 0) {
+            return False;
+        }
+        # the body ends at the first line that closes it at the method's indentation
+        int end = start;
+        while (end < lines.size() && lines[end - 1] !~ /^    }\s*$/) {
+            ++end;
+        }
+        return line > start && line < end;
+    }
+
+    #! Returns the files of the module's sources below a directory
+    private list<string> listFiles(string dir) {
+        list<string> rv = ();
+        Dir d();
+        if (!d.chdir(dir)) {
+            return rv;
+        }
+        foreach string name in (d.listFiles()) {
+            *string ext = (name =~ x/\.([^.]+)$/)[0];
+            if (ext && inlist(ext, Suffixes)) {
+                rv += dir + "/" + name;
+            }
+        }
+        foreach string sub_dir in (d.listDirs()) {
+            rv += listFiles(dir + "/" + sub_dir);
+        }
+        return rv;
+    }
+}

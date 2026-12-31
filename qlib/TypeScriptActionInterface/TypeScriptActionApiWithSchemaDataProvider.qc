@@ -1171,7 +1171,9 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
             id ? sprintf(", ID %y", id) : "; no ID is shown", text);
         if (inlist(ex.err, TsaiProcessState::StopErrors) || ex.err =~ /^TS-TENANT-/) {
             auto arg = ex.arg;
-            if (arg.typeCode() == NT_HASH) {
+            # the argument of a cancellation stays the same hash: a copy would hide from a CancellationScope of the
+            # caller that the cancellation is its own (CancellationScope::isOwn())
+            if (arg.typeCode() == NT_HASH && (arg.hasKey("alterr") || arg.hasKey("may_have_completed"))) {
                 arg = cast<hash>(arg) - "alterr";
                 if (arg.hasKey("may_have_completed")) {
                     # the key tells about the converter's call only; the request of the action was carried out

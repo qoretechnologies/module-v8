@@ -68,6 +68,11 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                 "val = call_function_args(get, argv);": "the caller's own code",
                 "call_function(set_created_mask, client);":
                     "the module's own mask for a client that it has just created",
+                # writeInfo(): "write_info" is private to the class and set only where it is declared, while the module
+                # is initialized, to a system-policy capability of writeInfoIntern(), which runs no code of an app: it
+                # checks the owner's marks and assigns them to a connection that the module made for a check
+                "call_function(write_info, conn, info, replace);":
+                    "the module's own write of the owner's marks into a connection that it made for a check",
                 "ctx = call_function(resolver, conn);": "the host's tenant context resolver",
             },
             "TenantActionRunner.qc": {

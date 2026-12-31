@@ -58,6 +58,23 @@ const ways = {
         const abort = () => { r.abort(); r.abort(); };
         later ? setImmediate(() => setImmediate(abort)) : abort();
     },
+    // the listeners come after abort(), as Node.js allows it; the event comes once and never inside the call
+    listened: (n, end) => {
+        const r = open();
+        if (end) r.end('a');
+        r.abort();
+        for (const e of ['abort', 'close']) { r.on(e, () => errors.push(e)); }
+        r.abort();
+        errors.push('returned');
+    },
+    // a request that is refused already, and is aborted then
+    stopped: (n) => {
+        const r = open();
+        for (const e of ['abort', 'close']) { r.on(e, () => errors.push(e)); }
+        r.write(new Uint8Array(n));
+        r.abort();
+        errors.push('returned');
+    },
     // the callback of a part that is refused
     refused: (n, method) => { open()[method](new Uint8Array(n), (e) => errors.push('callback ' + e.code)); },
     ended: () => { open().end('YWJj', 'base64'); },
@@ -110,6 +127,7 @@ globalThis.run = (way, n, arg) => { ways[way](n, arg); };
         addTestCase("a text with an encoding", \encodingTest());
         addTestCase("a buffer that changes", \changingTest());
         addTestCase("a request that is aborted", \abortTest());
+        addTestCase("a listener that is added after abort()", \abortListenerTest());
         addTestCase("the limit", \limitTest());
         addTestCase("the callback of a part that is refused", \callbackTest());
         addTestCase("without the option", \textTest());
@@ -195,8 +213,24 @@ globalThis.run = (way, n, arg) => { ways[way](n, arg); };
 
     #! The events are those of Node.js, in any order: an abort is no error before the request has a socket there
     abortTest() {
-        assertEq(("abort", "close"), sort(run("aborted")));
-        assertEq(("ECONNRESET", "abort", "close"), sort(run("aborted", NOTHING, NOTHING, True)));
+        # the event of abort() comes first
+        assertEq(("abort", "close"), run("aborted"));
+        assertEq(("abort", "ECONNRESET", "close"), run("aborted", NOTHING, NOTHING, True));
+        assertEq((), bodies);
+    }
+
+    #! The event of abort() comes after the code that called it, and once
+    abortListenerTest() {
+        foreach bool ended in (False, True) {
+            assertEq(("returned", "abort", "close"), run("listened", NOTHING, NOTHING, ended),
+                sprintf("ended: %y", ended));
+        }
+        # a body over the limit: the refusal is reported as well, and nothing is sent
+        list<auto> events = run("stopped", MaxBody + 1);
+        assertEq("returned", events[0]);
+        assertEq(1, (select events, $1 == "abort").size(), sprintf("%y", events));
+        assertEq(1, (select events, $1 == "close").size(), sprintf("%y", events));
+        assertEq(4, events.size(), sprintf("%y", events));
         assertEq((), bodies);
     }
 

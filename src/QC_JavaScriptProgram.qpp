@@ -62,8 +62,8 @@ hashdecl V8::JavaScriptRejectionInfo {
 //! Program for embedding and executing JavaScript code
 /**
     @note JavaScript code cannot be run in a child process created with \c fork() by a process that loaded the
-    module, since the threads of V8 and Node.js exist only in the parent: using a program of the parent or creating
-    a program there raises \c JAVASCRIPT-PROGRAM-ERROR.  The child can still exit or end its script normally
+    module, since the threads of V8 and Node.js exist only in the parent: using, changing or copying a program of the
+    parent or creating a program there raises \c JAVASCRIPT-PROGRAM-ERROR.  The child can still exit or end its script normally
 */
 qclass JavaScriptProgram [arg=QoreV8ProgramData* jsp; ns=V8; dom=EMBEDDED_LOGIC,UNCONTROLLED_API];
 
@@ -381,6 +381,8 @@ v8pgm.setSaveReferenceCallback(callback);
     set, then the standard thread-local implementation is used where %Qore references are saved in a thread-local
     hash.
 
+    @throw JAVASCRIPT-PROGRAM-ERROR called in a child process created with @ref Qore::fork() "fork()"
+
     @see @ref v8_qore_reference_managementguide for more information
 */
 JavaScriptProgram::setSaveReferenceCallback(*code save_reference_callback) [dom=PROCESS;flags=NAMED_ARGS] {
@@ -407,7 +409,8 @@ int JavaScriptProgram::spinOnce() {
     @param function a function of a JavaScript program; nothing is done for any other function
 
     @return @ref True if a pass was made; @ref False if \a function is no function of a JavaScript program, if the
-    program can't be used any more, or if the calling thread is running code of the program already
+    program can't be used any more (also in a child process created with @ref Qore::fork() "fork()"), or if the
+    calling thread is running code of the program already
 
     @throw JAVASCRIPT-PROGRAM-ERROR the program was terminated in the pass
 

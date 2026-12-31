@@ -4,6 +4,16 @@
 
     @tableofcontents
 
+    @section v8_2_4_2 v8 Module Version 2.4.2
+    - @ref V8::JavaScriptProgram::spinFunctionOnce() "JavaScriptProgram::spinFunctionOnce()" returns at once in a child
+      process created with @ref Qore::fork() "fork()"
+    - @ref V8::JavaScriptProgram::setSaveReferenceCallback() "JavaScriptProgram::setSaveReferenceCallback()",
+      @ref V8::JavaScriptObject::getProgram() "JavaScriptObject::getProgram()" and copying a program raise
+      \c JAVASCRIPT-PROGRAM-ERROR in such a child process
+    - in restricted programs, the \c "abort" event of an HTTP request comes after the call of \c abort(), as in Node.js,
+      so that a listener that is added after the call gets it; an exception that a listener raises is an uncaught
+      exception of the program, and is no longer raised by the call of \c abort()
+
     @section v8_2_4_1 v8 Module Version 2.4.1
     - @ref V8::JavaScriptProgram::spinOnce() "JavaScriptProgram::spinOnce()" also makes its pass if only connections are
       left that are kept open for the next request

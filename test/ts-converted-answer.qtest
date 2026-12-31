@@ -133,6 +133,7 @@ class ConvertedAnswerTest inherits QUnit::Test {
         addTestCase("with child processes: the converter fails", \failedConverterTest());
         addTestCase("the child process ends while it converts the answer", \endedChildTest());
         addTestCase("the call is cancelled while the answer is converted", \cancelledTest());
+        addTestCase("a CancellationScope of the caller cancels the call while the answer is converted", \scopeTest());
         addTestCase("no child process starts for the converter", \noChildTest());
         set_return_value(main());
     }
@@ -452,6 +453,33 @@ class ConvertedAnswerTest inherits QUnit::Test {
         cancel_thread(tid);
         checkAnswered(getWithin(q, 1m, "the cancelled call did not end within a minute"), "THREAD-CANCELLED",
             "cancelled", "THREAD-CANCELLED");
+    }
+
+    #! The error says that the service has answered, and the caller still knows its own cancellation by the argument
+    scopeTest() {
+        Queue scopes();
+        Queue q();
+        background sub () {
+            CancellationScope scope();
+            scopes.push(scope);
+            hash<auto> rv = {};
+            try {
+                rv.result = callOnce("waits", "host");
+            } catch (hash<ExceptionInfo> ex) {
+                rv.err = ex.err;
+                rv.desc = ex.desc;
+                rv.own = scope.isOwn(ex);
+            }
+            scope.release();
+            q.push(rv);
+        }();
+        on_exit handler.release.push(True);
+        CancellationScope scope = scopes.get(Guard);
+        getWithin(handler.held, 2m, "the converter did not send its request within 2 minutes");
+        scope.cancel("the caller has no more time");
+        hash<auto> rv = getWithin(q, 1m, "the cancelled call did not end within a minute");
+        assertEq({"err": "THREAD-CANCELLED", "own": True}, rv - "desc");
+        assertRegex("the service has carried out the request", rv.desc);
     }
 
     #! Each child has ended while no call ran, and none can start

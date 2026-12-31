@@ -23,6 +23,24 @@
 %exec-class AppInitializationTest
 
 %ifndef MISSING_EXTERNAL_MODULE
+#! Calls a closure when its default value is read, and checks for a stop then
+class StoppingType inherits QoreDataType {
+    private {
+        code read;
+    }
+
+    constructor(code read) : QoreDataType(StringOrNothingType) {
+        self.read = read;
+    }
+
+    auto getDefaultValue() {
+        read();
+        # each lock checks for a stop
+        Mutex m();
+        AutoLock al(m);
+    }
+}
+
 #! Cancels the thread that wakes the others
 class CancellingCondition inherits Condition {
     broadcast() {
@@ -97,6 +115,8 @@ class AppInitializationTest inherits QUnit::Test {
         addTestCase("bulk failures remain isolated and retryable", \bulkTest());
         addTestCase("action failures retain their action identity", \actionFailureTest());
         addTestCase("an app is usable after its initialization is cancelled", \cancelTest());
+        addTestCase("the catalogue gets no argument of an error, also of a stop", \catalogueArgumentTest());
+        addTestCase("a stop while the default value of a type is read", \typeStopTest());
         addTestCase("the actions of an app are registered after its own initialization", \actionOrderTest());
         addTestCase("the next user registers the actions that a cancelled call left", \actionCancelTest());
         addTestCase("two calls initialize an app and its actions at the same time", \twoCallsTest());
@@ -278,6 +298,133 @@ class AppInitializationTest inherits QUnit::Test {
             assertNothing(result.get(30s).err, sprintf("the next initialization in round %d", i));
             TypeScriptActionInterface::checkAppActions(app);
             assertEq("read", DataProviderActionCatalog::getAppActionEx(app, "read").action);
+        }
+    }
+
+    #! An app can give its own error the code of a stop: neither its text nor its argument comes out of the catalogue
+    /** A caller that is really cancelled still gets its own cancellation at its next check
+    */
+    private catalogueArgumentTest() {
+        JavaScriptProgramPool pool("", "catalogue-argument.js", sub (JavaScriptProgram pgm) {});
+        foreach string kind in ("the app's own error", "a CancellationScope of the caller") {
+            string app = "CatalogueArgument-" + get_random_string(8);
+            on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+            CancellationScope scope();
+            bool first = True;
+            hash<auto> info = appInfo(app);
+            info.schema_metadata = hash<auto> sub () {
+                if (first) {
+                    first = False;
+                    if (kind == "the app's own error") {
+                        throw "THREAD-CANCELLED", "made-up text", {"value": "made-up argument"};
+                    }
+                    # cancelled here: the next check of this thread raises it, with this reason in its argument
+                    Counter done(1);
+                    background sub () {
+                        on_exit done.dec();
+                        scope.cancel("made-up reason");
+                    }();
+                    defer_thread_cancel(\done.waitForZero());
+                }
+                return {};
+            };
+            TypeScriptActionInterface::registerApp(info, pool);
+            TypeScriptActionInterface::registerAction(actionInfo(app), pool);
+            hash<auto> rv = {};
+            try {
+                DataProviderActionCatalog::getAppEx(app);
+            } catch (hash<ExceptionInfo> ex) {
+                rv = {"err": ex.err, "desc": ex.desc, "arg": ex.arg, "raised": scope.isOwn(ex)};
+            }
+            bool own = False;
+            if (kind != "the app's own error") {
+                Mutex m();
+                try {
+                    AutoLock al(m);
+                } catch (hash<ExceptionInfo> ex) {
+                    own = scope.isOwn(ex);
+                }
+            }
+            scope.release();
+            assertEq("THREAD-CANCELLED", rv.err, kind);
+            # with the scope, the catalogue can itself reach a check while the cancellation is pending, which then comes
+            # to this thread directly from there; that is the caller's own error, with the caller's own reason, and none
+            # that the catalogue got.  Which check is the first is not fixed.  Any other error has neither text nor
+            # argument of the first one
+            if (!rv.raised) {
+                assertNothing(rv.arg, kind);
+                assertEq(-1, rv.desc.find("made-up"), rv.desc);
+            }
+            if (kind == "the app's own error") {
+                assertFalse(rv.raised, kind);
+            } else {
+                assertTrue(own, kind);
+            }
+            # a stop is no failure of the app, and the next caller starts it
+            assertEq((), DataProviderActionCatalog::getInitializationFailures((app,)), kind);
+            assertEq(app, DataProviderActionCatalog::getAppEx(app).name, kind);
+        }
+    }
+
+    #! The error of a type is made without the values in its text; a cancellation of the caller stays as it is
+    private typeStopTest() {
+        CancellationScope scope();
+        StoppingType type(sub () {
+            Counter done(1);
+            background sub () {
+                on_exit done.dec();
+                scope.cancel("the caller has no more time");
+            }();
+            defer_thread_cancel(\done.waitForZero());
+        });
+        hash<auto> rv = {};
+        hash<auto> h = {};
+        try {
+            TypeScriptActionInterface::getFieldHash("path", "field", type, \h);
+        } catch (hash<ExceptionInfo> ex) {
+            rv.err = ex.err;
+            rv.own = scope.isOwn(ex);
+        }
+        scope.release();
+        assertEq({"err": "THREAD-CANCELLED", "own": True}, rv);
+        # the error of a limit is no request that is still pending: a cancellation that comes then does not replace it
+        foreach string err in ("STACK-LIMIT-EXCEEDED", "SANDBOX-TIMEOUT", "SANDBOX-MEMORY-LIMIT") {
+            CancellationScope later();
+            StoppingType limited(sub () {
+                Counter done(1);
+                background sub () {
+                    on_exit done.dec();
+                    later.cancel("the caller has no more time");
+                }();
+                defer_thread_cancel(sub () {
+                    done.waitForZero();
+                    throw err, "a limit was reached";
+                });
+            });
+            rv = {};
+            try {
+                TypeScriptActionInterface::getFieldHash("path", "field", limited, \h);
+            } catch (hash<ExceptionInfo> ex) {
+                rv.err = ex.err;
+            }
+            try {
+                Mutex m();
+                AutoLock al(m);
+            } catch (hash<ExceptionInfo> ex) {
+                rv.own = later.isOwn(ex);
+            }
+            later.release();
+            assertEq({"err": err, "own": True}, rv, err);
+        }
+        # an error with a value in its text
+        try {
+            TypeScriptActionInterface::getFieldHash("path", "field", new StoppingType(sub () {
+                throw "MADE-UP-ERROR", "made-up value";
+            }), \h);
+            fail("no error");
+        } catch (hash<ExceptionInfo> ex) {
+            assertEq("MADE-UP-ERROR", ex.err);
+            assertEq(-1, ex.desc.find("made-up value"), ex.desc);
         }
     }
 

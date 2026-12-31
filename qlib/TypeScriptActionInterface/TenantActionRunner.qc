@@ -1455,7 +1455,8 @@ public class TenantActionRunner {
         return call_function(host_call, src, call, call_args);
     }
 
-    #! Raises an error without the ones that came with it, if there are any; otherwise the caller raises it again
+    #! Raises an error without the ones that came with it, if there are any, and a stop that is still pending as it is;
+    #! otherwise the caller raises the error again
     /** An error that is raised while another one is handled, for example in an \c on_error statement, comes with that
         one.  @c rethrow keeps such errors with their arguments, which can have live objects.  The log has the code and
         the place of each; not the texts, as an app can write a login in one
@@ -1471,6 +1472,10 @@ public class TenantActionRunner {
             } catch () {
                 # an error of the host's logger, which can be the reason for a further error, is not the caller's
             }
+        }
+        # the argument of a stop is plain data already, and must not be a copy
+        TSAI::raiseStop(ex);
+        if (ex.next) {
             throw ex.err, ex.desc, TenantActionRunner::plainData(ex.arg);
         }
     }
@@ -4033,8 +4038,11 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
                 throw rv.error.err, rv.error.desc, rv.error.arg;
             }
             # a cancellation that ended the call: the wait for the function's result checks for one before it takes a
-            # result, so that the error of a request that it ended does not come here in its place
-            TenantActionRunner::raiseCallerStop(StopErrors{rv.error.err} ?? False);
+            # result, so that the error of a request that it ended does not come here in its place.  This holds for each
+            # function: the program gets the error of a request only by the promise of fetch() or by an event of http,
+            # and never raised by the call that makes the request
+            # the error of a limit is no request that stays pending (see TSAI::raiseStop()): it counts as the function's
+            TenantActionRunner::raiseCallerStop(TSAI::isStopRequest(rv.error.err));
             # the function ended with an error of its own: a cancellation that came later does not replace it, and stays
             # pending
             defer_thread_cancel(\TenantActionRunner::raiseCallError(), app, pgm.bridge_key, rv.error, action,
@@ -4048,7 +4056,8 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
     /** The stop that is still there raises itself, with its own code, text and argument: a CancellationScope of the
         caller knows its cancellation only by the argument itself, not by a copy (CancellationScope::isOwn()).  The
         trusted call that waits for the function's result does not see an interrupt or a limit of the caller's
-        %Program (see execCall()), so they are always raised here
+        %Program (see execCall()), so they are raised here, unless a cancellation that stays pending comes first: the
+        caller's next check then raises them
 
         @param cancelled raise also a cancellation of the thread; otherwise it stays pending
     */
@@ -6113,7 +6122,8 @@ class TenantEventSource {
                     "get": auto sub () {
                         return checkpoint;
                     },
-                    "set": sub (auto state) {
+                    # the second argument is for single polls (see TenantPoll); it has no meaning here
+                    "set": sub (auto state, auto more) {
                         # converted without the lock: the conversion can run code of the program
                         state = pgm.pgm.toData(state, True);
                         m.lock();

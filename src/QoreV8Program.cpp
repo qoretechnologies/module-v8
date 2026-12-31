@@ -1129,7 +1129,9 @@ QoreV8Program::QoreV8Program(ExceptionSink* xsink, const QoreV8Program& old, Qor
     restricted_roots = old.restricted_roots;
     restricted_max_request_size = old.restricted_max_request_size;
     restricted_max_body_size = old.restricted_max_body_size;
-    {
+    // no lock is acquired in a child process created with fork(): a thread that does not exist in the child could
+    // have held it when the process was copied; initProgram() raises the exception
+    if (!qore_v8_forked_child()) {
         std::lock_guard<std::mutex> guard(old.values_m);
         restricted_bridge = old.restricted_bridge ? old.restricted_bridge->refRefSelf() : nullptr;
         restricted_body_account = old.restricted_body_account ? old.restricted_body_account->refRefSelf() : nullptr;
@@ -1141,6 +1143,10 @@ QoreV8Program::QoreV8Program(ExceptionSink* xsink, const QoreV8Program& old, Qor
 }
 
 QoreV8Program::QoreV8Program(const QoreV8Program& old, QoreProgram* qpgm) : QoreV8Program() {
+    // no lock is acquired in a child process created with fork() (see above); copy() raises the exception
+    if (qore_v8_forked_child()) {
+        return;
+    }
     QoreObject* old_self;
     {
         std::lock_guard<std::mutex> guard(old.values_m);
@@ -3231,11 +3237,16 @@ int QoreV8Program::runPromiseJobs(ExceptionSink* xsink) {
 }
 
 bool QoreV8Program::spinBeforeCall(ExceptionSink* xsink) {
+    // no lock is acquired in a child process created with fork(): a thread that does not exist in the child could
+    // have held it when the process was copied; the call that follows raises the error of the child
+    if (qore_v8_forked_child()) {
+        return false;
+    }
     {
         AutoLocker al(m);
         // the call that follows raises the error of a program that cannot be used; a thread that runs code of the
         // program is in a pass of the event loop or in a call already, and libuv does not allow a pass in a pass
-        if (!isolate || qore_v8_forked_child() || checkUsableLocked(nullptr) || v8::Locker::IsLocked(isolate)) {
+        if (!isolate || checkUsableLocked(nullptr) || v8::Locker::IsLocked(isolate)) {
             return false;
         }
     }
@@ -3443,6 +3454,7 @@ QoreListNode* QoreV8Program::getValuesForCheck() const {
 }
 
 void QoreV8Program::getObjectForCheck(QoreObject*& obj, bool& has_object, bool& is_destroying) const {
+    assert(!qore_v8_forked_child());
     std::lock_guard<std::mutex> guard(values_m);
     is_destroying = to_destroy;
     // the object is reported while it exists, also after the program stopped running code (process.exit(), a fatal
@@ -3484,7 +3496,12 @@ public:
     DLLLOCAL virtual void destroy() {
         ResolvedCallReferenceNode* r;
         {
-            std::lock_guard<std::mutex> guard(m);
+            // the lock is not acquired in a child process created with fork(): a thread that does not exist in the
+            // child could have held it when the process was copied
+            std::unique_lock<std::mutex> guard(m, std::defer_lock);
+            if (!qore_v8_forked_child()) {
+                guard.lock();
+            }
             r = ref;
             ref = nullptr;
         }

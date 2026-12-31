@@ -558,6 +558,14 @@ exports.actionsCatalogue = {
             api.registerAction(eventAction("ticks", ticks, app));
             api.registerAction(eventAction("fetch-events", fetchEvents, app));
         }
+        // sets the checkpoint in both forms: a single poll takes a second argument
+        api.registerAction(eventAction("set-forms", async (ctx, emit, isStopped, checkpoint) => {
+            checkpoint.set({"n": 1});
+            emit({"n": 1});
+            checkpoint.set({"n": 2}, true);
+            emit({"n": 2});
+            await idle(isStopped);
+        }));
         // never cooperates
         api.registerAction(eventAction("spin-events", async (ctx, emit) => { emit({"n": 0}); for (;;) {} }));
         // waits in a request of the bridge that is never answered
