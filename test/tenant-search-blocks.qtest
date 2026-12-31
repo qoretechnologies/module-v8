@@ -75,6 +75,7 @@ class TenantSearchBlocksTest inherits QUnit::Test {
             addTestCase(caller + ": the limit option", \limitTest(), (caller,));
             addTestCase(caller + ": the max_records option", \maxRecordsTest(), (caller,));
             addTestCase(caller + ": the tenant's limit of records", \tenantLimitTest(), (caller,));
+            addTestCase(caller + ": an app that never gives an empty answer", \endlessTest(), (caller,));
             addTestCase(caller + ": an app that gives the same records again and again", \sameTest(), (caller,));
             addTestCase(caller + ": the last page is full", \fullTest(), (caller,));
             addTestCase(caller + ": an error after the last page", \errorTest(), (caller,));
@@ -154,22 +155,21 @@ class TenantSearchBlocksTest inherits QUnit::Test {
 
     #! Checks that a search gives the records from 1 to a number in order, in blocks of a size but the last one
     private check(string caller, string name, int total, int size, *hash<auto> options) {
+        checkIds(caller, name, total ? (map $1, xrange(1, total + 1)) : (), size, options);
+    }
+
+    #! Checks that a search gives records with these ids in this order, in blocks of a size but the last one
+    private checkIds(string caller, string name, list<int> ids, int size, *hash<auto> options) {
         string label = sprintf("%s in blocks of %d", name, size);
         list<auto> l = blocks(caller, name, size, options);
+        int total = ids.size();
         assertEq(total, (foldl $1 + $2, (map $1.id.size(), l)) ?? 0, label);
         assertEq((total + size - 1) / size, l.size(), label + ": blocks");
         # a full block for each but the last one
         assertEq((), (map $1.id.size(), l, $# < l.size() - 1 && $1.id.size() != size), label + ": size");
-        int next = 0;
-        int wrong = 0;
-        foreach hash<auto> h in (l) {
-            foreach int id in (h.id) {
-                if (id != ++next) {
-                    ++wrong;
-                }
-            }
-        }
-        assertEq(0, wrong, label + ": order");
+        list<int> got = ();
+        map got += $1.id, l;
+        assertEq(ids, got, label + ": order");
     }
 
     sizesTest(string caller) {
@@ -198,34 +198,43 @@ class TenantSearchBlocksTest inherits QUnit::Test {
     }
 
     shortTest(string caller) {
-        foreach int size in ((1, 50, 99, 100)) {
+        # the app gives 100 records at a time: a block with fewer records than asked for does not end the search
+        # (qoretechnologies/qore#10000)
+        foreach int size in ((1, 50, 99, 100, 101, 150, 1000, 5000)) {
             check(caller, "short2500", 2500, size);
         }
-        # the app's first block has fewer records than asked for
-        foreach int size in ((101, 150, 1000, 5000)) {
-            check(caller, "short2500", 100, size);
-        }
+    }
+
+    #! Returns the ids of a number of records of an app that starts with the first one again after its last one
+    private static list<int> restartIds(int total, int count) {
+        return map ($1 % total) + 1, xrange(0, count);
     }
 
     restartTest(string caller) {
         foreach int size in ((100, 150, 1000, 5000)) {
-            # each record once, in order
+            # the app's limit ends the search; after its last record it gives its first one again, and these are records
+            # as well (qoretechnologies/qore#10000)
             foreach int limit in ((10, 20, 30, 100, 1000, 2500)) {
-                check(caller, "restart30", min(limit, 30), size, {"limit": limit});
+                checkIds(caller, "restart30", restartIds(30, limit), size, {"limit": limit});
             }
-            # the app gives at most 100 records at a time; a block with fewer than asked for is the last one
+            # without a limit the app gives its 30 records again and again: no block is dropped, and the tenant's limit
+            # ends the search with an error
+            assertThrows("TS-TENANT-LIMIT", "more than 10000 records", \blocks(), (caller, "restart30", size));
+            # the app gives at most 100 records at a time and starts again after its last one, until its limit: its
+            # blocks with fewer records than asked for are no end (qoretechnologies/qore#10000)
             foreach int limit in ((200, 500)) {
-                check(caller, "restart250", size > 100 ? 100 : min(limit, 250), size, {"limit": limit});
+                checkIds(caller, "restart250", restartIds(250, limit), size, {"limit": limit});
             }
-            assertThrows("TS-TENANT-LIMIT", \blocks(), (caller, "restart30", size));
+            # without a limit it never gives an empty answer: the tenant's limit ends it
+            assertThrows("TS-TENANT-LIMIT", "more than 10000 records", \blocks(), (caller, "restart250", size));
         }
-        # the app's second block ends the search, also where it is joined to the first one
+        # blocks of 1000 and 500 records, joined and split as asked
         foreach int size in ((700, 1000, 1200, 2000, 5000)) {
-            check(caller, "restart1500", 1500, size, {"limit": 5000});
+            checkIds(caller, "restart1500", restartIds(1500, 5000), size, {"limit": 5000});
         }
         foreach int limit in ((10, 30, 100, 1000, 2500)) {
             hash<auto!> opts = {"limit": limit};
-            assertEq((map $1, xrange(1, min(limit, 30) + 1)), callAs(caller, auto sub () {
+            assertEq(restartIds(30, limit), callAs(caller, auto sub () {
                 return map $1.id, table("restart30").searchRecords(NOTHING, opts);
             }), sprintf("limit %d", limit));
         }
@@ -281,6 +290,35 @@ class TenantSearchBlocksTest inherits QUnit::Test {
         }
     }
 
+    #! An app that never gives an empty answer: the tenant's limits end the search, and its call gives its place back
+    endlessTest(string caller) {
+        hash<TsTenantLimits> old = TenantActionRunner::getTenantLimits();
+        on_exit TenantActionRunner::setTenantLimits(old);
+        # one call at a time: a place that a search kept would refuse the search after it
+        hash<TsTenantLimits> one = old;
+        one.max_concurrent = 1;
+        TenantActionRunner::setTenantLimits(one);
+        # the records
+        foreach int size in ((100, 1000, 20000)) {
+            assertThrows("TS-TENANT-LIMIT", "more than 10000 records", \blocks(), (caller, "endless", size));
+            check(caller, "n1", 1, size);
+        }
+        # the memory: 1 KB for each record, and no limit of records before it
+        hash<TsTenantLimits> lim = one;
+        lim.max_records = 100000000;
+        lim.heap_limit = 32 * 1024 * 1024;
+        TenantActionRunner::setTenantLimits(lim);
+        assertThrows("TS-TENANT-LIMIT", "memory limit", \blocks(), (caller, "wide", 1000));
+        check(caller, "n1", 1, 1000);
+        # the time: no limit of records or memory before it
+        lim = one;
+        lim.max_records = 100000000;
+        lim.max_timeout = 2s;
+        TenantActionRunner::setTenantLimits(lim);
+        assertThrows("TS-TENANT-TIMEOUT", \blocks(), (caller, "endless", 1000));
+        check(caller, "n1", 1, 1000);
+    }
+
     sameTest(string caller) {
         handler.take();
         foreach int size in ((100, 1000, 5000)) {
@@ -293,8 +331,8 @@ class TenantSearchBlocksTest inherits QUnit::Test {
     fullTest(string caller) {
         handler.take();
         foreach int size in ((100, 150, 300, 1000, 5000)) {
-            # a block with fewer records than asked for is the last one
-            check(caller, "full", size == 100 ? 300 : 100, size);
+            # pages of 100 records do not end the search; the empty one does (qoretechnologies/qore#10000)
+            check(caller, "full", 300, size);
             # three pages, and the one without records
             assertEq(4, handler.take(), sprintf("blocks of %d", size));
         }

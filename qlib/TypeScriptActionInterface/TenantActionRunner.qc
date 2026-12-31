@@ -582,6 +582,9 @@ public class TenantActionRunner {
     }
 
     private:internal {
+        #! the number of records that drainRecords() asks a tenant's search function for at a time
+        const DrainBlockSize = 1000;
+
         #! the error of a request of a program whose call has ended
         const ErrorNoCall = "the program serves no call: a request after the end of its call is refused";
 
@@ -1895,10 +1898,10 @@ public class TenantActionRunner {
     }
 
     #! Returns the next records of a search as a hash of columns with up to the given number of records
-    /** The records were read in blocks of another size.  A block with fewer records than asked for ends a search (see
-        AbstractDataProviderBulkRecordInterface), so only the last block has fewer.  This holds for the app's blocks as
-        well: one with fewer records than asked for, here and by the call that read it, is the end of the search.  The
-        caller stops at it, and no records read after it are joined to it.
+    /** The records were read in the call, in blocks of another size, until the app gave an empty answer (see
+        drainRecords()).  An app's block with fewer records than asked for does not end the search: the blocks are
+        joined and split as the caller asks, so that only the last result has fewer records than asked for
+        (qoretechnologies/qore#10000).
 
         @param blocks the blocks that were read, each a hash of columns; the blocks taken are removed
         @param pos the number of records already taken from the first block
@@ -1914,9 +1917,7 @@ public class TenantActionRunner {
             hash<auto> block = blocks[0];
             int size = block.firstValue().lsize();
             int take = min(block_size - count, size - pos);
-            # the records were read in blocks of 1000; an app's block with fewer than asked for ends the search
-            bool last = size < min(block_size, 1000);
-            if (take == size && !count && (last || size == block_size || blocks.size() == 1)) {
+            if (take == size && !count && (size == block_size || blocks.size() == 1)) {
                 # the whole block as it was read
                 shift blocks;
                 return block;
@@ -1943,9 +1944,6 @@ public class TenantActionRunner {
             if (pos == size) {
                 shift blocks;
                 pos = 0;
-                if (last) {
-                    blocks = ();
-                }
             }
         }
         return rv;
@@ -4237,6 +4235,11 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
     }
 
     #! Reads the records of a search function's result in the call: the function of the tenant's program never leaves
+    /** The app is asked for blocks of DrainBlockSize records until it gives an empty answer or no hash.  A block with
+        fewer records does not end the search, and no block is dropped: the same block given again is two pages of
+        records (qoretechnologies/qore#10000).  An app that never gives an empty answer is ended with an error by the
+        tenant's limits of records and memory, and by the time limit of its call.
+    */
     private:internal static list<auto> drainRecords(hash<auto> work, auto get_records) {
         list<auto> blocks = ();
         if (!get_records.callp()) {
@@ -4249,7 +4252,8 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         int count = 0;
         int size = 0;
         while (True) {
-            auto block = TsaiProcessState::Internal.execAsyncValueDirect(NOTHING, api, (work.args[0], 1000));
+            auto block = TsaiProcessState::Internal.execAsyncValueDirect(NOTHING, api,
+                (work.args[0], DrainBlockSize));
             if (block.typeCode() != NT_HASH || !block.firstValue().lsize()) {
                 break;
             }

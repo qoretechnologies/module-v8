@@ -4,6 +4,8 @@
 // "short<number>" gives at most 100 records at a time; "columns" has 2500 records, and its columns "part" and "extra"
 // are described at their place
 // the tables "same", "full" and "error" get their pages from the server that the connection names
+// the tables "endless" and "wide" never give an empty answer: "endless" gives 100 new records each time, and "wide"
+// 1000 new records each time, each with 1 KB in "extra"
 // the tables of "restart-app" give at most 100 records at a time, "restart1500" 1000, and handle the "limit" option;
 // after their last record they start with the first one again
 const text = (n) => ({'display_name': n, 'short_desc': n, 'desc': n});
@@ -16,7 +18,7 @@ exports.actionsCatalogue = {
             'rest': {'data': 'json', 'url': 'tsrest-blocks-app://conn.example.com'},
             'rest_modifiers': {'options': {'instance_url': {'type': 'string', ...text('instance_url')}}},
             'get_table_list': async () => ['n0', 'n1', 'n1000', 'n1001', 'n2000', 'n2500', 'n10000', 'n10001',
-                'short2500', 'columns', 'same', 'full', 'error'],
+                'short2500', 'columns', 'same', 'full', 'error', 'endless', 'wide'],
             'get_record_type': async () => ({'type': 'hash', 'fields': {
                 'id': {'type': 'int', ...text('id'), 'example_value': 1, 'required': true},
                 'part': {'type': 'int', ...text('part'), 'example_value': 1},
@@ -30,6 +32,21 @@ exports.actionsCatalogue = {
                             throw new Error('the server answered ' + r.status);
                         }
                         return {'id': await r.json()};
+                    };
+                }
+                if (['endless', 'wide'].includes(ctx.opts.table)) {
+                    const wide = ctx.opts.table === 'wide';
+                    let next = 0;
+                    return async () => {
+                        const id = [];
+                        const extra = [];
+                        for (let i = 0; i < (wide ? 1000 : 100); ++i) {
+                            id.push(++next);
+                            if (wide) {
+                                extra.push(next + ':' + 'x'.repeat(1024));
+                            }
+                        }
+                        return wide ? {'id': id, 'extra': extra} : {'id': id};
                     };
                 }
                 const columns = ctx.opts.table === 'columns';
