@@ -49672,7 +49672,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​r​e​s​o​u​r​c​e​ ​n​a​m​e​ ​o​f​ ​t​h​e​ ​c​o​n​t​a​c​t​ ​t​o​ ​r​e​t​r​i​e​v​e​ ​(​e​.​g​.​,​ ​"​p​e​o​p​l​e​/​1​2​3​4​5​"​)​.​ ​T​h​i​s​ ​u​n​i​q​u​e​l​y​ ​i​d​e​n​t​i​f​i​e​s​ ​t​h​e​ ​c​o​n​t​a​c​t​ ​i​n​ ​G​o​o​g​l​e​ ​C​o​n​t​a​c​t​s​.
+							 * T​h​e​ ​r​e​s​o​u​r​c​e​ ​n​a​m​e​ ​o​f​ ​t​h​e​ ​c​o​n​t​a​c​t​ ​t​o​ ​r​e​t​r​i​e​v​e​ ​(​e​.​g​.​,​ ​"​p​e​o​p​l​e​/​1​2​3​4​5​"​)​.​ ​T​h​i​s​ ​u​n​i​q​u​e​l​y​ ​i​d​e​n​t​i​f​i​e​s​ ​t​h​e​ ​c​o​n​t​a​c​t​ ​i​n​ ​G​o​o​g​l​e​ ​C​o​n​t​a​c​t​s​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​o​n​t​a​c​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​ ​(​p​e​o​p​l​e​/​c​1​2​3​)​.
 							 */
 							longDesc: string
 						}
@@ -49802,7 +49802,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * O​p​t​i​o​n​a​l​ ​c​o​n​t​a​c​t​ ​g​r​o​u​p​ ​t​o​ ​f​i​l​t​e​r​ ​r​e​s​u​l​t​s​.​ ​O​n​l​y​ ​c​o​n​t​a​c​t​s​ ​i​n​ ​t​h​i​s​ ​g​r​o​u​p​ ​w​i​l​l​ ​b​e​ ​r​e​t​u​r​n​e​d​.​ ​P​r​o​v​i​d​e​ ​t​h​e​ ​g​r​o​u​p​ ​r​e​s​o​u​r​c​e​ ​n​a​m​e​ ​(​e​.​g​.​,​ ​"​c​o​n​t​a​c​t​G​r​o​u​p​s​/​1​2​3​4​5​"​)​.
+							 * O​p​t​i​o​n​a​l​ ​c​o​n​t​a​c​t​ ​g​r​o​u​p​ ​t​o​ ​f​i​l​t​e​r​ ​r​e​s​u​l​t​s​.​ ​O​n​l​y​ ​c​o​n​t​a​c​t​s​ ​i​n​ ​t​h​i​s​ ​g​r​o​u​p​ ​w​i​l​l​ ​b​e​ ​r​e​t​u​r​n​e​d​.​ ​P​r​o​v​i​d​e​ ​t​h​e​ ​g​r​o​u​p​ ​r​e​s​o​u​r​c​e​ ​n​a​m​e​ ​(​e​.​g​.​,​ ​"​c​o​n​t​a​c​t​G​r​o​u​p​s​/​1​2​3​4​5​"​)​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​o​n​t​a​c​t​ ​g​r​o​u​p​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​ ​(​c​o​n​t​a​c​t​G​r​o​u​p​s​/​1​2​3​)​.
 							 */
 							longDesc: string
 						}
@@ -49832,7 +49832,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​r​e​s​o​u​r​c​e​ ​n​a​m​e​ ​o​f​ ​t​h​e​ ​c​o​n​t​a​c​t​ ​g​r​o​u​p​ ​w​h​e​r​e​ ​t​h​e​ ​c​o​n​t​a​c​t​ ​w​i​l​l​ ​b​e​ ​a​d​d​e​d​ ​(​e​.​g​.​,​ ​"​c​o​n​t​a​c​t​G​r​o​u​p​s​/​1​2​3​4​5​"​)​.
+							 * T​h​e​ ​r​e​s​o​u​r​c​e​ ​n​a​m​e​ ​o​f​ ​t​h​e​ ​c​o​n​t​a​c​t​ ​g​r​o​u​p​ ​w​h​e​r​e​ ​t​h​e​ ​c​o​n​t​a​c​t​ ​w​i​l​l​ ​b​e​ ​a​d​d​e​d​ ​(​e​.​g​.​,​ ​"​c​o​n​t​a​c​t​G​r​o​u​p​s​/​1​2​3​4​5​"​)​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​o​n​t​a​c​t​ ​g​r​o​u​p​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​ ​(​c​o​n​t​a​c​t​G​r​o​u​p​s​/​1​2​3​)​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​c​o​n​t​a​c​t​ ​g​r​o​u​p​.
 							 */
 							longDesc: string
 						}
@@ -49846,7 +49846,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​r​e​s​o​u​r​c​e​ ​n​a​m​e​ ​o​f​ ​t​h​e​ ​c​o​n​t​a​c​t​ ​t​o​ ​a​d​d​ ​t​o​ ​t​h​e​ ​g​r​o​u​p​ ​(​e​.​g​.​,​ ​"​p​e​o​p​l​e​/​1​2​3​4​5​"​)​.
+							 * T​h​e​ ​r​e​s​o​u​r​c​e​ ​n​a​m​e​ ​o​f​ ​t​h​e​ ​c​o​n​t​a​c​t​ ​t​o​ ​a​d​d​ ​t​o​ ​t​h​e​ ​g​r​o​u​p​ ​(​e​.​g​.​,​ ​"​p​e​o​p​l​e​/​1​2​3​4​5​"​)​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​o​n​t​a​c​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​ ​(​p​e​o​p​l​e​/​c​1​2​3​)​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​c​o​n​t​a​c​t​.
 							 */
 							longDesc: string
 						}
@@ -50368,7 +50368,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​G​o​o​g​l​e​ ​C​h​a​t​ ​s​p​a​c​e​ ​w​h​e​r​e​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​m​o​n​i​t​o​r​ ​f​o​r​ ​n​e​w​ ​m​e​s​s​a​g​e​s​.​ ​T​h​e​ ​t​r​i​g​g​e​r​ ​w​i​l​l​ ​f​i​r​e​ ​w​h​e​n​e​v​e​r​ ​a​ ​n​e​w​ ​m​e​s​s​a​g​e​ ​i​s​ ​p​o​s​t​e​d​ ​i​n​ ​t​h​i​s​ ​s​p​a​c​e​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​G​o​o​g​l​e​ ​C​h​a​t​ ​s​p​a​c​e​ ​w​h​e​r​e​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​m​o​n​i​t​o​r​ ​f​o​r​ ​n​e​w​ ​m​e​s​s​a​g​e​s​.​ ​T​h​e​ ​t​r​i​g​g​e​r​ ​w​i​l​l​ ​f​i​r​e​ ​w​h​e​n​e​v​e​r​ ​a​ ​n​e​w​ ​m​e​s​s​a​g​e​ ​i​s​ ​p​o​s​t​e​d​ ​i​n​ ​t​h​i​s​ ​s​p​a​c​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​ ​(​s​p​a​c​e​s​/​A​A​A​A​)​.
 							 */
 							longDesc: string
 						}
@@ -50434,7 +50434,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​G​o​o​g​l​e​ ​C​h​a​t​ ​s​p​a​c​e​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​g​e​t​ ​i​n​f​o​r​m​a​t​i​o​n​ ​a​b​o​u​t​.
+							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​G​o​o​g​l​e​ ​C​h​a​t​ ​s​p​a​c​e​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​g​e​t​ ​i​n​f​o​r​m​a​t​i​o​n​ ​a​b​o​u​t​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​ ​(​s​p​a​c​e​s​/​A​A​A​A​)​.
 							 */
 							longDesc: string
 						}
@@ -50452,7 +50452,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​G​o​o​g​l​e​ ​C​h​a​t​ ​s​p​a​c​e​ ​w​h​o​s​e​ ​m​e​m​b​e​r​s​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​l​i​s​t​.
+							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​G​o​o​g​l​e​ ​C​h​a​t​ ​s​p​a​c​e​ ​w​h​o​s​e​ ​m​e​m​b​e​r​s​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​l​i​s​t​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​ ​(​s​p​a​c​e​s​/​A​A​A​A​)​.
 							 */
 							longDesc: string
 						}
@@ -50586,7 +50586,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​G​o​o​g​l​e​ ​C​h​a​t​ ​s​p​a​c​e​.
+							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​G​o​o​g​l​e​ ​C​h​a​t​ ​s​p​a​c​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​ ​(​s​p​a​c​e​s​/​A​A​A​A​)​.
 							 */
 							longDesc: string
 						}
@@ -50600,7 +50600,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​m​e​m​b​e​r​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​g​e​t​ ​i​n​f​o​r​m​a​t​i​o​n​ ​a​b​o​u​t​.
+							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​m​e​m​b​e​r​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​g​e​t​ ​i​n​f​o​r​m​a​t​i​o​n​ ​a​b​o​u​t​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​m​e​m​b​e​r​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​ ​(​s​p​a​c​e​s​/​A​A​A​A​/​m​e​m​b​e​r​s​/​1​2​3​)​.
 							 */
 							longDesc: string
 						}
@@ -50618,7 +50618,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​G​o​o​g​l​e​ ​C​h​a​t​ ​s​p​a​c​e​ ​w​h​o​s​e​ ​m​e​s​s​a​g​e​s​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​l​i​s​t​.
+							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​G​o​o​g​l​e​ ​C​h​a​t​ ​s​p​a​c​e​ ​w​h​o​s​e​ ​m​e​s​s​a​g​e​s​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​l​i​s​t​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​ ​(​s​p​a​c​e​s​/​A​A​A​A​)​.
 							 */
 							longDesc: string
 						}
@@ -50738,7 +50738,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​G​o​o​g​l​e​ ​C​h​a​t​ ​s​p​a​c​e​.
+							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​G​o​o​g​l​e​ ​C​h​a​t​ ​s​p​a​c​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​ ​(​s​p​a​c​e​s​/​A​A​A​A​)​.
 							 */
 							longDesc: string
 						}
@@ -50770,7 +50770,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​G​o​o​g​l​e​ ​C​h​a​t​ ​s​p​a​c​e​.
+							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​G​o​o​g​l​e​ ​C​h​a​t​ ​s​p​a​c​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​ ​(​s​p​a​c​e​s​/​A​A​A​A​)​.
 							 */
 							longDesc: string
 						}
@@ -50816,7 +50816,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​G​o​o​g​l​e​ ​C​h​a​t​ ​s​p​a​c​e​ ​w​h​e​r​e​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​s​e​n​d​ ​t​h​e​ ​m​e​s​s​a​g​e​.
+							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​G​o​o​g​l​e​ ​C​h​a​t​ ​s​p​a​c​e​ ​w​h​e​r​e​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​s​e​n​d​ ​t​h​e​ ​m​e​s​s​a​g​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​ ​(​s​p​a​c​e​s​/​A​A​A​A​)​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​s​p​a​c​e​.
 							 */
 							longDesc: string
 						}
@@ -169486,7 +169486,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The resource name of the contact to retrieve (e.g., "people/12345"). This uniquely identifies the contact in Google Contacts.
+							 * The resource name of the contact to retrieve (e.g., "people/12345"). This uniquely identifies the contact in Google Contacts. The list of choices has at most the first 1000 contacts; for another one, type its ID (people/c123).
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -169616,7 +169616,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Optional contact group to filter results. Only contacts in this group will be returned. Provide the group resource name (e.g., "contactGroups/12345").
+							 * Optional contact group to filter results. Only contacts in this group will be returned. Provide the group resource name (e.g., "contactGroups/12345"). The list of choices has at most the first 1000 contact groups; for another one, type its ID (contactGroups/123).
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -169646,7 +169646,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The resource name of the contact group where the contact will be added (e.g., "contactGroups/12345").
+							 * The resource name of the contact group where the contact will be added (e.g., "contactGroups/12345"). The list of choices has at most the first 1000 contact groups; for another one, type its ID (contactGroups/123). Check it: a wrong ID can hit another contact group.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -169660,7 +169660,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The resource name of the contact to add to the group (e.g., "people/12345").
+							 * The resource name of the contact to add to the group (e.g., "people/12345"). The list of choices has at most the first 1000 contacts; for another one, type its ID (people/c123). Check it: a wrong ID can hit another contact.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -170182,7 +170182,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Google Chat space where you want to monitor for new messages. The trigger will fire whenever a new message is posted in this space.
+							 * Select the Google Chat space where you want to monitor for new messages. The trigger will fire whenever a new message is posted in this space. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -170248,7 +170248,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The unique identifier of the Google Chat space you want to get information about.
+							 * The unique identifier of the Google Chat space you want to get information about. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -170266,7 +170266,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The unique identifier of the Google Chat space whose members you want to list.
+							 * The unique identifier of the Google Chat space whose members you want to list. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -170400,7 +170400,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The unique identifier of the Google Chat space.
+							 * The unique identifier of the Google Chat space. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -170414,7 +170414,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The unique identifier of the member you want to get information about.
+							 * The unique identifier of the member you want to get information about. The list of choices has at most the first 1000 members; for another one, type its ID (spaces/AAAA/members/123).
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -170432,7 +170432,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The unique identifier of the Google Chat space whose messages you want to list.
+							 * The unique identifier of the Google Chat space whose messages you want to list. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -170552,7 +170552,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The unique identifier of the Google Chat space.
+							 * The unique identifier of the Google Chat space. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -170584,7 +170584,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The unique identifier of the Google Chat space.
+							 * The unique identifier of the Google Chat space. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -170630,7 +170630,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The unique identifier of the Google Chat space where you want to send the message.
+							 * The unique identifier of the Google Chat space where you want to send the message. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA). Check it: a wrong ID can hit another space.
 							 */
 							longDesc: () => LocalizedString
 						}

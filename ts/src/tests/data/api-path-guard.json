@@ -161,14 +161,7 @@
     "google-ads/actions/remove-contacts-from-customer-list.action.ts": 1,
     "google-ads/client.ts": 4,
     "google-analytics/actions/get-metadata.action.ts": 1,
-    "google-chat/actions/get-member.action.ts": 1,
     "google-chat/actions/get-message.action.ts": 1,
-    "google-chat/actions/get-space.action.ts": 1,
-    "google-chat/actions/list-members.action.ts": 1,
-    "google-chat/actions/list-messages.action.ts": 1,
-    "google-chat/helpers/get-member-id-allowed-values.ts": 1,
-    "google-chat/helpers/get-message-id-allowed-values.ts": 1,
-    "google-chat/triggers/new-message.trigger.ts": 1,
     "google-docs/helpers/export-document.helper.ts": 1,
     "helpscout/actions/get-conversation.action.ts": 1,
     "helpscout/actions/get-customer.action.ts": 1,
@@ -421,12 +414,6 @@
       "pathNames(name)": {
         "uses": 1,
         "why": "the full name of a message, spaces/A/messages/B, whose form is checked before; each part is encoded"
-      }
-    },
-    "google-chat/actions/send-message.action.ts": {
-      "pathNames(spaceId)": {
-        "uses": 1,
-        "why": "the name of a space as Google Chat gives it, spaces/A; each part is encoded"
       }
     },
     "outlook/actions/manage-email.ts": {

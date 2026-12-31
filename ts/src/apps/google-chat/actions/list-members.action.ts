@@ -8,11 +8,13 @@ import {
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { GOOGLE_CHAT_APP_NAME, GoogleChatError } from '../constants';
 import { getGoogleChatSpaceIdAllowedValues } from '../helpers/get-space-id-allowed-values';
+import { spacePath } from '../helpers/typed-id';
 
 const options = {
   spaceId: {
     required: true,
     type: 'string',
+    allowed_values_creatable: true,
     get_allowed_values: getGoogleChatSpaceIdAllowedValues,
   },
   pageSize: {
@@ -90,6 +92,7 @@ const listMembers = QoreAppCreator.createLocalizedAction<typeof options>({
       optionFields: ['spaceId'],
       ErrorClass: GoogleChatError,
     });
+    const path = spacePath(spaceId, 'spaceId', 'members');
 
     const pageSize = obj?.pageSize?.toString() || '20';
     const pageToken = obj?.pageToken;
@@ -110,7 +113,7 @@ const listMembers = QoreAppCreator.createLocalizedAction<typeof options>({
 
       const response = await QorusRequest.get<{ data: chat_v1.Schema$ListMembershipsResponse }>(
         {
-          path: `/v1/${spaceId}/members`,
+          path,
           params,
           headers: {
             Authorization: `Bearer ${token}`,

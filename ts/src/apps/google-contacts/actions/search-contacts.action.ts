@@ -10,6 +10,7 @@ import { GOOGLE_CONTACTS_APP_NAME, GoogleContactsError } from '../constants';
 import { createGooglePeopleClient } from '../helpers/constants';
 import { getGoogleContactsGroupAllowedValues } from '../helpers/get-group-allowed-values';
 import { nextListPositionIfAny } from '../../../global/helpers/list-position';
+import { checkResourceName } from '../../../global/helpers/path-id';
 
 const options = {
   search_field: {
@@ -35,6 +36,7 @@ const options = {
   group: {
     type: 'string',
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getGoogleContactsGroupAllowedValues,
   },
   search_type: {
@@ -76,6 +78,10 @@ const searchGoogleContacts = QoreAppCreator.createLocalizedAction<typeof options
     const search_type = obj?.search_type || 'contains';
     const search_value = obj?.search_value?.trim();
     const group = obj?.group;
+
+    if (group) {
+      checkResourceName(group, 'contactGroups', 'group', GoogleContactsError);
+    }
 
     try {
       const client = createGooglePeopleClient(token);

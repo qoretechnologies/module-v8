@@ -16,7 +16,7 @@ const GoogleContactsAppEn = {
           displayName: 'Contact resource name',
           shortDesc: 'The unique identifier for the contact',
           longDesc:
-            'The resource name of the contact to retrieve (e.g., "people/12345"). This uniquely identifies the contact in Google Contacts.',
+            'The resource name of the contact to retrieve (e.g., "people/12345"). This uniquely identifies the contact in Google Contacts. The list of choices has at most the first 1000 contacts; for another one, type its ID (people/c123).',
         },
       },
     },
@@ -76,7 +76,7 @@ const GoogleContactsAppEn = {
           displayName: 'Contact group',
           shortDesc: 'Filter by contact group',
           longDesc:
-            'Optional contact group to filter results. Only contacts in this group will be returned. Provide the group resource name (e.g., "contactGroups/12345").',
+            'Optional contact group to filter results. Only contacts in this group will be returned. Provide the group resource name (e.g., "contactGroups/12345"). The list of choices has at most the first 1000 contact groups; for another one, type its ID (contactGroups/123).',
         },
       },
     },
@@ -91,12 +91,13 @@ const GoogleContactsAppEn = {
           displayName: 'Group resource name',
           shortDesc: 'The contact group to add to',
           longDesc:
-            'The resource name of the contact group where the contact will be added (e.g., "contactGroups/12345").',
+            'The resource name of the contact group where the contact will be added (e.g., "contactGroups/12345"). The list of choices has at most the first 1000 contact groups; for another one, type its ID (contactGroups/123). Check it: a wrong ID can hit another contact group.',
         },
         contact_resource_name: {
           displayName: 'Contact resource name',
           shortDesc: 'The contact to add to the group',
-          longDesc: 'The resource name of the contact to add to the group (e.g., "people/12345").',
+          longDesc:
+            'The resource name of the contact to add to the group (e.g., "people/12345"). The list of choices has at most the first 1000 contacts; for another one, type its ID (people/c123). Check it: a wrong ID can hit another contact.',
         },
       },
     },

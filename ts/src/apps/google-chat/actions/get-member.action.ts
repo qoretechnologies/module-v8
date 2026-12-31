@@ -9,18 +9,21 @@ import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { GOOGLE_CHAT_APP_NAME, GoogleChatError } from '../constants';
 import { getGoogleChatSpaceIdAllowedValues } from '../helpers/get-space-id-allowed-values';
 import { getGoogleChatMemberIdAllowedValues } from '../helpers/get-member-id-allowed-values';
+import { memberPath } from '../helpers/typed-id';
 
 const options = {
   spaceId: {
     required: false,
     preselected: true,
     type: 'string',
+    allowed_values_creatable: true,
     get_allowed_values: getGoogleChatSpaceIdAllowedValues,
     on_change: ['refetch'],
   },
   memberId: {
     required: true,
     type: 'string',
+    allowed_values_creatable: true,
     get_allowed_values: getGoogleChatMemberIdAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -37,11 +40,12 @@ const listMembers = QoreAppCreator.createLocalizedAction<typeof options>({
       optionFields: ['memberId'],
       ErrorClass: GoogleChatError,
     });
+    const path = memberPath(memberId, 'memberId');
 
     try {
       const response = await QorusRequest.get<{ data: chat_v1.Schema$Membership }>(
         {
-          path: `/v1/${memberId}`,
+          path,
           headers: {
             Authorization: `Bearer ${token}`,
           },

@@ -420,8 +420,8 @@
           "message": "ID простору для отримання"
         },
         "app.R29vZ2xlQ2hhdA.action.Z2V0X3NwYWNl.option.aWQ.desc": {
-          "source": "The unique identifier of the Google Chat space you want to get information about.",
-          "message": "Унікальний ідентифікатор простору Google Chat, про який потрібно отримати інформацію."
+          "source": "The unique identifier of the Google Chat space you want to get information about. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).",
+          "message": "Унікальний ідентифікатор простору Google Chat, про який потрібно отримати інформацію. Для вибору доступні щонайбільше перші 1000 чат-груп; для іншої введіть її ID (spaces/AAAA)."
         },
         "app.R29vZ2xlQ2hhdA.action.bGlzdF9tZW1iZXJz.display_name": {
           "source": "List members",
@@ -444,8 +444,8 @@
           "message": "ID простору для отримання списку учасників"
         },
         "app.R29vZ2xlQ2hhdA.action.bGlzdF9tZW1iZXJz.option.c3BhY2VJZA.desc": {
-          "source": "The unique identifier of the Google Chat space whose members you want to list.",
-          "message": "Унікальний ідентифікатор простору Google Chat, учасників якого потрібно отримати."
+          "source": "The unique identifier of the Google Chat space whose members you want to list. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).",
+          "message": "Унікальний ідентифікатор простору Google Chat, учасників якого потрібно отримати. Для вибору доступні щонайбільше перші 1000 чат-груп; для іншої введіть її ID (spaces/AAAA)."
         },
         "app.R29vZ2xlQ2hhdA.action.bGlzdF9tZW1iZXJz.option.cGFnZVNpemU.display_name": {
           "source": "Page size",
@@ -572,8 +572,8 @@
           "message": "ID простору"
         },
         "app.R29vZ2xlQ2hhdA.action.Z2V0X21lbWJlcg.option.c3BhY2VJZA.desc": {
-          "source": "The unique identifier of the Google Chat space.",
-          "message": "Унікальний ідентифікатор простору Google Chat."
+          "source": "The unique identifier of the Google Chat space. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).",
+          "message": "Унікальний ідентифікатор простору Google Chat. Для вибору доступні щонайбільше перші 1000 чат-груп; для іншої введіть її ID (spaces/AAAA)."
         },
         "app.R29vZ2xlQ2hhdA.action.Z2V0X21lbWJlcg.option.bWVtYmVySWQ.display_name": {
           "source": "Member ID",
@@ -584,8 +584,8 @@
           "message": "ID учасника для отримання"
         },
         "app.R29vZ2xlQ2hhdA.action.Z2V0X21lbWJlcg.option.bWVtYmVySWQ.desc": {
-          "source": "The unique identifier of the member you want to get information about.",
-          "message": "Унікальний ідентифікатор учасника, про якого потрібно отримати інформацію."
+          "source": "The unique identifier of the member you want to get information about. The list of choices has at most the first 1000 members; for another one, type its ID (spaces/AAAA/members/123).",
+          "message": "Унікальний ідентифікатор учасника, про якого потрібно отримати інформацію. Для вибору доступні щонайбільше перші 1000 учасників; для іншого введіть його ID (spaces/AAAA/members/123)."
         },
         "app.R29vZ2xlQ2hhdA.action.bGlzdF9tZXNzYWdlcw.display_name": {
           "source": "List messages",
@@ -608,8 +608,8 @@
           "message": "ID простору для отримання повідомлень"
         },
         "app.R29vZ2xlQ2hhdA.action.bGlzdF9tZXNzYWdlcw.option.c3BhY2VJZA.desc": {
-          "source": "The unique identifier of the Google Chat space whose messages you want to list.",
-          "message": "Унікальний ідентифікатор простору Google Chat, повідомлення якого потрібно отримати."
+          "source": "The unique identifier of the Google Chat space whose messages you want to list. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).",
+          "message": "Унікальний ідентифікатор простору Google Chat, повідомлення якого потрібно отримати. Для вибору доступні щонайбільше перші 1000 чат-груп; для іншої введіть її ID (spaces/AAAA)."
         },
         "app.R29vZ2xlQ2hhdA.action.bGlzdF9tZXNzYWdlcw.option.cGFnZVNpemU.display_name": {
           "source": "Page size",
@@ -732,8 +732,8 @@
           "message": "ID простору"
         },
         "app.R29vZ2xlQ2hhdA.action.Z2V0X21lc3NhZ2U.option.c3BhY2VJZA.desc": {
-          "source": "The unique identifier of the Google Chat space.",
-          "message": "Унікальний ідентифікатор простору Google Chat."
+          "source": "The unique identifier of the Google Chat space. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).",
+          "message": "Унікальний ідентифікатор простору Google Chat. Для вибору доступні щонайбільше перші 1000 чат-груп; для іншої введіть її ID (spaces/AAAA)."
         },
         "app.R29vZ2xlQ2hhdA.action.Z2V0X21lc3NhZ2U.option.bWVzc2FnZUlk.display_name": {
           "source": "Message ID",
@@ -768,8 +768,8 @@
           "message": "ID простору"
         },
         "app.R29vZ2xlQ2hhdA.action.ZGVsZXRlX21lc3NhZ2U.option.c3BhY2VJZA.desc": {
-          "source": "The unique identifier of the Google Chat space.",
-          "message": "Унікальний ідентифікатор простору Google Chat."
+          "source": "The unique identifier of the Google Chat space. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).",
+          "message": "Унікальний ідентифікатор простору Google Chat. Для вибору доступні щонайбільше перші 1000 чат-груп; для іншої введіть її ID (spaces/AAAA)."
         },
         "app.R29vZ2xlQ2hhdA.action.ZGVsZXRlX21lc3NhZ2U.option.bWVzc2FnZUlk.display_name": {
           "source": "Message ID",
@@ -816,8 +816,8 @@
           "message": "ID простору, куди надсилається повідомлення"
         },
         "app.R29vZ2xlQ2hhdA.action.c2VuZF9tZXNzYWdl.option.c3BhY2VJZA.desc": {
-          "source": "The unique identifier of the Google Chat space where you want to send the message.",
-          "message": "Унікальний ідентифікатор простору Google Chat, куди потрібно надіслати повідомлення."
+          "source": "The unique identifier of the Google Chat space where you want to send the message. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA). Check it: a wrong ID can hit another space.",
+          "message": "Унікальний ідентифікатор простору Google Chat, куди потрібно надіслати повідомлення. Для вибору доступні щонайбільше перші 1000 чат-груп; для іншої введіть її ID (spaces/AAAA). Перевірте його: хибний ID може стосуватися іншої чат-групи."
         },
         "app.R29vZ2xlQ2hhdA.action.c2VuZF9tZXNzYWdl.option.dGV4dA.display_name": {
           "source": "Text",
@@ -864,8 +864,8 @@
           "message": "Простір Google Chat для відстеження нових повідомлень"
         },
         "app.R29vZ2xlQ2hhdA.action.bmV3X21lc3NhZ2U.option.c3BhY2VJZA.desc": {
-          "source": "Select the Google Chat space where you want to monitor for new messages. The trigger will fire whenever a new message is posted in this space.",
-          "message": "Виберіть простір Google Chat, у якому потрібно відстежувати нові повідомлення. Тригер спрацьовуватиме щоразу, коли в цьому просторі з'являтиметься нове повідомлення."
+          "source": "Select the Google Chat space where you want to monitor for new messages. The trigger will fire whenever a new message is posted in this space. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).",
+          "message": "Виберіть простір Google Chat, у якому потрібно відстежувати нові повідомлення. Тригер спрацьовуватиме щоразу, коли в цьому просторі з'являтиметься нове повідомлення. Для вибору доступні щонайбільше перші 1000 чат-груп; для іншої введіть її ID (spaces/AAAA)."
         }
       }
     }

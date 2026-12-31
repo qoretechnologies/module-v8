@@ -384,8 +384,8 @@
           "message": "按聯絡人群組篩選"
         },
         "app.R29vZ2xlQ29udGFjdHM.action.c2VhcmNoX2NvbnRhY3Rz.option.Z3JvdXA.desc": {
-          "source": "Optional contact group to filter results. Only contacts in this group will be returned. Provide the group resource name (e.g., \"contactGroups/12345\").",
-          "message": "用於篩選結果的選填聯絡人群組。僅傳回在此群組中的聯絡人。請提供群組資源名稱（例如 \"contactGroups/12345\"）。"
+          "source": "Optional contact group to filter results. Only contacts in this group will be returned. Provide the group resource name (e.g., \"contactGroups/12345\"). The list of choices has at most the first 1000 contact groups; for another one, type its ID (contactGroups/123).",
+          "message": "用於篩選結果的選填聯絡人群組。僅傳回在此群組中的聯絡人。請提供群組資源名稱（例如 \"contactGroups/12345\"）。選項最多包含前 1000 個聯絡人群組；如需其他聯絡人群組，請輸入其 ID (contactGroups/123)。"
         },
         "app.R29vZ2xlQ29udGFjdHM.action.c2VhcmNoX2NvbnRhY3Rz.option.c2VhcmNoX3R5cGU.display_name": {
           "source": "Search type",
@@ -440,8 +440,8 @@
           "message": "要加入的聯絡人群組"
         },
         "app.R29vZ2xlQ29udGFjdHM.action.YWRkX2NvbnRhY3RfdG9fZ3JvdXA.option.Z3JvdXBfcmVzb3VyY2VfbmFtZQ.desc": {
-          "source": "The resource name of the contact group where the contact will be added (e.g., \"contactGroups/12345\").",
-          "message": "要加入聯絡人的目標聯絡人群組資源名稱（例如 \"contactGroups/12345\"）。"
+          "source": "The resource name of the contact group where the contact will be added (e.g., \"contactGroups/12345\"). The list of choices has at most the first 1000 contact groups; for another one, type its ID (contactGroups/123). Check it: a wrong ID can hit another contact group.",
+          "message": "要加入聯絡人的目標聯絡人群組資源名稱（例如 \"contactGroups/12345\"）。選項最多包含前 1000 個聯絡人群組；如需其他聯絡人群組，請輸入其 ID (contactGroups/123)。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人群組。"
         },
         "app.R29vZ2xlQ29udGFjdHM.action.YWRkX2NvbnRhY3RfdG9fZ3JvdXA.option.Y29udGFjdF9yZXNvdXJjZV9uYW1l.display_name": {
           "source": "Contact resource name",
@@ -452,8 +452,8 @@
           "message": "要新增至群組的聯絡人"
         },
         "app.R29vZ2xlQ29udGFjdHM.action.YWRkX2NvbnRhY3RfdG9fZ3JvdXA.option.Y29udGFjdF9yZXNvdXJjZV9uYW1l.desc": {
-          "source": "The resource name of the contact to add to the group (e.g., \"people/12345\").",
-          "message": "要新增至群組的聯絡人資源名稱（例如 \"people/12345\"）。"
+          "source": "The resource name of the contact to add to the group (e.g., \"people/12345\"). The list of choices has at most the first 1000 contacts; for another one, type its ID (people/c123). Check it: a wrong ID can hit another contact.",
+          "message": "要新增至群組的聯絡人資源名稱（例如 \"people/12345\"）。選項最多包含前 1000 位聯絡人；如需其他聯絡人，請輸入其 ID (people/c123)。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人。"
         },
         "app.R29vZ2xlQ29udGFjdHM.action.Y3JlYXRlX2NvbnRhY3Q.display_name": {
           "source": "Create contact",
@@ -1056,8 +1056,8 @@
           "message": "聯絡人的唯一識別碼"
         },
         "app.R29vZ2xlQ29udGFjdHM.action.Z2V0X2NvbnRhY3Q.option.cmVzb3VyY2VfbmFtZQ.desc": {
-          "source": "The resource name of the contact to retrieve (e.g., \"people/12345\"). This uniquely identifies the contact in Google Contacts.",
-          "message": "要擷取的聯絡人資源名稱（例如 \"people/12345\"）。這能在 Google Contacts 中唯一識別該聯絡人。"
+          "source": "The resource name of the contact to retrieve (e.g., \"people/12345\"). This uniquely identifies the contact in Google Contacts. The list of choices has at most the first 1000 contacts; for another one, type its ID (people/c123).",
+          "message": "要擷取的聯絡人資源名稱（例如 \"people/12345\"）。這能在 Google Contacts 中唯一識別該聯絡人。選項最多包含前 1000 位聯絡人；如需其他聯絡人，請輸入其 ID (people/c123)。"
         },
         "app.R29vZ2xlQ29udGFjdHM.action.bmV3X2NvbnRhY3Q.display_name": {
           "source": "New contact created",

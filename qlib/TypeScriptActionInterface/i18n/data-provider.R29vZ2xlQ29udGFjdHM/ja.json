@@ -384,8 +384,8 @@
           "message": "連絡先グループでフィルタリング"
         },
         "app.R29vZ2xlQ29udGFjdHM.action.c2VhcmNoX2NvbnRhY3Rz.option.Z3JvdXA.desc": {
-          "source": "Optional contact group to filter results. Only contacts in this group will be returned. Provide the group resource name (e.g., \"contactGroups/12345\").",
-          "message": "結果をフィルタリングするためのオプションの連絡先グループ。このグループ内の連絡先のみが返されます。グループのリソース名 (例: \"contactGroups/12345\") を指定します。"
+          "source": "Optional contact group to filter results. Only contacts in this group will be returned. Provide the group resource name (e.g., \"contactGroups/12345\"). The list of choices has at most the first 1000 contact groups; for another one, type its ID (contactGroups/123).",
+          "message": "結果をフィルタリングするためのオプションの連絡先グループ。このグループ内の連絡先のみが返されます。グループのリソース名 (例: \"contactGroups/12345\") を指定します。選択肢に表示されるのは最初の 1000 件までの連絡先グループです。それ以外は ID (contactGroups/123) を入力してください。"
         },
         "app.R29vZ2xlQ29udGFjdHM.action.c2VhcmNoX2NvbnRhY3Rz.option.c2VhcmNoX3R5cGU.display_name": {
           "source": "Search type",
@@ -440,8 +440,8 @@
           "message": "追加先の連絡先グループ"
         },
         "app.R29vZ2xlQ29udGFjdHM.action.YWRkX2NvbnRhY3RfdG9fZ3JvdXA.option.Z3JvdXBfcmVzb3VyY2VfbmFtZQ.desc": {
-          "source": "The resource name of the contact group where the contact will be added (e.g., \"contactGroups/12345\").",
-          "message": "連絡先が追加される連絡先グループのリソース名（例: \"contactGroups/12345\"）。"
+          "source": "The resource name of the contact group where the contact will be added (e.g., \"contactGroups/12345\"). The list of choices has at most the first 1000 contact groups; for another one, type its ID (contactGroups/123). Check it: a wrong ID can hit another contact group.",
+          "message": "連絡先が追加される連絡先グループのリソース名（例: \"contactGroups/12345\"）。選択肢に表示されるのは最初の 1000 件までの連絡先グループです。それ以外は ID (contactGroups/123) を入力してください。ID を確認してください。誤った ID は別の連絡先グループに影響することがあります。"
         },
         "app.R29vZ2xlQ29udGFjdHM.action.YWRkX2NvbnRhY3RfdG9fZ3JvdXA.option.Y29udGFjdF9yZXNvdXJjZV9uYW1l.display_name": {
           "source": "Contact resource name",
@@ -452,8 +452,8 @@
           "message": "グループに追加する連絡先"
         },
         "app.R29vZ2xlQ29udGFjdHM.action.YWRkX2NvbnRhY3RfdG9fZ3JvdXA.option.Y29udGFjdF9yZXNvdXJjZV9uYW1l.desc": {
-          "source": "The resource name of the contact to add to the group (e.g., \"people/12345\").",
-          "message": "グループに追加する連絡先のリソース名（例: \"people/12345\"）。"
+          "source": "The resource name of the contact to add to the group (e.g., \"people/12345\"). The list of choices has at most the first 1000 contacts; for another one, type its ID (people/c123). Check it: a wrong ID can hit another contact.",
+          "message": "グループに追加する連絡先のリソース名（例: \"people/12345\"）。選択肢に表示されるのは最初の 1000 件までのコンタクトです。それ以外は ID (people/c123) を入力してください。ID を確認してください。誤った ID は別のコンタクトに影響することがあります。"
         },
         "app.R29vZ2xlQ29udGFjdHM.action.Y3JlYXRlX2NvbnRhY3Q.display_name": {
           "source": "Create contact",
@@ -1056,8 +1056,8 @@
           "message": "連絡先の一意の識別子"
         },
         "app.R29vZ2xlQ29udGFjdHM.action.Z2V0X2NvbnRhY3Q.option.cmVzb3VyY2VfbmFtZQ.desc": {
-          "source": "The resource name of the contact to retrieve (e.g., \"people/12345\"). This uniquely identifies the contact in Google Contacts.",
-          "message": "取得する連絡先のリソース名（例: \"people/12345\"）。これは Google コンタクト内で連絡先を一意に識別します。"
+          "source": "The resource name of the contact to retrieve (e.g., \"people/12345\"). This uniquely identifies the contact in Google Contacts. The list of choices has at most the first 1000 contacts; for another one, type its ID (people/c123).",
+          "message": "取得する連絡先のリソース名（例: \"people/12345\"）。これは Google コンタクト内で連絡先を一意に識別します。選択肢に表示されるのは最初の 1000 件までのコンタクトです。それ以外は ID (people/c123) を入力してください。"
         },
         "app.R29vZ2xlQ29udGFjdHM.action.bmV3X2NvbnRhY3Q.display_name": {
           "source": "New contact created",

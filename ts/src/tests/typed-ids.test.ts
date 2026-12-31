@@ -102,7 +102,17 @@ const hasNumber = ({ option, several }: IField) =>
 /** The IDs of a service can be whole numbers although its fields take a text */
 const isNumber = (field: IField) => hasNumber(field) || !!SERVICES[field.app].numbers;
 const typedOf = (field: IField) =>
-  hasNumber(field) ? NUMBER : isNumber(field) ? NUMBER_TEXT : TEXT;
+  SERVICES[field.app].typed?.(field) ??
+  (hasNumber(field) ? NUMBER : isNumber(field) ? NUMBER_TEXT : TEXT);
+/** An ID that is a name with "/", such as "people/typed-1", and is in an address as it is */
+const nameId = (id: string) => ({
+  id,
+  sent: new RegExp(`/${id}(?![\\w-])|"${id}"`),
+  raw: undefined,
+});
+/** An ID that is in no request, for a field that only chooses something */
+const unsentId = (field: IField) =>
+  SERVICES[field.app].typed?.(field).id ?? (isNumber(field) ? NUMBER.id : 'typed-1');
 const table = (list: IField[]) => list.map((field) => [nameOf(field), field] as const);
 
 const apps = readdirSync(APPS).filter((app) => existsSync(join(APPS, app, 'index.ts')));
@@ -132,6 +142,8 @@ interface IService {
   opts?: Record<string, unknown> | ((action: string) => Record<string, unknown>);
   /** values of dynamic options (from get_dependent_options) not present in item.options */
   extraOpts?: Record<string, unknown>;
+  /** an ID of a form of its own, with the form that it has in a request */
+  typed?: (field: IField) => { id: string; sent: RegExp; raw?: string };
   /** the requests that only read, for a service that gets them as POST requests */
   reads?: RegExp;
 }
@@ -324,6 +336,51 @@ const SERVICES: Record<string, IService> = {
     },
     opts: { description: 'd', name: 'n', status: 'open' },
   },
+  'google-chat': {
+    page: ({ pathname }) =>
+      pathname.endsWith('/members')
+        ? { memberships: page(0, 1000).map(({ id }) => ({ name: `spaces/A/members/${id}` })) }
+        : {
+            spaces: page(0, 1000).map(({ id, name }) => ({
+              name: `spaces/${id}`,
+              displayName: name,
+            })),
+          },
+    opts: (action) => ({
+      spaceId: 'spaces/A',
+      memberId: 'spaces/A/members/1',
+      text: 't',
+      messageId: action === 'send_message' ? undefined : 'spaces/A/messages/1',
+    }),
+    typed: ({ path }) =>
+      nameId(path[0] === 'memberId' ? 'spaces/A/members/typed-1' : 'spaces/typed-1'),
+  },
+  'google-contacts': {
+    page: ({ pathname, searchParams }) => {
+      const items = page(0, Number(searchParams.get('pageSize')));
+      return pathname.endsWith('/contactGroups')
+        ? {
+            contactGroups: items.map(({ id, name }) => ({
+              resourceName: `contactGroups/${id}`,
+              name,
+            })),
+          }
+        : {
+            connections: items.map(({ id, name }) => ({
+              resourceName: `people/${id}`,
+              names: [{ displayName: name }],
+            })),
+          };
+    },
+    answer: () => ({ resourceName: 'people/1', names: [{ displayName: 'n' }] }),
+    opts: () => ({
+      contact_resource_name: 'people/1',
+      group_resource_name: 'contactGroups/1',
+      search_field: undefined,
+    }),
+    typed: ({ path }) =>
+      nameId(path[0].includes('group') ? 'contactGroups/typed-1' : 'people/typed-1'),
+  },
   'google-docs': {
     page: driveFiles('application/vnd.google-apps.document'),
     answer: () => ({
@@ -466,6 +523,12 @@ const service = new StandInService();
 beforeAll(() => service.start());
 afterAll(() => service.stop());
 
+/** What is given for one action; it can be a field that appears only after another choice */
+const givenFor = ({ app, item }: IField) => {
+  const given = SERVICES[app].opts;
+
+  return typeof given === 'function' ? given(item.action) : {};
+};
 /** The requests of an action, or of a trigger that is started and asked for an example, with this value of a field */
 const run = (field: IField, text: string) =>
   // a field for a number gets a number
@@ -474,16 +537,12 @@ const run = (field: IField, text: string) =>
 const runEmpty = (field: IField) => runWith(field, hasNumber(field) ? null : '', true);
 const runWith = async (field: IField, id: unknown, empty = false) => {
   const { app, item, path, several } = field;
-  const given = SERVICES[app].opts ?? {};
-  // what is given for an action can be a field that appears only after another choice
-  const more =
-    typeof given === 'function'
-      ? Object.entries(given(item.action))
-      : Object.entries(given).filter(([name]) => name in item.options);
+  const more = Object.entries(SERVICES[app].opts ?? {}).filter(([name]) => name in item.options);
   const opts = {
     ...inventedOptions(item.options, true),
     ...SERVICES[app].extraOpts,
     ...Object.fromEntries(more),
+    ...givenFor(field),
   };
   const last = path[path.length - 1];
   // a field of a list of hashes is in its first entry, which an optional list does not have yet
@@ -576,7 +635,7 @@ describe('A required field with a list of choices that is not complete', () => {
       expect(field.option.desc).toContain(`. ${says}`);
       const context = {
         conn_opts: inventedConnection,
-        opts: inventedOptions(field.item.options),
+        opts: { ...inventedOptions(field.item.options), ...givenFor(field) },
       };
       const { result, error } = await service.run(longList(field.app), () => field.get(context));
       expect(error).toBeUndefined();
@@ -689,7 +748,9 @@ describe('A typed ID', () => {
     const calls = await run(field, id);
     expect(calls.flatMap(({ requests }) => requests)).toEqual([]);
     for (const { error } of calls.filter((_call, index) => sends[index])) {
-      expect(error?.message).toMatch(/needs an ID|must be the ID|is required|missing/i);
+      expect(error?.message).toMatch(
+        /needs an ID|needs a resource name|must be the ID|is required|missing/i
+      );
       expect(error?.message).toContain(field.path[field.path.length - 1]);
     }
   });
@@ -698,7 +759,7 @@ describe('A typed ID', () => {
     const others = typedFields.filter((field) => nameOf(field) in notSent);
     expect(others.map(nameOf).sort()).toEqual(Object.keys(notSent).sort());
     for (const field of others) {
-      const id = isNumber(field) ? NUMBER.id : 'typed-1';
+      const id = unsentId(field);
       for (const { error, requests } of await run(field, id)) {
         expect(error).toBeUndefined();
         expect(requests).not.toEqual([]);
@@ -715,6 +776,8 @@ const OPTIONAL_DONE = [
   'clickup',
   'coppercrm',
   'front',
+  'google-chat',
+  'google-contacts',
   'google-sheets',
   'odoo',
   'sentry',
@@ -733,7 +796,14 @@ const OPTIONAL_EXTRA: Record<string, Record<string, IIncomplete>> = {
 const optionalLimitOf = ({ app, getter }: IField): IIncomplete | undefined =>
   incomplete[app]?.[getter] ?? OPTIONAL_EXTRA[app]?.[getter];
 /** Optional fields whose value only chooses another option's list and is not sent by the action */
-const OPTIONAL_NOT_SENT = new Set(['sentry/update_issue/projectId']);
+const OPTIONAL_NOT_SENT = new Set([
+  'google-chat/delete_message/spaceId',
+  'google-chat/get_member/spaceId',
+  'google-chat/get_message/spaceId',
+  // the action reads all contacts and leaves out the ones of other groups
+  'google-contacts/search_contacts/group',
+  'sentry/update_issue/projectId',
+]);
 
 /** What an update sends for an empty value that takes the item off */
 const EMPTY_SENT: Record<string, string> = {
@@ -810,7 +880,7 @@ describe('An optional field with a list of choices that is not complete', () => 
       expect(field.option.desc).toContain(`. ${says}`);
       const context = {
         conn_opts: inventedConnection,
-        opts: inventedOptions(field.item.options),
+        opts: { ...inventedOptions(field.item.options), ...givenFor(field) },
       };
       const { result, error } = await service.run(longList(field.app), () => field.get(context));
       expect(error).toBeUndefined();
@@ -861,7 +931,7 @@ describe('An optional field with a list of choices that is not complete', () => 
   it.each(table(optionalNotSentFields))(
     'of %s is in no request of the action',
     async (_name, field) => {
-      const id = isNumber(field) ? NUMBER.id : 'typed-1';
+      const id = unsentId(field);
       for (const { error, requests } of await run(field, id)) {
         expect(error).toBeUndefined();
         expect(requests).not.toEqual([]);
@@ -898,7 +968,9 @@ describe('An optional field with a list of choices that is not complete', () => 
       calls.filter((_call, index) => sends[index]).flatMap(({ requests }) => requests)
     ).toEqual([]);
     for (const { error } of calls.filter((_call, index) => sends[index])) {
-      expect(error?.message).toMatch(/needs an ID|must be the ID|is required|missing/i);
+      expect(error?.message).toMatch(
+        /needs an ID|needs a resource name|must be the ID|is required|missing/i
+      );
       expect(error?.message).toContain(field.path[field.path.length - 1]);
     }
   });

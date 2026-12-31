@@ -15,6 +15,7 @@ const options = {
     required: false,
     preselected: true,
     type: 'string',
+    allowed_values_creatable: true,
     get_allowed_values: getGoogleChatSpaceIdAllowedValues,
     on_change: ['refetch'],
   },

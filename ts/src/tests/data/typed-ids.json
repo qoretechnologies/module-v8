@@ -226,18 +226,22 @@
     },
     "google-chat": {
       "getGoogleChatMemberIdAllowedValues": {
-        "limit": 1000
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 members; for another one, type its ID (spaces/AAAA/members/123)"
       },
       "getGoogleChatSpaceIdAllowedValues": {
-        "limit": 1000
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA)"
       }
     },
     "google-contacts": {
       "getGoogleContactsContactAllowedValues": {
-        "limit": 1000
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 contacts; for another one, type its ID (people/c123)"
       },
       "getGoogleContactsGroupAllowedValues": {
-        "limit": 1000
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 contact groups; for another one, type its ID (contactGroups/123)"
       }
     },
     "google-docs": {
@@ -561,19 +565,6 @@
       "upload_click_conversion/conversion_action_id",
       "upload_conversion_adjustment/conversion_action_id",
       "upload_enhanced_conversion/conversion_action_id"
-    ],
-    "google-chat": [
-      "get_member/memberId",
-      "get_space/id",
-      "list_members/spaceId",
-      "list_messages/spaceId",
-      "new_message/spaceId",
-      "send_message/spaceId"
-    ],
-    "google-contacts": [
-      "add_contact_to_group/contact_resource_name",
-      "add_contact_to_group/group_resource_name",
-      "get_contact/resource_name"
     ],
     "helpscout": [
       "add_tags/conversationId",
