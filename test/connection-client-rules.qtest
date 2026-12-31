@@ -216,8 +216,13 @@ class ConnectionClientRulesTest inherits QUnit::Test {
         #! if the host has set its hooks when a tenant uses an app first
         const FirstStates = ("hookless", "hooks");
 
-        #! set for a child process that runs only one part: "sandbox", or a state of firstUserTest()
+        #! set for a child process that runs only one part: "sandbox", OpenPart, or a state of firstUserTest()
         const PartVar = "CONNECTION_CLIENT_RULES_PART";
+        #! the part with the apps whose I/O a sandbox does not control: Qore can refuse restricted code all apps of
+        #! the module when one of them has started, so no other part has them
+        const OpenPart = "open";
+        #! starts the line in which this part says what this Qore does; the parent process prints it, too
+        const RecordsText = "the catalogue records the module of an app that the host starts: ";
 
         HttpServer server;
         AddressHandler handler();
@@ -241,6 +246,8 @@ class ConnectionClientRulesTest inherits QUnit::Test {
         if (*string part = ENV{PartVar}) {
             if (part == "sandbox") {
                 addTestCase("a host with the sandbox and without the resolver", \sandboxOnlyTest());
+            } else if (part == OpenPart) {
+                addTestCase("apps whose I/O a sandbox does not control", \openPartTest());
             } else {
                 addTestCase("the first user of an app", \firstUserTest(), part);
             }
@@ -281,8 +288,7 @@ class ConnectionClientRulesTest inherits QUnit::Test {
         addTestCase("a new token", \tokenTest());
         map addTestCase("a new token for a value list that is read again: " + $1, \readAgainTest(), $1),
             ("the main system", "a tenant", "the main system with a tenant's provider");
-        addTestCase("an app that cannot be used in a sandbox", \openTest());
-        addTestCase("the polling methods of a connection to such an app", \openPollTest());
+        addTestCase("apps that cannot be used in a sandbox", \runPart(), OpenPart);
         addTestCase("a sandbox that governs nothing, and a resolver that fails", \failedTest());
         set_return_value(main());
     }
@@ -342,10 +348,12 @@ class ConnectionClientRulesTest inherits QUnit::Test {
             rest_get_allowed_values: {method: 'GET', path: '/values', values: 'body.values'}})},
             api_function: async () => ({})});
     }
-    app('client-rules-open', {openapi: %s, external_io: true});
-    action('client-rules-open', 'plain', {openapi_path: '/items/POST'});
-    app('client-rules-open-aws', {external_io: true}, {aws_service: 's3'});
-    action('client-rules-open-aws', 'plain', {api_function: async () => ({})});
+    if (%s) {
+        app('client-rules-open', {openapi: %s, external_io: true});
+        action('client-rules-open', 'plain', {openapi_path: '/items/POST'});
+        app('client-rules-open-aws', {external_io: true}, {aws_service: 's3'});
+        action('client-rules-open-aws', 'plain', {api_function: async () => ({})});
+    }
     // apps that nobody has used
     for (const [name, child] of Object.entries(%s)) {
         if (child === 'read') {
@@ -360,8 +368,8 @@ class ConnectionClientRulesTest inherits QUnit::Test {
     }
 }};
 ", make_json(path + "schema.json"), make_json({LoginApp: allowed, DeniedLoginApp: denied}),
-            make_json(path + "schema.json"), make_json(secure ?? "none"), make_json(path + "schema.json"),
-            make_json(firstApps()), make_json(path + "schema.json"));
+            make_json(path + "schema.json"), make_json(secure ?? "none"), make_json(ENV{PartVar} === OpenPart),
+            make_json(path + "schema.json"), make_json(firstApps()), make_json(path + "schema.json"));
         string script = path + "catalogue.js";
         writeFile(script, source);
         RulesDiscoveryFixture::seed("client-rules-api");
@@ -371,8 +379,11 @@ class ConnectionClientRulesTest inherits QUnit::Test {
                 pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
             });
         TenantActionRunner::setCatalogue(script, (dir.path,), pool);
-        map TypeScriptActionInterface::initApp($1, True), (App, GoogleApp, LoginApp, DeniedLoginApp, OpenApp,
-            OpenAwsApp);
+        map TypeScriptActionInterface::initApp($1, True), (App, GoogleApp, LoginApp, DeniedLoginApp);
+        if (ENV{PartVar} === OpenPart) {
+            # started by the host itself, not by the catalogue
+            map TypeScriptActionInterface::initApp($1, True), (OpenApp, OpenAwsApp);
+        }
     }
 
     #! A case that fails leaves no requests for the next one
@@ -580,6 +591,9 @@ class ConnectionClientRulesTest inherits QUnit::Test {
             mode ? "'" + mode + "'" : "", get_script_path()), \rc);
         assertEq(0, rc, out.substr(-2000));
         assertRegex("1 test case, 1 succeeded", out);
+        list<string> lines = select out.split("\n"), $1.find(RecordsText) == 0;
+        assertEq(part == OpenPart ? 1 : 0, lines.size(), "the line of the part");
+        map printf("%s\n", $1), lines;
     }
 
     #! Runs in the child process of oneHookTest()
@@ -1240,6 +1254,65 @@ class ConnectionClientRulesTest inherits QUnit::Test {
             assertEq((i ? () : list(allowed + "/token")) + (allowed + "/values",), handler.take(),
                 sprintf("%s: request %d", who, i + 1));
         }
+    }
+
+    #! Runs in a child process
+    openPartTest() {
+        setResolver();
+        setSandbox();
+        openTest();
+        openPollTest();
+        openNeighborTest();
+    }
+
+    #! The host has started an app whose I/O a sandbox does not control: the other apps of the module
+    /** The catalogue refuses restricted code the connections of the whole module if it knows the module of the app that
+        was started.  A Qore whose catalogue does not record it for a start by the host refuses only this app
+    */
+    openNeighborTest() {
+        bool closed = recordsModule();
+        printf("%s%y\n", RecordsText, closed);
+        if (closed) {
+            assertTrue(DataProviderActionCatalog::getModulePathsForApp(OpenApp).val(), "the module of the app");
+        }
+        list<auto> way = Ways."an action with a schema";
+        hash<string, AbstractConnection> conns = {
+            "own": connection("own", App, allowed),
+            "made": maker()[0].callFunction("make", config(App, allowed)),
+        };
+        foreach hash<auto> i in (conns.pairIterator()) {
+            code use = auto sub () { return call(i.value.getDataProvider(), way); };
+            if (closed) {
+                refused(use, i.key, (), "APP-SANDBOX-ACCESS-DENIED.*client-rules-open");
+            } else {
+                assertEq(answer(way), use(), i.key);
+                assertEq((allowed + way[3],), handler.take(), i.key);
+            }
+        }
+        # the host is not refused
+        assertEq(answer(way), call(connection("host", App, denied).getDataProvider(), way), "host");
+        assertEq((denied + way[3],), handler.take(), "host");
+    }
+
+    #! Returns whether the catalogue records the module of a pending app that a direct call registers
+    /** Asked with an app of this test, so that a module of the real app that is missing is found
+    */
+    private bool recordsModule() {
+        string name = "client-rules-probe";
+        DataProviderActionCatalog::registerPendingApp(name, sub () {}, "/no/such/directory/ClientRulesProbe.qm");
+        on_exit DataProviderActionCatalog::deregisterDynamicApp(name);
+        DataProviderActionCatalog::registerApp(<DataProviderAppInfo>{
+            "name": name,
+            "display_name": name,
+            "short_desc": name,
+            "desc": name,
+            "groups": (AppGroup::DataTransformation,),
+            "logo": "<svg/>",
+            "logo_file_name": "test.svg",
+            "logo_mime_type": "image/svg+xml",
+            "dynamic": True,
+        });
+        return DataProviderActionCatalog::getModulePathsForApp(name).val();
     }
 
     openTest() {
