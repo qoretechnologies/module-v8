@@ -78,6 +78,11 @@ public class TsSearchOptionsTest inherits QUnit::Test {
     }
 
     optionsTest(string connection) {
+        # the app's own declaration of "limit" is kept; the module adds only the generic options that the app doesn't have
+        hash<string, hash<DataProviderOptionInfo>> declared = getProvider(connection).getInfo().search_options;
+        assertEq(("limit", "max_records", "offset", "order", "requires_result"), sort(keys declared));
+        assertEq("limit", declared.limit.desc);
+        assertEq(AbstractDataProvider::GenericRecordSearchOptions.max_records.desc, declared.max_records.desc);
         check(connection, {"limit": 5});
         check(connection, {"limit": 5, "offset": 10});
         check(connection, {"order": "name"});
