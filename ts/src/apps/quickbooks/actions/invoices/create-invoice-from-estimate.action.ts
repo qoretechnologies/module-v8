@@ -4,12 +4,14 @@ import { encodePathId } from '../../../../global/helpers/path-id';
 import { QUICKBOOKS_APP_NAME, QuickbooksError } from '../../constants';
 import { createQuickbooksClient, getQuickbooksErrorMessage } from '../../helpers/constants';
 import { getQuickbooksEstimateIdAllowedValues } from '../../helpers/get-estimate-id-allowed-values';
+import { typedId } from '../../helpers/typed-id';
 
 const options = {
   estimate_id: {
     type: 'string',
     required: true,
     get_allowed_values: getQuickbooksEstimateIdAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -27,6 +29,7 @@ const createInvoiceFromEstimate = QoreAppCreator.createLocalizedAction<typeof op
     });
 
     // the invoice gets the lines of the estimate that is read by this address
+    const checkedEstimateId = typedId(estimate_id, 'estimate_id');
     const pathId = encodePathId(estimate_id, 'estimate_id', QuickbooksError);
     const client = createQuickbooksClient({
       token,
@@ -43,7 +46,7 @@ const createInvoiceFromEstimate = QoreAppCreator.createLocalizedAction<typeof op
         Line: estimate.Line as unknown as Parameters<typeof client.createInvoice>[0]['Line'],
         LinkedTxn: [
           {
-            TxnId: estimate_id,
+            TxnId: checkedEstimateId,
             TxnType: 'Estimate',
           },
         ],

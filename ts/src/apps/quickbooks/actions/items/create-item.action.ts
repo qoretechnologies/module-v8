@@ -9,12 +9,14 @@ import { getDay } from '../../../../global/helpers/day';
 import { QUICKBOOKS_APP_NAME, QuickbooksError } from '../../constants';
 import { createQuickbooksClient, getQuickbooksErrorMessage } from '../../helpers/constants';
 import { getQuickbooksAccountIdAllowedValues } from '../../helpers/get-account-id-allowed-values';
+import { optionalTypedId, typedId } from '../../helpers/typed-id';
 
 const inventoryItemOptions = {
   account_id: {
     type: 'string',
     required: true,
     get_allowed_values: getQuickbooksAccountIdAllowedValues,
+    allowed_values_creatable: true,
   },
   quantity_on_hand: {
     type: 'number',
@@ -57,11 +59,13 @@ const options = {
     type: 'string',
     required: false,
     get_allowed_values: getQuickbooksAccountIdAllowedValues,
+    allowed_values_creatable: true,
   },
   expense_account_id: {
     type: 'string',
     required: false,
     get_allowed_values: getQuickbooksAccountIdAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -80,8 +84,8 @@ const createItem = QoreAppCreator.createLocalizedAction<
       ErrorClass: QuickbooksError,
     });
 
-    const incomeAccountId = obj?.income_account_id;
-    const expenseAccountId = obj?.expense_account_id;
+    const incomeAccountId = optionalTypedId(obj?.income_account_id, 'income_account_id');
+    const expenseAccountId = optionalTypedId(obj?.expense_account_id, 'expense_account_id');
     const accountId = obj?.account_id;
     const quantityOnHand = obj?.quantity_on_hand;
     const trackQuantityOnHand = obj?.track_quantity_on_hand;
@@ -89,6 +93,7 @@ const createItem = QoreAppCreator.createLocalizedAction<
     if (type === 'Inventory' && !accountId) {
       throw new QuickbooksError('Account ID is required for Inventory items.');
     }
+    const checkedAccountId = type === 'Inventory' ? typedId(accountId, 'account_id') : undefined;
     if (type === 'Inventory' && !obj?.inventory_start_date) {
       throw new QuickbooksError('Inventory start date is required for Inventory items.');
     }
@@ -104,13 +109,13 @@ const createItem = QoreAppCreator.createLocalizedAction<
         Name: name,
         Type: type,
         ...(incomeAccountId && {
-          IncomeAccountRef: { value: incomeAccountId! },
+          IncomeAccountRef: { value: incomeAccountId },
         }),
         ...(expenseAccountId && {
-          ExpenseAccountRef: { value: expenseAccountId! },
+          ExpenseAccountRef: { value: expenseAccountId },
         }),
         ...(type === 'Inventory' && {
-          AssetAccountRef: { value: accountId! },
+          AssetAccountRef: { value: checkedAccountId! },
           TrackQtyOnHand: trackQuantityOnHand,
           QtyOnHand: quantityOnHand,
           InvStartDate: getDay(obj!.inventory_start_date, 'Inventory start date', QuickbooksError),

@@ -544,8 +544,8 @@
           "message": "帳戶的唯一識別碼"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2FjY291bnQ.option.aWQ.desc": {
-          "source": "The QuickBooks account ID to retrieve detailed information for",
-          "message": "要擷取詳細資訊的 QuickBooks 帳戶 ID"
+          "source": "The QuickBooks account ID to retrieve detailed information for. The list of choices has at most the 500 most recent accounts; for another one, type its ID",
+          "message": "要擷取詳細資訊的 QuickBooks 帳戶 ID。選項最多包含最近的 500 個帳戶；如需其他帳戶，請輸入其 ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9hY2NvdW50cw.display_name": {
           "source": "List accounts",
@@ -884,8 +884,8 @@
           "message": "開立帳單的供應商"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2JpbGw.option.dmVuZG9yX2lk.desc": {
-          "source": "The unique identifier of the vendor who is issuing this bill",
-          "message": "開立此帳單的供應商唯一識別碼"
+          "source": "The unique identifier of the vendor who is issuing this bill. The list of choices has at most the 500 most recent vendors; for another one, type its ID. Check it: a wrong ID can hit another vendor",
+          "message": "開立此帳單的供應商唯一識別碼。選項最多包含最近的 500 位供應商；如需其他供應商，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他供應商"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2JpbGw.option.bGluZV9pdGVtX3R5cGU.display_name": {
           "source": "Line item type",
@@ -928,8 +928,8 @@
           "message": "要刪除的帳單唯一識別碼"
         },
         "app.UXVpY2tib29rcw.action.ZGVsZXRlX2JpbGw.option.aWQ.desc": {
-          "source": "The QuickBooks bill ID that you want to permanently remove",
-          "message": "您想要永久移除的 QuickBooks 帳單 ID"
+          "source": "The QuickBooks bill ID that you want to permanently remove. The list of choices has at most the 500 most recent bills; for another one, type its ID. Check it: a wrong ID can hit another bill",
+          "message": "您想要永久移除的 QuickBooks 帳單 ID。選項最多包含最近的 500 筆帳單；如需其他帳單，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他帳單"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2JpbGw.display_name": {
           "source": "Get bill",
@@ -952,8 +952,8 @@
           "message": "帳單的唯一識別碼"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2JpbGw.option.aWQ.desc": {
-          "source": "The QuickBooks bill ID to retrieve detailed information for",
-          "message": "要擷取詳細資訊的 QuickBooks 帳單 ID"
+          "source": "The QuickBooks bill ID to retrieve detailed information for. The list of choices has at most the 500 most recent bills; for another one, type its ID",
+          "message": "要擷取詳細資訊的 QuickBooks 帳單 ID。選項最多包含最近的 500 筆帳單；如需其他帳單，請輸入其 ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9iaWxscw.display_name": {
           "source": "List bills",
@@ -1276,8 +1276,8 @@
           "message": "要更新之帳單的唯一識別碼"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2JpbGw.option.YmlsbF9pZA.desc": {
-          "source": "The QuickBooks bill ID that you want to update",
-          "message": "您要更新的 QuickBooks 帳單 ID"
+          "source": "The QuickBooks bill ID that you want to update. The list of choices has at most the 500 most recent bills; for another one, type its ID. Check it: a wrong ID can hit another bill",
+          "message": "您要更新的 QuickBooks 帳單 ID。選項最多包含最近的 500 筆帳單；如需其他帳單，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他帳單"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2JpbGw.option.dmVuZG9yX2lk.display_name": {
           "source": "Vendor ID",
@@ -1288,8 +1288,8 @@
           "message": "與帳單關聯的廠商"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2JpbGw.option.dmVuZG9yX2lk.desc": {
-          "source": "The unique identifier of the vendor who issued the bill",
-          "message": "開立帳單之廠商的唯一識別碼"
+          "source": "The unique identifier of the vendor who issued the bill. The list of choices has at most the 500 most recent vendors; for another one, type its ID. Check it: a wrong ID can hit another vendor",
+          "message": "開立帳單之廠商的唯一識別碼。選項最多包含最近的 500 位供應商；如需其他供應商，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他供應商"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2JpbGw.option.bGluZV9pdGVtX3R5cGU.display_name": {
           "source": "Line item type",
@@ -1332,8 +1332,8 @@
           "message": "貸項通知單的唯一識別碼"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2NyZWRpdF9tZW1v.option.aWQ.desc": {
-          "source": "The QuickBooks credit memo ID to retrieve detailed information for",
-          "message": "要擷取詳細資訊的 QuickBooks 貸項通知單 ID"
+          "source": "The QuickBooks credit memo ID to retrieve detailed information for. The list of choices has at most the 500 most recent credit memos; for another one, type its ID",
+          "message": "要擷取詳細資訊的 QuickBooks 貸項通知單 ID。選項最多包含最近的 500 筆貸項通知單；如需其他貸項通知單，請輸入其 ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9jcmVkaXRfbWVtb3M.display_name": {
           "source": "List credit memos",
@@ -1956,8 +1956,8 @@
           "message": "客戶的唯一識別碼"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2N1c3RvbWVy.option.aWQ.desc": {
-          "source": "The QuickBooks customer ID to retrieve detailed information for",
-          "message": "要擷取詳細資訊的 QuickBooks 客戶 ID"
+          "source": "The QuickBooks customer ID to retrieve detailed information for. The list of choices has at most the 500 most recent customers; for another one, type its ID",
+          "message": "要擷取詳細資訊的 QuickBooks 客戶 ID。選項最多包含最近的 500 位客戶；如需其他客戶，請輸入其 ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9jdXN0b21lcnM.display_name": {
           "source": "List customers",
@@ -2352,8 +2352,8 @@
           "message": "要更新的客戶唯一識別碼"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.Y3VzdG9tZXJfaWQ.desc": {
-          "source": "The QuickBooks customer ID that you want to update",
-          "message": "您想要更新的 QuickBooks 客戶 ID"
+          "source": "The QuickBooks customer ID that you want to update. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "您想要更新的 QuickBooks 客戶 ID。選項最多包含最近的 500 位客戶；如需其他客戶，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他客戶"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.ZGlzcGxheV9uYW1l.display_name": {
           "source": "Display name",
@@ -2640,8 +2640,8 @@
           "message": "存款的唯一識別碼"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2RlcG9zaXQ.option.aWQ.desc": {
-          "source": "The QuickBooks deposit ID to retrieve detailed information for",
-          "message": "要擷取詳細資訊的 QuickBooks 存款 ID"
+          "source": "The QuickBooks deposit ID to retrieve detailed information for. The list of choices has at most the 500 most recent deposits; for another one, type its ID",
+          "message": "要擷取詳細資訊的 QuickBooks 存款 ID。選項最多包含最近的 500 筆存款；如需其他存款，請輸入其 ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9kZXBvc2l0cw.display_name": {
           "source": "List deposits",
@@ -2924,8 +2924,8 @@
           "message": "此估價單的客戶"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2VzdGltYXRl.option.Y3VzdG9tZXJfaWQ.desc": {
-          "source": "The unique identifier of the customer who will receive this estimate",
-          "message": "將接收此估價單之客戶的唯一識別碼"
+          "source": "The unique identifier of the customer who will receive this estimate. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "將接收此估價單之客戶的唯一識別碼。選項最多包含最近的 500 位客戶；如需其他客戶，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他客戶"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2VzdGltYXRl.option.bGluZXM.display_name": {
           "source": "Line items",
@@ -2984,8 +2984,8 @@
           "message": "此列的項目"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2VzdGltYXRl.option.bGluZXM.field.aXRlbV9pZA.desc": {
-          "source": "The unique identifier of the item being estimated",
-          "message": "要估算的項目唯一識別碼"
+          "source": "The unique identifier of the item being estimated. The list of choices has at most the 500 most recent items; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "要估算的項目唯一識別碼。選項最多包含最近的 500 個項目；如需其他項目，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他項目"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2VzdGltYXRl.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -3056,8 +3056,8 @@
           "message": "要刪除的估價單唯一識別碼"
         },
         "app.UXVpY2tib29rcw.action.ZGVsZXRlX2VzdGltYXRl.option.aWQ.desc": {
-          "source": "The QuickBooks estimate ID that you want to permanently remove",
-          "message": "您想要永久移除的 QuickBooks 估價單 ID"
+          "source": "The QuickBooks estimate ID that you want to permanently remove. The list of choices has at most the 500 most recent estimates; for another one, type its ID. Check it: a wrong ID can hit another estimate",
+          "message": "您想要永久移除的 QuickBooks 估價單 ID。選項最多包含最近的 500 份估價單；如需其他估價單，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他估價單"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2VzdGltYXRl.display_name": {
           "source": "Get estimate",
@@ -3080,8 +3080,8 @@
           "message": "估價單的唯一識別碼"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2VzdGltYXRl.option.aWQ.desc": {
-          "source": "The QuickBooks estimate ID to retrieve detailed information for",
-          "message": "要擷取詳細資訊的 QuickBooks 估價單 ID"
+          "source": "The QuickBooks estimate ID to retrieve detailed information for. The list of choices has at most the 500 most recent estimates; for another one, type its ID",
+          "message": "要擷取詳細資訊的 QuickBooks 估價單 ID。選項最多包含最近的 500 份估價單；如需其他估價單，請輸入其 ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9lc3RpbWF0ZXM.display_name": {
           "source": "List estimates",
@@ -3428,8 +3428,8 @@
           "message": "此發票的客戶"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2ludm9pY2U.option.Y3VzdG9tZXI.desc": {
-          "source": "The unique identifier of the customer who will receive this invoice",
-          "message": "將接收此發票之客戶的唯一識別碼"
+          "source": "The unique identifier of the customer who will receive this invoice. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "將接收此發票之客戶的唯一識別碼。選項最多包含最近的 500 位客戶；如需其他客戶，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他客戶"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2ludm9pY2U.option.bGluZXM.display_name": {
           "source": "Line items",
@@ -3488,8 +3488,8 @@
           "message": "此列的項目"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2ludm9pY2U.option.bGluZXM.field.aXRlbV9pZA.desc": {
-          "source": "The unique identifier of the item being invoiced",
-          "message": "要發票的項目唯一識別碼"
+          "source": "The unique identifier of the item being invoiced. The list of choices has at most the 500 most recent items; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "要發票的項目唯一識別碼。選項最多包含最近的 500 個項目；如需其他項目，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他項目"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2ludm9pY2U.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -3560,8 +3560,8 @@
           "message": "要轉換的估價單"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2ludm9pY2VfZnJvbV9lc3RpbWF0ZQ.option.ZXN0aW1hdGVfaWQ.desc": {
-          "source": "The unique identifier of the estimate to convert into an invoice. Only Pending and Accepted estimates can be converted",
-          "message": "要轉換為發票的估價單唯一識別碼。僅能轉換 Pending 和 Accepted 狀態的估價單"
+          "source": "The unique identifier of the estimate to convert into an invoice. Only Pending and Accepted estimates can be converted. The list of choices has at most the 500 most recent estimates; for another one, type its ID. Check it: a wrong ID can hit another estimate",
+          "message": "要轉換為發票的估價單唯一識別碼。僅能轉換 Pending 和 Accepted 狀態的估價單。選項最多包含最近的 500 份估價單；如需其他估價單，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他估價單"
         },
         "app.UXVpY2tib29rcw.action.ZGVsZXRlX2ludm9pY2U.display_name": {
           "source": "Delete invoice",
@@ -3584,8 +3584,8 @@
           "message": "要刪除的發票唯一識別碼"
         },
         "app.UXVpY2tib29rcw.action.ZGVsZXRlX2ludm9pY2U.option.aWQ.desc": {
-          "source": "The QuickBooks invoice ID that you want to permanently remove",
-          "message": "您想要永久移除的 QuickBooks 發票 ID"
+          "source": "The QuickBooks invoice ID that you want to permanently remove. The list of choices has at most the 500 most recent invoices; for another one, type its ID. Check it: a wrong ID can hit another invoice",
+          "message": "您想要永久移除的 QuickBooks 發票 ID。選項最多包含最近的 500 張發票；如需其他發票，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他發票"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2ludm9pY2U.display_name": {
           "source": "Get invoice",
@@ -3608,8 +3608,8 @@
           "message": "發票的唯一識別碼"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2ludm9pY2U.option.aWQ.desc": {
-          "source": "The QuickBooks invoice ID to retrieve detailed information for",
-          "message": "要擷取詳細資訊的 QuickBooks 發票 ID"
+          "source": "The QuickBooks invoice ID to retrieve detailed information for. The list of choices has at most the 500 most recent invoices; for another one, type its ID",
+          "message": "要擷取詳細資訊的 QuickBooks 發票 ID。選項最多包含最近的 500 張發票；如需其他發票，請輸入其 ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9pbnZvaWNlcw.display_name": {
           "source": "List invoices",
@@ -4028,8 +4028,8 @@
           "message": "要更新的發票唯一識別碼"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.aW52b2ljZV9pZA.desc": {
-          "source": "The QuickBooks invoice ID that you want to update",
-          "message": "您想要更新的 QuickBooks 發票 ID"
+          "source": "The QuickBooks invoice ID that you want to update. The list of choices has at most the 500 most recent invoices; for another one, type its ID. Check it: a wrong ID can hit another invoice",
+          "message": "您想要更新的 QuickBooks 發票 ID。選項最多包含最近的 500 張發票；如需其他發票，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他發票"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.Y3VzdG9tZXI.display_name": {
           "source": "Customer",
@@ -4040,8 +4040,8 @@
           "message": "此發票的客戶"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.Y3VzdG9tZXI.desc": {
-          "source": "The unique identifier of the customer who will receive this invoice",
-          "message": "將接收此發票之客戶的唯一識別碼"
+          "source": "The unique identifier of the customer who will receive this invoice. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "將接收此發票之客戶的唯一識別碼。選項最多包含最近的 500 位客戶；如需其他客戶，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他客戶"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.bGluZXM.display_name": {
           "source": "Line items",
@@ -4100,8 +4100,8 @@
           "message": "此列的項目"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.bGluZXM.field.aXRlbV9pZA.desc": {
-          "source": "The unique identifier of the item being invoiced",
-          "message": "要發票的項目唯一識別碼"
+          "source": "The unique identifier of the item being invoiced. The list of choices has at most the 500 most recent items; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "要發票的項目唯一識別碼。選項最多包含最近的 500 個項目；如需其他項目，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他項目"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -4208,8 +4208,8 @@
           "message": "此項目的收入帳戶"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2l0ZW0.option.aW5jb21lX2FjY291bnRfaWQ.desc": {
-          "source": "The unique identifier of the account that will be credited when this item is sold",
-          "message": "銷售此項目時將貸記的帳戶唯一識別碼"
+          "source": "The unique identifier of the account that will be credited when this item is sold. The list of choices has at most the 500 most recent accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "銷售此項目時將貸記的帳戶唯一識別碼。選項最多包含最近的 500 個帳戶；如需其他帳戶，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他帳戶"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2l0ZW0.option.ZXhwZW5zZV9hY2NvdW50X2lk.display_name": {
           "source": "Expense account ID",
@@ -4220,8 +4220,8 @@
           "message": "此項目的費用帳戶"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2l0ZW0.option.ZXhwZW5zZV9hY2NvdW50X2lk.desc": {
-          "source": "The unique identifier of the account that will be debited when this item is purchased",
-          "message": "購買此項目時將借記的帳戶唯一識別碼"
+          "source": "The unique identifier of the account that will be debited when this item is purchased. The list of choices has at most the 500 most recent accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "購買此項目時將借記的帳戶唯一識別碼。選項最多包含最近的 500 個帳戶；如需其他帳戶，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他帳戶"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2l0ZW0.display_name": {
           "source": "Get item",
@@ -4244,8 +4244,8 @@
           "message": "項目的唯一識別碼"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2l0ZW0.option.aWQ.desc": {
-          "source": "The QuickBooks item ID to retrieve detailed information for",
-          "message": "要擷取詳細資訊的 QuickBooks 項目 ID"
+          "source": "The QuickBooks item ID to retrieve detailed information for. The list of choices has at most the 500 most recent items; for another one, type its ID",
+          "message": "要擷取詳細資訊的 QuickBooks 項目 ID。選項最多包含最近的 500 個項目；如需其他項目，請輸入其 ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9pdGVtcw.display_name": {
           "source": "List items",
@@ -4576,8 +4576,8 @@
           "message": "日記帳分錄的唯一識別碼"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2pvdXJuYWxfZW50cnk.option.aWQ.desc": {
-          "source": "The QuickBooks journal entry ID to retrieve detailed information for",
-          "message": "要擷取詳細資訊的 QuickBooks 日記帳分錄 ID"
+          "source": "The QuickBooks journal entry ID to retrieve detailed information for. The list of choices has at most the 500 most recent journal entries; for another one, type its ID",
+          "message": "要擷取詳細資訊的 QuickBooks 日記帳分錄 ID。選項最多包含最近的 500 筆日記帳分錄；如需其他日記帳分錄，請輸入其 ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9qb3VybmFsX2VudHJpZXM.display_name": {
           "source": "List journal entries",
@@ -4892,8 +4892,8 @@
           "message": "進行付款的客戶"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3BheW1lbnQ.option.Y3VzdG9tZXI.desc": {
-          "source": "The unique identifier of the customer who is making this payment",
-          "message": "進行此付款之客戶的唯一識別碼"
+          "source": "The unique identifier of the customer who is making this payment. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "進行此付款之客戶的唯一識別碼。選項最多包含最近的 500 位客戶；如需其他客戶，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他客戶"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3BheW1lbnQ.option.dG90YWxfYW1vdW50.display_name": {
           "source": "Total amount",
@@ -4916,8 +4916,8 @@
           "message": "要套用付款的發票"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3BheW1lbnQ.option.aW52b2ljZV9pZHM.desc": {
-          "source": "A list of invoice IDs to link this payment to. The payment amount will be distributed evenly across the specified invoices",
-          "message": "此付款要連結的發票 ID 清單。付款金額將平均分配給指定的發票"
+          "source": "A list of invoice IDs to link this payment to. The payment amount will be distributed evenly across the specified invoices. The list of choices has at most the 500 most recent invoices; for another one, type its ID. Check it: a wrong ID can hit another invoice",
+          "message": "此付款要連結的發票 ID 清單。付款金額將平均分配給指定的發票。選項最多包含最近的 500 張發票；如需其他發票，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他發票"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3BheW1lbnQ.option.cGF5bWVudF9kYXRl.display_name": {
           "source": "Payment date",
@@ -4964,8 +4964,8 @@
           "message": "付款的唯一識別碼"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3BheW1lbnQ.option.aWQ.desc": {
-          "source": "The QuickBooks payment ID to retrieve detailed information for",
-          "message": "要擷取詳細資訊的 QuickBooks 付款 ID"
+          "source": "The QuickBooks payment ID to retrieve detailed information for. The list of choices has at most the 500 most recent payments; for another one, type its ID",
+          "message": "要擷取詳細資訊的 QuickBooks 付款 ID。選項最多包含最近的 500 筆付款；如需其他付款，請輸入其 ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9wYXltZW50cw.display_name": {
           "source": "List payments",
@@ -5280,8 +5280,8 @@
           "message": "要刪除的付款唯一識別碼"
         },
         "app.UXVpY2tib29rcw.action.ZGVsZXRlX3BheW1lbnQ.option.aWQ.desc": {
-          "source": "The QuickBooks payment ID that you want to permanently remove",
-          "message": "您想要永久移除的 QuickBooks 付款 ID"
+          "source": "The QuickBooks payment ID that you want to permanently remove. The list of choices has at most the 500 most recent payments; for another one, type its ID. Check it: a wrong ID can hit another payment",
+          "message": "您想要永久移除的 QuickBooks 付款 ID。選項最多包含最近的 500 筆付款；如需其他付款，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他付款"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3B1cmNoYXNlX29yZGVy.display_name": {
           "source": "Get purchase order",
@@ -5304,8 +5304,8 @@
           "message": "採購單的唯一識別碼"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3B1cmNoYXNlX29yZGVy.option.aWQ.desc": {
-          "source": "The QuickBooks purchase order ID to retrieve detailed information for",
-          "message": "要擷取詳細資訊的 QuickBooks 採購單 ID"
+          "source": "The QuickBooks purchase order ID to retrieve detailed information for. The list of choices has at most the 500 most recent purchase orders; for another one, type its ID",
+          "message": "要擷取詳細資訊的 QuickBooks 採購單 ID。選項最多包含最近的 500 筆採購訂單；如需其他採購訂單，請輸入其 ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9wdXJjaGFzZV9vcmRlcnM.display_name": {
           "source": "List purchase orders",
@@ -5612,8 +5612,8 @@
           "message": "採購交易的唯一識別碼"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3B1cmNoYXNl.option.aWQ.desc": {
-          "source": "The QuickBooks purchase ID to retrieve detailed information for",
-          "message": "要擷取詳細資訊的 QuickBooks 採購交易 ID"
+          "source": "The QuickBooks purchase ID to retrieve detailed information for. The list of choices has at most the 500 most recent purchases; for another one, type its ID",
+          "message": "要擷取詳細資訊的 QuickBooks 採購交易 ID。選項最多包含最近的 500 筆採購；如需其他採購，請輸入其 ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9wdXJjaGFzZXM.display_name": {
           "source": "List purchases",
@@ -5920,8 +5920,8 @@
           "message": "接收退款的客戶"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3JlZnVuZF9yZWNlaXB0.option.Y3VzdG9tZXJfaWQ.desc": {
-          "source": "The unique identifier of the customer who will receive this refund",
-          "message": "將接收此退款之客戶的唯一識別碼"
+          "source": "The unique identifier of the customer who will receive this refund. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "將接收此退款之客戶的唯一識別碼。選項最多包含最近的 500 位客戶；如需其他客戶，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他客戶"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3JlZnVuZF9yZWNlaXB0.option.bGluZXM.display_name": {
           "source": "Line items",
@@ -5980,8 +5980,8 @@
           "message": "此列的項目"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3JlZnVuZF9yZWNlaXB0.option.bGluZXM.field.aXRlbV9pZA.desc": {
-          "source": "The unique identifier of the item being refunded",
-          "message": "要退款的項目唯一識別碼"
+          "source": "The unique identifier of the item being refunded. The list of choices has at most the 500 most recent items; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "要退款的項目唯一識別碼。選項最多包含最近的 500 個項目；如需其他項目，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他項目"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3JlZnVuZF9yZWNlaXB0.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -6052,8 +6052,8 @@
           "message": "退款收據的唯一識別碼"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3JlZnVuZF9yZWNlaXB0.option.aWQ.desc": {
-          "source": "The QuickBooks refund receipt ID to retrieve detailed information for",
-          "message": "要擷取詳細資訊的 QuickBooks 退款收據 ID"
+          "source": "The QuickBooks refund receipt ID to retrieve detailed information for. The list of choices has at most the 500 most recent refund receipts; for another one, type its ID",
+          "message": "要擷取詳細資訊的 QuickBooks 退款收據 ID。選項最多包含最近的 500 張退款收據；如需其他退款收據，請輸入其 ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9yZWZ1bmRfcmVjZWlwdHM.display_name": {
           "source": "List refund receipts",
@@ -6376,8 +6376,8 @@
           "message": "銷售收據的唯一識別碼"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3NhbGVzX3JlY2VpcHQ.option.aWQ.desc": {
-          "source": "The QuickBooks sales receipt ID to retrieve detailed information for",
-          "message": "要擷取詳細資訊的 QuickBooks 銷售收據 ID"
+          "source": "The QuickBooks sales receipt ID to retrieve detailed information for. The list of choices has at most the 500 most recent sales receipts; for another one, type its ID",
+          "message": "要擷取詳細資訊的 QuickBooks 銷售收據 ID。選項最多包含最近的 500 張銷售收據；如需其他銷售收據，請輸入其 ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9zYWxlc19yZWNlaXB0cw.display_name": {
           "source": "List sales receipts",
@@ -6860,8 +6860,8 @@
           "message": "廠商的唯一識別碼"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3ZlbmRvcg.option.aWQ.desc": {
-          "source": "The QuickBooks vendor ID to retrieve detailed information for",
-          "message": "要擷取詳細資訊的 QuickBooks 廠商 ID"
+          "source": "The QuickBooks vendor ID to retrieve detailed information for. The list of choices has at most the 500 most recent vendors; for another one, type its ID",
+          "message": "要擷取詳細資訊的 QuickBooks 廠商 ID。選項最多包含最近的 500 位供應商；如需其他供應商，請輸入其 ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF92ZW5kb3Jz.display_name": {
           "source": "List vendors",
@@ -7208,8 +7208,8 @@
           "message": "要更新的廠商唯一識別碼"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX3ZlbmRvcg.option.aWQ.desc": {
-          "source": "The QuickBooks vendor ID that you want to update",
-          "message": "您想要更新的 QuickBooks 廠商 ID"
+          "source": "The QuickBooks vendor ID that you want to update. The list of choices has at most the 500 most recent vendors; for another one, type its ID. Check it: a wrong ID can hit another vendor",
+          "message": "您想要更新的 QuickBooks 廠商 ID。選項最多包含最近的 500 位供應商；如需其他供應商，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他供應商"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX3ZlbmRvcg.option.ZGlzcGxheV9uYW1l.display_name": {
           "source": "Display name",

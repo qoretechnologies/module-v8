@@ -765,6 +765,50 @@ const SERVICES: Record<string, IService> = {
     opts: { name: 'n' },
     reads: /\/(search_read|read|fields_get|default_get) /,
   },
+  quickbooks: {
+    page: ({ searchParams }) => {
+      const query = searchParams.get('query') ?? '';
+      const entity = query.match(/from\s+(\w+)/i)?.[1] ?? 'Account';
+      const start = Number(query.match(/startposition\s+(\d+)/i)?.[1] ?? 1) - 1;
+      const max = Number(query.match(/maxresults\s+(\d+)/i)?.[1] ?? 100);
+      const rows = page(start, max).map((item) => ({
+        Id: String(item.id),
+        Name: item.name,
+        DisplayName: item.name,
+        DocNumber: String(item.id),
+        TotalAmt: 10,
+        TxnDate: '2026-01-01',
+        CustomerRef: { value: '1', name: 'C' },
+        VendorRef: { value: '1', name: 'V' },
+        AccountType: 'Expense',
+        Type: 'Service',
+        Active: true,
+      }));
+      return { QueryResponse: { [entity]: rows, maxResults: rows.length } };
+    },
+    answer: () => {
+      const record = { Id: '1', SyncToken: '0', CustomerRef: { value: '1' }, Line: [] };
+      const entities = [
+        'Account',
+        'Bill',
+        'CreditMemo',
+        'Customer',
+        'Deposit',
+        'Estimate',
+        'Invoice',
+        'Item',
+        'JournalEntry',
+        'Payment',
+        'Purchase',
+        'PurchaseOrder',
+        'RefundReceipt',
+        'SalesReceipt',
+        'Vendor',
+      ];
+      return Object.fromEntries(entities.map((name) => [name, record]));
+    },
+    extraOpts: { line_items: [{ amount: 1, account_id: '1', item_id: '1' }] },
+  },
   sendgrid: {
     page: ({ pathname }) =>
       pathname.endsWith('/recipients')
@@ -1150,6 +1194,7 @@ const OPTIONAL_DONE = [
   'google-sheets',
   'helpscout',
   'odoo',
+  'quickbooks',
   'sendgrid',
   'sentry',
   'todoist',
@@ -1176,6 +1221,12 @@ const OPTIONAL_NOT_SENT = new Set([
   // the action reads all contacts and leaves out the ones of other groups
   'google-contacts/search_contacts/group',
   'sentry/update_issue/projectId',
+]);
+
+/** Optional fields that intentionally refuse an empty value on develop (e.g. getGivenOption or runtime-required) */
+const EMPTY_REFUSED = new Set([
+  'quickbooks/create_payment/invoice_ids',
+  'quickbooks/update_vendor/id',
 ]);
 
 /** What an update sends for an empty value that takes the item off */
@@ -1317,6 +1368,11 @@ describe('An optional field with a list of choices that is not complete', () => 
     'of %s accepts an empty value without error, as on develop',
     async (_name, field) => {
       const emptyCalls = await runEmpty(field);
+      if (EMPTY_REFUSED.has(nameOf(field))) {
+        expect(emptyCalls.flatMap(({ requests }) => requests)).toEqual([]);
+        expect(emptyCalls.some(({ error }) => error)).toBe(true);
+        return;
+      }
       expect(emptyCalls.map(({ error }) => error)).toEqual(emptyCalls.map(() => undefined));
       expect(emptyCalls.flatMap(({ requests }) => requests).length).toBeGreaterThan(0);
       const sent = EMPTY_SENT[nameOf(field)];

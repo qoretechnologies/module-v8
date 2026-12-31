@@ -81,7 +81,8 @@ const QuickbooksAppEn = {
         id: {
           displayName: 'Account ID',
           shortDesc: 'The unique identifier of the account',
-          longDesc: 'The QuickBooks account ID to retrieve detailed information for',
+          longDesc:
+            'The QuickBooks account ID to retrieve detailed information for. The list of choices has at most the 500 most recent accounts; for another one, type its ID',
         },
       },
     },
@@ -93,7 +94,8 @@ const QuickbooksAppEn = {
         id: {
           displayName: 'Bill ID',
           shortDesc: 'The unique identifier of the bill',
-          longDesc: 'The QuickBooks bill ID to retrieve detailed information for',
+          longDesc:
+            'The QuickBooks bill ID to retrieve detailed information for. The list of choices has at most the 500 most recent bills; for another one, type its ID',
         },
       },
     },
@@ -173,12 +175,14 @@ const QuickbooksAppEn = {
         bill_id: {
           displayName: 'Bill ID',
           shortDesc: 'The unique identifier of the bill to update',
-          longDesc: 'The QuickBooks bill ID that you want to update',
+          longDesc:
+            'The QuickBooks bill ID that you want to update. The list of choices has at most the 500 most recent bills; for another one, type its ID. Check it: a wrong ID can hit another bill',
         },
         vendor_id: {
           displayName: 'Vendor ID',
           shortDesc: 'The vendor associated with the bill',
-          longDesc: 'The unique identifier of the vendor who issued the bill',
+          longDesc:
+            'The unique identifier of the vendor who issued the bill. The list of choices has at most the 500 most recent vendors; for another one, type its ID. Check it: a wrong ID can hit another vendor',
         },
         line_item_type: {
           displayName: 'Line item type',
@@ -257,7 +261,8 @@ const QuickbooksAppEn = {
         vendor_id: {
           displayName: 'Vendor ID',
           shortDesc: 'The vendor issuing the bill',
-          longDesc: 'The unique identifier of the vendor who is issuing this bill',
+          longDesc:
+            'The unique identifier of the vendor who is issuing this bill. The list of choices has at most the 500 most recent vendors; for another one, type its ID. Check it: a wrong ID can hit another vendor',
         },
         line_item_type: {
           displayName: 'Line item type',
@@ -335,7 +340,8 @@ const QuickbooksAppEn = {
         id: {
           displayName: 'Bill ID',
           shortDesc: 'The unique identifier of the bill to delete',
-          longDesc: 'The QuickBooks bill ID that you want to permanently remove',
+          longDesc:
+            'The QuickBooks bill ID that you want to permanently remove. The list of choices has at most the 500 most recent bills; for another one, type its ID. Check it: a wrong ID can hit another bill',
         },
       },
     },
@@ -347,7 +353,8 @@ const QuickbooksAppEn = {
         id: {
           displayName: 'Credit memo ID',
           shortDesc: 'The unique identifier of the credit memo',
-          longDesc: 'The QuickBooks credit memo ID to retrieve detailed information for',
+          longDesc:
+            'The QuickBooks credit memo ID to retrieve detailed information for. The list of choices has at most the 500 most recent credit memos; for another one, type its ID',
         },
       },
     },
@@ -554,7 +561,8 @@ const QuickbooksAppEn = {
         id: {
           displayName: 'Customer ID',
           shortDesc: 'The unique identifier of the customer',
-          longDesc: 'The QuickBooks customer ID to retrieve detailed information for',
+          longDesc:
+            'The QuickBooks customer ID to retrieve detailed information for. The list of choices has at most the 500 most recent customers; for another one, type its ID',
         },
       },
     },
@@ -635,7 +643,8 @@ const QuickbooksAppEn = {
         customer_id: {
           displayName: 'Customer ID',
           shortDesc: 'The unique identifier of the customer to update',
-          longDesc: 'The QuickBooks customer ID that you want to update',
+          longDesc:
+            'The QuickBooks customer ID that you want to update. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer',
         },
         display_name: {
           displayName: 'Display name',
@@ -767,7 +776,8 @@ const QuickbooksAppEn = {
         id: {
           displayName: 'Deposit ID',
           shortDesc: 'The unique identifier of the deposit',
-          longDesc: 'The QuickBooks deposit ID to retrieve detailed information for',
+          longDesc:
+            'The QuickBooks deposit ID to retrieve detailed information for. The list of choices has at most the 500 most recent deposits; for another one, type its ID',
         },
       },
     },
@@ -847,7 +857,8 @@ const QuickbooksAppEn = {
         customer_id: {
           displayName: 'Customer ID',
           shortDesc: 'The customer for this estimate',
-          longDesc: 'The unique identifier of the customer who will receive this estimate',
+          longDesc:
+            'The unique identifier of the customer who will receive this estimate. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer',
         },
         lines: {
           displayName: 'Line items',
@@ -879,7 +890,8 @@ const QuickbooksAppEn = {
                 item_id: {
                   displayName: 'Item ID',
                   shortDesc: 'The item for this line',
-                  longDesc: 'The unique identifier of the item being estimated',
+                  longDesc:
+                    'The unique identifier of the item being estimated. The list of choices has at most the 500 most recent items; for another one, type its ID. Check it: a wrong ID can hit another item',
                 },
                 service_date: {
                   displayName: 'Service date',
@@ -910,7 +922,8 @@ const QuickbooksAppEn = {
         id: {
           displayName: 'Estimate ID',
           shortDesc: 'The unique identifier of the estimate to delete',
-          longDesc: 'The QuickBooks estimate ID that you want to permanently remove',
+          longDesc:
+            'The QuickBooks estimate ID that you want to permanently remove. The list of choices has at most the 500 most recent estimates; for another one, type its ID. Check it: a wrong ID can hit another estimate',
         },
       },
     },
@@ -922,7 +935,8 @@ const QuickbooksAppEn = {
         id: {
           displayName: 'Estimate ID',
           shortDesc: 'The unique identifier of the estimate',
-          longDesc: 'The QuickBooks estimate ID to retrieve detailed information for',
+          longDesc:
+            'The QuickBooks estimate ID to retrieve detailed information for. The list of choices has at most the 500 most recent estimates; for another one, type its ID',
         },
       },
     },
@@ -1003,7 +1017,8 @@ const QuickbooksAppEn = {
         customer: {
           displayName: 'Customer',
           shortDesc: 'The customer for this invoice',
-          longDesc: 'The unique identifier of the customer who will receive this invoice',
+          longDesc:
+            'The unique identifier of the customer who will receive this invoice. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer',
         },
         lines: {
           displayName: 'Line items',
@@ -1035,7 +1050,8 @@ const QuickbooksAppEn = {
                 item_id: {
                   displayName: 'Item ID',
                   shortDesc: 'The item for this line',
-                  longDesc: 'The unique identifier of the item being invoiced',
+                  longDesc:
+                    'The unique identifier of the item being invoiced. The list of choices has at most the 500 most recent items; for another one, type its ID. Check it: a wrong ID can hit another item',
                 },
                 service_date: {
                   displayName: 'Service date',
@@ -1066,7 +1082,8 @@ const QuickbooksAppEn = {
         id: {
           displayName: 'Invoice ID',
           shortDesc: 'The unique identifier of the invoice to delete',
-          longDesc: 'The QuickBooks invoice ID that you want to permanently remove',
+          longDesc:
+            'The QuickBooks invoice ID that you want to permanently remove. The list of choices has at most the 500 most recent invoices; for another one, type its ID. Check it: a wrong ID can hit another invoice',
         },
       },
     },
@@ -1078,7 +1095,8 @@ const QuickbooksAppEn = {
         id: {
           displayName: 'Invoice ID',
           shortDesc: 'The unique identifier of the invoice',
-          longDesc: 'The QuickBooks invoice ID to retrieve detailed information for',
+          longDesc:
+            'The QuickBooks invoice ID to retrieve detailed information for. The list of choices has at most the 500 most recent invoices; for another one, type its ID',
         },
       },
     },
@@ -1158,12 +1176,14 @@ const QuickbooksAppEn = {
         invoice_id: {
           displayName: 'Invoice ID',
           shortDesc: 'The unique identifier of the invoice to update',
-          longDesc: 'The QuickBooks invoice ID that you want to update',
+          longDesc:
+            'The QuickBooks invoice ID that you want to update. The list of choices has at most the 500 most recent invoices; for another one, type its ID. Check it: a wrong ID can hit another invoice',
         },
         customer: {
           displayName: 'Customer',
           shortDesc: 'The customer for this invoice',
-          longDesc: 'The unique identifier of the customer who will receive this invoice',
+          longDesc:
+            'The unique identifier of the customer who will receive this invoice. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer',
         },
         lines: {
           displayName: 'Line items',
@@ -1195,7 +1215,8 @@ const QuickbooksAppEn = {
                 item_id: {
                   displayName: 'Item ID',
                   shortDesc: 'The item for this line',
-                  longDesc: 'The unique identifier of the item being invoiced',
+                  longDesc:
+                    'The unique identifier of the item being invoiced. The list of choices has at most the 500 most recent items; for another one, type its ID. Check it: a wrong ID can hit another item',
                 },
                 service_date: {
                   displayName: 'Service date',
@@ -1228,7 +1249,7 @@ const QuickbooksAppEn = {
           displayName: 'Estimate ID',
           shortDesc: 'The estimate to convert',
           longDesc:
-            'The unique identifier of the estimate to convert into an invoice. Only Pending and Accepted estimates can be converted',
+            'The unique identifier of the estimate to convert into an invoice. Only Pending and Accepted estimates can be converted. The list of choices has at most the 500 most recent estimates; for another one, type its ID. Check it: a wrong ID can hit another estimate',
         },
       },
     },
@@ -1253,13 +1274,13 @@ const QuickbooksAppEn = {
           displayName: 'Income account ID',
           shortDesc: 'The income account for this item',
           longDesc:
-            'The unique identifier of the account that will be credited when this item is sold',
+            'The unique identifier of the account that will be credited when this item is sold. The list of choices has at most the 500 most recent accounts; for another one, type its ID. Check it: a wrong ID can hit another account',
         },
         expense_account_id: {
           displayName: 'Expense account ID',
           shortDesc: 'The expense account for this item',
           longDesc:
-            'The unique identifier of the account that will be debited when this item is purchased',
+            'The unique identifier of the account that will be debited when this item is purchased. The list of choices has at most the 500 most recent accounts; for another one, type its ID. Check it: a wrong ID can hit another account',
         },
         account_id: {
           displayName: 'Asset account ID',
@@ -1293,7 +1314,8 @@ const QuickbooksAppEn = {
         id: {
           displayName: 'Item ID',
           shortDesc: 'The unique identifier of the item',
-          longDesc: 'The QuickBooks item ID to retrieve detailed information for',
+          longDesc:
+            'The QuickBooks item ID to retrieve detailed information for. The list of choices has at most the 500 most recent items; for another one, type its ID',
         },
       },
     },
@@ -1372,7 +1394,8 @@ const QuickbooksAppEn = {
         id: {
           displayName: 'Journal entry ID',
           shortDesc: 'The unique identifier of the journal entry',
-          longDesc: 'The QuickBooks journal entry ID to retrieve detailed information for',
+          longDesc:
+            'The QuickBooks journal entry ID to retrieve detailed information for. The list of choices has at most the 500 most recent journal entries; for another one, type its ID',
         },
       },
     },
@@ -1455,7 +1478,8 @@ const QuickbooksAppEn = {
         customer: {
           displayName: 'Customer',
           shortDesc: 'The customer making the payment',
-          longDesc: 'The unique identifier of the customer who is making this payment',
+          longDesc:
+            'The unique identifier of the customer who is making this payment. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer',
         },
         total_amount: {
           displayName: 'Total amount',
@@ -1466,7 +1490,7 @@ const QuickbooksAppEn = {
           displayName: 'Invoice IDs',
           shortDesc: 'Invoices to apply payment to',
           longDesc:
-            'A list of invoice IDs to link this payment to. The payment amount will be distributed evenly across the specified invoices',
+            'A list of invoice IDs to link this payment to. The payment amount will be distributed evenly across the specified invoices. The list of choices has at most the 500 most recent invoices; for another one, type its ID. Check it: a wrong ID can hit another invoice',
         },
         payment_date: {
           displayName: 'Payment date',
@@ -1488,7 +1512,8 @@ const QuickbooksAppEn = {
         id: {
           displayName: 'Payment ID',
           shortDesc: 'The unique identifier of the payment to delete',
-          longDesc: 'The QuickBooks payment ID that you want to permanently remove',
+          longDesc:
+            'The QuickBooks payment ID that you want to permanently remove. The list of choices has at most the 500 most recent payments; for another one, type its ID. Check it: a wrong ID can hit another payment',
         },
       },
     },
@@ -1500,7 +1525,8 @@ const QuickbooksAppEn = {
         id: {
           displayName: 'Payment ID',
           shortDesc: 'The unique identifier of the payment',
-          longDesc: 'The QuickBooks payment ID to retrieve detailed information for',
+          longDesc:
+            'The QuickBooks payment ID to retrieve detailed information for. The list of choices has at most the 500 most recent payments; for another one, type its ID',
         },
       },
     },
@@ -1579,7 +1605,8 @@ const QuickbooksAppEn = {
         id: {
           displayName: 'Purchase order ID',
           shortDesc: 'The unique identifier of the purchase order',
-          longDesc: 'The QuickBooks purchase order ID to retrieve detailed information for',
+          longDesc:
+            'The QuickBooks purchase order ID to retrieve detailed information for. The list of choices has at most the 500 most recent purchase orders; for another one, type its ID',
         },
       },
     },
@@ -1591,7 +1618,8 @@ const QuickbooksAppEn = {
         id: {
           displayName: 'Purchase ID',
           shortDesc: 'The unique identifier of the purchase',
-          longDesc: 'The QuickBooks purchase ID to retrieve detailed information for',
+          longDesc:
+            'The QuickBooks purchase ID to retrieve detailed information for. The list of choices has at most the 500 most recent purchases; for another one, type its ID',
         },
       },
     },
@@ -1742,7 +1770,8 @@ const QuickbooksAppEn = {
         customer_id: {
           displayName: 'Customer ID',
           shortDesc: 'The customer receiving the refund',
-          longDesc: 'The unique identifier of the customer who will receive this refund',
+          longDesc:
+            'The unique identifier of the customer who will receive this refund. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer',
         },
         lines: {
           displayName: 'Line items',
@@ -1774,7 +1803,8 @@ const QuickbooksAppEn = {
                 item_id: {
                   displayName: 'Item ID',
                   shortDesc: 'The item for this line',
-                  longDesc: 'The unique identifier of the item being refunded',
+                  longDesc:
+                    'The unique identifier of the item being refunded. The list of choices has at most the 500 most recent items; for another one, type its ID. Check it: a wrong ID can hit another item',
                 },
                 tax_code_id: {
                   displayName: 'Tax code ID',
@@ -1805,7 +1835,8 @@ const QuickbooksAppEn = {
         id: {
           displayName: 'Refund receipt ID',
           shortDesc: 'The unique identifier of the refund receipt',
-          longDesc: 'The QuickBooks refund receipt ID to retrieve detailed information for',
+          longDesc:
+            'The QuickBooks refund receipt ID to retrieve detailed information for. The list of choices has at most the 500 most recent refund receipts; for another one, type its ID',
         },
       },
     },
@@ -1887,7 +1918,8 @@ const QuickbooksAppEn = {
         id: {
           displayName: 'Sales receipt ID',
           shortDesc: 'The unique identifier of the sales receipt',
-          longDesc: 'The QuickBooks sales receipt ID to retrieve detailed information for',
+          longDesc:
+            'The QuickBooks sales receipt ID to retrieve detailed information for. The list of choices has at most the 500 most recent sales receipts; for another one, type its ID',
         },
       },
     },
@@ -2035,7 +2067,8 @@ const QuickbooksAppEn = {
         id: {
           displayName: 'Vendor ID',
           shortDesc: 'The unique identifier of the vendor',
-          longDesc: 'The QuickBooks vendor ID to retrieve detailed information for',
+          longDesc:
+            'The QuickBooks vendor ID to retrieve detailed information for. The list of choices has at most the 500 most recent vendors; for another one, type its ID',
         },
       },
     },
@@ -2115,7 +2148,8 @@ const QuickbooksAppEn = {
         id: {
           displayName: 'Vendor ID',
           shortDesc: 'The unique identifier of the vendor to update',
-          longDesc: 'The QuickBooks vendor ID that you want to update',
+          longDesc:
+            'The QuickBooks vendor ID that you want to update. The list of choices has at most the 500 most recent vendors; for another one, type its ID. Check it: a wrong ID can hit another vendor',
         },
         display_name: {
           displayName: 'Display name',

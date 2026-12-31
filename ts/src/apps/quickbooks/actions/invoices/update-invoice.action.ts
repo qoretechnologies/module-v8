@@ -8,17 +8,20 @@ import { getQuickbooksItemIdAllowedValues } from '../../helpers/get-item-id-allo
 import { getQuickbooksTaxCodeIdAllowedValues } from '../../helpers/get-tax-code-id-allowed-values';
 import { getQuickbooksClassIdAllowedValues } from '../../helpers/get-class-id-allowed-values';
 import { getQuickbooksInvoiceIdAllowedValues } from '../../helpers/get-invoice-id-allowed-values';
+import { optionalTypedId, typedId, typedPathId } from '../../helpers/typed-id';
 
 const options = {
   invoice_id: {
     type: 'string',
     required: true,
     get_allowed_values: getQuickbooksInvoiceIdAllowedValues,
+    allowed_values_creatable: true,
   },
   customer: {
     type: 'string',
     required: false,
     get_allowed_values: getQuickbooksCustomerIdAllowedValues,
+    allowed_values_creatable: true,
   },
   lines: {
     required: false,
@@ -35,6 +38,7 @@ const options = {
             type: 'string',
             required: false,
             get_allowed_values: getQuickbooksItemIdAllowedValues,
+            allowed_values_creatable: true,
           },
           service_date: { type: 'date', required: false },
           tax_code_id: {
@@ -66,8 +70,13 @@ const updateInvoice = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: QuickbooksError,
     });
 
-    const lines = obj!.lines!;
-    const customer = obj!.customer;
+    const checkedInvoiceId = typedId(invoice_id, 'invoice_id');
+    const invoicePathId = typedPathId(invoice_id, 'invoice_id');
+    const lines = obj?.lines?.map((line) => ({
+      ...line,
+      item_id: optionalTypedId(line.item_id, 'item_id'),
+    }));
+    const customer = optionalTypedId(obj?.customer, 'customer');
 
     const client = createQuickbooksClient({
       token,
@@ -76,10 +85,10 @@ const updateInvoice = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     try {
-      const invoice = await client.getInvoice(invoice_id);
+      const invoice = await client.getInvoice(invoicePathId);
       const response = await client.updateInvoice({
         SyncToken: invoice.Invoice.SyncToken,
-        Id: invoice_id,
+        Id: checkedInvoiceId,
         ...(customer && { CustomerRef: { value: customer } }),
         ...(lines &&
           lines.length > 0 && {

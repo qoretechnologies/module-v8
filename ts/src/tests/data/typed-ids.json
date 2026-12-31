@@ -391,49 +391,64 @@
     },
     "quickbooks": {
       "getQuickbooksAccountIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent accounts; for another one, type its ID"
       },
       "getQuickbooksBillIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent bills; for another one, type its ID"
       },
       "getQuickbooksCreditMemoIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent credit memos; for another one, type its ID"
       },
       "getQuickbooksCustomerIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent customers; for another one, type its ID"
       },
       "getQuickbooksDepositIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent deposits; for another one, type its ID"
       },
       "getQuickbooksEstimateIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent estimates; for another one, type its ID"
       },
       "getQuickbooksInvoiceIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent invoices; for another one, type its ID"
       },
       "getQuickbooksItemIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent items; for another one, type its ID"
       },
       "getQuickbooksJournalEntryIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent journal entries; for another one, type its ID"
       },
       "getQuickbooksPaymentIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent payments; for another one, type its ID"
       },
       "getQuickbooksPurchaseIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent purchases; for another one, type its ID"
       },
       "getQuickbooksPurchaseOrderIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent purchase orders; for another one, type its ID"
       },
       "getQuickbooksRefundReceiptIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent refund receipts; for another one, type its ID"
       },
       "getQuickbooksSalesReceiptIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent sales receipts; for another one, type its ID"
       },
       "getQuickbooksVendorIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent vendors; for another one, type its ID"
       }
     },
     "sendgrid": {
@@ -518,37 +533,7 @@
     }
   },
   "open": {
-    "hubspot": ["get_list_records/listId"],
-    "quickbooks": [
-      "create_bill/vendor_id",
-      "create_estimate/customer_id",
-      "create_invoice/customer",
-      "create_invoice_from_estimate/estimate_id",
-      "create_payment/customer",
-      "create_refund_receipt/customer_id",
-      "delete_bill/id",
-      "delete_estimate/id",
-      "delete_invoice/id",
-      "delete_payment/id",
-      "get_account/id",
-      "get_bill/id",
-      "get_credit_memo/id",
-      "get_customer/id",
-      "get_deposit/id",
-      "get_estimate/id",
-      "get_invoice/id",
-      "get_item/id",
-      "get_journal_entry/id",
-      "get_payment/id",
-      "get_purchase/id",
-      "get_purchase_order/id",
-      "get_refund_receipt/id",
-      "get_sales_receipt/id",
-      "get_vendor/id",
-      "update_bill/bill_id",
-      "update_customer/customer_id",
-      "update_invoice/invoice_id"
-    ]
+    "hubspot": ["get_list_records/listId"]
   },
   "not_sent": {
     "survey-monkey/update_collector/survey_id": "it only chooses the list of the collectors; the address has the collector",

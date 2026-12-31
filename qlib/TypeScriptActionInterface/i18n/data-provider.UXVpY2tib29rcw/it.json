@@ -544,8 +544,8 @@
           "message": "L'identificatore univoco del conto"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2FjY291bnQ.option.aWQ.desc": {
-          "source": "The QuickBooks account ID to retrieve detailed information for",
-          "message": "L'ID del conto QuickBooks di cui recuperare informazioni dettagliate"
+          "source": "The QuickBooks account ID to retrieve detailed information for. The list of choices has at most the 500 most recent accounts; for another one, type its ID",
+          "message": "L'ID del conto QuickBooks di cui recuperare informazioni dettagliate. Le opzioni comprendono al massimo i 500 account più recenti; per un altro, digita il suo ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9hY2NvdW50cw.display_name": {
           "source": "List accounts",
@@ -884,8 +884,8 @@
           "message": "Il fornitore che emette la fattura"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2JpbGw.option.dmVuZG9yX2lk.desc": {
-          "source": "The unique identifier of the vendor who is issuing this bill",
-          "message": "L'identificatore univoco del fornitore che emette questa fattura"
+          "source": "The unique identifier of the vendor who is issuing this bill. The list of choices has at most the 500 most recent vendors; for another one, type its ID. Check it: a wrong ID can hit another vendor",
+          "message": "L'identificatore univoco del fornitore che emette questa fattura. Le opzioni comprendono al massimo i 500 fornitori più recenti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro fornitore"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2JpbGw.option.bGluZV9pdGVtX3R5cGU.display_name": {
           "source": "Line item type",
@@ -928,8 +928,8 @@
           "message": "L'identificatore univoco della fattura fornitore da eliminare"
         },
         "app.UXVpY2tib29rcw.action.ZGVsZXRlX2JpbGw.option.aWQ.desc": {
-          "source": "The QuickBooks bill ID that you want to permanently remove",
-          "message": "L'ID fattura fornitore di QuickBooks che desideri rimuovere definitivamente"
+          "source": "The QuickBooks bill ID that you want to permanently remove. The list of choices has at most the 500 most recent bills; for another one, type its ID. Check it: a wrong ID can hit another bill",
+          "message": "L'ID fattura fornitore di QuickBooks che desideri rimuovere definitivamente. Le opzioni comprendono al massimo le 500 fatture fornitore più recenti; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra fattura fornitore"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2JpbGw.display_name": {
           "source": "Get bill",
@@ -952,8 +952,8 @@
           "message": "L'identificatore univoco della fattura"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2JpbGw.option.aWQ.desc": {
-          "source": "The QuickBooks bill ID to retrieve detailed information for",
-          "message": "L'ID della fattura QuickBooks di cui recuperare informazioni dettagliate"
+          "source": "The QuickBooks bill ID to retrieve detailed information for. The list of choices has at most the 500 most recent bills; for another one, type its ID",
+          "message": "L'ID della fattura QuickBooks di cui recuperare informazioni dettagliate. Le opzioni comprendono al massimo le 500 fatture fornitore più recenti; per un'altra, digita il suo ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9iaWxscw.display_name": {
           "source": "List bills",
@@ -1276,8 +1276,8 @@
           "message": "L'identificatore univoco della fattura da aggiornare"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2JpbGw.option.YmlsbF9pZA.desc": {
-          "source": "The QuickBooks bill ID that you want to update",
-          "message": "L'ID della fattura QuickBooks che desideri aggiornare"
+          "source": "The QuickBooks bill ID that you want to update. The list of choices has at most the 500 most recent bills; for another one, type its ID. Check it: a wrong ID can hit another bill",
+          "message": "L'ID della fattura QuickBooks che desideri aggiornare. Le opzioni comprendono al massimo le 500 fatture fornitore più recenti; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra fattura fornitore"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2JpbGw.option.dmVuZG9yX2lk.display_name": {
           "source": "Vendor ID",
@@ -1288,8 +1288,8 @@
           "message": "Il fornitore associato alla fattura"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2JpbGw.option.dmVuZG9yX2lk.desc": {
-          "source": "The unique identifier of the vendor who issued the bill",
-          "message": "L'identificatore univoco del fornitore che ha emesso la fattura"
+          "source": "The unique identifier of the vendor who issued the bill. The list of choices has at most the 500 most recent vendors; for another one, type its ID. Check it: a wrong ID can hit another vendor",
+          "message": "L'identificatore univoco del fornitore che ha emesso la fattura. Le opzioni comprendono al massimo i 500 fornitori più recenti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro fornitore"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2JpbGw.option.bGluZV9pdGVtX3R5cGU.display_name": {
           "source": "Line item type",
@@ -1332,8 +1332,8 @@
           "message": "L'identificatore univoco della nota di credito"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2NyZWRpdF9tZW1v.option.aWQ.desc": {
-          "source": "The QuickBooks credit memo ID to retrieve detailed information for",
-          "message": "L'ID della nota di credito QuickBooks di cui recuperare informazioni dettagliate"
+          "source": "The QuickBooks credit memo ID to retrieve detailed information for. The list of choices has at most the 500 most recent credit memos; for another one, type its ID",
+          "message": "L'ID della nota di credito QuickBooks di cui recuperare informazioni dettagliate. Le opzioni comprendono al massimo le 500 note di credito più recenti; per un'altra, digita il suo ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9jcmVkaXRfbWVtb3M.display_name": {
           "source": "List credit memos",
@@ -1956,8 +1956,8 @@
           "message": "L'identificatore univoco del cliente"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2N1c3RvbWVy.option.aWQ.desc": {
-          "source": "The QuickBooks customer ID to retrieve detailed information for",
-          "message": "L'ID del cliente QuickBooks di cui recuperare informazioni dettagliate"
+          "source": "The QuickBooks customer ID to retrieve detailed information for. The list of choices has at most the 500 most recent customers; for another one, type its ID",
+          "message": "L'ID del cliente QuickBooks di cui recuperare informazioni dettagliate. Le opzioni comprendono al massimo i 500 clienti più recenti; per un altro, digita il suo ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9jdXN0b21lcnM.display_name": {
           "source": "List customers",
@@ -2352,8 +2352,8 @@
           "message": "L'identificatore univoco del cliente da aggiornare"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.Y3VzdG9tZXJfaWQ.desc": {
-          "source": "The QuickBooks customer ID that you want to update",
-          "message": "L'ID cliente di QuickBooks che desideri aggiornare"
+          "source": "The QuickBooks customer ID that you want to update. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "L'ID cliente di QuickBooks che desideri aggiornare. Le opzioni comprendono al massimo i 500 clienti più recenti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro cliente"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.ZGlzcGxheV9uYW1l.display_name": {
           "source": "Display name",
@@ -2640,8 +2640,8 @@
           "message": "L'identificatore univoco del deposito"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2RlcG9zaXQ.option.aWQ.desc": {
-          "source": "The QuickBooks deposit ID to retrieve detailed information for",
-          "message": "L'ID del deposito QuickBooks di cui recuperare informazioni dettagliate"
+          "source": "The QuickBooks deposit ID to retrieve detailed information for. The list of choices has at most the 500 most recent deposits; for another one, type its ID",
+          "message": "L'ID del deposito QuickBooks di cui recuperare informazioni dettagliate. Le opzioni comprendono al massimo i 500 depositi più recenti; per un altro, digita il suo ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9kZXBvc2l0cw.display_name": {
           "source": "List deposits",
@@ -2924,8 +2924,8 @@
           "message": "Il cliente per questo preventivo"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2VzdGltYXRl.option.Y3VzdG9tZXJfaWQ.desc": {
-          "source": "The unique identifier of the customer who will receive this estimate",
-          "message": "L'identificatore univoco del cliente che riceverà questo preventivo"
+          "source": "The unique identifier of the customer who will receive this estimate. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "L'identificatore univoco del cliente che riceverà questo preventivo. Le opzioni comprendono al massimo i 500 clienti più recenti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro cliente"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2VzdGltYXRl.option.bGluZXM.display_name": {
           "source": "Line items",
@@ -2984,8 +2984,8 @@
           "message": "L'articolo per questa riga"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2VzdGltYXRl.option.bGluZXM.field.aXRlbV9pZA.desc": {
-          "source": "The unique identifier of the item being estimated",
-          "message": "L'identificativo univoco dell'articolo da stimare"
+          "source": "The unique identifier of the item being estimated. The list of choices has at most the 500 most recent items; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "L'identificativo univoco dell'articolo da stimare. Le opzioni comprendono al massimo i 500 articoli più recenti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro articolo"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2VzdGltYXRl.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -3056,8 +3056,8 @@
           "message": "L'identificatore univoco del preventivo da eliminare"
         },
         "app.UXVpY2tib29rcw.action.ZGVsZXRlX2VzdGltYXRl.option.aWQ.desc": {
-          "source": "The QuickBooks estimate ID that you want to permanently remove",
-          "message": "L'ID preventivo di QuickBooks che desideri rimuovere definitivamente"
+          "source": "The QuickBooks estimate ID that you want to permanently remove. The list of choices has at most the 500 most recent estimates; for another one, type its ID. Check it: a wrong ID can hit another estimate",
+          "message": "L'ID preventivo di QuickBooks che desideri rimuovere definitivamente. Le opzioni comprendono al massimo i 500 preventivi più recenti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro preventivo"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2VzdGltYXRl.display_name": {
           "source": "Get estimate",
@@ -3080,8 +3080,8 @@
           "message": "L'identificatore univoco del preventivo"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2VzdGltYXRl.option.aWQ.desc": {
-          "source": "The QuickBooks estimate ID to retrieve detailed information for",
-          "message": "L'ID del preventivo QuickBooks di cui recuperare informazioni dettagliate"
+          "source": "The QuickBooks estimate ID to retrieve detailed information for. The list of choices has at most the 500 most recent estimates; for another one, type its ID",
+          "message": "L'ID del preventivo QuickBooks di cui recuperare informazioni dettagliate. Le opzioni comprendono al massimo i 500 preventivi più recenti; per un altro, digita il suo ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9lc3RpbWF0ZXM.display_name": {
           "source": "List estimates",
@@ -3428,8 +3428,8 @@
           "message": "Il cliente per questa fattura"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2ludm9pY2U.option.Y3VzdG9tZXI.desc": {
-          "source": "The unique identifier of the customer who will receive this invoice",
-          "message": "L'identificatore univoco del cliente che riceverà questa fattura"
+          "source": "The unique identifier of the customer who will receive this invoice. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "L'identificatore univoco del cliente che riceverà questa fattura. Le opzioni comprendono al massimo i 500 clienti più recenti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro cliente"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2ludm9pY2U.option.bGluZXM.display_name": {
           "source": "Line items",
@@ -3488,8 +3488,8 @@
           "message": "L'articolo per questa riga"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2ludm9pY2U.option.bGluZXM.field.aXRlbV9pZA.desc": {
-          "source": "The unique identifier of the item being invoiced",
-          "message": "L'identificativo univoco dell'articolo da fatturare"
+          "source": "The unique identifier of the item being invoiced. The list of choices has at most the 500 most recent items; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "L'identificativo univoco dell'articolo da fatturare. Le opzioni comprendono al massimo i 500 articoli più recenti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro articolo"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2ludm9pY2U.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -3560,8 +3560,8 @@
           "message": "Il preventivo da convertire"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2ludm9pY2VfZnJvbV9lc3RpbWF0ZQ.option.ZXN0aW1hdGVfaWQ.desc": {
-          "source": "The unique identifier of the estimate to convert into an invoice. Only Pending and Accepted estimates can be converted",
-          "message": "L'identificatore univoco del preventivo da convertire in fattura. È possibile convertire solo i preventivi Pending e Accepted"
+          "source": "The unique identifier of the estimate to convert into an invoice. Only Pending and Accepted estimates can be converted. The list of choices has at most the 500 most recent estimates; for another one, type its ID. Check it: a wrong ID can hit another estimate",
+          "message": "L'identificatore univoco del preventivo da convertire in fattura. È possibile convertire solo i preventivi Pending e Accepted. Le opzioni comprendono al massimo i 500 preventivi più recenti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro preventivo"
         },
         "app.UXVpY2tib29rcw.action.ZGVsZXRlX2ludm9pY2U.display_name": {
           "source": "Delete invoice",
@@ -3584,8 +3584,8 @@
           "message": "L'identificatore univoco della fattura da eliminare"
         },
         "app.UXVpY2tib29rcw.action.ZGVsZXRlX2ludm9pY2U.option.aWQ.desc": {
-          "source": "The QuickBooks invoice ID that you want to permanently remove",
-          "message": "L'ID fattura di QuickBooks che desideri rimuovere definitivamente"
+          "source": "The QuickBooks invoice ID that you want to permanently remove. The list of choices has at most the 500 most recent invoices; for another one, type its ID. Check it: a wrong ID can hit another invoice",
+          "message": "L'ID fattura di QuickBooks che desideri rimuovere definitivamente. Le opzioni comprendono al massimo le 500 fatture più recenti; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra fattura"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2ludm9pY2U.display_name": {
           "source": "Get invoice",
@@ -3608,8 +3608,8 @@
           "message": "L'identificatore univoco della fattura"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2ludm9pY2U.option.aWQ.desc": {
-          "source": "The QuickBooks invoice ID to retrieve detailed information for",
-          "message": "L'ID fattura di QuickBooks per cui recuperare informazioni dettagliate"
+          "source": "The QuickBooks invoice ID to retrieve detailed information for. The list of choices has at most the 500 most recent invoices; for another one, type its ID",
+          "message": "L'ID fattura di QuickBooks per cui recuperare informazioni dettagliate. Le opzioni comprendono al massimo le 500 fatture più recenti; per un'altra, digita il suo ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9pbnZvaWNlcw.display_name": {
           "source": "List invoices",
@@ -4028,8 +4028,8 @@
           "message": "L'identificatore univoco della fattura da aggiornare"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.aW52b2ljZV9pZA.desc": {
-          "source": "The QuickBooks invoice ID that you want to update",
-          "message": "L'ID fattura di QuickBooks che desideri aggiornare"
+          "source": "The QuickBooks invoice ID that you want to update. The list of choices has at most the 500 most recent invoices; for another one, type its ID. Check it: a wrong ID can hit another invoice",
+          "message": "L'ID fattura di QuickBooks che desideri aggiornare. Le opzioni comprendono al massimo le 500 fatture più recenti; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra fattura"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.Y3VzdG9tZXI.display_name": {
           "source": "Customer",
@@ -4040,8 +4040,8 @@
           "message": "Il cliente per questa fattura"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.Y3VzdG9tZXI.desc": {
-          "source": "The unique identifier of the customer who will receive this invoice",
-          "message": "L'identificatore univoco del cliente che riceverà questa fattura"
+          "source": "The unique identifier of the customer who will receive this invoice. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "L'identificatore univoco del cliente che riceverà questa fattura. Le opzioni comprendono al massimo i 500 clienti più recenti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro cliente"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.bGluZXM.display_name": {
           "source": "Line items",
@@ -4100,8 +4100,8 @@
           "message": "L'articolo per questa riga"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.bGluZXM.field.aXRlbV9pZA.desc": {
-          "source": "The unique identifier of the item being invoiced",
-          "message": "L'identificativo univoco dell'articolo da fatturare"
+          "source": "The unique identifier of the item being invoiced. The list of choices has at most the 500 most recent items; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "L'identificativo univoco dell'articolo da fatturare. Le opzioni comprendono al massimo i 500 articoli più recenti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro articolo"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -4208,8 +4208,8 @@
           "message": "Il conto di entrata per questo articolo"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2l0ZW0.option.aW5jb21lX2FjY291bnRfaWQ.desc": {
-          "source": "The unique identifier of the account that will be credited when this item is sold",
-          "message": "L'identificatore univoco del conto a cui verrà accreditata la vendita di questo articolo"
+          "source": "The unique identifier of the account that will be credited when this item is sold. The list of choices has at most the 500 most recent accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "L'identificatore univoco del conto a cui verrà accreditata la vendita di questo articolo. Le opzioni comprendono al massimo i 500 account più recenti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro account"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2l0ZW0.option.ZXhwZW5zZV9hY2NvdW50X2lk.display_name": {
           "source": "Expense account ID",
@@ -4220,8 +4220,8 @@
           "message": "Il conto di spesa per questo articolo"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2l0ZW0.option.ZXhwZW5zZV9hY2NvdW50X2lk.desc": {
-          "source": "The unique identifier of the account that will be debited when this item is purchased",
-          "message": "L'identificatore univoco del conto a cui verrà addebitato l'acquisto di questo articolo"
+          "source": "The unique identifier of the account that will be debited when this item is purchased. The list of choices has at most the 500 most recent accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "L'identificatore univoco del conto a cui verrà addebitato l'acquisto di questo articolo. Le opzioni comprendono al massimo i 500 account più recenti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro account"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2l0ZW0.display_name": {
           "source": "Get item",
@@ -4244,8 +4244,8 @@
           "message": "L'identificatore univoco dell'elemento"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2l0ZW0.option.aWQ.desc": {
-          "source": "The QuickBooks item ID to retrieve detailed information for",
-          "message": "L'ID dell'articolo QuickBooks di cui recuperare informazioni dettagliate"
+          "source": "The QuickBooks item ID to retrieve detailed information for. The list of choices has at most the 500 most recent items; for another one, type its ID",
+          "message": "L'ID dell'articolo QuickBooks di cui recuperare informazioni dettagliate. Le opzioni comprendono al massimo i 500 articoli più recenti; per un altro, digita il suo ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9pdGVtcw.display_name": {
           "source": "List items",
@@ -4576,8 +4576,8 @@
           "message": "L'identificatore univoco della registrazione contabile"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2pvdXJuYWxfZW50cnk.option.aWQ.desc": {
-          "source": "The QuickBooks journal entry ID to retrieve detailed information for",
-          "message": "L'ID registrazione contabile di QuickBooks per cui recuperare informazioni dettagliate"
+          "source": "The QuickBooks journal entry ID to retrieve detailed information for. The list of choices has at most the 500 most recent journal entries; for another one, type its ID",
+          "message": "L'ID registrazione contabile di QuickBooks per cui recuperare informazioni dettagliate. Le opzioni comprendono al massimo le 500 registrazioni contabili più recenti; per un'altra, digita il suo ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9qb3VybmFsX2VudHJpZXM.display_name": {
           "source": "List journal entries",
@@ -4892,8 +4892,8 @@
           "message": "Il cliente che effettua il pagamento"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3BheW1lbnQ.option.Y3VzdG9tZXI.desc": {
-          "source": "The unique identifier of the customer who is making this payment",
-          "message": "L'identificatore univoco del cliente che effettua questo pagamento"
+          "source": "The unique identifier of the customer who is making this payment. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "L'identificatore univoco del cliente che effettua questo pagamento. Le opzioni comprendono al massimo i 500 clienti più recenti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro cliente"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3BheW1lbnQ.option.dG90YWxfYW1vdW50.display_name": {
           "source": "Total amount",
@@ -4916,8 +4916,8 @@
           "message": "Fatture a cui applicare il pagamento"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3BheW1lbnQ.option.aW52b2ljZV9pZHM.desc": {
-          "source": "A list of invoice IDs to link this payment to. The payment amount will be distributed evenly across the specified invoices",
-          "message": "Un elenco di ID fattura a cui collegare questo pagamento. L'importo del pagamento verrà distribuito equamente tra le fatture specificate"
+          "source": "A list of invoice IDs to link this payment to. The payment amount will be distributed evenly across the specified invoices. The list of choices has at most the 500 most recent invoices; for another one, type its ID. Check it: a wrong ID can hit another invoice",
+          "message": "Un elenco di ID fattura a cui collegare questo pagamento. L'importo del pagamento verrà distribuito equamente tra le fatture specificate. Le opzioni comprendono al massimo le 500 fatture più recenti; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra fattura"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3BheW1lbnQ.option.cGF5bWVudF9kYXRl.display_name": {
           "source": "Payment date",
@@ -4964,8 +4964,8 @@
           "message": "L'identificatore univoco del pagamento"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3BheW1lbnQ.option.aWQ.desc": {
-          "source": "The QuickBooks payment ID to retrieve detailed information for",
-          "message": "L'ID pagamento di QuickBooks per cui recuperare informazioni dettagliate"
+          "source": "The QuickBooks payment ID to retrieve detailed information for. The list of choices has at most the 500 most recent payments; for another one, type its ID",
+          "message": "L'ID pagamento di QuickBooks per cui recuperare informazioni dettagliate. Le opzioni comprendono al massimo i 500 pagamenti più recenti; per un altro, digita il suo ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9wYXltZW50cw.display_name": {
           "source": "List payments",
@@ -5280,8 +5280,8 @@
           "message": "L'identificatore univoco del pagamento da eliminare"
         },
         "app.UXVpY2tib29rcw.action.ZGVsZXRlX3BheW1lbnQ.option.aWQ.desc": {
-          "source": "The QuickBooks payment ID that you want to permanently remove",
-          "message": "L'ID pagamento di QuickBooks che desideri rimuovere definitivamente"
+          "source": "The QuickBooks payment ID that you want to permanently remove. The list of choices has at most the 500 most recent payments; for another one, type its ID. Check it: a wrong ID can hit another payment",
+          "message": "L'ID pagamento di QuickBooks che desideri rimuovere definitivamente. Le opzioni comprendono al massimo i 500 pagamenti più recenti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro pagamento"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3B1cmNoYXNlX29yZGVy.display_name": {
           "source": "Get purchase order",
@@ -5304,8 +5304,8 @@
           "message": "L'identificatore univoco dell'ordine di acquisto"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3B1cmNoYXNlX29yZGVy.option.aWQ.desc": {
-          "source": "The QuickBooks purchase order ID to retrieve detailed information for",
-          "message": "L'ID ordine di acquisto di QuickBooks per cui recuperare informazioni dettagliate"
+          "source": "The QuickBooks purchase order ID to retrieve detailed information for. The list of choices has at most the 500 most recent purchase orders; for another one, type its ID",
+          "message": "L'ID ordine di acquisto di QuickBooks per cui recuperare informazioni dettagliate. Le opzioni comprendono al massimo i 500 ordini di acquisto più recenti; per un altro, digita il suo ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9wdXJjaGFzZV9vcmRlcnM.display_name": {
           "source": "List purchase orders",
@@ -5612,8 +5612,8 @@
           "message": "L'identificatore univoco dell'acquisto"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3B1cmNoYXNl.option.aWQ.desc": {
-          "source": "The QuickBooks purchase ID to retrieve detailed information for",
-          "message": "L'ID acquisto di QuickBooks per cui recuperare informazioni dettagliate"
+          "source": "The QuickBooks purchase ID to retrieve detailed information for. The list of choices has at most the 500 most recent purchases; for another one, type its ID",
+          "message": "L'ID acquisto di QuickBooks per cui recuperare informazioni dettagliate. Le opzioni comprendono al massimo i 500 acquisti più recenti; per un altro, digita il suo ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9wdXJjaGFzZXM.display_name": {
           "source": "List purchases",
@@ -5920,8 +5920,8 @@
           "message": "Il cliente che riceve il rimborso"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3JlZnVuZF9yZWNlaXB0.option.Y3VzdG9tZXJfaWQ.desc": {
-          "source": "The unique identifier of the customer who will receive this refund",
-          "message": "L'identificatore univoco del cliente che riceverà questo rimborso"
+          "source": "The unique identifier of the customer who will receive this refund. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "L'identificatore univoco del cliente che riceverà questo rimborso. Le opzioni comprendono al massimo i 500 clienti più recenti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro cliente"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3JlZnVuZF9yZWNlaXB0.option.bGluZXM.display_name": {
           "source": "Line items",
@@ -5980,8 +5980,8 @@
           "message": "L'articolo per questa riga"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3JlZnVuZF9yZWNlaXB0.option.bGluZXM.field.aXRlbV9pZA.desc": {
-          "source": "The unique identifier of the item being refunded",
-          "message": "L'identificativo univoco dell'articolo da rimborsare"
+          "source": "The unique identifier of the item being refunded. The list of choices has at most the 500 most recent items; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "L'identificativo univoco dell'articolo da rimborsare. Le opzioni comprendono al massimo i 500 articoli più recenti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro articolo"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3JlZnVuZF9yZWNlaXB0.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -6052,8 +6052,8 @@
           "message": "L'identificatore univoco della ricevuta di rimborso"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3JlZnVuZF9yZWNlaXB0.option.aWQ.desc": {
-          "source": "The QuickBooks refund receipt ID to retrieve detailed information for",
-          "message": "L'ID ricevuta di rimborso di QuickBooks per cui recuperare informazioni dettagliate"
+          "source": "The QuickBooks refund receipt ID to retrieve detailed information for. The list of choices has at most the 500 most recent refund receipts; for another one, type its ID",
+          "message": "L'ID ricevuta di rimborso di QuickBooks per cui recuperare informazioni dettagliate. Le opzioni comprendono al massimo le 500 ricevute di rimborso più recenti; per un'altra, digita il suo ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9yZWZ1bmRfcmVjZWlwdHM.display_name": {
           "source": "List refund receipts",
@@ -6376,8 +6376,8 @@
           "message": "L'identificatore univoco della ricevuta di vendita"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3NhbGVzX3JlY2VpcHQ.option.aWQ.desc": {
-          "source": "The QuickBooks sales receipt ID to retrieve detailed information for",
-          "message": "L'ID ricevuta di vendita di QuickBooks per cui recuperare informazioni dettagliate"
+          "source": "The QuickBooks sales receipt ID to retrieve detailed information for. The list of choices has at most the 500 most recent sales receipts; for another one, type its ID",
+          "message": "L'ID ricevuta di vendita di QuickBooks per cui recuperare informazioni dettagliate. Le opzioni comprendono al massimo le 500 ricevute di vendita più recenti; per un'altra, digita il suo ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9zYWxlc19yZWNlaXB0cw.display_name": {
           "source": "List sales receipts",
@@ -6860,8 +6860,8 @@
           "message": "L'identificatore univoco del fornitore"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3ZlbmRvcg.option.aWQ.desc": {
-          "source": "The QuickBooks vendor ID to retrieve detailed information for",
-          "message": "L'ID fornitore di QuickBooks per cui recuperare informazioni dettagliate"
+          "source": "The QuickBooks vendor ID to retrieve detailed information for. The list of choices has at most the 500 most recent vendors; for another one, type its ID",
+          "message": "L'ID fornitore di QuickBooks per cui recuperare informazioni dettagliate. Le opzioni comprendono al massimo i 500 fornitori più recenti; per un altro, digita il suo ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF92ZW5kb3Jz.display_name": {
           "source": "List vendors",
@@ -7208,8 +7208,8 @@
           "message": "L'identificatore univoco del fornitore da aggiornare"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX3ZlbmRvcg.option.aWQ.desc": {
-          "source": "The QuickBooks vendor ID that you want to update",
-          "message": "L'ID fornitore di QuickBooks che desideri aggiornare"
+          "source": "The QuickBooks vendor ID that you want to update. The list of choices has at most the 500 most recent vendors; for another one, type its ID. Check it: a wrong ID can hit another vendor",
+          "message": "L'ID fornitore di QuickBooks che desideri aggiornare. Le opzioni comprendono al massimo i 500 fornitori più recenti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro fornitore"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX3ZlbmRvcg.option.ZGlzcGxheV9uYW1l.display_name": {
           "source": "Display name",
