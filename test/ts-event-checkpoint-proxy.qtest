@@ -310,6 +310,8 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
 
         *LoggerInterface previous = DataProvider::getGlobalLogger();
         HoldingLogger logger();
+        # also when an assertion fails: the thread of the setup must go on
+        on_exit logger.end();
         DataProvider::setGlobalLogger(logger);
         on_exit DataProvider::setGlobalLogger(previous);
 
@@ -478,6 +480,8 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
 
         *LoggerInterface previous = DataProvider::getGlobalLogger();
         ReadyLogger logger(False);
+        # also when an assertion fails: the thread of the setup must go on
+        on_exit logger.end();
         DataProvider::setGlobalLogger(logger);
         on_exit DataProvider::setGlobalLogger(previous);
         TypeScriptActionEventDataProvider a = getProvider(getConnection("first"));
@@ -1013,17 +1017,25 @@ class HoldingLogger inherits Logger {
     }
 
     private {
-        Queue never();
+        #! gets a value only at the end
+        Queue go_on();
+        bool ended = False;
     }
 
     constructor() : Logger("holding", LoggerLevel::getLevelAll()) {
     }
 
     logArgs(LoggerLevel level, string msg, *softlist<auto> args) {
-        if (vsprintf(msg, args) =~ /TEST: holding command/) {
+        if (!ended && vsprintf(msg, args) =~ /TEST: holding command/) {
             held.push(True);
-            never.get();
+            go_on.get();
         }
+    }
+
+    #! Holds no thread any more
+    end() {
+        ended = True;
+        go_on.push(True);
     }
 }
 
@@ -1034,7 +1046,9 @@ class ReadyLogger inherits Logger {
     }
 
     private {
-        Queue never();
+        #! gets a value only at the end
+        Queue go_on();
+        bool ended = False;
         Queue seen();
         bool fail;
         *string until;
@@ -1077,9 +1091,17 @@ class ReadyLogger inherits Logger {
                 failed_tid = gettid();
                 throw "TEST-LOGGER-ERROR", "cannot write that the event source is ready";
             }
-            held.push(True);
-            never.get();
+            if (!ended) {
+                held.push(True);
+                go_on.get();
+            }
         }
+    }
+
+    #! Holds no thread any more
+    end() {
+        ended = True;
+        go_on.push(True);
     }
 }
 
