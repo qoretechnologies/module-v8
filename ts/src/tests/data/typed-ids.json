@@ -10,9 +10,6 @@
       "getActiveCampaignContactAllowedValues": {
         "limit": 500
       },
-      "getActiveCampaignContactTagAllowedValues": {
-        "limit": 500
-      },
       "getActiveCampaignDealAllowedValues": {
         "limit": 500
       },
@@ -243,7 +240,6 @@
       "new_contact_note/list",
       "new_deal/list",
       "remove_tag_from_contact/contact",
-      "remove_tag_from_contact/tag",
       "update_account/id",
       "update_contact/id",
       "update_deal/id"
@@ -355,6 +351,7 @@
     ]
   },
   "one_answer": {
+    "active-campaign": ["getActiveCampaignContactTagAllowedValues"],
     "baserow": ["getBaserowTableAllowedValues", "getBaserowTableFieldNamesAllowedValues"],
     "clickup": ["getClickUpWorkspaceIdAllowedValues"]
   },
