@@ -1,4 +1,5 @@
 import { IQoreAppActionWithWebhookBase, QorusRequest } from '@qoretechnologies/ts-toolkit';
+import { apiPath } from '../../../global/helpers/path-id';
 
 /** Deletes a webhook of the Jira site by its ID */
 const deleteJiraWebhook = async (
@@ -14,7 +15,7 @@ const deleteJiraWebhook = async (
       data: {
         webhookIds: [webhookId],
       },
-      path: `/ex/jira/${cloudId}/rest/api/3/webhook`,
+      path: apiPath`/ex/jira/${cloudId}/rest/api/3/webhook`,
     },
     {
       url: 'https://api.atlassian.com',
@@ -57,7 +58,7 @@ export const createJiraWebhookRegistrar = (
             },
           ],
         },
-        path: `/ex/jira/${cloud_id}/rest/api/3/webhook`,
+        path: apiPath`/ex/jira/${cloud_id}/rest/api/3/webhook`,
       },
       {
         url: 'https://api.atlassian.com',

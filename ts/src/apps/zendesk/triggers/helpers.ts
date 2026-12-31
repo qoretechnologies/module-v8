@@ -1,4 +1,5 @@
 import { IQoreAppActionWithWebhookBase, QorusRequest } from '@qoretechnologies/ts-toolkit';
+import { apiPath } from '../../../global/helpers/path-id';
 import { ZENDESK_CONN_OPTIONS } from '../conn-options';
 import { getZendeskBaseUrl } from '../base-url';
 
@@ -49,7 +50,7 @@ export const deleteZendeskWebhook = async (
       headers: {
         Authorization: `Bearer ${token}`,
       },
-      path: `/api/v2/webhooks/${webhookId}`,
+      path: apiPath`/api/v2/webhooks/${webhookId}`,
     },
     { url: getZendeskBaseUrl(subdomain), endpointId: 'Zendesk' }
   );
