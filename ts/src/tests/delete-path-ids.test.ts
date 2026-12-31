@@ -655,7 +655,6 @@ const ROWS: TRow[] = [
   ),
 ];
 
-// a slash separates the names in the name of a message
 // the IDs of these apps are whole numbers
 const NUMBER_ROWS: TRow[] = [
   row(
@@ -744,6 +743,7 @@ const NUMBER_ROWS: TRow[] = [
   ),
 ];
 
+// a slash separates the names in the name of a message
 const MESSAGE_ROWS: TRow[] = [
   row(
     'google-chat',

@@ -64,10 +64,54 @@
         "says": "The list of choices has at most the first 500 records; for another one, type its ID"
       }
     },
+    "azure-devops": {
+      "getAzureDevOpsProjectAllowedValues": {
+        "limit": 200
+      }
+    },
     "baserow": {
       "getBaserowTableRowsAllowedValues": {
         "limit": 500,
         "says": "The list of choices has at most the first 500 rows; for another one, type its ID"
+      }
+    },
+    "bigml": {
+      "getBigMlAnomalyDetectorAllowedValues": {
+        "limit": 500
+      },
+      "getBigMlClusterAllowedValues": {
+        "limit": 500
+      },
+      "getBigMlDatasetAllowedValues": {
+        "limit": 500
+      },
+      "getBigMlTopicModelAllowedValues": {
+        "limit": 500
+      }
+    },
+    "brevo": {
+      "getBrevoCompanyAllowedValues": {
+        "limit": 1000
+      },
+      "getBrevoDealAllowedValues": {
+        "limit": 1000
+      }
+    },
+    "calendly": {
+      "getCalendlyEventIdAllowedValues": {
+        "limit": 200
+      },
+      "getCalendlyEventInviteeIdAllowedValues": {
+        "limit": 200
+      },
+      "getCalendlyEventTypeAllowedValues": {
+        "limit": 200
+      },
+      "getCalendlyEventTypeIdAllowedValues": {
+        "limit": 200
+      },
+      "getCalendlyGroupIdAllowedValues": {
+        "limit": 200
       }
     },
     "canva": {
@@ -104,6 +148,22 @@
         "says": "The list of choices has at most the first 600 tasks; for another one, type its ID"
       }
     },
+    "facebook-pages": {
+      "getFacebookCommentIdAllowedValues": {
+        "limit": 100
+      },
+      "getFacebookPageIdAllowedValues": {
+        "limit": 100
+      }
+    },
+    "firestore": {
+      "getFirestoreCollectionPathAllowedValues": {
+        "limit": 1000
+      },
+      "getFirestoreDocumentIdAllowedValues": {
+        "limit": 500
+      }
+    },
     "front": {
       "getFrontAccountAllowedValues": {
         "limit": 500,
@@ -128,6 +188,82 @@
       "getFrontTeammateAllowedValues": {
         "limit": 500,
         "says": "The list of choices has at most the first 500 teammates; for another one, type its ID"
+      }
+    },
+    "google-ads": {
+      "getGoogleAdsAdAllowedValues": {
+        "limit": 1000
+      },
+      "getGoogleAdsAdGroupAllowedValues": {
+        "limit": 1000
+      },
+      "getGoogleAdsBiddingStrategyAllowedValues": {
+        "limit": 1000
+      },
+      "getGoogleAdsBudgetAllowedValues": {
+        "limit": 1000
+      },
+      "getGoogleAdsCampaignAllowedValues": {
+        "limit": 1000
+      },
+      "getGoogleAdsConversionActionAllowedValues": {
+        "limit": 1000
+      },
+      "getGoogleAdsCustomerListAllowedValues": {
+        "limit": 1000
+      },
+      "getGoogleAdsKeywordAllowedValues": {
+        "limit": 1000
+      }
+    },
+    "google-chat": {
+      "getGoogleChatMemberIdAllowedValues": {
+        "limit": 1000
+      },
+      "getGoogleChatSpaceIdAllowedValues": {
+        "limit": 1000
+      }
+    },
+    "google-contacts": {
+      "getGoogleContactsContactAllowedValues": {
+        "limit": 1000
+      },
+      "getGoogleContactsGroupAllowedValues": {
+        "limit": 1000
+      }
+    },
+    "google-docs": {
+      "getGoogleDocsDocumentIdAllowedValues": {
+        "limit": 1000
+      }
+    },
+    "google-forms": {
+      "getGoogleFormIdAllowedValues": {
+        "limit": 1000
+      }
+    },
+    "google-sheets": {
+      "getGoogleDriveFileIdAllowedValues": {
+        "limit": 1000
+      }
+    },
+    "google-tasks": {
+      "getGoogleTasksListAllowedValues": {
+        "limit": 1000
+      }
+    },
+    "helpscout": {
+      "getHelpScoutConversationAllowedValues": {
+        "limit": 500
+      },
+      "getHelpScoutCustomerAllowedValues": {
+        "limit": 500
+      },
+      "getHelpScoutMailboxAllowedValues": {
+        "limit": 500
+      },
+      "getHelpScoutThreadAllowedValues": {
+        "limit": 500
       }
     },
     "hubspot": {
@@ -161,9 +297,20 @@
         "says": "The list of choices has at most the segment emails among the first 500 emails; for another one, type its ID"
       }
     },
+    "nocodb": {
+      "getNocoDBRecordAllowedValues": {
+        "limit": 100
+      }
+    },
     "notion": {
       "getNotionDataSourceItemAllowedValues": {
         "limit": 500
+      },
+      "getNotionDiscussionsAllowedValues": {
+        "limit": 5000
+      },
+      "getNotionPageAllowedValues": {
+        "limit": 1000
       }
     },
     "odoo": {
@@ -192,6 +339,64 @@
         "says": "The list of choices has at most the 1000 most recent transfers; for another one, type its ID"
       }
     },
+    "quickbooks": {
+      "getQuickbooksAccountIdAllowedValues": {
+        "limit": 500
+      },
+      "getQuickbooksBillIdAllowedValues": {
+        "limit": 500
+      },
+      "getQuickbooksCreditMemoIdAllowedValues": {
+        "limit": 500
+      },
+      "getQuickbooksCustomerIdAllowedValues": {
+        "limit": 500
+      },
+      "getQuickbooksDepositIdAllowedValues": {
+        "limit": 500
+      },
+      "getQuickbooksEstimateIdAllowedValues": {
+        "limit": 500
+      },
+      "getQuickbooksInvoiceIdAllowedValues": {
+        "limit": 500
+      },
+      "getQuickbooksItemIdAllowedValues": {
+        "limit": 500
+      },
+      "getQuickbooksJournalEntryIdAllowedValues": {
+        "limit": 500
+      },
+      "getQuickbooksPaymentIdAllowedValues": {
+        "limit": 500
+      },
+      "getQuickbooksPurchaseIdAllowedValues": {
+        "limit": 500
+      },
+      "getQuickbooksPurchaseOrderIdAllowedValues": {
+        "limit": 500
+      },
+      "getQuickbooksRefundReceiptIdAllowedValues": {
+        "limit": 500
+      },
+      "getQuickbooksSalesReceiptIdAllowedValues": {
+        "limit": 500
+      },
+      "getQuickbooksVendorIdAllowedValues": {
+        "limit": 500
+      }
+    },
+    "sendgrid": {
+      "getSendGridBlockAllowedValues": {
+        "limit": 500
+      },
+      "getSendGridContactAllowedValues": {
+        "limit": 1000
+      },
+      "getSendGridGlobalSuppressionAllowedValues": {
+        "limit": 500
+      }
+    },
     "sentry": {
       "getSentryProjectAllowedValues": {
         "limit": 500,
@@ -200,6 +405,11 @@
       "getSentryTeamAllowedValues": {
         "limit": 500,
         "says": "The list of choices has at most the first 500 teams; for another one, type its ID"
+      }
+    },
+    "shopify": {
+      "getShopifyFulfillmentOrderLineItemIdAllowedValues": {
+        "limit": 100
       }
     },
     "survey-monkey": {
@@ -240,6 +450,11 @@
         "says": "The list of choices has at most the first 500 orders; for another one, type its ID"
       }
     },
+    "zendesk": {
+      "getCustomObjectAllowedValues": {
+        "limit": 500
+      }
+    },
     "zohocrm": {
       "getZohoCrmRecordIdAllowedValues": {
         "limit": 600,
@@ -248,8 +463,184 @@
     }
   },
   "open": {
+    "azure-devops": [
+      "create_work_item/project",
+      "list_work_items/project",
+      "new_work_item/project",
+      "update_work_item/project",
+      "updated_work_item/project"
+    ],
+    "bigml": [
+      "create_anomaly_score/anomaly",
+      "create_batch_anomaly_score/anomaly",
+      "create_batch_anomaly_score/dataset",
+      "create_centroid/cluster",
+      "create_topic_distribution/topicmodel"
+    ],
+    "brevo": [
+      "delete_company/companyId",
+      "delete_deal/dealId",
+      "get_company/companyId",
+      "get_deal/dealId",
+      "update_company/companyId",
+      "update_deal/dealId"
+    ],
+    "calendly": [
+      "cancel_event/event_id",
+      "create_scheduling_link/event_type",
+      "get_event/event_id",
+      "get_event_invitee/event_id",
+      "get_event_invitee/invitee",
+      "get_event_type/event_type_id",
+      "get_group/group_id",
+      "list_event_invitees/event_id"
+    ],
+    "facebook-pages": [
+      "create_page_post/page_id",
+      "get_page/page_id",
+      "get_page_post/page_id",
+      "get_page_post_insights/page_id",
+      "get_post_comments/page_id",
+      "like_comment/comment_id",
+      "like_comment/page_id",
+      "new_post/page_id",
+      "new_post_comment/page_id",
+      "reply_to_comment/page_id",
+      "search_page_posts/page_id"
+    ],
+    "firestore": [
+      "delete_document/collection_path",
+      "delete_document/document_id",
+      "get_document/collection_path",
+      "get_document/document_id",
+      "update_document/collection_path",
+      "update_document/document_id"
+    ],
+    "google-ads": [
+      "add_contacts_to_customer_list/user_list_id",
+      "add_keywords/ad_group_id",
+      "add_negative_keywords/campaign_id",
+      "create_ad_group/campaign_id",
+      "create_responsive_search_ad/ad_group_id",
+      "get_campaign/campaign_id",
+      "remove_ad/ad_group_id",
+      "remove_ad/ad_id",
+      "remove_ad_group/ad_group_id",
+      "remove_campaign/campaign_id",
+      "remove_contacts_from_customer_list/user_list_id",
+      "remove_keyword/ad_group_id",
+      "remove_keyword/criterion_id",
+      "update_ad_group/ad_group_id",
+      "update_ad_status/ad_group_id",
+      "update_ad_status/ad_id",
+      "update_bidding_strategy/strategy_id",
+      "update_budget/budget_id",
+      "update_campaign/campaign_id",
+      "update_keyword/ad_group_id",
+      "update_keyword/criterion_id",
+      "upload_call_conversion/conversion_action_id",
+      "upload_click_conversion/conversion_action_id",
+      "upload_conversion_adjustment/conversion_action_id",
+      "upload_enhanced_conversion/conversion_action_id"
+    ],
+    "google-chat": [
+      "get_member/memberId",
+      "get_space/id",
+      "list_members/spaceId",
+      "list_messages/spaceId",
+      "new_message/spaceId",
+      "send_message/spaceId"
+    ],
+    "google-contacts": [
+      "add_contact_to_group/contact_resource_name",
+      "add_contact_to_group/group_resource_name",
+      "get_contact/resource_name"
+    ],
+    "google-docs": ["create_document_from_template/template_id"],
+    "google-forms": ["new_form_response/form_id"],
+    "google-sheets": ["new_spreadsheet_row/spreadsheet_id", "new_spreadsheet_sheet/spreadsheet_id"],
+    "google-tasks": [
+      "clear_completed_tasks/taskList",
+      "create_task/taskList",
+      "delete_task/taskList",
+      "delete_task_list/id",
+      "get_task/taskList",
+      "list_tasks/taskList",
+      "new_completed_task/taskList",
+      "new_task/taskList",
+      "update_task/taskList",
+      "update_task_list/id"
+    ],
+    "helpscout": [
+      "add_tags/conversationId",
+      "create_conversation/mailboxId",
+      "delete_conversation/conversationId",
+      "delete_customer/customerId",
+      "get_conversation/conversationId",
+      "get_customer/customerId",
+      "get_thread/conversationId",
+      "get_thread/threadId",
+      "list_saved_replies/mailboxId",
+      "list_threads/conversationId",
+      "send_reply/customerId",
+      "update_conversation/conversationId",
+      "update_customer/customerId"
+    ],
     "hubspot": ["get_list_records/listId"],
-    "notion": ["update_database_item/item_id"]
+    "nocodb": [
+      "link_records/recordId",
+      "trigger_button/recordIds",
+      "unlink_records/recordId",
+      "upload_attachment/recordId"
+    ],
+    "notion": [
+      "add_comment_to_discussion/discussion_id",
+      "add_comment_to_page/page_id",
+      "append_to_page/page_id",
+      "create_page/page",
+      "get_page/page_id",
+      "update_database_item/item_id",
+      "updated_page/page"
+    ],
+    "quickbooks": [
+      "create_bill/vendor_id",
+      "create_estimate/customer_id",
+      "create_invoice/customer",
+      "create_invoice_from_estimate/estimate_id",
+      "create_payment/customer",
+      "create_refund_receipt/customer_id",
+      "delete_bill/id",
+      "delete_estimate/id",
+      "delete_invoice/id",
+      "delete_payment/id",
+      "get_account/id",
+      "get_bill/id",
+      "get_credit_memo/id",
+      "get_customer/id",
+      "get_deposit/id",
+      "get_estimate/id",
+      "get_invoice/id",
+      "get_item/id",
+      "get_journal_entry/id",
+      "get_payment/id",
+      "get_purchase/id",
+      "get_purchase_order/id",
+      "get_refund_receipt/id",
+      "get_sales_receipt/id",
+      "get_vendor/id",
+      "update_bill/bill_id",
+      "update_customer/customer_id",
+      "update_invoice/invoice_id"
+    ],
+    "sendgrid": [
+      "delete_contacts/contactIds",
+      "delete_global_suppression/email",
+      "get_block/email",
+      "get_global_suppression/email",
+      "remove_contacts_from_list/contactIds"
+    ],
+    "shopify": ["create-fulfillment/fulfillmentOrderLineItems.id"],
+    "zendesk": ["new_custom_object_record/custom_object"]
   },
   "not_sent": {
     "survey-monkey/update_collector/survey_id": "it only chooses the list of the collectors; the address has the collector",
@@ -262,6 +653,8 @@
       "getActiveDirectoryGroupAllowedValues",
       "getActiveDirectoryUserAllowedValues"
     ],
+    "airtable": ["getAirtableBaseIdAllowedValues"],
+    "asana": ["getAsanaTaskIdAllowedValues", "getAsanaWorkspaceProjectIdAllowedValues"],
     "brevo": ["getBrevoFolderAllowedValues", "getBrevoListAllowedValues"],
     "clickup": ["getClickUpChannelIdAllowedValues", "getClickUpDocumentIdAllowedValues"],
     "contentful": [
@@ -270,6 +663,7 @@
       "getContentfulEntryAllowedValues",
       "getContentfulSpaceAllowedValues"
     ],
+    "sendgrid": ["getSendGridTemplateAllowedValues"],
     "youtube": [
       "getYouTubeUserChannelsAllowedValues",
       "getYouTubeUserPlaylistsAllowedValues",
@@ -282,36 +676,15 @@
     "clickup": ["getClickUpWorkspaceIdAllowedValues"]
   },
   "others": {
-    "airtable": [
-      "getAirtableBaseIdAllowedValues",
-      "getAirtableTableFieldsAllowedValues",
-      "getAirtableTableIdAllowedValues"
-    ],
-    "asana": ["getAsanaTaskIdAllowedValues", "getAsanaWorkspaceProjectIdAllowedValues"],
-    "azure-devops": ["getAzureDevOpsProjectAllowedValues"],
+    "airtable": ["getAirtableTableFieldsAllowedValues", "getAirtableTableIdAllowedValues"],
     "bamboohr": ["getCompanyFileCategoriesAllowedValues", "getEmployeeFileCategoriesAllowedValues"],
-    "bigml": [
-      "getBigMlAnomalyDetectorAllowedValues",
-      "getBigMlClusterAllowedValues",
-      "getBigMlDatasetAllowedValues",
-      "getBigMlTopicModelAllowedValues"
-    ],
     "brevo": [
       "(identifier)",
-      "getBrevoCompanyAllowedValues",
       "getBrevoCompanyAttributesAllowedValues",
-      "getBrevoContactAttributesAllowedValues",
-      "getBrevoDealAllowedValues"
+      "getBrevoContactAttributesAllowedValues"
     ],
     "browse-ai": ["getBrowseAiRobotIdAllowedValues"],
     "business-central": ["getBusinessCentralObjectAllowedValues"],
-    "calendly": [
-      "getCalendlyEventIdAllowedValues",
-      "getCalendlyEventInviteeIdAllowedValues",
-      "getCalendlyEventTypeAllowedValues",
-      "getCalendlyEventTypeIdAllowedValues",
-      "getCalendlyGroupIdAllowedValues"
-    ],
     "clickup": [
       "getClickUpFolderIdAllowedValues",
       "getClickUpListIdAllowedValues",
@@ -320,40 +693,13 @@
     "contentful": ["getContentfulFieldAllowedValues"],
     "craft": ["(id)", "getCraftCollectionAllowedValues", "getCraftCollectionItemAllowedValues"],
     "esignature": ["(accountId)"],
-    "facebook-pages": [
-      "getFacebookCommentIdAllowedValues",
-      "getFacebookPageIdAllowedValues",
-      "getFacebookPostIdAllowedValues"
-    ],
-    "firestore": ["getFirestoreCollectionPathAllowedValues", "getFirestoreDocumentIdAllowedValues"],
+    "facebook-pages": ["getFacebookPostIdAllowedValues"],
     "freshdesk": ["getFreshdeskTicketStatusAllowedValues"],
-    "google-ads": [
-      "getGoogleAdsAdAllowedValues",
-      "getGoogleAdsAdGroupAllowedValues",
-      "getGoogleAdsBiddingStrategyAllowedValues",
-      "getGoogleAdsBudgetAllowedValues",
-      "getGoogleAdsCampaignAllowedValues",
-      "getGoogleAdsConversionActionAllowedValues",
-      "getGoogleAdsCustomerAllowedValues",
-      "getGoogleAdsCustomerListAllowedValues",
-      "getGoogleAdsKeywordAllowedValues"
-    ],
+    "google-ads": ["getGoogleAdsCustomerAllowedValues"],
     "google-analytics": ["getGoogleAnalyticsPropertyIdAllowedValues"],
-    "google-chat": ["getGoogleChatMemberIdAllowedValues", "getGoogleChatSpaceIdAllowedValues"],
-    "google-contacts": [
-      "getGoogleContactsContactAllowedValues",
-      "getGoogleContactsGroupAllowedValues"
-    ],
-    "google-docs": ["getGoogleDocsDocumentIdAllowedValues"],
-    "google-forms": ["getGoogleFormIdAllowedValues", "getGoogleFormQuestionIdAllowedValues"],
-    "google-sheets": ["getGoogleDriveFileIdAllowedValues", "getGoogleSheetIdAllowedValues"],
-    "google-tasks": ["getGoogleTaskAllowedValues", "getGoogleTasksListAllowedValues"],
-    "helpscout": [
-      "getHelpScoutConversationAllowedValues",
-      "getHelpScoutCustomerAllowedValues",
-      "getHelpScoutMailboxAllowedValues",
-      "getHelpScoutThreadAllowedValues"
-    ],
+    "google-forms": ["getGoogleFormQuestionIdAllowedValues"],
+    "google-sheets": ["getGoogleSheetIdAllowedValues"],
+    "google-tasks": ["getGoogleTaskAllowedValues"],
     "jira": ["getJiraProjectIdAllowedValues"],
     "mailchimp": ["getMailchimpListIdAllowedValues"],
     "nocodb": [
@@ -361,17 +707,11 @@
       "getNocoDBBaseAllowedValues",
       "getNocoDBButtonFieldAllowedValues",
       "getNocoDBLinkFieldAllowedValues",
-      "getNocoDBRecordAllowedValues",
       "getNocoDBTableAllowedValues",
       "getNocoDBTableIdAllowedValues",
       "getNocoDBWorkspaceAllowedValues"
     ],
-    "notion": [
-      "getNotionDataSourceAllowedValues",
-      "getNotionDiscussionsAllowedValues",
-      "getNotionPageAllowedValues",
-      "getNotionUserAllowedValues"
-    ],
+    "notion": ["getNotionDataSourceAllowedValues", "getNotionUserAllowedValues"],
     "odoo": ["(field)"],
     "outlook": [
       "getOutlookCalendarIdAllowedValues",
@@ -379,38 +719,13 @@
       "getOutlookEventIdAllowedValues"
     ],
     "patreon": ["getPatreonCampaignAllowedValues"],
-    "quickbooks": [
-      "getQuickbooksAccountIdAllowedValues",
-      "getQuickbooksBillIdAllowedValues",
-      "getQuickbooksCreditMemoIdAllowedValues",
-      "getQuickbooksCustomerIdAllowedValues",
-      "getQuickbooksDepositIdAllowedValues",
-      "getQuickbooksEstimateIdAllowedValues",
-      "getQuickbooksInvoiceIdAllowedValues",
-      "getQuickbooksItemIdAllowedValues",
-      "getQuickbooksJournalEntryIdAllowedValues",
-      "getQuickbooksPaymentIdAllowedValues",
-      "getQuickbooksPurchaseIdAllowedValues",
-      "getQuickbooksPurchaseOrderIdAllowedValues",
-      "getQuickbooksRefundReceiptIdAllowedValues",
-      "getQuickbooksSalesReceiptIdAllowedValues",
-      "getQuickbooksVendorIdAllowedValues"
-    ],
     "seatable": ["getSeaTableTableAllowedValues"],
-    "sendgrid": [
-      "getSendGridBlockAllowedValues",
-      "getSendGridContactAllowedValues",
-      "getSendGridGlobalSuppressionAllowedValues",
-      "getSendGridListAllowedValues",
-      "getSendGridSenderAllowedValues",
-      "getSendGridTemplateAllowedValues"
-    ],
+    "sendgrid": ["getSendGridListAllowedValues", "getSendGridSenderAllowedValues"],
     "serenity": ["(agentCode)", "getSerenityConversationAllowedValues"],
     "shopify": [
       "getShopifyBlogIdAllowedValues",
       "getShopifyCustomerIdAllowedValues",
       "getShopifyFulfillmentOrderIdAllowedValues",
-      "getShopifyFulfillmentOrderLineItemIdAllowedValues",
       "getShopifyOrderIdAllowedValues",
       "getShopifyProductVariantIdAllowedValues"
     ],
@@ -433,7 +748,6 @@
     "typeform": ["getTypeformFormIdAllowedValues", "getTypeformImageIdAllowedValues"],
     "webflow": ["getWebflowCollectionAllowedValues", "getWebflowSiteIdAllowedValues"],
     "youtube": ["getYouTubeCategoryAllowedValues"],
-    "zendesk": ["getCustomObjectAllowedValues"],
     "zohocrm": ["(module)"]
   }
 }
