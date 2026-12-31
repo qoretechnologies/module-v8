@@ -157,7 +157,7 @@ const fetchStandardTableRecordIds = async (options: {
       });
 
       records = response?.results || [];
-      hasMoreRecords = response?.next_page !== null;
+      hasMoreRecords = Boolean(response?.next_page);
     } else {
       const response = await zendeskApiClient<TZendeskListResponse>({
         path: `${tableName}.json`,
@@ -171,7 +171,7 @@ const fetchStandardTableRecordIds = async (options: {
       });
 
       records = getRecordsFromResponse(response, tableName);
-      hasMoreRecords = response?.next_page !== null;
+      hasMoreRecords = Boolean(response?.next_page);
     }
 
     if (records.length === 0) {

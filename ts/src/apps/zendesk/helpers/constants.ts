@@ -191,7 +191,7 @@ export const fetchZendeskPaginatedRecords = async <
       // a page without entries can have an address of a next one
       if (!objectData?.length && !response.next_page) break;
       items.push(...(objectData ?? []));
-      moreRecords = response.next_page !== null;
+      moreRecords = Boolean(response.next_page);
       if (items.length < maxResults && moreRecords) {
         nextListPositionIfAny(
           response.next_page,

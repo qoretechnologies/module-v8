@@ -594,6 +594,58 @@ describe('a limit of a Twilio list', () => {
   });
 });
 
+describe('a list of Zendesk ends at an answer without the address of a next page', () => {
+  const zendesk = (key: string, read: IList['read']) => ({
+    name: `Zendesk, ${key}`,
+    label: `Zendesk, ${key}`,
+    key,
+    read,
+  });
+  const recordIds = (tableName: string, whereConditions?: object) => () =>
+    require('../apps/zendesk/helpers/record-based/shared-utils').getRecordIds({
+      token: 'made-up',
+      url: context.conn_opts.url,
+      tableName,
+      whereConditions,
+    });
+  const subject = {
+    exp: '==',
+    args: [
+      { type_code: 'field reference', field: 'subject' },
+      { type_code: 'value', value: 'text' },
+    ],
+  };
+
+  it.each([
+    zendesk(
+      'custom_objects',
+      choice('zendesk/helpers/get-custom-object-allowed-values', 'getCustomObjectAllowedValues')
+    ),
+    zendesk('tickets', recordIds('tickets')),
+    zendesk('results', recordIds('tickets', subject)),
+  ])('$name', async ({ key, ...list }) => {
+    for (const end of [{ next_page: null }, {}]) {
+      const next = 'https://www.example.com/api/v2/list?page=2';
+      // a service that does not know the end gives the first page again; the empty page ends the test
+      const pages = [['a', 'b'], ['c'], ['a', 'b'], ['c'], []];
+      let count = 0;
+      const { result, error } = await readList(
+        {
+          ...list,
+          page: () => {
+            const page = (pages[count++] ?? []).map((id) => ({ id, key: id, title: id }));
+            return { [key]: page, ...(count === 1 ? { next_page: next } : end) };
+          },
+        },
+        []
+      );
+      expect(error).toBeUndefined();
+      expect(count).toBe(2);
+      expect(JSON.parse(result).map((item: any) => item.value ?? item)).toEqual(['a', 'b', 'c']);
+    }
+  });
+});
+
 describe.each(lists.filter(({ name }) => name.endsWith('(limited)')))('$name', (list) => {
   it('ends without an error at its limit, whatever the last position is', async () => {
     const { result, error, pages } = await readList(list, ['p', 'q', 'p', 'p'], 500);
