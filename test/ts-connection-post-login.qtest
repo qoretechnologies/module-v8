@@ -298,7 +298,7 @@ class TsConnectionPostLoginTest inherits QUnit::Test {
     #! Data that any code has written can neither block the cache nor make it fail
     cacheStateTest() {
         hash<SerializationInfo> data = oauth().serializeToData();
-        foreach hash<auto> i in ({"pmap": True, "wmap": 1}.pairIterator()) {
+        foreach hash<auto> i in ({"pmap": 1, "wmap": 1}.pairIterator()) {
             TypeScriptAppRestConnection c = Serializable::deserialize(withHash(data, i.key, {"k": i.value}));
             Queue q();
             int tid = background sub () {

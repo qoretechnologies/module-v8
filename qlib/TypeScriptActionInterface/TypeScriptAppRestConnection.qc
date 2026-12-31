@@ -2077,7 +2077,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         # the members for the cache have initial values, so that no value in serialized data is taken
         transient hash<string, Condition> cmap = {};
         transient hash<string, int> wmap = {};
-        transient hash<string, bool> pmap = {};
+        transient hash<string, int> pmap = {};
         #! The values that the app caches for the connection
         /** A value in serialized data is not taken: a transient member with an initial value gets that value
         */
@@ -2226,6 +2226,19 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         constructed = True;
         creation_tenant = TypeScriptAppRestConnection::getCreationTenant(config);
         setPostAuthState(config);
+    }
+
+    #! Resets per-instance cache synchronization state on copy while keeping already-cached values
+    /** A copy (including via @ref ConnectionProvider::AbstractConnection::getLentCopy() "getLentCopy()" or
+        @ref ConnectionProvider::AbstractConnection::getLentFilePathCopy() "getLentFilePathCopy()") made while
+        another thread is computing a value in @ref getSetCacheValue() must not inherit \c m, \c cmap, \c wmap,
+        or \c pmap, or calls for that key on the copy would wait forever for a broadcast that will never arrive.
+    */
+    copy() {
+        m = new Mutex();
+        cmap = {};
+        wmap = {};
+        pmap = {};
     }
 
     #! Returns @ref True if a connection is marked as a tenant's
@@ -2531,25 +2544,68 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     }
 
     #! Gets or sets a cached value
+    /** If the value for \a key is not yet cached, calls \a get (with any additional arguments) without holding
+        the cache mutex so concurrent callers for other keys are not blocked, while concurrent callers for the
+        same \a key wait for the in-flight computation to finish.  If \a get throws an exception, nothing is
+        stored and any waiting thread retries.
+
+        @note The callback \a get must not ask for a key of the same connection: asking for the same \a key on the
+        calling thread raises \c LOCK-ERROR, and cross-key cycles between two threads would deadlock.
+        @note A return value of @ref nothing is not cached and is recomputed on each call.
+
+        @throw LOCK-ERROR the calling thread recursively requested the same \a key while computing it
+    */
     auto getSetCacheValue(string key, code get, ...) {
-        AutoLock al(m);
-        if (exists (auto v = cache{key})) {
-            return v;
-        }
-        while (pmap{key}) {
+        m.lock();
+        on_exit m.unlock();
+
+        while (True) {
+            if (exists (auto v = cache{key})) {
+                return v;
+            }
+            if (!pmap{key}) {
+                pmap{key} = gettid();
+                break;
+            }
+            if (pmap{key} == gettid()) {
+                throw "LOCK-ERROR", sprintf("TID %d called TypeScriptAppRestConnection::getSetCacheValue() "
+                    "recursively for key %y", gettid(), key);
+            }
             if (!cmap{key}) {
                 cmap{key} = new Condition();
             }
             ++wmap{key};
-            cmap{key}.wait(m);
-            --wmap{key};
-        }
-        on_exit {
-            if (wmap{key}) {
-                (remove cmap{key}).broadcast();
+            {
+                on_exit {
+                    if (!--wmap{key}) {
+                        remove wmap{key};
+                        remove cmap{key};
+                    }
+                }
+                cmap{key}.wait(m);
             }
         }
-        cache{key} = call_function_args(get, argv);
+
+        auto val;
+        bool ok = False;
+        {
+            on_exit {
+                remove pmap{key};
+                if (ok) {
+                    cache{key} = val;
+                }
+                if (cmap{key}) {
+                    cmap{key}.broadcast();
+                }
+            }
+            {
+                m.unlock();
+                on_exit defer_thread_cancel(sub () { m.lock(); });
+                val = call_function_args(get, argv);
+                ok = True;
+            }
+        }
+        return val;
     }
 
     #! Returns the app name

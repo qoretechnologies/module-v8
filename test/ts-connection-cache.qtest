@@ -1,0 +1,519 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# qoretechnologies/qore#9972: TypeScriptAppRestConnection::getSetCacheValue() returns the computed
+# value on the first call, deduplicates concurrent calls for the same key without holding the cache
+# mutex across the callback, and lets waiting threads retry if the callback throws.
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%requires TypeScriptActionInterface
+%requires ConnectionProvider
+%requires RestClient
+%requires json
+
+%exec-class TsConnectionCacheTest
+
+class TsConnectionCacheTest inherits QUnit::Test {
+    private {
+        JavaScriptProgramPool pool;
+        const AppName = "CacheTestFixture";
+        #! Generous hang-guard wait for deterministic synchronization
+        const WaitGuard = 3m;
+    }
+
+    constructor() : Test("TypeScriptAppRestConnection::getSetCacheValue", "1.0") {
+        addTestCase("first call returns computed value and later calls return cached value",
+            \firstAndLaterCallTest());
+        addTestCase("exception does not cache and subsequent call succeeds",
+            \exceptionTest());
+        addTestCase("two threads requesting same key compute once while other keys proceed",
+            \concurrentSameKeySuccessTest());
+        addTestCase("waiting thread retries when in-flight computation throws",
+            \concurrentSameKeyExceptionTest());
+        addTestCase("deserialized connection supports getSetCacheValue",
+            \deserializedConnectionCacheTest());
+        addTestCase("recursive same-key call raises LOCK-ERROR and NOTHING is not cached",
+            \recursiveAndNothingTest());
+        addTestCase("copy made during in-flight computation does not hang and keeps cached values",
+            \copyDuringInFlightComputationTest());
+        addTestCase("thread cancelled during callback still stores value and wakes waiters without LOCK-ERROR",
+            \cancelledDuringCallbackTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string script = "var exports = {};\n"
+            "async function runWithTimeout(p, d) { return await (typeof p === 'function' ? p() : p); }\n"
+            "exports.actionsCatalogue = {registerAppActions: function(api) {\n"
+            "    api.registerApp({\n"
+            "        name: 'CacheTestFixture', display_name: 'CacheTest', short_desc: 'x', desc: 'x',\n"
+            "        groups: ['Other'], logo: 'PHN2Zy8+', logo_file_name: 'f.svg', logo_mime_type: 'image/svg+xml',\n"
+            "        rest: {url: 'https://cache.example.invalid', data: 'json', oauth2_grant_type: 'none'},\n"
+            "    });\n"
+            "}};\n";
+        pool = new JavaScriptProgramPool(script, get_script_dir() + "/../ts/cache-test-fixture.js",
+            sub (JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(
+                    TypeScriptActionInterface::getInterface());
+            });
+        TypeScriptActionInterface::initApp(AppName, True);
+    }
+
+    private TypeScriptAppRestConnection makeConn(string name = "cache-c1") {
+        return new TypeScriptAppRestConnection({
+            "name": name,
+            "desc": "local cache test connection",
+            "url": "tsrest-cachetestfixture://",
+        });
+    }
+
+    firstAndLaterCallTest() {
+        TypeScriptAppRestConnection conn = makeConn("first-later");
+        int calls = 0;
+
+        # First call returns the computed value and forwards extra arguments
+        auto v1 = conn.getSetCacheValue("k1", string sub (string a, int b) {
+            ++calls;
+            return sprintf("%s-%d", a, b);
+        }, "hello", 42);
+        assertEq("hello-42", v1, "first call returns the value produced by the callback");
+        assertEq(1, calls);
+
+        # Later call returns the cached value without invoking the callback
+        auto v2 = conn.getSetCacheValue("k1", string sub () {
+            ++calls;
+            return "should-not-run";
+        });
+        assertEq("hello-42", v2, "later call returns cached value");
+        assertEq(1, calls, "callback is not invoked again on cache hit");
+
+        # Falsy non-NOTHING values (0, False, "") are cached and returned on first and later calls
+        assertEq(0, conn.getSetCacheValue("zero", int sub () { return 0; }));
+        assertEq(0, conn.getSetCacheValue("zero", int sub () { return 99; }));
+        assertEq(False, conn.getSetCacheValue("false", bool sub () { return False; }));
+        assertEq(False, conn.getSetCacheValue("false", bool sub () { return True; }));
+        assertEq("", conn.getSetCacheValue("empty", string sub () { return ""; }));
+        assertEq("", conn.getSetCacheValue("empty", string sub () { return "non-empty"; }));
+    }
+
+    exceptionTest() {
+        TypeScriptAppRestConnection conn = makeConn("exc");
+        int calls = 0;
+        assertThrows("CACHE-FAIL", sub () {
+            conn.getSetCacheValue("err-key", auto sub () {
+                ++calls;
+                throw "CACHE-FAIL", "boom";
+            });
+        });
+        assertEq(1, calls);
+
+        # Nothing was stored, so the next call runs and caches its result
+        auto v = conn.getSetCacheValue("err-key", string sub () {
+            ++calls;
+            return "ok-after-err";
+        });
+        assertEq("ok-after-err", v);
+        assertEq(2, calls);
+        assertEq("ok-after-err", conn.getSetCacheValue("err-key", string sub () {
+            ++calls;
+            return "never";
+        }));
+        assertEq(2, calls);
+    }
+
+    concurrentSameKeySuccessTest() {
+        TypeScriptAppRestConnection conn = makeConn("concurrent-ok");
+        Mutex sync_m();
+        Condition release_c();
+        bool released = False;
+        Counter t1_in_callback(1);
+        Counter done(2);
+        int calls = 0;
+        auto r1;
+        auto r2;
+        *hash<ExceptionInfo> e1;
+        *hash<ExceptionInfo> e2;
+
+        # Always release Thread 1 on exit so a failure never deadlocks the test
+        on_exit {
+            AutoLock al(sync_m);
+            released = True;
+            release_c.broadcast();
+        }
+
+        # Thread 1 starts computing "shared" and pauses inside the callback
+        background sub () {
+            on_exit done.dec();
+            try {
+                r1 = conn.getSetCacheValue("shared", string sub () {
+                    {
+                        AutoLock al(sync_m);
+                        ++calls;
+                    }
+                    t1_in_callback.dec();
+                    {
+                        AutoLock al(sync_m);
+                        while (!released) {
+                            release_c.wait(sync_m);
+                        }
+                    }
+                    return "computed-once";
+                });
+            } catch (hash<ExceptionInfo> ex) {
+                e1 = ex;
+            }
+        }();
+
+        # Wait deterministically until Thread 1 is inside the callback
+        assertEq(0, t1_in_callback.waitForZero(WaitGuard), "thread 1 entered callback");
+
+        # While Thread 1 is inside the callback, a different key must not be blocked (mutex is released)
+        Counter other_done(1);
+        auto other_val;
+        background sub () {
+            on_exit other_done.dec();
+            other_val = conn.getSetCacheValue("other-key", string sub () { return "other-val"; });
+        }();
+        assertEq(0, other_done.waitForZero(WaitGuard),
+            "different key computes immediately while another key is in flight");
+        assertEq("other-val", other_val,
+            "different key returns its computed value");
+
+        # Thread 2 requests the same key while Thread 1 is still computing it
+        Counter t2_started(1);
+        background sub () {
+            on_exit done.dec();
+            t2_started.dec();
+            try {
+                r2 = conn.getSetCacheValue("shared", string sub () {
+                    AutoLock al(sync_m);
+                    ++calls;
+                    return "duplicate-should-not-run";
+                });
+            } catch (hash<ExceptionInfo> ex) {
+                e2 = ex;
+            }
+        }();
+
+        assertEq(0, t2_started.waitForZero(WaitGuard), "thread 2 started");
+        # Verify another key still completes (gives thread 2 a deterministic chance to enter wait,
+        # and verifies thread 2 did not acquire and hold the mutex either)
+        assertEq("other-val-2", conn.getSetCacheValue("other-key-2", string sub () { return "other-val-2"; }));
+
+        # Release Thread 1
+        {
+            AutoLock al(sync_m);
+            released = True;
+            release_c.broadcast();
+        }
+        assertEq(0, done.waitForZero(WaitGuard), "both threads finished");
+        assertNothing(e1);
+        assertNothing(e2);
+        assertEq("computed-once", r1);
+        assertEq("computed-once", r2);
+        assertEq(1, calls, "concurrent requests for the same key compute the value once");
+    }
+
+    concurrentSameKeyExceptionTest() {
+        TypeScriptAppRestConnection conn = makeConn("concurrent-exc");
+        Mutex sync_m();
+        Condition release_c();
+        bool released = False;
+        Counter t1_in_callback(1);
+        Counter done(2);
+        int calls = 0;
+        auto r2;
+        *hash<ExceptionInfo> e1;
+        *hash<ExceptionInfo> e2;
+
+        # Always release Thread 1 on exit so a failure never deadlocks the test
+        on_exit {
+            AutoLock al(sync_m);
+            released = True;
+            release_c.broadcast();
+        }
+
+        # Thread 1 enters callback and will throw once released
+        background sub () {
+            on_exit done.dec();
+            try {
+                conn.getSetCacheValue("flaky", string sub () {
+                    {
+                        AutoLock al(sync_m);
+                        ++calls;
+                    }
+                    t1_in_callback.dec();
+                    {
+                        AutoLock al(sync_m);
+                        while (!released) {
+                            release_c.wait(sync_m);
+                        }
+                    }
+                    throw "FLAKY-ERR", "first attempt failed";
+                });
+            } catch (hash<ExceptionInfo> ex) {
+                e1 = ex;
+            }
+        }();
+
+        assertEq(0, t1_in_callback.waitForZero(WaitGuard), "thread 1 entered flaky callback");
+
+        # Thread 2 requests the same key and waits on Thread 1
+        Counter t2_started(1);
+        background sub () {
+            on_exit done.dec();
+            t2_started.dec();
+            try {
+                r2 = conn.getSetCacheValue("flaky", string sub () {
+                    AutoLock al(sync_m);
+                    ++calls;
+                    return "recovered-by-waiter";
+                });
+            } catch (hash<ExceptionInfo> ex) {
+                e2 = ex;
+            }
+        }();
+
+        assertEq(0, t2_started.waitForZero(WaitGuard), "thread 2 started");
+        # Another key succeeds while both threads are on "flaky"
+        Counter probe_done(1);
+        auto probe_val;
+        background sub () {
+            on_exit probe_done.dec();
+            probe_val = conn.getSetCacheValue("probe-key", string sub () { return "probe"; });
+        }();
+        assertEq(0, probe_done.waitForZero(WaitGuard), "other key not blocked while flaky is in flight");
+        assertEq("probe", probe_val);
+
+        # Release Thread 1 so it throws; Thread 2 must wake up, compute, and store the value
+        {
+            AutoLock al(sync_m);
+            released = True;
+            release_c.broadcast();
+        }
+        assertEq(0, done.waitForZero(WaitGuard), "both threads finished");
+        assertEq("FLAKY-ERR", e1.err, "thread 1 received its exception");
+        assertNothing(e2, "waiting thread succeeded on retry");
+        assertEq("recovered-by-waiter", r2, "waiting thread computed and returned the value");
+        assertEq(2, calls, "waiting thread retried after the first attempt threw");
+
+        # Value stored by Thread 2 is now cached
+        assertEq("recovered-by-waiter", conn.getSetCacheValue("flaky", string sub () {
+            ++calls;
+            return "unexpected";
+        }));
+        assertEq(2, calls);
+    }
+
+    deserializedConnectionCacheTest() {
+        TypeScriptAppRestConnection conn = makeConn("deser-cache");
+        TypeScriptAppRestConnection conn2 = Serializable::deserialize(Serializable::serialize(conn));
+        int calls = 0;
+        assertEq("from-deser", conn2.getSetCacheValue("dk", string sub () {
+            ++calls;
+            return "from-deser";
+        }));
+        assertEq("from-deser", conn2.getSetCacheValue("dk", string sub () {
+            ++calls;
+            return "other";
+        }));
+        assertEq(1, calls);
+    }
+
+    recursiveAndNothingTest() {
+        TypeScriptAppRestConnection conn = makeConn("rec-nothing");
+
+        # Recursive request for the same key on the same thread must fail immediately with LOCK-ERROR
+        # rather than deadlocking, and the key must remain usable afterward
+        assertThrows("LOCK-ERROR", sub () {
+            conn.getSetCacheValue("self-key", auto sub () {
+                return conn.getSetCacheValue("self-key", string sub () { return "inner"; });
+            });
+        });
+        assertEq("after-rec", conn.getSetCacheValue("self-key", string sub () { return "after-rec"; }));
+
+        # NOTHING is not cached and is recomputed on each call
+        int nothing_calls = 0;
+        assertNothing(conn.getSetCacheValue("nil-key", auto sub () { ++nothing_calls; return NOTHING; }));
+        assertNothing(conn.getSetCacheValue("nil-key", auto sub () { ++nothing_calls; return NOTHING; }));
+        assertEq(2, nothing_calls, "NOTHING is not cached and is recomputed each call");
+    }
+
+    copyDuringInFlightComputationTest() {
+        TypeScriptAppRestConnection conn = makeConn("copy-inflight");
+
+        # Pre-populate a cached value before copying; copy() must keep already-cached values
+        int pre_calls = 0;
+        assertEq("pre-val", conn.getSetCacheValue("pre", string sub () {
+            ++pre_calls;
+            return "pre-val";
+        }));
+        assertEq(1, pre_calls);
+
+        Mutex sync_m();
+        Condition release_c();
+        bool released = False;
+        Counter t1_in_callback(1);
+        Counter t1_done(1);
+        auto orig_val;
+        *hash<ExceptionInfo> orig_err;
+
+        on_exit {
+            AutoLock al(sync_m);
+            released = True;
+            release_c.broadcast();
+        }
+
+        # Thread 1 starts computing "in-flight" and pauses inside the callback
+        background sub () {
+            on_exit t1_done.dec();
+            try {
+                orig_val = conn.getSetCacheValue("in-flight", string sub () {
+                    t1_in_callback.dec();
+                    AutoLock al(sync_m);
+                    while (!released) {
+                        release_c.wait(sync_m);
+                    }
+                    return "from-orig";
+                });
+            } catch (hash<ExceptionInfo> ex) {
+                orig_err = ex;
+            }
+        }();
+
+        assertEq(0, t1_in_callback.waitForZero(WaitGuard), "thread 1 entered in-flight callback");
+
+        # Copy the connection while "in-flight" is marked in pmap on the original
+        TypeScriptAppRestConnection copied = conn.copy();
+
+        # Pre-cached value is preserved on the copy without recomputing
+        assertEq("pre-val", copied.getSetCacheValue("pre", string sub () {
+            ++pre_calls;
+            return "unexpected-recompute";
+        }), "copy keeps already-cached values");
+        assertEq(1, pre_calls, "copy did not recompute already-cached key");
+
+        # Computing "in-flight" on the copy must not hang on the original's pmap entry
+        Counter copy_done(1);
+        auto copy_val;
+        *hash<ExceptionInfo> copy_err;
+        int copy_tid = background sub () {
+            on_exit copy_done.dec();
+            try {
+                copy_val = copied.getSetCacheValue("in-flight", string sub () {
+                    return "from-copy";
+                });
+            } catch (hash<ExceptionInfo> ex) {
+                copy_err = ex;
+            }
+        }();
+        on_exit {
+            if (copy_done.getCount() > 0) {
+                cancel_thread(copy_tid);
+                copy_done.waitForZero(WaitGuard);
+            }
+        }
+
+        assertEq(0, copy_done.waitForZero(WaitGuard), "copy.getSetCacheValue() completes without hanging");
+        assertNothing(copy_err, "copy.getSetCacheValue() raised no exception");
+        assertEq("from-copy", copy_val, "copy computed its own value for in-flight key");
+
+        # Release Thread 1 and verify the original still finishes and caches its own value
+        {
+            AutoLock al(sync_m);
+            released = True;
+            release_c.broadcast();
+        }
+        assertEq(0, t1_done.waitForZero(WaitGuard), "original thread 1 finished");
+        assertNothing(orig_err, "original thread 1 raised no exception");
+        assertEq("from-orig", orig_val, "original computed its own value");
+        assertEq("from-orig", conn.getSetCacheValue("in-flight", string sub () { return "never"; }),
+            "original cached its own value independently of copy");
+        assertEq("from-copy", copied.getSetCacheValue("in-flight", string sub () { return "never"; }),
+            "copy cached its own value independently of original");
+    }
+
+    cancelledDuringCallbackTest() {
+        TypeScriptAppRestConnection conn = makeConn("cancel-in-callback");
+        Counter inside(1);
+        Counter go(1);
+        Counter t1_done(1);
+        Counter t2_started(1);
+        Counter t2_done(1);
+        int calls = 0;
+        auto r1;
+        auto r2;
+        *hash<ExceptionInfo> e1;
+        *hash<ExceptionInfo> e2;
+        *string pending_cancel_err;
+
+        on_exit {
+            if (go.getCount() > 0) {
+                go.dec();
+            }
+        }
+
+        int t1_tid = background sub () {
+            on_exit t1_done.dec();
+            try {
+                r1 = conn.getSetCacheValue("ck", string sub () {
+                    ++calls;
+                    defer_thread_cancel(sub () {
+                        inside.dec();
+                        go.waitForZero();
+                    });
+                    return "computed-before-cancel";
+                });
+                # Cancellation must stay pending for the next interruptible operation of this thread
+                try {
+                    Counter c(1);
+                    c.waitForZero(WaitGuard);
+                } catch (hash<ExceptionInfo> ex) {
+                    pending_cancel_err = ex.err;
+                }
+            } catch (hash<ExceptionInfo> ex) {
+                e1 = ex;
+            }
+        }();
+
+        assertEq(0, inside.waitForZero(WaitGuard), "thread 1 entered callback");
+
+        # Thread 2 waits for the same key while Thread 1 is in the callback
+        background sub () {
+            on_exit t2_done.dec();
+            t2_started.dec();
+            try {
+                r2 = conn.getSetCacheValue("ck", string sub () {
+                    ++calls;
+                    return "unexpected-recompute";
+                });
+            } catch (hash<ExceptionInfo> ex) {
+                e2 = ex;
+            }
+        }();
+        assertEq(0, t2_started.waitForZero(WaitGuard), "thread 2 started");
+        # Probe another key to confirm mutex is unlocked while thread 2 waits
+        assertEq("other", conn.getSetCacheValue("ck-other", string sub () { return "other"; }));
+
+        # Cancel Thread 1 while it is inside the callback, then let the callback return normally
+        cancel_thread(t1_tid, "cancelled by test");
+        go.dec();
+
+        assertEq(0, t1_done.waitForZero(WaitGuard), "thread 1 finished");
+        assertEq(0, t2_done.waitForZero(WaitGuard), "waiting thread 2 woke up and finished");
+        assertNothing(e1, "thread 1 raised no LOCK-ERROR or THREAD-CANCELLED during cleanup");
+        assertNothing(e2, "waiting thread 2 raised no exception");
+        assertEq("computed-before-cancel", r1, "thread 1 returned computed value");
+        assertEq("computed-before-cancel", r2, "waiting thread 2 received cached value");
+        assertEq("THREAD-CANCELLED", pending_cancel_err, "cancellation stayed pending after getSetCacheValue()");
+        assertEq(1, calls, "callback was invoked only once");
+        assertEq("computed-before-cancel", conn.getSetCacheValue("ck", string sub () {
+            ++calls;
+            return "never";
+        }), "cached value persists for subsequent callers");
+        assertEq(1, calls, "subsequent caller hit cache");
+    }
+}

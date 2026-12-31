@@ -65,7 +65,7 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                 "call_function(build_request_type, app, action);": "the build of a request type",
             },
             "TypeScriptAppRestConnection.qc": {
-                "cache{key} = call_function_args(get, argv);": "the caller's own code",
+                "val = call_function_args(get, argv);": "the caller's own code",
                 "call_function(set_created_mask, client);":
                     "the module's own mask for a client that it has just created",
                 "ctx = call_function(resolver, conn);": "the host's tenant context resolver",
