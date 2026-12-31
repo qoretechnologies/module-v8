@@ -28,7 +28,8 @@ export const getYouTubeUserSubscriptionsAllowedValues: TQoreGetAllowedValuesFunc
     const allowedValues: IQoreAllowedValue<string>[] =
       subscriptionsResponse.data.items?.map((item) => {
         return {
-          value: item.snippet!.channelId!,
+          // snippet.channelId is the channel of the subscriber
+          value: item.snippet!.resourceId!.channelId!,
           display_name: item.snippet?.title || 'No title',
           ...(item.snippet?.thumbnails?.default && {
             image: item.snippet.thumbnails.default.url as string,

@@ -967,6 +967,9 @@ rest_modifiers: {
       choice has at most the first 1000 records, before 500
     - Airtable, HubSpot and Notion (search in a table) and Google Ads: a read ends with an error also if the service
       gives the position of any earlier page again; before, only that of the last page was refused
+    - YouTube: the choices of subscriptions, for "new channel video" and "new livestream", give the channel that is
+      subscribed to; before, they gave the user's own channel.  A trigger that was saved with such a choice keeps the
+      old value: choose the channel again
 
     @section TypeScriptActionInterface_v1_6 TypeScriptActionInterface v1.6
     - the module requires DataProvider 3.71
