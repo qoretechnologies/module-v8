@@ -480,8 +480,8 @@
           "message": "返信先のディスカッションスレッド"
         },
         "app.Tm90aW9u.action.YWRkX2NvbW1lbnRfdG9fZGlzY3Vzc2lvbg.option.ZGlzY3Vzc2lvbl9pZA.desc": {
-          "source": "Select the discussion thread where you want to add your comment",
-          "message": "コメントを追加するディスカッションスレッドを選択します"
+          "source": "Select the discussion thread where you want to add your comment. The list of choices has at most the first 5000 discussions; for another one, type its ID. Check it: a wrong ID can hit another discussion",
+          "message": "コメントを追加するディスカッションスレッドを選択します。選択肢に表示されるのは最初の 5000 件までのディスカッションです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のディスカッションに影響することがあります"
         },
         "app.Tm90aW9u.action.YWRkX2NvbW1lbnRfdG9fZGlzY3Vzc2lvbg.option.dGV4dA.display_name": {
           "source": "Comment text",
@@ -516,8 +516,8 @@
           "message": "コメント対象の Notion ページ"
         },
         "app.Tm90aW9u.action.YWRkX2NvbW1lbnRfdG9fcGFnZQ.option.cGFnZV9pZA.desc": {
-          "source": "Select the Notion page where you want to add a comment",
-          "message": "コメントを追加する Notion ページを選択します"
+          "source": "Select the Notion page where you want to add a comment. The list of choices has at most the first 1000 pages; for another one, type its ID. Check it: a wrong ID can hit another page",
+          "message": "コメントを追加する Notion ページを選択します。選択肢に表示されるのは最初の 1000 件までのページです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のページに影響することがあります"
         },
         "app.Tm90aW9u.action.YWRkX2NvbW1lbnRfdG9fcGFnZQ.option.dGV4dA.display_name": {
           "source": "Comment text",
@@ -552,8 +552,8 @@
           "message": "追加先の Notion ページ"
         },
         "app.Tm90aW9u.action.YXBwZW5kX3RvX3BhZ2U.option.cGFnZV9pZA.desc": {
-          "source": "Select the Notion page where you want to add content",
-          "message": "コンテンツを追加する Notion ページを選択します"
+          "source": "Select the Notion page where you want to add content. The list of choices has at most the first 1000 pages; for another one, type its ID. Check it: a wrong ID can hit another page",
+          "message": "コンテンツを追加する Notion ページを選択します。選択肢に表示されるのは最初の 1000 件までのページです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のページに影響することがあります"
         },
         "app.Tm90aW9u.action.YXBwZW5kX3RvX3BhZ2U.option.Y29udGVudA.display_name": {
           "source": "Content",
@@ -636,8 +636,8 @@
           "message": "新しいページが作成される親ページ"
         },
         "app.Tm90aW9u.action.Y3JlYXRlX3BhZ2U.option.cGFnZQ.desc": {
-          "source": "Select the parent page under which the new page will be created",
-          "message": "新しいページを作成する親ページを選択します"
+          "source": "Select the parent page under which the new page will be created. The list of choices has at most the first 1000 pages; for another one, type its ID. Check it: a wrong ID can hit another page",
+          "message": "新しいページを作成する親ページを選択します。選択肢に表示されるのは最初の 1000 件までのページです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のページに影響することがあります"
         },
         "app.Tm90aW9u.action.Y3JlYXRlX3BhZ2U.option.dGl0bGU.display_name": {
           "source": "Page title",
@@ -732,8 +732,8 @@
           "message": "取得する Notion ページ"
         },
         "app.Tm90aW9u.action.Z2V0X3BhZ2U.option.cGFnZV9pZA.desc": {
-          "source": "Select the Notion page you want to get information about",
-          "message": "情報を取得する Notion ページを選択します"
+          "source": "Select the Notion page you want to get information about. The list of choices has at most the first 1000 pages; for another one, type its ID",
+          "message": "情報を取得する Notion ページを選択します。選択肢に表示されるのは最初の 1000 件までのページです。それ以外は ID を入力してください"
         },
         "app.Tm90aW9u.action.bGlzdF9jb21tZW50cw.display_name": {
           "source": "List comments",
@@ -780,8 +780,8 @@
           "message": "コメントを一覧表示するページまたはブロック"
         },
         "app.Tm90aW9u.action.bGlzdF9jb21tZW50cw.option.YmxvY2tfaWQ.desc": {
-          "source": "Select the Notion page or block you want to retrieve comments from",
-          "message": "コメントを取得する Notion ページまたはブロックを選択してください"
+          "source": "Select the Notion page or block you want to retrieve comments from. The list of choices has at most the first 1000 pages; for another one, type its ID",
+          "message": "コメントを取得する Notion ページまたはブロックを選択してください。選択肢に表示されるのは最初の 1000 件までのページです。それ以外は ID を入力してください"
         },
         "app.Tm90aW9u.action.bGlzdF9wYWdlcw.display_name": {
           "source": "List pages",
@@ -988,8 +988,8 @@
           "message": "更新するデータベースアイテム"
         },
         "app.Tm90aW9u.action.dXBkYXRlX2RhdGFiYXNlX2l0ZW0.option.aXRlbV9pZA.desc": {
-          "source": "Select the specific database item (page) you want to update",
-          "message": "更新する特定のデータベースアイテム (ページ) を選択してください"
+          "source": "Select the specific database item (page) you want to update. The list of choices has at most the first 500 items; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "更新する特定のデータベースアイテム (ページ) を選択してください。選択肢に表示されるのは最初の 500 件までのアイテムです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のアイテムに影響することがあります"
         },
         "app.Tm90aW9u.action.dXBkYXRlX2RhdGFiYXNlX2l0ZW0.option.cHJvcGVydGllcw.display_name": {
           "source": "Properties",
@@ -1220,8 +1220,8 @@
           "message": "更新を監視するNotionページ"
         },
         "app.Tm90aW9u.action.dXBkYXRlZF9wYWdl.option.cGFnZQ.desc": {
-          "source": "Select the specific Notion page you want to monitor for changes. The trigger will fire whenever this page is edited or updated.",
-          "message": "変更を監視する特定のNotionページを選択します。このページが編集または更新されるたびにトリガーが実行されます。"
+          "source": "Select the specific Notion page you want to monitor for changes. The trigger will fire whenever this page is edited or updated. The list of choices has at most the first 1000 pages; for another one, type its ID.",
+          "message": "変更を監視する特定のNotionページを選択します。このページが編集または更新されるたびにトリガーが実行されます。選択肢に表示されるのは最初の 1000 件までのページです。それ以外は ID を入力してください。"
         }
       }
     }

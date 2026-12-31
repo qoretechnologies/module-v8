@@ -323,18 +323,22 @@
     },
     "nocodb": {
       "getNocoDBRecordAllowedValues": {
-        "limit": 100
+        "limit": 100,
+        "says": "The list of choices has at most the first 100 records; for another one, type its ID"
       }
     },
     "notion": {
       "getNotionDataSourceItemAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 items; for another one, type its ID"
       },
       "getNotionDiscussionsAllowedValues": {
-        "limit": 5000
+        "limit": 5000,
+        "says": "The list of choices has at most the first 5000 discussions; for another one, type its ID"
       },
       "getNotionPageAllowedValues": {
-        "limit": 1000
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 pages; for another one, type its ID"
       }
     },
     "odoo": {
@@ -563,21 +567,6 @@
       "update_customer/customerId"
     ],
     "hubspot": ["get_list_records/listId"],
-    "nocodb": [
-      "link_records/recordId",
-      "trigger_button/recordIds",
-      "unlink_records/recordId",
-      "upload_attachment/recordId"
-    ],
-    "notion": [
-      "add_comment_to_discussion/discussion_id",
-      "add_comment_to_page/page_id",
-      "append_to_page/page_id",
-      "create_page/page",
-      "get_page/page_id",
-      "update_database_item/item_id",
-      "updated_page/page"
-    ],
     "quickbooks": [
       "create_bill/vendor_id",
       "create_estimate/customer_id",

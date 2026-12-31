@@ -480,8 +480,8 @@
           "message": "답글을 남길 토론 스레드"
         },
         "app.Tm90aW9u.action.YWRkX2NvbW1lbnRfdG9fZGlzY3Vzc2lvbg.option.ZGlzY3Vzc2lvbl9pZA.desc": {
-          "source": "Select the discussion thread where you want to add your comment",
-          "message": "댓글을 추가할 토론 스레드를 선택합니다"
+          "source": "Select the discussion thread where you want to add your comment. The list of choices has at most the first 5000 discussions; for another one, type its ID. Check it: a wrong ID can hit another discussion",
+          "message": "댓글을 추가할 토론 스레드를 선택합니다. 선택 항목에는 처음 5000개까지의 토론만 표시됩니다. 다른 토론은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 토론에 영향을 줄 수 있습니다"
         },
         "app.Tm90aW9u.action.YWRkX2NvbW1lbnRfdG9fZGlzY3Vzc2lvbg.option.dGV4dA.display_name": {
           "source": "Comment text",
@@ -516,8 +516,8 @@
           "message": "댓글을 추가할 Notion 페이지"
         },
         "app.Tm90aW9u.action.YWRkX2NvbW1lbnRfdG9fcGFnZQ.option.cGFnZV9pZA.desc": {
-          "source": "Select the Notion page where you want to add a comment",
-          "message": "댓글을 추가할 Notion 페이지를 선택합니다"
+          "source": "Select the Notion page where you want to add a comment. The list of choices has at most the first 1000 pages; for another one, type its ID. Check it: a wrong ID can hit another page",
+          "message": "댓글을 추가할 Notion 페이지를 선택합니다. 선택 항목에는 처음 1000개까지의 페이지만 표시됩니다. 다른 페이지는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 페이지에 영향을 줄 수 있습니다"
         },
         "app.Tm90aW9u.action.YWRkX2NvbW1lbnRfdG9fcGFnZQ.option.dGV4dA.display_name": {
           "source": "Comment text",
@@ -552,8 +552,8 @@
           "message": "추가할 대상 Notion 페이지"
         },
         "app.Tm90aW9u.action.YXBwZW5kX3RvX3BhZ2U.option.cGFnZV9pZA.desc": {
-          "source": "Select the Notion page where you want to add content",
-          "message": "콘텐츠를 추가할 Notion 페이지를 선택합니다"
+          "source": "Select the Notion page where you want to add content. The list of choices has at most the first 1000 pages; for another one, type its ID. Check it: a wrong ID can hit another page",
+          "message": "콘텐츠를 추가할 Notion 페이지를 선택합니다. 선택 항목에는 처음 1000개까지의 페이지만 표시됩니다. 다른 페이지는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 페이지에 영향을 줄 수 있습니다"
         },
         "app.Tm90aW9u.action.YXBwZW5kX3RvX3BhZ2U.option.Y29udGVudA.display_name": {
           "source": "Content",
@@ -636,8 +636,8 @@
           "message": "새 페이지가 생성될 상위 페이지"
         },
         "app.Tm90aW9u.action.Y3JlYXRlX3BhZ2U.option.cGFnZQ.desc": {
-          "source": "Select the parent page under which the new page will be created",
-          "message": "새 페이지를 생성할 상위 페이지를 선택합니다"
+          "source": "Select the parent page under which the new page will be created. The list of choices has at most the first 1000 pages; for another one, type its ID. Check it: a wrong ID can hit another page",
+          "message": "새 페이지를 생성할 상위 페이지를 선택합니다. 선택 항목에는 처음 1000개까지의 페이지만 표시됩니다. 다른 페이지는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 페이지에 영향을 줄 수 있습니다"
         },
         "app.Tm90aW9u.action.Y3JlYXRlX3BhZ2U.option.dGl0bGU.display_name": {
           "source": "Page title",
@@ -732,8 +732,8 @@
           "message": "가져올 Notion 페이지"
         },
         "app.Tm90aW9u.action.Z2V0X3BhZ2U.option.cGFnZV9pZA.desc": {
-          "source": "Select the Notion page you want to get information about",
-          "message": "정보를 가져올 Notion 페이지를 선택합니다"
+          "source": "Select the Notion page you want to get information about. The list of choices has at most the first 1000 pages; for another one, type its ID",
+          "message": "정보를 가져올 Notion 페이지를 선택합니다. 선택 항목에는 처음 1000개까지의 페이지만 표시됩니다. 다른 페이지는 ID를 입력하세요"
         },
         "app.Tm90aW9u.action.bGlzdF9jb21tZW50cw.display_name": {
           "source": "List comments",
@@ -780,8 +780,8 @@
           "message": "댓글을 나열할 페이지 또는 블록"
         },
         "app.Tm90aW9u.action.bGlzdF9jb21tZW50cw.option.YmxvY2tfaWQ.desc": {
-          "source": "Select the Notion page or block you want to retrieve comments from",
-          "message": "댓글을 조회할 Notion 페이지 또는 블록을 선택합니다"
+          "source": "Select the Notion page or block you want to retrieve comments from. The list of choices has at most the first 1000 pages; for another one, type its ID",
+          "message": "댓글을 조회할 Notion 페이지 또는 블록을 선택합니다. 선택 항목에는 처음 1000개까지의 페이지만 표시됩니다. 다른 페이지는 ID를 입력하세요"
         },
         "app.Tm90aW9u.action.bGlzdF9wYWdlcw.display_name": {
           "source": "List pages",
@@ -988,8 +988,8 @@
           "message": "업데이트할 데이터베이스 항목"
         },
         "app.Tm90aW9u.action.dXBkYXRlX2RhdGFiYXNlX2l0ZW0.option.aXRlbV9pZA.desc": {
-          "source": "Select the specific database item (page) you want to update",
-          "message": "업데이트할 특정 데이터베이스 항목(페이지)을 선택합니다"
+          "source": "Select the specific database item (page) you want to update. The list of choices has at most the first 500 items; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "업데이트할 특정 데이터베이스 항목(페이지)을 선택합니다. 선택 항목에는 처음 500개까지의 항목만 표시됩니다. 다른 항목은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 항목에 영향을 줄 수 있습니다"
         },
         "app.Tm90aW9u.action.dXBkYXRlX2RhdGFiYXNlX2l0ZW0.option.cHJvcGVydGllcw.display_name": {
           "source": "Properties",
@@ -1220,8 +1220,8 @@
           "message": "업데이트를 모니터링할 Notion 페이지"
         },
         "app.Tm90aW9u.action.dXBkYXRlZF9wYWdl.option.cGFnZQ.desc": {
-          "source": "Select the specific Notion page you want to monitor for changes. The trigger will fire whenever this page is edited or updated.",
-          "message": "변경 사항을 모니터링할 특정 Notion 페이지를 선택하세요. 이 페이지가 편집되거나 업데이트될 때마다 트리거가 실행됩니다."
+          "source": "Select the specific Notion page you want to monitor for changes. The trigger will fire whenever this page is edited or updated. The list of choices has at most the first 1000 pages; for another one, type its ID.",
+          "message": "변경 사항을 모니터링할 특정 Notion 페이지를 선택하세요. 이 페이지가 편집되거나 업데이트될 때마다 트리거가 실행됩니다. 선택 항목에는 처음 1000개까지의 페이지만 표시됩니다. 다른 페이지는 ID를 입력하세요."
         }
       }
     }

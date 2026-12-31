@@ -480,6 +480,30 @@ const SERVICES: Record<string, IService> = {
       return { total: TOTAL, ...Object.fromEntries(names.map((name) => [name, byId])) };
     },
   },
+  nocodb: {
+    page: ({ searchParams }) => ({ records: page(0, Number(searchParams.get('limit'))) }),
+    answer: () => ({ id: '1', fields: {} }),
+    opts: { file: { name: 'a.txt', mime_type: 'text/plain', content: 'YQ==' } },
+  },
+  notion: {
+    // the discussions are read from the comments of each page
+    page: (url, number) => ({
+      results: page(number * 100, url.pathname.endsWith('/comments') ? 50 : 100).map((item) => ({
+        id: `p${item.id}`,
+        discussion_id: `d${item.id}`,
+        object: 'page',
+        created_time: '2026-01-01T00:00:00Z',
+        last_edited_time: '2026-01-01T00:00:00Z',
+        properties: {},
+        rich_text: [],
+      })),
+      has_more: true,
+      next_cursor: `c${number + 1}`,
+    }),
+    answer: () => ({ id: '1', properties: {}, results: [] }),
+    opts: { properties: {} },
+    reads: /\/search |\/query /,
+  },
   odoo: {
     page: ({ pathname }, number) =>
       pathname.endsWith('/fields_get') ? ODOO_FIELDS : page(number * 500, 500),

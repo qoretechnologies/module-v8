@@ -990,8 +990,8 @@ rest_modifiers: {
     - a field whose list of choices has only the first entries of the service also takes a typed ID in these apps, too,
       with the same checks and descriptions as in version 1.6: Google Ads (campaigns, ad groups, ads, keywords,
       budgets, bidding strategies, conversion actions and customer lists), Google Chat (spaces and members), Google
-      Contacts (contacts and groups), Google Docs (documents), Google Forms (forms), Google Sheets (spreadsheets) and
-      Google Tasks (task lists)
+      Contacts (contacts and groups), Google Docs (documents), Google Forms (forms), Google Sheets (spreadsheets),
+      Google Tasks (task lists), NocoDB (records) and Notion (pages, discussions and database items)
 
     @section TypeScriptActionInterface_v1_6 TypeScriptActionInterface v1.6
     - the module requires DataProvider 3.71

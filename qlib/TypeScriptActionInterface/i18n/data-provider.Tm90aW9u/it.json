@@ -480,8 +480,8 @@
           "message": "Il thread di discussione a cui rispondere"
         },
         "app.Tm90aW9u.action.YWRkX2NvbW1lbnRfdG9fZGlzY3Vzc2lvbg.option.ZGlzY3Vzc2lvbl9pZA.desc": {
-          "source": "Select the discussion thread where you want to add your comment",
-          "message": "Seleziona il thread di discussione in cui desideri aggiungere il commento"
+          "source": "Select the discussion thread where you want to add your comment. The list of choices has at most the first 5000 discussions; for another one, type its ID. Check it: a wrong ID can hit another discussion",
+          "message": "Seleziona il thread di discussione in cui desideri aggiungere il commento. Le opzioni comprendono al massimo le prime 5000 discussioni; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra discussione"
         },
         "app.Tm90aW9u.action.YWRkX2NvbW1lbnRfdG9fZGlzY3Vzc2lvbg.option.dGV4dA.display_name": {
           "source": "Comment text",
@@ -516,8 +516,8 @@
           "message": "La pagina di Notion su cui commentare"
         },
         "app.Tm90aW9u.action.YWRkX2NvbW1lbnRfdG9fcGFnZQ.option.cGFnZV9pZA.desc": {
-          "source": "Select the Notion page where you want to add a comment",
-          "message": "Seleziona la pagina di Notion in cui desideri aggiungere un commento"
+          "source": "Select the Notion page where you want to add a comment. The list of choices has at most the first 1000 pages; for another one, type its ID. Check it: a wrong ID can hit another page",
+          "message": "Seleziona la pagina di Notion in cui desideri aggiungere un commento. Le opzioni comprendono al massimo le prime 1000 pagine; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra pagina"
         },
         "app.Tm90aW9u.action.YWRkX2NvbW1lbnRfdG9fcGFnZQ.option.dGV4dA.display_name": {
           "source": "Comment text",
@@ -552,8 +552,8 @@
           "message": "La pagina di Notion a cui aggiungere contenuti"
         },
         "app.Tm90aW9u.action.YXBwZW5kX3RvX3BhZ2U.option.cGFnZV9pZA.desc": {
-          "source": "Select the Notion page where you want to add content",
-          "message": "Seleziona la pagina di Notion in cui desideri aggiungere contenuto"
+          "source": "Select the Notion page where you want to add content. The list of choices has at most the first 1000 pages; for another one, type its ID. Check it: a wrong ID can hit another page",
+          "message": "Seleziona la pagina di Notion in cui desideri aggiungere contenuto. Le opzioni comprendono al massimo le prime 1000 pagine; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra pagina"
         },
         "app.Tm90aW9u.action.YXBwZW5kX3RvX3BhZ2U.option.Y29udGVudA.display_name": {
           "source": "Content",
@@ -636,8 +636,8 @@
           "message": "La pagina padre in cui verrà creata la nuova pagina"
         },
         "app.Tm90aW9u.action.Y3JlYXRlX3BhZ2U.option.cGFnZQ.desc": {
-          "source": "Select the parent page under which the new page will be created",
-          "message": "Seleziona la pagina padre sotto la quale verrà creata la nuova pagina"
+          "source": "Select the parent page under which the new page will be created. The list of choices has at most the first 1000 pages; for another one, type its ID. Check it: a wrong ID can hit another page",
+          "message": "Seleziona la pagina padre sotto la quale verrà creata la nuova pagina. Le opzioni comprendono al massimo le prime 1000 pagine; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra pagina"
         },
         "app.Tm90aW9u.action.Y3JlYXRlX3BhZ2U.option.dGl0bGU.display_name": {
           "source": "Page title",
@@ -732,8 +732,8 @@
           "message": "La pagina di Notion da recuperare"
         },
         "app.Tm90aW9u.action.Z2V0X3BhZ2U.option.cGFnZV9pZA.desc": {
-          "source": "Select the Notion page you want to get information about",
-          "message": "Seleziona la pagina di Notion di cui desideri ottenere informazioni"
+          "source": "Select the Notion page you want to get information about. The list of choices has at most the first 1000 pages; for another one, type its ID",
+          "message": "Seleziona la pagina di Notion di cui desideri ottenere informazioni. Le opzioni comprendono al massimo le prime 1000 pagine; per un'altra, digita il suo ID"
         },
         "app.Tm90aW9u.action.bGlzdF9jb21tZW50cw.display_name": {
           "source": "List comments",
@@ -780,8 +780,8 @@
           "message": "La pagina o il blocco di cui elencare i commenti"
         },
         "app.Tm90aW9u.action.bGlzdF9jb21tZW50cw.option.YmxvY2tfaWQ.desc": {
-          "source": "Select the Notion page or block you want to retrieve comments from",
-          "message": "Seleziona la pagina o il blocco Notion da cui desideri recuperare i commenti"
+          "source": "Select the Notion page or block you want to retrieve comments from. The list of choices has at most the first 1000 pages; for another one, type its ID",
+          "message": "Seleziona la pagina o il blocco Notion da cui desideri recuperare i commenti. Le opzioni comprendono al massimo le prime 1000 pagine; per un'altra, digita il suo ID"
         },
         "app.Tm90aW9u.action.bGlzdF9wYWdlcw.display_name": {
           "source": "List pages",
@@ -988,8 +988,8 @@
           "message": "L'elemento del database da aggiornare"
         },
         "app.Tm90aW9u.action.dXBkYXRlX2RhdGFiYXNlX2l0ZW0.option.aXRlbV9pZA.desc": {
-          "source": "Select the specific database item (page) you want to update",
-          "message": "Seleziona lo specifico elemento del database (pagina) che desideri aggiornare"
+          "source": "Select the specific database item (page) you want to update. The list of choices has at most the first 500 items; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "Seleziona lo specifico elemento del database (pagina) che desideri aggiornare. Le opzioni comprendono al massimo i primi 500 elementi; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro elemento"
         },
         "app.Tm90aW9u.action.dXBkYXRlX2RhdGFiYXNlX2l0ZW0.option.cHJvcGVydGllcw.display_name": {
           "source": "Properties",
@@ -1220,8 +1220,8 @@
           "message": "La pagina Notion da monitorare per gli aggiornamenti"
         },
         "app.Tm90aW9u.action.dXBkYXRlZF9wYWdl.option.cGFnZQ.desc": {
-          "source": "Select the specific Notion page you want to monitor for changes. The trigger will fire whenever this page is edited or updated.",
-          "message": "Seleziona la pagina Notion specifica che desideri monitorare per rilevare le modifiche. Il trigger si attiverà ogni volta che questa pagina viene modificata o aggiornata."
+          "source": "Select the specific Notion page you want to monitor for changes. The trigger will fire whenever this page is edited or updated. The list of choices has at most the first 1000 pages; for another one, type its ID.",
+          "message": "Seleziona la pagina Notion specifica che desideri monitorare per rilevare le modifiche. Il trigger si attiverà ogni volta che questa pagina viene modificata o aggiornata. Le opzioni comprendono al massimo le prime 1000 pagine; per un'altra, digita il suo ID."
         }
       }
     }
