@@ -117,6 +117,13 @@ auto sub echo(string tenant) {
         <TypeScriptActionInterface::TsTenantContext>{\"tenant\": tenant,
             \"conn_opts\": {\"url\": \"https://api.example.com\"}}, \"waiting-app\", \"echo\", {\"v\": 1});
 }
+our list<string> kept = ();
+# keeps 8 MiB
+nothing sub fill() {
+    for (int i = 0; i < 8; ++i) {
+        kept += strmul(\"x\", 1024 * 1024);
+    }
+}
 hash<auto> sub call(string what, string tenant) {
     try {
         switch (what) {
@@ -199,6 +206,8 @@ hash<auto> sub call(string what, string tenant) {
         addTestCase("a call is stopped when it gets its place", \stoppedLateTest());
         addTestCase("a call whose thread defers its cancellation waits on", \deferredCancelTest());
         addTestCase("the time limit of the tenant's sandbox ends while a call waits", \sandboxLimitTest());
+        addTestCase("the memory limit of the tenant's sandbox is lowered below the memory in use while a call waits",
+            \sandboxMemoryTest());
         addTestCase("the tenant's Program is deleted", \deletedTest());
         addTestCase("the number of waiting calls", \maxWaitingTest());
         addTestCase("limits of places and programs that change while calls wait", \changedPlacesTest());
@@ -1302,6 +1311,39 @@ hash<auto> sub call(string what, string tenant) {
         assertFalse(second.waits.empty(), "the call waited");
         first.release();
         succeeds(first);
+        free(t);
+    }
+
+    #! The memory of the tenant's code is over the limit of its sandbox when a call that waits gets its place
+    /** The runner has a check point there, so the call ends with the error of the sandbox before the app's code runs.
+        The next call gets the place.
+    */
+    sandboxMemoryTest() {
+        needDomains();
+        string t = newTenant();
+        setLimits({"max_concurrent": 1});
+        CallThread first = hold(t);
+        Program p = newProgram(t);
+        SandboxManager sm = p.getSandboxManager();
+        sm.setMemoryLimit(16 * 1024 * 1024);
+        code echo = auto sub () { return p.callFunction("call", "echo", t); };
+        CallThread second = run("second", echo);
+        waits(second);
+        CallThread third = waiter("third", t);
+        counts(t, 1, 2);
+        p.callFunction("fill");
+        # the host lowers the limit below the memory in use
+        sm.setMemoryLimit(4 * 1024 * 1024);
+        assertGt(4 * 1024 * 1024, sm.getMemoryUsage());
+        first.release();
+        succeeds(first);
+        hash<auto> rv = second.result.get(HangGuard);
+        assertEq("SANDBOX-MEMORY-LIMIT", rv.err, sprintf("%y", rv));
+        succeeds(third);
+        free(t);
+        # the same code can call the app again when its memory is in the limit
+        sm.setMemoryLimit(16 * 1024 * 1024);
+        succeeds(run("fourth", echo));
         free(t);
     }
 
