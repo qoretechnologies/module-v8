@@ -9,7 +9,8 @@ import { AddressInfo, Socket } from 'net';
 /**
  * What the stand-in does with a request: a status, no answer at all, a connection that is never opened, the error that a
  * tenant's program gets if its host refuses the request, or an answer 200 that breaks off, that ends in the middle of
- * JSON, or that is empty, without or with a length of 0; "bare" is a status without a body and without its type
+ * JSON, or that is empty, without or with a length of 0; "bare" is a status without a body and without its type; "break
+ * 307" is a redirect whose answer breaks off, and "gzip 307" one that is empty but declared as compressed
  */
 export type TOutcome =
   | number
@@ -21,7 +22,9 @@ export type TOutcome =
   | 'empty'
   | 'length 0'
   | 'bare 202'
-  | 'bare 204';
+  | 'bare 204'
+  | 'break 307'
+  | 'gzip 307';
 
 export interface IRequest {
   /** method, path and body: the same for a repeated request */
@@ -244,15 +247,20 @@ export class StandInService {
     });
     const count = run.requests.filter((entry) => entry.write === write).length;
     const outcome = (write ? run.write?.(count, host) : run.read?.(count)) ?? 200;
-    if (outcome === 'break' || outcome === 'garble') {
+    if (outcome === 'gzip 307') {
+      response.writeHead(307, { Connection: 'close', ...run.headers, 'Content-Encoding': 'gzip' });
+      response.end();
+      return;
+    }
+    if (outcome === 'break' || outcome === 'break 307' || outcome === 'garble') {
       const part = '{"id": "1", "da';
-      response.writeHead(200, {
+      response.writeHead(outcome === 'break 307' ? 307 : 200, {
         Connection: 'close',
         ...run.headers,
         'Content-Type': 'application/json',
-        'Content-Length': outcome === 'break' ? 1000 : part.length,
+        'Content-Length': outcome === 'garble' ? part.length : 1000,
       });
-      response.end(part, outcome === 'break' ? () => request.socket.destroy() : undefined);
+      response.end(part, outcome === 'garble' ? undefined : () => request.socket.destroy());
       return;
     }
     if (outcome === 'empty' || outcome === 'length 0') {

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import { createAzureDevOpsClient } from '../apps/azure-devops/helpers/constants';
 import { inventedConnection } from './helpers/invented-values';
-import { IScenario, StandInService } from './helpers/stand-in-service';
+import { IScenario, StandInService, TOutcome } from './helpers/stand-in-service';
 import { answerOf } from './helpers/writing-calls';
 
 // a tenant's program has no file access when an action runs (qoretechnologies/qore#10359)
@@ -80,6 +80,22 @@ describe('Azure DevOps: a redirect', () => {
         expect([location, hosts.filter((host) => host !== HOST)]).toEqual([location, []]);
         expect(logins).not.toContain(false);
       }
+    }
+  );
+
+  it.each<TOutcome>(['break 307', 'gzip 307'])(
+    'whose own answer can not be read (%s): it is followed at the same host, and no other error takes its place',
+    async (outcome) => {
+      const first = (count: number) => (count === 1 ? outcome : 200);
+      const followed = await remove({ headers: { location: '/other' }, write: first });
+      expect([followed.writes.length, followed.error]).toEqual([2, undefined]);
+
+      const ended = await remove({ headers: { location: OTHER_HOSTS[0] }, write: first });
+      expect(ended.writes).toHaveLength(1);
+      expect(ended.error?.message).toContain(`${TEXT} (HTTP status 307)`);
+
+      const read = await list({ headers: { location: OTHER_HOSTS[0] }, read: first });
+      expect(read.logins).toEqual([true, false]);
     }
   );
 

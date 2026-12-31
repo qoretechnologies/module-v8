@@ -24,6 +24,11 @@ const MAX_READ_REDIRECTS = 20;
 
 const getLocation = ({ message }: TAnswer) => message.headers.location;
 
+/** Frees the connection of an answer whose body is not needed: nothing in it, nor its end, can fail the request */
+const discard = ({ message }: TAnswer): void => {
+  message.on('error', () => undefined).resume();
+};
+
 /** Gives the address that a request that only reads is redirected to; none if it can't be followed */
 const getReadTarget = (location: string, last: URL): URL | undefined => {
   let url: URL;
@@ -51,13 +56,13 @@ export const followRedirects = (http: THttpClient): void => {
     const read = isReadMethod(verb);
     const { requestOptions, userAgent } = http;
     let request = send;
-    let answer = await send(verb, requestUrl, data, headers);
     let hop: IHop = {
       url: new URL(requestUrl),
       method: verb,
       headers: new Headers(headers as Record<string, string> | undefined),
       body: data,
     };
+    let answer = await send(verb, requestUrl, data, headers);
     for (let redirects = 0; isRedirect(answer.message.statusCode); ++redirects) {
       const status = answer.message.statusCode!;
       const location = getLocation(answer);
@@ -79,12 +84,12 @@ export const followRedirects = (http: THttpClient): void => {
             ? getNextHop({ status, headers: new Headers({ location: location ?? '' }) }, hop)
             : undefined;
         if (!next) {
+          discard(answer);
           throw new UnconfirmedRequestError(status);
         }
         hop = next;
       }
-      // frees the connection
-      await answer.readBody();
+      discard(answer);
       const sent: Record<string, string> = {};
       hop.headers.forEach((value, name) => {
         sent[name] = value;
