@@ -569,6 +569,21 @@ describe('the choices of a list that is read page by page', () => {
     });
   });
 
+  it('end with an error when the service gives the same page for every position', async () => {
+    let page = 0;
+    const choices = readChoices(
+      'App, list',
+      async () => {
+        // the end is only for the test
+        const next = page++ < 5 * MAX_EMPTY_PAGES ? `${page * 2}` : undefined;
+        return { items: ['a', 'b'], next };
+      },
+      (value: string) => ({ value, display_name: value })
+    );
+    await expect(choices).rejects.toThrow('App, list: The list is incomplete: the service gave');
+    expect(page).toBe(MAX_EMPTY_PAGES + 1);
+  });
+
   it('end with an error when such pages do not end', async () => {
     const { count, pages } = await read(() => false);
     expect(count).toContain('App, list: The list is incomplete: the service gave');

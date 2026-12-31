@@ -30,6 +30,7 @@ export const readChoices = async <Item, Value>(
 
   do {
     const { items, next } = await readPage(position);
+    const before = choices.size;
     for (const item of items ?? []) {
       const choice = toChoice(item);
       if (!choices.has(choice.value)) {
@@ -39,7 +40,7 @@ export const readChoices = async <Item, Value>(
         return [...choices.values()];
       }
     }
-    position = nextListPositionIfAny(next, seen, list, items?.length ?? 0);
+    position = nextListPositionIfAny(next, seen, list, choices.size - before);
   } while (position);
 
   return [...choices.values()];

@@ -14,7 +14,8 @@ const emptyPages = new WeakMap<Set<string>, number>();
  * A page without entries doesn't end a list that goes on after it.  A service that gives new positions without an end,
  * but no entries, is stopped by MAX_EMPTY_PAGES.
  * @param list the app and the list, for the error
- * @param entries how many entries the page has that gave the position
+ * @param entries how many entries the page has that gave the position; a list that knows its entries gives the number of
+ * new ones
  */
 export const nextListPosition = (
   position: string | null | undefined,
@@ -30,7 +31,7 @@ export const nextListPosition = (
   const empty = entries === 0 ? (emptyPages.get(seen) ?? 0) + 1 : 0;
   if (empty >= MAX_EMPTY_PAGES) {
     throw new Error(
-      `${list ? `${list}: ` : ''}The list is incomplete: the service gave ${empty} pages in a row without entries`
+      `${list ? `${list}: ` : ''}The list is incomplete: the service gave ${empty} pages in a row without new entries`
     );
   }
   emptyPages.set(seen, empty);
