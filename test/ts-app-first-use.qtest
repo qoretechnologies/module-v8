@@ -70,6 +70,7 @@ exports.actionsCatalogue = {
         addTestCase("the tenant runner is asked for two actions of an app one after the other", \namedTest());
         addTestCase("an action that cannot be registered leaves nothing behind", \failedActionTest());
         addTestCase("sandboxed code is refused an app with uncontrolled I/O", \uncontrolledTest());
+        addTestCase("sandboxed code is refused the connections of all apps of the module", \neighborTest());
         addTestCase("sandboxed code is refused by the declaration of the app that is registered now", \replacedTest());
         addTestCase("sandboxed code is refused when its own use starts the app", \unstartedTest());
         addTestCase("sandboxed code is refused by the module's functions that return a provider", \directTest());
@@ -227,6 +228,20 @@ exports.actionsCatalogue = {
         assertEq(allowed, rv.trusted, "nor is it to trusted code");
     }
 
+    #! An app with uncontrolled I/O is started: the connections of the module's other apps are refused, too
+    /** uncontrolledTest() checks that the same app is allowed in a process without such an app
+    */
+    neighborTest() {
+        hash<auto> refused = map {$1: "APP-SANDBOX-ACCESS-DENIED"}, ("check", "client", "request", "own_check");
+        hash<auto> rv = run("neighbor FirstUseUncontrolled FirstUseSandboxAware");
+        assertEq("FirstUseUncontrolled", rv.started);
+        assertEq(refused, rv.sandboxed, "sandboxed code is refused");
+        assertEq({"check": "ok", "client": "ok", "request": {"action": "action1"}, "own_check": "ok"}, rv.trusted,
+            "trusted code is not refused");
+        assertEq(ActionCount, rv.registered);
+        assertEq(0, rv.failures);
+    }
+
     replacedTest() {
         # sandboxed uses of all connections, also of those that were created before the app was removed
         hash<auto> refused = {"check": "APP-SANDBOX-ACCESS-DENIED", "client": "APP-SANDBOX-ACCESS-DENIED"};
@@ -297,7 +312,8 @@ exports.actionsCatalogue = {
                 sprintf("%s: %y", how, rv.sandboxed.text));
             assertRegex("APP-SANDBOX-ACCESS-DENIED", rv.sandboxed.text.values, how);
             assertEq(allowed, rv.trusted - "text", sprintf("%s: %y", how, rv.trusted.text));
-            assertEq("action1", rv.other, how + ": sandboxed code uses the app of the other name");
+            assertEq({"provider": "provider", "names": ActionCount}, rv.other{"provider", "names"},
+                how + ": sandboxed code uses the app of the other name");
             assertEq("APP-SANDBOX-ACCESS-DENIED", rv.renamed, how + ": the public name of the app does not decide");
             assertRegex("FirstUseUncontrolledSchema\" does network or filesystem I/O", rv.renamed_text, how);
             rv = run("handed FirstUseSandboxAwareSchema " + how);
