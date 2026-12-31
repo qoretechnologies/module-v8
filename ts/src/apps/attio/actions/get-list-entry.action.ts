@@ -6,11 +6,13 @@ import {
   TQoreOptions,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { ATTIO_APP_API_URL, ATTIO_APP_NAME, AttioError } from '../constants';
 import { formatAttioResponse } from '../helpers/format-response';
 import { getAttioListApiSlugAllowedValues } from '../helpers/get-list-allowed-values';
 import { getAttioListEntryIdAllowedValues } from '../helpers/get-list-entry-id-allowed-values';
 import { getAttioResponseType } from '../helpers/get-response-type';
+import { typedId } from '../helpers/typed-id';
 
 const options = {
   list: {
@@ -44,10 +46,13 @@ const getAttioListEntry = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: AttioError,
     });
 
+    const checkedList = typedId(list, 'list');
+    const checkedEntryId = typedId(entry_id, 'entry_id');
+
     try {
       const response = await QorusRequest.get<{ data: any }>(
         {
-          path: `/v2/lists/${list}/entries/${entry_id}`,
+          path: apiPath`/v2/lists/${checkedList}/entries/${checkedEntryId}`,
           headers: {
             Authorization: `Bearer ${token}`,
           },
@@ -55,7 +60,7 @@ const getAttioListEntry = QoreAppCreator.createLocalizedAction<typeof options>({
         { url: ATTIO_APP_API_URL, endpointId: ATTIO_APP_NAME }
       );
 
-      return formatAttioResponse(response?.data, 'lists', list!, token!);
+      return formatAttioResponse(response?.data, 'lists', checkedList, token!);
     } catch (error) {
       throw new AttioError(`Failed to get list entry: ${error}`);
     }

@@ -2,6 +2,7 @@ import { EQoreAppActionCode, QoreAppCreator, QorusRequest } from '@qoretechnolog
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { ATTIO_APP_NAME, AttioEndpointData, AttioError } from '../constants';
 import { getAttioObjectIdAllowedValues } from '../helpers/get-object-allowed-values';
+import { typedId } from '../helpers/typed-id';
 import { attioWebhookInfoLocation, deregisterAttioWebhook } from './constants';
 import {
   createAttioObjectRecordExampleEventData,
@@ -18,6 +19,7 @@ const attioObjectRecordUpdatedTrigger = QoreAppCreator.createLocalizedTrigger({
     object: {
       type: 'string',
       required: true,
+      allowed_values_creatable: true,
       get_allowed_values: getAttioObjectIdAllowedValues,
     },
   },
@@ -28,6 +30,8 @@ const attioObjectRecordUpdatedTrigger = QoreAppCreator.createLocalizedTrigger({
       connectionFields: ['token'],
       ErrorClass: AttioError,
     });
+
+    const checkedObject = typedId(object, 'object');
 
     try {
       const response = await QorusRequest.post<{ data: { data: { id: { webhook_id: string } } } }>(
@@ -47,7 +51,7 @@ const attioObjectRecordUpdatedTrigger = QoreAppCreator.createLocalizedTrigger({
                       {
                         field: 'id.object_id',
                         operator: 'equals',
-                        value: object,
+                        value: checkedObject,
                       },
                     ],
                   },

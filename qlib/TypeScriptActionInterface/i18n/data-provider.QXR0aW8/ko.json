@@ -504,8 +504,8 @@
           "message": "개체 유형 선택"
         },
         "app.QXR0aW8.action.Y3JlYXRlX29iamVjdF9yZWNvcmQ.option.b2JqZWN0.desc": {
-          "source": "Choose the object type in which you want to create a new record. This can be a custom object or a standard object in your Attio workspace.",
-          "message": "새 레코드를 생성할 개체 유형을 선택합니다. Attio 워크스페이스의 사용자 지정 개체 또는 표준 개체일 수 있습니다."
+          "source": "Choose the object type in which you want to create a new record. This can be a custom object or a standard object in your Attio workspace. The list of choices has at most the first 500 objects; for another one, type its ID. Check it: a wrong ID can hit another object.",
+          "message": "새 레코드를 생성할 개체 유형을 선택합니다. Attio 워크스페이스의 사용자 지정 개체 또는 표준 개체일 수 있습니다. 선택 항목에는 처음 500개까지의 개체만 표시됩니다. 다른 개체는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 개체에 영향을 줄 수 있습니다."
         },
         "app.QXR0aW8.action.ZmluZF9vYmplY3RfcmVjb3Jkcw.display_name": {
           "source": "Find object records",
@@ -528,8 +528,8 @@
           "message": "검색할 Attio 개체"
         },
         "app.QXR0aW8.action.ZmluZF9vYmplY3RfcmVjb3Jkcw.option.b2JqZWN0.desc": {
-          "source": "The API slug of the Attio object type to search in.",
-          "message": "검색할 Attio 개체 유형의 API 슬러그입니다."
+          "source": "The API slug of the Attio object type to search in. The list of choices has at most the first 500 objects; for another one, type its ID.",
+          "message": "검색할 Attio 개체 유형의 API 슬러그입니다. 선택 항목에는 처음 500개까지의 개체만 표시됩니다. 다른 개체는 ID를 입력하세요."
         },
         "app.QXR0aW8.action.ZmluZF9vYmplY3RfcmVjb3Jkcw.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -644,8 +644,8 @@
           "message": "업데이트할 Attio 개체"
         },
         "app.QXR0aW8.action.dXBkYXRlX29iamVjdF9yZWNvcmQ.option.b2JqZWN0.desc": {
-          "source": "The API slug of the Attio object type containing the record to update.",
-          "message": "업데이트할 레코드가 포함된 Attio 개체 유형의 API 슬러그입니다."
+          "source": "The API slug of the Attio object type containing the record to update. The list of choices has at most the first 500 objects; for another one, type its ID. Check it: a wrong ID can hit another object.",
+          "message": "업데이트할 레코드가 포함된 Attio 개체 유형의 API 슬러그입니다. 선택 항목에는 처음 500개까지의 개체만 표시됩니다. 다른 개체는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 개체에 영향을 줄 수 있습니다."
         },
         "app.QXR0aW8.action.dXBkYXRlX29iamVjdF9yZWNvcmQ.option.cmVjb3JkX2lk.display_name": {
           "source": "Record ID",
@@ -656,8 +656,8 @@
           "message": "업데이트할 레코드의 ID"
         },
         "app.QXR0aW8.action.dXBkYXRlX29iamVjdF9yZWNvcmQ.option.cmVjb3JkX2lk.desc": {
-          "source": "The unique identifier of the record to update.",
-          "message": "업데이트할 레코드의 고유 식별자입니다."
+          "source": "The unique identifier of the record to update. The list of choices has at most the first 500 records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "업데이트할 레코드의 고유 식별자입니다. 선택 항목에는 처음 500개까지의 레코드만 표시됩니다. 다른 레코드는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 레코드에 영향을 줄 수 있습니다."
         },
         "app.QXR0aW8.action.Y3JlYXRlX2xpc3RfZW50cnk.display_name": {
           "source": "Create list entry",
@@ -680,8 +680,8 @@
           "message": "항목을 생성할 Attio 목록"
         },
         "app.QXR0aW8.action.Y3JlYXRlX2xpc3RfZW50cnk.option.bGlzdA.desc": {
-          "source": "The API slug of the Attio list where the new entry will be created.",
-          "message": "새 항목이 생성될 Attio 목록의 API 슬러그입니다."
+          "source": "The API slug of the Attio list where the new entry will be created. The list of choices has at most the first 500 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "새 항목이 생성될 Attio 목록의 API 슬러그입니다. 선택 항목에는 처음 500개까지의 목록만 표시됩니다. 다른 목록은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 목록에 영향을 줄 수 있습니다."
         },
         "app.QXR0aW8.action.Y3JlYXRlX2xpc3RfZW50cnk.option.cGFyZW50X3JlY29yZF9pZA.display_name": {
           "source": "Parent record ID",
@@ -692,8 +692,8 @@
           "message": "상위 레코드 ID"
         },
         "app.QXR0aW8.action.Y3JlYXRlX2xpc3RfZW50cnk.option.cGFyZW50X3JlY29yZF9pZA.desc": {
-          "source": "The unique identifier of the parent record to which this list entry will be linked.",
-          "message": "이 목록 항목이 연결될 상위 레코드의 고유 식별자입니다."
+          "source": "The unique identifier of the parent record to which this list entry will be linked. The list of choices has at most the first 500 records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "이 목록 항목이 연결될 상위 레코드의 고유 식별자입니다. 선택 항목에는 처음 500개까지의 레코드만 표시됩니다. 다른 레코드는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 레코드에 영향을 줄 수 있습니다."
         },
         "app.QXR0aW8.action.ZmluZF9saXN0X2VudHJpZXM.display_name": {
           "source": "Find list entries",
@@ -716,8 +716,8 @@
           "message": "검색할 Attio 목록"
         },
         "app.QXR0aW8.action.ZmluZF9saXN0X2VudHJpZXM.option.bGlzdA.desc": {
-          "source": "The API slug of the Attio list to search entries in.",
-          "message": "항목을 검색할 Attio 목록의 API 슬러그입니다."
+          "source": "The API slug of the Attio list to search entries in. The list of choices has at most the first 500 lists; for another one, type its ID.",
+          "message": "항목을 검색할 Attio 목록의 API 슬러그입니다. 선택 항목에는 처음 500개까지의 목록만 표시됩니다. 다른 목록은 ID를 입력하세요."
         },
         "app.QXR0aW8.action.ZmluZF9saXN0X2VudHJpZXM.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -832,8 +832,8 @@
           "message": "항목이 포함된 Attio 목록"
         },
         "app.QXR0aW8.action.dXBkYXRlX2xpc3RfZW50cnk.option.bGlzdA.desc": {
-          "source": "The API slug of the Attio list containing the entry to update.",
-          "message": "업데이트할 항목이 포함된 Attio 목록의 API 슬러그입니다."
+          "source": "The API slug of the Attio list containing the entry to update. The list of choices has at most the first 500 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "업데이트할 항목이 포함된 Attio 목록의 API 슬러그입니다. 선택 항목에는 처음 500개까지의 목록만 표시됩니다. 다른 목록은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 목록에 영향을 줄 수 있습니다."
         },
         "app.QXR0aW8.action.dXBkYXRlX2xpc3RfZW50cnk.option.ZW50cnlfaWQ.display_name": {
           "source": "Entry ID",
@@ -868,8 +868,8 @@
           "message": "항목을 가져올 Attio 목록"
         },
         "app.QXR0aW8.action.Z2V0X2xpc3RfZW50cnk.option.bGlzdA.desc": {
-          "source": "Select the Attio list that contains the entry you want to retrieve. This is required to identify which list to search in.",
-          "message": "가져올 항목이 포함된 Attio 목록을 선택합니다. 검색할 목록을 식별하는 데 필요합니다."
+          "source": "Select the Attio list that contains the entry you want to retrieve. This is required to identify which list to search in. The list of choices has at most the first 500 lists; for another one, type its ID.",
+          "message": "가져올 항목이 포함된 Attio 목록을 선택합니다. 검색할 목록을 식별하는 데 필요합니다. 선택 항목에는 처음 500개까지의 목록만 표시됩니다. 다른 목록은 ID를 입력하세요."
         },
         "app.QXR0aW8.action.Z2V0X2xpc3RfZW50cnk.option.ZW50cnlfaWQ.display_name": {
           "source": "Entry ID",
@@ -904,8 +904,8 @@
           "message": "레코드를 가져올 Attio 개체"
         },
         "app.QXR0aW8.action.Z2V0X29iamVjdF9yZWNvcmQ.option.b2JqZWN0.desc": {
-          "source": "Select the Attio object that contains the record you want to retrieve. This is required to identify which object to search in.",
-          "message": "가져올 레코드가 포함된 Attio 개체를 선택합니다. 검색할 개체를 식별하는 데 필요합니다."
+          "source": "Select the Attio object that contains the record you want to retrieve. This is required to identify which object to search in. The list of choices has at most the first 500 objects; for another one, type its ID.",
+          "message": "가져올 레코드가 포함된 Attio 개체를 선택합니다. 검색할 개체를 식별하는 데 필요합니다. 선택 항목에는 처음 500개까지의 개체만 표시됩니다. 다른 개체는 ID를 입력하세요."
         },
         "app.QXR0aW8.action.Z2V0X29iamVjdF9yZWNvcmQ.option.cmVjb3JkX2lk.display_name": {
           "source": "Record ID",
@@ -916,8 +916,8 @@
           "message": "가져올 특정 레코드의 ID"
         },
         "app.QXR0aW8.action.Z2V0X29iamVjdF9yZWNvcmQ.option.cmVjb3JkX2lk.desc": {
-          "source": "Specify the unique identifier of the record you want to retrieve. This ID is specific to the object you've selected and will load available records based on your object selection.",
-          "message": "가져올 레코드의 고유 식별자를 지정합니다. 이 ID는 선택한 개체에 특정되며 개체 선택에 따라 사용 가능한 레코드를 로드합니다."
+          "source": "Specify the unique identifier of the record you want to retrieve. This ID is specific to the object you've selected and will load available records based on your object selection. The list of choices has at most the first 500 records; for another one, type its ID.",
+          "message": "가져올 레코드의 고유 식별자를 지정합니다. 이 ID는 선택한 개체에 특정되며 개체 선택에 따라 사용 가능한 레코드를 로드합니다. 선택 항목에는 처음 500개까지의 레코드만 표시됩니다. 다른 레코드는 ID를 입력하세요."
         },
         "app.QXR0aW8.action.Z2V0X3Rhc2tz.display_name": {
           "source": "List tasks",
@@ -964,8 +964,8 @@
           "message": "연결된 개체 유형별 작업 필터링"
         },
         "app.QXR0aW8.action.Z2V0X3Rhc2tz.option.bGlua2VkX29iamVjdA.desc": {
-          "source": "Filter tasks to only include those linked to a specific object type in Attio. When selected, you can further refine by specifying a particular record.",
-          "message": "Attio의 특정 개체 유형에 연결된 작업만 포함하도록 작업을 필터링합니다. 선택하면 특정 레코드를 지정하여 세부적으로 조정할 수 있습니다."
+          "source": "Filter tasks to only include those linked to a specific object type in Attio. When selected, you can further refine by specifying a particular record. The list of choices has at most the first 500 objects; for another one, type its ID.",
+          "message": "Attio의 특정 개체 유형에 연결된 작업만 포함하도록 작업을 필터링합니다. 선택하면 특정 레코드를 지정하여 세부적으로 조정할 수 있습니다. 선택 항목에는 처음 500개까지의 개체만 표시됩니다. 다른 개체는 ID를 입력하세요."
         },
         "app.QXR0aW8.action.Z2V0X3Rhc2tz.option.bGlua2VkX3JlY29yZF9pZA.display_name": {
           "source": "Linked record ID",
@@ -976,8 +976,8 @@
           "message": "특정 연결된 레코드로 작업 필터링"
         },
         "app.QXR0aW8.action.Z2V0X3Rhc2tz.option.bGlua2VkX3JlY29yZF9pZA.desc": {
-          "source": "Filter tasks to only include those linked to a specific record in the selected linked object. This option is only available after selecting a linked object.",
-          "message": "선택한 연결된 개체의 특정 레코드에 연결된 작업만 포함하도록 작업을 필터링합니다. 이 옵션은 연결된 개체를 선택한 후에만 사용할 수 있습니다."
+          "source": "Filter tasks to only include those linked to a specific record in the selected linked object. This option is only available after selecting a linked object. The list of choices has at most the first 500 records; for another one, type its ID.",
+          "message": "선택한 연결된 개체의 특정 레코드에 연결된 작업만 포함하도록 작업을 필터링합니다. 이 옵션은 연결된 개체를 선택한 후에만 사용할 수 있습니다. 선택 항목에는 처음 500개까지의 레코드만 표시됩니다. 다른 레코드는 ID를 입력하세요."
         },
         "app.QXR0aW8.action.Z2V0X3Rhc2tz.option.aXNfY29tcGxldGVk.display_name": {
           "source": "Completed",
@@ -1092,8 +1092,8 @@
           "message": "상위 개체 유형"
         },
         "app.QXR0aW8.action.Z2V0X25vdGVz.option.cGFyZW50X29iamVjdA.desc": {
-          "source": "The type of the parent object that this note is linked to. This is required to filter notes by their parent object.",
-          "message": "이 노트가 연결된 상위 개체의 유형입니다. 상위 개체별로 노트를 필터링하는 데 필요합니다."
+          "source": "The type of the parent object that this note is linked to. This is required to filter notes by their parent object. The list of choices has at most the first 500 objects; for another one, type its ID.",
+          "message": "이 노트가 연결된 상위 개체의 유형입니다. 상위 개체별로 노트를 필터링하는 데 필요합니다. 선택 항목에는 처음 500개까지의 개체만 표시됩니다. 다른 개체는 ID를 입력하세요."
         },
         "app.QXR0aW8.action.Z2V0X25vdGVz.option.cGFyZW50X3JlY29yZF9pZA.display_name": {
           "source": "Parent record ID",
@@ -1104,8 +1104,8 @@
           "message": "상위 레코드 ID"
         },
         "app.QXR0aW8.action.Z2V0X25vdGVz.option.cGFyZW50X3JlY29yZF9pZA.desc": {
-          "source": "The unique identifier of the parent record to which this note is linked. This is required to filter notes by their parent record.",
-          "message": "이 노트가 연결된 상위 레코드의 고유 식별자입니다. 상위 레코드별로 노트를 필터링하는 데 필요합니다."
+          "source": "The unique identifier of the parent record to which this note is linked. This is required to filter notes by their parent record. The list of choices has at most the first 500 records; for another one, type its ID.",
+          "message": "이 노트가 연결된 상위 레코드의 고유 식별자입니다. 상위 레코드별로 노트를 필터링하는 데 필요합니다. 선택 항목에는 처음 500개까지의 레코드만 표시됩니다. 다른 레코드는 ID를 입력하세요."
         },
         "app.QXR0aW8.action.Y3JlYXRlX3Rhc2s.display_name": {
           "source": "Create task",
@@ -1188,8 +1188,8 @@
           "message": "노트를 첨부할 레코드가 포함된 개체입니다."
         },
         "app.QXR0aW8.action.Y3JlYXRlX25vdGU.option.cGFyZW50X29iamVjdA.desc": {
-          "source": "Select the Attio object that contains the record you want to attach this note to. This defines which object type the note will be associated with.",
-          "message": "이 노트를 첨부하려는 레코드가 포함된 Attio 개체를 선택하십시오. 이렇게 하면 노트가 연관될 개체 유형이 정의됩니다."
+          "source": "Select the Attio object that contains the record you want to attach this note to. This defines which object type the note will be associated with. The list of choices has at most the first 500 objects; for another one, type its ID. Check it: a wrong ID can hit another object.",
+          "message": "이 노트를 첨부하려는 레코드가 포함된 Attio 개체를 선택하십시오. 이렇게 하면 노트가 연관될 개체 유형이 정의됩니다. 선택 항목에는 처음 500개까지의 개체만 표시됩니다. 다른 개체는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 개체에 영향을 줄 수 있습니다."
         },
         "app.QXR0aW8.action.Y3JlYXRlX25vdGU.option.cGFyZW50X3JlY29yZF9pZA.display_name": {
           "source": "Parent record ID",
@@ -1200,8 +1200,8 @@
           "message": "노트를 첨부할 특정 레코드입니다."
         },
         "app.QXR0aW8.action.Y3JlYXRlX25vdGU.option.cGFyZW50X3JlY29yZF9pZA.desc": {
-          "source": "Select the specific record within the parent object that this note should be attached to. Available options will be based on the parent object you selected.",
-          "message": "이 노트를 첨부할 상위 개체 내의 특정 레코드를 선택하십시오. 사용 가능한 옵션은 선택한 상위 개체를 기반으로 합니다."
+          "source": "Select the specific record within the parent object that this note should be attached to. Available options will be based on the parent object you selected. The list of choices has at most the first 500 records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "이 노트를 첨부할 상위 개체 내의 특정 레코드를 선택하십시오. 사용 가능한 옵션은 선택한 상위 개체를 기반으로 합니다. 선택 항목에는 처음 500개까지의 레코드만 표시됩니다. 다른 레코드는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 레코드에 영향을 줄 수 있습니다."
         },
         "app.QXR0aW8.action.Y3JlYXRlX25vdGU.option.dGl0bGU.display_name": {
           "source": "Title",
@@ -1268,8 +1268,8 @@
           "message": "새 항목을 모니터링할 Attio 목록"
         },
         "app.QXR0aW8.action.bGlzdF9lbnRyeV9jcmVhdGVk.option.bGlzdA.desc": {
-          "source": "The API slug of the Attio list to monitor for new entries.",
-          "message": "새 항목을 모니터링할 Attio 목록의 API 슬러그입니다."
+          "source": "The API slug of the Attio list to monitor for new entries. The list of choices has at most the first 500 lists; for another one, type its ID.",
+          "message": "새 항목을 모니터링할 Attio 목록의 API 슬러그입니다. 선택 항목에는 처음 500개까지의 목록만 표시됩니다. 다른 목록은 ID를 입력하세요."
         },
         "app.QXR0aW8.action.bGlzdF9lbnRyeV9kZWxldGVk.display_name": {
           "source": "List entry deleted",
@@ -1292,8 +1292,8 @@
           "message": "삭제된 항목을 모니터링할 Attio 목록"
         },
         "app.QXR0aW8.action.bGlzdF9lbnRyeV9kZWxldGVk.option.bGlzdA.desc": {
-          "source": "The API slug of the Attio list to monitor for deleted entries.",
-          "message": "삭제된 항목을 모니터링할 Attio 목록의 API 슬러그입니다."
+          "source": "The API slug of the Attio list to monitor for deleted entries. The list of choices has at most the first 500 lists; for another one, type its ID.",
+          "message": "삭제된 항목을 모니터링할 Attio 목록의 API 슬러그입니다. 선택 항목에는 처음 500개까지의 목록만 표시됩니다. 다른 목록은 ID를 입력하세요."
         },
         "app.QXR0aW8.action.bGlzdF9lbnRyeV91cGRhdGVk.display_name": {
           "source": "List entry updated",
@@ -1316,8 +1316,8 @@
           "message": "업데이트된 항목을 모니터링할 Attio 목록"
         },
         "app.QXR0aW8.action.bGlzdF9lbnRyeV91cGRhdGVk.option.bGlzdA.desc": {
-          "source": "The API slug of the Attio list to monitor for updated entries.",
-          "message": "업데이트된 항목을 모니터링할 Attio 목록의 API 슬러그입니다."
+          "source": "The API slug of the Attio list to monitor for updated entries. The list of choices has at most the first 500 lists; for another one, type its ID.",
+          "message": "업데이트된 항목을 모니터링할 Attio 목록의 API 슬러그입니다. 선택 항목에는 처음 500개까지의 목록만 표시됩니다. 다른 목록은 ID를 입력하세요."
         },
         "app.QXR0aW8.action.b2JqZWN0X3JlY29yZF9jcmVhdGVk.display_name": {
           "source": "New object record created",
@@ -1340,8 +1340,8 @@
           "message": "새 레코드를 모니터링할 Attio 개체"
         },
         "app.QXR0aW8.action.b2JqZWN0X3JlY29yZF9jcmVhdGVk.option.b2JqZWN0.desc": {
-          "source": "The API slug of the Attio object type to monitor for new records.",
-          "message": "새 레코드를 모니터링할 Attio 개체 유형의 API 슬러그입니다."
+          "source": "The API slug of the Attio object type to monitor for new records. The list of choices has at most the first 500 objects; for another one, type its ID.",
+          "message": "새 레코드를 모니터링할 Attio 개체 유형의 API 슬러그입니다. 선택 항목에는 처음 500개까지의 개체만 표시됩니다. 다른 개체는 ID를 입력하세요."
         },
         "app.QXR0aW8.action.b2JqZWN0X3JlY29yZF9kZWxldGVk.display_name": {
           "source": "Object record deleted",
@@ -1364,8 +1364,8 @@
           "message": "삭제된 레코드를 모니터링할 Attio 개체"
         },
         "app.QXR0aW8.action.b2JqZWN0X3JlY29yZF9kZWxldGVk.option.b2JqZWN0.desc": {
-          "source": "The API slug of the Attio object type to monitor for deleted records.",
-          "message": "삭제된 레코드를 모니터링할 Attio 개체 유형의 API 슬러그입니다."
+          "source": "The API slug of the Attio object type to monitor for deleted records. The list of choices has at most the first 500 objects; for another one, type its ID.",
+          "message": "삭제된 레코드를 모니터링할 Attio 개체 유형의 API 슬러그입니다. 선택 항목에는 처음 500개까지의 개체만 표시됩니다. 다른 개체는 ID를 입력하세요."
         },
         "app.QXR0aW8.action.b2JqZWN0X3JlY29yZF91cGRhdGVk.display_name": {
           "source": "Object record updated",
@@ -1388,8 +1388,8 @@
           "message": "업데이트된 레코드를 모니터링할 Attio 개체"
         },
         "app.QXR0aW8.action.b2JqZWN0X3JlY29yZF91cGRhdGVk.option.b2JqZWN0.desc": {
-          "source": "The API slug of the Attio object type to monitor for updated records.",
-          "message": "업데이트된 레코드를 모니터링할 Attio 개체 유형의 API 슬러그입니다."
+          "source": "The API slug of the Attio object type to monitor for updated records. The list of choices has at most the first 500 objects; for another one, type its ID.",
+          "message": "업데이트된 레코드를 모니터링할 Attio 개체 유형의 API 슬러그입니다. 선택 항목에는 처음 500개까지의 개체만 표시됩니다. 다른 개체는 ID를 입력하세요."
         },
         "app.QXR0aW8.action.dGFza19jcmVhdGVk.display_name": {
           "source": "New task created",

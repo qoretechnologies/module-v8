@@ -12,12 +12,14 @@ import { getAttioListParentRecordIdAllowedValues } from '../helpers/get-list-par
 import { getListParentObjectDefaultValue } from '../helpers/get-list-parent-object-default-value';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { getAttioResponseType } from '../helpers/get-response-type';
+import { typedId } from '../helpers/typed-id';
 import { apiPath } from '../../../global/helpers/path-id';
 
 const options = {
   list: {
     required: true,
     type: 'string',
+    allowed_values_creatable: true,
     get_allowed_values: getAttioListApiSlugAllowedValues,
     on_change: ['refetch'],
     get_dependent_options: async (context) => {
@@ -48,6 +50,7 @@ const options = {
   parent_record_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getAttioListParentRecordIdAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -72,7 +75,6 @@ const createAttioListEntry = QoreAppCreator.createLocalizedAction<
     const list = obj?.list;
     const attributes = obj?.attributes || {};
     const parent_record_id = obj?.parent_record_id;
-    const parent_object = await getListParentObjectDefaultValue({ ...context, opts: obj });
 
     const missingValues: string[] = [];
 
@@ -80,19 +82,29 @@ const createAttioListEntry = QoreAppCreator.createLocalizedAction<
     if (!list) missingValues.push('list');
     if (!attributes) missingValues.push('attributes');
     if (!parent_record_id) missingValues.push('parent_record_id');
-    if (!parent_object) missingValues.push('parent_object');
 
     if (missingValues.length > 0) {
       throw new AttioError(`Missing required values: ${missingValues.join(', ')}`);
     }
 
+    const checkedList = typedId(list, 'list');
+    const checkedParentRecordId = typedId(parent_record_id, 'parent_record_id');
+    const parent_object = await getListParentObjectDefaultValue({
+      ...context,
+      opts: { ...obj, list: checkedList },
+    });
+
+    if (!parent_object) {
+      throw new AttioError('Missing required values: parent_object');
+    }
+
     try {
       const response = await QorusRequest.post<{ data: any }>(
         {
-          path: apiPath`/v2/lists/${list}/entries`,
+          path: apiPath`/v2/lists/${checkedList}/entries`,
           data: {
             data: {
-              parent_record_id,
+              parent_record_id: checkedParentRecordId,
               parent_object,
               entry_values: attributes,
             },
@@ -104,7 +116,7 @@ const createAttioListEntry = QoreAppCreator.createLocalizedAction<
         { url: ATTIO_APP_API_URL, endpointId: ATTIO_APP_NAME }
       );
 
-      return formatAttioResponse(response?.data, 'lists', list!, token!);
+      return formatAttioResponse(response?.data, 'lists', checkedList, token!);
     } catch (error) {
       throw new AttioError(`Failed to create list entry: ${error}`);
     }

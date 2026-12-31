@@ -129,6 +129,8 @@ interface IService {
   numbers?: boolean;
   /** values of optional fields, for an update that needs something to change */
   opts?: Record<string, unknown>;
+  /** values of dynamic options (from get_dependent_options) not present in item.options */
+  extraOpts?: Record<string, unknown>;
   /** the requests that only read, for a service that gets them as POST requests */
   reads?: RegExp;
 }
@@ -161,6 +163,79 @@ const SERVICES: Record<string, IService> = {
       meta: { total: `${TOTAL}` },
     }),
     numbers: true,
+  },
+  attio: {
+    page: (url) => {
+      if (/^\/v2\/lists\/[^/]+$/.test(url.pathname)) {
+        return { data: { parent_object: ['people'] } };
+      }
+      const offset = Number(url.searchParams.get('offset') ?? 0);
+      const size = Number(url.searchParams.get('limit') ?? 50);
+
+      return {
+        data: page(offset, size).map((item) => ({
+          id: { workspace_id: 'w1', list_id: `l${item.id}`, object_id: `o${item.id}` },
+          api_slug: `s${item.id}`,
+          name: item.name,
+          singular_noun: item.name,
+          plural_noun: `${item.name}s`,
+          created_at: '2026-01-01T00:00:00Z',
+          parent_object: ['people'],
+          values: {
+            record_id: [{ value: `r${item.id}` }],
+            name: [{ value: item.name }],
+          },
+        })),
+      };
+    },
+    answer: ({ pathname }) => {
+      if (pathname.endsWith('/attributes')) {
+        return { data: [] };
+      }
+      if (/^\/v2\/lists\/[^/]+$/.test(pathname)) {
+        return { data: { parent_object: ['people'] } };
+      }
+      if (pathname === '/v2/webhooks') {
+        return { data: { id: { webhook_id: 'w1' } } };
+      }
+      if (pathname.endsWith('/query')) {
+        return {
+          data: [
+            {
+              id: {
+                workspace_id: 'w1',
+                list_id: 'l1',
+                entry_id: 'e1',
+                object_id: 'o1',
+                record_id: 'r1',
+              },
+              parent_object: 'people',
+              parent_record_id: 'r1',
+              created_at: '2026-01-01T00:00:00Z',
+              entry_values: { created_by: [{ created_by_actor: { type: 'user', id: 'u1' } }] },
+              values: { created_by: [{ created_by_actor: { type: 'user', id: 'u1' } }] },
+            },
+          ],
+        };
+      }
+      return {
+        data: {
+          id: {
+            workspace_id: 'w1',
+            list_id: 'l1',
+            entry_id: 'e1',
+            object_id: 'o1',
+            record_id: 'r1',
+          },
+          parent_object: 'people',
+          parent_record_id: 'r1',
+          created_at: '2026-01-01T00:00:00Z',
+          entry_values: {},
+          values: {},
+        },
+      };
+    },
+    extraOpts: { attributes: { name: 'n' } },
   },
   baserow: {
     page: ({ searchParams }) => {
@@ -277,7 +352,11 @@ const run = async (field: IField, text: string) => {
   // a field for a number gets a number
   const id = hasNumber(field) && /^-?\d+(\.\d+)?$/.test(text) ? Number(text) : text;
   const more = Object.entries(SERVICES[app].opts ?? {}).filter(([name]) => name in item.options);
-  const opts = { ...inventedOptions(item.options, true), ...Object.fromEntries(more) };
+  const opts = {
+    ...inventedOptions(item.options, true),
+    ...SERVICES[app].extraOpts,
+    ...Object.fromEntries(more),
+  };
   const last = path[path.length - 1];
   // a field of a list of hashes is in its first entry, which an optional list does not have yet
   const [first, ...rest] = path;
@@ -494,7 +573,7 @@ describe('A typed ID', () => {
 });
 
 /** Optional fields with a cut list covered by these commits */
-const OPTIONAL_DONE = ['sentry', 'todoist', 'zohocrm'];
+const OPTIONAL_DONE = ['attio', 'sentry', 'todoist', 'zohocrm'];
 /** Optional fields whose value only chooses another option's list and is not sent by the action */
 const OPTIONAL_NOT_SENT = new Set(['sentry/update_issue/projectId']);
 

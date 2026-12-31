@@ -4,6 +4,7 @@ import {
   TWebhookDeregisterFunction,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { AttioEndpointData, AttioError } from '../constants';
 
 export const attioWebhookInfoLocation = 'events';
@@ -29,7 +30,7 @@ export const deregisterAttioWebhook: TWebhookDeregisterFunction<TCustomConnOptio
       headers: {
         Authorization: `Bearer ${token}`,
       },
-      path: `/v2/webhooks/${webhook.id}`,
+      path: apiPath`/v2/webhooks/${webhook.id}`,
     },
     AttioEndpointData
   );

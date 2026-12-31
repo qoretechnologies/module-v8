@@ -6,8 +6,10 @@ import {
   TQoreOptions,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { ATTIO_APP_NAME, AttioEndpointData, AttioError } from '../constants';
 import { getAttioTaskIdAllowedValues } from '../helpers/get-task-id-allowed-values';
+import { typedId } from '../helpers/typed-id';
 
 const options = {
   task_id: {
@@ -33,10 +35,12 @@ const getAttioTask = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: AttioError,
     });
 
+    const checkedTaskId = typedId(task_id, 'task_id');
+
     try {
       const response = await QorusRequest.get<{ data: { data: any } }>(
         {
-          path: `/v2/tasks/${task_id}`,
+          path: apiPath`/v2/tasks/${checkedTaskId}`,
           headers: {
             Authorization: `Bearer ${token}`,
           },

@@ -40,22 +40,28 @@
     },
     "attio": {
       "getAttioListApiSlugAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 lists; for another one, type its ID"
       },
       "getAttioListIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 lists; for another one, type its ID"
       },
       "getAttioListParentRecordIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 records; for another one, type its ID"
       },
       "getAttioObjectApiSlugAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 objects; for another one, type its ID"
       },
       "getAttioObjectIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 objects; for another one, type its ID"
       },
       "getAttioObjectRecordIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 records; for another one, type its ID"
       }
     },
     "baserow": {
@@ -235,20 +241,6 @@
     }
   },
   "open": {
-    "attio": [
-      "create_list_entry/list",
-      "create_list_entry/parent_record_id",
-      "create_object_record/object",
-      "list_entry_created/list",
-      "list_entry_deleted/list",
-      "list_entry_updated/list",
-      "object_record_created/object",
-      "object_record_deleted/object",
-      "object_record_updated/object",
-      "update_list_entry/list",
-      "update_object_record/object",
-      "update_object_record/record_id"
-    ],
     "clickup": ["delete_task/task", "get_task/task", "update_task/task"],
     "front": [
       "add_contact_note/authorId",

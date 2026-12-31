@@ -11,6 +11,7 @@ import { formatAttioResponse } from '../helpers/format-response';
 import { getAttioAttributesAsQoreOptions } from '../helpers/get-object-properties';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { getAttioResponseType } from '../helpers/get-response-type';
+import { typedId } from '../helpers/typed-id';
 import { apiPath } from '../../../global/helpers/path-id';
 
 const setRequiredFields = (object: string, attributes: TQoreOptions) => {
@@ -35,6 +36,7 @@ const options = {
     display_name: 'Object',
     required: true,
     type: 'string',
+    allowed_values_creatable: true,
     get_allowed_values: getAttioObjectApiSlugAllowedValues,
     on_change: ['refetch'],
     get_dependent_options: async (context) => {
@@ -94,10 +96,12 @@ const createAttioObjectRecord = QoreAppCreator.createLocalizedAction<
       throw new AttioError(`Missing required values: ${missingValues.join(', ')}`);
     }
 
+    const checkedObject = typedId(object, 'object');
+
     try {
       const response = await QorusRequest.post<{ data: any }>(
         {
-          path: apiPath`/v2/objects/${object}/records`,
+          path: apiPath`/v2/objects/${checkedObject}/records`,
           data: {
             data: {
               values: attributes,
@@ -110,7 +114,7 @@ const createAttioObjectRecord = QoreAppCreator.createLocalizedAction<
         { url: ATTIO_APP_API_URL, endpointId: ATTIO_APP_NAME }
       );
 
-      return formatAttioResponse(response?.data, 'objects', object!, token!);
+      return formatAttioResponse(response?.data, 'objects', checkedObject, token!);
     } catch (error) {
       throw new AttioError(`Failed to create object record: ${error}`);
     }

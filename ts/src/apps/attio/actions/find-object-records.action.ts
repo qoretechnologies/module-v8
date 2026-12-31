@@ -10,7 +10,9 @@ import { formatAttioResponse } from '../helpers/format-response';
 import { getAttioObjectApiSlugAllowedValues } from '../helpers/get-object-allowed-values';
 import { getAttioObjectAttributesAllowedValues } from '../helpers/get-object-attribute-allowed-values';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { getAttioResponseType } from '../helpers/get-response-type';
+import { typedId } from '../helpers/typed-id';
 
 const options = {
   object: {
@@ -89,10 +91,12 @@ const findAttioObjectRecords = QoreAppCreator.createLocalizedAction<typeof optio
       throw new AttioError(`Missing required values: ${missingValues.join(', ')}`);
     }
 
+    const checkedObject = typedId(object, 'object');
+
     try {
       const response = await QorusRequest.post<{ data: any }>(
         {
-          path: `/v2/objects/${object}/records/query`,
+          path: apiPath`/v2/objects/${checkedObject}/records/query`,
           data: {
             ...(obj?.sort_attribute && {
               sorts: [
@@ -122,7 +126,7 @@ const findAttioObjectRecords = QoreAppCreator.createLocalizedAction<typeof optio
         { url: ATTIO_APP_API_URL, endpointId: ATTIO_APP_NAME }
       );
 
-      return formatAttioResponse(response?.data, 'objects', object!, token!);
+      return formatAttioResponse(response?.data, 'objects', checkedObject, token!);
     } catch (error) {
       throw new AttioError(`Failed to find object records: ${error}`);
     }

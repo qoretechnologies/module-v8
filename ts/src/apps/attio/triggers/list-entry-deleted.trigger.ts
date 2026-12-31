@@ -2,6 +2,7 @@ import { EQoreAppActionCode, QoreAppCreator, QorusRequest } from '@qoretechnolog
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { ATTIO_APP_NAME, AttioEndpointData, AttioError } from '../constants';
 import { getAttioListIdAllowedValues } from '../helpers/get-list-allowed-values';
+import { typedId } from '../helpers/typed-id';
 import { attioWebhookInfoLocation, deregisterAttioWebhook } from './constants';
 import {
   createAttioListEntryExampleEventData,
@@ -18,6 +19,7 @@ const attioListEntryDeletedTrigger = QoreAppCreator.createLocalizedTrigger({
     list: {
       type: 'string',
       required: true,
+      allowed_values_creatable: true,
       get_allowed_values: getAttioListIdAllowedValues,
     },
   },
@@ -28,6 +30,8 @@ const attioListEntryDeletedTrigger = QoreAppCreator.createLocalizedTrigger({
       connectionFields: ['token'],
       ErrorClass: AttioError,
     });
+
+    const checkedList = typedId(list, 'list');
 
     try {
       const response = await QorusRequest.post<{ data: { data: { id: { webhook_id: string } } } }>(
@@ -47,7 +51,7 @@ const attioListEntryDeletedTrigger = QoreAppCreator.createLocalizedTrigger({
                       {
                         field: 'id.list_id',
                         operator: 'equals',
-                        value: list,
+                        value: checkedList,
                       },
                     ],
                   },
