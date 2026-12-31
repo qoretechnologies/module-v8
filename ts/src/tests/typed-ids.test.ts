@@ -144,6 +144,13 @@ const ODOO_FIELDS = Object.fromEntries(
 );
 
 const SERVICES: Record<string, IService> = {
+  baserow: {
+    page: ({ searchParams }) => {
+      const size = Number(searchParams.get('size'));
+
+      return { count: TOTAL, results: page((Number(searchParams.get('page')) - 1) * size, size) };
+    },
+  },
   coppercrm: {
     page: (_url, number) => page(number * 200, 200),
     headers: { 'x-pw-total': `${TOTAL}` },

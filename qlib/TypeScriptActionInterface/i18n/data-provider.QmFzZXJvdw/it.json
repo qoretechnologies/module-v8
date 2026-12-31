@@ -540,8 +540,8 @@
           "message": "La riga da eliminare"
         },
         "app.QmFzZXJvdw.action.ZGVsZXRlX3Jvdw.option.cm93.desc": {
-          "source": "Select the specific row to delete from the table by its ID. This row will be permanently removed.",
-          "message": "Seleziona la riga specifica da eliminare dalla tabella in base al suo ID. Questa riga verrà rimossa in modo permanente."
+          "source": "Select the specific row to delete from the table by its ID. This row will be permanently removed. The list of choices has at most the first 500 rows; for another one, type its ID. Check it: a wrong ID can hit another row.",
+          "message": "Seleziona la riga specifica da eliminare dalla tabella in base al suo ID. Questa riga verrà rimossa in modo permanente. Le opzioni comprendono al massimo le prime 500 righe; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra riga."
         },
         "app.QmFzZXJvdw.action.Z2V0X3RhYmxlX3Jvdw.display_name": {
           "source": "Get table row",
@@ -576,8 +576,8 @@
           "message": "La riga da recuperare"
         },
         "app.QmFzZXJvdw.action.Z2V0X3RhYmxlX3Jvdw.option.cm93.desc": {
-          "source": "Select the specific row to retrieve from the table by its ID. All data for this row will be returned.",
-          "message": "Selezionare la riga specifica da recuperare dalla tabella in base al suo ID. Verranno restituiti tutti i dati relativi a questa riga."
+          "source": "Select the specific row to retrieve from the table by its ID. All data for this row will be returned. The list of choices has at most the first 500 rows; for another one, type its ID.",
+          "message": "Selezionare la riga specifica da recuperare dalla tabella in base al suo ID. Verranno restituiti tutti i dati relativi a questa riga. Le opzioni comprendono al massimo le prime 500 righe; per un'altra, digita il suo ID."
         },
         "app.QmFzZXJvdw.action.Z2V0X3RhYmxlX2ZpZWxkcw.display_name": {
           "source": "Get table fields",
@@ -868,8 +868,8 @@
           "message": "La riga da aggiornare"
         },
         "app.QmFzZXJvdw.action.dXBkYXRlX3Jvdw.option.cm93.desc": {
-          "source": "Select the specific row to update by its ID. The current values of this row will be modified.",
-          "message": "Seleziona la riga specifica da aggiornare in base al suo ID. I valori correnti di questa riga verranno modificati."
+          "source": "Select the specific row to update by its ID. The current values of this row will be modified. The list of choices has at most the first 500 rows; for another one, type its ID. Check it: a wrong ID can hit another row.",
+          "message": "Seleziona la riga specifica da aggiornare in base al suo ID. I valori correnti di questa riga verranno modificati. Le opzioni comprendono al massimo le prime 500 righe; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra riga."
         },
         "app.QmFzZXJvdw.action.dXBkYXRlX3Jvdw.option.ZGF0YQ.display_name": {
           "source": "Row data",

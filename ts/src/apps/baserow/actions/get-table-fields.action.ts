@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { baserowClient } from '../client';
 import { BASEROW_APP_NAME, BaserowError } from '../constants';
 import { getBaserowTableAllowedValues } from '../helpers/get-table-allowed-values';
@@ -28,10 +29,13 @@ const getTableFields = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     try {
-      const response = await baserowClient.get<{ id: string }[]>(`database/fields/table/${table}`, {
-        token,
-        connectionOptions: { url },
-      });
+      const response = await baserowClient.get<{ id: string }[]>(
+        apiPath`database/fields/table/${table}`,
+        {
+          token,
+          connectionOptions: { url },
+        }
+      );
 
       return response;
     } catch (error) {

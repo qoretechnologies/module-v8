@@ -540,8 +540,8 @@
           "message": "Die zu löschende Zeile"
         },
         "app.QmFzZXJvdw.action.ZGVsZXRlX3Jvdw.option.cm93.desc": {
-          "source": "Select the specific row to delete from the table by its ID. This row will be permanently removed.",
-          "message": "Wählen Sie die spezifische Zeile, die gelöscht werden soll, anhand ihrer ID aus der Tabelle aus. Diese Zeile wird dauerhaft entfernt."
+          "source": "Select the specific row to delete from the table by its ID. This row will be permanently removed. The list of choices has at most the first 500 rows; for another one, type its ID. Check it: a wrong ID can hit another row.",
+          "message": "Wählen Sie die spezifische Zeile, die gelöscht werden soll, anhand ihrer ID aus der Tabelle aus. Diese Zeile wird dauerhaft entfernt. Zur Auswahl stehen höchstens die ersten 500 Zeilen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Zeile treffen."
         },
         "app.QmFzZXJvdw.action.Z2V0X3RhYmxlX3Jvdw.display_name": {
           "source": "Get table row",
@@ -576,8 +576,8 @@
           "message": "Die abzurufende Zeile"
         },
         "app.QmFzZXJvdw.action.Z2V0X3RhYmxlX3Jvdw.option.cm93.desc": {
-          "source": "Select the specific row to retrieve from the table by its ID. All data for this row will be returned.",
-          "message": "Wählen Sie die spezifische Zeile anhand ihrer ID aus, die aus der Tabelle abgerufen werden soll. Alle Daten für diese Zeile werden zurückgegeben."
+          "source": "Select the specific row to retrieve from the table by its ID. All data for this row will be returned. The list of choices has at most the first 500 rows; for another one, type its ID.",
+          "message": "Wählen Sie die spezifische Zeile anhand ihrer ID aus, die aus der Tabelle abgerufen werden soll. Alle Daten für diese Zeile werden zurückgegeben. Zur Auswahl stehen höchstens die ersten 500 Zeilen; geben Sie für eine andere deren ID ein."
         },
         "app.QmFzZXJvdw.action.Z2V0X3RhYmxlX2ZpZWxkcw.display_name": {
           "source": "Get table fields",
@@ -868,8 +868,8 @@
           "message": "Die zu aktualisierende Zeile"
         },
         "app.QmFzZXJvdw.action.dXBkYXRlX3Jvdw.option.cm93.desc": {
-          "source": "Select the specific row to update by its ID. The current values of this row will be modified.",
-          "message": "Wählen Sie die spezifische Zeile, die aktualisiert werden soll, anhand ihrer ID aus. Die aktuellen Werte dieser Zeile werden geändert."
+          "source": "Select the specific row to update by its ID. The current values of this row will be modified. The list of choices has at most the first 500 rows; for another one, type its ID. Check it: a wrong ID can hit another row.",
+          "message": "Wählen Sie die spezifische Zeile, die aktualisiert werden soll, anhand ihrer ID aus. Die aktuellen Werte dieser Zeile werden geändert. Zur Auswahl stehen höchstens die ersten 500 Zeilen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Zeile treffen."
         },
         "app.QmFzZXJvdw.action.dXBkYXRlX3Jvdw.option.ZGF0YQ.display_name": {
           "source": "Row data",

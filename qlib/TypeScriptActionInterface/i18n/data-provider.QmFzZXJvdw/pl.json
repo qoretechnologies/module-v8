@@ -540,8 +540,8 @@
           "message": "Wiersz do usunięcia"
         },
         "app.QmFzZXJvdw.action.ZGVsZXRlX3Jvdw.option.cm93.desc": {
-          "source": "Select the specific row to delete from the table by its ID. This row will be permanently removed.",
-          "message": "Wybierz określony wiersz do usunięcia z tabeli na podstawie jego ID. Ten wiersz zostanie trwale usunięty."
+          "source": "Select the specific row to delete from the table by its ID. This row will be permanently removed. The list of choices has at most the first 500 rows; for another one, type its ID. Check it: a wrong ID can hit another row.",
+          "message": "Wybierz określony wiersz do usunięcia z tabeli na podstawie jego ID. Ten wiersz zostanie trwale usunięty. Do wyboru jest najwyżej pierwszych 500 wierszy; aby użyć innego, wpisz jego ID. Sprawdź go: błędny ID może dotyczyć innego wiersza."
         },
         "app.QmFzZXJvdw.action.Z2V0X3RhYmxlX3Jvdw.display_name": {
           "source": "Get table row",
@@ -576,8 +576,8 @@
           "message": "Wiersz do pobrania"
         },
         "app.QmFzZXJvdw.action.Z2V0X3RhYmxlX3Jvdw.option.cm93.desc": {
-          "source": "Select the specific row to retrieve from the table by its ID. All data for this row will be returned.",
-          "message": "Wybierz określony wiersz do pobrania z tabeli według jego ID. Zwrócone zostaną wszystkie dane dla tego wiersza."
+          "source": "Select the specific row to retrieve from the table by its ID. All data for this row will be returned. The list of choices has at most the first 500 rows; for another one, type its ID.",
+          "message": "Wybierz określony wiersz do pobrania z tabeli według jego ID. Zwrócone zostaną wszystkie dane dla tego wiersza. Do wyboru jest najwyżej pierwszych 500 wierszy; aby użyć innego, wpisz jego ID."
         },
         "app.QmFzZXJvdw.action.Z2V0X3RhYmxlX2ZpZWxkcw.display_name": {
           "source": "Get table fields",
@@ -868,8 +868,8 @@
           "message": "Wiersz do zaktualizowania"
         },
         "app.QmFzZXJvdw.action.dXBkYXRlX3Jvdw.option.cm93.desc": {
-          "source": "Select the specific row to update by its ID. The current values of this row will be modified.",
-          "message": "Wybierz określony wiersz do zaktualizowania na podstawie jego ID. Bieżące wartości tego wiersza zostaną zmodyfikowane."
+          "source": "Select the specific row to update by its ID. The current values of this row will be modified. The list of choices has at most the first 500 rows; for another one, type its ID. Check it: a wrong ID can hit another row.",
+          "message": "Wybierz określony wiersz do zaktualizowania na podstawie jego ID. Bieżące wartości tego wiersza zostaną zmodyfikowane. Do wyboru jest najwyżej pierwszych 500 wierszy; aby użyć innego, wpisz jego ID. Sprawdź go: błędny ID może dotyczyć innego wiersza."
         },
         "app.QmFzZXJvdw.action.dXBkYXRlX3Jvdw.option.ZGF0YQ.display_name": {
           "source": "Row data",

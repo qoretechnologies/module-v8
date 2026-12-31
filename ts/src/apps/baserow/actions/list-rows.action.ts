@@ -1,6 +1,7 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { omit } from 'lodash';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { baserowClient } from '../client';
 import { BASEROW_APP_NAME, BaserowError } from '../constants';
 import { getBaserowTableAllowedValues } from '../helpers/get-table-allowed-values';
@@ -125,18 +126,21 @@ const listRows = QoreAppCreator.createLocalizedAction<typeof options>({
     }
 
     try {
-      const response = await baserowClient.get<{ id: string }[]>(`database/rows/table/${table}`, {
-        token,
-        connectionOptions: { url },
-        params: {
-          size: String(size),
-          page: String(page),
-          user_field_names: 'true',
-          ...(orderString && { order_by: orderString }),
-          ...(filterString && { filter: filterString }),
-          ...(search && { search }),
-        },
-      });
+      const response = await baserowClient.get<{ id: string }[]>(
+        apiPath`database/rows/table/${table}`,
+        {
+          token,
+          connectionOptions: { url },
+          params: {
+            size: String(size),
+            page: String(page),
+            user_field_names: 'true',
+            ...(orderString && { order_by: orderString }),
+            ...(filterString && { filter: filterString }),
+            ...(search && { search }),
+          },
+        }
+      );
 
       return { ...omit(response, ['next', 'previous']), current_page: page };
     } catch (error) {

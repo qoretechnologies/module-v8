@@ -1,5 +1,6 @@
 import { TQoreUpdateRecordsFunction } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../../global/helpers';
+import { apiPath } from '../../../../global/helpers/path-id';
 import { baserowClient } from '../../client';
 import { BaserowError } from '../../constants';
 import { buildBaserowFilter } from './apply-where-condition';
@@ -36,7 +37,7 @@ export const updateBaserowRecords: TQoreUpdateRecordsFunction = async (
     }
 
     const recordsToUpdate = await baserowClient.fetchPaginated<{ id: number; [key: string]: any }>({
-      path: `database/rows/table/${tableId}`,
+      path: apiPath`database/rows/table/${tableId}`,
       token,
       connectionOptions: { url },
       params: filterParams,
@@ -53,7 +54,7 @@ export const updateBaserowRecords: TQoreUpdateRecordsFunction = async (
     }));
 
     await baserowClient.patch(
-      `database/rows/table/${tableId}/batch`,
+      apiPath`database/rows/table/${tableId}/batch`,
       { items },
       {
         token,

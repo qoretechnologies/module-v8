@@ -540,8 +540,8 @@
           "message": "削除する行"
         },
         "app.QmFzZXJvdw.action.ZGVsZXRlX3Jvdw.option.cm93.desc": {
-          "source": "Select the specific row to delete from the table by its ID. This row will be permanently removed.",
-          "message": "テーブルから削除する特定の行を ID で選択します。この行は恒久的に削除されます。"
+          "source": "Select the specific row to delete from the table by its ID. This row will be permanently removed. The list of choices has at most the first 500 rows; for another one, type its ID. Check it: a wrong ID can hit another row.",
+          "message": "テーブルから削除する特定の行を ID で選択します。この行は恒久的に削除されます。選択肢に表示されるのは最初の 500 件までの行です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の行に影響することがあります。"
         },
         "app.QmFzZXJvdw.action.Z2V0X3RhYmxlX3Jvdw.display_name": {
           "source": "Get table row",
@@ -576,8 +576,8 @@
           "message": "取得する行"
         },
         "app.QmFzZXJvdw.action.Z2V0X3RhYmxlX3Jvdw.option.cm93.desc": {
-          "source": "Select the specific row to retrieve from the table by its ID. All data for this row will be returned.",
-          "message": "IDによってテーブルから取得する特定の行を選択します。この行のすべてのデータが返されます。"
+          "source": "Select the specific row to retrieve from the table by its ID. All data for this row will be returned. The list of choices has at most the first 500 rows; for another one, type its ID.",
+          "message": "IDによってテーブルから取得する特定の行を選択します。この行のすべてのデータが返されます。選択肢に表示されるのは最初の 500 件までの行です。それ以外は ID を入力してください。"
         },
         "app.QmFzZXJvdw.action.Z2V0X3RhYmxlX2ZpZWxkcw.display_name": {
           "source": "Get table fields",
@@ -868,8 +868,8 @@
           "message": "更新する行"
         },
         "app.QmFzZXJvdw.action.dXBkYXRlX3Jvdw.option.cm93.desc": {
-          "source": "Select the specific row to update by its ID. The current values of this row will be modified.",
-          "message": "ID を使用して更新する特定の行を選択します。この行の現在の値が変更されます。"
+          "source": "Select the specific row to update by its ID. The current values of this row will be modified. The list of choices has at most the first 500 rows; for another one, type its ID. Check it: a wrong ID can hit another row.",
+          "message": "ID を使用して更新する特定の行を選択します。この行の現在の値が変更されます。選択肢に表示されるのは最初の 500 件までの行です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の行に影響することがあります。"
         },
         "app.QmFzZXJvdw.action.dXBkYXRlX3Jvdw.option.ZGF0YQ.display_name": {
           "source": "Row data",

@@ -540,8 +540,8 @@
           "message": "Riadok na odstránenie"
         },
         "app.QmFzZXJvdw.action.ZGVsZXRlX3Jvdw.option.cm93.desc": {
-          "source": "Select the specific row to delete from the table by its ID. This row will be permanently removed.",
-          "message": "Vyberte konkrétny riadok na odstránenie z tabuľky podľa jeho ID. Tento riadok bude trvalo odstránený."
+          "source": "Select the specific row to delete from the table by its ID. This row will be permanently removed. The list of choices has at most the first 500 rows; for another one, type its ID. Check it: a wrong ID can hit another row.",
+          "message": "Vyberte konkrétny riadok na odstránenie z tabuľky podľa jeho ID. Tento riadok bude trvalo odstránený. Ponuka obsahuje najviac prvých 500 riadkov; pre iný zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iný riadok."
         },
         "app.QmFzZXJvdw.action.Z2V0X3RhYmxlX3Jvdw.display_name": {
           "source": "Get table row",
@@ -576,8 +576,8 @@
           "message": "Riadok na získanie"
         },
         "app.QmFzZXJvdw.action.Z2V0X3RhYmxlX3Jvdw.option.cm93.desc": {
-          "source": "Select the specific row to retrieve from the table by its ID. All data for this row will be returned.",
-          "message": "Vyberte konkrétny riadok, ktorý chcete získať z tabuľky podľa jeho ID. Vrátia sa všetky údaje pre tento riadok."
+          "source": "Select the specific row to retrieve from the table by its ID. All data for this row will be returned. The list of choices has at most the first 500 rows; for another one, type its ID.",
+          "message": "Vyberte konkrétny riadok, ktorý chcete získať z tabuľky podľa jeho ID. Vrátia sa všetky údaje pre tento riadok. Ponuka obsahuje najviac prvých 500 riadkov; pre iný zadajte jeho ID."
         },
         "app.QmFzZXJvdw.action.Z2V0X3RhYmxlX2ZpZWxkcw.display_name": {
           "source": "Get table fields",
@@ -868,8 +868,8 @@
           "message": "Riadok na aktualizáciu"
         },
         "app.QmFzZXJvdw.action.dXBkYXRlX3Jvdw.option.cm93.desc": {
-          "source": "Select the specific row to update by its ID. The current values of this row will be modified.",
-          "message": "Vyberte konkrétny riadok na aktualizáciu podľa jeho ID. Aktuálne hodnoty tohto riadka budú upravené."
+          "source": "Select the specific row to update by its ID. The current values of this row will be modified. The list of choices has at most the first 500 rows; for another one, type its ID. Check it: a wrong ID can hit another row.",
+          "message": "Vyberte konkrétny riadok na aktualizáciu podľa jeho ID. Aktuálne hodnoty tohto riadka budú upravené. Ponuka obsahuje najviac prvých 500 riadkov; pre iný zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iný riadok."
         },
         "app.QmFzZXJvdw.action.dXBkYXRlX3Jvdw.option.ZGF0YQ.display_name": {
           "source": "Row data",

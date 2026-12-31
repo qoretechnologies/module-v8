@@ -1,5 +1,6 @@
 import { TQoreDeleteRecordsFunction } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../../global/helpers';
+import { apiPath } from '../../../../global/helpers/path-id';
 import { baserowClient } from '../../client';
 import { BaserowError } from '../../constants';
 import { buildBaserowFilter } from './apply-where-condition';
@@ -31,7 +32,7 @@ export const deleteBaserowRecords: TQoreDeleteRecordsFunction = async (context, 
     }
 
     const recordsToDelete = await baserowClient.fetchPaginated<{ id: number; [key: string]: any }>({
-      path: `database/rows/table/${tableId}`,
+      path: apiPath`database/rows/table/${tableId}`,
       token,
       connectionOptions: { url },
       params: filterParams,
@@ -45,7 +46,7 @@ export const deleteBaserowRecords: TQoreDeleteRecordsFunction = async (context, 
     const items = recordsToDelete.map((record) => record.id);
 
     await baserowClient.post(
-      `database/rows/table/${tableId}/batch-delete`,
+      apiPath`database/rows/table/${tableId}/batch-delete`,
       { items },
       {
         token,

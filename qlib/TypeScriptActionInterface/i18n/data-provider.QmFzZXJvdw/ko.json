@@ -540,8 +540,8 @@
           "message": "삭제할 행"
         },
         "app.QmFzZXJvdw.action.ZGVsZXRlX3Jvdw.option.cm93.desc": {
-          "source": "Select the specific row to delete from the table by its ID. This row will be permanently removed.",
-          "message": "ID로 테이블에서 삭제할 특정 행을 선택합니다. 이 행은 영구적으로 제거됩니다."
+          "source": "Select the specific row to delete from the table by its ID. This row will be permanently removed. The list of choices has at most the first 500 rows; for another one, type its ID. Check it: a wrong ID can hit another row.",
+          "message": "ID로 테이블에서 삭제할 특정 행을 선택합니다. 이 행은 영구적으로 제거됩니다. 선택 항목에는 처음 500개까지의 행만 표시됩니다. 다른 행은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 행에 영향을 줄 수 있습니다."
         },
         "app.QmFzZXJvdw.action.Z2V0X3RhYmxlX3Jvdw.display_name": {
           "source": "Get table row",
@@ -576,8 +576,8 @@
           "message": "가져올 행"
         },
         "app.QmFzZXJvdw.action.Z2V0X3RhYmxlX3Jvdw.option.cm93.desc": {
-          "source": "Select the specific row to retrieve from the table by its ID. All data for this row will be returned.",
-          "message": "ID로 테이블에서 가져올 특정 행을 선택하세요. 이 행의 모든 데이터가 반환됩니다."
+          "source": "Select the specific row to retrieve from the table by its ID. All data for this row will be returned. The list of choices has at most the first 500 rows; for another one, type its ID.",
+          "message": "ID로 테이블에서 가져올 특정 행을 선택하세요. 이 행의 모든 데이터가 반환됩니다. 선택 항목에는 처음 500개까지의 행만 표시됩니다. 다른 행은 ID를 입력하세요."
         },
         "app.QmFzZXJvdw.action.Z2V0X3RhYmxlX2ZpZWxkcw.display_name": {
           "source": "Get table fields",
@@ -868,8 +868,8 @@
           "message": "업데이트할 행"
         },
         "app.QmFzZXJvdw.action.dXBkYXRlX3Jvdw.option.cm93.desc": {
-          "source": "Select the specific row to update by its ID. The current values of this row will be modified.",
-          "message": "ID로 업데이트할 특정 행을 선택합니다. 이 행의 현재 값이 수정됩니다."
+          "source": "Select the specific row to update by its ID. The current values of this row will be modified. The list of choices has at most the first 500 rows; for another one, type its ID. Check it: a wrong ID can hit another row.",
+          "message": "ID로 업데이트할 특정 행을 선택합니다. 이 행의 현재 값이 수정됩니다. 선택 항목에는 처음 500개까지의 행만 표시됩니다. 다른 행은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 행에 영향을 줄 수 있습니다."
         },
         "app.QmFzZXJvdw.action.dXBkYXRlX3Jvdw.option.ZGF0YQ.display_name": {
           "source": "Row data",

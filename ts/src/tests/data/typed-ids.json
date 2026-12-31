@@ -54,7 +54,8 @@
     },
     "baserow": {
       "getBaserowTableRowsAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 rows; for another one, type its ID"
       }
     },
     "canva": {
@@ -261,7 +262,6 @@
       "update_object_record/object",
       "update_object_record/record_id"
     ],
-    "baserow": ["delete_row/row", "get_table_row/row", "update_row/row"],
     "canva": [
       "create_reply/design",
       "create_thread/design",

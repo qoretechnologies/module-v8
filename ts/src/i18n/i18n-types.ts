@@ -14971,7 +14971,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​s​p​e​c​i​f​i​c​ ​r​o​w​ ​t​o​ ​d​e​l​e​t​e​ ​f​r​o​m​ ​t​h​e​ ​t​a​b​l​e​ ​b​y​ ​i​t​s​ ​I​D​.​ ​T​h​i​s​ ​r​o​w​ ​w​i​l​l​ ​b​e​ ​p​e​r​m​a​n​e​n​t​l​y​ ​r​e​m​o​v​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​s​p​e​c​i​f​i​c​ ​r​o​w​ ​t​o​ ​d​e​l​e​t​e​ ​f​r​o​m​ ​t​h​e​ ​t​a​b​l​e​ ​b​y​ ​i​t​s​ ​I​D​.​ ​T​h​i​s​ ​r​o​w​ ​w​i​l​l​ ​b​e​ ​p​e​r​m​a​n​e​n​t​l​y​ ​r​e​m​o​v​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​r​o​w​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​r​o​w​.
 							 */
 							longDesc: string
 						}
@@ -15015,7 +15015,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​s​p​e​c​i​f​i​c​ ​r​o​w​ ​t​o​ ​r​e​t​r​i​e​v​e​ ​f​r​o​m​ ​t​h​e​ ​t​a​b​l​e​ ​b​y​ ​i​t​s​ ​I​D​.​ ​A​l​l​ ​d​a​t​a​ ​f​o​r​ ​t​h​i​s​ ​r​o​w​ ​w​i​l​l​ ​b​e​ ​r​e​t​u​r​n​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​s​p​e​c​i​f​i​c​ ​r​o​w​ ​t​o​ ​r​e​t​r​i​e​v​e​ ​f​r​o​m​ ​t​h​e​ ​t​a​b​l​e​ ​b​y​ ​i​t​s​ ​I​D​.​ ​A​l​l​ ​d​a​t​a​ ​f​o​r​ ​t​h​i​s​ ​r​o​w​ ​w​i​l​l​ ​b​e​ ​r​e​t​u​r​n​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​r​o​w​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -15315,7 +15315,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​s​p​e​c​i​f​i​c​ ​r​o​w​ ​t​o​ ​u​p​d​a​t​e​ ​b​y​ ​i​t​s​ ​I​D​.​ ​T​h​e​ ​c​u​r​r​e​n​t​ ​v​a​l​u​e​s​ ​o​f​ ​t​h​i​s​ ​r​o​w​ ​w​i​l​l​ ​b​e​ ​m​o​d​i​f​i​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​s​p​e​c​i​f​i​c​ ​r​o​w​ ​t​o​ ​u​p​d​a​t​e​ ​b​y​ ​i​t​s​ ​I​D​.​ ​T​h​e​ ​c​u​r​r​e​n​t​ ​v​a​l​u​e​s​ ​o​f​ ​t​h​i​s​ ​r​o​w​ ​w​i​l​l​ ​b​e​ ​m​o​d​i​f​i​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​r​o​w​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​r​o​w​.
 							 */
 							longDesc: string
 						}
@@ -134785,7 +134785,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the specific row to delete from the table by its ID. This row will be permanently removed.
+							 * Select the specific row to delete from the table by its ID. This row will be permanently removed. The list of choices has at most the first 500 rows; for another one, type its ID. Check it: a wrong ID can hit another row.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -134829,7 +134829,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the specific row to retrieve from the table by its ID. All data for this row will be returned.
+							 * Select the specific row to retrieve from the table by its ID. All data for this row will be returned. The list of choices has at most the first 500 rows; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -135129,7 +135129,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the specific row to update by its ID. The current values of this row will be modified.
+							 * Select the specific row to update by its ID. The current values of this row will be modified. The list of choices has at most the first 500 rows; for another one, type its ID. Check it: a wrong ID can hit another row.
 							 */
 							longDesc: () => LocalizedString
 						}

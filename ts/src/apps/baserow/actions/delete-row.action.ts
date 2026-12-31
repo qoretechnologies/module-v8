@@ -4,7 +4,8 @@ import { baserowClient } from '../client';
 import { BASEROW_APP_NAME, BaserowError } from '../constants';
 import { getBaserowTableAllowedValues } from '../helpers/get-table-allowed-values';
 import { getBaserowTableRowsAllowedValues } from '../helpers/get-table-row-allowed-values';
-import { encodePathId } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'delete_row';
 
@@ -18,6 +19,7 @@ const options = {
   row: {
     type: 'number',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getBaserowTableRowsAllowedValues,
     depends_on: ['table'],
   },
@@ -37,13 +39,10 @@ const deleteTableRow = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     try {
-      await baserowClient.delete(
-        `database/rows/table/${encodePathId(table, 'table', BaserowError)}/${encodePathId(row, 'row', BaserowError)}`,
-        {
-          token,
-          connectionOptions: { url },
-        }
-      );
+      await baserowClient.delete(apiPath`database/rows/table/${table}/${typedId(row, 'row')}`, {
+        token,
+        connectionOptions: { url },
+      });
     } catch (error) {
       throw new BaserowError(`Failed to ${humanizeNameTitle(action)}: ${error}`);
     }

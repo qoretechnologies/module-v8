@@ -4,6 +4,7 @@ import {
   mapColumnFormatToObject,
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
+import { apiPath } from '../../../../global/helpers/path-id';
 import { baserowClient } from '../../client';
 import { BaserowError } from '../../constants';
 import { getBaserowTableIdByName } from './constants';
@@ -30,7 +31,7 @@ export const createBaserowRecords: TQoreCreateRecordsFunction = async (
     const items = mapColumnFormatToObject(records);
 
     const createdRecords = await baserowClient.post<{ items: Record<string, any>[] }>(
-      `database/rows/table/${tableId}/batch`,
+      apiPath`database/rows/table/${tableId}/batch`,
       { items },
       {
         token,

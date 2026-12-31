@@ -76,7 +76,7 @@ Your database token that grants access to specific workspaces and tables. Tokens
           displayName: 'Row',
           shortDesc: 'The row to delete',
           longDesc:
-            'Select the specific row to delete from the table by its ID. This row will be permanently removed.',
+            'Select the specific row to delete from the table by its ID. This row will be permanently removed. The list of choices has at most the first 500 rows; for another one, type its ID. Check it: a wrong ID can hit another row.',
         },
       },
     },
@@ -96,7 +96,7 @@ Your database token that grants access to specific workspaces and tables. Tokens
           displayName: 'Row',
           shortDesc: 'The row to retrieve',
           longDesc:
-            'Select the specific row to retrieve from the table by its ID. All data for this row will be returned.',
+            'Select the specific row to retrieve from the table by its ID. All data for this row will be returned. The list of choices has at most the first 500 rows; for another one, type its ID.',
         },
       },
     },
@@ -234,7 +234,7 @@ Your database token that grants access to specific workspaces and tables. Tokens
           displayName: 'Row',
           shortDesc: 'The row to update',
           longDesc:
-            'Select the specific row to update by its ID. The current values of this row will be modified.',
+            'Select the specific row to update by its ID. The current values of this row will be modified. The list of choices has at most the first 500 rows; for another one, type its ID. Check it: a wrong ID can hit another row.',
         },
         data: {
           displayName: 'Row data',

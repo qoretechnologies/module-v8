@@ -1,6 +1,7 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { baserowClient } from '../client';
 import { BASEROW_APP_NAME, BaserowError } from '../constants';
 import { getBaserowTableColumnsResponseType } from '../helpers/get-table-fields';
@@ -186,7 +187,7 @@ const fetchLatestRows = async (
     const getPage = async (page: number) => {
       const { results } = await baserowClient.get<{
         results?: Awaited<ReturnType<typeof fetchLatestRows>>;
-      }>(`database/rows/table/${table}`, {
+      }>(apiPath`database/rows/table/${table}`, {
         token,
         connectionOptions: { url },
         params: {
@@ -224,7 +225,7 @@ const getBaserowRowCount = async (options: TFetchRowsOptions): Promise<number> =
   const { token, table, url, filter, search } = options;
 
   const response = await baserowClient.get<{ count: number }>(
-    `database/rows/table/${table}/count`,
+    apiPath`database/rows/table/${table}/count`,
     {
       token,
       connectionOptions: { url },

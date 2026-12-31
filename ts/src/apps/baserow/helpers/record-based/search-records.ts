@@ -3,6 +3,7 @@ import {
   TQoreSearchRecordsIterator,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, mapObjectToColumnFormat } from '../../../../global/helpers';
+import { apiPath } from '../../../../global/helpers/path-id';
 import { baserowClient } from '../../client';
 import { BaserowError } from '../../constants';
 import { buildBaserowFilter } from './apply-where-condition';
@@ -56,11 +57,14 @@ export const searchBaserowRecords: TQoreSearchRecordsFunction = async (ctx, wher
     let returned = 0;
 
     const readPage = async () => {
-      const response = await baserowClient.get<TBaserowPage>(`database/rows/table/${tableId}`, {
-        token,
-        connectionOptions: { url },
-        params: { ...filterParams, page: String(page), size: String(pageSize) },
-      });
+      const response = await baserowClient.get<TBaserowPage>(
+        apiPath`database/rows/table/${tableId}`,
+        {
+          token,
+          connectionOptions: { url },
+          params: { ...filterParams, page: String(page), size: String(pageSize) },
+        }
+      );
       const { count, results } = response || {};
 
       if (!Number.isSafeInteger(count) || (count as number) < 0 || !Array.isArray(results)) {

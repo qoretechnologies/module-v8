@@ -4,6 +4,7 @@ import {
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { baserowClient } from '../client';
 import { BaserowError } from '../constants';
 
@@ -42,7 +43,7 @@ export const getBaserowTableRowsAllowedValues: TQoreGetAllowedValuesFunction<
   });
 
   return await baserowClient.fetchAllowedValues<BaserowItem>({
-    path: `database/rows/table/${table}`,
+    path: apiPath`database/rows/table/${table}`,
     token,
     connectionOptions: { url },
     params: {

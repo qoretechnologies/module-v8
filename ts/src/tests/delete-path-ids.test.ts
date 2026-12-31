@@ -326,12 +326,6 @@ const ROWS: TRow[] = [
   row(
     'baserow',
     'delete_row',
-    (id) => ({ table: 1, row: id }),
-    (id) => `DELETE /api/database/rows/table/1/${id}/`
-  ),
-  row(
-    'baserow',
-    'delete_row',
     (id) => ({ table: id, row: 1 }),
     (id) => `DELETE /api/database/rows/table/${id}/1/`
   ),
@@ -664,6 +658,12 @@ const ROWS: TRow[] = [
 // a slash separates the names in the name of a message
 // the IDs of these apps are whole numbers
 const NUMBER_ROWS: TRow[] = [
+  row(
+    'baserow',
+    'delete_row',
+    (id) => ({ table: 1, row: id }),
+    (id) => `DELETE /api/database/rows/table/1/${id}/`
+  ),
   row(
     'coppercrm',
     'delete_company',
