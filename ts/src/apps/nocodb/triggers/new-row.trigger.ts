@@ -34,6 +34,9 @@ const options = {
   },
 } satisfies TQoreOptions;
 
+/** The newest items, which each poll looks at. */
+const ITEMS_PER_POLL = 100;
+
 const NewRow = QoreAppCreator.createLocalizedTrigger({
   app: NOCODB_APP_NAME,
   action,
@@ -61,6 +64,7 @@ const NewRow = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: `nocodb_${action}`,
+      listLimit: ITEMS_PER_POLL,
       uniqueField: 'id', // v3 uses lowercase 'id'
       getItems,
       update,
@@ -118,7 +122,7 @@ const fetchLatestRows = async (
   }>
 > => {
   const { token, table, url, baseId, where } = options;
-  const limit = 100;
+  const limit = ITEMS_PER_POLL;
 
   try {
     const queryParams: Record<string, string> = {

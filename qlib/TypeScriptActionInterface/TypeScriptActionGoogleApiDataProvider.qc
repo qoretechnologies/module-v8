@@ -81,6 +81,9 @@ public class TypeScriptActionGoogleApiDataProvider inherits TypeScriptActionApiD
         if (!api) {
             return call_api.doRequest(req, request_options);
         }
+        # the client that was made can have logged in
+        TenantClientScope client_scope();
+        on_exit delete client_scope;
         return getAsyncValue(api, req, request_options, getCallContextInfo());
     }
 

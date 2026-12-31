@@ -920,8 +920,8 @@
           "message": "Спрацьовує, коли в Google Tasks створюється нове завдання"
         },
         "app.R29vZ2xlVGFza3M.action.bmV3X3Rhc2s.desc": {
-          "source": "Monitors your Google Tasks lists and triggers when a new task is added to the specified task list.",
-          "message": "Відстежує ваші списки Google Tasks і спрацьовує, коли до вказаного списку додається нове завдання."
+          "source": "Monitors your Google Tasks lists and triggers when a new task is added to the specified task list. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Відстежує ваші списки Google Tasks і спрацьовує, коли до вказаного списку додається нове завдання. Якщо їх загалом понад 1000, цей тригер може пропустити деякі з них."
         },
         "app.R29vZ2xlVGFza3M.action.bmV3X3Rhc2s.option.dGFza0xpc3Q.display_name": {
           "source": "Task list",

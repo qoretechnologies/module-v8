@@ -669,9 +669,9 @@ class TenantHostScopeTest inherits QUnit::Test {
         assertTrue(exists (select lines, $1.find("tenant-line-1 yyyyyyyy") >= 0)[0], "the error's text");
         assertTrue(exists (select lines, $1.find("00-zzzzzzzz") >= 0)[0], "the names of the request");
         # the module's own thread can log errors of the host at the same time, with their call stacks: it starts the app
-        # of initErrorTest() again
+        # of initErrorTest() again; a line of a tenant is never left out, whatever its text names
         lines = select lines, $1.find(PendingPrefix) < 0
-            || $1 =~ /tenant-line|injected-line|yyyyyyyy|xxxxxxxx|zzzzzzzz/;
+            || $1 =~ /tenant call: |tenant-line|injected-line|yyyyyyyy|xxxxxxxx|zzzzzzzz/;
         assertEq(MaxTenantLine, max(map $1.length(), lines), "the length of the longest line");
     }
 

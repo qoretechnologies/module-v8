@@ -118,6 +118,9 @@ const OutlookNewEmailTrigger = QoreAppCreator.createLocalizedTrigger<
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'outlook_new_email',
+      listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
+      // with this option, the trigger asked for no order before
+      ...(hasAttachmentsFilter !== undefined && { listVersion: 2, previousListLimit: 0 }),
       uniqueField: 'id',
       getItems,
       update: customUpdate,
@@ -294,10 +297,13 @@ const getLastOutlookEmails = async (token: string, hasAttachments?: boolean) => 
       )
       .top(DEFAULT_TRIGGER_POLL_ITEM_LIMIT);
 
+    request.orderby('receivedDateTime desc');
+
     if (hasAttachments !== undefined) {
-      request.filter(`hasAttachments eq ${hasAttachments}`);
-    } else {
-      request.orderby('receivedDateTime desc');
+      // a field that the messages are sorted by has to come first in the filter
+      request.filter(
+        `receivedDateTime ge 1900-01-01T00:00:00Z and hasAttachments eq ${hasAttachments}`
+      );
     }
 
     const response: PageCollection = await request.get();

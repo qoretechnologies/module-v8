@@ -588,8 +588,8 @@
           "message": "Spustí se při vytvoření, zahájení nebo ukončení schůzky Zoom."
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.desc": {
-          "source": "Monitors Zoom meetings and triggers when meetings are created, started (live), or ended (previous meetings) based on the selected event type. Returns meeting details including topic, duration, join URL, and meeting type.",
-          "message": "Monitoruje schůzky Zoom a spouští se při vytvoření, zahájení (probíhající) nebo ukončení schůzky (minulé schůzky) na základě vybraného typu události. Vrací podrobnosti o schůzce včetně tématu, trvání, adresy URL pro připojení a typu schůzky."
+          "source": "Monitors Zoom meetings and triggers when meetings are created, started (live), or ended (previous meetings) based on the selected event type. Returns meeting details including topic, duration, join URL, and meeting type. Except in a workspace: if there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Monitoruje schůzky Zoom a spouští se při vytvoření, zahájení (probíhající) nebo ukončení schůzky (minulé schůzky) na základě vybraného typu události. Vrací podrobnosti o schůzce včetně tématu, trvání, adresy URL pro připojení a typu schůzky. Mimo pracovní prostor platí: pokud jich je celkem více než 1 000, může tento spouštěč některé přehlédnout."
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmc.option.bWVldGluZ19ldmVudF90eXBl.display_name": {
           "source": "Meeting event type",
@@ -624,8 +624,8 @@
           "message": "Spustí se při vytvoření nového webináře Zoom."
         },
         "app.Wm9vbQ.action.bmV3X3dlYmluYXI.desc": {
-          "source": "Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, and webinar type.",
-          "message": "Monitoruje webináře Zoom a spouští se při vytvoření nových webinářů. Vrací podrobnosti o webináři včetně tématu, trvání, adresy URL pro připojení a typu webináře."
+          "source": "Monitors Zoom webinars and triggers when new webinars are created. Returns webinar details including topic, duration, join URL, and webinar type. Except in a workspace: if there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Monitoruje webináře Zoom a spouští se při vytvoření nových webinářů. Vrací podrobnosti o webináři včetně tématu, trvání, adresy URL pro připojení a typu webináře. Mimo pracovní prostor platí: pokud jich je celkem více než 1 000, může tento spouštěč některé přehlédnout."
         },
         "app.Wm9vbQ.action.bmV3X21lZXRpbmdfc3VtbWFyeQ.display_name": {
           "source": "New meeting summary",

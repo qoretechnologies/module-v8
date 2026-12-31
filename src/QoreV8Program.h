@@ -410,6 +410,18 @@ public:
         std::lock_guard<std::mutex> l(heap_check_sched_lock);
         heap_check_fail_drains = n;
     }
+
+    //! Calls code while the calling thread holds the program lock, or the lock of the program's %Qore values if
+    //! \a values is true, for tests; the code must not use the program
+    DLLLOCAL void dbgCallLocked(const ResolvedCallReferenceNode* code, bool values, ExceptionSink* xsink) {
+        if (values) {
+            std::lock_guard<std::mutex> guard(values_m);
+            ValueHolder rv(code->execValue(nullptr, xsink), xsink);
+        } else {
+            AutoLocker al(m);
+            ValueHolder rv(code->execValue(nullptr, xsink), xsink);
+        }
+    }
 #endif
 
     //! Returns the interrupts requested for heap checks, their callbacks that ran, the checks made, and the
@@ -682,8 +694,18 @@ public:
     }
 
     //! Sets the "save object callback" for %Qore values managed by JavaScript objects
+    /** An exception is raised in a child process created with fork()
+    */
     DLLLOCAL void setSaveReferenceCallback(const ResolvedCallReferenceNode* save_ref_callback,
             ExceptionSink* xsink = nullptr) {
+        // no lock is acquired in the child: a thread that does not exist there could have held it when the process was
+        // copied
+        if (qore_v8_forked_child()) {
+            if (xsink) {
+                raiseForkedChildError(xsink);
+            }
+            return;
+        }
         //printd(5, "QorePythonProgram::setSaveObjectCallback() this: %p old: %p new: %p\n", this,
         //  *this->save_object_callback, save_object_callback);
         ResolvedCallReferenceNode* new_cb = save_ref_callback ? save_ref_callback->refRefSelf() : nullptr;
@@ -767,7 +789,14 @@ public:
         }
     }
 
+    //! Returns the program's object with a new reference, or nullptr if there is none
+    /** Always returns nullptr in a child process created with fork(), where the lock is not acquired: a thread that
+        does not exist in the child could have held it when the process was copied
+    */
     DLLLOCAL QoreObject* getReferencedObject() {
+        if (qore_v8_forked_child()) {
+            return nullptr;
+        }
         std::lock_guard<std::mutex> guard(values_m);
         return self ? self->objectRefSelf() : nullptr;
     }
@@ -777,7 +806,9 @@ public:
 
     //! Returns a referenced pointer to the wrapping QoreObject (if live) for QoreV8Object's registration check
     //! visitor (qore#9853)
-    /** @param obj set to a new reference to the wrapping object, or nullptr if there is none or it is being destroyed
+    /** Not called in a child process created with fork(), as it acquires a lock (see QoreV8Object::getValuesForCheck())
+
+        @param obj set to a new reference to the wrapping object, or nullptr if there is none or it is being destroyed
         @param has_object set to true if the program still has its wrapping object
         @param is_destroying set to true if the destruction of the program waits for the code that runs in it
     */

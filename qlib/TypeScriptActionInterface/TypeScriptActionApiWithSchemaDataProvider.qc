@@ -1058,6 +1058,9 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
         # another one meanwhile
         RestConnection conn = self.conn;
         RestClient client = cast<RestClient>(TenantActionRunner::getConnectionClient(conn, False, True, self));
+        # it can have logged in: a function of the app that is refused from here on does not say that nothing happened
+        TenantClientScope client_scope();
+        on_exit delete client_scope;
         if (req && req.typeCode() == NT_HASH) {
             checkUpdateRestOptions(client, req, conn);
         }
@@ -1123,6 +1126,10 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
         } catch (hash<ExceptionInfo> ex) {
             # a request that only reads can be repeated
             if (DataProviderReadOnlyHttpMethods{prov.getMethod().upr()}) {
+                if (ex.err == TenantActionRunner::ErrorUnsupported) {
+                    rethrow ex.err, ex.desc, countRequest(ex.err, ex.arg);
+                }
+                # the same error, as a CancellationScope of the caller knows its cancellation by it
                 rethrow;
             }
             hash<auto> err = getAnsweredError(answer, ex);
@@ -1164,14 +1171,16 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
             id ? sprintf(", ID %y", id) : "; no ID is shown", text);
         if (inlist(ex.err, TsaiProcessState::StopErrors) || ex.err =~ /^TS-TENANT-/) {
             auto arg = ex.arg;
-            if (arg.typeCode() == NT_HASH) {
+            # the argument of a cancellation stays the same hash: a copy would hide from a CancellationScope of the
+            # caller that the cancellation is its own (CancellationScope::isOwn())
+            if (arg.typeCode() == NT_HASH && (arg.hasKey("alterr") || arg.hasKey("may_have_completed"))) {
                 arg = cast<hash>(arg) - "alterr";
                 if (arg.hasKey("may_have_completed")) {
                     # the key tells about the converter's call only; the request of the action was carried out
                     arg.may_have_completed = True;
                 }
             }
-            return {"err": ex.err, "desc": desc, "arg": arg};
+            return {"err": ex.err, "desc": desc, "arg": countRequest(ex.err, arg)};
         }
         # the original argument is not given: it can have an "alterr" key, or data of the answer
         return {
@@ -1183,6 +1192,21 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
                 "err": ex.err,
             },
         };
+    }
+
+    #! Returns the argument of an error with the action's own request, which the service answered, in the count
+    /** The converter's call knows its own requests only
+
+        @param err the error code
+        @param arg the argument of the error
+
+        @return the argument; changed for a refusal of the converter (\c TS-TENANT-APP-UNSUPPORTED) only
+    */
+    private:internal static auto countRequest(string err, auto arg) {
+        if (err != TenantActionRunner::ErrorUnsupported || arg.typeCode() != NT_HASH) {
+            return arg;
+        }
+        return cast<hash>(arg) + {"started": True, "requests_sent": (arg.requests_sent ?? 0) + 1};
     }
 
     #! Returns the ID that the service gave with its answer, if it can be shown

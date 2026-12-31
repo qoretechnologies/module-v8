@@ -1,0 +1,859 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires qore >= 3.0
+%requires QUnit
+%requires FsUtil
+%requires HttpServer
+%requires Mime
+%requires json
+%requires v8
+%requires DataProvider
+%requires FileDataProvider
+%requires ConnectionProvider
+%requires TypeScriptActionInterface
+
+%exec-class TenantAppStatusTest
+
+#! Counts the requests that arrive; "/hop" redirects to "/end"
+class CountingHandler inherits AbstractHttpRequestHandler {
+    public {
+        static Sequence count(0);
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        count.next();
+        if (hdr.path =~ /hop/) {
+            return makeResponse(302, "moved", {"Location": "/end"});
+        }
+        return makeResponse(200, "end", {"Content-Type": MimeTypeText});
+    }
+}
+
+#! The status of an app for tenants, and what the refusal of an app or an action says about the call
+class TenantAppStatusTest inherits QUnit::Test {
+    private {
+        TmpDir tmp();
+        HttpServer server;
+        string url;
+        #! the pools of the apps stay as long as the test
+        list<JavaScriptProgramPool> pools = ();
+        #! code of a tenant
+        Program tenant_pgm;
+        #! the host's code that serves a tenant's request
+        Program sandbox_pgm;
+
+        const Unsupported = "TS-TENANT-APP-UNSUPPORTED";
+        const Ctx = <TsTenantContext>{"tenant": "t"};
+
+        #! what the functions of the test app do
+        const Actions = "{
+    plain: async () => ({ok: true}),
+    first: async () => { require('fs'); },
+    after_one: async (o) => { await fetch(o.url + '/one'); require('fs'); },
+    after_redirect: async (o) => { await fetch(o.url + '/hop'); require('fs'); },
+    after_refused: async () => {
+        await fetch('ftp://127.0.0.1/').catch(() => {});
+        await fetch('http://u:p@127.0.0.1/').catch(() => {});
+        await fetch('http://127.0.0.1:1/').catch(() => {});
+        require('fs');
+    },
+    two: async (o) => { await Promise.all([fetch(o.url + '/a'), (async () => { require('fs'); })()]); },
+    wrapped: async (o) => {
+        await fetch(o.url + '/one');
+        try { require('fs'); } catch (e) { throw new Error('Failed to do it: ' + e.message); }
+    },
+    handled: async () => { try { require('fs'); } catch (e) {} return {ok: true}; },
+    unused: async (o) => { if (o.never) { await import('fs'); } return {ok: true}; },
+    other: async () => { require('vm'); },
+    text: async (o) => { throw new Error(o.url); },
+    body: async (o) => {
+        await fetch(o.url, {method: 'POST', body: 'x'.repeat(2000)}).catch(() => {});
+        require('fs');
+    },
+}";
+    }
+
+    constructor() : QUnit::Test("TenantAppStatus", "1.0", \ARGV) {
+        addTestCase("apps that were not probed, and names of no app", \unprobedTest());
+        addTestCase("a probe", \probeTest());
+        addTestCase("the reasons of an unavailable app", \reasonsTest());
+        addTestCase("an app that the build of a call finds unavailable", \callTest());
+        addTestCase("invalidation and registration", \invalidateTest());
+        addTestCase("reads and calls while an app is probed", \pendingTest());
+        addTestCase("two probes of one app", \sharedProbeTest());
+        addTestCase("a probe that is cancelled", \cancelTest());
+        addTestCase("a probe whose app changes meanwhile", \discardTest());
+        addTestCase("a call whose app changes meanwhile", \changedTest());
+        addTestCase("refusals while a function runs", \runningTest());
+        addTestCase("the text of a refusal in an error of the app", \textTest());
+        addTestCase("many refusals of many actions", \fullTest());
+        addTestCase("the names of a refusal", \namesTest());
+        addTestCase("a refusal after the refusal of a body", \bodyTest());
+        addTestCase("refusals of a poll and an event source", \eventTest());
+        addTestCase("a refusal in an error that the host maps", \mapErrorTest());
+        addTestCase("a refusal after a login", \loginTest());
+        addTestCase("what a sandbox sees", \sandboxTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        server = new HttpServer();
+        server.setHandler("count", "", NOTHING, new CountingHandler());
+        server.setDefaultHandler("count", new CountingHandler());
+        url = sprintf("http://127.0.0.1:%d", server.addListener(<HttpListenerOptionInfo>{"service": 0}).port);
+
+        string source = "
+hash<auto> sub attempt(code c) {
+    try {
+        return {\"result\": call_function(c)};
+    } catch (hash<ExceptionInfo> ex) {
+        return {\"err\": ex.err, \"desc\": ex.desc, \"arg\": ex.arg};
+    }
+}
+auto sub run(code c) { return c(); }
+hash<auto> sub read(string f, softlist<auto> args) {
+    return attempt(auto sub () {
+        return call_static_method_args(\"TenantActionRunner\", f, args);
+    });
+}
+hash<auto> sub info(string app, string action) {
+    return TenantActionRunner::getActionInfo(<TsTenantContext>{\"tenant\": \"t\"}, app, action);
+}
+hash<auto> sub execAction(string app, string action, auto req) {
+    return attempt(auto sub () {
+        return TenantActionRunner::exec(<TsTenantContext>{\"tenant\": \"t\"}, app, action, req);
+    });
+}";
+        tenant_pgm = newSandbox(source);
+        sandbox_pgm = newSandbox(source);
+    }
+
+    #! the module does not know the call of such an error, and so not the number of its requests
+    mapErrorTest() {
+        hash<ExceptionInfo> ex;
+        try {
+            throw "JAVASCRIPT-EXCEPTION", "Error: QORE_TENANT_DENIED_BUILTIN: fs is not available";
+        } catch (hash<ExceptionInfo> e) {
+            ex = e;
+        }
+        hash<ExceptionInfo> rv = TenantActionRunner::mapError("st-run", ex);
+        assertEq("TS-TENANT-APP-UNSUPPORTED", rv.err);
+        assertEq({"app": "st-run", "started": True}, rv.arg);
+    }
+
+    private static Program newSandbox(string source) {
+        Program pgm(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        pgm.loadModule("TypeScriptActionInterface");
+        pgm.parse(source, "sandboxed");
+        SandboxManager sm();
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            call_object_method(sm, "setIsolationDomain", "t");
+        }
+        pgm.setSandboxManager(sm);
+        return pgm;
+    }
+
+    globalTearDown() {
+        TenantActionRunner::setTestProbeHook();
+        delete server;
+    }
+
+    tearDown() {
+        TenantActionRunner::setTestProbeHook();
+    }
+
+    #! Registers an app
+    /** @param app the name of the app
+        @param head code at the top of its file
+
+        @return the path of the file
+    */
+    private string register(string app, string head = "") {
+        string script = sprintf("%s/%s.js", tmp.path, app);
+        write(script, sprintf("%s
+const text = (n) => ({display_name: n, short_desc: n, desc: n});
+const app = %s;
+const actions = %s;
+const event_info = {desc: 'an event', type: {type: 'hash', fields: {}}};
+const options = {url: {type: 'string', ...text('url'), required: false}};
+const run_events = async (ctx, emit, stop, checkpoint) => { await fetch(ctx.opts.url + '/event'); require('fs'); };
+exports.actionsCatalogue = {registerAppActions: (api) => {
+    api.registerApp({name: app, ...text(app), groups: ['Other'], logo: 'PHN2Zy8+', logo_file_name: 'test.svg',
+        logo_mime_type: 'image/svg+xml', rest: {data: 'json', url: 'tsrest-' + app + '://127.0.0.1'}, dynamic: true});
+    if (typeof more !== 'undefined') {
+        Object.assign(actions, more);
+    }
+    for (const name of Object.keys(actions)) {
+        api.registerAction({app, action: name, ...text(name), action_code: 2, api_function: actions[name], options});
+    }
+    api.registerAction({app, action: 'events', ...text('events'), action_code: 1, event_info, options,
+        single_poll: true, event_function: run_events});
+}};
+", head, make_json(app), Actions));
+        push pools, new JavaScriptProgramPool(sprintf("globalThis.require = require('module').createRequire(%s);
+var exports = {};
+async function runWithTimeout(p, d) { return await (typeof p === 'function' ? p() : p); }
+%s", make_json(script), ReadOnlyFile::readTextFile(script)), script, sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TypeScriptActionInterface::initApp(app, True);
+        return script;
+    }
+
+    private static write(string path, string text) {
+        File f();
+        f.open2(path, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+        f.write(text);
+    }
+
+    #! Returns the error of a call, or its result with the key "result"
+    private static hash<auto> attempt(code c) {
+        # a thread stays cancelled, and could not deliver what is returned
+        on_exit clear_thread_cancel();
+        try {
+            return {"result": call_function(c)};
+        } catch (hash<ExceptionInfo> ex) {
+            return {"err": ex.err, "desc": ex.desc, "arg": ex.arg};
+        }
+    }
+
+    private static hash<auto> exec(string app, string action, auto req) {
+        return TenantAppStatusTest::attempt(auto sub () {
+            return TenantActionRunner::exec(Ctx, app, action, req);
+        });
+    }
+
+    #! Checks that the generation has grown since an earlier value, and that the app's status has the new one
+    private int checkChange(int before, string app) {
+        int now = TenantActionRunner::getAppStatusGeneration();
+        assertGt(before, now, app);
+        assertEq(now, TenantActionRunner::getAppStatus(app).generation, app);
+        return now;
+    }
+
+    unprobedTest() {
+        assertNothing(TenantActionRunner::getAppStatus("NoSuchApp"));
+        # an app of Qore
+        assertTrue(exists DataProviderActionCatalog::getApp("Filesystem"));
+        assertNothing(TenantActionRunner::getAppStatus("Filesystem"));
+
+        int before = TenantActionRunner::getAppStatusGeneration();
+        register("st-new");
+        hash<TsTenantAppStatus> status = TenantActionRunner::getAppStatus("st-new");
+        assertEq(<TsTenantAppStatus>{"app": "st-new", "state": "unprobed", "generation": 0, "source": "none",
+            "reason": "unlisted"}, status);
+        assertEq(before, TenantActionRunner::getAppStatusGeneration());
+        assertEq(status, TenantActionRunner::getAppStatuses()."st-new");
+        assertFalse(TenantActionRunner::getAppStatuses().hasKey("Filesystem"));
+        # its calls are made
+        assertTrue(TenantActionRunner::getActionInfo(Ctx, "st-new", "plain").tenant_available);
+        assertEq({"result": {"ok": True}}, exec("st-new", "plain", NOTHING));
+        assertEq(status, TenantActionRunner::getAppStatus("st-new"));
+        assertTrue(TenantActionRunner::Features.app_status);
+        assertTrue(TenantActionRunner::Features.refusal_started);
+    }
+
+    probeTest() {
+        register("st-probe");
+        int before = TenantActionRunner::getAppStatusGeneration();
+        date start = now_us();
+        hash<auto> probe = TenantActionRunner::probeApps("st-probe")."st-probe";
+        assertTrue(probe.available, sprintf("%y", probe));
+        checkChange(before, "st-probe");
+        hash<TsTenantAppStatus> status = TenantActionRunner::getAppStatus("st-probe");
+        assertEq(("available", "probe"), (status.state, status.source));
+        assertTrue(status.probed >= start && status.probed <= now_us());
+        assertFalse(exists status.reason);
+        assertEq({}, status.unavailable_actions);
+        # what the sources name is a hint: the file of the script is that of all its actions
+        hash<auto> hint = {"builtin": "fs"};
+        assertEq("fs", probe.possibly_unavailable.plain.builtin, sprintf("%y", probe));
+        assertEq(hint, map {$1.key: $1.value}, status.possibly_unavailable.plain.pairIterator(), exists $1.value);
+        hash<auto> info = TenantActionRunner::getActionInfo(Ctx, "st-probe", "plain");
+        assertTrue(info.tenant_available);
+        assertEq(hint, info.possibly_unavailable);
+        assertEq({"result": {"ok": True}}, exec("st-probe", "plain", NOTHING));
+        assertEq({"result": {"ok": True}}, exec("st-probe", "unused", {"url": url}));
+        assertTrue(TenantActionRunner::supportsPoll("st-probe", "events"));
+        assertEq(status, TenantActionRunner::getAppStatus("st-probe"));
+    }
+
+    reasonsTest() {
+        # the files are changed after the registration, so that only the build for a tenant fails
+        hash<auto> scripts = map {$1: register($1)}, ("st-builtin", "st-load", "st-scan");
+        write(tmp.path + "/bad.js", "const a = ;\n");
+        hash<auto> heads = {
+            "st-builtin": "require('vm');",
+            "st-load": "throw new Error('planned');",
+            "st-scan": "const later = () => require('./bad.js');",
+        };
+        map write(scripts{$1.key}, $1.value + "\n" + ReadOnlyFile::readTextFile(scripts{$1.key})),
+            heads.pairIterator();
+        # an app that fails does not keep the others from being probed
+        hash<auto> probe = TenantActionRunner::probeApps(keys heads);
+        hash<auto> statuses = TenantActionRunner::getAppStatuses();
+        foreach hash<auto> i in (("st-builtin": "builtin", "st-load": "load", "st-scan": "scan").pairIterator()) {
+            hash<TsTenantAppStatus> status = statuses{i.key};
+            assertFalse(probe{i.key}.available, i.key);
+            assertEq(("unavailable", "probe", i.value), (status.state, status.source, status.reason), i.key);
+            assertEq(probe{i.key}.error, status.error, i.key);
+            assertEq(i.value == "builtin", !exists status.error, i.key);
+            assertEq(i.value == "builtin" ? "vm" : NOTHING, status.builtin, i.key);
+            # refused before anything of the app is called, whatever the reason
+            hash<auto> refusal = {"err": Unsupported, "desc": sprintf("app %y is not available for tenants", i.key),
+                "arg": {"app": i.key, "started": False}};
+            assertEq(refusal, exec(i.key, "plain", NOTHING), i.key);
+            assertEq(refusal, attempt(auto sub () { return TenantActionRunner::startEvents(Ctx, i.key, "events"); }));
+            assertEq(refusal, attempt(auto sub () {
+                return TenantActionRunner::startPoll(Ctx, i.key, "events", NOTHING, NOTHING, <TsTenantPollOptions>{});
+            }));
+            assertFalse(TenantActionRunner::supportsPoll(i.key, "events"), i.key);
+            hash<auto> info = TenantActionRunner::getActionInfo(Ctx, i.key, "plain");
+            assertFalse(info.tenant_available, i.key);
+            assertEq(status.builtin, info.tenant_unsupported_builtin, i.key);
+        }
+        assertRegex("planned", statuses."st-load".error);
+
+        # an app that was repaired is available after the next probe
+        int before = TenantActionRunner::getAppStatusGeneration();
+        write(scripts."st-builtin", replace(ReadOnlyFile::readTextFile(scripts."st-builtin"), heads."st-builtin", ""));
+        assertTrue(TenantActionRunner::probeApps("st-builtin")."st-builtin".available);
+        checkChange(before, "st-builtin");
+        hash<TsTenantAppStatus> status = TenantActionRunner::getAppStatus("st-builtin");
+        assertEq("available", status.state);
+        assertFalse(exists status.builtin);
+        assertEq({"result": {"ok": True}}, exec("st-builtin", "plain", NOTHING));
+    }
+
+    callTest() {
+        string script = register("st-call");
+        string source = ReadOnlyFile::readTextFile(script);
+        hash<auto> refusal = {"err": Unsupported, "desc": "app \"st-call\" is not available for tenants",
+            "arg": {"app": "st-call", "started": False}};
+        # an error that can be a passing one is not recorded
+        write(script, "throw new Error('planned');");
+        assertEq(refusal, exec("st-call", "plain", NOTHING));
+        assertEq("unprobed", TenantActionRunner::getAppStatus("st-call").state);
+        # a builtin is
+        write(script, "require('vm');\n" + source);
+        int before = TenantActionRunner::getAppStatusGeneration();
+        assertEq(refusal, exec("st-call", "plain", NOTHING));
+        before = checkChange(before, "st-call");
+        hash<TsTenantAppStatus> status = TenantActionRunner::getAppStatus("st-call");
+        assertEq(("unavailable", "call", "builtin", "vm"), (status.state, status.source, status.reason,
+            status.builtin));
+        assertTrue(exists status.probed);
+        # the next call changes nothing
+        assertEq(refusal, exec("st-call", "plain", NOTHING));
+        assertEq(status, TenantActionRunner::getAppStatus("st-call"));
+        assertEq(before, TenantActionRunner::getAppStatusGeneration());
+    }
+
+    invalidateTest() {
+        register("st-inv");
+        TenantActionRunner::probeApps("st-inv");
+        exec("st-inv", "first", {"url": url});
+        assertEq(1, TenantActionRunner::getAppStatus("st-inv").refused_at_runtime.size());
+        int before = TenantActionRunner::getAppStatusGeneration();
+        assertGt(before, TenantActionRunner::invalidateAppStatuses(("st-inv", "NoSuchApp")));
+        before = checkChange(before, "st-inv");
+        hash<TsTenantAppStatus> unprobed({"app": "st-inv", "state": "unprobed", "generation": before,
+            "source": "none", "reason": "unlisted"});
+        assertEq(unprobed, TenantActionRunner::getAppStatus("st-inv"));
+        assertNothing(TenantActionRunner::getAppStatus("NoSuchApp"));
+        # nothing changes for an app without a result
+        assertEq(before, TenantActionRunner::invalidateAppStatuses("st-inv"));
+        assertEq(unprobed, TenantActionRunner::getAppStatus("st-inv"));
+
+        # an app that is removed is unknown; one that is registered with its name has nothing of it
+        TenantActionRunner::probeApps("st-inv");
+        before = TenantActionRunner::getAppStatusGeneration();
+        TypeScriptActionInterface::deregisterDynamicApp("st-inv");
+        assertGt(before, TenantActionRunner::getAppStatusGeneration());
+        assertNothing(TenantActionRunner::getAppStatus("st-inv"));
+        assertFalse(TenantActionRunner::getAppStatuses().hasKey("st-inv"));
+        before = TenantActionRunner::getAppStatusGeneration();
+        register("st-inv");
+        before = checkChange(before, "st-inv");
+        assertEq(("unprobed", "none"), TenantActionRunner::getAppStatus("st-inv"){"state", "source"}.values());
+
+        # without a list, all apps
+        TenantActionRunner::probeApps("st-inv");
+        TenantActionRunner::invalidateAppStatuses();
+        assertEq(("unprobed",), keys map {$1.state: True}, TenantActionRunner::getAppStatuses().iterator());
+    }
+
+    #! Begins probes in a thread that wait after the app was loaded, and returns when they do
+    /** @param results gets what probeApps() returns or raises
+        @param release the thread goes on when this is 0
+
+        @return the thread
+    */
+    private int holdProbe(string app, Queue results, Counter release) {
+        Counter held(1);
+        TenantActionRunner::setTestProbeHook(sub (string what, string name) {
+            if (what == "probe" && name == app && held.getCount()) {
+                held.dec();
+                release.waitForZero();
+            }
+        });
+        int tid = background sub () {
+            results.push(TenantAppStatusTest::attempt(auto sub () { return TenantActionRunner::probeApps(app); }));
+        }();
+        held.waitForZero();
+        return tid;
+    }
+
+    pendingTest() {
+        string script = register("st-pend");
+        string source = ReadOnlyFile::readTextFile(script);
+        write(script, "require('vm');\n" + source);
+        TenantActionRunner::probeApps("st-pend");
+        write(script, source);
+        Queue results();
+        Counter release(1);
+        int before = TenantActionRunner::getAppStatusGeneration();
+        holdProbe("st-pend", results, release);
+        {
+            on_exit release.dec();
+            before = checkChange(before, "st-pend");
+            hash<TsTenantAppStatus> status = TenantActionRunner::getAppStatus("st-pend");
+            assertEq("pending", status.state);
+            assertFalse(exists status.reason || exists status.builtin);
+            assertEq(status, TenantActionRunner::getAppStatuses()."st-pend");
+            # its calls are judged by the status from before
+            assertEq({"app": "st-pend", "started": False}, exec("st-pend", "plain", NOTHING).arg);
+            assertFalse(TenantActionRunner::getActionInfo(Ctx, "st-pend", "plain").tenant_available);
+            # another app can be registered and probed
+            register("st-pend-other");
+            assertTrue(TenantActionRunner::probeApps("st-pend-other")."st-pend-other".available);
+            assertEq("pending", TenantActionRunner::getAppStatus("st-pend").state);
+        }
+        assertTrue(results.get().result."st-pend".available);
+        checkChange(before, "st-pend");
+        assertEq("available", TenantActionRunner::getAppStatus("st-pend").state);
+        assertEq({"result": {"ok": True}}, exec("st-pend", "plain", NOTHING));
+    }
+
+    sharedProbeTest() {
+        register("st-shared");
+        Queue results();
+        Counter release(1);
+        Counter waiting(3);
+        Counter held(1);
+        Sequence probes(0);
+        TenantActionRunner::setTestProbeHook(sub (string what, string app) {
+            if (what == "wait") {
+                waiting.dec();
+                return;
+            }
+            probes.next();
+            held.dec();
+            release.waitForZero();
+        });
+        code run = sub () {
+            results.push(TenantAppStatusTest::attempt(auto sub () {
+                return TenantActionRunner::probeApps("st-shared");
+            }));
+        };
+        background run();
+        held.waitForZero();
+        # these have found the probe of the first thread, whose result they return
+        for (int i = 0; i < 3; ++i) {
+            background run();
+        }
+        waiting.waitForZero();
+        release.dec();
+        list<auto> all = map results.get(), xrange(4);
+        assertTrue(all[0].result."st-shared".available, sprintf("%y", all[0]));
+        map assertEq(all[0], $1), all;
+        assertEq(1, probes.getCurrent());
+    }
+
+    cancelTest() {
+        register("st-cancel");
+        TenantActionRunner::probeApps("st-cancel");
+        hash<TsTenantAppStatus> status = TenantActionRunner::getAppStatus("st-cancel");
+        Queue results();
+        Counter release(1);
+        Counter waiting(1);
+        int before = TenantActionRunner::getAppStatusGeneration();
+        int tid = holdProbe("st-cancel", results, release);
+        # a thread that waits for the probe of another one can be cancelled; the probe goes on
+        Queue wait_results();
+        TenantActionRunner::setTestProbeHook(sub (string what, string app) {
+            if (what == "wait") {
+                waiting.dec();
+            }
+        });
+        int wait_tid = background sub () {
+            wait_results.push(TenantAppStatusTest::attempt(auto sub () {
+                return TenantActionRunner::probeApps("st-cancel");
+            }));
+        }();
+        waiting.waitForZero();
+        cancel_thread(wait_tid, "test");
+        assertEq("THREAD-CANCELLED", wait_results.get().err);
+        assertEq("pending", TenantActionRunner::getAppStatus("st-cancel").state);
+        # a probe that is cancelled leaves the status from before
+        cancel_thread(tid, "test");
+        assertEq("THREAD-CANCELLED", results.get().err);
+        checkChange(before, "st-cancel");
+        assertEq(status - "generation", TenantActionRunner::getAppStatus("st-cancel") - "generation");
+        assertTrue(TenantActionRunner::probeApps("st-cancel")."st-cancel".available);
+    }
+
+    discardTest() {
+        register("st-discard");
+        foreach string how in ("invalidate", "move", "replace", "remove") {
+            Queue results();
+            Counter release(1);
+            holdProbe("st-discard", results, release);
+            {
+                on_exit release.dec();
+                switch (how) {
+                    case "invalidate":
+                        TenantActionRunner::invalidateAppStatuses("st-discard");
+                        break;
+                    case "move":
+                        TypeScriptActionInterface::recordAppLoadPath("st-discard", tmp.path + "/moved");
+                        break;
+                    case "remove":
+                        TypeScriptActionInterface::deregisterDynamicApp("st-discard");
+                        break;
+                    case "replace":
+                        TypeScriptActionInterface::deregisterDynamicApp("st-discard");
+                        register("st-discard");
+                        break;
+                }
+            }
+            # the probe ends without an error, but its result is not one of the present app
+            assertFalse(exists results.get().err, how);
+            *hash<TsTenantAppStatus> status = TenantActionRunner::getAppStatus("st-discard");
+            assertEq(how == "remove" ? NOTHING : "unprobed", status.state, how);
+        }
+        register("st-discard");
+        string path = tmp.path + "/first";
+        TypeScriptActionInterface::recordAppLoadPath("st-discard", path);
+        assertTrue(TenantActionRunner::probeApps("st-discard")."st-discard".available);
+        assertEq("available", TenantActionRunner::getAppStatus("st-discard").state);
+
+        # the result stays if the same directory is recorded again, and is forgotten with another one
+        hash<TsTenantAppStatus> before = TenantActionRunner::getAppStatus("st-discard");
+        TypeScriptActionInterface::recordAppLoadPath("st-discard", path);
+        assertEq(before, TenantActionRunner::getAppStatus("st-discard"));
+        TypeScriptActionInterface::recordAppLoadPath("st-discard", tmp.path + "/moved");
+        hash<TsTenantAppStatus> after = TenantActionRunner::getAppStatus("st-discard");
+        assertEq(("unprobed", "none", "moved", False), (after.state, after.source, after.id, exists after.probed));
+        assertGt(before.generation, after.generation);
+        # an app without a result has a new generation, too, as its directory is a part of the status
+        TypeScriptActionInterface::recordAppLoadPath("st-discard", path);
+        before = TenantActionRunner::getAppStatus("st-discard");
+        assertEq(("unprobed", "first"), (before.state, before.id));
+        assertGt(after.generation, before.generation);
+        assertEq(before.generation, TenantActionRunner::getAppStatusGeneration());
+    }
+
+    #! What a call finds out about an app is not recorded for the one that has its name meanwhile
+    changedTest() {
+        foreach hash<auto> i in ((
+            # the build of the program fails; the app has no result before
+            {"what": "build", "action": "plain", "head": "require('vm');\n"},
+            # the function is refused a builtin
+            {"what": "refusal", "action": "first", "head": ""},
+        )) {
+            foreach string how in ("nothing", "invalidate", "move", "probe", "replace", "remove") {
+                string label = i.what + ": " + how;
+                string script = register("st-changed");
+                write(script, i.head + ReadOnlyFile::readTextFile(script));
+                assertEq("unprobed", TenantActionRunner::getAppStatus("st-changed").state, label);
+                int called = 0;
+                TenantActionRunner::setTestProbeHook(sub (string what, string app) {
+                    if (what != i.what || app != "st-changed") {
+                        return;
+                    }
+                    ++called;
+                    switch (how) {
+                        case "invalidate":
+                            TenantActionRunner::invalidateAppStatuses("st-changed");
+                            break;
+                        case "move":
+                            TypeScriptActionInterface::recordAppLoadPath("st-changed", tmp.path + "/" + i.what);
+                            break;
+                        case "probe":
+                            # the file was repaired after the program was built
+                            write(script, substr(ReadOnlyFile::readTextFile(script), i.head.size()));
+                            TenantActionRunner::probeApps("st-changed");
+                            break;
+                        case "remove":
+                        case "replace":
+                            TypeScriptActionInterface::deregisterDynamicApp("st-changed");
+                            if (how == "replace") {
+                                register("st-changed");
+                            }
+                            break;
+                    }
+                });
+                # the call itself is refused in each case
+                assertEq(Unsupported, exec("st-changed", i.action, NOTHING).err, label);
+                TenantActionRunner::setTestProbeHook();
+                assertEq(1, called, label);
+                *hash<TsTenantAppStatus> status = TenantActionRunner::getAppStatus("st-changed");
+                if (how == "remove") {
+                    assertNothing(status, label);
+                    continue;
+                }
+                bool recorded = how == "nothing";
+                assertEq(how == "probe" ? "available" : (recorded && i.what == "build" ? "unavailable" : "unprobed"),
+                    status.state, label);
+                assertEq(recorded && i.what == "refusal" ? ("first",) : (), (map $1.action,
+                    status.refused_at_runtime), label);
+                if (how == "replace") {
+                    assertEq({"result": {"ok": True}}, exec("st-changed", "plain", NOTHING), label);
+                }
+                TypeScriptActionInterface::deregisterDynamicApp("st-changed");
+            }
+        }
+    }
+
+    runningTest() {
+        register("st-run");
+        # how many requests arrive, and how many are reported
+        foreach hash<auto> i in ((
+            {"action": "first", "arrive": 0},
+            {"action": "after_one", "arrive": 1},
+            {"action": "after_redirect", "arrive": 2},
+            # requests that the bridge refuses, and one whose connection is refused, were not sent
+            {"action": "after_refused", "arrive": 0},
+            {"action": "wrapped", "arrive": 1},
+        )) {
+            int before = CountingHandler::count.getCurrent();
+            hash<auto> rv = exec("st-run", i.action, {"url": url});
+            assertEq(Unsupported, rv.err, sprintf("%s: %y", i.action, rv));
+            assertEq({"app": "st-run", "action": i.action, "started": True, "requests_sent": i.arrive,
+                "builtin": "fs"}, rv.arg, i.action);
+            assertEq(i.arrive, CountingHandler::count.getCurrent() - before, i.action);
+        }
+        # a request that is made at the same time: the number is never too small
+        int before = CountingHandler::count.getCurrent();
+        hash<auto> rv = exec("st-run", "two", {"url": url});
+        assertEq(Unsupported, rv.err, sprintf("%y", rv));
+        # a request that the call left is refused from the end of the call on: none can arrive after the next call
+        assertEq({"result": {"ok": True}}, exec("st-run", "plain", NOTHING));
+        assertGe(CountingHandler::count.getCurrent() - before, rv.arg.requests_sent, sprintf("%y", rv));
+
+        # each action and builtin once, with the time of the first refusal; no later call is refused for it
+        hash<TsTenantAppStatus> status = TenantActionRunner::getAppStatus("st-run");
+        assertEq((map ("action": $1, "builtin": "fs"), ("first", "after_one", "after_redirect", "after_refused",
+            "wrapped", "two")), map $1{"action", "builtin"}, status.refused_at_runtime);
+        assertEq("unprobed", status.state);
+        exec("st-run", "first", {"url": url});
+        assertEq(status, TenantActionRunner::getAppStatus("st-run"));
+        assertTrue(TenantActionRunner::getActionInfo(Ctx, "st-run", "first").tenant_available);
+        int generation = TenantActionRunner::getAppStatusGeneration();
+        assertEq("vm", exec("st-run", "other", NOTHING).arg.builtin);
+        checkChange(generation, "st-run");
+        # a refusal that the app handles is none
+        assertEq({"result": {"ok": True}}, exec("st-run", "handled", NOTHING));
+        assertFalse(inlist("handled", (map $1.action, TenantActionRunner::getAppStatus("st-run").refused_at_runtime)));
+        # an app without a hint after the next probe
+        TenantActionRunner::probeApps("st-run");
+        assertEq((), TenantActionRunner::getAppStatus("st-run").refused_at_runtime);
+    }
+
+    #! Returns the text of a refusal, as any code can write it
+    private static string refusalText(string name) {
+        return sprintf("QORE_TENANT_DENIED_BUILTIN: %s is not available in a restricted program", name);
+    }
+
+    #! Maps an error with the text of a refusal, as a host does with an error of an event function
+    private static mapText(string app, string name) {
+        try {
+            throw "JAVASCRIPT-EXCEPTION", "Error: " + TenantAppStatusTest::refusalText(name);
+        } catch (hash<ExceptionInfo> ex) {
+            TenantActionRunner::mapError(app, ex);
+        }
+    }
+
+    #! A tenant or a server can bring the text of a refusal into an error of the app: its words are not recorded
+    textTest() {
+        register("st-text");
+        int before = TenantActionRunner::getAppStatusGeneration();
+        foreach string name in ("my own words", "a/b", "fsx", strmul("x", 100)) {
+            hash<auto> rv = exec("st-text", "text", {"url": refusalText(name)});
+            assertEq(Unsupported, rv.err, name);
+            assertFalse(rv.arg.hasKey("builtin"), name);
+        }
+        assertEq(before + 1, TenantActionRunner::getAppStatusGeneration());
+        list<auto> refused = TenantActionRunner::getAppStatus("st-text").refused_at_runtime;
+        assertEq((("text", False),), (map ($1.action, exists $1.builtin), refused));
+
+        # many names: one entry, and one change
+        map TenantAppStatusTest::mapText("st-text", sprintf("name%d", $1)), xrange(1000);
+        assertEq(before + 2, TenantActionRunner::getAppStatusGeneration());
+        assertEq((("text", False), (NOTHING, False)), (map ($1.action, exists $1.builtin),
+            TenantActionRunner::getAppStatus("st-text").refused_at_runtime));
+        assertEq("unprobed", TenantActionRunner::getAppStatus("st-text").state);
+
+        # names that a program gives, for functions without an action: no more than 10
+        list<string> names = keys TenantActionRunner::RefusedNames;
+        map TenantAppStatusTest::mapText("st-text", $1), names;
+        assertEq(11, TenantActionRunner::getAppStatus("st-text").refused_at_runtime.size());
+        # another action has its own
+        assertEq("fs", exec("st-text", "first", NOTHING).arg.builtin);
+        assertEq(("first", "fs"),
+            TenantActionRunner::getAppStatus("st-text").refused_at_runtime.last(){"action", "builtin"}.values());
+    }
+
+    #! The entries of an app have an end, however many actions it has
+    fullTest() {
+        register("st-full", "const more = {};
+for (let i = 0; i < 11; ++i) {
+    more['text' + i] = async (o) => { throw new Error(o.url); };
+}");
+        list<string> names = keys TenantActionRunner::RefusedNames;
+        splice names, 11;
+        foreach int i in (xrange(11)) {
+            foreach string name in (names) {
+                assertEq(name, exec("st-full", "text" + i, {"url": refusalText(name)}).arg.builtin);
+            }
+            assertEq(min((i + 1) * 10, 100),
+                TenantActionRunner::getAppStatus("st-full").refused_at_runtime.size(), "action " + i);
+        }
+        int before = TenantActionRunner::getAppStatusGeneration();
+        assertEq("fs", exec("st-full", "first", NOTHING).arg.builtin);
+        assertEq(before, TenantActionRunner::getAppStatusGeneration());
+    }
+
+    #! Every builtin of the Node.js version that runs has its name in the list
+    namesTest() {
+        JavaScriptProgram pgm("globalThis.names = JSON.stringify(require('module').builtinModules);", "names.js");
+        list<auto> names = map replace($1, "node:", ""), parse_json(pgm.getGlobal().names);
+        assertTrue(inlist("fs", names));
+        assertEq((), (select names, !TenantActionRunner::RefusedNames{$1}));
+        # and so has everything that the program's own code names
+        string source = ReadOnlyFile::readTextFile(get_script_dir() + "/../src/restricted-bootstrap.js");
+        list<string> own = source =~ x/(?:denied|denial)\('([^']+)'\)/g;
+        assertGt(10, own.size());
+        assertEq((), (select own, !TenantActionRunner::RefusedNames{$1}));
+    }
+
+    #! The error of the app is mapped with its action, also if the error of the call is another one
+    bodyTest() {
+        register("st-body");
+        hash<TsTenantLimits> old = TenantActionRunner::getTenantLimits();
+        on_exit TenantActionRunner::setTenantLimits(old);
+        TenantActionRunner::setTenantLimits(cast<hash<TsTenantLimits>>(old + {"max_request_body": 1000}));
+        hash<auto> rv = exec("st-body", "body", {"url": url});
+        assertEq("TS-TENANT-LIMIT", rv.err, sprintf("%y", rv));
+        assertRegex("action \"body\" of app \"st-body\"", rv.arg.app_error);
+        assertEq((("body", "fs"),), (map ($1.action, $1.builtin),
+            TenantActionRunner::getAppStatus("st-body").refused_at_runtime));
+    }
+
+    eventTest() {
+        register("st-event");
+        hash<auto> expected = {"app": "st-event", "action": "events", "started": True, "requests_sent": 1,
+            "builtin": "fs"};
+        int before = CountingHandler::count.getCurrent();
+        string id = TenantActionRunner::startPoll(Ctx, "st-event", "events", {"url": url}, NOTHING,
+            <TsTenantPollOptions>{});
+        hash<auto> rv = attempt(auto sub () { return TenantActionRunner::waitPoll(Ctx, id); });
+        assertEq(Unsupported, rv.err, sprintf("%y", rv));
+        assertEq(expected, rv.arg);
+        assertEq(1, CountingHandler::count.getCurrent() - before);
+
+        id = TenantActionRunner::startEvents(Ctx, "st-event", "events", {"url": url});
+        on_exit TenantActionRunner::stopEvents(Ctx, id);
+        rv = attempt(auto sub () { return TenantActionRunner::pollEvents(Ctx, id, 10, 5m); });
+        assertEq(Unsupported, rv.err, sprintf("%y", rv));
+        assertEq(expected, rv.arg);
+        assertEq(2, CountingHandler::count.getCurrent() - before);
+    }
+
+    loginTest() {
+        string script = register("st-login");
+        write(script, "require('vm');\n" + ReadOnlyFile::readTextFile(script));
+        TenantActionRunner::probeApps("st-login");
+        TypeScriptAppRestConnection conn({"name": "login", "url": "tsrest-st-login://127.0.0.1"});
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection c) {
+            return {"tenant": "t", "connection": c.name};
+        });
+        TenantActionRunner::setTrustedCallSandbox(auto sub (hash<TsTenantContext> ctx, code call) {
+            return sandbox_pgm.callFunction("run", call);
+        });
+        foreach hash<auto> i in ((
+            {"type": "api_function", "arg": {"started": False}},
+            # called by the module with the answer to a login
+            {"type": "post_auth", "arg": {"started": True, "requests_sent": 0}},
+            {"type": "post_auth_code", "arg": {"started": True, "requests_sent": 0}},
+        )) {
+            hash<auto> rv = attempt(auto sub () {
+                bool tenant;
+                return TenantActionRunner::dispatchTrusted(conn, <AsyncCallInfo>{"app": "st-login", "type": i.type,
+                    "label": i.type, "key": "app-st-login-" + i.type}, NOTHING, \tenant);
+            });
+            assertEq(Unsupported, rv.err, sprintf("%s: %y", i.type, rv));
+            assertEq({"app": "st-login"} + i.arg, rv.arg, i.type);
+        }
+    }
+
+    sandboxTest() {
+        register("st-box");
+        TenantActionRunner::probeApps("st-box");
+        exec("st-box", "first", NOTHING);
+        exec("st-box", "other", NOTHING);
+        # a tenant's code cannot read the statuses
+        foreach hash<auto> i in (("getAppStatus": ("st-box",), "getAppStatuses": (), "getAppStatusGeneration": (),
+            "invalidateAppStatuses": ("st-box",), "probeApps": ("st-box",)).pairIterator()) {
+            hash<auto> rv = tenant_pgm.callFunction("read", i.key, i.value);
+            assertEq("TS-TENANT-ERROR", rv.err, sprintf("%s: %y", i.key, rv));
+        }
+        # it gets the hint, not the reason
+        hash<auto> info = tenant_pgm.callFunction("info", "st-box", "plain");
+        assertTrue(info.tenant_available);
+        assertEq({}, info.possibly_unavailable);
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            assertEq({"app": "st-box", "action": "first", "started": True, "requests_sent": 0},
+                tenant_pgm.callFunction("execAction", "st-box", "first", NOTHING).arg);
+        }
+
+        # the host's code reads them while it serves a tenant's request, without the reasons
+        hash<TsTenantAppStatus> all = TenantActionRunner::getAppStatus("st-box");
+        hash<TsTenantAppStatus> rv = sandbox_pgm.callFunction("run", *hash<TsTenantAppStatus> sub () {
+            return TenantActionRunner::getAppStatus("st-box");
+        });
+        assertEq(all{"app", "state", "generation", "source", "probed"}, rv{"app", "state", "generation", "source",
+            "probed"});
+        assertEq(keys all.possibly_unavailable, keys rv.possibly_unavailable);
+        assertEq((), (select rv.possibly_unavailable.iterator(), exists $1.builtin || exists $1.package));
+        # what the calls of other tenants did, and when, is not for it
+        assertEq(("first", "other"), (map $1.action, all.refused_at_runtime));
+        assertEq((), rv.refused_at_runtime);
+        assertEq(rv, sandbox_pgm.callFunction("run", hash<TsTenantAppStatus> sub () {
+            return TenantActionRunner::getAppStatuses()."st-box";
+        }));
+        assertEq(all.generation, sandbox_pgm.callFunction("run", int sub () {
+            return TenantActionRunner::getAppStatusGeneration();
+        }));
+        # when a call of another tenant found an app unavailable is not for it
+        string script = register("st-box-call");
+        write(script, "require('vm');\n" + ReadOnlyFile::readTextFile(script));
+        assertEq(Unsupported, exec("st-box-call", "plain", NOTHING).err);
+        assertTrue(exists TenantActionRunner::getAppStatus("st-box-call").probed);
+        rv = sandbox_pgm.callFunction("run", *hash<TsTenantAppStatus> sub () {
+            return TenantActionRunner::getAppStatus("st-box-call");
+        });
+        assertEq(("unavailable", "call", False), (rv.state, rv.source, exists rv.probed));
+        # an unavailable app: neither the builtin nor the text of an error
+        rv = sandbox_pgm.callFunction("run", *hash<TsTenantAppStatus> sub () {
+            return TenantActionRunner::getAppStatus("st-load");
+        });
+        assertFalse(exists rv.error || exists rv.builtin || exists rv.package);
+    }
+}

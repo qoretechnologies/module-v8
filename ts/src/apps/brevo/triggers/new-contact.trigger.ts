@@ -35,6 +35,7 @@ const BrevoNewContactTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'brevo_new_contact',
+      listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
       uniqueField: 'id',
       getItems,
       update,

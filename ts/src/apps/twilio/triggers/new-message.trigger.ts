@@ -1,10 +1,9 @@
 import { EQoreAppActionCode, QoreAppCreator } from '@qoretechnologies/ts-toolkit';
 import { MessageListInstanceEachOptions } from 'twilio/lib/rest/api/v2010/account/message';
-import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { TWILIO_APP_NAME, TwilioError } from '../constants';
-import { createTwilioClient } from '../helpers/constants';
+import { createTwilioClient, TWILIO_MAX_PAGE_SIZE } from '../helpers/constants';
 import { TwilioMessageResponseType } from '../response-types/message';
 import { getTwilioPhoneNumberAllowedValues } from '../helpers/get-phone-number-allowed-values';
 
@@ -50,6 +49,8 @@ const TwilioNewMessageTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'twilio_new_message',
+      // all messages since the last poll are read
+      listLimit: Infinity,
       uniqueField: 'sid',
       getItems,
       updateLastPollTime,
@@ -70,6 +71,7 @@ const TwilioNewMessageTrigger = QoreAppCreator.createLocalizedTrigger({
     const messages = await fetchLatestMessages(username, password, {
       to,
       from,
+      limit: 1,
     });
 
     return messages?.length ? messages[0] : null;
@@ -87,6 +89,7 @@ const fetchLatestMessages = async (
     to?: string;
     from?: string;
     dateSentAfter?: string;
+    limit?: number;
   }
 ) => {
   try {
@@ -96,7 +99,8 @@ const fetchLatestMessages = async (
       ...(options.to && { to: options.to }),
       ...(options.from && { from: options.from }),
       ...(options.dateSentAfter && { dateSentAfter: new Date(options.dateSentAfter) }),
-      limit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
+      // without a limit all pages are read: the next poll asks from the time of this one on
+      ...(options.limit ? { limit: options.limit } : { pageSize: TWILIO_MAX_PAGE_SIZE }),
     };
 
     return await client.messages.list(listOptions);

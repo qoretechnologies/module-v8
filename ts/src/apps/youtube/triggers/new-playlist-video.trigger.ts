@@ -1,7 +1,11 @@
 import { EQoreAppActionCode, QoreAppCreator } from '@qoretechnologies/ts-toolkit';
-import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
+import {
+  DEFAULT_TRIGGER_LIST_LIMIT,
+  DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
+} from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import { listItemsForTrigger } from '../../../global/helpers/list-for-trigger';
 import { YOUTUBE_APP_NAME, YouTubeError } from '../constants';
 import { createYouTubeClient } from '../helpers/constants';
 
@@ -32,6 +36,9 @@ const YouTubeNewPlaylistVideoTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'youtube_new_playlist_video',
+      // all pages are read; before, only the first one was
+      listLimit: DEFAULT_TRIGGER_LIST_LIMIT,
+      listVersion: 2,
       uniqueField: 'id',
       getItems,
       update,
@@ -49,6 +56,7 @@ const YouTubeNewPlaylistVideoTrigger = QoreAppCreator.createLocalizedTrigger({
     const videos = await fetchLatestVideos({
       token,
       uploadsPlaylistId: playlist,
+      limit: 1,
     });
 
     return videos?.length ? videos[0] : null;
@@ -168,9 +176,9 @@ const YouTubeNewPlaylistVideoTrigger = QoreAppCreator.createLocalizedTrigger({
 const fetchLatestVideos = async (options: {
   token: string;
   uploadsPlaylistId: string | undefined;
+  limit?: number;
 }): Promise<Array<Record<string, any>>> => {
-  const maxResults = DEFAULT_TRIGGER_POLL_ITEM_LIMIT;
-  const { token, uploadsPlaylistId } = options;
+  const { token, uploadsPlaylistId, limit } = options;
 
   if (!uploadsPlaylistId) {
     throw new YouTubeError('No uploads playlist found for the channel.');
@@ -179,13 +187,16 @@ const fetchLatestVideos = async (options: {
   try {
     const client = createYouTubeClient(token);
 
-    const playListResponse = await client.playlistItems.list({
-      part: ['contentDetails', 'snippet', 'status'],
-      playlistId: uploadsPlaylistId,
-      maxResults,
-    });
+    return await listItemsForTrigger(async (next) => {
+      const { data } = await client.playlistItems.list({
+        part: ['contentDetails', 'snippet', 'status'],
+        playlistId: uploadsPlaylistId,
+        maxResults: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
+        pageToken: next,
+      });
 
-    return playListResponse.data.items || [];
+      return { items: data.items, next: data.nextPageToken };
+    }, limit);
   } catch (error) {
     throw new YouTubeError(`Failed to fetch latest videos: ${error.message || error}`);
   }

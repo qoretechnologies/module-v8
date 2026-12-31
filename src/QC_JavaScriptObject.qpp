@@ -201,14 +201,21 @@ auto JavaScriptObject::memberGate(string m) {
     return o->memberGate(xsink, m);
 }
 
-//! Returns the QoreV8Object that contains this object
-/** @return the QoreV8Object that contains this object
+//! Returns the JavaScriptProgram that contains this object
+/** @return the JavaScriptProgram that contains this object
+
+    @throw JAVASCRIPT-PROGRAM-ERROR the program has been destroyed, or the call is made in a child process created with
+    @ref Qore::fork() "fork()"
 */
 JavaScriptProgram JavaScriptObject::getProgram() {
     QoreObject* rv = o->getReferencedProgram();
     if (!rv) {
-        xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR",
-            "The JavaScriptProgram has been destroyed and can no longer be accessed");
+        if (qore_v8_forked_child()) {
+            QoreV8Program::raiseForkedChildError(xsink);
+        } else {
+            xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR",
+                "The JavaScriptProgram has been destroyed and can no longer be accessed");
+        }
     }
     return rv;
 }

@@ -34,6 +34,8 @@
 
 public class TypeScriptActionInterfaceTest inherits QUnit::Test {
     private {
+        #! The directory of the test; absolute, as the test can be started with a relative path
+        string test_dir = realpath(get_script_dir());
         Logger logger;
         #! The last webhook callback captured during webhook registration
         static code last_webhook_callback;
@@ -65,6 +67,7 @@ public class TypeScriptActionInterfaceTest inherits QUnit::Test {
         addTestCase("event provider copies", \eventProviderCopyTest());
         addTestCase("tenants cannot store the host's event checkpoints", \eventCheckpointTenantTest());
         addTestCase("event final checkpoint", \eventFinalCheckpointTest());
+        addTestCase("event checkpoint in the form of a single poll", \eventCheckpointFormTest());
         addTestCase("event provider copy checkpoints", \eventCopyCheckpointTest());
         addTestCase("event provider restart", \eventRestartTest());
         addTestCase("event checkpoint persistence of a running provider", \eventRunningPersistenceTest());
@@ -124,7 +127,7 @@ public class TypeScriptActionInterfaceTest inherits QUnit::Test {
 
     globalSetUp() {
         GoogleDiscoveryFixture::seed();
-        chdir(get_script_dir());
+        chdir(test_dir);
         JavaScriptProgramPool pool("var exports = {};
 // Returns a Promise that resolves immediately with the state of 'promise'
 function promiseState(promise) {
@@ -548,6 +551,25 @@ async function runWithTimeout(promise, delay) {
         # the stop waits for the event function, which stores its final position as the run ends
         prov.stopEvents();
         assertEq(({"version": 1, "seq": 1, "state": {"final": 1}},), saved.get());
+    }
+
+    #! checkpoint.set() takes the second argument of a single poll, which has no meaning here
+    private eventCheckpointFormTest() {
+        TypeScriptAppRestConnection conn = getTestConnection();
+        TypeScriptActionEventDataProvider prov = getEventProvider(conn, "js-event-checkpoint");
+        WaitableList saved();
+        MyObserver o();
+        prov.registerObserver(o);
+        prov.setCheckpointPersistence({"version": 1, "seq": 1, "state": {"cursor": 1, "more_arg": True}},
+            sub (hash<auto> checkpoint) {
+                saved.add(checkpoint);
+            });
+        prov.observersReady();
+        on_exit prov.stopEvents();
+        assertEq(1, o.waitForEvent().data.code);
+        # the stop waits for the event function, which stores its position and returns
+        prov.stopEvents();
+        assertEq(({"version": 1, "seq": 2, "state": {"cursor": 2}},), saved.get());
     }
 
     #! A copy of a provider does not store with the saver that the host configured for the original
@@ -989,7 +1011,7 @@ async function runWithTimeout(promise, delay) {
     }
 
     private testApi() {
-        chdir(get_script_dir());
+        chdir(test_dir);
         JavaScriptProgramPool pool("var exports = {};
 async function runWithTimeout(promise, delay) {
   if (typeof promise === 'function') {
@@ -1164,7 +1186,8 @@ async function runWithTimeout(promise, delay) {
 printf(\"%d %d\\n\", TypeScriptActionInterface::getCallTimeout().durationSeconds(),
     JavaScriptProgramProxy::getStartupTimeout().durationSeconds());
 ";
-        string module_dir = ENV.QORE_V8_TEST_QMOD_DIR ?? (get_script_dir() + "/../qlib");
+        string module_dir = ENV.QORE_V8_TEST_QMOD_DIR ?? (test_dir + "/../qlib");
+        assertTrue(is_dir(module_dir), "the directory of the modules exists");
         hash<auto> env = ENV - ("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT", "QORE_TYPESCRIPT_ACTION_SCRIPTS",
             "QORE_TYPESCRIPT_ACTION_TEST_SCRIPTS");
         env.QORE_MODULE_DIR = module_dir + ":" + (ENV.QORE_MODULE_DIR ?? "");
@@ -2461,7 +2484,7 @@ var obj = {
     private validationRegexDescOverrideTest() {
         string app = "RegexDescOverride-" + get_random_string(8);
         on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
-        chdir(get_script_dir());
+        chdir(test_dir);
         JavaScriptProgramPool pool = registerJavaScriptApp(app, sprintf("{
     'rest': {'url': 'https://example.invalid', 'data': 'json'},
     'openapi': %s,

@@ -38,6 +38,8 @@ const UpdatedPage = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: `notion_${action}`,
+      // only one page is read
+      listLimit: Infinity,
       uniqueField: 'last_edited_time',
       getItems,
       update,

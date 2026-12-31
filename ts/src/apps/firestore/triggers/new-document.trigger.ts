@@ -121,6 +121,8 @@ const FirestoreNewDocumentTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: `firestore_${action}`,
+      // the documents are not listed by their creation: a new one can be the last one
+      listLimit: Infinity,
       uniqueField: 'document_id',
       getItems,
       update,

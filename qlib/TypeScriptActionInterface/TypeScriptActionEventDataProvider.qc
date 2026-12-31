@@ -75,6 +75,10 @@ event_function: async (ctx, update, should_stop, checkpoint) => {
 }
     @endcode
 
+    \c checkpoint.set() also takes a second argument, which tells the host of a single poll that there is more (see
+    @ref TypeScriptActionInterface::TenantActionRunner::startPoll() "TenantActionRunner::startPoll()"); it has no
+    meaning for an event function that keeps running, so a function for both can always give it.
+
     The optional \c checkpoint.reportPoll(state) reports a change in polling health to the host. A positive
     HTTP status describes a failed request, -1 means no response, -2 another failure and 0 recovery. No request
     or response text crosses this channel. It does not read or change the checkpoint.
@@ -459,7 +463,8 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
             "get": auto sub () {
                 return getCheckpointState();
             },
-            "set": sub (auto state) {
+            # the second argument is for single polls; it has no meaning here
+            "set": sub (auto state, auto more) {
                 # values arriving from JavaScript are wrapped; unwrap them before storing
                 if (state instanceof JavaScriptObject) {
                     state = cast<JavaScriptObject>(state).toData();

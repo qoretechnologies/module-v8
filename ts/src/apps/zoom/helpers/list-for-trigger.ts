@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { QorusRequest } from '@qoretechnologies/ts-toolkit';
-import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
+import { DEFAULT_TRIGGER_LIST_LIMIT } from '../../../global/constants';
 import { delay } from '../../../global/helpers';
 import { getTriggerPoll } from '../../../global/helpers/trigger-checkpoint';
 import { ZoomEndpointData, ZoomError } from '../constants';
@@ -20,9 +20,8 @@ type TZoomListing = {
 /**
  * Lists the items that a polling trigger looks at.
  *
- * A trigger that keeps polling looks at one page, as it always has: with more pages it would report every item after
- * the first page as new. A single poll starts with a position of its own and reads all pages, so that a new item is
- * found wherever Zoom lists it.
+ * All pages are read, so that a new item is found wherever Zoom lists it; for a trigger that keeps polling, up to
+ * `DEFAULT_TRIGGER_LIST_LIMIT` items, which is also its `listLimit`.
  *
  * @param options.path - the path of the listing.
  * @param options.object - the member of the body that holds the items.
@@ -41,8 +40,8 @@ export const listZoomItemsForTrigger = async <ItemType>(options: {
   requireList?: boolean;
 }): Promise<ItemType[]> => {
   const { path, object, label, token, params, requireList } = options;
-  const all = getTriggerPoll() !== undefined;
-  const pageSize = all ? ZOOM_MAX_PAGE_SIZE : DEFAULT_TRIGGER_POLL_ITEM_LIMIT;
+  const single = getTriggerPoll() !== undefined;
+  const limit = single ? Infinity : DEFAULT_TRIGGER_LIST_LIMIT;
   const tokens = new Set<string>();
   const items: ItemType[] = [];
   let pageToken: string | undefined;
@@ -52,7 +51,7 @@ export const listZoomItemsForTrigger = async <ItemType>(options: {
       {
         path,
         params: {
-          page_size: pageSize.toString(),
+          page_size: ZOOM_MAX_PAGE_SIZE.toString(),
           ...params,
           ...(pageToken && { next_page_token: pageToken }),
         },
@@ -73,14 +72,14 @@ export const listZoomItemsForTrigger = async <ItemType>(options: {
 
       // say what Zoom said rather than report an empty feed: a single poll would store that nothing is there, and
       // the next one would report every item as new
-      if (all || (requireList && message)) {
+      if (single || (requireList && message)) {
         throw new ZoomError(
           `Zoom did not list the ${label}: ${message || `the answer has no "${object}"`}`
         );
       }
     }
 
-    pageToken = (all && body?.next_page_token) || undefined;
+    pageToken = (items.length < limit && body?.next_page_token) || undefined;
 
     if (pageToken) {
       if (tokens.has(pageToken)) {
@@ -92,5 +91,5 @@ export const listZoomItemsForTrigger = async <ItemType>(options: {
     }
   } while (pageToken);
 
-  return items;
+  return items.slice(0, limit);
 };

@@ -305,7 +305,12 @@ static int qore_v8_pin_module(const std::string& file, std::string& err) {
 
 //! Records that the module was shut down in the process, so that a later load of the module raises an error
 static void qore_v8_node_torn_down() {
-    std::lock_guard<std::mutex> init_lock(node_init_mutex);
+    // the lock is not acquired in a child process created with fork(): a thread that does not exist in the child could
+    // have held it when the process was copied
+    std::unique_lock<std::mutex> init_lock(node_init_mutex, std::defer_lock);
+    if (!forked_child) {
+        init_lock.lock();
+    }
     std::string err;
     qore_v8_node_init_state_t* st = qore_v8_get_node_init_state(err);
     if (st) {
@@ -502,6 +507,32 @@ static QoreValue f_dbg_heap_check_fail_drains(const QoreListNode* args, RuntimeC
     pgm->dbgFailHeapCheckDrains((int)get_param_value(args, 1).getAsBigInt());
     return QoreValue();
 }
+
+//! Calls code while the calling thread holds the lock of a program, or the lock of the Qore values of the program
+/** Debug builds only, for tests of a child process that is created meanwhile with fork() by another thread
+
+    @param js the program, which the code must not use
+    @param code the code to call
+    @param values if true, the lock of the program's Qore values is held
+*/
+static QoreValue f_dbg_call_locked(const QoreListNode* args, RuntimeConfig&, ExceptionSink* xsink) {
+    if (qore_v8_forked_child()) {
+        QoreV8Program::raiseForkedChildError(xsink);
+        return QoreValue();
+    }
+    const QoreObject* js = get_param_value(args, 0).get<const QoreObject>();
+    ReferenceHolder<QoreV8ProgramData> pgm(static_cast<QoreV8ProgramData*>(
+        js->getReferencedPrivateData(CID_JAVASCRIPTPROGRAM, xsink)), xsink);
+    if (!pgm) {
+        if (!*xsink) {
+            xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "The test JavaScript program has been deleted");
+        }
+        return QoreValue();
+    }
+    pgm->dbgCallLocked(get_param_value(args, 1).get<const ResolvedCallReferenceNode>(),
+        get_param_value(args, 2).getAsBool(), xsink);
+    return QoreValue();
+}
 #endif
 
 static QoreStringNode* v8_module_init_intern(bool repeat) {
@@ -579,6 +610,10 @@ static QoreStringNode* v8_module_init_intern(bool repeat) {
         V8NS->addBuiltinVariant("dbg_heap_check_fail_drains", f_dbg_heap_check_fail_drains, QCF_NO_FLAGS,
             QDOM_EMBEDDED_LOGIC | QDOM_UNCONTROLLED_API, nothingTypeInfo, 2,
             QC_JAVASCRIPTPROGRAM->getTypeInfo(), QORE_PARAM_NO_ARG, "js", bigIntTypeInfo, QORE_PARAM_NO_ARG, "n");
+        V8NS->addBuiltinVariant("dbg_call_locked", f_dbg_call_locked, QCF_NO_FLAGS,
+            QDOM_THREAD_CONTROL | QDOM_UNCONTROLLED_API, nothingTypeInfo, 3,
+            QC_JAVASCRIPTPROGRAM->getTypeInfo(), QORE_PARAM_NO_ARG, "js", codeTypeInfo, QORE_PARAM_NO_ARG, "code",
+            boolTypeInfo, QORE_PARAM_NO_ARG, "values");
 #endif
     }
 

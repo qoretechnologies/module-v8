@@ -83,6 +83,13 @@ class HostDirectCallsTest inherits QUnit::Test {
         #! the module's log
         SeveralErrorsAppender log();
 
+        #! the ways in which the app's functions run
+        const Modes = ("direct", "server", "in-process");
+
+        #! set for a child process that runs only the part with an app whose I/O a sandbox does not control
+        const PartVar = "HOST_DIRECT_CALLS_PART";
+        const OpenPart = "open";
+
         #! the options of the services and jobs of a server's main system
         const ServerOptions = PO_MODERN | PO_REQUIRE_OUR | PO_NO_TOP_LEVEL_STATEMENTS | PO_NO_THREAD_CONTROL
             | PO_NO_PROCESS_CONTROL | PO_NO_INHERIT_USER_FUNC_VARIANTS | PO_NO_INHERIT_GLOBAL_VARS
@@ -358,7 +365,16 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
         DataProvider::setGlobalLogger(logger);
         addTestCase("without a tenant context resolver no caller is the main system's", \noResolverTest());
         addTestCase("the host sets its hooks", \setHooksTest());
-        foreach string mode in ("direct", "server", "in-process") {
+        if (ENV{PartVar} === OpenPart) {
+            foreach string mode in (Modes) {
+                addTestCase(mode + ": start", \startTest(), mode);
+                addTestCase(mode + ": an app whose I/O a sandbox does not control", \appAccessTest());
+                addTestCase(mode + ": stop", \stopTest(), mode);
+            }
+            set_return_value(main());
+            return;
+        }
+        foreach string mode in (Modes) {
             addTestCase(mode + ": start", \startTest(), mode);
             addTestCase(mode + ": the main system's code calls an action", \actionTest(), mode);
             addTestCase(mode + ": the main system's code calls an action that sends a request itself",
@@ -413,18 +429,29 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
             addTestCase(mode + ": errors that follow each other in the host's hook", \hookErrorsTest());
             addTestCase(mode + ": errors that follow each other in the host's sandbox function",
                 \sandboxErrorsTest());
-            addTestCase(mode + ": an app whose I/O a sandbox does not control", \appAccessTest());
             addTestCase(mode + ": the main system's code with a tenant's connection", \tenantConnectionTest());
             addTestCase(mode + ": the arguments are plain data", \argumentsTest());
             addTestCase(mode + ": the size of the arguments", \argumentsSizeTest());
             addTestCase(mode + ": the answer is plain data", \answerTest(), mode);
             addTestCase(mode + ": stop", \stopTest(), mode);
         }
+        addTestCase("an app whose I/O a sandbox does not control", \openPartTest());
         addTestCase("the function of a call is the registered one", \functionTest());
         addTestCase("the function that reads records refuses other code", \recordsFunctionTest());
         addTestCase("the entry refuses other code", \entryTest());
         addTestCase("a sandbox that the main system's code adds restricts its calls", \addedSandboxTest());
         set_return_value(main());
+    }
+
+    #! The cases of a mode need its start: without a server, for example, calls would run in the current process
+    /** The stop runs always, so that nothing is left for the next mode.
+    */
+    addTestCase(string name, code call, *softlist<auto> args, *softlist<string> depends) {
+        *string mode = (name =~ x/^([^:]+): /)[0];
+        if (mode && inlist(mode, Modes) && !inlist(name, (mode + ": start", mode + ": stop"))) {
+            depends += mode + ": start";
+        }
+        QUnit::Test::addTestCase(name, call, args, depends);
     }
 
     private globalSetUp() {
@@ -499,10 +526,14 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
             }
         }});
     // an app whose I/O a sandbox does not control
-    const open_app = app + '-open';
-    api.registerApp({name: open_app, display_name: 'O', short_desc: 'O', desc: 'O', groups: ['Other'],
-        logo: 'PHN2Zy8+', logo_file_name: 'test.svg', logo_mime_type: 'image/svg+xml', external_io: true,
-        rest: {data: 'json', url}});
+    if (%s) {
+        const open_app = app + '-open';
+        api.registerApp({name: open_app, display_name: 'O', short_desc: 'O', desc: 'O', groups: ['Other'],
+            logo: 'PHN2Zy8+', logo_file_name: 'test.svg', logo_mime_type: 'image/svg+xml', external_io: true,
+            rest: {data: 'json', url}});
+        api.registerAction({app: open_app, action: 'function', display_name: 'f', short_desc: 'f', desc: 'f',
+            action_code: 2, api_function: async () => { called(); return {where: where()}; }});
+    }
     // an app with a function that runs when a connection is created
     api.registerApp({name: app + '-login', display_name: 'L', short_desc: 'L', desc: 'L', groups: ['Other'],
         logo: 'PHN2Zy8+', logo_file_name: 'test.svg', logo_mime_type: 'image/svg+xml', rest: {data: 'json', url},
@@ -510,10 +541,9 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
             options: {where: {type: 'string', display_name: 'w', short_desc: 'w', desc: 'w'}},
             set_options_post_auth: async () => { called(); return {where: where()}; },
         }});
-    api.registerAction({app: open_app, action: 'function', display_name: 'f', short_desc: 'f', desc: 'f',
-        action_code: 2, api_function: async () => { called(); return {where: where()}; }});
 }};
-", make_json(App), make_json(url), make_json(calls_file), make_json(path + "schema.json"), make_json(http_url));
+", make_json(App), make_json(url), make_json(calls_file), make_json(path + "schema.json"), make_json(http_url),
+            make_json(ENV{PartVar} === OpenPart));
         string script = path + "catalogue.js";
         writeFile(script, source);
         # the server's child processes load the app from the script
@@ -526,7 +556,9 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
             });
         TenantActionRunner::setCatalogue(script, (dir.path,), pool);
         TypeScriptActionInterface::initApp(App, True);
-        TypeScriptActionInterface::initApp(App + "-open", True);
+        if (ENV{PartVar} === OpenPart) {
+            TypeScriptActionInterface::initApp(App + "-open", True);
+        }
         TypeScriptActionInterface::initApp(App + "-login", True);
 
         main_system = caller(ServerOptions, mainSandbox());
@@ -640,6 +672,19 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
     #! Returns a data provider of a connection; the connection "own" is the one of workspace "a"
     private AbstractDataProvider provider(string path, string name = "host", string app = App) {
         return connection(name, app).getDataProvider().getChildProviderPath(path);
+    }
+
+    #! Returns a provider with the class of the module that has the connection; no other data provider has one
+    private TypeScriptActionDataProviderBase moduleProvider(AbstractDataProvider prov) {
+        assertTrue(prov instanceof TypeScriptActionDataProviderBase, prov.className());
+        return cast<TypeScriptActionDataProviderBase>(prov);
+    }
+
+    #! Returns the connection of a provider of the module
+    private TypeScriptAppRestConnection providerConnection(AbstractDataProvider prov) {
+        auto conn = moduleProvider(prov).getConnection();
+        assertTrue(conn instanceof TypeScriptAppRestConnection, prov.className() + " has a connection of an app");
+        return cast<TypeScriptAppRestConnection>(conn);
     }
 
     #! Returns a connection; "own" is the one of workspace "a"
@@ -878,7 +923,7 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
         workspace.parse(OwnProviderCode, "workspace");
         workspace.setSandboxManager(sandbox("a"));
         AbstractDataProvider prov = provider("function");
-        foreach hash<auto> conn in ({"no connection": NOTHING, "the host's connection": prov.getConnection()}
+        foreach hash<auto> conn in ({"no connection": NOTHING, "the host's connection": providerConnection(prov)}
                 .pairIterator()) {
             # an action of the main system gives the names of the functions
             object given = workspace.callFunction(OwnProviders{cls}[0], prov, conn.value);
@@ -893,8 +938,8 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
         foreach string func in ("giveOther", "giveHost") {
             object changed = provider("function");
             try {
-                workspace.callFunction(func, changed, func == "giveHost" ? provider("function", "other").getConnection()
-                    : "rest" + url.substr(5));
+                workspace.callFunction(func, changed, func == "giveHost"
+                    ? providerConnection(provider("function", "other")) : "rest" + url.substr(5));
                 fail(func + ": no error");
             } catch (hash<ExceptionInfo> ex) {
                 assertEq("SANDBOX-OBJECT-ACCESS-ERROR", ex.err, func + ": " + ex.desc);
@@ -934,7 +979,8 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
         assertNothing(h.err, h.desc);
         object own = h.v.getConnection();
         foreach hash<auto> i in ({
-            "another connection of the main system": ("updateEvents", provider("function", "other").getConnection()),
+            "another connection of the main system": ("updateEvents",
+                providerConnection(provider("function", "other"))),
             "a connection of another class": ("updateOther", "rest" + url.substr(5)),
             "the workspace's own connection": ("updateEvents", own),
         }.pairIterator()) {
@@ -953,7 +999,7 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
         }
 
         # the host gives the provider another connection: the events of the new run come with it
-        object conn = provider("function", "other").getConnection();
+        object conn = providerConnection(provider("function", "other"));
         events.updateConnectionObjects(conn, conn.get(False));
         assertEq("other", events.getConnection().name);
         assertTrue(events.isActive());
@@ -1045,7 +1091,7 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
         assertNothing(h.err, h.desc);
         hash<string, object> given_conns = {"copied by the main system": h.v.created.copy()} + h.v;
         # the tenant's code restores a connection of the main system from its data
-        h = workspace.callFunction("restore", provider("function").getConnection().serialize());
+        h = workspace.callFunction("restore", providerConnection(provider("function")).serialize());
         if (sandbox("a").getUncontrolledApiPolicy()) {
             assertNothing(h.err, h.desc);
             given_conns.restored = h.v;
@@ -1056,7 +1102,7 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
             AbstractDataProvider given = i.value.getDataProvider().getChildProviderPath("function");
             assertEq("TS-TENANT-ERROR", main_system.callFunction("call", given, {}).err, i.key);
             # and with a provider of the main system that gets the connection
-            given = provider("function").copyForConnection(i.value);
+            given = moduleProvider(provider("function")).copyForConnection(i.value);
             assertEq("TS-TENANT-ERROR", main_system.callFunction("call", given, {}).err, i.key);
         }
         h = workspace.callFunction("makeProvider", config + {"name": "own"});
@@ -1129,6 +1175,25 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
                 search);
             assertEq(({"err": "HOOK-ERROR", "arg": {"object": NOTHING, "n": 1}},), errors(h), string(search));
         }
+    }
+
+    #! Runs appAccessTest() in a process of its own
+    /** Qore can refuse restricted code all apps of the module when such an app has started, so the other cases run in a
+        process without one
+    */
+    openPartTest() {
+        # the interpreter: this one, unless this test runs as an executable that qcc compiled
+        string qore = ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        *string mode = (select QORE_ARGV, $1 =~ /^--exec-mode=/)[0];
+        int rc;
+        # the child process writes a script of its own
+        string out = backquote(sprintf("env -u QORE_TYPESCRIPT_ACTION_SCRIPTS %s=%s '%s' -b --enable-debug %s '%s' "
+            "2>&1", PartVar, OpenPart, qore, mode ? "'" + mode + "'" : "", get_script_path()), \rc);
+        assertEq(0, rc, out.substr(-2000));
+        # the two cases of the hooks and three cases for each mode
+        int cases = 2 + 3 * Modes.size();
+        assertRegex(sprintf("Ran %d test cases, %d succeeded", cases, cases), out);
     }
 
     #! The calls of restricted code are refused if it may not use the app; the main system's are not

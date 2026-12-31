@@ -44,6 +44,23 @@ class CaptureAppender inherits LoggerAppenderWithLayout {
     }
 }
 
+#! A value of the marks with methods of its own under the names of the type's methods; counts their calls
+class OwnMethodsValue {
+    public {
+        static int calls = 0;
+    }
+
+    bool toBool() {
+        ++OwnMethodsValue::calls;
+        return False;
+    }
+
+    int typeCode() {
+        ++OwnMethodsValue::calls;
+        return NT_NULL;
+    }
+}
+
 class TenantConnectionObjectTest inherits QUnit::Test {
     public {
         #! only a guard against a hang
@@ -82,6 +99,8 @@ sub flip(object c, object a, object b, object d, object e) {
         JavaScriptProgramPool pool;
         CaptureAppender log;
         Program host_pgm;
+        #! @ref True once the resolver and the sandbox of the host's calls are set, which can be done once per process
+        bool hooks_set;
         #! tenant -> the program of its own code
         hash<string, Program> code_of;
 
@@ -105,6 +124,11 @@ sub flip(object c, object a, object b, object d, object e) {
 
     constructor() : QUnit::Test("TenantConnectionObject", "1.0", \ARGV) {
         addTestCase("a connection that is created before the resolver is set", \beforeResolverTest());
+        addTestCase("the module marks the copy for the resolver while restricted code calls",
+            \restrictedCallerCopyTest());
+        addTestCase("the resolver gets the owner of the creation in the probe of a post-auth call",
+            \postAuthProbeTest());
+        addTestCase("an object in the marks does not have its own methods called", \objectMarkTest());
         foreach string mode in ("direct", "server") {
             addTestCase(mode + ": start", \startModeTest(), mode);
             addTestCase(mode + ": the host knows its connections by the object", \objectTest());
@@ -236,7 +260,12 @@ sub flip(object c, object a, object b, object d, object e) {
             "conn_opts": c.getRealOptions() + {"url": c.real_url} + extra};
     }
 
+    #! Sets the resolver and the sandbox of the host's calls once; a case that runs alone (--include) sets them itself
     private setHooks() {
+        if (hooks_set) {
+            return;
+        }
+        hooks_set = True;
         TenantActionRunner::setTenantContextResolver(\resolve());
         host_pgm = new Program(PO_NEW_STYLE);
         host_pgm.parse("auto sub run(code c) { return call_function(c); }", "host-sandbox");
@@ -293,6 +322,19 @@ sub flip(object c, object a, object b, object d, object e) {
         assertEq((), tenants);
     }
 
+    #! Runs each kind of call and returns its result or its error, so that a row can check first whether code was called
+    private hash<string, string> runCalls(TypeScriptAppRestConnection c) {
+        hash<string, string> rv = {};
+        foreach hash<auto> i in (getCalls().pairIterator()) {
+            try {
+                rv{i.key} = i.value(c);
+            } catch (hash<ExceptionInfo> ex) {
+                rv{i.key} = ex.err + ": " + ex.desc;
+            }
+        }
+        return rv;
+    }
+
     beforeResolverTest() {
         TypeScriptAppRestConnection c = make(7);
         TypeScriptAppRestConnection unrecorded = make(7, PlainUrl, False);
@@ -313,6 +355,98 @@ sub flip(object c, object a, object b, object d, object e) {
         assertEq("restricted", request(unrecorded));
         unrecorded.internal_info = {"sandboxed": True, "group_namespace": 8};
         checkRefused(unrecorded, "TS-TENANT-ERROR", "gives the connection and its copy different tenants");
+    }
+
+    #! The module writes the owner of the creation into the copy for the resolver while a tenant's code is on the stack
+    restrictedCallerCopyTest() {
+        if (!V8::SandboxCapture::hasIsolationDomains()) {
+            testSkip("the tenant's code needs isolation domains");
+        }
+        setHooks();
+        by_object = False;
+        TypeScriptAppRestConnection c = make(7);
+        c.internal_info = {"sandboxed": False};
+        given = ();
+        assertEq("restricted", code_of."7".callFunction("call", c));
+        # the resolver got the connection itself, then the copy with the owner of the creation
+        list<AbstractConnection> copies = select given, $1 !== c;
+        assertTrue(copies.size() > 0, "the resolver got a copy");
+        assertEq(7, copies[0].internal_info.group_namespace);
+        assertEq(True, copies[0].internal_info.sandboxed);
+        assertEq({"sandboxed": False}, c.internal_info, "the connection is not changed");
+    }
+
+    #! A host that reads internal_info gives the post-auth functions of a tenant's connection the tenant of the
+    #! configuration, whether it says "sandboxed" or only has the tenant's group
+    postAuthProbeTest() {
+        setHooks();
+        by_object = False;
+        foreach hash<auto> marks in (({"sandboxed": True, "group_namespace": 7}, {"group_namespace": 7})) {
+            tenants = ();
+            TypeScriptAppRestConnection c({"name": "probe", "url": Url, "opts": {"token": "x"}} + marks);
+            assertEq(("restricted", "restricted"), (c.getRealOptions().marker, c.getRealOptions().code_marker),
+                sprintf("%y", marks));
+            assertEq(("7", "7"), tenants, sprintf("%y", marks));
+        }
+    }
+
+    #! The checks of a connection's owner judge an object in its marks by its type, and call no method of its own
+    objectMarkTest() {
+        setHooks();
+        # each row runs first, and the rows whose object had a method called are named together; then each result
+        list<string> calling = ();
+        hash<string, hash<string, string>> results = {};
+        foreach hash<auto> row in (
+                {"name": "internal_info sandboxed", "info": {"sandboxed": new OwnMethodsValue()}},
+                {"name": "internal_info group_namespace", "info": {"group_namespace": new OwnMethodsValue()}},
+            ) {
+            TypeScriptAppRestConnection c = make(NOTHING);
+            c.internal_info = row.info;
+            OwnMethodsValue::calls = 0;
+            tenants = ();
+            results{row.name} = runCalls(c);
+            if (OwnMethodsValue::calls) {
+                calling += row.name;
+            }
+        }
+        making = {"group": 7};
+        foreach hash<auto> row in (
+                {"name": "configuration sandboxed", "marks": {"sandboxed": new OwnMethodsValue(),
+                    "group_namespace": 7}},
+                {"name": "configuration group_namespace", "marks": {"group_namespace": new OwnMethodsValue()}},
+            ) {
+            OwnMethodsValue::calls = 0;
+            hash<string, string> rv;
+            try {
+                TypeScriptAppRestConnection made({"name": "marks", "url": PlainUrl, "opts": {"token": "x"}}
+                    + row.marks);
+                rv = runCalls(made);
+            } catch (hash<ExceptionInfo> ex) {
+                rv = {"create": ex.err + ": " + ex.desc};
+            }
+            results{row.name} = rv;
+            if (OwnMethodsValue::calls) {
+                calling += row.name;
+            }
+        }
+        remove making;
+        assertEq((), calling, "no method of an object in the marks is called");
+        # an object is a mark: the host's connection with it in internal_info is refused, and the connection created
+        # with it in the configuration is the tenant's
+        hash<string, string> refused = {
+            "internal_info sandboxed": "has another value for this key",
+            "internal_info group_namespace": "has the key \"group_namespace\"",
+        };
+        foreach hash<auto> i in (refused.pairIterator()) {
+            assertEq(keys getCalls(), keys results{i.key}, i.key);
+            foreach hash<auto> r in (results{i.key}.pairIterator()) {
+                assertEq("TS-TENANT-ERROR", (r.value =~ x/^([^:]*):/)[0], i.key + " " + r.key);
+                assertTrue(r.value.find(i.value) >= 0, sprintf("%s %s: %y", i.key, r.key, r.value));
+            }
+        }
+        foreach string name in ("configuration sandboxed", "configuration group_namespace") {
+            assertEq((map {$1: "restricted"}, keys getCalls()), results{name}, name);
+        }
     }
 
     startModeTest(string mode) {

@@ -1236,8 +1236,8 @@
           "message": "ドキュメントの並び替え方法を指定"
         },
         "app.RmlyZXN0b3Jl.action.bmV3X2RvY3VtZW50.option.b3JkZXJfYnk.desc": {
-          "source": "Define the ordering criteria for documents. The trigger will activate for documents that appear at the top of the ordered list. If not specified, documents are ordered by creation time in descending order (newest first).",
-          "message": "ドキュメントの並び替え基準を定義します。並び替えられたリストの先頭に表示されるドキュメントに対してトリガーが実行されます。指定しない場合、ドキュメントは作成日時の降順（新しい順）で並び替えられます。"
+          "source": "Define the ordering criteria for documents. The trigger will activate for documents that appear at the top of the ordered list. If not specified, documents are ordered by ID in descending order; if there are more than 50 in total, this trigger can then miss some of them.",
+          "message": "ドキュメントの並び替え基準を定義します。並び替えられたリストの先頭に表示されるドキュメントに対してトリガーが実行されます。指定しない場合、ドキュメントはIDの降順で並び替えられ、全部で50件を超えると、このトリガーは一部を見逃すことがあります。"
         },
         "app.RmlyZXN0b3Jl.action.bmV3X2RvY3VtZW50.option.b3JkZXJfYnk.field.ZGlyZWN0aW9u.display_name": {
           "source": "Direction",

@@ -11,6 +11,16 @@ import { CANVA_APP_NAME } from '../constants';
 export const CANVA_ALLOWED_VALUES_TIMEOUT = 60_000;
 export const CANVA_ALLOWED_VALUES_FETCH_DELAY = 300;
 
+/** The most items on a page of a listing. */
+export const CANVA_MAX_PAGE_SIZE = 100;
+
+/** One page of a listing. */
+export type TCanvaPage = {
+  items?: Record<string, any>[];
+  /** asks for the next page */
+  continuation?: string;
+};
+
 type QorusResponse<T> = {
   data: T;
 };

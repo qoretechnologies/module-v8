@@ -552,8 +552,8 @@
           "message": "Si attiva quando una nuova istanza EC2 viene creata o raggiunge uno stato"
         },
         "app.QW1hem9uRUMy.action.bmV3X2luc3RhbmNl.desc": {
-          "source": "This trigger monitors for newly created EC2 instances or instances that have transitioned to specific states like pending or running. It provides comprehensive instance information including networking details, tags, and configuration.",
-          "message": "Questo trigger monitora le istanze EC2 create di recente o le istanze che sono passate a stati specifici come pending o running. Fornisce informazioni complete sull'istanza, inclusi dettagli di rete, tag e configurazione."
+          "source": "This trigger monitors for newly created EC2 instances or instances that have transitioned to specific states like pending or running. It provides comprehensive instance information including networking details, tags, and configuration. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Questo trigger monitora le istanze EC2 create di recente o le istanze che sono passate a stati specifici come pending o running. Fornisce informazioni complete sull'istanza, inclusi dettagli di rete, tag e configurazione. Se in totale sono più di 1000, questo trigger può non rilevarne alcuni."
         },
         "app.QW1hem9uRUMy.action.bmV3X2luc3RhbmNl.option.cmVnaW9u.display_name": {
           "source": "Region",
@@ -612,8 +612,8 @@
           "message": "Si attiva quando viene rilevato un nuovo evento di manutenzione programmata EC2"
         },
         "app.QW1hem9uRUMy.action.bmV3X3NjaGVkdWxlZF9ldmVudA.desc": {
-          "source": "This trigger monitors for new scheduled events on EC2 instances such as system reboots, maintenance windows, or instance retirements. It helps you stay informed about upcoming AWS-initiated actions on your infrastructure.",
-          "message": "Questo trigger monitora i nuovi eventi pianificati sulle istanze EC2 come riavvii di sistema, finestre di manutenzione o dismissioni di istanze. Ti aiuta a rimanere informato sulle prossime azioni avviate da AWS sulla tua infrastruttura."
+          "source": "This trigger monitors for new scheduled events on EC2 instances such as system reboots, maintenance windows, or instance retirements. It helps you stay informed about upcoming AWS-initiated actions on your infrastructure. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Questo trigger monitora i nuovi eventi pianificati sulle istanze EC2 come riavvii di sistema, finestre di manutenzione o dismissioni di istanze. Ti aiuta a rimanere informato sulle prossime azioni avviate da AWS sulla tua infrastruttura. Se in totale sono più di 1000, questo trigger può non rilevarne alcuni."
         },
         "app.QW1hem9uRUMy.action.bmV3X3NjaGVkdWxlZF9ldmVudA.option.cmVnaW9u.display_name": {
           "source": "Region",

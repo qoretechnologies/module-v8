@@ -55,6 +55,31 @@ class EndCauseCondition inherits WaitCondition {
     }
 }
 
+#! Holds the thread of a failed start after it has woken the callers, before it asks the module's own thread for a start
+class RequestPlace inherits StopPlace {
+    public {
+        #! set with the lock of the module held, when the thread wakes the callers
+        bool woken = False;
+    }
+
+    private {
+        code<nothing()> hold;
+    }
+
+    constructor(code stop, code<bool()> here, code<nothing()> hold) : StopPlace(NOTHING, stop, here) {
+        self.hold = hold;
+    }
+
+    check(bool module) {
+        StopPlace::check(module);
+        # the next use of a lock after the wake-up is the end of the locked section
+        if (woken && tid == gettid()) {
+            woken = False;
+            hold();
+        }
+    }
+}
+
 #! Keeps the messages
 class KeepingLogger inherits PlaceLogger {
     public {
@@ -77,11 +102,12 @@ class AppSecondStartTest inherits AppStoppedStartTestBase {
         OwnStart own;
     }
 
-    constructor() : AppStoppedStartTestBase("App second start", {"Plain": 330}) {
+    constructor() : AppStoppedStartTestBase("App second start", {"Plain": 331}) {
         addTestCase("a load that fails once", \onceTest());
         addTestCase("a load that fails twice", \twiceTest());
         addTestCase("callers during the first attempt", \firstCallersTest());
         addTestCase("callers during the second attempt", \secondCallersTest());
+        addTestCase("the module's own thread comes while a caller makes the second attempt", \ownThreadLateTest());
         addTestCase("a stop of the module's own thread in the second attempt", \ownStopTest());
         addTestCase("a stop of a caller in the second attempt", \callerStopTest());
         set_return_value(main());
@@ -202,7 +228,9 @@ class AppSecondStartTest inherits AppStoppedStartTestBase {
         }
     }
 
-    #! Starts callers that use an app at the same time, and returns their number when they wait or have ended
+    #! Starts callers that use an app at the same time, and returns their number when one of them waits for the start
+    /** The others can come later, also after the start
+    */
     private int startCallers(string app, WaitCondition cond, Queue answers) {
         # the uses of the actions wait for the start; a lookup of the type can wait in the cache of the types
         background sub () { answers.push(AppSecondStartTest::use("host", app)); }();
@@ -280,7 +308,8 @@ class AppSecondStartTest inherits AppStoppedStartTestBase {
         on_exit own.enable();
         hash<auto> rv = runWithCallers(app, False);
         assertEq(AppSecondStartTest::failed(app), rv.first);
-        # each waiting caller gets the app from the second attempt
+        # each caller gets the app: at least one of them waited for the first attempt, and one that waited made the
+        # second; the others can also have come during the second attempt or after it
         assertEq(sort((app, app, sprintf("%y", Actions.Plain))), rv.answers, AppSecondStartTest::getReasons(app));
         checkComplete(app, "first attempt");
     }
@@ -294,6 +323,88 @@ class AppSecondStartTest inherits AppStoppedStartTestBase {
         assertEq(AppSecondStartTest::failed(app), rv.first);
         assertEq(sort((app, app, sprintf("%y", Actions.Plain))), rv.answers);
         checkComplete(app, "second attempt");
+    }
+
+    #! Waits for an entry; returns what is missing if there is none
+    /** Three waits after each other end before runStopped() gives up, so that the test tells which one was in vain
+    */
+    private static list<string> getMissing(Queue q, string what) {
+        try {
+            q.get(30s);
+            return ();
+        } catch (hash<ExceptionInfo> ex) {
+            return (sprintf("%s: %s", what, ex.err),);
+        }
+    }
+
+    #! A caller that waits begins the second attempt before the first caller asks the module's own thread for it
+    /** The own thread finds the app in use and leaves it to the caller.  Both orders are forced: the first caller asks
+        when the second attempt runs, and the second attempt goes on when the own thread has ended its start.  There is
+        only one caller that waits, a use of the actions: a lookup of the type would run the start of the type, for
+        which the own thread would wait
+    */
+    ownThreadLateTest() {
+        string app = nextApp("Plain");
+        setFault(app, "1");
+        assertTrue(own.ended.empty(), "no start of an earlier case is left");
+        EndCauseCondition cond();
+        StaticMember member = Class::forName(Interface).getStaticMember("app_init_cond");
+        auto saved = member.getValue();
+        member.setValue(cond);
+        on_exit member.setValue(saved);
+
+        # an exception here would end in the module's code and change the start, so what is missing is checked later
+        list<string> missing = ();
+        Queue answers();
+        Queue second();
+        int second_tid = 0;
+        int caller_tid = 0;
+        bool own_ended = False;
+        RequestPlace stop(sub (int tid) {
+            caller_tid = background sub () {
+                try {
+                    answers.push(sprintf("%y", sort(map $1.action, DataProviderActionCatalog::getActionsEx(app))));
+                } catch (hash<ExceptionInfo> ex) {
+                    answers.push(ex.err + ": " + ex.desc);
+                }
+            }();
+            missing += AppSecondStartTest::getMissing(cond.waiting, "a caller that waits");
+        }, bool sub () {
+            return AppSecondStartTest::getLoads(app) == 1;
+        }, sub () {
+            missing += AppSecondStartTest::getMissing(second, "the second attempt");
+        });
+        string file = badFile(app);
+        cond.before = sub () {
+            # the end of the first attempt
+            if (gettid() == stop.tid && AppSecondStartTest::getLoads(app) == 1
+                && !exists OwnStart::getMember("app_init_inprogress"){app}) {
+                unlink(file);
+                stop.woken = True;
+            }
+        };
+        on_exit remove cond.before;
+        string registered = sprintf("Registered TypeScript app %y", app);
+        PlaceLogger::notify = sub (string text) {
+            if (text == registered && AppSecondStartTest::getLoads(app) == 2) {
+                second_tid = gettid();
+                second.push(True);
+                list<string> l = AppSecondStartTest::getMissing(own.ended, "the start of the module's own thread");
+                own_ended = !l;
+                missing += l;
+            }
+        };
+        on_exit remove PlaceLogger::notify;
+
+        hash<auto> first = runStopped(stop, auto sub () { return AppSecondStartTest::use("host", app); });
+        string answer = answers.get(60s);
+        assertEq((), missing, AppSecondStartTest::getReasons(app));
+        assertEq(caller_tid, second_tid, "the caller that waited makes the second attempt");
+        assertTrue(own_ended, "the module's own thread came during the second attempt");
+        assertEq(AppSecondStartTest::failed(app), first.result);
+        assertEq(sprintf("%y", Actions.Plain), answer, AppSecondStartTest::getReasons(app));
+        # the app was loaded twice: the own thread did not start it
+        checkComplete(app, "own thread");
     }
 
     ownStopTest() {

@@ -920,8 +920,8 @@
           "message": "Se activa cuando se crea una nueva tarea en Google Tasks"
         },
         "app.R29vZ2xlVGFza3M.action.bmV3X3Rhc2s.desc": {
-          "source": "Monitors your Google Tasks lists and triggers when a new task is added to the specified task list.",
-          "message": "Supervisa sus listas de Google Tasks y se activa cuando se añade una nueva tarea a la lista de tareas especificada."
+          "source": "Monitors your Google Tasks lists and triggers when a new task is added to the specified task list. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Supervisa sus listas de Google Tasks y se activa cuando se añade una nueva tarea a la lista de tareas especificada. Si hay más de 1000 en total, este disparador puede pasar por alto algunos."
         },
         "app.R29vZ2xlVGFza3M.action.bmV3X3Rhc2s.option.dGFza0xpc3Q.display_name": {
           "source": "Task list",

@@ -32,6 +32,9 @@ exports.actionsCatalogue = {registerAppActions: (api) => {
 hash<auto> sub probe(list<string> apps) {
     return TenantActionRunner::probeApps(apps);
 }
+*hash<TsTenantAppStatus> sub status(string app) {
+    return TenantActionRunner::getAppStatus(app);
+}
 hash<auto> sub info(string app) {
     return TenantActionRunner::getActionInfo(<TsTenantContext>{\"tenant\": \"t\"}, app, \"go\");
 }
@@ -54,7 +57,7 @@ hash<auto> sub info(string app) {
 
     faultTest() {
         TmpDir tmp();
-        # the package of each app: its files, and the reason why the app is not available, if it is not
+        # the package of each app: its files, and the error of the scan or the builtin that it finds, if any
         hash<string, hash<auto>> apps = {
             "a-good": {"files": {"package.json": "{}"}},
             # the scan and the program ignore such a package.json, and use the index file
@@ -107,14 +110,18 @@ hash<auto> sub info(string app) {
             hash<auto> r = found{app};
             *string error = apps{app}.error;
             *string builtin = apps{app}.builtin;
-            assertEq(!error && !builtin, r.available, sprintf("%s: %y", app, r));
-            assertEq(builtin, r.builtin, app);
+            assertEq(!error, r.available, sprintf("%s: %y", app, r));
+            assertEq(builtin, r.possibly_unavailable.go.builtin, app);
             if (error) {
                 assertTrue((r.error ?? "").find(error) >= 0, sprintf("%s: %y", app, r.error));
             } else {
                 assertNothing(r.error, app);
             }
             assertEq(r.available, p.callFunction("info", app).tenant_available, app);
+            hash<auto> status = p.callFunction("status", app);
+            assertEq(error ? "unavailable" : "available", status.state, app);
+            assertEq(error ? "scan" : NOTHING, status.reason, app);
+            assertEq(builtin, status.possibly_unavailable.go.builtin, app);
         }
         # the scan can be repeated, and a repaired app is available again
         write(tmp.path + "/f-bad-source/node_modules/dep/index.js", "exports.x = 1;");

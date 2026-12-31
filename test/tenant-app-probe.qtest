@@ -1,0 +1,69 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# TenantActionRunner::probeApps() over all shipped apps: every app is available for tenants, and the calls of
+# tenant-app-calls.qc work after the probe as before.  The hints of the probe are in tenant-app-calls.yaml, so that each
+# change of them is seen.
+# Run with QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT set to the built catalogue (ts/dist/index.js).
+
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires QUnit
+%requires Util
+%requires yaml
+%requires v8
+%requires DataProvider
+%requires TypeScriptActionInterface
+
+%exec-class TenantAppProbeTest
+
+class TenantAppProbeTest inherits QUnit::Test {
+    private {
+        #! name -> row
+        hash<auto> rows = parse_yaml(ReadOnlyFile::readTextFile(get_script_dir() + "/tenant-app-calls.yaml"));
+    }
+
+    constructor() : QUnit::Test("tenant-app-probe", "1.0", \ARGV) {
+        addTestCase("the marks of the probe", \probeTest());
+        set_return_value(main());
+    }
+
+    probeTest() {
+        *string script = ENV.QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT;
+        if (!script || !is_file(dirname(script) + "/ts-app-dirs.yaml")) {
+            testSkip("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT does not name a built catalogue");
+        }
+        list<string> apps = parse_yaml(ReadOnlyFile::readTextFile(dirname(script) + "/ts-app-dirs.yaml")).values();
+        # each app has its status before it is used
+        hash<string, string> dirs = parse_yaml(ReadOnlyFile::readTextFile(dirname(script) + "/ts-app-dirs.yaml"));
+        hash<string, hash<TsTenantAppStatus>> statuses = TenantActionRunner::getAppStatuses();
+        map assertEq(($1.key, "unprobed"), (statuses{$1.value}.id, statuses{$1.value}.state), $1.value),
+            dirs.pairIterator();
+        # the probe finds the names of the actions only in an app that is started; the schemas of some apps are missing
+        map TypeScriptActionInterface::initApp($1, True), apps;
+
+        hash<string, string> found = {};
+        foreach hash<auto> i in (TenantActionRunner::probeApps(apps).pairIterator()) {
+            assertNothing(i.value.error, i.key);
+            assertTrue(i.value.available, i.key);
+            list<string> reasons = keys map {$1.builtin + " in " + $1.package: True},
+                (i.value.possibly_unavailable ?? {}).iterator();
+            if (reasons) {
+                found{i.key} = reasons.join(", ");
+            }
+        }
+        hash<string, string> expected = map {$1.key: $1.value.probe}, rows.pairIterator(), $1.value.probe;
+        assertEq(expected, found);
+
+        hash<TsTenantContext> ctx({"tenant": "a", "connection": "workspace", "conn_opts": {"token": "invented"}});
+        foreach hash<auto> i in (rows.pairIterator()) {
+            hash<TsTenantAppStatus> status = TenantActionRunner::getAppStatus(i.key);
+            assertEq(("available", "probe", {}), (status.state, status.source, status.unavailable_actions), i.key);
+            if (i.value.action) {
+                assertTrue(TenantActionRunner::getActionInfo(ctx, i.key, i.value.action).tenant_available, i.key);
+            }
+        }
+    }
+}

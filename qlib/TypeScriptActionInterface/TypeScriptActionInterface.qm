@@ -52,13 +52,13 @@
 %requires json
 # 2.3.0: the streams of a process are ended by one thread at a time
 %requires process >= 2.3.0
-# 2.4.1: JavaScriptProgram::spinFunctionOnce()
-%requires v8 >= 2.4.1
+# 2.4.2: JavaScriptProgram::spinFunctionOnce(), also in a child process created with fork()
+%requires v8 >= 2.4.2
 %requires yaml
 %requires uuid
 
 module TypeScriptActionInterface {
-    version = "1.5.2";
+    version = "1.5.3";
     desc = "User module providing an API for Qore DataProvider app actions in TypeScript";
     author = "David Nichols <david@qore.org>";
     url = "http://qore.org";
@@ -208,6 +208,9 @@ api.registerApp({ ...myApp, external_io: true });
     the background; the app and its connection scheme are not registered until it has started.  Set the
     \c QORE_TYPESCRIPT_APP_RETRY_SECS environment variable to a positive number of seconds before the module is loaded
     to change the time.  Any other value, also 0, is reported on stderr, and the 10 minutes apply.
+
+    A tenant's call of an app that could not be started is refused, and the error does not have the reason: it is the
+    error for an app that does not exist, \c TS-TENANT-ERROR with "unknown app".
 
     A start prepares the app first and registers it in one last step, so an app is registered completely or not at all,
     also if the thread of the start is stopped; only if the catalog refuses an action of an app that is not a dynamic
@@ -553,20 +556,16 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       startup even if it gives none (<tt>{}</tt>): the module's entry of the registry can be set once, and other
       trusted code that set it first would give hooks the host did not choose.  Any trusted code can read the
       registry's hooks (<tt>DataProvider::getModuleHostHooks()</tt>)
-    - an app or an action that tenants cannot use is refused with \c TS-TENANT-APP-UNSUPPORTED, whatever the reason; the
-      text says only that it is not available for tenants, and the reason is in the host's log and in the result of
-      @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()".
-      @ref TypeScriptActionInterface::TenantActionRunner::getActionInfo() "getActionInfo()" reports it unavailable once
-      \c probeApps() has found it.  An app that needs a builtin of Node.js that tenants do not get while it loads is
-      also reported so once a call has tried to load it; an app that cannot be loaded for another reason is reported as
-      available until \c probeApps() has run, as the reason can pass.
-      A refusal while an action or an event function runs is for that call only: other calls are not refused for it, and
-      the app is still reported as available.  With a host that does not call \c probeApps(), each call of such an app
-      is refused by itself
-    - @anchor typescriptactioninterface_tenants_unavailable if the host calls \c probeApps(), the actions of Azure
-      DevOps, Contentful and the Amazon apps (CloudFront, CloudWatch, EC2, Lambda, SES, SNS and SQS) are refused for
-      tenants, although they work without the probe: a package of theirs names a builtin of Node.js that tenants do not
-      get, but these actions do not use it
+    - @anchor typescriptactioninterface_tenants_unavailable an app or an action that tenants cannot use is refused with
+      \c TS-TENANT-APP-UNSUPPORTED (see @ref tenant_app_refusals "Refused apps and actions"); the reason is in the
+      host's log and in the status of the app, which
+      @ref TypeScriptActionInterface::TenantActionRunner::getAppStatus() "getAppStatus()" gives.  An app has a status
+      as soon as the catalogue names it: \c "unprobed" until
+      @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()" or a call has loaded it.
+      An app that needs a builtin of Node.js that tenants do not get while it loads becomes unavailable with the first
+      call; one that cannot be loaded for another reason only with \c probeApps(), as the reason can pass.
+      A refusal while an action or an event function runs is for that call only: other calls are not refused for it,
+      and the app is still reported as available
     - the apps of the master catalogue and of the scripts of \c QORE_TYPESCRIPT_ACTION_SCRIPTS run for tenants with no
       call of the host: the module records the catalogue that registered each app.  The host must trust such a script:
       its code runs with full access while it loads
@@ -625,17 +624,12 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     - the host can learn up front which apps and actions tenants can run, when it builds its catalogue, with
       @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()": each app is loaded in a
       restricted program, and the module graph of the app and of the packages that it requires is scanned for the
-      builtins of Node.js that tenants do not get; one that a function requires (when it runs, after the seal) makes
-      the app unavailable if its shared code reaches it, and otherwise each action whose own code reaches it, with the
-      functions of the action, such as its value lists and types, if the text of its file tells for certain which
-      registered action it is; any other action is refused when it reaches the builtin.  A file whose own action name
-      is computed must not have the name of another registered action in its text as a value of a key \c action, if no
-      other file has that name: the other action is taken for the one of the file, and it is refused although it can
-      run.  A later probe replaces the marks of the actions if it finds the app available, and removes the mark of an
-      app that could not be loaded or scanned before if it ends without an error; an app that is marked because of a
-      builtin stays marked until the process ends, also after a probe that finds none.
-      @ref TypeScriptActionInterface::TenantActionRunner::getActionInfo() "getActionInfo()" reports the marks of apps
-      and actions
+      builtins of Node.js that tenants do not get.  An app that does not load is unavailable.  A builtin that a
+      function requires when it runs is a hint only, as the scan cannot tell if the function is ever called: the
+      actions whose code reaches it are in \c possibly_unavailable, all actions of the app if its shared code does,
+      and an action is refused only if it needs the builtin while it runs.
+      @ref TypeScriptActionInterface::TenantActionRunner::getActionInfo() "getActionInfo()" has the hint of an
+      action too
 
     @section typescriptactioninterface_connection_owner The Owner of a Connection
 
@@ -949,6 +943,105 @@ rest_modifiers: {
 */
 
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
+
+    @section TypeScriptActionInterface_v1_5_3 TypeScriptActionInterface v1.5.3
+    - version 2.4.2 of the v8 module is needed
+    - @ref TypeScriptActionInterface::TenantActionRunner::getAppStatus() "getAppStatus()", \c getAppStatuses() and
+      \c getAppStatusGeneration() tell for each app if tenants can use it, if not why, and when that changed;
+      \c invalidateAppStatuses() forgets the results of the probes
+    - @b Behaviour @b change: an action whose code names a builtin that tenants do not get stays available after
+      \c probeApps(), and is refused only if it needs the builtin while it runs; the result has
+      \c possibly_unavailable instead of \c unavailable_actions.  Azure DevOps, Contentful and the Amazon apps work
+      for tenants also after a probe
+    - the args of \c TS-TENANT-APP-UNSUPPORTED have \c started and \c requests_sent, so that a host knows if the call
+      did anything; see @ref tenant_app_refusals
+    - loading a catalogue, starting an app and creating another program in a pool keep the process working directory
+      unchanged (<a href="https://github.com/qoretechnologies/qore/issues/10449">issue 10449</a>).
+      Relative schema and module paths use the app's registration directory.
+      \c require() loads from the script's directory.  JavaScript code that uses \c process.cwd(), relative file
+      names with \c fs or \c path.resolve() sees the host directory.  Use \c __dirname for files beside the script.
+    - Shopify "Shopify blog created" and "Shopify new blog article", BambooHR "New time off" and "New time off request",
+      and Google Tasks "New task" report new items also if there are 50 or more; before, they looked at the first 50
+      items that the service listed, so that a new item behind them was not reported, and an old one was reported as new
+      when one of the first 50 was removed
+      - Shopify's two triggers ask for the newest items first, BambooHR's compare all entries, and Google Tasks' reads
+        up to 1,000 tasks of the list
+      - <b>At the update:</b> if there are 50 or more items, the ones that exist at the first poll after the update are
+        not reported, also those that were created while the trigger was not running
+    - the saved positions of polling triggers are stored in a shorter form, so that 1,000 items always fit into the 64
+      KB that are stored for a trigger that keeps running (a single poll still stores the longer form); before, a
+      trigger for updated items could exceed them from about 380 to 480 items on, and one for new items if its IDs
+      have more than 60 characters, such as the ones of Outlook.  The position was not stored then, and after a
+      restart the trigger went on from an older one and reported items again.  A position that was stored before is
+      still read
+    - these triggers look at up to 1,000 items of the service's list, or at all items of the time that they ask for;
+      before, they looked at the first page only, so that a new item on a later page was not reported, and most of them
+      reported an old one as new when an item of the first page was removed:
+      - Amazon CloudFront "New distribution", CloudWatch "New alarm" and "Alarm state change", EC2 "New instance" and
+        "New scheduled event", Lambda "New function" and "New layer version", SNS "New topic" and SQS "New queue"
+      - Canva "New design" and "New thread reply", Front "New contact note", Outlook "New contact", Teams "New
+        channel message", Trello "New label", YouTube "New playlist video", and Zoom "New meeting", "New webinar" and
+        "New meeting summary"
+      - Airtable "New record" and "Updated record", Google Forms "New form response", Google Meet "Recording created"
+        and "Transcript created", and Twilio "New message", "New recording" and "New transcription"
+    - Active Directory "New user", Firebase "New user", Sentry "New organization issue" and "New project issue",
+      Shopify "Shopify new abandoned cart" and Teams "New chat message" ask for the newest items first; before, they
+      looked at the first ones in the order of the service, so that a new item behind the first page was not reported
+    - <b>At the update:</b> the items that exist at the first poll after the update are not reported by a trigger of
+      these two groups if it may not have seen all of them before, also those that were created while the trigger was
+      not running.  A list with many items takes several requests in each poll
+    - the descriptions of these triggers for Amazon's services, Firestore, Google Tasks, Outlook, YouTube and Zoom
+      say from how many items on they can miss one
+    - Todoist "New completed task" reports completed tasks; before, it never reported one, since it looked for them in
+      another part of the answer
+    - Shopify "Shopify new order" works when a status is chosen; before, it did not ask for any orders then
+    - the other polling triggers that look at the newest items only, such as the ones of Copper, HubSpot, QuickBooks
+      and Zendesk, do not report an old item anymore when newer ones are deleted
+    - SeaTable "New row" looks at up to 1,000 rows, Google Contacts "New contact" at the 1,000 contacts that were
+      changed last, Google Tasks "New completed task" at all tasks that were completed in the last 24 hours, and
+      Baserow "New row" at the last 100 rows; before, they looked at one page.  Shopify "Shopify new order" without a
+      status asks for the orders that were created last, and SeaTable for the rows that were created last; before, a
+      change of an old one could be reported as a new one.  Outlook asks for the newest
+      messages also with a choice about attachments
+    - Google Sheets "New row" and Serenity "New conversation message" report several new items in the order in which
+      they were added; before, the last one came first
+    - <b>At the update:</b> the items that exist at the first poll after the update are not reported by Baserow "New
+      row", SeaTable "New row", Shopify "Shopify new order" without a status, and Outlook "New
+      email with attachment" and "New email" with a choice about attachments.  The same applies to Google Contacts
+      "New contact" and Google Tasks "New completed task" if there were more than 50 items before
+    - the triggers that ask a service for the items after a time also report the ones that are created while the
+      trigger reports others, or while it is stopped; before, it missed them: Airtable "New record" and "Updated
+      record", Google Forms "New form response", Todoist "New completed task", Twilio "New message" and "New
+      recording", and Zoom "New meeting" and "New meeting summary".  After a longer stop, the trigger reports
+      everything since then at once; Todoist lists the last three months at the most.  The items that are created
+      during the update itself are still missed
+    - Business Central "Updated record" reports each change of a record; before, it reported a record only once.  The
+      changes that are made during the update itself are not reported
+    - Airtable "Updated record" reports each change of a record; before, it reported a record only once.  Airtable
+      does not say when a record was changed, so the trigger compares the values: a change that is undone before the
+      next poll is not reported
+    - Figma "New file version" and "New file comment" report new versions and comments; before, they did not ask for
+      the file of the trigger, and every request failed
+    - Amazon EC2 "Describe regions" also lists the regions that are not enabled for the account if "All regions" is
+      set; before, the option had no effect
+    - the errors of Zoho CRM's actions have a text also if the service's answer has no details or an unknown code
+    - @ref TypeScriptActionInterface::TypeScriptAppRestConnection::getSetCacheValue() "getSetCacheValue()" returns the
+      value also from the first call, and does not block calls for other keys while the value is computed; a copy of
+      the connection that is made meanwhile can be used
+      (<a href="https://github.com/qoretechnologies/qore/issues/9972">qore issue 9972</a>)
+    - the module writes the owner's marks of the connections that it makes for its checks through one fixed operation
+      of @ref Qore::SandboxManager::createSystemPolicyCall() "SandboxManager::createSystemPolicyCall()", also while
+      the code of a tenant is on the stack
+    - @b Behaviour @b change: the checks of a connection's owner judge an object in the marks (\c sandboxed,
+      \c group_namespace) of its \c internal_info or of its configuration by its type and call no method of the
+      object, which counts as a mark; a host connection whose marks hold an object is now refused, where the object's
+      own \c toBool() or \c typeCode() decided before
+    - @ref Qore::Thread::CancellationScope::isOwn() "CancellationScope::isOwn()" knows the cancellation of a scope also
+      in the errors of the calls of the main system's own code, of the further calls of a search, of an action whose
+      service has answered, and of the clients of a connection whose URL has a secret path
+    - in a child process created with @ref Qore::fork() "fork()", the call of an app's function raises its error at once
+    - an event function that keeps running can give \c checkpoint.set() the second argument that a single poll takes; it
+      has no meaning there
 
     @section TypeScriptActionInterface_v1_5_2 TypeScriptActionInterface v1.5.2
     - version 2.4.1 of the v8 module is needed
@@ -1340,8 +1433,9 @@ rest_modifiers: {
     - other actions that change an item send its ID as one name in the address too, and refuse empty or unknown values
       where they would change more than the caller named, such as the operation of the Mautic contact actions
     - the Help Scout action to add tags keeps the tags that the conversation has; it reads them first
-    - a tenant's call raises \c TS-TENANT-ERROR with "unknown app" only if there is no such app or action; before, any
-      other error while the action was looked up, such as \c STACK-LIMIT-EXCEEDED, was reported like this
+    - a tenant's call raises \c TS-TENANT-ERROR with "unknown app" only if the catalogue does not have the app or the
+      action, which is also so for an app that could not be started; before, any other error while the action was
+      looked up, such as \c STACK-LIMIT-EXCEEDED, was reported like this
 
     @section TypeScriptActionInterface_v1_4_1 TypeScriptActionInterface v1.4.1
     - a response of more than 64 MiB to a tenant's request is refused at the limit: while it is received, and a

@@ -180,7 +180,8 @@ const NewReaction = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: `slack_${action}`,
-      retainListed: true,
+      // all pages are read
+      listLimit: Infinity,
       keyVersion: 2,
       uniqueField: 'unique_id',
       getItems,

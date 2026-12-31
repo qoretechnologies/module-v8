@@ -72,6 +72,7 @@ const BigMlNewResourceTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'bigml_new_resource',
+      listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
       uniqueField: 'resource',
       getItems,
       update,

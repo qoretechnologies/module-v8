@@ -239,6 +239,8 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
         addTestCase("a sandboxed tenant runs an action with plain data", \runTest());
         addTestCase("invalid contexts and unknown actions", \contextTest());
         addTestCase("the lookup of an action says that there is none only if there is none", \lookupErrorTest());
+        addTestCase("an app that could not be started is reported as an unknown one until it has started",
+            \failedAppTest());
         addTestCase("tenants do not share programs", \isolationTest());
         addTestCase("a sandboxed caller with no isolation domain, or another tenant's, is refused",
             \callerDomainTest());
@@ -326,15 +328,7 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
 
     globalSetUp() {
         string script = get_script_dir() + "/tenant-catalogue.js";
-        # the app is registered in the catalog as the module registers apps (a pool of the catalogue)
-        # the catalogue only registers here; the runner's programs get the module's full default code
-        # with the call helper that the module's own catalogue code has (a trusted caller's calls use it)
-        catalogue_pool = new JavaScriptProgramPool("const __dirname = " + make_json(normalize_dir(get_script_dir()))
-            + ";\nvar exports = {};\nasync function runWithTimeout(p, d) { "
-            "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
-            sub (V8::JavaScriptProgram pgm) {
-                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
-            });
+        catalogue_pool = TenantActionRunnerTest::registerCatalogue(script);
         *list<string> roots = (get_script_dir(), flags.path);
         if (*string nm = ENV.QORE_V8_TEST_NODE_MODULES) {
             roots += nm;
@@ -409,6 +403,19 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
                 "key": new SSLPrivateKey((other_pem =~ x/(-----BEGIN PRIVATE KEY-----[\s\S]+?-----END PRIVATE KEY-----)/)[0]),
                 "cert": new SSLCertificate(other_cert), "enable_h3": False}).port;
         }
+    }
+
+    #! Registers the apps of a catalogue as the module registers apps (a pool of the catalogue)
+    /** The catalogue only registers here; the runner's programs get the module's full default code with the call helper
+        that the module's own catalogue code has (a trusted caller's calls use it)
+    */
+    private static JavaScriptProgramPool registerCatalogue(string script) {
+        return new JavaScriptProgramPool("const __dirname = " + make_json(normalize_dir(dirname(script)))
+            + ";\nvar exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
     }
 
     globalTearDown() {
@@ -541,6 +548,67 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
         assertEq({"v": 1}, run(p, "a", "set-global", {"v": 1}).result);
     }
 
+    #! An app of a script of its own that fails when it is started: a file that it loads raises an error
+    /** The app and its action exist, but the catalogue does not have an app that could not be started, and gives the
+        same errors as for a name that nothing has.  When the cause has ended and the host has started the app, the
+        same call works
+    */
+    failedAppTest() {
+        string app = "tenant-start-failure";
+        TmpDir dir();
+        code write = sub (string name, string text) {
+            File f();
+            f.open2(dir.path + DirSep + name, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+            f.write(text);
+        };
+        # each load of the file is counted
+        string loads = dir.path + DirSep + "loads";
+        write("loads", "");
+        write("part.js", sprintf("require('fs').appendFileSync(%s, '.');\nthrow new Error('made-up fault');\n",
+            make_json(loads)));
+        write("catalogue.js", sprintf("exports.actionsCatalogue = {
+    registerAppActions(api) {
+        const text = {display_name: 'failure', short_desc: 'failure', desc: 'failure'};
+        api.registerApp({name: '%s', ...text, groups: ['Other'], logo: 'PHN2Zy8+', logo_file_name: 'test.svg',
+            logo_mime_type: 'image/svg+xml', schema_metadata: () => require(%s)});
+        api.registerAction({app: '%s', action: 'run', ...text, action_code: 2,
+            api_function: async (obj) => ({v: obj.v})});
+    },
+};
+", app, make_json(dir.path + DirSep + "part.js"), app));
+        JavaScriptProgramPool pool = TenantActionRunnerTest::registerCatalogue(dir.path + DirSep + "catalogue.js");
+        code<list<string>()> failures = list<string> sub () {
+            return map $1.kind + ": " + $1.error,
+                DataProviderActionCatalog::getInitializationFailures((app,));
+        };
+        assertEq((), failures(), "the app is registered and has not been started");
+
+        Program p = tenant("a");
+        string unknown = sprintf("unknown app %y or action %y", app, "run");
+        # the first call starts the app; the next one finds it failed
+        foreach string label in (("first call", "second call")) {
+            hash<auto> rv = run(p, "a", "run", {"v": 1}, NOTHING, app);
+            assertEq("TS-TENANT-ERROR", rv.err, sprintf("%s: %y", label, rv));
+            assertEq(unknown, rv.desc, label);
+            assertEq(("app: JAVASCRIPT-EXCEPTION",), failures(), label + ": the start was tried and failed");
+        }
+        assertEq(".", ReadOnlyFile::readTextFile(loads), "only the first call started the app");
+        # the host's own call gets the same
+        try {
+            TenantActionRunner::exec(<TsTenantContext>{"tenant": "h"}, app, "run", {"v": 1});
+            fail("the host's call of an app that could not be started");
+        } catch (hash<ExceptionInfo> ex) {
+            assertEq(("TS-TENANT-ERROR", unknown), (ex.err, ex.desc));
+        }
+
+        # the control: only the failed start was the reason
+        write("part.js", "module.exports = {};\n");
+        TypeScriptActionInterface::initApp(app, True);
+        assertEq((), failures(), "the app has started");
+        hash<auto> rv = run(p, "a", "run", {"v": 1}, NOTHING, app);
+        assertEq({"v": 1}, rv.result, sprintf("%y", rv));
+    }
+
     isolationTest() {
         Program p = tenant("a");
         assertEq({"v": 42}, run(p, "a", "set-global", {"v": 42}).result);
@@ -590,7 +658,7 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
             hash<auto> rv = run(tenant("a"), "a", c.action, c.req);
             assertEq("TS-TENANT-APP-UNSUPPORTED", rv.err, sprintf("%s: %y", c.action, rv));
             # no builtin and no file while a sandbox governs the call (qoretechnologies/qore#10359)
-            assertEq({"app": App, "action": c.action}, rv.arg, c.action);
+            assertEq({"app": App, "action": c.action, "started": True, "requests_sent": 0}, rv.arg, c.action);
             assertEq(sprintf(Refused, c.action, App, "a function that tenants do not get"), rv.desc, c.action);
             # the host's own call, which no sandbox governs, gets the builtin, but no file
             try {
@@ -598,7 +666,8 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
                 fail(c.action);
             } catch (hash<ExceptionInfo> ex) {
                 assertEq("TS-TENANT-APP-UNSUPPORTED", ex.err, ex.desc);
-                assertEq({"app": App, "action": c.action} + (c.builtin ? {"builtin": c.builtin} : {}), ex.arg);
+                assertEq({"app": App, "action": c.action, "started": True, "requests_sent": 0}
+                    + (c.builtin ? {"builtin": c.builtin} : {}), ex.arg);
                 assertEq(sprintf(Refused, c.action, App, c.builtin ? sprintf("%y", c.builtin)
                     : "a function that tenants do not get"), ex.desc);
             }

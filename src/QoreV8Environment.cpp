@@ -101,7 +101,12 @@ void qore_v8_dbg_env_write() {
 
 void qore_v8_dbg_set_env_write_hook(const ResolvedCallReferenceNode* hook, ExceptionSink* xsink) {
     ReferenceHolder<ResolvedCallReferenceNode> old(xsink);
-    std::lock_guard<std::mutex> l(env_write_hook_lock);
+    // the lock is not acquired in a child process created with fork(): a thread that does not exist in the child could
+    // have held it when the process was copied
+    std::unique_lock<std::mutex> l(env_write_hook_lock, std::defer_lock);
+    if (!qore_v8_forked_child()) {
+        l.lock();
+    }
     old = env_write_hook;
     env_write_hook = hook ? hook->refRefSelf() : nullptr;
 }

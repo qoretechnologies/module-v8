@@ -11,6 +11,9 @@ import { SENTRY_APP_NAME } from '../constants';
 export const SENTRY_ALLOWED_VALUES_TIMEOUT = 60_000;
 export const SENTRY_ALLOWED_VALUES_FETCH_DELAY = 300;
 
+/** The most issues on a page of a listing. */
+export const SENTRY_MAX_PAGE_SIZE = 100;
+
 type QorusResponse<T> = {
   data: T;
 };

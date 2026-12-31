@@ -67,6 +67,8 @@ const AmazonSQSNewMessageTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'amazon_sqs_new_message',
+      // a queue hands out each message by itself
+      listLimit: Infinity,
       uniqueField: 'message_id',
       getItems,
       update,
@@ -134,7 +136,8 @@ const fetchLatestMessages = async (options: {
   wait_time_seconds: number;
   max_messages: number;
 }) => {
-  const { access_key_id, secret_access_key, region, queue_url, wait_time_seconds, max_messages } = options;
+  const { access_key_id, secret_access_key, region, queue_url, wait_time_seconds, max_messages } =
+    options;
 
   try {
     const sqsClient = createSQSClient({
@@ -168,7 +171,9 @@ const fetchLatestMessages = async (options: {
           queue_url,
           approximate_receive_count: parseInt(message.Attributes?.ApproximateReceiveCount || '0'),
           approximate_first_receive_timestamp: message.Attributes?.ApproximateFirstReceiveTimestamp
-            ? new Date(parseInt(message.Attributes.ApproximateFirstReceiveTimestamp) * 1000).toISOString()
+            ? new Date(
+                parseInt(message.Attributes.ApproximateFirstReceiveTimestamp) * 1000
+              ).toISOString()
             : '',
           sent_timestamp: message.Attributes?.SentTimestamp
             ? new Date(parseInt(message.Attributes.SentTimestamp) * 1000).toISOString()

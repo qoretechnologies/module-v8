@@ -224,6 +224,8 @@ async function runWithTimeout(promise, delay) {
                 addCase(sprintf("%s: %s: an error of the first page", mode, kind), \firstErrorTest(), kind);
                 addCase(sprintf("%s: %s: the caller's record limit", mode, kind), \maxRecordsTest(), kind);
                 addCase(sprintf("%s: %s: a cancelled call", mode, kind), \cancelledTest(), HeldKinds{kind});
+                addCase(sprintf("%s: %s: a CancellationScope of the caller", mode, kind), \scopeTest(),
+                    HeldKinds{kind});
                 addCase(sprintf("%s: %s: a workspace's connection", mode, kind), \workspaceTest(), kind);
             }
             map addCase(sprintf("%s: %s: a cancelled call", mode, $1), \cancelledCallerTest(), $1),
@@ -443,6 +445,40 @@ async function runWithTimeout(promise, delay) {
             checkEnded(kind, i, "SEARCH-ERROR", cancelled);
         }
         checkEnded(kind, i, "SEARCH-ERROR", cancelled);
+    }
+
+    #! The caller knows its own cancellation by the argument of the error, also at the further calls of the search
+    scopeTest(string kind) {
+        handler.reset(NOTHING, 2);
+        AbstractDataProviderBulkRecordInterface i = search(kind);
+        assertEq((1, 2), i.getValue().id);
+        Queue scopes();
+        Queue result();
+        {
+            on_exit handler.release();
+            background sub () {
+                CancellationScope scope();
+                scopes.push(scope);
+                # getShapedValue() has no loop, which could raise the cancellation itself (see cancelledTest())
+                *hash<ExceptionInfo> first = SearchEndsWithErrorTest::getError(\i.getShapedValue());
+                *hash<ExceptionInfo> next = SearchEndsWithErrorTest::getError(\i.getShapedValue());
+                hash<auto> rv = {
+                    "err": first.err,
+                    "own": first && scope.isOwn(first),
+                    "next_err": next.err,
+                    "next_own": next && scope.isOwn(next),
+                };
+                scope.release();
+                result.push(rv);
+            }();
+            CancellationScope scope = scopes.get(HangGuard);
+            assertEq(kind, handler.waitHeld(HangGuard));
+            scope.cancel("the caller has no more time");
+            assertEq({"err": "THREAD-CANCELLED", "own": True, "next_err": "THREAD-CANCELLED", "next_own": True},
+                result.get(HangGuard));
+        }
+        # another caller is not cancelled
+        checkEnded(kind, i, "SEARCH-ERROR", "an earlier call of this search was cancelled");
     }
 
     #! The records of a workspace's connection are read when the search is made, also for the main system

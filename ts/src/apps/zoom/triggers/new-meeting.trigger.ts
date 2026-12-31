@@ -1,6 +1,7 @@
 import { withRequestStatus } from '../../../global/helpers/poll-report';
 import { EQoreAppActionCode, QoreAppCreator } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { DEFAULT_TRIGGER_LIST_LIMIT } from '../../../global/constants';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { ZOOM_APP_NAME, ZOOM_TRIGGER_KEY_VERSION, ZoomError } from '../constants';
 import { toZoomDate } from '../helpers/dates';
@@ -98,6 +99,9 @@ const ZoomNewMeetingTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'zoom_new_meeting',
+      // all pages are read; before, only the first one was
+      listLimit: DEFAULT_TRIGGER_LIST_LIMIT,
+      listVersion: 2,
       uniqueField: meetingUniqueField(meeting_event_type),
       // Zoom lists the coming six months: an old meeting that enters them is not a new one. When a meeting was
       // created says nothing about when it starts or ends

@@ -1,7 +1,9 @@
 import { ListFunctionsCommand } from '@aws-sdk/client-lambda';
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
+import { DEFAULT_TRIGGER_LIST_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import { listItemsForTrigger } from '../../../global/helpers/list-for-trigger';
 import {
   getAmazonDefaultRegion,
   getAWSRegionAllowedValues,
@@ -12,6 +14,7 @@ import {
   formatLambdaDate,
   formatMemorySize,
   formatTimeout,
+  LAMBDA_MAX_PAGE_SIZE,
 } from '../helpers/constants';
 
 const options = {
@@ -49,7 +52,11 @@ const AWSLambdaNewFunctionTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'aws_lambda_new_function',
+      // all pages are read; before, only the first one was
+      listLimit: DEFAULT_TRIGGER_LIST_LIMIT,
+      listVersion: 2,
       uniqueField: 'function_name',
+      orderKey: ({ last_modified }) => new Date(last_modified || 0).getTime(),
       getItems,
       update,
       should_stop,
@@ -256,116 +263,112 @@ const fetchLatestFunctions = async (options: {
       region,
     });
 
-    const command = new ListFunctionsCommand({
-      MaxItems: 1000,
+    const listed = await listItemsForTrigger(async (next) => {
+      // AWS lists at most 50 functions on a page, also if more are asked for
+      const { Functions, NextMarker } = await lambdaClient.send(
+        new ListFunctionsCommand({ MaxItems: LAMBDA_MAX_PAGE_SIZE, Marker: next })
+      );
+
+      return { items: Functions, next: NextMarker };
     });
-    const response = await lambdaClient.send(command);
 
     const functions: any[] = [];
 
-    if (response.Functions) {
-      for (const func of response.Functions) {
-        functions.push({
-          function_name: func.FunctionName || '',
-          function_arn: func.FunctionArn || '',
-          runtime: func.Runtime || '',
-          role: func.Role || '',
-          handler: func.Handler || '',
-          code_size: func.CodeSize || 0,
-          description: func.Description || '',
-          timeout: func.Timeout || 0,
-          formatted_timeout: formatTimeout(func.Timeout),
-          memory_size: func.MemorySize || 0,
-          formatted_memory_size: formatMemorySize(func.MemorySize),
-          last_modified: formatLambdaDate(func.LastModified),
-          code_sha256: func.CodeSha256 || '',
-          version: func.Version || '',
-          vpc_config: func.VpcConfig
-            ? {
-                subnet_ids: func.VpcConfig.SubnetIds || [],
-                security_group_ids: func.VpcConfig.SecurityGroupIds || [],
-                vpc_id: func.VpcConfig.VpcId || '',
-              }
-            : null,
-          environment: func.Environment
-            ? {
-                variables: func.Environment.Variables || {},
-              }
-            : null,
-          dead_letter_config: func.DeadLetterConfig
-            ? {
-                target_arn: func.DeadLetterConfig.TargetArn || '',
-              }
-            : null,
-          kms_key_arn: func.KMSKeyArn || '',
-          tracing_config: func.TracingConfig
-            ? {
-                mode: func.TracingConfig.Mode || '',
-              }
-            : null,
-          master_arn: func.MasterArn || '',
-          revision_id: func.RevisionId || '',
-          layers:
-            func.Layers?.map((layer) => ({
-              arn: layer.Arn || '',
-              code_size: layer.CodeSize || 0,
-              signing_profile_version_arn: layer.SigningProfileVersionArn || '',
-              signing_job_arn: layer.SigningJobArn || '',
-            })) || [],
-          state: func.State || '',
-          state_reason: func.StateReason || '',
-          state_reason_code: func.StateReasonCode || '',
-          last_update_status: func.LastUpdateStatus || '',
-          last_update_status_reason: func.LastUpdateStatusReason || '',
-          last_update_status_reason_code: func.LastUpdateStatusReasonCode || '',
-          file_system_configs:
-            func.FileSystemConfigs?.map((config) => ({
-              arn: config.Arn || '',
-              local_mount_path: config.LocalMountPath || '',
-            })) || [],
-          package_type: func.PackageType || '',
-          image_config_response: func.ImageConfigResponse
-            ? {
-                image_config: func.ImageConfigResponse.ImageConfig
-                  ? {
-                      entry_point: func.ImageConfigResponse.ImageConfig.EntryPoint || [],
-                      command: func.ImageConfigResponse.ImageConfig.Command || [],
-                      working_directory:
-                        func.ImageConfigResponse.ImageConfig.WorkingDirectory || '',
-                    }
-                  : null,
-                error: func.ImageConfigResponse.Error
-                  ? {
-                      error_code: func.ImageConfigResponse.Error.ErrorCode || '',
-                      message: func.ImageConfigResponse.Error.Message || '',
-                    }
-                  : null,
-              }
-            : null,
-          signing_profile_version_arn: func.SigningProfileVersionArn || '',
-          signing_job_arn: func.SigningJobArn || '',
-          architectures: func.Architectures || [],
-          ephemeral_storage: func.EphemeralStorage
-            ? {
-                size: func.EphemeralStorage.Size || 0,
-              }
-            : null,
-          snap_start: func.SnapStart
-            ? {
-                apply_on: func.SnapStart.ApplyOn || '',
-                optimization_status: func.SnapStart.OptimizationStatus || '',
-              }
-            : null,
-        });
-      }
+    for (const func of listed) {
+      functions.push({
+        function_name: func.FunctionName || '',
+        function_arn: func.FunctionArn || '',
+        runtime: func.Runtime || '',
+        role: func.Role || '',
+        handler: func.Handler || '',
+        code_size: func.CodeSize || 0,
+        description: func.Description || '',
+        timeout: func.Timeout || 0,
+        formatted_timeout: formatTimeout(func.Timeout),
+        memory_size: func.MemorySize || 0,
+        formatted_memory_size: formatMemorySize(func.MemorySize),
+        last_modified: formatLambdaDate(func.LastModified),
+        code_sha256: func.CodeSha256 || '',
+        version: func.Version || '',
+        vpc_config: func.VpcConfig
+          ? {
+              subnet_ids: func.VpcConfig.SubnetIds || [],
+              security_group_ids: func.VpcConfig.SecurityGroupIds || [],
+              vpc_id: func.VpcConfig.VpcId || '',
+            }
+          : null,
+        environment: func.Environment
+          ? {
+              variables: func.Environment.Variables || {},
+            }
+          : null,
+        dead_letter_config: func.DeadLetterConfig
+          ? {
+              target_arn: func.DeadLetterConfig.TargetArn || '',
+            }
+          : null,
+        kms_key_arn: func.KMSKeyArn || '',
+        tracing_config: func.TracingConfig
+          ? {
+              mode: func.TracingConfig.Mode || '',
+            }
+          : null,
+        master_arn: func.MasterArn || '',
+        revision_id: func.RevisionId || '',
+        layers:
+          func.Layers?.map((layer) => ({
+            arn: layer.Arn || '',
+            code_size: layer.CodeSize || 0,
+            signing_profile_version_arn: layer.SigningProfileVersionArn || '',
+            signing_job_arn: layer.SigningJobArn || '',
+          })) || [],
+        state: func.State || '',
+        state_reason: func.StateReason || '',
+        state_reason_code: func.StateReasonCode || '',
+        last_update_status: func.LastUpdateStatus || '',
+        last_update_status_reason: func.LastUpdateStatusReason || '',
+        last_update_status_reason_code: func.LastUpdateStatusReasonCode || '',
+        file_system_configs:
+          func.FileSystemConfigs?.map((config) => ({
+            arn: config.Arn || '',
+            local_mount_path: config.LocalMountPath || '',
+          })) || [],
+        package_type: func.PackageType || '',
+        image_config_response: func.ImageConfigResponse
+          ? {
+              image_config: func.ImageConfigResponse.ImageConfig
+                ? {
+                    entry_point: func.ImageConfigResponse.ImageConfig.EntryPoint || [],
+                    command: func.ImageConfigResponse.ImageConfig.Command || [],
+                    working_directory: func.ImageConfigResponse.ImageConfig.WorkingDirectory || '',
+                  }
+                : null,
+              error: func.ImageConfigResponse.Error
+                ? {
+                    error_code: func.ImageConfigResponse.Error.ErrorCode || '',
+                    message: func.ImageConfigResponse.Error.Message || '',
+                  }
+                : null,
+            }
+          : null,
+        signing_profile_version_arn: func.SigningProfileVersionArn || '',
+        signing_job_arn: func.SigningJobArn || '',
+        architectures: func.Architectures || [],
+        ephemeral_storage: func.EphemeralStorage
+          ? {
+              size: func.EphemeralStorage.Size || 0,
+            }
+          : null,
+        snap_start: func.SnapStart
+          ? {
+              apply_on: func.SnapStart.ApplyOn || '',
+              optimization_status: func.SnapStart.OptimizationStatus || '',
+            }
+          : null,
+      });
     }
 
-    return functions.sort((a, b) => {
-      const dateA = new Date(a.last_modified || 0);
-      const dateB = new Date(b.last_modified || 0);
-
-      return dateB.getTime() - dateA.getTime();
-    });
+    return functions;
   } catch (error) {
     throw new AmazonLambdaError(`Failed to fetch latest functions: ${error.message || error}`);
   }

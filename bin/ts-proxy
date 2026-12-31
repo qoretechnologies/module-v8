@@ -520,7 +520,8 @@ class TsProxy inherits TypeScriptProxy {
                     "get": auto sub () {
                         return event.checkpoint_state;
                     },
-                    "set": sub (auto state) {
+                    # the second argument is for single polls; it has no meaning here
+                    "set": sub (auto state, auto more) {
                         # values arriving from JavaScript are wrapped; unwrap them before sending
                         if (state instanceof JavaScriptObject) {
                             state = cast<JavaScriptObject>(state).toData();

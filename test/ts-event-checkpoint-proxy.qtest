@@ -73,6 +73,7 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
             \lateConnectionTest(), False);
         addTestCase("a connection whose provider is stopped before its listener starts does not reach the next one",
             \lateConnectionTest(), True);
+        addTestCase("a checkpoint in the form of a single poll", \setFormTest());
         addTestCase("stopping while the event listener stores checkpoints", \stopWhileStoringTest());
         addTestCase("stopping while the event function ends in the child", \stopWhileEndingTest());
         addTestCase("stopping while the event listener handles the end of the event function",
@@ -83,9 +84,11 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
     }
 
     globalSetUp() {
-        chdir(get_script_dir());
+        # absolute: the test can be started with a relative path
+        string dir = realpath(get_script_dir());
+        chdir(dir);
         # the child process loads the app from the script
-        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", get_script_dir() + DirSep + "example.js");
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", dir + DirSep + "example.js");
         JavaScriptProgramPool pool("var exports = {};\n" + File::readTextFile("example.js"), "example.js",
             sub (JavaScriptProgram pgm) {});
         JavaScriptObject obj = pool.getProgram().getGlobal().exports;
@@ -308,6 +311,8 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
 
         *LoggerInterface previous = DataProvider::getGlobalLogger();
         HoldingLogger logger();
+        # also when an assertion fails: the thread of the setup must go on
+        on_exit logger.end();
         DataProvider::setGlobalLogger(logger);
         on_exit DataProvider::setGlobalLogger(previous);
 
@@ -345,7 +350,7 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
 
         # the next provider has the proxy when the listener goes on, and starts its child when the listener has ended
         Queue ended();
-        JavaScriptProgramProxy::setTestListenerEndHook(sub (string stage) {
+        JavaScriptProgramProxy::setTestListenerEndHook(sub (string stage, *bool restart) {
             if (stage == "check") {
                 ended.push(True);
             }
@@ -476,6 +481,8 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
 
         *LoggerInterface previous = DataProvider::getGlobalLogger();
         ReadyLogger logger(False);
+        # also when an assertion fails: the thread of the setup must go on
+        on_exit logger.end();
         DataProvider::setGlobalLogger(logger);
         on_exit DataProvider::setGlobalLogger(previous);
         TypeScriptActionEventDataProvider a = getProvider(getConnection("first"));
@@ -609,6 +616,31 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
         File f();
         f.open2(path, O_RDWR);
         return f;
+    }
+
+    #! In the child too, checkpoint.set() takes the second argument of a single poll, which has no meaning there
+    setFormTest() {
+        if (!JavaScriptProgramProxy::testHooksActive()) {
+            testSkip("the test hooks of the proxies need the module with debugging enabled (--enable-debug)");
+        }
+        # the listener has handled all that the function sent when it handles the end of the function
+        Counter ended(1);
+        JavaScriptProgramProxy::setTestEventTerminatedHook(sub () {
+            if (ended.getCount()) {
+                ended.dec();
+            }
+        });
+        on_exit JavaScriptProgramProxy::setTestEventTerminatedHook();
+        TypeScriptActionEventDataProvider p = cast<TypeScriptActionEventDataProvider>(
+            TypeScriptActionInterface::getDataProvider("js-openapi-test", getConnection())
+                .getChildProviderEx("js-event-checkpoint"));
+        Saver s();
+        p.setCheckpointPersistence({"version": 1, "seq": 1, "state": {"cursor": 1, "more_arg": True}}, \s.save());
+        p.registerObserver(new WaitingObserver());
+        p.observersReady();
+        on_exit p.stopEvents();
+        assertEq(0, ended.waitForZero(DeadlockGuard), "the event function ended in the child");
+        assertEq(({"version": 1, "seq": 2, "state": {"cursor": 2}},), s.get());
     }
 
     #! Stopping a provider while the event listener stores its checkpoints returns
@@ -1011,17 +1043,25 @@ class HoldingLogger inherits Logger {
     }
 
     private {
-        Queue never();
+        #! gets a value only at the end
+        Queue go_on();
+        bool ended = False;
     }
 
     constructor() : Logger("holding", LoggerLevel::getLevelAll()) {
     }
 
     logArgs(LoggerLevel level, string msg, *softlist<auto> args) {
-        if (vsprintf(msg, args) =~ /TEST: holding command/) {
+        if (!ended && vsprintf(msg, args) =~ /TEST: holding command/) {
             held.push(True);
-            never.get();
+            go_on.get();
         }
+    }
+
+    #! Holds no thread any more
+    end() {
+        ended = True;
+        go_on.push(True);
     }
 }
 
@@ -1032,7 +1072,9 @@ class ReadyLogger inherits Logger {
     }
 
     private {
-        Queue never();
+        #! gets a value only at the end
+        Queue go_on();
+        bool ended = False;
         Queue seen();
         bool fail;
         *string until;
@@ -1075,9 +1117,17 @@ class ReadyLogger inherits Logger {
                 failed_tid = gettid();
                 throw "TEST-LOGGER-ERROR", "cannot write that the event source is ready";
             }
-            held.push(True);
-            never.get();
+            if (!ended) {
+                held.push(True);
+                go_on.get();
+            }
         }
+    }
+
+    #! Holds no thread any more
+    end() {
+        ended = True;
+        go_on.push(True);
     }
 }
 

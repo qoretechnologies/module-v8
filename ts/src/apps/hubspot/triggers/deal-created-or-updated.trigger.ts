@@ -78,6 +78,7 @@ const hubspotDealCreatedOrUpdatedTrigger = QoreAppCreator.createLocalizedTrigger
     if (isUpdatedCriteria) {
       await pollUpdatedItemsForTrigger({
         trigger_name: triggerName,
+        listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
         updatedDateField: 'updatedAt',
         uniqueField: 'id',
         getItems: getRecords,
@@ -87,6 +88,7 @@ const hubspotDealCreatedOrUpdatedTrigger = QoreAppCreator.createLocalizedTrigger
     } else {
       await pollCreatedItemsForTrigger({
         trigger_name: triggerName,
+        listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
         uniqueField: 'id',
         getItems: getRecords,
         update,

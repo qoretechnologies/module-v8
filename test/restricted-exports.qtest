@@ -475,7 +475,7 @@ async function runWithTimeout(p, d) { return await (typeof p === 'function' ? p(
         assertGt(30, files);
     }
 
-    #! An app is unavailable if the program loads a file that needs a refused builtin in a function, and only then
+    #! The probe has a hint if the program loads a file that needs a refused builtin in a function, and only then
     probeTest() {
         string modules = dir + "/app/node_modules/";
         const string Lazy = "exports.f = () => require('fs').readFileSync;";
@@ -491,9 +491,9 @@ async function runWithTimeout(p, d) { return await (typeof p === 'function' ? p(
         write(modules + "otherfile/cjs/one.js", "exports.f = () => 1;");
         foreach hash<auto> i in ({"bypath": False, "byname": False, "otherfile": True}.pairIterator()) {
             hash<auto> h = probe("exports-" + i.key, sprintf("const x = require('%s/lib/x');", i.key));
-            assertEq(i.value, h.available, sprintf("%s: %y", i.key, h));
-            assertEq(i.value ? NOTHING : "fs", h.builtin, i.key);
-            assertEq(i.value ? NOTHING : i.key, h.package, i.key);
+            assertTrue(h.available, sprintf("%s: %y", i.key, h));
+            assertEq(i.value ? NOTHING : "fs", h.possibly_unavailable.go.builtin, i.key);
+            assertEq(i.value ? NOTHING : i.key, h.possibly_unavailable.go.package, i.key);
         }
     }
 }

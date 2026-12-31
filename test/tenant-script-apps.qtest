@@ -70,17 +70,18 @@ class TenantScriptAppsTest inherits QUnit::Test {
         # an app that needs vm while it loads: refused by the build of a call's program, and recorded
         assertEq("TS-TENANT-APP-UNSUPPORTED", rv.vm_call.err, sprintf("%y", rv.vm_call));
         assertEq(getRefusal("tenant-vm-call-app"), rv.vm_call.desc);
-        assertEq({"app": "tenant-vm-call-app"}, rv.vm_call.arg);
+        assertEq({"app": "tenant-vm-call-app", "started": False}, rv.vm_call.arg);
         assertEq(1, (err =~ x/(app .?tenant-vm-call-app.? cannot be loaded for tenants: [^\n]*vm is not available)/g).lsize(),
             err);
         assertEq({"tenant_available": False, "tenant_unsupported_builtin": "vm"}, rv.vm_info_before);
         # the probe: the app that needs vm while it loads is unavailable up front
         assertEq(False, rv.probe."tenant-vm-app".available, sprintf("%y", rv.probe));
         assertEq("vm", rv.probe."tenant-vm-app".builtin);
-        # an app whose shared code requires refused builtins in functions is unavailable as a whole (the test app,
+        # an app whose shared code requires refused builtins in functions has a hint for each action (the test app,
         # all of whose actions are in one file, requires child_process, fs and vm lazily)
-        assertEq(False, rv.probe."tenant-test".available);
-        assertEq("child_process", rv.probe."tenant-test".builtin);
+        assertEq(True, rv.probe."tenant-test".available);
+        assertNothing(rv.probe."tenant-test".builtin);
+        assertEq("child_process", rv.probe."tenant-test".possibly_unavailable.echo.builtin);
         assertEq(("child_process", "fs", "import()", "vm"), rv.probe."tenant-test".runtime_builtins);
         assertEq(False, rv.probe."tenant-scan-error".available, sprintf("%y", rv.probe));
         assertTrue(rv.probe."tenant-scan-error".error =~ /\(2:14\).*malformed\.cjs/, sprintf("%y", rv.probe));
@@ -91,13 +92,13 @@ class TenantScriptAppsTest inherits QUnit::Test {
         assertEq(3, refusals.size());
         foreach hash<auto> h in (refusals) {
             assertEq({"err": "TS-TENANT-APP-UNSUPPORTED", "desc": getRefusal("tenant-build-error"),
-                "arg": {"app": "tenant-build-error"}}, h{"err", "desc", "arg"});
+                "arg": {"app": "tenant-build-error", "started": False}}, h{"err", "desc", "arg"});
         }
         assertEq(1, (err =~ x/(app .?tenant-build-error.? cannot be loaded for tenants: [^\n]*planned load failure)/g)
             .lsize(), err);
         # a file that the app needs while it loads is no builtin: the same refusal, and nothing is recorded
         assertEq({"err": "TS-TENANT-APP-UNSUPPORTED", "desc": getRefusal("tenant-build-error"),
-            "arg": {"app": "tenant-build-error"}}, rv.outside_call{"err", "desc", "arg"});
+            "arg": {"app": "tenant-build-error", "started": False}}, rv.outside_call{"err", "desc", "arg"});
         assertEq(True, rv.outside_info.tenant_available, sprintf("%y", rv.outside_info));
         assertNothing(rv.outside_info.tenant_unsupported_builtin);
         # an action that is refused while it runs is in the host's log once, with the builtin
@@ -111,15 +112,15 @@ class TenantScriptAppsTest inherits QUnit::Test {
             assertEq(getRefusal(app), rv.event_refusal{app}.desc, app);
             assertEq(False, rv.info_available{app}, app);
             assertEq("TS-TENANT-APP-UNSUPPORTED", rv.refusal{app}.err, app);
-            assertEq({"app": app}, rv.refusal{app}.arg, app);
+            assertEq({"app": app, "started": False}, rv.refusal{app}.arg, app);
             assertEq("TS-TENANT-APP-UNSUPPORTED", rv.event_refusal{app}.err, rv.event_refusal{app}.desc);
-            assertEq({"app": app}, rv.event_refusal{app}.arg, app);
+            assertEq({"app": app, "started": False}, rv.event_refusal{app}.arg, app);
         }
         # the probe of a name that is not registered yet records nothing: the app registered with it later runs
         assertEq(False, rv.late_probe.available, sprintf("%y", rv.late_probe));
         assertEq(True, rv.late_info, sprintf("%y", rv.late_run));
         assertEq({"late": True}, rv.late_run.result, sprintf("%y", rv.late_run));
-        # actions that are files of their own: only the action whose package requires fs lazily is unavailable; the
+        # actions that are files of their own: only the action whose package requires fs lazily has a hint; the
         # package that requires fs at its top is reported only
         hash<auto> g = rv.probe."tenant-graph";
         assertEq(True, g.available, sprintf("%y", g));
@@ -142,7 +143,7 @@ class TenantScriptAppsTest inherits QUnit::Test {
             "staticname": {"builtin": "fs", "package": "staticname-dep"},
             # a trigger
             "trigger": {"builtin": "fs", "package": "lazy-dep"},
-        }, g.unavailable_actions, sprintf("%y", g));
+        }, g.possibly_unavailable, sprintf("%y", g));
         # the arrow function ends with its line: the require() of the next line is at the top of the module, as are
         # the require() in the other arm of a conditional expression, in an object literal, in a block, and in a static
         # field and a computed property name there
@@ -169,20 +170,23 @@ class TenantScriptAppsTest inherits QUnit::Test {
         assertEq({"plain": "top-dep"}, rv.graph_plain_before.result, sprintf("%y", rv.graph_plain_before));
         assertEq({"plain": "top-dep"}, rv.graph_plain.result, sprintf("%y", rv.graph_plain));
         assertEq("TS-TENANT-APP-UNSUPPORTED", rv.graph_lazy.err, sprintf("%y", rv.graph_lazy));
-        assertEq(sprintf("action %y of app %y is not available for tenants", "lazy", "tenant-graph"), rv.graph_lazy.desc);
-        assertEq({"app": "tenant-graph", "action": "lazy"}, rv.graph_lazy.arg);
+        assertRegex(sprintf("^action %y of app %y is not available for tenants: it needs a function that tenants do not "
+            "get; requests may have been sent", "lazy", "tenant-graph"), rv.graph_lazy.desc);
+        assertEq({"app": "tenant-graph", "action": "lazy", "started": True, "requests_sent": 0}, rv.graph_lazy.arg);
+        assertEq({}, rv.tenant_infos[0].possibly_unavailable);
+        assertEq((True, False), (map $1.tenant_available, rv.tenant_infos));
         foreach hash<auto> info in (rv.tenant_infos) {
-            assertEq(False, info.tenant_available, sprintf("%y", info));
             assertEq((), (select keys info, $1 =~ /unsupported/), sprintf("%y", info));
         }
-        assertEq({"tenant_available": False, "tenant_unsupported_builtin": "fs",
-            "tenant_unsupported_package": "lazy-dep"}, rv.graph_lazy_info);
-        # a trigger that tenants cannot run is refused before its function runs, as a single poll and as a source
-        assertEq((True, False), (rv.trigger_supported_before, rv.trigger_supported));
+        assertEq({"tenant_available": True, "possibly_unavailable": {"builtin": "fs", "package": "lazy-dep"}},
+            rv.graph_lazy_info);
+        # a trigger that needs what tenants do not get is refused when it does, as a single poll and as a source
+        assertEq((True, True), (rv.trigger_supported_before, rv.trigger_supported));
         foreach string k in ("trigger_poll", "trigger_events") {
             assertEq("TS-TENANT-APP-UNSUPPORTED", rv{k}.err, sprintf("%s: %y", k, rv{k}));
-            assertEq({"app": "tenant-graph", "action": "trigger"}, rv{k}.arg, k);
-            assertEq(sprintf("action %y of app %y is not available for tenants", "trigger", "tenant-graph"), rv{k}.desc);
+            assertEq({"app": "tenant-graph", "action": "trigger", "started": True, "requests_sent": 0}, rv{k}.arg, k);
+            assertRegex(sprintf("^action %y of app %y is not available for tenants: it needs", "trigger",
+                "tenant-graph"), rv{k}.desc);
         }
         assertEq({"tenant_available": True}, rv.graph_plain_info);
         assertEq({"tenant_available": False, "tenant_unsupported_builtin": "vm"}, rv.vm_info);

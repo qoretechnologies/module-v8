@@ -271,9 +271,14 @@ class BackgroundCall {
         }
     }
 
+    #! waits for the end of the call; returns False if it has not ended in the given time
+    bool waitEnd(timeout to) {
+        return !done.waitForZero(to);
+    }
+
     #! waits for the end of the call and returns its result or its error
     hash<auto> wait() {
-        if (done.waitForZero(120s)) {
+        if (!waitEnd(120s)) {
             throw "TEST-TIMEOUT", "the call has not ended";
         }
         return {"result": result, "err": error.err, "desc": error.desc, "arg": error.arg};
@@ -346,8 +351,10 @@ public class RequestBodyTotalsTest inherits QUnit::Test {
         static *Counter meter_wait;
         #! if given, gets the reason of the cancellation that is pending when the meter is called
         static *Queue meter_reasons;
-        #! by path: is counted down when the thread that makes the request has ended
+        #! by path: is counted down when the thread that makes the request has ended; removed when the request is made
         static hash<string, Counter> thread_ends;
+        #! by path: the same counters, for the whole case
+        static hash<string, Counter> watched;
         #! by path: the thread that makes the request
         static hash<string, int> request_tids;
         static Mutex thread_ends_lock();
@@ -424,6 +431,11 @@ public class RequestBodyTotalsTest inherits QUnit::Test {
     }
 
     tearDown() {
+        {
+            AutoLock al(thread_ends_lock);
+            thread_ends = watched = {};
+            request_tids = {};
+        }
         # whatever a test did
         assertEq(NoUsage, TenantActionRunner::getRequestBodyUsage(), "nothing is kept after the test");
     }
@@ -462,10 +474,42 @@ public class RequestBodyTotalsTest inherits QUnit::Test {
         assertNeq(c.tid, tid);
     }
 
-    #! returns a counter that is counted down when the thread that makes the request of a path has ended
+    #! returns a counter that is counted down when the thread that makes the (first) request of a path has ended
     static Counter watchThread(string path) {
         AutoLock al(thread_ends_lock);
-        return thread_ends{path} = new Counter(1);
+        return watched{path} = thread_ends{path} = new Counter(1);
+    }
+
+    #! Ends what a failed case has left, so that nothing of it is there when the next case starts
+    /** Lets the answers of its requests go, and waits for the end of its calls and of the watched threads that make its
+        requests: the caller of a call that was stopped can be back before the thread of the request has given its room
+        back.  Nothing is raised when a limit is reached, as the case has its error already; what is left then shows in
+        tearDown()
+
+        @param paths the paths of the requests
+        @param calls the calls, and what else ends the requests
+    */
+    private endRequests(softlist<string> paths, softlist<BackgroundCall> calls = ()) {
+        # each path is of this case only, so there can be more answers than requests
+        map server.answer(PerTenant * 2, $1), paths;
+        # one limit for all waits; a wait of 0 would have no limit
+        date end = now_us() + 120s;
+        code left = int sub () { return max(get_duration_milliseconds(end - now_us()), 1); };
+        map $1.waitEnd(left()), calls;
+        foreach string path in (paths) {
+            *Counter ended;
+            {
+                AutoLock al(thread_ends_lock);
+                ended = remove watched{path};
+                # a counter that no thread has taken: the request was not made, and no thread counts it down
+                if (remove thread_ends{path}) {
+                    ended = NOTHING;
+                }
+            }
+            if (ended) {
+                ended.waitForZero(left());
+            }
+        }
     }
 
     #! waits for another thread; the limit is only for a test that has failed
@@ -578,7 +622,9 @@ public class RequestBodyTotalsTest inherits QUnit::Test {
     answeredTest() {
         foreach string way in ("send", "send in parts") {
             string path = server.newPath();
+            RequestBodyTotalsTest::watchThread(path);
             BackgroundCall c = start("a", way, path, Body);
+            on_error endRequests(path, c);
             server.waitBodies(1, path);
             assertEq({"tenants": {"a": Body}, "process": Body - FreeBodies},
                 TenantActionRunner::getRequestBodyUsage());
@@ -605,6 +651,7 @@ public class RequestBodyTotalsTest inherits QUnit::Test {
     redirectTest() {
         string path = server.newPath();
         BackgroundCall c = start("a", "send", "/redirect" + path, Body);
+        on_error endRequests(path, c);
         server.waitBodies(1, path);
         assertEq(Body, getUsage("a"));
         # it was sent twice
@@ -624,6 +671,7 @@ public class RequestBodyTotalsTest inherits QUnit::Test {
         string path = server.newPath();
         list<BackgroundCall> calls = map start($1 % 2 ? "a" : "b", "send", $1 ? path : first, Body),
             xrange(PerTenant * 2);
+        on_error endRequests((first, path), calls);
         server.waitBodies(1, first);
         server.waitBodies(PerTenant * 2 - 1, path);
         assertEq({"tenants": {"a": Limits.max_request_bodies, "b": Limits.max_request_bodies},
@@ -658,7 +706,15 @@ public class RequestBodyTotalsTest inherits QUnit::Test {
             meter_wait = NOTHING;
         }
         string path = server.newPath();
+        RequestBodyTotalsTest::watchThread(path);
         BackgroundCall c = start("a", "send, held", path, Body, 1s);
+        on_error {
+            # the thread of the request waits in the host's meter
+            if (meter_wait.getCount()) {
+                meter_wait.dec();
+            }
+            endRequests(path, c);
+        }
         server.waitBodies(1, path);
         # the call has reached its time limit, which ends the request; the request itself has not returned
         RequestBodyTotalsTest::waitFor(meter_called, "the end of the request");
@@ -677,9 +733,11 @@ public class RequestBodyTotalsTest inherits QUnit::Test {
 
     cancelTest() {
         string path = server.newPath();
+        RequestBodyTotalsTest::watchThread(path);
         # fetch() makes the request on the thread of the call; its own limit is 60 seconds, and the checks of the
         # time and of the error show that the cancellation ended it, not this limit
         BackgroundCall c = start("a", "send", path, Body);
+        on_error endRequests(path, c);
         server.waitBodies(1, path);
         assertEq(Body, getUsage("a"));
         date start = now_us();
@@ -721,11 +779,7 @@ public class RequestBodyTotalsTest inherits QUnit::Test {
             ? auto sub () { return SandboxManager::callGoverned(call, p); }
             : call);
         # if the case fails: the request ends, and with it the call
-        on_error {
-            RequestBodyTotalsTest::takeThreadEnd(path);
-            server.answer(1, path);
-            c.wait();
-        }
+        on_error endRequests(path, c);
         server.waitBodies(1, path);
         checkOtherThread(c, path);
         assertEq(Body, getUsage("a"));
@@ -745,15 +799,10 @@ public class RequestBodyTotalsTest inherits QUnit::Test {
         string path = server.newWatchedPath();
         string other_path = server.newWatchedPath();
         Counter ended = RequestBodyTotalsTest::watchThread(path);
+        RequestBodyTotalsTest::watchThread(other_path);
         BackgroundCall other = start("a", way, other_path, Body, 10m);
         BackgroundCall c = start("a", way, path, Body, 10m);
-        on_error {
-            RequestBodyTotalsTest::takeThreadEnd(path);
-            server.answer(1, path);
-            server.answer(1, other_path);
-            c.wait();
-            other.wait();
-        }
+        on_error endRequests((path, other_path), (c, other));
         server.waitBodies(1, path);
         server.waitBodies(1, other_path);
         checkOtherThread(c, path);
@@ -785,6 +834,13 @@ public class RequestBodyTotalsTest inherits QUnit::Test {
             meter_wait = NOTHING;
         }
         BackgroundCall c = start("a", "send", "/now", Body, 1s);
+        on_error {
+            # the thread of the request waits in the host's meter
+            if (meter_wait.getCount()) {
+                meter_wait.dec();
+            }
+            endRequests((), c);
+        }
         RequestBodyTotalsTest::waitFor(meter_called, "the end of the request");
         RequestBodyTotalsTest::waitFor(cut, "the end of the call");
         # the request's thread waits in the host's code: a cancellation would end the wait
@@ -909,10 +965,7 @@ public class RequestBodyTotalsTest inherits QUnit::Test {
             }
             return {"err": err, "reason": thread_cancel_info().reason};
         });
-        on_error {
-            server.answer(1, path);
-            c.wait();
-        }
+        on_error endRequests(path, c);
         server.waitBodies(1, path);
         # nothing else ends the request: the cut was made
         RequestBodyTotalsTest::waitFor(reached, "the end of the request");
@@ -932,6 +985,7 @@ public class RequestBodyTotalsTest inherits QUnit::Test {
         string id = poll
             ? TenantActionRunner::startPoll(ctx, App, "watch", opts, NOTHING, <TsTenantPollOptions>{"timeout": 10m})
             : TenantActionRunner::startEvents(ctx, App, "watch", opts);
+        on_error endRequests(path, new BackgroundCall(sub () { TenantActionRunner::stopEvents(ctx, id); }));
         server.waitBodies(1, path);
         AutoLock al(thread_ends_lock);
         return {"id": id, "ended": ended, "tid": remove request_tids{path}};
@@ -949,10 +1003,7 @@ public class RequestBodyTotalsTest inherits QUnit::Test {
         string path = server.newPath();
         hash<auto> h = startHeldTrigger(ctx, path, poll);
         BackgroundCall stop(sub () { TenantActionRunner::stopEvents(ctx, h.id); });
-        on_error {
-            server.answer(1, path);
-            stop.wait();
-        }
+        on_error endRequests(path, stop);
         RequestBodyTotalsTest::waitFor(reached, "the end of the request");
         assertTrue(cancel_thread(h.tid, "the host"));
         cancelled.dec();
@@ -972,10 +1023,7 @@ public class RequestBodyTotalsTest inherits QUnit::Test {
         hash<TsTenantContext> ctx = <TsTenantContext>{"tenant": "a"};
         string path = server.newPath();
         hash<auto> h = startHeldTrigger(ctx, path, True);
-        on_error {
-            server.answer(1, path);
-            inTime(sub () { TenantActionRunner::stopEvents(ctx, h.id); });
-        }
+        on_error endRequests(path, new BackgroundCall(sub () { TenantActionRunner::stopEvents(ctx, h.id); }));
         assertTrue(cancel_thread(h.tid, "the host"));
         assertEq("the host", meter_reasons.get(60s));
         hash<auto> r = inTime(auto sub () { return TenantActionRunner::waitPoll(ctx, h.id); });
@@ -999,11 +1047,8 @@ public class RequestBodyTotalsTest inherits QUnit::Test {
 
     #! Ends a trigger that has one body in a request and another one that it collects
     private endTrigger(string end, string id, hash<TsTenantContext> ctx, string path) {
-        # nothing of a failed test goes on in the next one; the answer first, as the stop can be what failed
-        on_error {
-            server.answer(1, path);
-            inTime(\TenantActionRunner::shutdown());
-        }
+        # nothing of a failed test goes on in the next one
+        on_error endRequests(path, new BackgroundCall(\TenantActionRunner::shutdown()));
         *hash<auto> r;
         # the bodies are there until the end
         server.waitBodies(1, path);
@@ -1026,6 +1071,7 @@ public class RequestBodyTotalsTest inherits QUnit::Test {
         }
         hash<TsTenantContext> ctx = <TsTenantContext>{"tenant": "a"};
         string path = server.newPath();
+        RequestBodyTotalsTest::watchThread(path);
         string id = TenantActionRunner::startEvents(ctx, App, "watch", getTriggerOptions("one open, one sent",
             end == "time limit" ? "/drip" : path, Body));
         if (end == "time limit") {
@@ -1043,10 +1089,11 @@ public class RequestBodyTotalsTest inherits QUnit::Test {
     pollTest(string end) {
         hash<TsTenantContext> ctx = <TsTenantContext>{"tenant": "a"};
         string path = server.newPath();
+        RequestBodyTotalsTest::watchThread(path);
         string id = TenantActionRunner::startPoll(ctx, App, "watch", getTriggerOptions("one open, one sent", path,
             Body), NOTHING, <TsTenantPollOptions>{"timeout": end == "time limit" ? 10s : 10m});
         # a request that the end of the poll left ends with its answer
-        on_error server.answer(1, path);
+        on_error endRequests(path);
         endTrigger(end, id, ctx, path);
         if (end != "shutdown") {
             assertEq(end == "stop" ? "TS-TENANT-CANCELLED" : "TS-TENANT-TIMEOUT",

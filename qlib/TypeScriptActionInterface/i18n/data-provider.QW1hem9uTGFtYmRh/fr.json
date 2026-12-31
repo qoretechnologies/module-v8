@@ -908,8 +908,8 @@
           "message": "Se déclenche lorsqu'une nouvelle fonction Lambda est créée."
         },
         "app.QW1hem9uTGFtYmRh.action.bmV3X2Z1bmN0aW9u.desc": {
-          "source": "Monitors your AWS account for newly created Lambda functions in a specified region. This trigger fires when a new function is detected, providing comprehensive function details.",
-          "message": "Surveille votre compte AWS pour détecter les nouvelles fonctions Lambda créées dans une région spécifiée. Ce déclencheur se déclenche lorsqu'une nouvelle fonction est détectée, fournissant des détails complets sur la fonction."
+          "source": "Monitors your AWS account for newly created Lambda functions in a specified region. This trigger fires when a new function is detected, providing comprehensive function details. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Surveille votre compte AWS pour détecter les nouvelles fonctions Lambda créées dans une région spécifiée. Ce déclencheur se déclenche lorsqu'une nouvelle fonction est détectée, fournissant des détails complets sur la fonction. S'il y en a plus de 1 000 au total, ce déclencheur peut en manquer certains."
         },
         "app.QW1hem9uTGFtYmRh.action.bmV3X2Z1bmN0aW9u.option.cmVnaW9u.display_name": {
           "source": "Region",
@@ -932,8 +932,8 @@
           "message": "Se déclenche lorsqu'une nouvelle version de couche Lambda est publiée."
         },
         "app.QW1hem9uTGFtYmRh.action.bmV3X2xheWVyX3ZlcnNpb24.desc": {
-          "source": "Monitors your AWS account for newly published Lambda layer versions in a specified region. This trigger fires when a new layer version is detected, providing layer version details.",
-          "message": "Surveille votre compte AWS pour détecter les nouvelles versions de couche Lambda publiées dans une région spécifiée. Ce déclencheur se déclenche lorsqu'une nouvelle version de couche est détectée, fournissant des détails sur la version de couche."
+          "source": "Monitors your AWS account for newly published Lambda layer versions in a specified region. This trigger fires when a new layer version is detected, providing layer version details. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Surveille votre compte AWS pour détecter les nouvelles versions de couche Lambda publiées dans une région spécifiée. Ce déclencheur se déclenche lorsqu'une nouvelle version de couche est détectée, fournissant des détails sur la version de couche. S'il y en a plus de 1 000 au total, ce déclencheur peut en manquer certains."
         },
         "app.QW1hem9uTGFtYmRh.action.bmV3X2xheWVyX3ZlcnNpb24.option.cmVnaW9u.display_name": {
           "source": "Region",

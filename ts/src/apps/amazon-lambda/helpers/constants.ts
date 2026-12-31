@@ -10,6 +10,9 @@ export interface AWSCredentials {
   region?: string;
 }
 
+/** The most entries that Lambda lists on a page. */
+export const LAMBDA_MAX_PAGE_SIZE = 50;
+
 export const createLambdaClient = (credentials: AWSCredentials): LambdaClient => {
   try {
     return writeOnce(

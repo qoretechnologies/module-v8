@@ -824,8 +824,8 @@
           "message": "Spustí se při vytvoření nového tématu SNS"
         },
         "app.QW1hem9uU05T.action.bmV3X3RvcGlj.desc": {
-          "source": "Monitors your Amazon SNS service for newly created topics and triggers when a new topic is detected in your specified region.",
-          "message": "Sleduje vaši službu Amazon SNS na nově vytvořená témata a spustí se, když je ve zadaném regionu zjištěno nové téma."
+          "source": "Monitors your Amazon SNS service for newly created topics and triggers when a new topic is detected in your specified region. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Sleduje vaši službu Amazon SNS na nově vytvořená témata a spustí se, když je ve zadaném regionu zjištěno nové téma. Pokud jich je celkem více než 1 000, může tento spouštěč některé přehlédnout."
         },
         "app.QW1hem9uU05T.action.bmV3X3RvcGlj.option.cmVnaW9u.display_name": {
           "source": "Region",

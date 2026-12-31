@@ -464,12 +464,13 @@ function setenv(vr, value) {
             # which holds the environment of the process when it started, so that a process can decide not to load
             # the app catalogue after it has started (ex: a data provider index worker indexing other providers)
             if ((*string script_path = getenv("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT")).val()) {
-                # app definitions in the catalogue refer to their resources with paths relative to the catalogue
-                # directory (ex: "schemas/asana.swagger.json"), so apps registered from the catalogue must resolve
-                # such paths relative to that directory and not to the current working directory of this process,
-                # which is arbitrary (ex: "qctl update-index" run from any directory)
-                TsaiProcessState::Internal.setAppBaseDir(dirname(script_path));
-                on_exit TsaiProcessState::Internal.setAppBaseDir();
+                if (!absolute_path(script_path)) {
+                    script_path = cwd + DirSep + script_path;
+                }
+                # Keep the catalogue base for the full load after the pool has been created.
+                *string saved_dir = _app_script_dir;
+                on_exit _app_script_dir = saved_dir;
+                _app_script_dir = dirname(script_path);
 
                 *JavaScriptProgramPool master = createPool(script_path, cwd,
                     \TypeScriptActionInterfacePriv::registerApp());
@@ -542,15 +543,15 @@ function setenv(vr, value) {
     #! Creates a pool and returns the pool if created
     static *JavaScriptProgramPool createPool(string path, string cwd, code init) {
         try {
+            if (!absolute_path(path)) {
+                path = cwd + DirSep + path;
+            }
             string dir = dirname(path);
-            if (dir.val()) {
-                chdir(dir);
-            }
-            on_exit if (dir.val()) {
-                chdir(cwd);
-            }
+            *string saved_dir = _app_script_dir;
+            on_exit _app_script_dir = saved_dir;
+            _app_script_dir = dir;
             JavaScriptProgramPool pool(getDefaultCode(path, dir) + RequestErrorCode + RedirectCode
-                + File::readTextFile(basename(path)), path, init);
+                + File::readTextFile(path), path, init);
             pstore{TsaiProcessState::Internal.poolUniqueHash(pool)} = pool;
             TsaiProcessState::Internal.clearDiscoverySourceFailure(path);
             return pool;
@@ -606,7 +607,9 @@ function setenv(vr, value) {
                     dirmap{dname} = name;
                     # restricted programs for tenants load the app from its directory, as for an app registered
                     # from the index (TenantActionRunner, qoretechnologies/qore#6845)
+                    bool moved = TsaiProcessState::app_load_paths{name} != app_path;
                     TsaiProcessState::app_load_paths{name} = app_path;
+                    TenantAppStatuses::note(name, dname, moved);
                 }
             } catch (hash<ExceptionInfo> ex) {
                 TSAI::error("Failed to load app from %y: %s: %s", app_path, ex.err, ex.desc);
@@ -1163,7 +1166,7 @@ function setenv(vr, value) {
 
     static private runTests(JavaScriptProgram pgm) {
         auto v = pgm.getGlobal().exports.qtester.run(
-            TsaiProcessState::TestApi
+            TsaiProcessState::TestApi, _app_script_dir
         );
         auto rv;
         if (v instanceof JavaScriptPromise) {
@@ -2257,6 +2260,8 @@ class IgnoreDuplicateAppHelper {
         return _app_ignore_dup;
     }
 }
+# The script registering apps on this thread, independent of other registrations in the host
+thread_local *string _app_script_dir;
 thread_local *bool _app_completing_pending;
 thread_local *string _app_completing_pending_dir;
 #! Set while loading the implementation of an app that was registered pending from the index

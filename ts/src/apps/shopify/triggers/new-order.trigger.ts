@@ -335,6 +335,9 @@ const shopifyNewOrderTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: triggerName,
+      listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
+      // without a status, the trigger listed the orders by their last change before
+      ...(orderStatus === EShopifyOrderStatus.ANY && { listVersion: 2, previousListLimit: 0 }),
       uniqueField: 'id',
       getItems: () =>
         getRecentOrders(context as TShopifyContextWithConn, orderStatus as EShopifyOrderStatus),
@@ -368,227 +371,230 @@ const getRecentOrders = async (
   orderStatus = EShopifyOrderStatus.ANY
 ) => {
   let queryFilter = '';
+  // an old order can get a status later, and is changed then
+  const sortKey = orderStatus === EShopifyOrderStatus.ANY ? 'CREATED_AT' : 'UPDATED_AT';
 
   switch (orderStatus) {
     case EShopifyOrderStatus.OPEN:
-      queryFilter = 'status:OPEN';
+      queryFilter = 'status:open';
       break;
     case EShopifyOrderStatus.CLOSED:
-      queryFilter = 'status:CLOSED';
+      queryFilter = 'status:closed';
       break;
     case EShopifyOrderStatus.CANCELLED:
-      queryFilter = 'status:CANCELLED';
+      queryFilter = 'status:cancelled';
       break;
     case EShopifyOrderStatus.FULFILLED:
-      queryFilter = 'fulfillment_status:FULFILLED';
+      queryFilter = 'fulfillment_status:fulfilled';
       break;
     case EShopifyOrderStatus.PAID:
-      queryFilter = 'financial_status:PAID';
+      queryFilter = 'financial_status:paid';
       break;
     case EShopifyOrderStatus.UNPAID:
-      queryFilter = 'financial_status:UNPAID';
+      queryFilter = 'financial_status:unpaid';
       break;
     case EShopifyOrderStatus.AUTHORIZED:
-      queryFilter = 'financial_status:AUTHORIZED';
+      queryFilter = 'financial_status:authorized';
       break;
     case EShopifyOrderStatus.PENDING:
-      queryFilter = 'financial_status:PENDING';
+      queryFilter = 'financial_status:pending';
       break;
     default:
       queryFilter = '';
+  }
 
-      const query = `
+  const query = `
     query {
-      orders(
-        first: ${DEFAULT_TRIGGER_POLL_ITEM_LIMIT}, 
-        sortKey: UPDATED_AT, 
-        reverse: true${
-          queryFilter
-            ? `, 
-        query: "${queryFilter}"`
-            : ''
-        }) {
-        edges {
-          node {
-            id
-            name
-            email
-            phone
-            createdAt
-            updatedAt
-            processedAt
-            cancelledAt
-            cancelReason
-            closed
-            closedAt
-            confirmed
+  orders(
+    first: ${DEFAULT_TRIGGER_POLL_ITEM_LIMIT}, 
+    sortKey: ${sortKey}, 
+    reverse: true${
+      queryFilter
+        ? `, 
+    query: "${queryFilter}"`
+        : ''
+    }) {
+    edges {
+      node {
+        id
+        name
+        email
+        phone
+        createdAt
+        updatedAt
+        processedAt
+        cancelledAt
+        cancelReason
+        closed
+        closedAt
+        confirmed
+        currencyCode
+        fullyPaid
+        unpaid
+        fulfillable
+        note
+        tags
+        taxesIncluded
+        taxExempt
+        test
+        totalPriceSet {
+          shopMoney {
+            amount
             currencyCode
-            fullyPaid
-            unpaid
-            fulfillable
-            note
-            tags
-            taxesIncluded
-            taxExempt
-            test
-            totalPriceSet {
-              shopMoney {
-                amount
-                currencyCode
-              }
-            }
-            subtotalPriceSet {
-              shopMoney {
-                amount
-                currencyCode
-              }
-            }
-            totalDiscountsSet {
-              shopMoney {
-                amount
-                currencyCode
-              }
-            }
-            totalShippingPriceSet {
-              shopMoney {
-                amount
-                currencyCode
-              }
-            }
-            totalTaxSet {
-              shopMoney {
-                amount
-                currencyCode
-              }
-            }
-            displayFinancialStatus
-            displayFulfillmentStatus
-            customer {
+          }
+        }
+        subtotalPriceSet {
+          shopMoney {
+            amount
+            currencyCode
+          }
+        }
+        totalDiscountsSet {
+          shopMoney {
+            amount
+            currencyCode
+          }
+        }
+        totalShippingPriceSet {
+          shopMoney {
+            amount
+            currencyCode
+          }
+        }
+        totalTaxSet {
+          shopMoney {
+            amount
+            currencyCode
+          }
+        }
+        displayFinancialStatus
+        displayFulfillmentStatus
+        customer {
+          id
+          email
+          firstName
+          lastName
+          phone
+        }
+        shippingAddress {
+          address1
+          address2
+          city
+          company
+          country
+          firstName
+          lastName
+          phone
+          province
+          zip
+        }
+        billingAddress {
+          address1
+          address2
+          city
+          company
+          country
+          firstName
+          lastName
+          phone
+          province
+          zip
+        }
+        lineItems(first: 20) {
+          edges {
+            node {
               id
-              email
-              firstName
-              lastName
-              phone
-            }
-            shippingAddress {
-              address1
-              address2
-              city
-              company
-              country
-              firstName
-              lastName
-              phone
-              province
-              zip
-            }
-            billingAddress {
-              address1
-              address2
-              city
-              company
-              country
-              firstName
-              lastName
-              phone
-              province
-              zip
-            }
-            lineItems(first: 20) {
-              edges {
-                node {
-                  id
-                  title
-                  quantity
-                  originalUnitPriceSet {
-                    shopMoney {
-                      amount
-                      currencyCode
-                    }
-                  }
-                  sku
-                  variantTitle
-                  totalDiscountSet {
-                    shopMoney {
-                      amount
-                      currencyCode
-                    }
-                  }
+              title
+              quantity
+              originalUnitPriceSet {
+                shopMoney {
+                  amount
+                  currencyCode
+                }
+              }
+              sku
+              variantTitle
+              totalDiscountSet {
+                shopMoney {
+                  amount
+                  currencyCode
                 }
               }
             }
           }
-        }
-        pageInfo {
-          hasNextPage
-          endCursor
         }
       }
     }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+    }
   `;
 
-      try {
-        const response = await executeShopifyGraphQL(context, query);
-        const transformedResponse = transformShopifyResponse(response);
+  try {
+    const response = await executeShopifyGraphQL(context, query);
+    const transformedResponse = transformShopifyResponse(response);
 
-        const orders = transformedResponse || [];
+    const orders = transformedResponse || [];
 
-        return orders.map(
-          (order: {
-            totalPriceSet: { shopMoney: { amount: string } };
-            subtotalPriceSet: { shopMoney: { amount: string } };
-            totalDiscountsSet: { shopMoney: { amount: string } };
-            totalShippingPriceSet: { shopMoney: { amount: string } };
-            totalTaxSet: { shopMoney: { amount: string } };
-            lineItems: {
-              map: (
-                arg0: (item: any) => {
-                  id: any;
-                  title: any;
-                  quantity: any;
-                  price: any;
-                  sku: any;
-                  variantTitle: any;
-                  totalDiscount: any;
-                }
-              ) => never[];
-            };
-            displayFinancialStatus: any;
-            displayFulfillmentStatus: any;
-          }) => {
-            const totalPrice = order.totalPriceSet?.shopMoney?.amount || '0';
-            const subtotalPrice = order.subtotalPriceSet?.shopMoney?.amount || '0';
-            const totalDiscounts = order.totalDiscountsSet?.shopMoney?.amount || '0';
-            const totalShippingPrice = order.totalShippingPriceSet?.shopMoney?.amount || '0';
-            const totalTax = order.totalTaxSet?.shopMoney?.amount || '0';
+    return orders.map(
+      (order: {
+        totalPriceSet: { shopMoney: { amount: string } };
+        subtotalPriceSet: { shopMoney: { amount: string } };
+        totalDiscountsSet: { shopMoney: { amount: string } };
+        totalShippingPriceSet: { shopMoney: { amount: string } };
+        totalTaxSet: { shopMoney: { amount: string } };
+        lineItems: {
+          map: (
+            arg0: (item: any) => {
+              id: any;
+              title: any;
+              quantity: any;
+              price: any;
+              sku: any;
+              variantTitle: any;
+              totalDiscount: any;
+            }
+          ) => never[];
+        };
+        displayFinancialStatus: any;
+        displayFulfillmentStatus: any;
+      }) => {
+        const totalPrice = order.totalPriceSet?.shopMoney?.amount || '0';
+        const subtotalPrice = order.subtotalPriceSet?.shopMoney?.amount || '0';
+        const totalDiscounts = order.totalDiscountsSet?.shopMoney?.amount || '0';
+        const totalShippingPrice = order.totalShippingPriceSet?.shopMoney?.amount || '0';
+        const totalTax = order.totalTaxSet?.shopMoney?.amount || '0';
 
-            const lineItems =
-              order.lineItems?.map((item) => ({
-                id: item.id,
-                title: item.title,
-                quantity: item.quantity,
-                price: item.originalUnitPriceSet?.shopMoney?.amount || '0',
-                sku: item.sku,
-                variantTitle: item.variantTitle,
-                totalDiscount: item.totalDiscountSet?.shopMoney?.amount || '0',
-              })) || [];
+        const lineItems =
+          order.lineItems?.map((item) => ({
+            id: item.id,
+            title: item.title,
+            quantity: item.quantity,
+            price: item.originalUnitPriceSet?.shopMoney?.amount || '0',
+            sku: item.sku,
+            variantTitle: item.variantTitle,
+            totalDiscount: item.totalDiscountSet?.shopMoney?.amount || '0',
+          })) || [];
 
-            return {
-              ...order,
-              totalPrice,
-              subtotalPrice,
-              totalDiscounts,
-              totalShippingPrice,
-              totalTax,
-              financialStatus: order.displayFinancialStatus,
-              fulfillmentStatus: order.displayFulfillmentStatus,
-              lineItems,
-            };
-          }
-        );
-      } catch (error) {
-        throw new Error(`Failed to fetch orders: ${error.message}`);
+        return {
+          ...order,
+          totalPrice,
+          subtotalPrice,
+          totalDiscounts,
+          totalShippingPrice,
+          totalTax,
+          financialStatus: order.displayFinancialStatus,
+          fulfillmentStatus: order.displayFulfillmentStatus,
+          lineItems,
+        };
       }
+    );
+  } catch (error) {
+    throw new Error(`Failed to fetch orders: ${error.message}`);
   }
 };
+
 export default shopifyNewOrderTrigger;

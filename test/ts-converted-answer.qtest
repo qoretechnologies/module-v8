@@ -127,11 +127,13 @@ class ConvertedAnswerTest inherits QUnit::Test {
         addTestCase("the ID in the answer of the service", \idTest());
         addTestCase("without child processes: the converter fails", \failedConverterTest());
         addTestCase("a tenant's converter fails", \tenantTest());
+        addTestCase("a tenant's converter is refused", \refusedTest());
         addTestCase("a tenant's time is over before the converter starts", \tenantTimeTest());
         addTestCase("start of the process server", \startTest());
         addTestCase("with child processes: the converter fails", \failedConverterTest());
         addTestCase("the child process ends while it converts the answer", \endedChildTest());
         addTestCase("the call is cancelled while the answer is converted", \cancelledTest());
+        addTestCase("a CancellationScope of the caller cancels the call while the answer is converted", \scopeTest());
         addTestCase("no child process starts for the converter", \noChildTest());
         set_return_value(main());
     }
@@ -181,6 +183,14 @@ class ConvertedAnswerTest inherits QUnit::Test {
         await new Promise(() => {});
     }});
     action('waits', {response_data_converter: async () => { await fetch(http + '/hold'); return {body: {}}; }});
+    // a tenant's program refuses the builtin
+    action('refused', {response_data_converter: async () => { require('fs'); }});
+    action('refused-after-request', {response_data_converter: async () => {
+        await fetch(http + '/other');
+        require('fs');
+    }});
+    action('read-refused', {openapi_path: '/items/GET', response_data_converter: async () => { require('fs'); }});
+    action('request-refused', {request_data_converter: async () => { require('fs'); }});
     action('request', {request_data_converter: (req) => req, response_data_converter: (res) => res});
 }};
 ", make_json(App), make_json(sprintf("http://127.0.0.1:%d", http_port)), make_json(base + "schema.json"),
@@ -288,6 +298,17 @@ class ConvertedAnswerTest inherits QUnit::Test {
         # nothing else of the answer
         assertNRegex("Customer Name", sprintf("%s %y", r.ex.desc, r.ex.arg), msg);
         assertNRegex("Customer Name", r.log, msg);
+    }
+
+    #! The error of a refused converter has the request of the action in its count
+    refusedTest() {
+        foreach hash<auto> i in ({"refused": 1, "refused-after-request": 2, "read-refused": 1,
+            "request-refused": 0}.pairIterator()) {
+            hash<CallResult> r = call(i.key, "own");
+            assertEq((1, i.value), (r.calls, r.requests), i.key);
+            assertEq("TS-TENANT-APP-UNSUPPORTED", r.ex.err, i.key + ": " + r.ex.desc);
+            assertEq((True, i.value), (r.ex.arg.started, r.ex.arg.requests_sent), i.key);
+        }
     }
 
     idTest() {
@@ -432,6 +453,33 @@ class ConvertedAnswerTest inherits QUnit::Test {
         cancel_thread(tid);
         checkAnswered(getWithin(q, 1m, "the cancelled call did not end within a minute"), "THREAD-CANCELLED",
             "cancelled", "THREAD-CANCELLED");
+    }
+
+    #! The error says that the service has answered, and the caller still knows its own cancellation by the argument
+    scopeTest() {
+        Queue scopes();
+        Queue q();
+        background sub () {
+            CancellationScope scope();
+            scopes.push(scope);
+            hash<auto> rv = {};
+            try {
+                rv.result = callOnce("waits", "host");
+            } catch (hash<ExceptionInfo> ex) {
+                rv.err = ex.err;
+                rv.desc = ex.desc;
+                rv.own = scope.isOwn(ex);
+            }
+            scope.release();
+            q.push(rv);
+        }();
+        on_exit handler.release.push(True);
+        CancellationScope scope = scopes.get(Guard);
+        getWithin(handler.held, 2m, "the converter did not send its request within 2 minutes");
+        scope.cancel("the caller has no more time");
+        hash<auto> rv = getWithin(q, 1m, "the cancelled call did not end within a minute");
+        assertEq({"err": "THREAD-CANCELLED", "own": True}, rv - "desc");
+        assertRegex("the service has carried out the request", rv.desc);
     }
 
     #! Each child has ended while no call ran, and none can start

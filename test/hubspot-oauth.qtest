@@ -576,8 +576,18 @@ class HubspotOAuthTest inherits QUnit::Test {
 
     testRequestErrors() {
         TypeScriptAppRestConnection conn = connection("cms-token");
-        foreach auto error_arg in (111, "connection failed", NOTHING, (1, 2), {"detail": "no HTTP status"},
-                <HubspotOtherErrorInfo>{}) {
+        # in a hash and not in a list, where a hash with a declared type next to another one loses its type
+        hash<string, auto> args = {
+            "a number": 111,
+            "a text": "connection failed",
+            "none": NOTHING,
+            "a list": (1, 2),
+            "a hash": {"detail": "no HTTP status"},
+            "a hash with a declared type": <HubspotOtherErrorInfo>{},
+            "another status": {"status_code": 500},
+        };
+        assertEq("hash<HubspotOtherErrorInfo>", args."a hash with a declared type".fullType());
+        foreach auto error_arg in (args.iterator()) {
             HubspotRequestErrorClient client(conn, error_arg);
             *hash<ExceptionInfo> caught;
             try {
@@ -590,6 +600,10 @@ class HubspotOAuthTest inherits QUnit::Test {
             # Qore's RestClient may add the masked URL of the request to the description
             assertRegex("^original request failure( \\(REST URL \"<masked>\"\\))?$", caught.desc);
             assertEq(error_arg, caught.arg);
+            # assertEq() compares the values only; Qore's RestClient makes a new hash of an argument that is a hash
+            if (error_arg.typeCode() != NT_HASH) {
+                assertEq(error_arg.fullType(), caught.arg.fullType());
+            }
         }
     }
 

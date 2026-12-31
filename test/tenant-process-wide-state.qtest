@@ -412,6 +412,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptDataField::getDefaultValue": "the caller's own field",
             # the connections and clients: the caller's own objects
             "TypeScriptAppRestConnection::constructor": "the caller's own connection",
+            "TypeScriptAppRestConnection::copy": "copies the caller's own connection, keeping already-cached values "
+                "and resetting transient cache synchronization state (qoretechnologies/qore#9972)",
             "TypeScriptAppRestConnection::getConnectionOptions": "the options of the connection; the update callback and "
                 "the logger are given by the rules of the base class (app-connection-options.qtest)",
             "TypeScriptAppRestConnection::getAppName": "the caller's own connection",

@@ -57,7 +57,7 @@ const FirestoreAppEn = {
           displayName: 'Order by',
           shortDesc: 'Specify how to order documents',
           longDesc:
-            'Define the ordering criteria for documents. The trigger will activate for documents that appear at the top of the ordered list. If not specified, documents are ordered by creation time in descending order (newest first).',
+            'Define the ordering criteria for documents. The trigger will activate for documents that appear at the top of the ordered list. If not specified, documents are ordered by ID in descending order; if there are more than 50 in total, this trigger can then miss some of them.',
           type: {
             fields: {
               field: {

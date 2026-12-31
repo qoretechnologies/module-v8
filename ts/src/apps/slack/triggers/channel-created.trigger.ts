@@ -119,7 +119,8 @@ const ChannelCreated = QoreAppCreator.createLocalizedTrigger({
     await pollCreatedItemsForTrigger<{ id: string; event: TChannelCreatedEvent }>({
       trigger_name: `slack_${action}`,
       createdSeconds: ({ event }) => event.channel.created,
-      retainListed: true,
+      // all pages are read
+      listLimit: Infinity,
       uniqueField: 'id',
       keyVersion: 2,
       getItems,

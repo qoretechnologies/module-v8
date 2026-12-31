@@ -1,0 +1,188 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# An error keeps its text and its code whatever the type of its argument is: a hash with a declared type does not have
+# the members that the module looks for (qoretechnologies/qore#10379)
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires QUnit
+%requires v8
+%requires ConnectionProvider
+%requires DataProvider
+%requires TypeScriptActionInterface
+%exec-class TypedErrorArgumentTest
+
+#! The argument of an exception without any of the members that the module looks for
+hashdecl OtherErrorInfo {
+    string detail;
+}
+
+#! An object as the argument, whose members cannot be read from outside of the class
+class TypedErrorArgument {
+    private {
+        string message;
+        string err = "CONNECTION-OPTION-ERROR";
+    }
+
+    constructor(string message) {
+        self.message = message;
+    }
+}
+
+public class TypedErrorArgumentTest inherits QUnit::Test {
+    public {
+        const App = "typed-error-argument";
+        const Own = "the app's own message";
+    }
+
+    private {
+        Program workspace;
+    }
+
+    constructor() : Test("TypedErrorArgument", "1.0", \ARGV) {
+        addTestCase("an error of the module in a workspace's call", \moduleTest());
+        addTestCase("an error of Qore in a workspace's call", \upsertTest());
+        addTestCase("the argument of an error in a workspace", \mapTest());
+        addTestCase("the members of the argument of an error in a workspace", \memberTest());
+        addTestCase("the argument of an error of a post-auth function", \postAuthTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string script = get_script_dir() + "/typed-error-argument-catalogue.js";
+        JavaScriptProgramPool pool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(
+                    TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), pool);
+        TypeScriptActionInterface::initApp(App, True);
+        workspace = new Program(PO_MODERN | PO_NO_CHILD_PO_RESTRICTIONS);
+        SandboxManager sm();
+        sm.setEnforcementLevel(QSEL_TENANT_ISOLATION);
+        sm.setIsolationDomain("a");
+        workspace.setSandboxManager(sm);
+        workspace.loadModule("TypeScriptActionInterface");
+        workspace.disableParseOptions(PO_NO_CHILD_PO_RESTRICTIONS);
+        workspace.parse("
+            auto sub act(hash<auto> ctx, string app, string action, hash<auto> req) {
+                return TypeScriptActionInterface::TenantActionRunner::exec(
+                    cast<hash<TypeScriptActionInterface::TsTenantContext>>(ctx), app, action, req);
+            }", "workspace");
+    }
+
+    #! The app gives a text as the result of creating records: the module raises RUNTIME-TYPE-ERROR in the call
+    moduleTest() {
+        *hash<ExceptionInfo> ex;
+        try {
+            workspace.callFunction("act", {"tenant": "a", "conn_opts": {"token": "x"}}, App, "create",
+                {"table": "text-result", "records": ({"name": "a"},)});
+        } catch (hash<ExceptionInfo> ex0) {
+            ex = ex0;
+        }
+        assertEq("TS-TENANT-ACTION-ERROR", ex.err, ex.desc);
+        assertNothing(ex.arg);
+        assertRegex("string", ex.desc);
+        assertFalse(ex.desc.find("INVALID-MEMBER") >= 0 || ex.desc.find("unknown member") >= 0, ex.desc);
+    }
+
+    #! The app gives a number as the result of upserting records: the error of Qore has its reason in the call
+    upsertTest() {
+        *hash<ExceptionInfo> ex;
+        try {
+            workspace.callFunction("act", {"tenant": "a", "conn_opts": {"token": "x"}}, App, "upsert",
+                {"table": "text-result", "records": ({"name": "a"},)});
+        } catch (hash<ExceptionInfo> ex0) {
+            ex = ex0;
+        }
+        assertEq("TS-TENANT-ACTION-ERROR", ex.err, ex.desc);
+        assertRegex("list.*integer", ex.desc);
+        # the diagnostic information of the error is not given to the workspace
+        assertNothing(ex.arg);
+    }
+
+    #! Returns the argument of an error that Qore raises: a hash with a declared type
+    private static auto getQoreArgument() {
+        try {
+            hash<string, list<string>> h = {"a": ()};
+            auto v = 1;
+            h.a += v;
+        } catch (hash<ExceptionInfo> ex) {
+            return ex.arg;
+        }
+    }
+
+    #! Arguments without the members that the module looks for, and the exception with each one
+    private static hash<string, hash<ExceptionInfo>> getExceptions(string err, string desc) {
+        hash<string, auto> args = {
+            "a hash with a declared type": <OtherErrorInfo>{"detail": "x"},
+            "another hash": {"detail": "x"},
+            "an empty hash": {},
+            "a text": "x",
+            "a number": 401,
+            "a list": (1, 2),
+            "an object": new TypedErrorArgument("a private message"),
+            "the argument of an error of Qore": TypedErrorArgumentTest::getQoreArgument(),
+            "none": NOTHING,
+        };
+        hash<string, hash<ExceptionInfo>> rv = {};
+        foreach hash<auto> i in (args.pairIterator()) {
+            try {
+                throw err, desc, i.value;
+            } catch (hash<ExceptionInfo> ex) {
+                rv{i.key} = ex;
+            }
+        }
+        return rv;
+    }
+
+    #! The text of an error is kept whatever its argument is
+    mapTest() {
+        assertEq("hash<RuntimeDiagnosticInfo>", TypedErrorArgumentTest::getQoreArgument().fullType());
+        foreach hash<auto> i in (TypedErrorArgumentTest::getExceptions("MADE-UP-ERROR", Own).pairIterator()) {
+            hash<ExceptionInfo> ex = TenantActionRunner::mapError(App, i.value);
+            assertEq("TS-TENANT-ACTION-ERROR", ex.err, i.key + ": " + ex.desc);
+            assertEq(Own, ex.desc, i.key);
+            assertNothing(ex.arg, i.key);
+        }
+        foreach hash<auto> i in (TypedErrorArgumentTest::getExceptions("CONNECTION-OPTION-ERROR", Own).pairIterator()) {
+            hash<ExceptionInfo> ex = TenantActionRunner::mapError(App, i.value);
+            assertEq("CONNECTION-OPTION-ERROR", ex.err, i.key + ": " + ex.desc);
+            assertEq(Own, ex.desc, i.key);
+            assertNothing(ex.arg, i.key);
+        }
+    }
+
+    #! The members are still used where the argument has them, with the right type only
+    memberTest() {
+        hash<ExceptionInfo> info = TypedErrorArgumentTest::getExceptions("MADE-UP-ERROR", "the call: Error: no").none;
+        info.arg = {"message": Own + "\nat x"};
+        hash<ExceptionInfo> ex = TenantActionRunner::mapError(App, info);
+        assertEq(("TS-TENANT-ACTION-ERROR", Own, NOTHING), (ex.err, ex.desc, ex.arg));
+        info.arg = {"message": Own, "err": "CONNECTION-OPTION-ERROR", "option": "token", "other": "x"};
+        ex = TenantActionRunner::mapError(App, info);
+        assertEq(("CONNECTION-OPTION-ERROR", Own, {"option": "token"}), (ex.err, ex.desc, ex.arg));
+        info.arg = {"message": 1, "err": "CONNECTION-OPTION-ERROR", "option": 2};
+        ex = TenantActionRunner::mapError(App, info);
+        assertEq(("CONNECTION-OPTION-ERROR", "no", NOTHING), (ex.err, ex.desc, ex.arg));
+    }
+
+    postAuthTest() {
+        foreach string err in ("MADE-UP-ERROR", "CONNECTION-OPTION-ERROR") {
+            foreach hash<auto> i in (TypedErrorArgumentTest::getExceptions(err, Own).pairIterator()) {
+                *hash<ExceptionInfo> raised;
+                try {
+                    TypeScriptAppRestConnection::raisePostAuthError(App, "made-up function", i.value);
+                } catch (hash<ExceptionInfo> ex) {
+                    raised = ex;
+                }
+                assertEq(err == "MADE-UP-ERROR" ? "TYPESCRIPT-POST-AUTH-ERROR" : err, raised.err,
+                    i.key + ": " + raised.desc);
+                assertEq(App + ": " + Own, raised.desc, i.key);
+                assertEq({"app": App, "function": "made-up function", "cause": err}, raised.arg, i.key);
+            }
+        }
+    }
+}

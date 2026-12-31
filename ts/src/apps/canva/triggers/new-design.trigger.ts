@@ -1,8 +1,10 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
+import { DEFAULT_TRIGGER_LIST_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import { listItemsForTrigger } from '../../../global/helpers/list-for-trigger';
 import { CANVA_APP_NAME, CanvaError } from '../constants';
-import { canvaApiClient } from '../helpers/constants';
+import { CANVA_MAX_PAGE_SIZE, canvaApiClient, TCanvaPage } from '../helpers/constants';
 
 const trigger = 'new_design';
 
@@ -43,6 +45,10 @@ const newDesign = QoreAppCreator.createLocalizedTrigger<typeof options>({
 
     await pollCreatedItemsForTrigger({
       trigger_name: `canva_${trigger}`,
+      // all pages are read; before, only one page of 25 was
+      listLimit: DEFAULT_TRIGGER_LIST_LIMIT,
+      listVersion: 2,
+      previousListLimit: 25,
       uniqueField: 'id',
       getItems,
       update,
@@ -62,6 +68,7 @@ const newDesign = QoreAppCreator.createLocalizedTrigger<typeof options>({
       token,
       ownership,
       query,
+      limit: 1,
     });
 
     return designs?.length ? designs[0] : null;
@@ -113,21 +120,27 @@ const fetchLatestDesigns = async (options: {
   token: string;
   ownership?: string;
   query?: string;
+  limit?: number;
 }): Promise<Array<Record<string, any>>> => {
-  const { token, ownership, query } = options;
+  const { token, ownership, query, limit } = options;
 
   try {
-    const designs = await canvaApiClient<{ items: Record<string, any>[] }>({
-      path: `designs`,
-      method: 'GET',
-      params: {
-        ...(ownership && { ownership }),
-        ...(query && { query }),
-      },
-      token,
-    });
+    return await listItemsForTrigger(async (next) => {
+      const designs = await canvaApiClient<TCanvaPage>({
+        path: `designs`,
+        method: 'GET',
+        params: {
+          ...(ownership && { ownership }),
+          ...(query && { query }),
+          sort_by: 'modified_descending',
+          limit: CANVA_MAX_PAGE_SIZE.toString(),
+          ...(next && { continuation: next }),
+        },
+        token,
+      });
 
-    return designs.items || [];
+      return { items: designs.items, next: designs.continuation };
+    }, limit);
   } catch (error) {
     throw new CanvaError(`Failed to fetch latest designs: ${error.message || error}`);
   }

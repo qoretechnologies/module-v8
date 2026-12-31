@@ -50,6 +50,7 @@ const UpdatedRecord = QoreAppCreator.createLocalizedTrigger({
 
     await pollUpdatedItemsForTrigger({
       trigger_name: 'monday_updated_record_trigger',
+      listLimit: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
       uniqueField: 'id',
       updatedDateField: 'updated_at',
       getItems: getRecords,

@@ -9,6 +9,9 @@ export interface AWSCredentials {
   region?: string;
 }
 
+/** The most alarms that CloudWatch lists on a page. */
+export const CLOUDWATCH_MAX_PAGE_SIZE = 100;
+
 export const createCloudWatchClient = (credentials: AWSCredentials): CloudWatchClient => {
   try {
     return writeOnce(
@@ -21,7 +24,9 @@ export const createCloudWatchClient = (credentials: AWSCredentials): CloudWatchC
       })
     );
   } catch (error) {
-    throw new AmazonCloudWatchError(`Failed to create CloudWatch client: ${error.message || error}`);
+    throw new AmazonCloudWatchError(
+      `Failed to create CloudWatch client: ${error.message || error}`
+    );
   }
 };
 
@@ -47,9 +52,6 @@ export const formatAlarmStateTrigger = (state: string): string => {
   }
 };
 
-export const buildCloudWatchConsoleUrl = (
-  region: string,
-  alarmName: string
-): string => {
+export const buildCloudWatchConsoleUrl = (region: string, alarmName: string): string => {
   return `https://console.aws.amazon.com/cloudwatch/home?region=${region}#alarmsV2:alarm/${encodeURIComponent(alarmName)}`;
 };

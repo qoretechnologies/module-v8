@@ -920,8 +920,8 @@
           "message": "Wird ausgelöst, wenn eine neue Aufgabe in Google Tasks erstellt wird"
         },
         "app.R29vZ2xlVGFza3M.action.bmV3X3Rhc2s.desc": {
-          "source": "Monitors your Google Tasks lists and triggers when a new task is added to the specified task list.",
-          "message": "Überwacht Ihre Google Tasks-Listen und wird ausgelöst, wenn einer angegebenen Aufgabenliste eine neue Aufgabe hinzugefügt wird."
+          "source": "Monitors your Google Tasks lists and triggers when a new task is added to the specified task list. If there are more than 1,000 in total, this trigger can miss some of them.",
+          "message": "Überwacht Ihre Google Tasks-Listen und wird ausgelöst, wenn einer angegebenen Aufgabenliste eine neue Aufgabe hinzugefügt wird. Wenn es insgesamt mehr als 1.000 sind, kann dieser Trigger einige davon übersehen."
         },
         "app.R29vZ2xlVGFza3M.action.bmV3X3Rhc2s.option.dGFza0xpc3Q.display_name": {
           "source": "Task list",

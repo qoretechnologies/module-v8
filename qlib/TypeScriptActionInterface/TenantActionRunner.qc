@@ -285,16 +285,42 @@ hash<ExceptionInfo> sub get_timeout_error(string what, hash<TsTimeLimit> limit, 
     \c TS-TENANT-TIMEOUT (the call's time limit; the program is discarded; see @ref tenant_time_limits for the args),
     \c TS-TENANT-EGRESS-DENIED (a request
     refused by the sandbox or by the host's hook), \c TS-TENANT-LIMIT (the concurrency or memory limit),
-    \c TS-TENANT-APP-UNSUPPORTED (the app or the action is not available for tenants, whatever the reason; the args are
-    a hash with \c app and, for an action, \c action; the reason is in the host's log and in the result of probeApps().
-    Raised while the function of a call runs, it is for that call only, and requests can have been sent already, so the
-    host must not repeat the call by itself; the text says so.  The builtin that the function needs is in the host's
-    log; the text and the args (\c builtin) have it only if no sandbox governs the call),
+    \c TS-TENANT-APP-UNSUPPORTED (the app or the action is not available for tenants, whatever the reason; see
+    @ref tenant_app_refusals),
     \c TS-TENANT-HOOK-MISSING (a tenant's call that the host has not given the hooks for: the
     args are a hash with \c hook), \c TS-TENANT-CANCELLED (a single poll that was stopped, or a start while the
     runner is shut down) and
     \c TS-TENANT-ACTION-ERROR (an error of the action); their args are plain data and never contain credentials or
     request headers.
+
+    @anchor tenant_app_refusals
+    <b>Refused apps and actions</b>: \c TS-TENANT-APP-UNSUPPORTED is raised before the function of a call is called if
+    the app does not load for tenants (see getAppStatus()). It is also raised if the function needs, while it runs, a
+    builtin that tenants do not get; this refusal is for that call only, and its text says that the host must not
+    repeat the call by itself.
+
+    The args are a hash:
+    |!Key|!Description
+    |\c app|the app
+    |\c action|the action, if the function of the call belongs to one
+    |\c started|@ref False if the call was refused before its function was called and before the module made a client \
+        of the connection for it: nothing happened for the call (the code of the app can have made requests while it \
+        loaded, which have no data of a tenant).  @ref True in all other cases, also for a function that the module \
+        calls after a login: the call can have had effects, also if \c requests_sent is 0
+    |\c requests_sent|only if \c started is @ref True: the number of requests of the app's code that were let through \
+        until the call ended, each redirect counted as one, and the request of an action with a schema that the \
+        module sent itself and the service answered.  It can be larger than the number of requests that arrived, as \
+        one whose sending fails counts, and never smaller; no request is sent after it is taken.  Not counted are a \
+        login, the requests of the module for value lists and types, and requests that the app's code makes while it \
+        loads.  There is no such key in an error that the host maps with mapError(), as the number is not known there
+    |\c builtin|the builtin that the function needed while it ran; only if no sandbox governs the call
+
+    If the args have no \c started, the call can have had effects.  The reason of a refusal is in the host's log and in
+    the app's status.
+
+    A refusal while a function runs is recognized by the text of the error.  An action that repeats an argument or the
+    answer of a server in its error can bring this text too: the call is refused then as well, and the app's status can
+    have an entry of it in \c refused_at_runtime.  Only names that a program of a tenant gives are taken from the text.
 
     @anchor tenant_time_limits
     <b>Time limits</b>: a call has the limit of its context (TsTenantContext::timeout), else the action's own, else the
@@ -425,6 +451,26 @@ public class TenantActionRunner {
         const ErrorHookMissing = "TS-TENANT-HOOK-MISSING";
         const ErrorCancelled = "TS-TENANT-CANCELLED";
 
+        #! The state of an app that was not probed yet: its calls are made, and it is not known if they work
+        /** @since TypeScriptActionInterface 1.5.3
+        */
+        const AppUnprobed = "unprobed";
+
+        #! The state of an app that probeApps() probes now: its calls are judged by its status from before
+        /** @since TypeScriptActionInterface 1.5.3
+        */
+        const AppPending = "pending";
+
+        #! The state of an app that loads for tenants
+        /** @since TypeScriptActionInterface 1.5.3
+        */
+        const AppAvailable = "available";
+
+        #! The state of an app whose calls are refused for tenants
+        /** @since TypeScriptActionInterface 1.5.3
+        */
+        const AppUnavailable = "unavailable";
+
         #! The runner has single polls: supportsPoll(), startPoll() and waitPoll()
         const HAS_TENANT_POLL = True;
 
@@ -432,12 +478,18 @@ public class TenantActionRunner {
         /** - \c timeout_source: TsTenantContext::timeout_source
             - \c timeout_binding: the args \c binding, \c binding_detail and \c may_have_completed of
               \c TS-TENANT-TIMEOUT (see @ref tenant_time_limits)
+            - \c app_status: getAppStatus(), getAppStatuses(), getAppStatusGeneration() and invalidateAppStatuses()
+              (since TypeScriptActionInterface 1.5.3)
+            - \c refusal_started: the args \c started and \c requests_sent of \c TS-TENANT-APP-UNSUPPORTED (see
+              @ref tenant_app_refusals; since TypeScriptActionInterface 1.5.3)
 
             @since TypeScriptActionInterface 1.5.1
         */
         const Features = {
             "timeout_source": True,
             "timeout_binding": True,
+            "app_status": True,
+            "refusal_started": True,
         };
 
         #! The name the host gives its hooks for this module under (DataProvider::setModuleHostHooks())
@@ -689,6 +741,12 @@ public class TenantActionRunner {
         static hash<string, hash<auto>> program_calls = {};
         #! the keys of the programs that are being built (trusted, before the seal); under bridge_lock
         static hash<string, bool> building = {};
+        #! the number of requests that were let through for the call of a program, by the key of its bridge; kept after
+        #! the end of the call until the program is released; under bridge_lock
+        static hash<string, int> request_counts = {};
+        #! the mark of the app from before the build of a program (see TenantAppStatuses::getMark()), by the key of its
+        #! bridge; kept as long as the number of its requests; under bridge_lock
+        static hash<string, int> program_marks = {};
         static Mutex bridge_lock();
 
         #! the request bodies of the programs, by the key of the bridge; under bridge_lock
@@ -711,18 +769,11 @@ public class TenantActionRunner {
         #! the number of running calls per tenant
         static hash<string, int> running;
 
-        #! the apps that tenants cannot run, found by probeApps() or by the build of a program, never by a call; a
-        #! known refused builtin is recorded when available
-        static hash<string, hash<auto>> unsupported;
-
         #! the apps whose load error for tenants is in the host's log
         static hash<string, bool> load_errors_logged;
 
         #! the actions whose refusal while they ran is in the host's log: app -> action (empty for the app's functions)
         static hash<string, hash<string, bool>> refusals_logged;
-
-        #! the actions that tenants cannot run, found by probeApps(): app -> action -> {builtin, package}
-        static hash<string, hash<string, hash<auto>>> unsupported_actions;
 
         #! the host's egress hook and meter; set once by trusted code
         static *code egress_policy;
@@ -746,6 +797,9 @@ public class TenantActionRunner {
         #! Test hook called in debug mode when the program of a call or a single poll was built, before its code runs
         #! (see setTestBuildHook())
         static *code test_build_hook;
+
+        #! Test hook called in debug mode by probeApps() (see setTestProbeHook())
+        static *code test_probe_hook;
 
         #! Replaces RejectionLogTime in debug mode (see setTestRejectionLogTime())
         static *int test_rejection_log_time;
@@ -969,11 +1023,19 @@ public class TenantActionRunner {
         TenantActionRunner::checkTrusted("setCatalogue");
         # read before anything is changed, and without the lock, as a map that cannot be used is logged
         hash<string, string> dirs = TenantActionRunner::readAppDirs(script);
-        AutoLock al(lock);
-        catalogue_script = script;
-        catalogue_roots = roots;
-        catalogue_pool = pool;
-        app_dirs += dirs;
+        {
+            AutoLock al(lock);
+            catalogue_script = script;
+            catalogue_roots = roots;
+            catalogue_pool = pool;
+            app_dirs += dirs;
+        }
+        # what was found out about the apps is not valid for their new source
+        *list<string> apps = map $1, TenantAppStatuses::getNames(),
+            TenantActionRunner::getSource($1).script == script;
+        if (apps) {
+            TenantAppStatuses::reset(apps);
+        }
     }
 
     #! Returns the app directories of a catalogue's distribution (ts-app-dirs.yaml next to its script)
@@ -1393,7 +1455,8 @@ public class TenantActionRunner {
         return call_function(host_call, src, call, call_args);
     }
 
-    #! Raises an error without the ones that came with it, if there are any; otherwise the caller raises it again
+    #! Raises an error without the ones that came with it, if there are any, and a stop that is still pending as it is;
+    #! otherwise the caller raises the error again
     /** An error that is raised while another one is handled, for example in an \c on_error statement, comes with that
         one.  @c rethrow keeps such errors with their arguments, which can have live objects.  The log has the code and
         the place of each; not the texts, as an app can write a login in one
@@ -1409,6 +1472,10 @@ public class TenantActionRunner {
             } catch () {
                 # an error of the host's logger, which can be the reason for a further error, is not the caller's
             }
+        }
+        # the argument of a stop is plain data already, and must not be a copy
+        TSAI::raiseStop(ex);
+        if (ex.next) {
             throw ex.err, ex.desc, TenantActionRunner::plainData(ex.arg);
         }
     }
@@ -1893,6 +1960,12 @@ public class TenantActionRunner {
         hash<TsTenantContext> tctx = cast<hash<TsTenantContext>>(ctx);
         TenantActionRunner::checkContext(tctx);
         # the functions of an action, such as its value lists and types, are refused as the action itself
+        # the module calls the post-auth functions with the answer to a login
+        *TenantClientScope client_scope;
+        if (api.type == "post_auth" || api.type == "post_auth_code") {
+            client_scope = new TenantClientScope();
+        }
+        on_exit delete client_scope;
         if (api.action) {
             TenantActionRunner::checkActionSupported({"app": api.app, "action": api.action});
         }
@@ -2159,8 +2232,13 @@ public class TenantActionRunner {
     }
 
     #! Returns the catalog information of an action, with \c tenant_available telling whether tenants can run it
-    /** Code that no sandbox governs also gets the builtin that the app or the action needs, and its package, as
-        \c tenant_unsupported_builtin and \c tenant_unsupported_package
+    /** \c tenant_available is @ref False for each action of an app that does not load for tenants; it is @ref True for
+        an app that was not probed (see getAppStatus()).
+        \c possibly_unavailable is set, as a hash like @ref TsTenantUnavailableAction, if the sources of the action
+        name a builtin that tenants do not get: a hint, for which no call is refused.
+
+        Code that no sandbox governs also gets the builtin that the app or the action needs, and its package, as
+        \c tenant_unsupported_builtin and \c tenant_unsupported_package, and those of \c possibly_unavailable
 
         @param ctx the context of the call
         @param app the app
@@ -2182,22 +2260,21 @@ public class TenantActionRunner {
         hash<auto> info = TenantActionRunner::getAction(app, action);
         # the reason is for the host only (qoretechnologies/qore#10359)
         bool trusted = !SandboxManager::isSandboxed();
-        AutoLock al(lock);
-        if (exists unsupported{info.app}) {
-            info.tenant_available = False;
-            if (trusted && exists unsupported{info.app}.builtin) {
-                info.tenant_unsupported_builtin = unsupported{info.app}.builtin;
-            }
-            return info;
+        *hash<TsTenantAppStatus> status = TenantAppStatuses::getJudged(info.app);
+        if (*hash<TsTenantUnavailableAction> h = status.possibly_unavailable{info.action}) {
+            info.possibly_unavailable = trusted ? TenantActionRunner::getNeeds(h) : {};
         }
-        if (*hash<auto> h = unsupported_actions{info.app}{info.action}) {
-            if (!trusted) {
-                return info + {"tenant_available": False};
-            }
-            return info + {"tenant_available": False, "tenant_unsupported_builtin": h.builtin,
-                "tenant_unsupported_package": h.package};
+        *hash<auto> needs;
+        if (status.state == AppUnavailable) {
+            needs = {"builtin": status.builtin, "package": status.package};
+        } else if (*hash<TsTenantUnavailableAction> h = status.unavailable_actions{info.action}) {
+            needs = TenantActionRunner::getNeeds(h);
         }
-        return info + {"tenant_available": True};
+        info.tenant_available = !exists needs;
+        if (trusted) {
+            map info{"tenant_unsupported_" + $1.key} = $1.value, needs.pairIterator(), $1.value;
+        }
+        return info;
     }
 
     #! Runs an API or record action for a tenant and returns its response as plain data
@@ -2290,11 +2367,147 @@ public class TenantActionRunner {
         throw ErrorContext, sprintf("action %y of app %y is not an API or record action", action, app);
     }
 
-    #! Checks cached app availability while the caller holds the lock
-    private:internal static checkAppAvailableLocked(string app) {
-        if (exists unsupported{app}) {
-            throw ErrorUnsupported, TenantActionRunner::getAppRefusal(app), {"app": app};
+    #! Returns the builtin and the package that an action needs, each only if it is set
+    private:internal static hash<auto> getNeeds(hash<TsTenantUnavailableAction> h) {
+        hash<auto> rv = {};
+        map rv{$1.key} = $1.value, h.pairIterator(), exists $1.value;
+        return rv;
+    }
+
+    #! Returns the status of an app for tenants
+    /** The status is read from a table: no app is loaded, no program is made and no file is read, and the call never
+        waits for a probe, so it can be made on any thread.
+
+        Trusted code can also read it while it serves the request of a workspace.  While a sandbox governs the thread,
+        the status has neither \c builtin nor \c package nor \c error.  \c unavailable_actions and
+        \c possibly_unavailable have only the names of the actions, \c refused_at_runtime is empty, and \c probed is
+        not set if a call found that the app is unavailable.
+
+        A host offers an app if its state is @ref AppAvailable.  The module itself makes the calls of an app that was
+        not probed: the host decides if it offers such an app.
+
+        @param app the name of the app
+
+        @return the status, or @ref nothing if the name is not the one of a TypeScript app
+
+        @throw TS-TENANT-ERROR the calling code is the code of a sandboxed %Program
+
+        @par Example
+        @code{.py}
+        background sub () {
+            try {
+                TenantActionRunner::probeApps(app);
+            } catch (hash<ExceptionInfo> ex) {
+                # the app has the status from before the probe
+                log("cannot probe %y: %s: %s", app, ex.err, ex.desc);
+            }
+            # to the other processes, over the host's own channel
+            publish(TenantActionRunner::getAppStatus(app));
+        }();
+        @endcode
+
+        @see
+        - getAppStatuses()
+        - getAppStatusGeneration()
+        - probeApps()
+
+        @since TypeScriptActionInterface 1.5.3
+    */
+    static *hash<TsTenantAppStatus> getAppStatus(string app) [dom=PROCESS_CONTROL] {
+        TenantActionRunner::checkStatusCaller("getAppStatus");
+        *hash<TsTenantAppStatus> rv = TenantAppStatuses::get(app);
+        return rv && SandboxManager::isSandboxed() ? TenantActionRunner::withoutReasons(rv) : rv;
+    }
+
+    #! Returns the statuses of all TypeScript apps for tenants, by the name of the app
+    /** All of them are of the same moment; see getAppStatus()
+
+        @throw TS-TENANT-ERROR the calling code is the code of a sandboxed %Program
+
+        @since TypeScriptActionInterface 1.5.3
+    */
+    static hash<string, hash<TsTenantAppStatus>> getAppStatuses() [dom=PROCESS_CONTROL] {
+        TenantActionRunner::checkStatusCaller("getAppStatuses");
+        hash<string, hash<TsTenantAppStatus>> rv = TenantAppStatuses::getAll();
+        if (SandboxManager::isSandboxed()) {
+            map rv{$1} = TenantActionRunner::withoutReasons(rv{$1}), keys rv;
         }
+        return rv;
+    }
+
+    #! Returns a number of the process that grows with every change of an app's status, and with nothing else
+    /** A host that reads it from time to time sees if it has to read the statuses again.  A probe changes it too, so a
+        change is no reason to start one
+
+        @throw TS-TENANT-ERROR the calling code is the code of a sandboxed %Program
+
+        @see getAppStatus()
+
+        @since TypeScriptActionInterface 1.5.3
+    */
+    static int getAppStatusGeneration() [dom=PROCESS_CONTROL] {
+        TenantActionRunner::checkStatusCaller("getAppStatusGeneration");
+        return TenantAppStatuses::getGeneration();
+    }
+
+    #! Forgets what is known of apps, for example after their files were changed: they are @ref AppUnprobed then
+    /** The result of a probe that runs is discarded
+
+        @param apps the apps; if not given, all of them; a name that is not the one of a TypeScript app is ignored
+
+        @return the new generation (see getAppStatusGeneration())
+
+        @throw TS-TENANT-ERROR the calling code is sandboxed
+
+        @since TypeScriptActionInterface 1.5.3
+    */
+    static int invalidateAppStatuses(*softlist<string> apps) [dom=PROCESS_CONTROL] {
+        TenantActionRunner::checkTrusted("invalidateAppStatuses");
+        return TenantAppStatuses::reset(apps ?? TenantAppStatuses::getNames());
+    }
+
+    #! Refuses the code of a sandboxed %Program: trusted code can read the statuses while it serves such code
+    private:internal static checkStatusCaller(string what) {
+        if (SandboxManager::isCallingCodeSandboxed()) {
+            throw ErrorContext, sprintf("%s() cannot be called by sandboxed code", what);
+        }
+    }
+
+    #! Returns a status without what is for host code only that no sandbox governs
+    private:internal static hash<TsTenantAppStatus> withoutReasons(hash<TsTenantAppStatus> status) {
+        remove status.builtin;
+        remove status.package;
+        remove status.error;
+        map status.unavailable_actions{$1} = <TsTenantUnavailableAction>{}, keys status.unavailable_actions;
+        map status.possibly_unavailable{$1} = <TsTenantUnavailableAction>{}, keys status.possibly_unavailable;
+        # these tell what the calls of other tenants did, or when
+        status.refused_at_runtime = ();
+        if (status.source == "call") {
+            remove status.probed;
+        }
+        return status;
+    }
+
+    #! Refuses the calls of an app that does not load for tenants; can be called with any lock held
+    private:internal static checkAppAvailable(string app) {
+        if (TenantAppStatuses::getJudged(app).state == AppUnavailable) {
+            throw ErrorUnsupported, TenantActionRunner::getAppRefusal(app), TenantActionRunner::getRefusalArg(app);
+        }
+    }
+
+    #! Returns the args of a refusal before the function of a call is called
+    /** If the module has made a client of the connection for the call, it can have logged in (see TenantClientScope)
+    */
+    private:internal static hash<auto> getRefusalArg(string app, *string action) {
+        hash<auto!> rv = {"app": app};
+        if (action) {
+            rv.action = action;
+        }
+        rv.started = TenantClientScope::isActive();
+        if (rv.started) {
+            rv.requests_sent = 0;
+        }
+        return rv;
     }
 
     #! Returns the text of the refusal of an app, whatever the reason
@@ -2304,12 +2517,11 @@ public class TenantActionRunner {
         return sprintf("app %y is not available for tenants", app);
     }
 
-    #! Refuses an action that probeApps() found to need a builtin that tenants do not get
+    #! Refuses an action that is known to need a builtin that tenants do not get
     private:internal static checkActionSupported(hash<auto> info) {
-        AutoLock al(lock);
-        if (exists unsupported_actions{info.app}{info.action}) {
+        if (exists TenantAppStatuses::getJudged(info.app).unavailable_actions{info.action}) {
             throw ErrorUnsupported, sprintf("action %y of app %y is not available for tenants", info.action, info.app),
-                {"app": info.app, "action": info.action};
+                TenantActionRunner::getRefusalArg(info.app, info.action);
         }
     }
 
@@ -2408,7 +2620,7 @@ public class TenantActionRunner {
             AutoLock al(lock);
             seen = shutdowns;
             TenantActionRunner::checkOpenLocked(seen);
-            TenantActionRunner::checkAppAvailableLocked(info.app);
+            TenantActionRunner::checkAppAvailable(info.app);
             lim = limits;
             int n = (select sources.iterator(), $1.tenant == tenant).size();
             if (n >= lim.max_event_sources) {
@@ -2546,8 +2758,8 @@ public class TenantActionRunner {
         if (!TenantActionRunner::isSinglePoll(info)) {
             return False;
         }
-        AutoLock al(lock);
-        return !exists unsupported{info.app} && !exists unsupported_actions{info.app}{info.action};
+        *hash<TsTenantAppStatus> status = TenantAppStatuses::getJudged(info.app);
+        return status.state != AppUnavailable && !exists status.unavailable_actions{info.action};
     }
 
     #! Returns if the catalogue registered an action as a trigger that can run for single polls
@@ -2615,7 +2827,7 @@ public class TenantActionRunner {
             AutoLock al(lock);
             seen = shutdowns;
             TenantActionRunner::checkOpenLocked(seen);
-            TenantActionRunner::checkAppAvailableLocked(info.app);
+            TenantActionRunner::checkAppAvailable(info.app);
             lim = limits;
             TenantActionRunner::dropOldPollsLocked();
             TenantActionRunner::checkConcurrencyLocked(tenant, lim);
@@ -2954,6 +3166,9 @@ public class TenantActionRunner {
 
     #! Releases the program of an event source, for the module's own code
     private:internal static releaseEventProgramInternal(string tenant, string app, hash<auto> pgm) {
+        on_exit if (pgm.bridge_key) {
+            defer_thread_cancel(\TenantActionRunner::forgetRequests(), pgm.bridge_key);
+        }
         TenantActionRunner::releaseProgram(tenant, app, pgm);
     }
 
@@ -3016,8 +3231,14 @@ public class TenantActionRunner {
         # announced also if this thread is cancelled, as the caller waits for it
         on_exit defer_thread_cancel(\p.finish());
         on_exit TenantActionRunner::releaseConcurrencyInternal(p.tenant);
+        # kept until the error of the function is mapped, which has the number of its requests
+        *string bridge_key;
+        on_exit if (bridge_key) {
+            defer_thread_cancel(\TenantActionRunner::forgetRequests(), bridge_key);
+        }
         try {
             hash<auto> pgm = TenantActionRunner::getProgram(p.tenant, p.app);
+            bridge_key = pgm.bridge_key;
             # terminated and discarded, as after every call: a program serves one call (see run())
             on_exit TenantActionRunner::releaseProgram(p.tenant, p.app, pgm);
             pgm.action = TsaiProcessState::acmap{key}.action;
@@ -3040,7 +3261,8 @@ public class TenantActionRunner {
             p.runFunction(api, dctx, call);
             p.end();
         } catch (hash<ExceptionInfo> ex) {
-            defer_thread_cancel(\TenantActionRunner::endFailedPoll(), p, key, ex, call.capture.isSandboxed());
+            defer_thread_cancel(\TenantActionRunner::endFailedPoll(), p, key, ex, call.capture.isSandboxed(),
+                bridge_key);
         }
     }
 
@@ -3048,8 +3270,10 @@ public class TenantActionRunner {
     /** The error is mapped here, not in the argument of the call that defers the cancellation: the arguments are
         calculated before that begins
     */
-    private:internal static endFailedPoll(TenantPoll p, string key, hash<ExceptionInfo> ex, bool governed) {
-        p.end(TenantActionRunner::mapErrorInternal(p.app, ex, TsaiProcessState::acmap{key}.action, governed));
+    private:internal static endFailedPoll(TenantPoll p, string key, hash<ExceptionInfo> ex, bool governed,
+            *string bridge_key) {
+        p.end(TenantActionRunner::mapErrorInternal(p.app, ex, TsaiProcessState::acmap{key}.action, governed,
+            bridge_key));
     }
 
     #! Starts an event source and lists it; called with the cancellation of the thread deferred
@@ -3105,9 +3329,9 @@ public class TenantActionRunner {
         not call mapError()
     */
     private:internal static hash<ExceptionInfo> mapErrorInternal(string app, hash<ExceptionInfo> ex, *string action,
-            bool governed = True) {
+            bool governed = True, *string bridge_key) {
         try {
-            TenantActionRunner::rethrowMapped(app, ex, False, action, governed);
+            TenantActionRunner::rethrowMapped(app, ex, False, action, governed, bridge_key);
         } catch (hash<ExceptionInfo> mapped) {
             return mapped;
         }
@@ -3115,40 +3339,41 @@ public class TenantActionRunner {
     }
 
     #! Probes which apps tenants can run; for the host, when its catalogue is built
-    /** Each app is loaded in a restricted program, in a trusted build, as for a tenant's first call: an app that
-        needs a builtin of Node.js that tenants do not get while it loads is marked unavailable for tenants
-        (getActionInfo() reports it; its calls are refused with \c TS-TENANT-APP-UNSUPPORTED), so that the host
-        knows it up front; the app's sources are also scanned for the builtins that a restricted program refuses
-        once it is sealed, which a call of the app can need
+    /** Each app is loaded in a restricted program, in a trusted build, as for a tenant's first call.  An app that
+        does not load has the state @ref AppUnavailable then: its calls are refused with \c TS-TENANT-APP-UNSUPPORTED,
+        and getActionInfo() reports it, so that the host knows it up front.  See getAppStatus() for the status of an
+        app.
 
-        @note What is reported for an action is a possibility, not the result of a call: no action is called, and an
-        action whose sources name a refused builtin that it never uses is also marked unavailable
+        The app's sources and the packages that they depend on are scanned too (see scanBuiltins()) for the builtins
+        that a restricted program refuses once it is sealed.  What the scan finds is a hint, \c possibly_unavailable:
+        no action is called, and an action whose sources name a refused builtin can work, as it need not use it.  No
+        call is refused for it.  A function that uses such a builtin is refused when it does (see
+        @ref tenant_app_refusals).  A builtin that a source requires at its top is required before the seal, and is only
+        reported in \c builtin_sources.  The packages are resolved as the restricted program resolves them, with its
+        roots: the names that a package gives with \c exports in its \c package.json, with the conditions \c require,
+        \c node and \c default in the order of the package, else \c main, and bare names from the roots that are
+        \c node_modules directories too.  A dynamic \c import(), which the restricted program refuses whatever it
+        imports, is a finding as a refused builtin is (reported as \c "import()"; for the one that is left out see
+        @ref GoogleClientFile).  A package outside of the program's roots, which the program refuses to load, is also
+        a finding.
+
+        The call loads code and can take seconds for each app: it must not be made on an I/O thread.  The result of an
+        app replaces its whole status when the app was probed.  While it is probed, its state is @ref AppPending, and
+        its calls are judged by the status from before.  If another thread probes an app already, the call waits for
+        that result and returns it.  An app that cannot be loaded or scanned does not end the call: the others are
+        probed.  If the thread is cancelled, the call ends with this error: the apps that were probed keep their new
+        status, and the others have the one from before.  The result of a probe is not taken over if the app is
+        registered again, removed or invalidated (invalidateAppStatuses()) meanwhile; it is returned nevertheless.
 
         @param apps the apps to probe; if not given, every app of the catalogues
 
-        The app's sources and the packages that they depend on are scanned too (see scanBuiltins()): a builtin that
-        a function requires (lazily) is refused when the function runs, after the seal, so the app is marked
-        unavailable when its shared code requires one, and otherwise each action whose own code does is marked
-        unavailable (getActionInfo() reports it, and its calls and those of its functions, such as value lists and
-        types, are refused with \c TS-TENANT-APP-UNSUPPORTED); a builtin that a source requires at its top is required
-        before the seal, and is only reported.  The packages
-        are resolved as the restricted program resolves them, with its roots: the names that a package
-        gives with \c exports in its \c package.json, with the conditions \c require, \c node and \c default in the
-        order of the package, else \c main, and bare names from the roots that are \c node_modules directories too.  A
-        dynamic \c import(), which the restricted program refuses whatever it imports, is a finding as a refused
-        builtin is (reported as \c "import()"; for the one that is left out see @ref GoogleClientFile).  At the top of a
-        source it is only reported too, although the program refuses it there as well: such an app is listed as
-        available, and what needs the imported module fails when it is used.  A package outside of the program's roots,
-        which the program refuses to load, is also a finding.  The runtime refusal of a builtin stays the backstop; it
-        is for the call only, and does not make the app unavailable.
-
-        @return a hash by app: \c available (if tenants can run the app), \c builtin and \c package (the builtin
-        that the load or the shared code needs, and the package that requires it, if refused), \c error (a load or dependency scan
-        error, if any), \c unavailable_actions (the actions that tenants cannot run: action ->
-        \c builtin and \c package; the name of the file, which has no effect on calls, if it is not certain which
-        registered action it defines), \c runtime_builtins (the refused builtins that the app or its packages
-        require, anywhere) and \c builtin_sources (the findings: \c shared and \c actions, each a list of
-        \c package, \c builtin and \c lazy)
+        @return a hash by app: \c available (if the app loads for tenants), \c builtin and \c package (the builtin
+        that the load needs, and the package that requires it, if known), \c error (a load or dependency scan
+        error, if any), \c possibly_unavailable (the actions whose sources name a refused builtin that they can require
+        when they run: action -> \c builtin and \c package; the name of the file if it is not certain which registered
+        action it defines; all registered actions if it is the shared code of the app), \c runtime_builtins (the refused
+        builtins that the app or its packages require, anywhere) and \c builtin_sources (the findings: \c shared and
+        \c actions, each a list of \c package, \c builtin and \c lazy)
 
         @throw TS-TENANT-ERROR the calling code is sandboxed
     */
@@ -3162,91 +3387,137 @@ public class TenantActionRunner {
                 make_json(GaxiosVersion)),
             "qore-tenant-scan.js");
         foreach string app in (apps ?? TsaiProcessState::getCatalogueAppNames()) {
-            # mixed value types: not inferred from a literal
-            hash<auto> r = {};
-            r.available = True;
-            try {
-                hash<auto> pgm = call_function(build, app);
-                TsaiProcessState::Internal.poolUnmapProgram(pgm.id);
-                TenantActionRunner::endRejections(pgm.id);
-            } catch (hash<ExceptionInfo> ex) {
-                *string builtin;
-                TenantActionRunner::mapBuildError(app, ex, \builtin);
-                r.available = False;
-                if (builtin) {
-                    r.builtin = builtin;
-                } else {
-                    # for the host only: the text can hold paths of the host
-                    r.error = sprintf("%s: %s", ex.err, ex.desc);
+            *hash<auto> result;
+            *TenantAppProbe probe;
+            while (!result) {
+                *TenantAppProbe other;
+                probe = TenantAppStatuses::begin(app, \other);
+                if (!other) {
+                    break;
                 }
+                TenantActionRunner::callProbeHook("wait", app);
+                # nothing if that probe failed: one of the threads that waited probes the app
+                result = TenantAppStatuses::wait(other);
             }
-            hash<auto> scan = {"shared": (), "actions": {}};
-            try {
-                scan = TenantActionRunner::scanBuiltins(scanner, app);
-            } catch (hash<ExceptionInfo> ex) {
-                r.available = False;
-                r.error = r.error ?? sprintf("%s: %s", ex.err, ex.desc);
-            }
-            # nothing is recorded for a name that no catalogue registered: an app can be registered with it later
-            if (TenantActionRunner::getSource(app)) {
-                AutoLock al(lock);
-                if (r.error && !exists unsupported{app}.builtin) {
-                    # The host can inspect r.error; tenant callers receive only the availability decision.
-                    unsupported{app} = {};
-                } else if (!r.error && exists unsupported{app} && !exists unsupported{app}.builtin) {
-                    remove unsupported{app};
+            if (!result) {
+                *hash<TsTenantAppStatus> status;
+                # also if the thread is cancelled, or if an exception is raised: the status from before is valid again
+                on_exit if (probe) {
+                    defer_thread_cancel(\TenantAppStatuses::end(), app, probe, status, result);
                 }
+                (hash<auto> r, hash<TsTenantAppStatus> st) = TenantActionRunner::probeApp(scanner, app);
+                status = st;
+                result = r;
             }
-            list<hash<auto>> all = scan.shared;
-            map all += $1, scan.actions.iterator();
-            if (all) {
-                r.runtime_builtins = sort(keys (map {$1.builtin: True}, all));
-                r.builtin_sources = scan;
-            }
-            # a builtin that a function requires lazily is refused when the function runs: the app is unavailable if
-            # its shared code requires one, else each action whose own code does (qoretechnologies/qore#6932);
-            # requires at the top of a source run before the seal, and are reported only
-            *hash<auto> shared_lazy = (sort((select scan.shared, $1.lazy), int sub (hash<auto> a, hash<auto> b) {
-                return a.builtin <=> b.builtin;
-            }))[0];
-            if (r.available && shared_lazy) {
-                r.available = False;
-                r.builtin = shared_lazy.builtin;
-                r.package = shared_lazy.package;
-                AutoLock al(lock);
-                unsupported{app} = {"builtin": shared_lazy.builtin};
-            } else if (r.available) {
-                # the marks of the app are those of this probe: an action that was repaired since the last one has none
-                *hash<string, hash<auto>> marks;
-                foreach hash<auto> i in (scan.actions.pairIterator()) {
-                    *hash<auto> lazy = (sort((select i.value, $1.lazy), int sub (hash<auto> a, hash<auto> b) {
-                        return a.builtin <=> b.builtin;
-                    }))[0];
-                    if (!lazy) {
-                        continue;
-                    }
-                    r.unavailable_actions{i.key} = {"builtin": lazy.builtin, "package": lazy.package};
-                    # only what belongs to one registered action is recorded
-                    if (scan.registered{i.key}) {
-                        marks{i.key} = {"builtin": lazy.builtin, "package": lazy.package};
-                    }
-                }
-                AutoLock al(lock);
-                if (marks) {
-                    unsupported_actions{app} = marks;
-                } else {
-                    remove unsupported_actions{app};
-                }
-            }
-            rv{app} = r;
+            rv{app} = result;
         }
         return rv;
+    }
+
+    #! Probes one app
+    /** @param scanner the program that scans the sources
+        @param app the app
+
+        @return a list: what probeApps() returns for the app, and its new status
+    */
+    private:internal static list<auto> probeApp(V8::JavaScriptProgram scanner, string app) {
+        # mixed value types: not inferred from a literal
+        hash<auto> r = {};
+        r.available = True;
+        hash<TsTenantAppStatus> status = TenantAppStatuses::newStatus(app);
+        status.source = "probe";
+        status.state = AppAvailable;
+        remove status.reason;
+        try {
+            hash<auto> pgm = call_function(build, app);
+            TsaiProcessState::Internal.poolUnmapProgram(pgm.id);
+            TenantActionRunner::endRejections(pgm.id);
+            TenantActionRunner::callProbeHook("probe", app);
+        } catch (hash<ExceptionInfo> ex) {
+            if (StopErrors{ex.err} || TSAI::isStopped()) {
+                # nothing was found out about the app
+                rethrow;
+            }
+            TenantActionRunner::logBuildError(app, ex);
+            r.available = False;
+            if (*string builtin = TenantActionRunner::getBuildBuiltin(ex)) {
+                r.builtin = builtin;
+                status.reason = "builtin";
+            } else {
+                # for the host only: the text can hold paths of the host
+                r.error = sprintf("%s: %s", ex.err, ex.desc);
+                status.reason = "load";
+            }
+        }
+        hash<auto> scan = {"shared": (), "actions": {}};
+        try {
+            scan = TenantActionRunner::scanBuiltins(scanner, app);
+        } catch (hash<ExceptionInfo> ex) {
+            if (StopErrors{ex.err} || TSAI::isStopped()) {
+                rethrow;
+            }
+            r.available = False;
+            r.error = r.error ?? sprintf("%s: %s", ex.err, ex.desc);
+            status.reason = status.reason ?? "scan";
+        }
+        list<hash<auto>> all = scan.shared;
+        map all += $1, scan.actions.iterator();
+        if (all) {
+            r.runtime_builtins = sort(keys (map {$1.builtin: True}, all));
+            r.builtin_sources = scan;
+        }
+        if (r.builtin && (*string package = (select all, $1.builtin == r.builtin && $1.package.val())[0].package)) {
+            r.package = package;
+        }
+        # a builtin that a function requires lazily is refused when the function runs (qoretechnologies/qore#6932);
+        # requires at the top of a source run before the seal, and are reported only
+        code get_lazy = *hash<auto> sub (list<auto> findings) {
+            *hash<auto> lazy = (sort((select findings, $1.lazy), int sub (hash<auto> a, hash<auto> b) {
+                return a.builtin <=> b.builtin;
+            }))[0];
+            return lazy ? {"builtin": lazy.builtin} + (lazy.package.val() ? {"package": lazy.package} : {}) : NOTHING;
+        };
+        # what the shared code requires, any action can need
+        if (*hash<auto> lazy = get_lazy(scan.shared)) {
+            map r.possibly_unavailable{$1} = lazy, TenantActionRunner::getRegisteredActions(app);
+        }
+        foreach hash<auto> i in (scan.actions.pairIterator()) {
+            if (*hash<auto> lazy = get_lazy(i.value)) {
+                r.possibly_unavailable{i.key} = lazy;
+            }
+        }
+        if (!r.available) {
+            status.state = AppUnavailable;
+        }
+        status.probed = now_us();
+        map status{$1} = r{$1}, ("builtin", "package", "error"), exists r{$1};
+        # the status has registered actions only: a name of a file has no meaning there
+        map status.possibly_unavailable{$1.key} = cast<hash<TsTenantUnavailableAction>>($1.value),
+            r.possibly_unavailable.pairIterator(), TenantActionRunner::isRegisteredAction(app, $1.key);
+        return (r, status);
     }
 
     #! the builtins of Node.js that a sealed restricted program refuses
     const RefusedBuiltins = ("fs", "fs/promises", "child_process", "net", "tls", "dns", "dns/promises", "dgram",
         "cluster", "worker_threads", "vm", "v8", "inspector", "repl", "readline", "module", "wasi", "trace_events",
         "sqlite");
+
+    #! the names of a refusal that are recorded: the builtins of Node.js, and what restricted-bootstrap.js names itself
+    /** The only other refusals of a restricted program are those of files, whose names are not recorded (see
+        isBuiltinName())
+    */
+    const RefusedNames = map {$1: True}, (RefusedBuiltins + ("_http_agent", "_http_client", "_http_common",
+        "_http_incoming", "_http_outgoing", "_http_server", "_stream_duplex", "_stream_passthrough",
+        "_stream_readable", "_stream_transform", "_stream_wrap", "_stream_writable", "_tls_common", "_tls_wrap",
+        "assert", "assert/strict", "async_hooks", "buffer", "console", "constants", "crypto", "diagnostics_channel",
+        "domain", "events", "http", "http2", "https", "inspector/promises", "os", "path", "path/posix", "path/win32",
+        "perf_hooks", "process", "punycode", "querystring", "readline/promises", "sea", "stream", "stream/consumers",
+        "stream/promises", "stream/web", "string_decoder", "sys", "test", "test/reporters", "timers",
+        "timers/promises", "tty", "url", "util", "util/types", "zlib",
+        # no modules
+        "import()", "process.exit", "the network", "fs.openAsBlob()", "crypto.setEngine()", "tls.getCACertificates()",
+        "the option privateKeyEngine", "the option clientCertEngine",
+        "the transfer of an object other than an ArrayBuffer"));
 
     #! the file of the module's catalogue that gives the clients of Google's libraries the fetch() of the program
     /** The import() of the libraries' HTTP client (gaxios, @ref GaxiosVersion) is no finding of @ref probeApps() for
@@ -3326,6 +3597,20 @@ public class TenantActionRunner {
             rv.actions{action} = (rv.actions{action} ?? ()) + (map to_finding($1), i.findings);
         }
         return rv;
+    }
+
+    #! Returns the names of the registered actions of an app
+    private:internal static list<string> getRegisteredActions(string app) {
+        try {
+            # completes the registration of the actions
+            DataProviderActionCatalog::getActions(app, False);
+        } catch (hash<ExceptionInfo> ex) {
+            if (StopErrors{ex.err}) {
+                rethrow;
+            }
+            # those that are registered are known, for example if the output type of one of them cannot be built
+        }
+        return (map $1.action, DataProviderActionCatalog::getActionsNoInit(app)) ?? ();
     }
 
     #! Returns @ref True if an app has a registered action
@@ -3652,7 +3937,7 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         hash<TsTimeLimit> limit;
         {
             AutoLock al(lock);
-            TenantActionRunner::checkAppAvailableLocked(app);
+            TenantActionRunner::checkAppAvailable(app);
             lim = limits;
             limit = TenantActionRunner::getTimeLimit(caller, "app", own ? own.durationMilliseconds() : NOTHING,
                 lim.max_timeout, start);
@@ -3682,6 +3967,7 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         # a promise) runs when a program's event loop runs next, and nothing tells its requests from those of a later
         # call, which could have another sandbox; so it never meets a later call, and its requests are refused
         on_exit TenantActionRunner::releaseProgram(ctx.tenant, app, pgm);
+        on_exit defer_thread_cancel(\TenantActionRunner::forgetRequests(), pgm.bridge_key);
         pgm.action = remove work.action;
 
         TenantActionRunner::programBuilt();
@@ -3724,7 +4010,7 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             "tls": TenantActionRunner::getConnectionTls(ctx, app),
             "deadline": limit.end ?? (now_us() + milliseconds(to_ms)),
         };
-        ProgramCallBinding binding(pgm.bridge_key, call);
+        ProgramCallBinding binding(pgm.bridge_key, call, pgm.mark);
         # the binding ends with the call, before the program is discarded
         on_exit delete binding;
         # the thread serves a tenant: the module's log marks and bounds what it logs (TSAI::forTenant())
@@ -3752,8 +4038,11 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
                 throw rv.error.err, rv.error.desc, rv.error.arg;
             }
             # a cancellation that ended the call: the wait for the function's result checks for one before it takes a
-            # result, so that the error of a request that it ended does not come here in its place
-            TenantActionRunner::raiseCallerStop(StopErrors{rv.error.err} ?? False);
+            # result, so that the error of a request that it ended does not come here in its place.  This holds for each
+            # function: the program gets the error of a request only by the promise of fetch() or by an event of http,
+            # and never raised by the call that makes the request
+            # the error of a limit is no request that stays pending (see TSAI::raiseStop()): it counts as the function's
+            TenantActionRunner::raiseCallerStop(TSAI::isStopRequest(rv.error.err));
             # the function ended with an error of its own: a cancellation that came later does not replace it, and stays
             # pending
             defer_thread_cancel(\TenantActionRunner::raiseCallError(), app, pgm.bridge_key, rv.error, action,
@@ -3767,7 +4056,8 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
     /** The stop that is still there raises itself, with its own code, text and argument: a CancellationScope of the
         caller knows its cancellation only by the argument itself, not by a copy (CancellationScope::isOwn()).  The
         trusted call that waits for the function's result does not see an interrupt or a limit of the caller's
-        %Program (see execCall()), so they are always raised here
+        %Program (see execCall()), so they are raised here, unless a cancellation that stays pending comes first: the
+        caller's next check then raises them
 
         @param cancelled raise also a cancellation of the thread; otherwise it stays pending
     */
@@ -3792,8 +4082,9 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
     */
     private:internal static raiseCallError(string app, string bridge_key, hash<ExceptionInfo> ex, *string action,
             bool governed) {
-        TenantActionRunner::raiseRefusedBody(app, bridge_key, ex);
-        TenantActionRunner::rethrowMapped(app, ex, TenantActionRunner::wasRedirected(bridge_key), action, governed);
+        TenantActionRunner::raiseRefusedBody(app, bridge_key, ex, action);
+        TenantActionRunner::rethrowMapped(app, ex, TenantActionRunner::wasRedirected(bridge_key), action, governed,
+            bridge_key);
     }
 
     #! Runs a call in a tenant's program, with the time limit and the heap cap; runs as trusted code (see init())
@@ -3982,27 +4273,41 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
 
     #! Maps an exception of the build of an app's program: the app does not load for tenants
     /** An app that needs a builtin that tenants do not get is recorded as unsupported, for all callers: the build of an
-        app runs with no data of a call.  Any other error of the build refuses the call in the same way; it is not
-        recorded, as it can be a passing one.  The refusal says nothing of the reason, which is logged once for each app
-        (qoretechnologies/qore#10359).  The runner's own errors (a limit, for example) and a stop of the thread are no
-        errors of the app.
+        app runs with no data of a call.  It is not recorded if the app was registered again or invalidated since the
+        build began, as the result is not one of the present app.  Any other error of the build refuses the call in
+        the same way; it is not recorded, as it can be a passing one.  The refusal says nothing of the reason, which
+        is logged once for each app (qoretechnologies/qore#10359).  The runner's own errors (a limit, for example) and
+        a stop of the thread are no errors of the app.
 
         @param app the app
+        @param mark the mark of the app from before the build; see TenantAppStatuses::getMark()
         @param ex the exception of the build
-        @param builtin set to the builtin that the app needs, if that is the reason; for the host only
 
         @return the exception for the caller
     */
-    private:internal static hash<ExceptionInfo> mapBuildError(string app, hash<ExceptionInfo> ex,
-            *reference<*string> builtin) {
-        *string refused = ex.err == ErrorEgress ? NOTHING : TenantActionRunner::getRefusedName(ex.desc);
-        if (refused && TenantActionRunner::isBuiltinName(refused)) {
-            builtin = refused;
-            AutoLock al(lock);
-            unsupported{app} = {"builtin": refused};
+    private:internal static hash<ExceptionInfo> mapBuildError(string app, int mark, hash<ExceptionInfo> ex) {
+        if (*string builtin = TenantActionRunner::getBuildBuiltin(ex)) {
+            TenantActionRunner::callProbeHook("build", app);
+            TenantAppStatuses::noteBuild(app, mark, builtin);
         } else if (ex.err =~ /^TS-TENANT-/ || StopErrors{ex.err} || TSAI::isStopped()) {
             return TenantActionRunner::mapErrorInternal(app, ex);
         }
+        TenantActionRunner::logBuildError(app, ex);
+        hash<ExceptionInfo> mapped = ex;
+        mapped.err = ErrorUnsupported;
+        mapped.desc = TenantActionRunner::getAppRefusal(app);
+        mapped.arg = TenantActionRunner::getRefusalArg(app);
+        return mapped;
+    }
+
+    #! Returns the builtin that an app needs while it loads, if that is the reason of the error of its build
+    private:internal static *string getBuildBuiltin(hash<ExceptionInfo> ex) {
+        *string refused = ex.err == ErrorEgress ? NOTHING : TenantActionRunner::getRefusedName(ex.desc);
+        return refused && TenantActionRunner::isBuiltinName(refused) ? refused : NOTHING;
+    }
+
+    #! Writes the reason why an app does not load for tenants to the host's log, once for each app
+    private:internal static logBuildError(string app, hash<ExceptionInfo> ex) {
         bool log;
         {
             AutoLock al(lock);
@@ -4012,11 +4317,6 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         if (log) {
             TSAI::error("app %y cannot be loaded for tenants: %s: %s", app, ex.err, ex.desc);
         }
-        hash<ExceptionInfo> mapped = ex;
-        mapped.err = ErrorUnsupported;
-        mapped.desc = TenantActionRunner::getAppRefusal(app);
-        mapped.arg = {"app": app};
-        return mapped;
     }
 
     #! where a caller can have its time limit from (TsTenantContext::timeout_source)
@@ -4039,11 +4339,13 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         return ((desc ?? "") =~ x/QORE_TENANT_DENIED_BUILTIN: (.*) is not available/)[0];
     }
 
-    #! Returns @ref True for the name of a builtin or of a function
-    /** What is refused can also be a file, whose name can have a path of the host (qoretechnologies/qore#10359)
+    #! Returns @ref True for the name of a builtin or of a function that a restricted program refuses
+    /** What is refused can also be a file, whose name can have a path of the host (qoretechnologies/qore#10359).  The
+        name comes from the text of an error, which can have any words of a tenant or of a server: only the names in
+        @ref RefusedNames are taken
     */
     private:internal static bool isBuiltinName(string name) {
-        return name =~ /^([a-z0-9_]+([ \/.][a-z0-9_]+)*|import\(\))$/;
+        return RefusedNames{name} ?? False;
     }
 
     #! Refuses a call whose function needed, while it ran, something that tenants do not get
@@ -4054,8 +4356,12 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         @param action the action, if the function belongs to one
         @param refused the name of what was refused, as the program gives it
         @param governed whether a sandbox governs the call
+        @param bridge_key the key of the bridge of the program that ran the function
     */
-    private:internal static refuseRunning(string app, *string action, string refused, bool governed) {
+    private:internal static refuseRunning(string app, *string action, string refused, bool governed,
+            *string bridge_key) {
+        # the call ends here: a request that is not sent yet is refused, so that the number is not too small
+        *int sent = bridge_key ? TenantActionRunner::endRequests(bridge_key) : NOTHING;
         *string builtin = TenantActionRunner::isBuiltinName(refused) ? refused : NOTHING;
         string what = action ? sprintf("action %y of app %y", action, app) : sprintf("a function of app %y", app);
         bool log;
@@ -4067,9 +4373,17 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         if (log) {
             TSAI::error("%s was refused while it ran for a tenant: it needs %s", what, builtin ?? "a file");
         }
-        hash<auto> arg = {"app": app};
+        TenantActionRunner::callProbeHook("refusal", app);
+        TenantAppStatuses::noteRefusal(app, bridge_key ? TenantActionRunner::getProgramMark(bridge_key) : NOTHING,
+            action, builtin);
+        hash<auto!> arg = {"app": app};
         if (action) {
             arg.action = action;
+        }
+        arg.started = True;
+        # not known for an error that the host maps itself (see mapError())
+        if (exists sent) {
+            arg.requests_sent = sent;
         }
         string need = "a function that tenants do not get";
         if (!governed && builtin) {
@@ -4087,9 +4401,10 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         the error of that refusal says what to do, and no other error of the app's code has its text
         @param action the action, if the function of the call belongs to one
         @param governed @ref False only if no sandbox governs the call: a refusal then names the builtin
+        @param bridge_key the key of the bridge of the program that ran the function, if it ran
     */
     private:internal static rethrowMapped(string app, hash<ExceptionInfo> ex, bool redirected = False,
-            *string action, bool governed = True) {
+            *string action, bool governed = True, *string bridge_key) {
         string desc = ex.desc ?? "";
         if (ex.err == ErrorEgress || desc =~ /NETWORK-ACCESS-DENIED|TS-TENANT-EGRESS-DENIED/) {
             if (desc =~ /a request to a URL with user information is refused/) {
@@ -4104,7 +4419,7 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         }
         if (*string refused = TenantActionRunner::getRefusedName(desc)) {
             # the refusal is for this call only: only a build and probeApps() record one (see mapBuildError())
-            TenantActionRunner::refuseRunning(app, action, refused, governed);
+            TenantActionRunner::refuseRunning(app, action, refused, governed, bridge_key);
         }
         if (ex.err =~ /^TS-TENANT-/) {
             throw ex.err, ex.desc, TenantActionRunner::plainData(ex.arg);
@@ -4249,6 +4564,18 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         test_build_hook = hook;
     }
 
+    #! Sets a hook for tests of the status of apps; debug mode only
+    /** The hook is called with no lock held, with a string and the name of the app: \c "probe" when the app was
+        loaded for a probe, \c "wait" before the thread waits for the probe of another thread, \c "build" before the
+        result of a failed build for a call is recorded, and \c "refusal" before the refusal of a running function is
+
+        @throw TS-TENANT-ERROR the calling code is sandboxed
+    */
+    static setTestProbeHook(*code hook) [dom=PROCESS_CONTROL] {
+        TenantActionRunner::checkTrusted("setTestProbeHook");
+        test_probe_hook = hook;
+    }
+
     #! Sets the time between two lines of the log about promise rejections for tests; debug mode only
     /** @param us the time in microseconds; if not given, RejectionLogTime
 
@@ -4266,6 +4593,16 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             *code hook = test_place_hook;
             if (hook) {
                 hook();
+            }
+        }
+    }
+
+    #! Calls the hook for tests of probeApps(), if any (see setTestProbeHook())
+    private:internal static callProbeHook(string what, string app) {
+        @debug {
+            *code hook = test_probe_hook;
+            if (hook) {
+                hook(what, app);
             }
         }
     }
@@ -4410,6 +4747,12 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         return v;
     }
 
+    #! Builds a program for the app as trusted code
+    private:internal static hash<auto> buildTrusted(string app) {
+        # built as trusted code, with no data of the tenant: the app's name is checked against the index
+        return call_function(build, app);
+    }
+
     #! Builds a new program of the tenant for the app: a program serves one call or one event source
     private:internal static hash<auto> getProgram(string tenant, string app) {
         hash<TsTenantLimits> lim;
@@ -4422,12 +4765,17 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
             }
             ++count{tenant}{app};
         }
+        # before the source is read: a registration sets the new source first, and then the mark
+        # not known if the thread is stopped before
+        int mark = 0;
         try {
-            # built as trusted code, with no data of the tenant: the app's name is checked against the index
-            return call_function(build, app);
+            mark = TenantAppStatuses::getMark(app);
+            hash<auto> pgm = TenantActionRunner::buildTrusted(app);
+            pgm.mark = mark;
+            return pgm;
         } catch (hash<ExceptionInfo> ex) {
             defer_thread_cancel(\TenantActionRunner::doReleaseProgram(), tenant, app);
-            hash<ExceptionInfo> mapped = TenantActionRunner::mapBuildError(app, ex);
+            hash<ExceptionInfo> mapped = TenantActionRunner::mapBuildError(app, mark, ex);
             throw mapped.err, mapped.desc, mapped.arg;
         }
     }
@@ -4993,13 +5341,16 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         @param app the app
         @param bridge_key the key of the program's bridge
         @param ex the error of the call
+        @param action the action, if the function of the call belongs to one
     */
-    private:internal static raiseRefusedBody(string app, string bridge_key, hash<ExceptionInfo> ex) {
-        defer_thread_cancel(\TenantActionRunner::raiseRefusedBodyIntern(), app, bridge_key, ex);
+    private:internal static raiseRefusedBody(string app, string bridge_key, hash<ExceptionInfo> ex,
+            *string action) {
+        defer_thread_cancel(\TenantActionRunner::raiseRefusedBodyIntern(), app, bridge_key, ex, action);
     }
 
     #! Raises the refusal of a body (see raiseRefusedBody()); called with the cancellation of the thread deferred
-    private:internal static raiseRefusedBodyIntern(string app, string bridge_key, hash<ExceptionInfo> ex) {
+    private:internal static raiseRefusedBodyIntern(string app, string bridge_key, hash<ExceptionInfo> ex,
+            *string action) {
         *hash<auto> refused;
         {
             AutoLock al(bridge_lock);
@@ -5008,7 +5359,7 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         if (!refused) {
             return;
         }
-        string app_error = TenantActionRunner::mapErrorInternal(app, ex).desc;
+        string app_error = TenantActionRunner::mapErrorInternal(app, ex, action, True, bridge_key).desc;
         if (app_error.contains(refused.desc)) {
             throw ErrorLimit, refused.desc, refused.arg;
         }
@@ -5020,7 +5371,7 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
     /** The end of the call and the hand-over of a request (see takeRequest()) are each one step under the lock: a
         request that is taken before the end keeps its own room, and one that comes after it is refused
     */
-    private:internal static setProgramCall(string bridge_key, *hash<auto> call) {
+    private:internal static setProgramCall(string bridge_key, *hash<auto> call, int mark = 0) {
         {
             AutoLock al(bridge_lock);
             if (call) {
@@ -5028,6 +5379,8 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
                     throw ErrorContext, "the program already serves a call";
                 }
                 program_calls{bridge_key} = call;
+                request_counts{bridge_key} = 0;
+                program_marks{bridge_key} = mark;
                 return;
             }
             remove program_calls{bridge_key};
@@ -5043,15 +5396,37 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         call_function(cut_call, bridge_key);
     }
 
-    #! Refuses a request of a call that has ended; called immediately before each request is sent
+    #! Ends the requests of the call that a program serves, and returns how many were let through
+    private:internal static int endRequests(string bridge_key) {
+        TenantActionRunner::setProgramCall(bridge_key);
+        AutoLock al(bridge_lock);
+        return request_counts{bridge_key} ?? 0;
+    }
+
+    #! Returns the mark of the app from before the build of a program that serves a call, or served one
+    private:internal static int getProgramMark(string bridge_key) {
+        AutoLock al(bridge_lock);
+        return program_marks{bridge_key} ?? 0;
+    }
+
+    #! Forgets the number of the requests of a call, and the mark of its app
+    private:internal static forgetRequests(string bridge_key) {
+        AutoLock al(bridge_lock);
+        remove request_counts{bridge_key};
+        remove program_marks{bridge_key};
+    }
+
+    #! Counts a request, or refuses it if its call has ended; called immediately before each request is sent
     /** The end of a call unbinds it from its program (see ProgramCallBinding).  The lock is not held while the request
-        is sent: a call that ends at that moment ends it (see cutRequests()), and the service can have carried it out
+        is sent: a call that ends at that moment ends it (see cutRequests()), and the service can have carried it out.
+        The request is counted under the same lock that the end of the call takes
     */
     private:internal static checkBound(string bridge_key) {
         AutoLock al(bridge_lock);
         if (!program_calls{bridge_key}) {
             throw ErrorEgress, ErrorNoCall;
         }
+        ++request_counts{bridge_key};
     }
 
     #! Records that the body of a request of the call that a program serves is not sent to another server
@@ -5660,7 +6035,7 @@ class TenantEventSource {
         if (!stop_flag && !error) {
             error = js.isOverHeap()
                 ? TenantEventSource::heapError(app, tenant, heap_limit, js.getOverHeapSize())
-                : TsaiProcessState::Internal.runnerMapError(app, ex, action, governed);
+                : TsaiProcessState::Internal.runnerMapError(app, ex, action, governed, pgm.bridge_key);
         }
     }
 
@@ -5732,7 +6107,7 @@ class TenantEventSource {
     runFunction(hash<AsyncCallInfo> api, hash<DataContextInfo> dctx, hash<auto> call) {
         # the call that the program's bridge serves, with the source for the stop of a request, bound to the program
         # until the function ends: its code can make requests from any thread, also after an await
-        ProgramCallBinding binding(pgm.bridge_key, call + {"src": self});
+        ProgramCallBinding binding(pgm.bridge_key, call + {"src": self}, pgm.mark);
         # the binding ends with the function, before the program is released (see cleanup())
         on_exit delete binding;
         try {
@@ -5747,7 +6122,8 @@ class TenantEventSource {
                     "get": auto sub () {
                         return checkpoint;
                     },
-                    "set": sub (auto state) {
+                    # the second argument is for single polls (see TenantPoll); it has no meaning here
+                    "set": sub (auto state, auto more) {
                         # converted without the lock: the conversion can run code of the program
                         state = pgm.pgm.toData(state, True);
                         m.lock();
@@ -5759,7 +6135,7 @@ class TenantEventSource {
                 },
             ));
         } catch (hash<ExceptionInfo> ex) {
-            TsaiProcessState::Internal.runnerRaiseRefusedBody(app, pgm.bridge_key, ex);
+            TsaiProcessState::Internal.runnerRaiseRefusedBody(app, pgm.bridge_key, ex, pgm.action);
             rethrow;
         }
     }
@@ -5948,7 +6324,7 @@ class TenantPoll inherits TenantEventSource {
     runFunction(hash<AsyncCallInfo> api, hash<DataContextInfo> dctx, hash<auto> call) {
         # the call that the program's bridge serves, bound to the program until the function ends (see
         # TenantEventSource::runFunction())
-        ProgramCallBinding binding(pgm.bridge_key, call + {"src": self});
+        ProgramCallBinding binding(pgm.bridge_key, call + {"src": self}, pgm.mark);
         on_exit delete binding;
         *hash<auto> old_call = _tenant_call;
         _tenant_call = call;
@@ -5973,7 +6349,7 @@ class TenantPoll inherits TenantEventSource {
                 },
             ));
         } catch (hash<ExceptionInfo> ex) {
-            TsaiProcessState::Internal.runnerRaiseRefusedBody(app, pgm.bridge_key, ex);
+            TsaiProcessState::Internal.runnerRaiseRefusedBody(app, pgm.bridge_key, ex, pgm.action);
             rethrow;
         }
     }
@@ -6333,8 +6709,9 @@ class ProgramCallBinding {
         string bridge_key;
     }
 
-    constructor(string bridge_key, hash<auto> call) {
-        TsaiProcessState::Internal.runnerSetProgramCall(bridge_key, call);
+    #! Binds a call to the program with the bridge; the mark is that of the app from before the build of the program
+    constructor(string bridge_key, hash<auto> call, int mark) {
+        TsaiProcessState::Internal.runnerSetProgramCall(bridge_key, call, mark);
         self.bridge_key = bridge_key;
     }
 

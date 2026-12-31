@@ -81,7 +81,12 @@ public:
     */
     DLLLOCAL void releaseInfo() {
         {
-            std::lock_guard<std::mutex> guard(m);
+            // the lock is not acquired in a child process created with fork(): a thread that does not exist in the
+            // child could have held it when the process was copied
+            std::unique_lock<std::mutex> guard(m, std::defer_lock);
+            if (!qore_v8_forked_child()) {
+                guard.lock();
+            }
             info = nullptr;
         }
         releaseOwner();

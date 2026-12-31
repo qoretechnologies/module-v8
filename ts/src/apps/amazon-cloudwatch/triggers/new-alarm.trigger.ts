@@ -1,14 +1,20 @@
 import { DescribeAlarmsCommand } from '@aws-sdk/client-cloudwatch';
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
-import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
+import { DEFAULT_TRIGGER_LIST_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import { listItemsForTrigger } from '../../../global/helpers/list-for-trigger';
 import {
   getAmazonDefaultRegion,
   getAWSRegionAllowedValues,
 } from '../../../global/helpers/get-amazon-region-allowed-values';
 import { AMAZON_CLOUDWATCH_APP_NAME, AmazonCloudWatchError } from '../constants';
-import { createCloudWatchClient, formatCloudWatchDate, buildCloudWatchConsoleUrl } from '../helpers/constants';
+import {
+  buildCloudWatchConsoleUrl,
+  CLOUDWATCH_MAX_PAGE_SIZE,
+  createCloudWatchClient,
+  formatCloudWatchDate,
+} from '../helpers/constants';
 
 const options = {
   region: {
@@ -51,7 +57,12 @@ const AmazonCloudWatchNewAlarmTrigger = QoreAppCreator.createLocalizedTrigger({
 
     await pollCreatedItemsForTrigger({
       trigger_name: 'amazon_cloudwatch_new_alarm',
+      // all pages are read; before, only the first one was
+      listLimit: DEFAULT_TRIGGER_LIST_LIMIT,
+      listVersion: 2,
       uniqueField: 'alarm_name',
+      orderKey: ({ alarm_configuration_updated_timestamp }) =>
+        new Date(alarm_configuration_updated_timestamp || 0).getTime(),
       getItems,
       update,
       should_stop,
@@ -154,58 +165,58 @@ const fetchLatestAlarms = async (options: {
       region,
     });
 
-    const command = new DescribeAlarmsCommand({
-      MaxRecords: DEFAULT_TRIGGER_POLL_ITEM_LIMIT,
-      ...(alarm_name_prefix && { AlarmNamePrefix: alarm_name_prefix }),
+    const listed = await listItemsForTrigger(async (next) => {
+      const { MetricAlarms, NextToken } = await cloudWatchClient.send(
+        new DescribeAlarmsCommand({
+          MaxRecords: CLOUDWATCH_MAX_PAGE_SIZE,
+          ...(alarm_name_prefix && { AlarmNamePrefix: alarm_name_prefix }),
+          NextToken: next,
+        })
+      );
+
+      return { items: MetricAlarms, next: NextToken };
     });
 
-    const response = await cloudWatchClient.send(command);
     const alarms: any[] = [];
 
-    if (response.MetricAlarms) {
-      for (const alarm of response.MetricAlarms) {
-        if (alarm.AlarmName) {
-          alarms.push({
-            alarm_name: alarm.AlarmName,
-            alarm_description: alarm.AlarmDescription || '',
-            actions_enabled: alarm.ActionsEnabled || false,
-            ok_actions: alarm.OKActions || [],
-            alarm_actions: alarm.AlarmActions || [],
-            insufficient_data_actions: alarm.InsufficientDataActions || [],
-            state_value: alarm.StateValue || '',
-            state_reason: alarm.StateReason || '',
-            state_reason_data: alarm.StateReasonData || '',
-            state_updated_timestamp: formatCloudWatchDate(alarm.StateUpdatedTimestamp),
-            metric_name: alarm.MetricName || '',
-            namespace: alarm.Namespace || '',
-            statistic: alarm.Statistic || '',
-            extended_statistic: alarm.ExtendedStatistic || '',
-            dimensions: (alarm.Dimensions || []).map((dim) => ({
-              name: dim.Name || '',
-              value: dim.Value || '',
-            })),
-            period: alarm.Period || 0,
-            unit: alarm.Unit || '',
-            evaluation_periods: alarm.EvaluationPeriods || 0,
-            datapoints_to_alarm: alarm.DatapointsToAlarm || 0,
-            threshold: alarm.Threshold || 0,
-            comparison_operator: alarm.ComparisonOperator || '',
-            treat_missing_data: alarm.TreatMissingData || '',
-            evaluate_low_sample_count_percentile: alarm.EvaluateLowSampleCountPercentile || '',
-            alarm_configuration_updated_timestamp: formatCloudWatchDate(
-              alarm.AlarmConfigurationUpdatedTimestamp
-            ),
-            console_url: buildCloudWatchConsoleUrl(region, alarm.AlarmName),
-          });
-        }
+    for (const alarm of listed) {
+      if (alarm.AlarmName) {
+        alarms.push({
+          alarm_name: alarm.AlarmName,
+          alarm_description: alarm.AlarmDescription || '',
+          actions_enabled: alarm.ActionsEnabled || false,
+          ok_actions: alarm.OKActions || [],
+          alarm_actions: alarm.AlarmActions || [],
+          insufficient_data_actions: alarm.InsufficientDataActions || [],
+          state_value: alarm.StateValue || '',
+          state_reason: alarm.StateReason || '',
+          state_reason_data: alarm.StateReasonData || '',
+          state_updated_timestamp: formatCloudWatchDate(alarm.StateUpdatedTimestamp),
+          metric_name: alarm.MetricName || '',
+          namespace: alarm.Namespace || '',
+          statistic: alarm.Statistic || '',
+          extended_statistic: alarm.ExtendedStatistic || '',
+          dimensions: (alarm.Dimensions || []).map((dim) => ({
+            name: dim.Name || '',
+            value: dim.Value || '',
+          })),
+          period: alarm.Period || 0,
+          unit: alarm.Unit || '',
+          evaluation_periods: alarm.EvaluationPeriods || 0,
+          datapoints_to_alarm: alarm.DatapointsToAlarm || 0,
+          threshold: alarm.Threshold || 0,
+          comparison_operator: alarm.ComparisonOperator || '',
+          treat_missing_data: alarm.TreatMissingData || '',
+          evaluate_low_sample_count_percentile: alarm.EvaluateLowSampleCountPercentile || '',
+          alarm_configuration_updated_timestamp: formatCloudWatchDate(
+            alarm.AlarmConfigurationUpdatedTimestamp
+          ),
+          console_url: buildCloudWatchConsoleUrl(region, alarm.AlarmName),
+        });
       }
     }
 
-    return alarms.sort((a, b) => {
-      const dateA = new Date(a.alarm_configuration_updated_timestamp || 0);
-      const dateB = new Date(b.alarm_configuration_updated_timestamp || 0);
-      return dateB.getTime() - dateA.getTime();
-    });
+    return alarms;
   } catch (error) {
     throw new AmazonCloudWatchError(`Failed to fetch latest alarms: ${error.message || error}`);
   }

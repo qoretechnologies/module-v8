@@ -5,6 +5,9 @@ import 'twilio/lib/rest/Api';
 import 'twilio/lib/rest/Messaging';
 import 'twilio/lib/rest/Studio';
 
+/** The most resources on a page of a listing. */
+export const TWILIO_MAX_PAGE_SIZE = 1000;
+
 const formatResponse = (response: any) => {
   return JSON.parse(JSON.stringify(response));
 };
