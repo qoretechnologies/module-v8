@@ -3180,7 +3180,15 @@ public class TypeScriptAppRestConnection inherits RestConnection {
 
     #! Returns the first line of a text that has more than white space, or @ref nothing "NOTHING" if none has
     private:internal static *string getFirstTextLine(string text) {
-        return (text =~ x/^[ \t\r\n]*([^\n]*[^ \t\r\n][^\n]*)/)[0];
+        # two anchored patterns whose steps grow with the length of the text: one pattern that looks for a line with
+        # text after white space needs steps that grow with the square of its length, and a text of some thousand
+        # blanks reached the limit of the regular expression engine, whose error replaced the app's error
+        text =~ s/^[ \t\r\n]+//;
+        if (!text.size()) {
+            return;
+        }
+        # after the white space, the first line begins with text
+        return (text =~ x/^([^\n]*)/)[0];
     }
 
     #! Raises the error that a post-auth function of an app reported, for the user

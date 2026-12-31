@@ -165,6 +165,9 @@ class TsConnectionErrorsTest inherits QUnit::Test {
             "        return Promise.reject(new Error('\\n \\n'));\n"
             "    }\n"
             "    if (mode === 'blank-thrown') { throw new Error(' \\n \\n'); }\n"
+            # a long message of blanks without a line end, below the limit of the text of an error's argument
+            "    if (mode === 'blank-long') { return Promise.reject(new Error(' '.repeat(9000))); }\n"
+            "    if (mode === 'blank-long-thrown') { throw new Error(' '.repeat(9000)); }\n"
             "    if (mode === 'status-lines') {\n"
             "        return Promise.reject(Object.assign(new Error('the key was refused\\nsecond line'), {status: 403}));\n"
             "    }\n"
@@ -273,6 +276,10 @@ class TsConnectionErrorsTest inherits QUnit::Test {
             "blank": "Error in async request (promise rejected)",
             # thrown at once: the class of the error
             "blank-thrown": "Error",
+            # the same for a long text of blanks, which the search for the first line takes in steps that grow with
+            # its length
+            "blank-long": "Error in async request (promise rejected)",
+            "blank-long-thrown": "Error",
         };
         hash<auto> actual;
         foreach string mode in (keys expected) {
