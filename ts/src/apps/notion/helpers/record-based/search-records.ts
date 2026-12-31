@@ -63,6 +63,8 @@ export const searchNotionRecords: TQoreSearchRecordsFunction = async (ctx, where
 
     const limit = (opts.limit as number | undefined) ?? Infinity;
     let cursor: string | undefined;
+    // the positions that the pages have given
+    const seen = new Set<string>();
     let hasMore = true;
     // records that are read but not asked for yet
     let buffer: Record<string, any>[] = [];
@@ -84,7 +86,7 @@ export const searchNotionRecords: TQoreSearchRecordsFunction = async (ctx, where
         throw new NotionError('The answer has no list of records');
       }
 
-      if (next && next === cursor) {
+      if (next && seen.has(next)) {
         throw new NotionError('The service names the same page as the next one again');
       }
 
@@ -105,6 +107,9 @@ export const searchNotionRecords: TQoreSearchRecordsFunction = async (ctx, where
       incomplete = response.request_status?.type === 'incomplete';
       cursor = next;
       hasMore = !!cursor;
+      if (cursor) {
+        seen.add(cursor);
+      }
     };
 
     // The caller takes a block with fewer records than it asked for as the last one, so pages are read until the block

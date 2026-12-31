@@ -963,6 +963,10 @@ rest_modifiers: {
       again; before, it was read without an end
     - Attio, Canva, Figma, HubSpot (lists, forms), Notion (items of a data source), Sentry, Todoist and Zoho CRM: such a
       choice ends with the same error; before, it had some of its entries several times
+    - Airtable: the triggers for new and for updated records and the choice of a record end with this error, too; the
+      choice has at most the first 1000 records, before 500
+    - Airtable, HubSpot and Notion (search in a table) and Google Ads: a read ends with an error also if the service
+      gives the position of any earlier page again; before, only that of the last page was refused
 
     @section TypeScriptActionInterface_v1_6 TypeScriptActionInterface v1.6
     - the module requires DataProvider 3.71

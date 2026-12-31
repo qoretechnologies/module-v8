@@ -1025,6 +1025,8 @@ describe('triggers that ask for the time after the last poll', () => {
           serve: client('airtable', (listing) => ({
             base: () => ({
               table: () => ({
+                // the app checks the positions of the pages here; this stand-in gives none
+                _base: {},
                 select: (params: TItem) => ({
                   eachPage: async (
                     each: (records: TItem[], next: () => void) => void

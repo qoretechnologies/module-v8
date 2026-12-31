@@ -190,6 +190,7 @@ export const createAirtablePageReader = (
   params: Record<string, string>
 ): (() => Promise<IRecordPage<TAirtableRecord>>) => {
   let offset: string | undefined;
+  const seen = new Set<string>();
 
   return async () => {
     const response = await airtableApiClient<{ records?: TAirtableRecord[]; offset?: string }>({
@@ -200,10 +201,13 @@ export const createAirtablePageReader = (
     if (!Array.isArray(response.records)) {
       throw new AirtableError('The answer has no list of records');
     }
-    if (response.offset && response.offset === offset) {
+    if (response.offset && seen.has(response.offset)) {
       throw new AirtableError('The answer names the same page as the next one again');
     }
     offset = response.offset || undefined;
+    if (offset) {
+      seen.add(offset);
+    }
     return { records: response.records, hasMore: !!offset };
   };
 };

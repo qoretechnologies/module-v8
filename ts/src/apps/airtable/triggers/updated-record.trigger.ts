@@ -3,7 +3,11 @@ import { omit } from 'lodash';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { AIRTABLE_APP_NAME, AirtableError } from '../constants';
-import { AIRTABLE_MAX_PAGE_SIZE, createAirtableClient } from '../helpers/constants';
+import {
+  AIRTABLE_MAX_PAGE_SIZE,
+  createAirtableClient,
+  endRepeatedAirtablePages,
+} from '../helpers/constants';
 import { getAirtableBaseIdAllowedValues } from '../helpers/get-base-id-allowed-values';
 import { getAirtableRecordResponseType } from '../helpers/get-record-type';
 import { getAirtableTableIdAllowedValues } from '../helpers/get-table-id-allowed-values';
@@ -147,7 +151,9 @@ const fetchLastUpdatedRecords = async (
   }
 ) => {
   try {
-    const client = createAirtableClient(token).base(options.baseId).table(options.tableId);
+    const client = endRepeatedAirtablePages(
+      createAirtableClient(token).base(options.baseId).table(options.tableId)
+    );
 
     const records: any[] = [];
 

@@ -1491,6 +1491,15 @@ describe('Google Ads over HTTPS', () => {
     expect(sent).toHaveLength(2);
   });
 
+  it('does not ask for an earlier page again', async () => {
+    answers.push(...['p2', 'p3', 'p2', 'p3', 'p2'].map((nextPageToken) => json({ nextPageToken })));
+
+    await expect(client().query('SELECT campaign.id FROM campaign')).rejects.toThrow(
+      'The Google Ads API gave the same page token twice'
+    );
+    expect(sent).toHaveLength(3);
+  });
+
   it('fails if a later page fails, and returns no part of the rows', async () => {
     answers.push(
       json({ results: [{ campaign: { id: '1' } }], nextPageToken: 'p2' }),

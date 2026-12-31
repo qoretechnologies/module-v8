@@ -238,6 +238,21 @@ describe.each(Object.keys(apps) as (keyof typeof apps)[])('%s record search', (n
     expect(places).toEqual([undefined, '1']);
   });
 
+  it('gives an error if a page names an earlier page', async () => {
+    const positions = ['1', '2', '1', '2', '1'];
+    const places = connect(() => {
+      const next = positions.shift();
+      if (!next) {
+        throw new Error('the search went on');
+      }
+      return answer({ ids: [], next });
+    });
+    await expect((await start())(context, 1000)).rejects.toThrow(
+      'The service names the same page as the next one again'
+    );
+    expect(places).toEqual([undefined, '1', '2']);
+  });
+
   it('asks for the same page again after an error', async () => {
     let fail = true;
     const places = connect((place, size) => {

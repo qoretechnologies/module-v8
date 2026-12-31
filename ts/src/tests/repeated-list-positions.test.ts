@@ -442,3 +442,102 @@ describe.each(lists.filter(({ name }) => name.endsWith('(limited)')))('$name', (
     expect(result).toContain('0a');
   });
 });
+
+const airtableChoice = (page: IList['page']): IList => ({
+  name: 'Airtable, choice of a record',
+  label: 'Airtable, records',
+  read: choice('airtable/helpers/get-record-id-allowed-values', 'getAirtableRecordAllowedValues', {
+    base_id: 'b',
+    table_id: 't',
+  }),
+  path: /\/v0\/b\/t/,
+  other: () => ({ tables: [{ id: 't', name: 't', primaryFieldId: 'f', fields: [] }] }),
+  page,
+});
+
+describe.each<[string, IList, string]>([
+  ...(['new', 'updated'] as const).map((kind): [string, IList, string] => [
+    `Airtable, trigger for ${kind} records`,
+    {
+      ...lists.find(({ name }) => name === 'Airtable, list records')!,
+      read: () =>
+        require(`../apps/airtable/triggers/${kind}-record.trigger`).default.get_example_event_data({
+          ...context,
+          opts: { base_id: 'b', table_id: 't' },
+        }),
+    },
+    'Airtable, records: The list is incomplete',
+  ]),
+  [
+    'Notion, table by its title',
+    notion('table', 'tables', () =>
+      require('../apps/notion/helpers/constants').getNotionDataSourceByTitle({
+        token: 'made-up',
+        titleQuery: 'none',
+      })
+    ),
+    'The service names the same page as the next one again',
+  ],
+  [
+    'Airtable, choice of a record',
+    airtableChoice((ids, position) => ({
+      records: ids.map((id) => ({ id, fields: {} })),
+      offset: position,
+    })),
+    'Airtable, records: The list is incomplete',
+  ],
+  [
+    'Airtable, records of a table',
+    {
+      ...lists.find(({ name }) => name === 'Airtable, list records')!,
+      read: async () => {
+        const {
+          createAirtablePageReader,
+        } = require('../apps/airtable/helpers/record-based/constants');
+        const readPage = createAirtablePageReader('made-up', '/v0/b/t', {});
+        while ((await readPage()).hasMore);
+      },
+    },
+    'The answer names the same page as the next one again',
+  ],
+])('%s', (_name, list, message) => {
+  it('ends with an error at the position of an earlier page', async () => {
+    const { error, pages } = await readList(list, ['p', 'q', 'p', 'q', 'p']);
+    expect(error?.message).toContain(message);
+    expect(pages).toBe(3);
+  });
+});
+
+describe('the choice of an Airtable record', () => {
+  // the service ends the list at the number of records that the request names
+  it.each([
+    [999, 999],
+    [1000, 1000],
+    [1001, 1000],
+  ])('has of a table with %p records %p', async (total, expected) => {
+    const list = airtableChoice(() => ({}));
+    const { result, error } = await service.run(
+      {
+        answer: (_method, url) => {
+          if (!list.path!.test(url)) {
+            return list.other!(url);
+          }
+          const query = new URL(url, 'https://api.airtable.com').searchParams;
+          const from = Number(query.get('offset') ?? 0);
+          const end = Math.min(total, Number(query.get('maxRecords') ?? total));
+          const next = Math.min(end, from + 100);
+          return {
+            records: [...Array(next - from).keys()].map((i) => ({
+              id: `r${from + i}`,
+              fields: {},
+            })),
+            ...(next < end && { offset: String(next) }),
+          };
+        },
+      },
+      list.read
+    );
+    expect(error).toBeUndefined();
+    expect(new Set(result.map(({ value }: any) => value)).size).toBe(expected);
+  });
+});
