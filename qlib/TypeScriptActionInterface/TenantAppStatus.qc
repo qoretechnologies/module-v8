@@ -96,11 +96,11 @@ public hashdecl TsTenantAppStatus {
     #! the actions whose sources name a builtin that tenants do not get, by name: a hint, no call is refused for it
     hash<string, hash<TsTenantUnavailableAction>> possibly_unavailable = {};
 
-    #! the calls that were refused while a function of the app ran, since it was registered, moved, invalidated or probed
-    /** A hint, no later call is refused for it.  Each action and builtin is there once, with at most 100 entries for an
-        app and 10 for an action: a list with so many entries can be incomplete.  A refusal that the app handles, or
-        whose error it replaces by its own, is not there; an error of the app that has the text of a refusal is there.
-        Empty while a sandbox governs the code that asks
+    #! the calls that were refused while a function of the app ran
+    /** Since the app was registered, moved, invalidated or probed.  A hint, no later call is refused for it.  Each
+        action and builtin is there once, with at most 100 entries for an app and 10 for an action: a list with so many
+        entries can be incomplete.  A refusal that the app handles, or whose error it replaces by its own, is not there;
+        an error of the app that has the text of a refusal is there.  Empty while a sandbox governs the code that asks
     */
     list<hash<TsTenantRuntimeRefusal>> refused_at_runtime = ();
 }
