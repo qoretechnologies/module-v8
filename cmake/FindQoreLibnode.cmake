@@ -8,9 +8,9 @@ set(_node_override "${LIBNODE}")
 unset(LIBNODE CACHE)
 unset(LIBNODE)
 
-# Node 22 (V8 12.4) is the oldest version that the module can be built with.
-set(_node_min_abi 127)
-set(_node_min_name "Node 22 (V8 12.4, NODE_MODULE_VERSION 127)")
+# 22.20 and 24.3 are the first versions in which V8 tells a DOMException (such as the reason of an abort) as a native
+# error (nodejs/node#58691), which the module relies on to tell an app's error from its data.
+set(_node_supported "Node 22.20 or a newer 22.x, or Node 24.3 or newer")
 
 # Sets <out> to the NODE_MODULE_VERSION of a header directory, or to an empty string if it cannot be read.
 function(qore_node_abi dir out)
@@ -20,6 +20,33 @@ function(qore_node_abi dir out)
         if (line MATCHES "NODE_MODULE_VERSION[ \t]+([0-9]+)")
             set(${out} "${CMAKE_MATCH_1}" PARENT_SCOPE)
         endif()
+    endif()
+endfunction()
+
+# Sets <out> to the version of a header directory. An unreadable version is an error if a third argument is given, and
+# an empty string otherwise.
+function(qore_node_version dir out)
+    set(version "")
+    foreach (part MAJOR MINOR PATCH)
+        file(STRINGS "${dir}/node_version.h" line REGEX "^#[ \t]*define[ \t]+NODE_${part}_VERSION[ \t]+[0-9]+")
+        if (NOT line MATCHES "NODE_${part}_VERSION[ \t]+([0-9]+)")
+            if (ARGC GREATER 2)
+                message(FATAL_ERROR "Cannot determine NODE_${part}_VERSION from ${dir}/node_version.h")
+            endif()
+            set(${out} "" PARENT_SCOPE)
+            return()
+        endif()
+        list(APPEND version "${CMAKE_MATCH_1}")
+    endforeach()
+    list(JOIN version "." version)
+    set(${out} "${version}" PARENT_SCOPE)
+endfunction()
+
+# Sets <out> to TRUE if the module supports the version; see _node_supported.
+function(qore_node_supported version out)
+    set(${out} FALSE PARENT_SCOPE)
+    if ((version VERSION_GREATER_EQUAL 22.20 AND version VERSION_LESS 23) OR version VERSION_GREATER_EQUAL 24.3)
+        set(${out} TRUE PARENT_SCOPE)
     endif()
 endfunction()
 
@@ -53,7 +80,7 @@ function(qore_node_name dir abi out)
     set(${out} "${text}" PARENT_SCOPE)
 endfunction()
 
-# Sets <out> to the header directory of the newest Node that the module can be built with and that has its library,
+# Sets <out> to the header directory of the newest Node that the module supports and that has its library,
 # or to an empty string. Searches the prefixes of CMake and the installations beside <dir>, such as /opt/nodejs-22
 # beside /opt/nodejs, and Homebrew's versioned ones.
 function(qore_find_newer_node dir out)
@@ -69,7 +96,12 @@ function(qore_find_newer_node dir out)
     set(best 0)
     foreach(p IN LISTS prefixes)
         qore_node_abi("${p}/include/node" abi)
-        if (abi AND NOT abi LESS _node_min_abi AND abi GREATER best)
+        if (NOT abi)
+            continue()
+        endif()
+        qore_node_version("${p}/include/node" version)
+        qore_node_supported("${version}" supported)
+        if (supported AND abi GREATER best)
             file(GLOB libs "${p}/lib*/libnode.so.${abi}*" "${p}/lib*/*/libnode.so.${abi}*"
                 "${p}/lib*/libnode.${abi}.dylib")
             if (libs)
@@ -95,41 +127,28 @@ qore_node_abi("${_node_include_dir}" _node_abi)
 if (NOT _node_abi)
     message(FATAL_ERROR "Cannot determine NODE_MODULE_VERSION from ${_node_include_dir}/node_version.h")
 endif()
-if (_node_abi LESS _node_min_abi)
+qore_node_version("${_node_include_dir}" _node_version REQUIRED)
+qore_node_supported("${_node_version}" _node_ok)
+if (NOT _node_ok)
     qore_node_name("${_node_include_dir}" "${_node_abi}" _node_name)
     qore_find_newer_node("${_node_include_dir}" _node_newer)
     # An installation that was selected explicitly is never replaced by another one.
     if (_node_newer AND NOT DEFINED ENV{NODE_INCLUDE_DIR} AND NOT DEFINED ENV{NODE_LIB_DIR} AND NOT _node_override)
-        message(STATUS "Skipping ${_node_name} in ${_node_include_dir}: the module needs ${_node_min_name} or newer")
+        message(STATUS "Skipping ${_node_name} in ${_node_include_dir}: ${_node_supported} is required")
         set(_node_include_dir "${_node_newer}")
         qore_node_abi("${_node_include_dir}" _node_abi)
+        qore_node_version("${_node_include_dir}" _node_version REQUIRED)
     else()
-        set(_node_hint "Install a newer version, or set NODE_INCLUDE_DIR and NODE_LIB_DIR to one.")
+        set(_node_hint "Install a supported version, or set NODE_INCLUDE_DIR and NODE_LIB_DIR to one.")
         if (_node_newer)
             get_filename_component(_node_newer_prefix "${_node_newer}/../.." ABSOLUTE)
-            set(_node_hint "A newer version is in ${_node_newer_prefix}: set NODE_INCLUDE_DIR=${_node_newer} and "
+            set(_node_hint "A supported version is in ${_node_newer_prefix}: set NODE_INCLUDE_DIR=${_node_newer} and "
                 "NODE_LIB_DIR to the directory of its library.")
             list(JOIN _node_hint "" _node_hint)
         endif()
-        message(FATAL_ERROR "${_node_name} in ${_node_include_dir} is too old: the module needs ${_node_min_name} "
-            "or newer. ${_node_hint}")
+        message(FATAL_ERROR "${_node_name} in ${_node_include_dir} is not supported: ${_node_supported} is required. "
+            "${_node_hint}")
     endif()
-endif()
-# The lowest supported versions: 22.20 and 24.3 are the first in which V8 tells a DOMException (such as the reason
-# of an abort) as a native error (nodejs/node#58691), which the module relies on to tell an app's error from its data
-foreach (_part MAJOR MINOR PATCH)
-    file(STRINGS "${_node_include_dir}/node_version.h" _node_ver_line
-        REGEX "^#[ \t]*define[ \t]+NODE_${_part}_VERSION[ \t]+[0-9]+")
-    if (NOT _node_ver_line MATCHES "NODE_${_part}_VERSION[ \t]+([0-9]+)")
-        message(FATAL_ERROR "Cannot determine NODE_${_part}_VERSION from ${_node_include_dir}/node_version.h")
-    endif()
-    set(_node_${_part} "${CMAKE_MATCH_1}")
-endforeach()
-set(_node_version "${_node_MAJOR}.${_node_MINOR}.${_node_PATCH}")
-if (_node_version VERSION_LESS 22.20 OR (_node_MAJOR EQUAL 23)
-        OR (_node_MAJOR EQUAL 24 AND _node_version VERSION_LESS 24.3))
-    message(FATAL_ERROR "Node ${_node_version} (${_node_include_dir}) is not supported: Node 22.20 or a newer 22.x, "
-        "or Node 24.3 or newer is required. Set NODE_INCLUDE_DIR to the headers of a supported Node.")
 endif()
 set(_node_names "libnode.so.${_node_abi}" "libnode.${_node_abi}.dylib" node)
 if (DEFINED ENV{NODE_LIB_DIR})

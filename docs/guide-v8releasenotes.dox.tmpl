@@ -13,9 +13,9 @@
       (<a href="https://github.com/qoretechnologies/qore/issues/10082">issue 10082</a>)
     - the new class @ref V8::JavaScriptEntryLimit "JavaScriptEntryLimit" limits the time that the thread that makes
       it waits to enter a program (\c JAVASCRIPT-PROGRAM-BUSY); it does not limit the time that the program's code runs
-    - @b Behaviour @b change: the module needs %Node.js 22.20 or a newer 22.x, or %Node.js 24.3 or newer; an older one
-      that is given explicitly is refused with a message, an older one that is found is passed over if there is a newer
-      one, and configuration stops with an error for other versions.  From these versions on, V8 tells a
+    - @b Behaviour @b change: the module needs %Node.js 22.20 or a newer 22.x, or %Node.js 24.3 or newer; another
+      version that is given explicitly is refused with a message, and one that is found is passed over if there is a
+      supported one.  From these versions on, V8 tells a
       \c DOMException, such as the reason of an abort, as a native error
     - a connection that is kept open for the next request and that the server closed between two calls is no longer used
       for a request (<a href="https://github.com/qoretechnologies/qore/issues/10396">issue 10396</a>)

@@ -132,8 +132,8 @@ class LibnodeTest(unittest.TestCase):
         result = self.configure_only(self.root / "opt" / "nodejs")
         self.assertNotEqual(result.returncode, 0)
         stderr = " ".join(result.stderr.split())
-        self.assertIn(f"Node 20.19.5 (V8 11.3, NODE_MODULE_VERSION 115) in {inc} is too old", stderr)
-        self.assertIn("needs Node 22 (V8 12.4, NODE_MODULE_VERSION 127) or newer. Install a newer version", stderr)
+        self.assertIn(f"Node 20.19.5 (V8 11.3, NODE_MODULE_VERSION 115) in {inc} is not supported", stderr)
+        self.assertIn("or Node 24.3 or newer is required. Install a supported version", stderr)
         self.assertFalse((self.build / "selected").exists())
 
     def test_newer_beside_an_old_one(self):
@@ -175,15 +175,28 @@ class LibnodeTest(unittest.TestCase):
         library = next((opt / "nodejs" / "lib").iterdir())
         result = self.configure_only(opt / "nodejs", f"-DLIBNODE={library}")
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("too old", " ".join(result.stderr.split()))
+        self.assertIn("is not supported", " ".join(result.stderr.split()))
 
     def test_oldest_supported(self):
-        self.add_node(self.root / "opt" / "nodejs", 127, (22, 13, 0), (12, 4))
+        self.add_node(self.root / "opt" / "nodejs", 127, (22, 20, 0), (12, 4))
         self.add_node(self.root / "opt" / "nodejs-24", 137, (24, 12, 0), (13, 6))
         result = self.configure_only(self.root / "opt" / "nodejs")
         self.assertEqual(result.returncode, 0, result.stderr)
         # a version that is new enough is used as before, also if there is a newer one
         self.assert_selected(self.root / "opt" / "nodejs" / "lib")
+
+    def test_unsupported_version_of_a_supported_line(self):
+        # the ABI of a version does not tell if it is supported: 22.13 has that of 22.20, and 24.2 that of 24.3
+        opt = self.root / "opt"
+        self.add_node(opt / "nodejs", 127, (22, 13, 0), (12, 4))
+        self.add_node(opt / "nodejs-22", 127, (22, 20, 0), (12, 4))
+        self.add_node(opt / "nodejs-23", 131, (23, 11, 0), (12, 9))
+        self.add_node(opt / "nodejs-24", 137, (24, 2, 0), (13, 6))
+        result = self.configure_only(opt / "nodejs")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Skipping Node 22.13.0", result.stdout)
+        self.assertIn("Node 22.20.0, module ABI version: 127", result.stdout)
+        self.assert_selected(opt / "nodejs-22" / "lib")
 
     def test_unversioned_real_file_override(self):
         del self.env["NODE_LIB_DIR"]

@@ -12,9 +12,8 @@ TypeScript execution uses Node's built-in compiler where available, or the
 
 ## Local builds and tests
 
-Node 22.20 or a newer 22.x, or Node 24.3 or newer, is required; CMake stops
-with an error for other versions. Use matching Node headers and libnode. For a
-separate Node 24 installation,
+Node 22.20 or a newer 22.x, or Node 24.3 or newer, is required. Use matching
+Node headers and libnode. For a separate Node 24 installation,
 set `NODE_INCLUDE_DIR` to its `include/node` directory and `NODE_LIB_DIR`
 to its `lib` directory before configuring. CMake looks for the library with
 the headers' `NODE_MODULE_VERSION` first. With `NODE_LIB_DIR` set it searches
@@ -27,10 +26,11 @@ CMake can verify the ABI.
 On macOS, point `NODE_LIB_DIR` at the directory containing the matching
 versioned dylib (for example, `/opt/nodejs/lib/libnode.137.dylib` for ABI 137).
 
-The module needs Node 22 (V8 12.4, ABI 127) or newer. If the first Node that
-CMake finds is older, it takes a newer one from its search prefixes or from
-beside it (for example, `/opt/nodejs-22` beside `/opt/nodejs`). An older one that
-is set with `NODE_INCLUDE_DIR`, `NODE_LIB_DIR` or `-DLIBNODE` is refused.
+If the first Node that CMake finds is not a supported version, it takes the
+newest supported one from its search prefixes or from beside it (for example,
+`/opt/nodejs-22` beside `/opt/nodejs`), or stops with an error if there is none.
+An unsupported version that is set with `NODE_INCLUDE_DIR`, `NODE_LIB_DIR` or
+`-DLIBNODE` is refused.
 
 Where the Node.js library that the module embeds is built without Amaro, its
 TypeScript type stripper (as Debian's and Ubuntu's are: there
