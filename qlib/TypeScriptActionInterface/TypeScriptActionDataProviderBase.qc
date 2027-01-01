@@ -712,21 +712,27 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
 
         # an event function holds its program until its events are stopped: it runs in a program of its own, as with
         # the in-process pool, so that the other calls of the catalogue do not wait for it (qoretechnologies/qore#10082)
-        if (api.type == "event_function" && api.unlimited) {
+        # the stop of a webhook trigger does not wait for another call of the catalogue, such as the registration of an
+        # update: its call has a program of its own, too
+        if ((api.type == "event_function" && api.unlimited) || api.type == "webhook_deregister") {
             if (*JavaScriptProgramPool pool = TsaiProcessState::app_pools{api.app}) {
-                return TypeScriptActionDataProviderBase::execEventFunctionDirect(logger, pool, api, args);
+                return TypeScriptActionDataProviderBase::execInOwnProgram(logger, pool, api, args);
             }
         }
 
         return execAsyncValueDirectUnchecked(logger, api, args);
     }
 
-    #! Runs an event function in a program of its own, made from the pool of the app's catalogue
+    #! Runs an event function or the removal of a webhook in a program of its own, made from the pool of the catalogue
     /** Used without a process server or an in-process pool: the event function holds its program for as long as it
         runs, and in the catalogue's own program it would block every other call of the catalogue
         (qoretechnologies/qore#10082).  The program is made as those of the in-process pool are, with the same
         catalogue, its initialization and its options; an app that the master catalogue loads on demand is loaded into
         it.  Each running event function costs the memory of one program of its catalogue.
+
+        The function that removes a webhook at the service runs in such a program until its call ends, so that it does
+        not wait for the calls in the catalogue's program.  If no program can be made for it, the call is made in the
+        catalogue's program: the webhook must not be left at the service.
 
         When the event function ends, also by an error or by a cancellation of the thread, the program is terminated,
         so that no thread waits for it any more, and removed from the program map.
@@ -739,12 +745,12 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
 
         @param logger optional logger for post-processing callbacks
         @param pool the pool of the app's catalogue
-        @param api the event function
+        @param api the event function, or the function that removes a webhook
         @param args the arguments of the call
 
-        @return the result of the event function
+        @return the result of the function
     */
-    private:internal static auto execEventFunctionDirect(*LoggerInterface logger, JavaScriptProgramPool pool,
+    private:internal static auto execInOwnProgram(*LoggerInterface logger, JavaScriptProgramPool pool,
             hash<AsyncCallInfo> api, *softlist<auto> args) {
         # with the load path of the app: a path that is recorded later can give the program the app
         string shared_key = sprintf("%s-%s-%s", TsaiProcessState::Internal.poolUniqueHash(pool),
@@ -754,18 +760,43 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             AutoLock al(event_program_lock);
             shared = shared_event_calls{shared_key} ?? False;
         }
-        *hash<auto> own = shared ? NOTHING : TypeScriptActionDataProviderBase::makeEventProgram(pool, api);
+        bool event = api.type == "event_function";
+        *hash<auto> own;
+        *hash<ExceptionInfo> error;
+        if (!shared) {
+            try {
+                own = TypeScriptActionDataProviderBase::makeOwnProgram(pool, api);
+            } catch (hash<ExceptionInfo> ex) {
+                if (event || WebhookDelivery::isStop(ex)) {
+                    rethrow;
+                }
+                error = ex;
+            }
+        }
+        if (error) {
+            try {
+                TSAI::warn("%y: app %y: no program can be made for the removal of a webhook, so it waits for the other "
+                    "calls in the catalogue's program: %s", api.label, api.app, TSAI::getExceptionText(error));
+            } catch () {
+                # the webhook is removed also when the message cannot be logged
+            }
+            return execAsyncValueDirectUnchecked(logger, api, args);
+        }
         if (!own) {
             if (!shared) {
                 AutoLock al(event_program_lock);
                 shared_event_calls{shared_key} = True;
             }
             try {
-                TSAI::warn("%y: app %y: the programs of the catalogue's pool do not have the event function, so it "
-                    "runs in the catalogue's program, which is held while the event function runs: the catalogue's "
-                    "other calls wait for it", api.label, api.app);
+                TSAI::warn(event
+                    ? "%y: app %y: the programs of the catalogue's pool do not have the event function, so it "
+                        "runs in the catalogue's program, which is held while the event function runs: the catalogue's "
+                        "other calls wait for it"
+                    : "%y: app %y: the programs of the catalogue's pool do not have the function that removes a "
+                        "webhook, so it runs in the catalogue's program and waits for the other calls there",
+                    api.label, api.app);
             } catch () {
-                # the event function is started also when the message cannot be logged
+                # the function is called also when the message cannot be logged
             }
             return execAsyncValueDirectUnchecked(logger, api, args);
         }
@@ -773,7 +804,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         on_exit TypeScriptActionDataProviderBase::endEventProgram(pgm);
         @debug {
             # TEST: gives the program to a test (test/on-demand-app-programs.qtest)
-            *code hook = test_event_program_hook;
+            *code hook = event ? test_event_program_hook : NOTHING;
             if (hook) {
                 hook(pgm);
             }
@@ -782,11 +813,11 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         return execAsyncValueDirectUnchecked(logger, api, args);
     }
 
-    #! Makes the program of an event function; see execEventFunctionDirect()
-    /** @return a hash with the program (\c pgm) and the event function in it (\c call), or @ref nothing if the program
-        does not have the event function; the program is ended then
+    #! Makes the program of an event function or of the removal of a webhook; see execInOwnProgram()
+    /** @return a hash with the program (\c pgm) and the function in it (\c call), or @ref nothing if the program does
+        not have the function; the program is ended then
     */
-    private:internal static *hash<auto> makeEventProgram(JavaScriptProgramPool pool, hash<AsyncCallInfo> api) {
+    private:internal static *hash<auto> makeOwnProgram(JavaScriptProgramPool pool, hash<AsyncCallInfo> api) {
         JavaScriptProgram pgm;
         *hash<string, code> calls;
         {
@@ -998,6 +1029,13 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             TsaiProcessState::spinBeforeCall(api.async_call);
             v = call_function_args(api.async_call, args);
             called = True;
+            # tells the start of an event function that it runs, unless it has ended with an error already
+            if (api.unlimited && _ts_event_called && (v instanceof JavaScriptPromise
+                ? cast<JavaScriptPromise>(v).getState() != V8::Rejected
+                : !TypeScriptActionDataProviderBase::isErrorValue(v))) {
+                code event_called = _ts_event_called;
+                event_called();
+            }
             # a result that is not a promise is converted within the call's limit
             if (!(v instanceof JavaScriptPromise)) {
                 if (TypeScriptActionDataProviderBase::isErrorValue(v)) {
@@ -2785,6 +2823,12 @@ thread_local *bool _ts_no_io;
 /** Every call of the provider code is made with the tenant's own function; module-internal
 */
 thread_local *hash<string, code> _ts_tenant_calls;
+
+#! Called once when the event function of an event provider has been called, in the thread of its run; module-internal
+/** See TypeScriptActionEventDataProvider::startEventThread()
+*/
+thread_local *code _ts_event_called;
+
 class NoIoHelper {
     private {
         *bool old_no_io;

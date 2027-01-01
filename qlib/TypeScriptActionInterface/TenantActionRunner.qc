@@ -834,6 +834,7 @@ public class TenantActionRunner {
             "runnerIsHostCode": \TenantActionRunner::isHostCode(),
             "runnerIsHostCaller": \TenantActionRunner::isHostCaller(),
             "runnerIsHostWithoutLimits": \TenantActionRunner::isHostWithoutLimits(),
+            "runnerIsLimitedByOptions": \TenantActionRunner::isLimitedByOptions(),
             "runnerGetRequestTime": \TenantActionRunner::getRequestTime(),
             "runnerDispatchHost": \TenantActionRunner::dispatchHost(),
             "runnerSearchHost": \TenantActionRunner::searchHost(),
@@ -1672,6 +1673,16 @@ public class TenantActionRunner {
             }
         }
         return True;
+    }
+
+    #! Returns @ref True if no sandbox governs the calling code, but its parse options refuse what an app's code needs
+    /** Such code is trusted: the module starts, updates and stops an event provider for it with its own rights, which
+        the thread of an event function keeps, and not with those of the parse options
+    */
+    private:internal static bool isLimitedByOptions() {
+        return !SandboxManager::isSandboxed() && SandboxManager::isLentToRestricted(DOM_PROCESS_CONTROL
+            | DOM_THREAD_CONTROL | DOM_UNCONTROLLED_API | DOM_EMBEDDED_LOGIC | DOM_EXTERNAL_PROCESS | DOM_NETWORK
+            | DOM_FILESYSTEM);
     }
 
     #! Makes a call of the main system's own code, which a sandbox governs, as a call of trusted code is made

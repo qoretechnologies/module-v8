@@ -91,9 +91,18 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
         */
         Mutex update_lock();
 
-        #! Runs updateWebhook() as the module's own code for the host's own code that a sandbox governs
+        #! Runs updateWebhook() as the module's own code for the host's own code that a sandbox governs, and for code
+        #! that only its parse options limit
         static code update_webhook
             = SandboxManager::createTrustedBuildCall(\TypeScriptActionWebhookEventDataProvider::updateWebhook());
+
+        #! Runs startWebhook() as the module's own code for code that only its parse options limit
+        static code start_webhook
+            = SandboxManager::createTrustedBuildCall(\TypeScriptActionWebhookEventDataProvider::startWebhook());
+
+        #! Runs stopWebhook() as the module's own code for code that only its parse options limit
+        static code stop_webhook
+            = SandboxManager::createTrustedBuildCall(\TypeScriptActionWebhookEventDataProvider::stopWebhook());
 
         #! The options of a connection that a renewed OAuth2 login changes
         const OAuth2LoginOptions = ("token", "token_type", "oauth2_refresh_token", "oauth2_token_expiry");
@@ -170,6 +179,24 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
         see updateConnectionObjects()
     */
     observersReady() {
+        *hash<auto> options = TSAI::getDataContextHash();
+        if (TsaiProcessState::Internal.runnerIsLimitedByOptions()) {
+            call_function(start_webhook, self, options);
+        } else {
+            TypeScriptActionWebhookEventDataProvider::startWebhook(self, options);
+        }
+    }
+
+    #! Starts a trigger; see observersReady()
+    /** @param prov the trigger
+        @param options the options of the event
+    */
+    private:internal static startWebhook(TypeScriptActionWebhookEventDataProvider prov, *hash<auto> options) {
+        prov.startWebhookIntern(options);
+    }
+
+    #! Starts the trigger; see observersReady()
+    private:internal startWebhookIntern(*hash<auto> options) {
         WebhookTriggerState state;
         *int start;
         {
@@ -193,7 +220,7 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
             }
             start_waits = False;
         }
-        makeWebhook(state, start, self);
+        makeWebhook(state, start, self, NOTHING, options);
     }
 
     #! Makes a webhook of the host and registers it with the service
@@ -204,9 +231,10 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
         @param src the provider whose connection is used: this one, or a copy of it with another connection
         @param hidden for an update of the connection: what the error of the service must not show; the address of the
         webhook is not shown either.  If not given, the error has the address
+        @param options for a start: the options of the event; an update keeps those of the start
     */
     private:internal makeWebhook(WebhookTriggerState state, int start, TypeScriptActionWebhookEventDataProvider src,
-            *list<auto> hidden) {
+            *list<auto> hidden, *hash<auto> options) {
         hash<auto> webhook;
         try {
             webhook = TypeScriptActionInterface::createWebhook({
@@ -249,8 +277,7 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
             # the webhook's address is not logged: whoever has it may be able to send events
             info("Registered the webhook of data provider %y", name);
             if (!exists hidden) {
-                # an update keeps the options of the start
-                event_opts += TSAI::getDataContextHash();
+                event_opts += options;
             }
             ctx = src.getCallContextInfo(event_opts);
             debug("Registering webhook for data provider %y opts %y", name, TypeScriptProxy::valueNames(event_opts));
@@ -342,7 +369,8 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
 
         The host's own code can update the connection also when a sandbox governs it, if that sandbox does not limit
         connections, binds or the file system, and the parse options of the code allow the network and the file system.
-        Other sandboxed code is refused before anything changes.
+        Other sandboxed code is refused before anything changes.  Code that no sandbox governs can update it with any
+        parse options.
 
         Starts and updates in several threads run one after the other: an update waits until the service has answered a
         start, and a start until an update has ended.  An update waits for a start that is still running, normally for
@@ -352,7 +380,9 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
         update stays stopped, with the new connection if it was not refused.
 
         If the calling thread is cancelled, the trigger is never left started without a webhook: it keeps the former
-        one, has the new one, or is stopped, and can be started again.
+        one, has the new one, or is stopped, and can be started again.  If the update is done when the thread is
+        cancelled, it returns, and the cancellation stays pending.  Otherwise the cancellation is raised, also in place
+        of an error of the service, which is logged then.
 
         No error has the address of a webhook or a credential of the connections.
 
@@ -380,7 +410,7 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
                 "\"RestClient\" object; got %y and %y instead", self.className(), conn.className(),
                 connobj.className());
         }
-        if (sandboxed) {
+        if (sandboxed || TsaiProcessState::Internal.runnerIsLimitedByOptions()) {
             call_function(update_webhook, self, conn, connobj);
         } else {
             TypeScriptActionWebhookEventDataProvider::updateWebhook(self, cast<RestConnection>(conn),
@@ -438,8 +468,9 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
                 }
                 error = endState(former, before, after, hidden);
                 removed = !error;
-                if (error && WebhookDelivery::isStop(error)) {
-                    throw error.err, error.desc, error.arg;
+                # the new webhook is not registered yet: the update is not done
+                if (*hash<ExceptionInfo> stop = getStop(error)) {
+                    throw stop.err, stop.desc, stop.arg;
                 }
                 makeWebhook(next, start, after, hidden);
             } catch (hash<ExceptionInfo> ex) {
@@ -469,12 +500,41 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
                 ? endState(former, before, after, hidden)
                 : endState(next, after, NOTHING, hidden);
         }
+        # without an error the update is done: a cancellation that has come meanwhile stays pending
         if (error) {
-            # the error of a stop of the thread keeps its code and its argument
+            # a stop of the thread comes first, and its error keeps its code and its argument
+            if (*hash<ExceptionInfo> ex = getStop(error)) {
+                error = ex;
+            }
             bool stop = WebhookDelivery::isStop(error);
             throw stop ? error.err : "WEBHOOK-DEREGISTRATION-ERROR", sprintf("the connection of data provider %y was "
                 "updated, but a webhook that it no longer uses may still be registered at the service: %s", name,
                 error.desc), stop ? error.arg : NOTHING;
+        }
+    }
+
+    #! Returns the error of a stop of the thread, if there is one: the given error, or a stop that is still pending
+    /** The cancellation of a thread can come after the last step that checks for it, such as while the host deletes a
+        webhook.  An error of the service is logged if that of a stop is raised in its place
+
+        @param error the error of the last step, if any; its description has nothing that must be hidden
+    */
+    private:internal *hash<ExceptionInfo> getStop(*hash<ExceptionInfo> error) {
+        if (error && WebhookDelivery::isStop(error)) {
+            return error;
+        }
+        # taking a lock checks for each kind of stop
+        Mutex m();
+        try {
+            AutoLock al(m);
+        } catch (hash<ExceptionInfo> ex) {
+            if (error) {
+                defer_thread_cancel(sub () {
+                    warn("@%s/%s: the former webhook may still be registered at the service: %s: %s", app, name,
+                        error.err, error.desc);
+                });
+            }
+            return ex;
         }
     }
 
@@ -674,14 +734,34 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
         @throw WEBHOOK-DEREGISTRATION-ERROR the service did not delete its webhook
     */
     private stop(bool last = False) {
+        if (TsaiProcessState::isLimitedStop()) {
+            call_function(stop_webhook, self, last);
+        } else {
+            TypeScriptActionWebhookEventDataProvider::stopWebhook(self, last);
+        }
+    }
+
+    #! Stops a trigger; see stop()
+    private:internal static stopWebhook(TypeScriptActionWebhookEventDataProvider prov, bool last) {
+        prov.stopWebhookIntern(last);
+    }
+
+    #! Stops the trigger; see stop()
+    private:internal stopWebhookIntern(bool last) {
         hash<auto> stopped;
         # the connection that the webhook was registered with, or that of a renewed login
         *RestConnection used;
-        {
+        code take = sub () {
             # an update changes both in one step
             AutoLock al(reg_lock);
             stopped = state.stop(last);
             used = conn;
+        };
+        if (last) {
+            # also if the thread is cancelled: there is no next stop
+            defer_thread_cancel(take);
+        } else {
+            take();
         }
         on_exit deleteWebhooks(stopped.webhook_info ? (stopped.webhook_info,) : (), True, last);
         if (exists stopped.registration) {

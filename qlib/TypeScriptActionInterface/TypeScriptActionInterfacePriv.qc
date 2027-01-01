@@ -1442,6 +1442,18 @@ class TsaiProcessState {
         static hash<string, JavaScriptProgramPool> app_pools;
     }
 
+    #! Returns @ref True if only the parse options of the code that stops an event provider limit it
+    /** For a stop only; see TenantActionRunner::isLimitedByOptions().  A provider can be deleted when the process ends,
+        after the state of the module: the answer is @ref False then.  A stop can be made without the answer, as it only
+        takes back what the provider has started, and gives the code no right: without the capability it is made with the
+        rights of the code, which can only refuse it.  A start and an update ask TenantActionRunner itself, which raises
+        an error if the state is gone
+    */
+    static bool isLimitedStop() {
+        *hash<string, code> functions = Internal;
+        return functions && functions.runnerIsLimitedByOptions();
+    }
+
     #! Adds unchecked implementations to @ref Internal; called by the classes that declare them
     /** @return True, for the static member that the caller initializes with the call
     */

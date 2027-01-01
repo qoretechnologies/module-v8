@@ -1166,6 +1166,12 @@ rest_modifiers: {
     - @b Behaviour @b change: an update of the connection of a webhook trigger registers its webhook again with the new
       connection.  The new attribute \c webhook_single of a trigger tells that the service keeps only one webhook: the
       former one is then removed first
+    - without a process server or an in-process pool, the function that removes a webhook at the service runs in a
+      program of its own, so that the stop of a trigger does not wait for another call of its catalogue
+    - @b Behaviour @b change: if an event function that runs in the current process cannot be called or ends with an
+      error at once, the start of its provider raises \c EVENT-THREAD-ERROR, and the update of its connection
+      \c EVENT-ERROR
+    - code that no sandbox governs starts, updates and stops event providers and webhook triggers with any parse options
     - @b Behaviour @b change: the request of an action with a REST schema has the time limit of the caller's other
       calls: 30 minutes by default for the main system, which a long upload or download can reach
       (\c REQUEST-TIMEOUT-ERROR); raise it with

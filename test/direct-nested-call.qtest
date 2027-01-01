@@ -8,6 +8,7 @@
 %prepend-module-path "${SCRIPT_DIR}/../qlib"
 
 %requires QUnit
+%requires FsUtil
 %requires Logger
 %requires DataProvider
 %requires TypeScriptActionInterface
@@ -46,15 +47,15 @@ globalThis.plain = () => 'plain';
 globalThis.later = async () => { ++started; await wait(); return 'later'; };
 globalThis.fails = async () => { ++started; await wait(); throw new Error('nested'); };
 globalThis.never = () => new Promise(() => {});
-// when the code of busy() ended, as milliseconds since the epoch
-let busyEnd = 0;
-globalThis.getBusyEnd = () => busyEnd;
-globalThis.busy = async (begin) => {
+// True when the file that ends the code of busy() was there; the time is only a guard, so that the test ends
+let busyReleased = false;
+globalThis.getBusyReleased = () => busyReleased;
+globalThis.busy = async (begin, release) => {
     await wait();
     begin();
-    const time = Date.now() + 5000;
-    while (Date.now() < time) {}
-    busyEnd = Date.now();
+    const fs = require('fs');
+    const guard = Date.now() + 300000;
+    while (!(busyReleased = fs.existsSync(release)) && Date.now() < guard) {}
 };
 globalThis.call = (host) => host();
 const action = (app, name, f) => ({app, action: name, display_name: name, short_desc: name, desc: name,
@@ -346,6 +347,16 @@ exports.actionsCatalogue = { registerAppActions(api) {
 
     #! The cancelled thread does not wait for the one that runs the code
     cancelBusyTest() {
+        # the code asks for a file, and not the host: its thread is cancelled as well, and a function of the host would
+        # raise the cancellation there
+        TmpDir dir();
+        string release = dir.path + DirSep + "release";
+        code release_busy = sub () {
+            File f();
+            f.open2(release, O_CREAT | O_WRONLY, 0600);
+        };
+        # also if an assertion fails
+        on_exit release_busy();
         code func = g.busy.toData();
         Queue begin();
         Queue tid();
@@ -353,16 +364,17 @@ exports.actionsCatalogue = { registerAppActions(api) {
         background sub () {
             tid.push(gettid());
             q.push(DirectNestedCallTest::result(auto sub () {
-                return DirectNestedCallTest::call(App, func, sub () { begin.push(True); }, True);
+                return DirectNestedCallTest::call(App, func, (sub () { begin.push(True); }, release), True);
             }));
         }();
         int caller = tid.get(Guard);
         begin.get(Guard);
         cancel_thread(caller);
+        # the call has ended while the code still runs: nothing else releases it
         assertRegex("^THREAD-CANCELLED", q.get(Guard));
-        int ended = clock_getmillis();
+        release_busy();
         # the next call gets the program when the code has ended
         assertEq("waited", inThread(auto sub () { return DirectNestedCallTest::call(App, "waits"); }));
-        assertGt(ended, g.getBusyEnd(), "the code still ran when the call had ended");
+        assertTrue(g.getBusyReleased(), "the code ran until the call had ended");
     }
 }

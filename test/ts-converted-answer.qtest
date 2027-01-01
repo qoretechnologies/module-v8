@@ -173,6 +173,9 @@ class ConvertedAnswerTest inherits QUnit::Test {
     public {
         const App = "converted-answer";
 
+        #! the same app with the address of the slow service: the address of a connection is that of its app
+        const SlowApp = App + "-slow";
+
         #! only a guard against a hang
         const Guard = 5m;
 
@@ -241,46 +244,54 @@ class ConvertedAnswerTest inherits QUnit::Test {
                 "post": {"operationId": "create", "responses": {"200": response, "201": response}},
                 "get": {"operationId": "read", "responses": {"200": response, "201": response}},
             }}}));
+        hash<auto> urls;
+        urls{App} = sprintf("https://127.0.0.1:%d", port);
+        urls{SlowApp} = sprintf("https://127.0.0.1:%d", slow.port);
         string source = sprintf("exports.actionsCatalogue = {registerAppActions: (api) => {
-    const app = %s;
     const http = %s;
-    api.registerApp({name: app, display_name: 'A', short_desc: 'A', desc: 'A', groups: ['Other'], logo: 'PHN2Zy8+',
-        logo_file_name: 'test.svg', logo_mime_type: 'image/svg+xml', openapi: %s,
-        rest: {data: 'json', url: %s, oauth2_grant_type: 'authorization_code', oauth2_auth_url: http + '/authorize',
-            oauth2_token_url: http + '/token', oauth2_client_id: 'made-up-id', oauth2_client_secret: 'made-up-value'}});
-    const action = (name, more) => api.registerAction({app, action: name, display_name: name, short_desc: name,
-        desc: name, action_code: 2, openapi_path: '/items/POST', ...more});
-    action('plain', {});
-    action('read-plain', {openapi_path: '/items/GET'});
-    action('own-limit', {io_timeout_secs: 4});
-    action('own-limit-converter', {io_timeout_secs: 1, response_data_converter: () => ({body: {limit: 0}})});
-    action('works', {response_data_converter: () => ({body: {pid: process.pid}})});
-    const failed = async () => { throw new Error('made-up failure'); };
-    action('error', {response_data_converter: failed});
-    // an error with the data of a response, as an HTTP client of an app raises it
-    action('response-error', {response_data_converter: async (res) => {
-        throw Object.assign(new Error('made-up failure'),
-            {response: {status: 400, statusText: 'Bad', headers: {}, data: res.body}});
-    }});
-    action('read-error', {openapi_path: '/items/GET', response_data_converter: failed});
-    action('read', {openapi_path: '/items/GET', response_data_converter: () => ({body: {pid: process.pid}})});
-    action('ends', {response_data_converter: async () => {
-        process.kill(process.pid, 'SIGKILL');
-        await new Promise(() => {});
-    }});
-    action('waits', {response_data_converter: async () => { await fetch(http + '/hold'); return {body: {}}; }});
-    // a tenant's program refuses the builtin
-    action('refused', {response_data_converter: async () => { require('fs'); }});
-    action('refused-after-request', {response_data_converter: async () => {
-        await fetch(http + '/other');
-        require('fs');
-    }});
-    action('read-refused', {openapi_path: '/items/GET', response_data_converter: async () => { require('fs'); }});
-    action('request-refused', {request_data_converter: async () => { require('fs'); }});
-    action('request', {request_data_converter: (req) => req, response_data_converter: (res) => res});
+    const schema = %s;
+    for (const [app, url] of Object.entries(%s)) {
+        api.registerApp({name: app, display_name: 'A', short_desc: 'A', desc: 'A', groups: ['Other'], logo: 'PHN2Zy8+',
+            logo_file_name: 'test.svg', logo_mime_type: 'image/svg+xml', openapi: schema,
+            rest: {data: 'json', url, oauth2_grant_type: 'authorization_code', oauth2_auth_url: http + '/authorize',
+                oauth2_token_url: http + '/token', oauth2_client_id: 'made-up-id',
+                oauth2_client_secret: 'made-up-value'}});
+        const action = (name, more) => api.registerAction({app, action: name, display_name: name, short_desc: name,
+            desc: name, action_code: 2, openapi_path: '/items/POST', ...more});
+        action('plain', {});
+        action('read-plain', {openapi_path: '/items/GET'});
+        action('own-limit', {io_timeout_secs: 4});
+        // only a promise gets the limit as a timer
+        action('own-limit-converter', {io_timeout_secs: 1,
+            response_data_converter: async () => ({body: {limit: 0}})});
+        action('works', {response_data_converter: () => ({body: {pid: process.pid}})});
+        const failed = async () => { throw new Error('made-up failure'); };
+        action('error', {response_data_converter: failed});
+        // an error with the data of a response, as an HTTP client of an app raises it
+        action('response-error', {response_data_converter: async (res) => {
+            throw Object.assign(new Error('made-up failure'),
+                {response: {status: 400, statusText: 'Bad', headers: {}, data: res.body}});
+        }});
+        action('read-error', {openapi_path: '/items/GET', response_data_converter: failed});
+        action('read', {openapi_path: '/items/GET', response_data_converter: () => ({body: {pid: process.pid}})});
+        action('ends', {response_data_converter: async () => {
+            process.kill(process.pid, 'SIGKILL');
+            await new Promise(() => {});
+        }});
+        action('waits', {response_data_converter: async () => { await fetch(http + '/hold'); return {body: {}}; }});
+        // a tenant's program refuses the builtin
+        action('refused', {response_data_converter: async () => { require('fs'); }});
+        action('refused-after-request', {response_data_converter: async () => {
+            await fetch(http + '/other');
+            require('fs');
+        }});
+        action('read-refused', {openapi_path: '/items/GET', response_data_converter: async () => { require('fs'); }});
+        action('request-refused', {request_data_converter: async () => { require('fs'); }});
+        action('request', {request_data_converter: (req) => req, response_data_converter: (res) => res});
+    }
 }};
-", make_json(App), make_json(sprintf("http://127.0.0.1:%d", http_port)), make_json(base + "schema.json"),
-            make_json(sprintf("https://127.0.0.1:%d", port)));
+", make_json(sprintf("http://127.0.0.1:%d", http_port)), make_json(base + "schema.json"),
+            make_json(urls));
         string script = base + "catalogue.js";
         writeFile(script, source);
         # the child processes load the app from the script, and the module of this source tree
@@ -295,7 +306,7 @@ class ConvertedAnswerTest inherits QUnit::Test {
                 pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
             });
         TenantActionRunner::setCatalogue(script, (dir.path,), pool);
-        TypeScriptActionInterface::initApp(App, True);
+        map TypeScriptActionInterface::initApp($1, True), (App, SlowApp);
         TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
             return conn.name == "own" ? {"tenant": "a", "connection": conn.name, "conn_opts": {}} + limit : NOTHING;
         });
@@ -332,8 +343,8 @@ class ConvertedAnswerTest inherits QUnit::Test {
         f.write(text);
     }
 
-    private auto callOnce(string action, string conn = "host", string address = "") {
-        TypeScriptAppRestConnection c({"name": conn, "url": "tsrest-" + App + "://" + address, "opts": {
+    private auto callOnce(string action, string conn = "host", string app = App) {
+        TypeScriptAppRestConnection c({"name": conn, "url": "tsrest-" + app + "://", "opts": {
             "ssl_verify_cert": False,
             "token": "made-up-token",
         }});
@@ -515,7 +526,6 @@ class ConvertedAnswerTest inherits QUnit::Test {
         on_exit TenantActionRunner::setTenantLimits(<TsTenantLimits>{});
         TypeScriptActionInterface::setCallTimeout(2s);
         on_exit TypeScriptActionInterface::setCallTimeout(TypeScriptActionInterface::DefaultCallTimeout);
-        string address = "127.0.0.1:" + slow.port;
         SandboxManager sm();
         sm.setNetworkDefaultPolicy(True);
         sm.setIsolationDomain("a");
@@ -528,9 +538,9 @@ class ConvertedAnswerTest inherits QUnit::Test {
 }", "tenant");
         tenant.setSandboxManager(sm);
         hash<string, code> callers = {
-            "REQUEST-TIMEOUT-ERROR": auto sub (string action) { return callOnce(action, "host", address); },
+            "REQUEST-TIMEOUT-ERROR": auto sub (string action) { return callOnce(action, "host", SlowApp); },
             "TS-TENANT-TIMEOUT": auto sub (string action) {
-                return tenant.callFunction("run", "tsrest-" + App + "://" + address, action);
+                return tenant.callFunction("run", "tsrest-" + SlowApp + "://", action);
             },
         };
         foreach hash<auto> caller in (callers.pairIterator()) {
@@ -562,7 +572,7 @@ class ConvertedAnswerTest inherits QUnit::Test {
         on_exit TypeScriptActionInterface::setCallTimeout(TypeScriptActionInterface::DefaultCallTimeout);
         hash<auto> error = {};
         try {
-            callOnce("own-limit", "host", "127.0.0.1:" + slow.port);
+            callOnce("own-limit", "host", SlowApp);
         } catch (hash<ExceptionInfo> ex) {
             error = {"err": ex.err, "desc": ex.desc, "arg": ex.arg};
         }
@@ -583,7 +593,7 @@ class ConvertedAnswerTest inherits QUnit::Test {
             scopes.push(scope);
             hash<auto> rv = {};
             try {
-                callOnce("plain", "host", "127.0.0.1:" + slow.port);
+                callOnce("plain", "host", SlowApp);
             } catch (hash<ExceptionInfo> ex) {
                 rv = {"err": ex.err, "desc": ex.desc, "own": scope.isOwn(ex)};
             }

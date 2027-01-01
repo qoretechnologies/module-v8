@@ -297,7 +297,8 @@ class TsProxyFirstMessageTest inherits QUnit::Test {
                 sock.sendi8(100);
             }
             sock.close();
-            waitForLog("Proxy connection: error processing request: SOCKET-CLOSED", what);
+            # the text of an exception has its kind and its place before the code
+            waitForLog(("Proxy connection: error processing request: ", "SOCKET-CLOSED: "), what);
             JavaScriptProgramProxy other();
             assertEq(other.getInfo()."proxy-pid", call(other), what);
         }
@@ -359,8 +360,8 @@ class TsProxyFirstMessageTest inherits QUnit::Test {
         assertTrue(inlist(err, ("SOCKET-CLOSED", "SOCKET-RECV-ERROR")), msg + ": " + err);
     }
 
-    #! Waits for a log message with the text
-    private waitForLog(string text, string msg) {
+    #! Waits for a log message with the text, or with each of the texts
+    private waitForLog(softlist<string> text, string msg) {
         date end = now_us() + Guard;
         while (True) {
             date left = end - now_us();
@@ -370,7 +371,7 @@ class TsProxyFirstMessageTest inherits QUnit::Test {
             } catch (hash<ExceptionInfo> ex) {
                 fail(sprintf("%s: no log message with %y: %s", msg, text, ex.err));
             }
-            if (line.find(text) >= 0) {
+            if (!(select text, line.find($1) < 0)) {
                 break;
             }
         }
@@ -397,9 +398,13 @@ class TsProxyFirstMessageTest inherits QUnit::Test {
     private File openFifo(string fifo, int flags) {
         Queue q();
         background sub () {
-            File f();
-            f.open2(fifo, flags);
-            q.push(f);
+            try {
+                File f();
+                f.open2(fifo, flags);
+                q.push(f);
+            } catch (hash<ExceptionInfo> ex) {
+                q.push(ex);
+            }
         }();
         on_error {
             # the thread ends
@@ -407,7 +412,13 @@ class TsProxyFirstMessageTest inherits QUnit::Test {
             f.open2(fifo, O_RDWR | O_NONBLOCK);
             q.get(Guard);
         }
-        return q.get(Guard);
+        auto rv = q.get(Guard);
+        if (rv.typeCode() == NT_HASH) {
+            # for the other side of the FIFO, which the above would open
+            q.push(rv);
+            throw rv.err, rv.desc, rv.arg;
+        }
+        return rv;
     }
 }
 %else

@@ -51,9 +51,14 @@ When a data provider executes an async call, the dispatch order is:
 
 In direct mode an event function does not run in the catalogue's program: it holds its program for as long as it runs,
 so every other call of the catalogue would wait for it. `execAsyncValueArgs()` gives it a program of its own
-(`execEventFunctionDirect()`), made with `createProgramForPool()` in clone mode as a pooled program is. When the event
+(`execInOwnProgram()`), made with `createProgramForPool()` in clone mode as a pooled program is. When the event
 function ends, also by an error or a cancellation of the thread, the program is terminated, which ends a thread that
 still waits for it, and removed from the program map. Each running event function costs one program of its catalogue.
+
+The function that removes a webhook at the service (`webhook_deregister`) gets such a program as well, until its call
+ends: the stop of a trigger does not wait for another call of the catalogue, such as the registration of an update that
+waits for the service. If no program can be made for it, or the pool's new programs do not have it, the call is made in
+the catalogue's program, with a warning, and waits there.
 
 An event function still runs in the catalogue's program, as before, if the pool's new programs cannot have it: its app
 was registered in the pool's program after the pool's initialization, and the pool is not the master catalogue's, or

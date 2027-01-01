@@ -204,6 +204,9 @@ class WebhookRegistrationTest inherits QUnit::Test {
         const Secret = "invented-secret";
         const Url = "tsrest-" + App + "://conn.example.com";
 
+        #! ends a test that would stand still; no result depends on it
+        const Guard = 2m;
+
         HttpServer server;
         HookService service;
         HookHost host;
@@ -237,6 +240,8 @@ class WebhookRegistrationTest inherits QUnit::Test {
         addTestCase("a cancellation during an update", \updateCancelTest());
         addTestCase("a login in the headers of a connection", \updateHeadersTest());
         addTestCase("wrong objects for an update", \updateObjectsTest());
+        addTestCase("code that no sandbox governs, with parse options that refuse its rights", \optionsTest());
+        addTestCase("a process that ends with a started trigger", \exitTest());
         # last, as the host's resolver is set for the whole process
         addTestCase("an update by sandboxed code", \updateSandboxedTest());
         set_return_value(main());
@@ -260,9 +265,10 @@ class WebhookRegistrationTest inherits QUnit::Test {
         f.write(source);
         f.close();
         JavaScriptProgramPool pool("var exports = {};\nasync function runWithTimeout(p, d) { "
-            "return await (typeof p === 'function' ? p() : p); }\n" + source, path, sub (JavaScriptProgram pgm) {});
-        pool.getProgram().getGlobal().exports.actionsCatalogue.registerAppActions(
-            TypeScriptActionInterface::getInterface());
+            "return await (typeof p === 'function' ? p() : p); }\n" + source, path, sub (JavaScriptProgram pgm) {
+                # each program of the catalogue has the app: the removal of a webhook runs in one of its own
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
         TypeScriptActionInterface::initApp(App, True);
         TypeScriptActionInterface::registerWebhookCreateDestroyApis(
             hash<auto> sub (hash<auto> h) { return host.create(h); },
@@ -308,7 +314,7 @@ class WebhookRegistrationTest inherits QUnit::Test {
     }
 
     #! Checks that an error has neither an address of a webhook nor a token
-    private checkHidden(*hash<ExceptionInfo> ex) {
+    private checkHidden(hash<ExceptionInfo> ex) {
         foreach string text in ((Secret, "made-up-one", "made-up-two")) {
             assertFalse(ex.desc.contains(text), ex.desc);
             assertFalse(sprintf("%y", ex.arg).contains(text), ex.err);
@@ -321,6 +327,16 @@ class WebhookRegistrationTest inherits QUnit::Test {
 
     private static stop(AbstractDataProvider prov) {
         cast<DelayedObservable>(prov).stopEvents();
+    }
+
+    #! Waits until the service has got the request of another thread
+    /** @param result gets the error of that thread, or nothing, when it has ended
+    */
+    private waitForRequest(Queue result) {
+        if (service.arrived.waitForZero(Guard)) {
+            *hash<ExceptionInfo> ex = result.empty() ? NOTHING : result.get();
+            fail(sprintf("no request has arrived: %s", ex ? ex.err + ": " + ex.desc : "the other thread has no error"));
+        }
     }
 
     private static *hash<ExceptionInfo> getError(code c) {
@@ -499,13 +515,13 @@ class WebhookRegistrationTest inherits QUnit::Test {
         }();
         # also if an assertion fails, or the thread would wait for ever
         on_exit service.release();
-        service.arrived.waitForZero();
+        waitForRequest(result);
         service.mode = "ok";
         stop(prov);
         assertEq(0, host.size(), "the stop removes the host's webhook at once");
         assertEq(0, sendEvent("a"));
         service.release();
-        assertNothing(result.get());
+        assertNothing(result.get(Guard));
         assertEq((), service.getAddresses(), "the start removes the webhook at the service, whose ID only it knows");
         assertEq(0, host.size());
     }
@@ -519,7 +535,7 @@ class WebhookRegistrationTest inherits QUnit::Test {
         }();
         # also if an assertion fails, or the thread would wait for ever
         on_exit service.release();
-        service.arrived.waitForZero();
+        waitForRequest(result);
         service.mode = "ok";
         # returns without a second registration; in a thread, as a registration would wait for the end of the first one
         Queue second();
@@ -530,7 +546,7 @@ class WebhookRegistrationTest inherits QUnit::Test {
         assertNothing(second.get(1m));
         assertEq(1, host.created);
         service.release();
-        assertNothing(result.get());
+        assertNothing(result.get(Guard));
         assertEq(1, service.getAddresses().size());
         assertEq(1, sendEvent("a"));
         stop(prov);
@@ -547,11 +563,11 @@ class WebhookRegistrationTest inherits QUnit::Test {
         }();
         # also if an assertion fails, or the thread would wait for ever
         on_exit service.release();
-        service.arrived.waitForZero();
+        waitForRequest(result);
         service.mode = "ok";
         assertEq(1, sendEvent("a"), "the service can send before its answer has arrived");
         service.release();
-        assertNothing(result.get());
+        assertNothing(result.get(Guard));
         assertEq(1, sendEvent("b"));
         stop(prov);
         assertEq(0, sendEvent("c"));
@@ -667,7 +683,7 @@ class WebhookRegistrationTest inherits QUnit::Test {
         list<string> addresses = service.getAddresses();
         service.refused."POST made-up-two" = True;
         *hash<ExceptionInfo> ex = getError(sub () { update(prov, getConnection("made-up-two")); });
-        assertEq("JAVASCRIPT-EXCEPTION", ex.err, ex.desc);
+        assertEq("JAVASCRIPT-ASYNC-ERROR", ex.err, ex.desc);
         assertRegex("the service answered with status 503.*<masked>.*for the new connection", ex.desc);
         checkHidden(ex);
         # nothing has changed
@@ -718,7 +734,7 @@ class WebhookRegistrationTest inherits QUnit::Test {
         service.refused."POST made-up-one" = True;
         TypeScriptAppRestConnection one = getConnection("made-up-one");
         *hash<ExceptionInfo> ex = getError(sub () { update(prov, one); });
-        assertEq("JAVASCRIPT-EXCEPTION", ex.err, ex.desc);
+        assertEq("JAVASCRIPT-ASYNC-ERROR", ex.err, ex.desc);
         assertRegex("status 503.*the trigger is stopped$", ex.desc);
         checkHidden(ex);
         assertEq((), service.getAddresses());
@@ -748,14 +764,14 @@ class WebhookRegistrationTest inherits QUnit::Test {
         }();
         # also if an assertion fails, or the thread would wait for ever
         on_exit service.release();
-        service.arrived.waitForZero();
+        waitForRequest(result);
         # both are registered now, and an event is given once: by the former webhook
         assertEq(2, service.getAddresses().size());
         assertEq(1, sendEvent("a"));
         stop(prov);
         assertEq(0, sendEvent("b"));
         service.release();
-        assertNothing(result.get());
+        assertNothing(result.get(Guard));
         assertTrue(cast<TypeScriptActionDataProviderBase>(prov).getConnection() == two);
         assertEq((), service.getAddresses(), "the update removes the webhook that it has registered");
         assertEq(0, host.size());
@@ -776,7 +792,7 @@ class WebhookRegistrationTest inherits QUnit::Test {
             }();
             # also if an assertion fails, or the threads would wait for ever
             on_exit service.release();
-            service.arrived.waitForZero();
+            waitForRequest(started);
             service.mode = "ok";
             TypeScriptAppRestConnection two = getConnection("made-up-two");
             Queue updated();
@@ -787,8 +803,8 @@ class WebhookRegistrationTest inherits QUnit::Test {
             assertThrows("QUEUE-TIMEOUT", \updated.get(), 1s, i.key);
             assertEq(("POST made-up-one",), service.requests, i.key);
             service.release();
-            assertNothing(started.get());
-            assertNothing(updated.get());
+            assertNothing(started.get(Guard));
+            assertNothing(updated.get(Guard));
             checkUpdated(prov, two, i.value);
             stop(prov);
             assertEq((), service.getAddresses());
@@ -810,7 +826,7 @@ class WebhookRegistrationTest inherits QUnit::Test {
             }();
             # also if an assertion fails, or the threads would wait for ever
             on_exit service.release();
-            service.arrived.waitForZero();
+            waitForRequest(updated);
             service.mode = "ok";
             stop(prov);
             Queue started();
@@ -819,10 +835,11 @@ class WebhookRegistrationTest inherits QUnit::Test {
             }();
             # it cannot end before the release, however long this waits
             assertThrows("QUEUE-TIMEOUT", \started.get(), 1s, action);
-            assertEq(0, host.size(), action);
+            # the update has made the new webhook for "hook" already; the stop has removed the one that was in use
+            assertEq(action == "hook" ? 1 : 0, host.size(), action);
             service.release();
-            assertNothing(updated.get());
-            assertNothing(started.get());
+            assertNothing(updated.get(Guard));
+            assertNothing(started.get(Guard));
             checkUpdated(prov, two, ("POST made-up-one",) + (action == "hook"
                 ? ("POST made-up-two", "DELETE made-up-one")
                 : ("DELETE made-up-one", "POST made-up-two"))
@@ -841,6 +858,10 @@ class WebhookRegistrationTest inherits QUnit::Test {
                 service = new HookService();
                 host = new HookHost();
                 AbstractDataProvider prov = getProvider(getConnection("made-up-one"), action);
+                KeepAppender keep();
+                Logger logger("webhook-registration", LoggerLevel::LevelAll);
+                logger.addAppender(keep);
+                prov.setLogger(logger);
                 start(prov);
                 if (refused) {
                     service.refused = {"DELETE made-up-one": True, "DELETE made-up-two": True};
@@ -858,16 +879,34 @@ class WebhookRegistrationTest inherits QUnit::Test {
                 TypeScriptAppRestConnection two = getConnection("made-up-two");
                 Queue updated();
                 background sub () {
-                    updated.push(getError(sub () { update(prov, two); }));
+                    *hash<ExceptionInfo> ex = getError(sub () { update(prov, two); });
+                    bool cancelled = thread_cancelled();
+                    # the result is given in any case
+                    clear_thread_cancel();
+                    updated.push({"ex": ex, "cancelled": cancelled});
                 }();
-                *hash<ExceptionInfo> ex = updated.get();
-                assertEq("THREAD-CANCELLED", ex.err, label);
-                checkHidden(ex);
+                hash<auto> rv = updated.get(Guard);
+                *hash<ExceptionInfo> ex = rv.ex;
+                # the caller's next step sees it in each case
+                assertTrue(rv.cancelled, label);
+                if (action == "hook" && !refused) {
+                    # nothing is left to do: the update has succeeded
+                    assertNothing(ex, label);
+                } else {
+                    assertEq("THREAD-CANCELLED", ex.err, label);
+                    checkHidden(ex);
+                }
+                # the error of the service is not lost
+                list<string> lines = select keep.lines, $1 =~ /may still be registered at the service: .*status 503/;
+                assertEq(refused ? 1 : 0, lines.size(), label);
+                assertEq((), (select keep.lines, $1.contains(Secret) && $1.contains("may still be")), label);
                 assertTrue(cast<TypeScriptActionDataProviderBase>(prov).getConnection() == two, label);
                 service.refused = {};
                 if (action == "hook") {
                     # the new webhook is in use, and a start has nothing to do
-                    assertRegex("was updated, but", ex.desc, label);
+                    if (refused) {
+                        assertRegex("was updated, but", ex.desc, label);
+                    }
                     assertEq(1, host.size(), label);
                 } else {
                     assertRegex("the trigger is stopped", ex.desc, label);
@@ -909,6 +948,44 @@ class WebhookRegistrationTest inherits QUnit::Test {
         assertThrows("UPDATE-CONNECTION-ERROR", \prov.updateConnectionObjects(), (new Mutex(), one.get(False)));
         checkUpdated(prov, one, ("POST made-up-one",));
         stop(prov);
+    }
+
+    #! The trigger is deleted after the state of the module, and the process ends without an error
+    exitTest() {
+        # the interpreter: this one, unless this test runs as an executable that qcc compiled
+        string qore = ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        *string mode = (select QORE_ARGV, $1 =~ /^--exec-mode=/)[0];
+        int rc;
+        string out = backquote(sprintf("'%s' %s --enable-debug '%s/webhook-exit-child.q' 2>&1", qore, mode ?? "",
+            get_script_dir()), \rc);
+        assertEq(0, rc, out);
+        assertRegex("(^|\n)started\n", out);
+        assertNRegex("unhandled|DOES-NOT-EXIST", out);
+    }
+
+    #! Such code is trusted: it starts, updates and stops a trigger as any other code of the host
+    optionsTest() {
+        foreach string action in ("hook", "single") {
+            service = new HookService();
+            Program p(PO_NEW_STYLE | PO_NO_PROCESS_CONTROL | PO_NO_THREAD_CONTROL | PO_NO_EXTERNAL_PROCESS
+                | PO_NO_NETWORK | PO_NO_FILESYSTEM);
+            p.parse("sub start(object prov) { prov.observersReady(); }\n"
+                "sub stop(object prov) { prov.stopEvents(); }\n"
+                "sub update(object prov, object conn, object client) { prov.updateConnectionObjects(conn, client); }",
+                "caller");
+            AbstractDataProvider prov = getProvider(getConnection("made-up-one"), action);
+            p.callFunction("start", prov);
+            assertEq(1, sendEvent("a"), action);
+            TypeScriptAppRestConnection two = getConnection("made-up-two");
+            p.callFunction("update", prov, two, two.get(False));
+            checkUpdated(prov, two, ("POST made-up-one",) + (action == "hook"
+                ? ("POST made-up-two", "DELETE made-up-one")
+                : ("DELETE made-up-one", "POST made-up-two")));
+            p.callFunction("stop", prov);
+            assertEq((), service.getAddresses(), action);
+            assertEq(0, host.size(), action);
+        }
     }
 
     #! The host's code without limits updates the connection; other sandboxed code changes nothing

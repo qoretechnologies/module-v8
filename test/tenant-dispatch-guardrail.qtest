@@ -39,7 +39,7 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                 "auto v = pgm.getGlobal().exports.qtester.run(": "the catalogue tests",
                 # the load of an app into a program of the master catalogue's in-process pool or of an event function
                 # (loadAppIntoPoolProgram()), in pool clone mode; its callers are reached only by the host
-                # (JavaScriptInProcessPool::execCall(), execEventFunctionDirect())
+                # (JavaScriptInProcessPool::execCall(), execInOwnProgram())
                 "pgm.getGlobal().exports.actionsCatalogue.loadAppFromPath(TsaiProcessState::CloneApi, path);":
                     "the load of an app into a pool program",
                 "v.then(sub (auto val) {": "the catalogue tests",
@@ -72,12 +72,26 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
             "TypeScriptActionEventDataProvider.qc": {
                 "call_function(restart_events, self, ends);":
                     "the module's own restart of an event function, only for the host's own code without limits "
-                    "(isHostWithoutLimits()); other sandboxed code is refused before",
+                    "(isHostWithoutLimits()) and for code that no sandbox governs (isLimitedByOptions()); other "
+                    "sandboxed code is refused before",
+                "call_function(start_events, self);":
+                    "the module's own start of an event function, only for code that no sandbox governs "
+                    "(isLimitedByOptions())",
+                "call_function(release_source, released, self, event.key, in_listener, release_timeout, place);":
+                    "the module's own release of an event source, only for code that no sandbox governs "
+                    "(isLimitedByOptions())",
             },
             "TypeScriptActionWebhookEventDataProvider.qc": {
                 "call_function(update_webhook, self, conn, connobj);":
                     "the module's own new registration of a webhook, only for the host's own code without limits "
-                    "(isHostWithoutLimits()); other sandboxed code is refused before",
+                    "(isHostWithoutLimits()) and for code that no sandbox governs (isLimitedByOptions()); other "
+                    "sandboxed code is refused before",
+                "call_function(start_webhook, self, options);":
+                    "the module's own start of a webhook trigger, only for code that no sandbox governs "
+                    "(isLimitedByOptions())",
+                "call_function(stop_webhook, self, last);":
+                    "the module's own stop of a webhook trigger, only for code that no sandbox governs "
+                    "(isLimitedByOptions())",
             },
             "TypeScriptAppRestConnection.qc": {
                 "val = call_function_args(get, argv);": "the caller's own code",

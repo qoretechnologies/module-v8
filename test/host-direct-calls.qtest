@@ -137,10 +137,22 @@ hash<auto> sub attempt(code c) {
         return {'err': ex.err, 'desc': ex.desc, 'arg': ex.arg};
     }
 }
+hash<auto> sub startEvents(object prov) {
+    return attempt(auto sub () {
+        prov.observersReady();
+        return prov.isActive();
+    });
+}
+hash<auto> sub stopEvents(object prov) {
+    return attempt(auto sub () {
+        prov.stopEvents();
+        return prov.isActive();
+    });
+}
 sub updateEvents(DataProvider::AbstractDataProvider prov, object conn) {
     prov.updateConnectionObjects(conn, conn.get(False));
 }
-hash<auto> sub updateConnection(DataProvider::AbstractDataProvider prov, object conn, object client) {
+hash<auto> sub updateConnection(object prov, object conn, object client) {
     return attempt(auto sub () {
         prov.updateConnectionObjects(conn, client);
         return prov.isActive();
@@ -394,6 +406,11 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
             addTestCase(mode + ": code that no sandbox governs creates connections", \ungovernedCreateTest());
             addTestCase(mode + ": the main system's code gives a running event provider a connection",
                 \mainEventConnectionTest());
+            addTestCase(mode + ": code that no sandbox governs starts and stops an event provider",
+                \ungovernedEventsTest());
+            if (mode != "server") {
+                addTestCase(mode + ": an event function that ends at once", \failedEventsTest());
+            }
             addTestCase(mode + ": code with limits gives a running event provider a connection",
                 \limitedEventConnectionTest());
             addTestCase(mode + ": the main system's code with the right to control processes",
@@ -535,6 +552,20 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
                 await new Promise((ok) => setTimeout(ok, 10));
             }
         }});
+    // event functions that end with an error at once: always, or only with the connection 'fails'
+    const run = async (ctx, update, should_stop) => {
+        for (let n = 1; !should_stop(); ++n) {
+            update({n, conn: ctx.conn_name});
+            await new Promise((ok) => setTimeout(ok, 10));
+        }
+    };
+    const failed = () => { throw new Error('made to fail'); };
+    for (const [action, event_function] of [['events-throw', failed], ['events-reject', async () => failed()],
+            ['events-once', async (ctx, ...more) => ctx.conn_name === 'fails' ? failed() : await run(ctx, ...more)]]) {
+        api.registerAction({app, action, display_name: 'e', short_desc: 'e', desc: 'e', action_code: 1, event_function,
+            event_info: {desc: 'e', type: {type: 'hash', fields: {n: {type: 'int', display_name: 'n', short_desc: 'n',
+                desc: 'n'}, conn: {type: 'string', display_name: 'c', short_desc: 'c', desc: 'c'}}}}});
+    }
     // an app whose I/O a sandbox does not control
     if (%s) {
         const open_app = app + '-open';
@@ -1028,6 +1059,59 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
         assertEq({"v": True}, main_system.callFunction("updateConnection", events, last, last.get(False)));
         while (observer.next().conn != "last") {
             # as above
+        }
+    }
+
+    #! Code that no sandbox governs is trusted, whatever its parse options refuse
+    ungovernedEventsTest() {
+        foreach hash<auto> i in ({
+            "no process control": others."code that no sandbox governs",
+            "no network and no files": caller(ServerOptions | PO_NO_NETWORK | PO_NO_FILESYSTEM),
+        }.pairIterator()) {
+            object events = provider("events");
+            EventObserver observer();
+            events.registerObserver(observer);
+            on_exit events.stopEvents();
+            assertEq({"v": True}, i.value.callFunction("startEvents", events), i.key);
+            hash<auto> event = observer.next();
+            assertEq({"n": event.n + 1, "conn": "host"}, observer.next(){"n", "conn"}, i.key);
+            assertEq({"v": False}, i.value.callFunction("stopEvents", events), i.key);
+        }
+    }
+
+    #! The start and the update of a provider whose event function ends with an error at once raise the error
+    failedEventsTest() {
+        foreach string action in ("events-throw", "events-reject") {
+            object events = provider(action);
+            assertThrows("EVENT-THREAD-ERROR", "made to fail", \events.observersReady(), NOTHING, action);
+            assertFalse(events.isActive(), action);
+        }
+        # the event function works with the first connection only
+        object events = provider("events-once");
+        EventObserver observer();
+        events.registerObserver(observer);
+        events.observersReady();
+        on_exit events.stopEvents();
+        assertEq("host", observer.next().conn);
+        foreach hash<auto> i in ({
+            "the host": NOTHING,
+            "a service": main_system,
+            "no sandbox": others."code that no sandbox governs",
+        }.pairIterator()) {
+            TypeScriptAppRestConnection conn = connection("fails");
+            hash<auto> h;
+            if (i.value) {
+                h = i.value.callFunction("updateConnection", events, conn, conn.get(False));
+            } else {
+                h = attempt(auto sub () { events.updateConnectionObjects(conn, conn.get(False)); });
+            }
+            assertEq("EVENT-ERROR", h.err, i.key);
+            assertRegex("made to fail", h.desc, i.key);
+            assertFalse(events.isActive(), i.key);
+            # a further update starts the events
+            conn = connection("host");
+            events.updateConnectionObjects(conn, conn.get(False));
+            assertTrue(events.isActive(), i.key);
         }
     }
 

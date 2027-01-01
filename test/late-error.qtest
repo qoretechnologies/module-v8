@@ -186,7 +186,8 @@ async function runWithTimeout(promise, delay) {
     }
 
     laterTest(string mode, string first, string later) {
-        int count = thrown();
+        hash<auto> before = call("thrown", "count");
+        int count = before.thrown;
         leave(first);
         try {
             assertEq("second", call(later, "second").label);
@@ -201,8 +202,16 @@ async function runWithTimeout(promise, delay) {
         if (mode != "server") {
             checkLog();
         }
+        hash<auto> after = call("thrown", "count");
+        if (mode == "server" && first == "limit") {
+            # the child process of a call that has reached its limit is replaced: the left work has ended with it
+            assertNeq(before.pid, after.pid);
+            assertEq(0, after.thrown);
+            return;
+        }
         # the error was thrown, in the program of these calls: the case is not empty
-        assertEq(count + 1, thrown());
+        assertEq(before.pid, after.pid);
+        assertEq(count + 1, after.thrown);
     }
 
     ownTest(string mode) {
@@ -304,7 +313,8 @@ async function runWithTimeout(promise, delay) {
         }
         hook = string sub () { return test(gettid() == tid, tid); };
         started.dec();
-        return q.get();
+        # the limit only ends a test that would stand still
+        return q.get(2m);
     }
 
     #! Makes a call that leaves work, which then calls the test's code in the passes of the next call
@@ -324,7 +334,10 @@ async function runWithTimeout(promise, delay) {
             }
             # a thread cannot cancel itself
             Counter done(1);
-            background sub () { cancel_thread(tid, "test"); done.dec(); }();
+            background sub () {
+                on_exit done.dec();
+                cancel_thread(tid, "test");
+            }();
             defer_thread_cancel(\done.waitForZero());
             return "fail";
         });
