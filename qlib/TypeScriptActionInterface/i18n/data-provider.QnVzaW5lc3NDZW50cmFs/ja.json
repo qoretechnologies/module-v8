@@ -24,8 +24,8 @@
           "message": "監視する Business Central オブジェクト"
         },
         "app.QnVzaW5lc3NDZW50cmFs.action.bmV3X3JlY29yZA.option.b2JqZWN0.desc": {
-          "source": "The Business Central object (entity) to monitor for new records, such as customers, items, or sales orders.",
-          "message": "顧客、品目、販売注文など、新規レコードを監視する Business Central オブジェクト (エンティティ)。"
+          "source": "The Business Central object (entity) to monitor for new records, such as customers, items, or sales orders. The list of choices has at most the first 1000 objects; for another one, type its ID (customers).",
+          "message": "顧客、品目、販売注文など、新規レコードを監視する Business Central オブジェクト (エンティティ)。選択肢に表示されるのは最初の 1000 件までのオブジェクトです。それ以外は ID (customers) を入力してください。"
         },
         "app.QnVzaW5lc3NDZW50cmFs.action.bmV3X3JlY29yZA.option.ZmlsdGVy.display_name": {
           "source": "Filter",
@@ -112,8 +112,8 @@
           "message": "監視する Business Central オブジェクト"
         },
         "app.QnVzaW5lc3NDZW50cmFs.action.dXBkYXRlZF9yZWNvcmQ.option.b2JqZWN0.desc": {
-          "source": "The Business Central object (entity) to monitor for updated records, such as customers, items, or sales orders.",
-          "message": "顧客、品目、販売注文など、更新されたレコードを監視する Business Central オブジェクト (エンティティ)。"
+          "source": "The Business Central object (entity) to monitor for updated records, such as customers, items, or sales orders. The list of choices has at most the first 1000 objects; for another one, type its ID (customers).",
+          "message": "顧客、品目、販売注文など、更新されたレコードを監視する Business Central オブジェクト (エンティティ)。選択肢に表示されるのは最初の 1000 件までのオブジェクトです。それ以外は ID (customers) を入力してください。"
         },
         "app.QnVzaW5lc3NDZW50cmFs.action.dXBkYXRlZF9yZWNvcmQ.option.ZmlsdGVy.display_name": {
           "source": "Filter",

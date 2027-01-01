@@ -3,6 +3,7 @@ import { Page } from 'facebook-nodejs-business-sdk';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { FACEBOOK_PAGES_APP_NAME, FacebookPagesError } from '../constants';
 import { createFacebookClient } from '../helpers/constants';
+import { encodeFacebookIds } from '../helpers/typed-id';
 import { getFacebookPageIdAllowedValues } from '../helpers/get-page-id-allowed-values';
 import { FacebookPostFieldsAllowedValues } from '../helpers/get-post-fields-allowed-values';
 
@@ -10,6 +11,7 @@ const options = {
   page_id: {
     required: true,
     type: 'string',
+    allowed_values_creatable: true,
     get_allowed_values: getFacebookPageIdAllowedValues,
   },
   limit: {
@@ -79,14 +81,16 @@ const searchPagePosts = QoreAppCreator.createLocalizedAction<typeof options>({
       throw new FacebookPagesError('Limit cannot exceed 100 posts');
     }
 
+    const ids = encodeFacebookIds({ page_id });
+
     try {
       let fb = createFacebookClient(token);
-      const page = new Page(page_id);
+      const page = new Page(ids.page_id);
 
       const pageInfo = await page.read(['id', 'name', 'access_token']);
       fb = createFacebookClient(pageInfo._data.access_token);
 
-      const pageWithToken = new Page(page_id, undefined, undefined, fb);
+      const pageWithToken = new Page(ids.page_id, undefined, undefined, fb);
 
       const params: Record<string, any> = {
         limit,

@@ -955,9 +955,9 @@ rest_modifiers: {
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
     @section TypeScriptActionInterface_v1_7 TypeScriptActionInterface v1.7
-    - the choices of a Google Docs document have at most the first 1000 documents, and those of a Facebook Pages post
-      read on until they have at least 100 posts; the choices of a Notion page and of a Shopify transaction end with an
-      error if the service doesn't say where the next page starts
+    - the choices of a Google Docs document have at most the first 1000 documents, and those of a Facebook Pages post the
+      latest 100 posts, read from as many pages as it takes; the choices of a Notion page and of a Shopify transaction
+      end with an error if the service doesn't say where the next page starts
     - Claude: the model in "send message" can also be a name that isn't in the list
     - Airtable, Google Contacts, Google Meet, Google Tasks, Notion, Outlook, Shopify, Teams and Twilio: a list or
       a choice ends with an error that says that it is incomplete if the service gives the position of an earlier page
@@ -988,11 +988,12 @@ rest_modifiers: {
       service also takes a typed ID, as the required fields do since version 1.6; an empty field acts as before
     - Copper and Odoo: a trigger with an ID that is no whole number from 1 on ends at once with an error
     - a field whose list of choices has only the first entries of the service also takes a typed ID in these apps, too,
-      with the same checks and descriptions as in version 1.6: Firestore (collections and documents), Google Ads
-      (campaigns, ad groups, ads, keywords, budgets, bidding strategies, conversion actions and customer lists), Google
-      Chat (spaces and members), Google Contacts (contacts and groups), Google Docs (documents), Google Forms (forms),
-      Google Sheets (spreadsheets), Google Tasks (task lists), NocoDB (records) and Notion (pages, discussions and
-      database items)
+      with the same checks and descriptions as in version 1.6: Business Central (objects), Facebook Pages (pages, posts
+      and comments), Firestore (collections and documents), Google Ads (campaigns, ad groups, ads, keywords, budgets,
+      bidding strategies, conversion actions and customer lists), Google Chat (spaces and members), Google Contacts
+      (contacts and groups), Google Docs (documents), Google Forms (forms), Google Sheets (spreadsheets), Google Tasks
+      (task lists), NocoDB (records), Notion (pages, discussions and database items), SendGrid (blocked and
+      unsubscribed addresses, and contacts) and Shopify (line items of a fulfillment order)
     - Firestore: "Query documents" returns the documents that it finds; with the path of a subcollection, the documents
       are listed, queried and polled there and no longer in the collection of the same name at the first level
 

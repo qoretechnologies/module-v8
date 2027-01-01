@@ -420,8 +420,8 @@
           "message": "Blokovaná e-mailová adresa k načtení"
         },
         "app.U2VuZEdyaWQ.action.Z2V0X2Jsb2Nr.option.ZW1haWw.desc": {
-          "source": "The email address to retrieve from the blocks list. This should be the exact email address that was blocked.",
-          "message": "E-mailová adresa, kterou chcete načíst ze seznamu blokovaných. Mělo by se jednat o přesnou e-mailovou adresu, která byla zablokována."
+          "source": "The email address to retrieve from the blocks list. This should be the exact email address that was blocked. The list of choices has at most the first 500 addresses; for another one, type its ID (name@example.com).",
+          "message": "E-mailová adresa, kterou chcete načíst ze seznamu blokovaných. Mělo by se jednat o přesnou e-mailovou adresu, která byla zablokována. Nabídka obsahuje nejvýše prvních 500 adres; pro jinou zadejte její ID (name@example.com)."
         },
         "app.U2VuZEdyaWQ.action.ZGVsZXRlX2Jsb2Nrcw.display_name": {
           "source": "Delete blocks",
@@ -456,8 +456,8 @@
           "message": "Seznam e-mailových adres ke smazání"
         },
         "app.U2VuZEdyaWQ.action.ZGVsZXRlX2Jsb2Nrcw.option.ZW1haWxz.desc": {
-          "source": "An array of email addresses to remove from the blocks list. Required if Delete All is not set to true.",
-          "message": "Pole e-mailových adres k odebrání ze seznamu blokovaných. Povinné, pokud není parametr Delete All nastaven na true."
+          "source": "An array of email addresses to remove from the blocks list. Required if Delete All is not set to true. The list of choices has at most the first 500 addresses; for another one, type its ID (name@example.com). Check it: a wrong ID can hit another address.",
+          "message": "Pole e-mailových adres k odebrání ze seznamu blokovaných. Povinné, pokud není parametr Delete All nastaven na true. Nabídka obsahuje nejvýše prvních 500 adres; pro jinou zadejte její ID (name@example.com). Zkontrolujte ho: chybné ID může zasáhnout jinou adresu."
         },
         "app.U2VuZEdyaWQ.action.Z2V0X2FsbF9ib3VuY2Vz.display_name": {
           "source": "Get all bounces",
@@ -636,8 +636,8 @@
           "message": "E-mailová adresa ke kontrole"
         },
         "app.U2VuZEdyaWQ.action.Z2V0X2dsb2JhbF9zdXBwcmVzc2lvbg.option.ZW1haWw.desc": {
-          "source": "The email address to look up in the global suppression list. Returns the suppression details if found.",
-          "message": "E-mailová adresa k vyhledání v seznamu globálních potlačení. Pokud je nalezena, vrátí podrobnosti o potlačení."
+          "source": "The email address to look up in the global suppression list. Returns the suppression details if found. The list of choices has at most the first 500 addresses; for another one, type its ID (name@example.com).",
+          "message": "E-mailová adresa k vyhledání v seznamu globálních potlačení. Pokud je nalezena, vrátí podrobnosti o potlačení. Nabídka obsahuje nejvýše prvních 500 adres; pro jinou zadejte její ID (name@example.com)."
         },
         "app.U2VuZEdyaWQ.action.YWRkX2dsb2JhbF9zdXBwcmVzc2lvbnM.display_name": {
           "source": "Add global suppressions",
@@ -684,8 +684,8 @@
           "message": "E-mailová adresa k odebrání"
         },
         "app.U2VuZEdyaWQ.action.ZGVsZXRlX2dsb2JhbF9zdXBwcmVzc2lvbg.option.ZW1haWw.desc": {
-          "source": "The email address to remove from the global suppression list. Once removed, this address will be able to receive emails again.",
-          "message": "E-mailová adresa k odebrání ze seznamu globálních potlačení. Po odebrání bude tato adresa moci znovu přijímat e-maily."
+          "source": "The email address to remove from the global suppression list. Once removed, this address will be able to receive emails again. The list of choices has at most the first 500 addresses; for another one, type its ID (name@example.com). Check it: a wrong ID can hit another address.",
+          "message": "E-mailová adresa k odebrání ze seznamu globálních potlačení. Po odebrání bude tato adresa moci znovu přijímat e-maily. Nabídka obsahuje nejvýše prvních 500 adres; pro jinou zadejte její ID (name@example.com). Zkontrolujte ho: chybné ID může zasáhnout jinou adresu."
         },
         "app.U2VuZEdyaWQ.action.Y3JlYXRlX2xpc3Q.display_name": {
           "source": "Create a list",
@@ -888,8 +888,8 @@
           "message": "ID kontaktů ke smazání"
         },
         "app.U2VuZEdyaWQ.action.ZGVsZXRlX2NvbnRhY3Rz.option.Y29udGFjdElkcw.desc": {
-          "source": "An array of contact IDs to delete. Select from your existing contacts. All selected contacts will be permanently removed.",
-          "message": "Pole ID kontaktů ke smazání. Vyberte z existujících kontaktů. Všechny vybrané kontakty budou trvale odstraněny."
+          "source": "An array of contact IDs to delete. Select from your existing contacts. All selected contacts will be permanently removed. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "Pole ID kontaktů ke smazání. Vyberte z existujících kontaktů. Všechny vybrané kontakty budou trvale odstraněny. Nabídka obsahuje nejvýše prvních 1000 kontaktů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný kontakt."
         },
         "app.U2VuZEdyaWQ.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fbGlzdA.display_name": {
           "source": "Remove contacts from list",
@@ -924,8 +924,8 @@
           "message": "Kontakty k odebrání ze seznamu"
         },
         "app.U2VuZEdyaWQ.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fbGlzdA.option.Y29udGFjdElkcw.desc": {
-          "source": "An array of contact IDs to remove from the list. The contacts will remain in your database but will be unlinked from this list.",
-          "message": "Pole ID kontaktů, které se mají ze seznamu odebrat. Kontakty zůstanou ve vaší databázi, ale bude zrušeno jejich propojení s tímto seznamem."
+          "source": "An array of contact IDs to remove from the list. The contacts will remain in your database but will be unlinked from this list. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "Pole ID kontaktů, které se mají ze seznamu odebrat. Kontakty zůstanou ve vaší databázi, ale bude zrušeno jejich propojení s tímto seznamem. Nabídka obsahuje nejvýše prvních 1000 kontaktů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný kontakt."
         },
         "app.U2VuZEdyaWQ.action.dmFsaWRhdGVfZW1haWw.display_name": {
           "source": "Validate email",

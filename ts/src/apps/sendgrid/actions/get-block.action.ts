@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { apiPath, checkPathId } from '../../../global/helpers/path-id';
 import { SENDGRID_APP_NAME, SendGridError } from '../constants';
 import { createSendGridClient } from '../helpers/constants';
 import { getSendGridBlockAllowedValues } from '../helpers/get-block-allowed-values';
@@ -11,6 +12,7 @@ const options = {
   email: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getSendGridBlockAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -37,11 +39,12 @@ const getSendGridBlock = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: SendGridError,
     });
 
+    checkPathId(email, 'email', SendGridError);
     const client = createSendGridClient(token);
 
     try {
       const [response] = await client.request({
-        url: `/v3/suppression/blocks/${encodeURIComponent(email)}`,
+        url: apiPath`/v3/suppression/blocks/${email}`,
         method: 'GET',
       });
 

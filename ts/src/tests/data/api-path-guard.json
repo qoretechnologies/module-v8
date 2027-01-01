@@ -75,7 +75,6 @@
     "browse-ai/helpers/constants.ts": 1,
     "browse-ai/helpers/get-robot-input-params.ts": 1,
     "browse-ai/triggers/new-task.trigger.ts": 3,
-    "business-central/helpers/constants.ts": 1,
     "calendly/actions/get-event-invitee.action.ts": 1,
     "calendly/actions/get-event-type.action.ts": 1,
     "calendly/actions/get-event.action.ts": 1,
@@ -263,7 +262,6 @@
     "pipedrive/helpers/record-based/update-records.ts": 4,
     "pipedrive/triggers/constants.ts": 2,
     "seatable/client.ts": 6,
-    "sendgrid/actions/get-global-suppression.action.ts": 1,
     "shopify/helpers/constants.ts": 1,
     "shopify/helpers/get-fulfillment-order-item-id-allowed-values.ts": 2,
     "slack/client.ts": 1,
@@ -396,6 +394,12 @@
       "rawPath(ATTIO_APP_API_URL)": {
         "uses": 1,
         "why": "the address of the service, a constant of the app"
+      }
+    },
+    "business-central/helpers/constants.ts": {
+      "pathNames(object)": {
+        "uses": 1,
+        "why": "the name of an object, or a path such as companies(<ID>)/customers; each part is encoded"
       }
     },
     "google-ads/actions/add-contacts-to-customer-list.action.ts": {

@@ -5,6 +5,7 @@ import {
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { idText } from '../../../global/helpers/path-id';
 import { SENDGRID_APP_NAME, SendGridError } from '../constants';
 import { createSendGridClient } from '../helpers/constants';
 import { getSendGridContactAllowedValues } from '../helpers/get-contact-allowed-values';
@@ -18,6 +19,7 @@ const options = {
       element_type: 'string',
     },
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getSendGridContactAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -55,16 +57,18 @@ const deleteSendGridContacts = QoreAppCreator.createLocalizedAction<typeof optio
       throw new SendGridError('At least one contact ID must be provided');
     }
 
+    const ids = contactIds.map((id: unknown) => idText(id, 'contactIds', SendGridError));
+
     try {
       await client.request({
         url: '/v3/contactdb/recipients',
         method: 'DELETE',
-        body: contactIds,
+        body: ids,
       });
 
       return {
         success: true,
-        deletedContactIds: contactIds,
+        deletedContactIds: ids,
       };
     } catch (error) {
       throw new SendGridError(`Failed to ${humanizeNameTitle(action)}: ${error.message || error}`);

@@ -420,8 +420,8 @@
           "message": "要擷取的已封鎖電子郵件地址"
         },
         "app.U2VuZEdyaWQ.action.Z2V0X2Jsb2Nr.option.ZW1haWw.desc": {
-          "source": "The email address to retrieve from the blocks list. This should be the exact email address that was blocked.",
-          "message": "要從封鎖名單中擷取的電子郵件地址。這必須是遭到封鎖的確切電子郵件地址。"
+          "source": "The email address to retrieve from the blocks list. This should be the exact email address that was blocked. The list of choices has at most the first 500 addresses; for another one, type its ID (name@example.com).",
+          "message": "要從封鎖名單中擷取的電子郵件地址。這必須是遭到封鎖的確切電子郵件地址。選項最多包含前 500 個地址；如需其他地址，請輸入其 ID (name@example.com)。"
         },
         "app.U2VuZEdyaWQ.action.ZGVsZXRlX2Jsb2Nrcw.display_name": {
           "source": "Delete blocks",
@@ -456,8 +456,8 @@
           "message": "要刪除的電子郵件地址清單"
         },
         "app.U2VuZEdyaWQ.action.ZGVsZXRlX2Jsb2Nrcw.option.ZW1haWxz.desc": {
-          "source": "An array of email addresses to remove from the blocks list. Required if Delete All is not set to true.",
-          "message": "要從封鎖名單中移除的電子郵件地址陣列。若「全部刪除」未設為 true 則為必填。"
+          "source": "An array of email addresses to remove from the blocks list. Required if Delete All is not set to true. The list of choices has at most the first 500 addresses; for another one, type its ID (name@example.com). Check it: a wrong ID can hit another address.",
+          "message": "要從封鎖名單中移除的電子郵件地址陣列。若「全部刪除」未設為 true 則為必填。選項最多包含前 500 個地址；如需其他地址，請輸入其 ID (name@example.com)。請檢查 ID：錯誤的 ID 可能會影響其他地址。"
         },
         "app.U2VuZEdyaWQ.action.Z2V0X2FsbF9ib3VuY2Vz.display_name": {
           "source": "Get all bounces",
@@ -636,8 +636,8 @@
           "message": "要檢查的電子郵件地址"
         },
         "app.U2VuZEdyaWQ.action.Z2V0X2dsb2JhbF9zdXBwcmVzc2lvbg.option.ZW1haWw.desc": {
-          "source": "The email address to look up in the global suppression list. Returns the suppression details if found.",
-          "message": "要在全域抑止清單中查詢的電子郵件地址。若找到，則傳回抑止詳細資料。"
+          "source": "The email address to look up in the global suppression list. Returns the suppression details if found. The list of choices has at most the first 500 addresses; for another one, type its ID (name@example.com).",
+          "message": "要在全域抑止清單中查詢的電子郵件地址。若找到，則傳回抑止詳細資料。選項最多包含前 500 個地址；如需其他地址，請輸入其 ID (name@example.com)。"
         },
         "app.U2VuZEdyaWQ.action.YWRkX2dsb2JhbF9zdXBwcmVzc2lvbnM.display_name": {
           "source": "Add global suppressions",
@@ -684,8 +684,8 @@
           "message": "要移除的電子郵件地址"
         },
         "app.U2VuZEdyaWQ.action.ZGVsZXRlX2dsb2JhbF9zdXBwcmVzc2lvbg.option.ZW1haWw.desc": {
-          "source": "The email address to remove from the global suppression list. Once removed, this address will be able to receive emails again.",
-          "message": "要從全域抑止清單中移除的電子郵件地址。移除後，此地址將能夠再次接收電子郵件。"
+          "source": "The email address to remove from the global suppression list. Once removed, this address will be able to receive emails again. The list of choices has at most the first 500 addresses; for another one, type its ID (name@example.com). Check it: a wrong ID can hit another address.",
+          "message": "要從全域抑止清單中移除的電子郵件地址。移除後，此地址將能夠再次接收電子郵件。選項最多包含前 500 個地址；如需其他地址，請輸入其 ID (name@example.com)。請檢查 ID：錯誤的 ID 可能會影響其他地址。"
         },
         "app.U2VuZEdyaWQ.action.Y3JlYXRlX2xpc3Q.display_name": {
           "source": "Create a list",
@@ -888,8 +888,8 @@
           "message": "要刪除的聯絡人 ID"
         },
         "app.U2VuZEdyaWQ.action.ZGVsZXRlX2NvbnRhY3Rz.option.Y29udGFjdElkcw.desc": {
-          "source": "An array of contact IDs to delete. Select from your existing contacts. All selected contacts will be permanently removed.",
-          "message": "要刪除的聯絡人 ID 陣列。從現有的聯絡人中選取。所有選取的聯絡人都將被永久移除。"
+          "source": "An array of contact IDs to delete. Select from your existing contacts. All selected contacts will be permanently removed. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "要刪除的聯絡人 ID 陣列。從現有的聯絡人中選取。所有選取的聯絡人都將被永久移除。選項最多包含前 1000 位聯絡人；如需其他聯絡人，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人。"
         },
         "app.U2VuZEdyaWQ.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fbGlzdA.display_name": {
           "source": "Remove contacts from list",
@@ -924,8 +924,8 @@
           "message": "要從清單中移除的聯絡人"
         },
         "app.U2VuZEdyaWQ.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fbGlzdA.option.Y29udGFjdElkcw.desc": {
-          "source": "An array of contact IDs to remove from the list. The contacts will remain in your database but will be unlinked from this list.",
-          "message": "要從清單中移除的聯絡人 ID 陣列。聯絡人將保留在資料庫中，但會從此清單取消連結。"
+          "source": "An array of contact IDs to remove from the list. The contacts will remain in your database but will be unlinked from this list. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "要從清單中移除的聯絡人 ID 陣列。聯絡人將保留在資料庫中，但會從此清單取消連結。選項最多包含前 1000 位聯絡人；如需其他聯絡人，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人。"
         },
         "app.U2VuZEdyaWQ.action.dmFsaWRhdGVfZW1haWw.display_name": {
           "source": "Validate email",

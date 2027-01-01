@@ -360,8 +360,8 @@
           "message": "Strona na Facebooku, na której ma zostać opublikowany post"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Y3JlYXRlX3BhZ2VfcG9zdA.option.cGFnZV9pZA.desc": {
-          "source": "The unique identifier of the Facebook page where the post will be created.",
-          "message": "Unikatowy identyfikator strony na Facebooku, na której zostanie utworzony post."
+          "source": "The unique identifier of the Facebook page where the post will be created. The list of choices has at most the first 100 pages; for another one, type its ID. Check it: a wrong ID can hit another page.",
+          "message": "Unikatowy identyfikator strony na Facebooku, na której zostanie utworzony post. Do wyboru jest najwyżej pierwszych 100 stron; aby użyć innej, wpisz jej ID. Sprawdź go: błędny ID może dotyczyć innej strony."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Y3JlYXRlX3BhZ2VfcG9zdA.option.bWVzc2FnZQ.display_name": {
           "source": "Message",
@@ -500,8 +500,8 @@
           "message": "ID strony na Facebooku"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3BhZ2VfcG9zdF9pbnNpZ2h0cw.option.cGFnZV9pZA.desc": {
-          "source": "The unique identifier of the Facebook page that owns the post.",
-          "message": "Unikalny identyfikator strony na Facebooku, do której należy post."
+          "source": "The unique identifier of the Facebook page that owns the post. The list of choices has at most the first 100 pages; for another one, type its ID.",
+          "message": "Unikalny identyfikator strony na Facebooku, do której należy post. Do wyboru jest najwyżej pierwszych 100 stron; aby użyć innej, wpisz jej ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3BhZ2VfcG9zdF9pbnNpZ2h0cw.option.cG9zdF9pZA.display_name": {
           "source": "Post ID",
@@ -512,8 +512,8 @@
           "message": "Post, dla którego mają zostać pobrane statystyki"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3BhZ2VfcG9zdF9pbnNpZ2h0cw.option.cG9zdF9pZA.desc": {
-          "source": "The unique identifier of the Facebook post to retrieve insights for.",
-          "message": "Unikalny identyfikator posta na Facebooku, dla którego mają zostać pobrane statystyki."
+          "source": "The unique identifier of the Facebook post to retrieve insights for. The list of choices has at most the 100 most recent posts; for another one, type its ID.",
+          "message": "Unikalny identyfikator posta na Facebooku, dla którego mają zostać pobrane statystyki. Do wyboru jest najwyżej 100 najnowszych postów; aby użyć innego, wpisz jego ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3BhZ2VfcG9zdF9pbnNpZ2h0cw.option.bWV0cmljcw.display_name": {
           "source": "Metrics",
@@ -712,8 +712,8 @@
           "message": "ID strony na Facebooku"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3BhZ2VfcG9zdA.option.cGFnZV9pZA.desc": {
-          "source": "The unique identifier of the Facebook page that owns the post.",
-          "message": "Unikalny identyfikator strony na Facebooku, do której należy post."
+          "source": "The unique identifier of the Facebook page that owns the post. The list of choices has at most the first 100 pages; for another one, type its ID.",
+          "message": "Unikalny identyfikator strony na Facebooku, do której należy post. Do wyboru jest najwyżej pierwszych 100 stron; aby użyć innej, wpisz jej ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3BhZ2VfcG9zdA.option.cG9zdF9pZA.display_name": {
           "source": "Post ID",
@@ -724,8 +724,8 @@
           "message": "Post do pobrania"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3BhZ2VfcG9zdA.option.cG9zdF9pZA.desc": {
-          "source": "The unique identifier of the Facebook post to retrieve details for.",
-          "message": "Unikalny identyfikator posta na Facebooku, dla którego mają zostać pobrane szczegóły."
+          "source": "The unique identifier of the Facebook post to retrieve details for. The list of choices has at most the 100 most recent posts; for another one, type its ID.",
+          "message": "Unikalny identyfikator posta na Facebooku, dla którego mają zostać pobrane szczegóły. Do wyboru jest najwyżej 100 najnowszych postów; aby użyć innego, wpisz jego ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3BhZ2VfcG9zdA.option.ZmllbGRz.display_name": {
           "source": "Fields",
@@ -1008,8 +1008,8 @@
           "message": "Strona na Facebooku do pobrania"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3BhZ2U.option.cGFnZV9pZA.desc": {
-          "source": "The unique identifier of the Facebook page to retrieve details for.",
-          "message": "Unikalny identyfikator strony na Facebooku, dla której mają zostać pobrane szczegóły."
+          "source": "The unique identifier of the Facebook page to retrieve details for. The list of choices has at most the first 100 pages; for another one, type its ID.",
+          "message": "Unikalny identyfikator strony na Facebooku, dla której mają zostać pobrane szczegóły. Do wyboru jest najwyżej pierwszych 100 stron; aby użyć innej, wpisz jej ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3BhZ2U.option.ZmllbGRz.display_name": {
           "source": "Fields",
@@ -1652,8 +1652,8 @@
           "message": "Strona na Facebooku do przeszukania"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.c2VhcmNoX3BhZ2VfcG9zdHM.option.cGFnZV9pZA.desc": {
-          "source": "The unique identifier of the Facebook page to search for posts.",
-          "message": "Unikalny identyfikator strony na Facebooku, na której mają być wyszukiwane posty."
+          "source": "The unique identifier of the Facebook page to search for posts. The list of choices has at most the first 100 pages; for another one, type its ID.",
+          "message": "Unikalny identyfikator strony na Facebooku, na której mają być wyszukiwane posty. Do wyboru jest najwyżej pierwszych 100 stron; aby użyć innej, wpisz jej ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.c2VhcmNoX3BhZ2VfcG9zdHM.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -1996,8 +1996,8 @@
           "message": "ID strony na Facebooku"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3Bvc3RfY29tbWVudHM.option.cGFnZV9pZA.desc": {
-          "source": "The unique identifier of the Facebook page that owns the post.",
-          "message": "Unikalny identyfikator strony na Facebooku, do której należy post."
+          "source": "The unique identifier of the Facebook page that owns the post. The list of choices has at most the first 100 pages; for another one, type its ID.",
+          "message": "Unikalny identyfikator strony na Facebooku, do której należy post. Do wyboru jest najwyżej pierwszych 100 stron; aby użyć innej, wpisz jej ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3Bvc3RfY29tbWVudHM.option.cG9zdF9pZA.display_name": {
           "source": "Post ID",
@@ -2008,8 +2008,8 @@
           "message": "Post, dla którego mają zostać pobrane komentarze"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3Bvc3RfY29tbWVudHM.option.cG9zdF9pZA.desc": {
-          "source": "The unique identifier of the Facebook post to retrieve comments for.",
-          "message": "Unikalny identyfikator posta na Facebooku, dla którego mają zostać pobrane komentarze."
+          "source": "The unique identifier of the Facebook post to retrieve comments for. The list of choices has at most the 100 most recent posts; for another one, type its ID.",
+          "message": "Unikalny identyfikator posta na Facebooku, dla którego mają zostać pobrane komentarze. Do wyboru jest najwyżej 100 najnowszych postów; aby użyć innego, wpisz jego ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3Bvc3RfY29tbWVudHM.option.ZmllbGRz.display_name": {
           "source": "Fields",
@@ -2216,8 +2216,8 @@
           "message": "ID strony na Facebooku"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bGlrZV9jb21tZW50.option.cGFnZV9pZA.desc": {
-          "source": "The unique identifier of the Facebook page that owns the post.",
-          "message": "Unikalny identyfikator strony na Facebooku, do której należy post."
+          "source": "The unique identifier of the Facebook page that owns the post. The list of choices has at most the first 100 pages; for another one, type its ID.",
+          "message": "Unikalny identyfikator strony na Facebooku, do której należy post. Do wyboru jest najwyżej pierwszych 100 stron; aby użyć innej, wpisz jej ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bGlrZV9jb21tZW50.option.cG9zdF9pZA.display_name": {
           "source": "Post ID",
@@ -2228,8 +2228,8 @@
           "message": "Post zawierający komentarz"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bGlrZV9jb21tZW50.option.cG9zdF9pZA.desc": {
-          "source": "The unique identifier of the Facebook post that contains the comment.",
-          "message": "Unikalny identyfikator posta na Facebooku zawierającego komentarz."
+          "source": "The unique identifier of the Facebook post that contains the comment. The list of choices has at most the 100 most recent posts; for another one, type its ID.",
+          "message": "Unikalny identyfikator posta na Facebooku zawierającego komentarz. Do wyboru jest najwyżej 100 najnowszych postów; aby użyć innego, wpisz jego ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bGlrZV9jb21tZW50.option.Y29tbWVudF9pZA.display_name": {
           "source": "Comment ID",
@@ -2240,8 +2240,8 @@
           "message": "Komentarz do polubienia / cofnięcia polubienia"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bGlrZV9jb21tZW50.option.Y29tbWVudF9pZA.desc": {
-          "source": "The unique identifier of the comment to like or unlike.",
-          "message": "Unikalny identyfikator komentarza, który ma zostać polubiony lub odlubiony."
+          "source": "The unique identifier of the comment to like or unlike. The list of choices has at most the 100 most recent comments; for another one, type its ID. Check it: a wrong ID can hit another comment.",
+          "message": "Unikalny identyfikator komentarza, który ma zostać polubiony lub odlubiony. Do wyboru jest najwyżej 100 najnowszych komentarzy; aby użyć innego, wpisz jego ID. Sprawdź go: błędny ID może dotyczyć innego komentarza."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bGlrZV9jb21tZW50.option.YWN0aW9u.display_name": {
           "source": "Action",
@@ -2292,8 +2292,8 @@
           "message": "ID strony na Facebooku"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.cmVwbHlfdG9fY29tbWVudA.option.cGFnZV9pZA.desc": {
-          "source": "The unique identifier of the Facebook page that owns the post.",
-          "message": "Unikalny identyfikator strony na Facebooku, do której należy post."
+          "source": "The unique identifier of the Facebook page that owns the post. The list of choices has at most the first 100 pages; for another one, type its ID.",
+          "message": "Unikalny identyfikator strony na Facebooku, do której należy post. Do wyboru jest najwyżej pierwszych 100 stron; aby użyć innej, wpisz jej ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.cmVwbHlfdG9fY29tbWVudA.option.cG9zdF9pZA.display_name": {
           "source": "Post ID",
@@ -2304,8 +2304,8 @@
           "message": "Post zawierający komentarz"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.cmVwbHlfdG9fY29tbWVudA.option.cG9zdF9pZA.desc": {
-          "source": "The unique identifier of the Facebook post that contains the comment being replied to.",
-          "message": "Unikalny identyfikator posta na Facebooku zawierającego komentarz, na który jest udzielana odpowiedź."
+          "source": "The unique identifier of the Facebook post that contains the comment being replied to. The list of choices has at most the 100 most recent posts; for another one, type its ID.",
+          "message": "Unikalny identyfikator posta na Facebooku zawierającego komentarz, na który jest udzielana odpowiedź. Do wyboru jest najwyżej 100 najnowszych postów; aby użyć innego, wpisz jego ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.cmVwbHlfdG9fY29tbWVudA.option.Y29tbWVudF9pZA.display_name": {
           "source": "Comment ID",
@@ -2316,8 +2316,8 @@
           "message": "Komentarz, na który ma zostać udzielona odpowiedź"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.cmVwbHlfdG9fY29tbWVudA.option.Y29tbWVudF9pZA.desc": {
-          "source": "The unique identifier of the comment to reply to.",
-          "message": "Unikalny identyfikator komentarza, na który ma zostać udzielona odpowiedź."
+          "source": "The unique identifier of the comment to reply to. The list of choices has at most the 100 most recent comments; for another one, type its ID. Check it: a wrong ID can hit another comment.",
+          "message": "Unikalny identyfikator komentarza, na który ma zostać udzielona odpowiedź. Do wyboru jest najwyżej 100 najnowszych komentarzy; aby użyć innego, wpisz jego ID. Sprawdź go: błędny ID może dotyczyć innego komentarza."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.cmVwbHlfdG9fY29tbWVudA.option.bWVzc2FnZQ.display_name": {
           "source": "Message",
@@ -2364,8 +2364,8 @@
           "message": "Strona na Facebooku do monitorowania"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bmV3X3Bvc3Q.option.cGFnZV9pZA.desc": {
-          "source": "The ID of the Facebook page to monitor for new posts.",
-          "message": "Identyfikator strony na Facebooku do monitorowania nowych postów."
+          "source": "The ID of the Facebook page to monitor for new posts. The list of choices has at most the first 100 pages; for another one, type its ID.",
+          "message": "Identyfikator strony na Facebooku do monitorowania nowych postów. Do wyboru jest najwyżej pierwszych 100 stron; aby użyć innej, wpisz jej ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bmV3X3Bvc3Q.option.ZmllbGRz.display_name": {
           "source": "Fields",
@@ -2660,8 +2660,8 @@
           "message": "Strona na Facebooku zawierająca post"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bmV3X3Bvc3RfY29tbWVudA.option.cGFnZV9pZA.desc": {
-          "source": "The ID of the Facebook page that contains the post to monitor for comments.",
-          "message": "Identyfikator strony na Facebooku zawierającej post do monitorowania komentarzy."
+          "source": "The ID of the Facebook page that contains the post to monitor for comments. The list of choices has at most the first 100 pages; for another one, type its ID.",
+          "message": "Identyfikator strony na Facebooku zawierającej post do monitorowania komentarzy. Do wyboru jest najwyżej pierwszych 100 stron; aby użyć innej, wpisz jej ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bmV3X3Bvc3RfY29tbWVudA.option.cG9zdF9pZA.display_name": {
           "source": "Post ID",
@@ -2672,8 +2672,8 @@
           "message": "Post do monitorowania komentarzy"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bmV3X3Bvc3RfY29tbWVudA.option.cG9zdF9pZA.desc": {
-          "source": "The ID of the specific Facebook post to monitor for new comments.",
-          "message": "Identyfikator określonego posta na Facebooku do monitorowania nowych komentarzy."
+          "source": "The ID of the specific Facebook post to monitor for new comments. The list of choices has at most the 100 most recent posts; for another one, type its ID.",
+          "message": "Identyfikator określonego posta na Facebooku do monitorowania nowych komentarzy. Do wyboru jest najwyżej 100 najnowszych postów; aby użyć innego, wpisz jego ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bmV3X3Bvc3RfY29tbWVudA.option.ZmllbGRz.display_name": {
           "source": "Fields",

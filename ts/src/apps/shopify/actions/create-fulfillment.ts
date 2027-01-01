@@ -4,6 +4,7 @@ import {
   TQoreOptions,
   TQoreTypeObject,
 } from '@qoretechnologies/ts-toolkit';
+import { idText } from '../../../global/helpers/path-id';
 import { SHOPIFY_APP_NAME, TShopifyContextWithConn } from '../constants';
 import {
   executeShopifyGraphQL,
@@ -20,6 +21,7 @@ const FulfillmentOrderLineItemInputType = {
     id: {
       type: 'string',
       required: true,
+      allowed_values_creatable: true,
       get_allowed_values: getShopifyFulfillmentOrderLineItemIdAllowedValues,
     },
     quantity: {
@@ -297,8 +299,7 @@ const CreateShopifyFulfillment = QoreAppCreator.createLocalizedAction<typeof opt
               `Line item at index ${lineItemIndex} for fulfillment order must have an id`
             );
           }
-          if (!lineItem.id.includes('gid://shopify/'))
-            lineItem.id = `gid://shopify/FulfillmentOrderLineItem/${lineItem.id}`;
+          const id = idText(lineItem.id, 'fulfillmentOrderLineItems.id', ShopifyError);
           if (!lineItem.quantity || lineItem.quantity <= 0) {
             throw new ShopifyError(
               `Line item at index ${lineItemIndex} for fulfillment order ` +
@@ -307,7 +308,7 @@ const CreateShopifyFulfillment = QoreAppCreator.createLocalizedAction<typeof opt
           }
 
           return {
-            id: lineItem.id,
+            id: id.includes('gid://shopify/') ? id : `gid://shopify/FulfillmentOrderLineItem/${id}`,
             quantity: lineItem.quantity,
           };
         }

@@ -15,6 +15,7 @@ import { FACEBOOK_PAGES_APP_NAME, FacebookPagesError } from '../constants';
 import { getFacebookPageIdAllowedValues } from '../helpers/get-page-id-allowed-values';
 import { FacebookPostFieldsAllowedValues } from '../helpers/get-post-fields-allowed-values';
 import { createFacebookClient } from '../helpers/constants';
+import { encodeFacebookIds } from '../helpers/typed-id';
 
 type FacebookPost = {
   id: string;
@@ -151,6 +152,7 @@ const FacebookPagesNewPostTrigger = QoreAppCreator.createLocalizedTrigger({
     page_id: {
       type: 'string',
       required: true,
+      allowed_values_creatable: true,
       get_allowed_values: getFacebookPageIdAllowedValues,
     },
     fields: {
@@ -177,14 +179,15 @@ const FacebookPagesNewPostTrigger = QoreAppCreator.createLocalizedTrigger({
     });
 
     const { fields, include_hidden } = context.opts || {};
+    const ids = encodeFacebookIds({ page_id });
     const fb = createFacebookClient(token);
-    const page = new Page(page_id, undefined, undefined, fb);
+    const page = new Page(ids.page_id, undefined, undefined, fb);
     const pageInfo = await page.read(['id', 'name', 'access_token']);
 
     const getItems = () => {
       return fetchLatestPosts({
         token: pageInfo._data.access_token,
-        page_id,
+        page_id: ids.page_id,
         fields: fields || defaultFields,
         include_hidden: include_hidden === true,
       });
@@ -207,15 +210,16 @@ const FacebookPagesNewPostTrigger = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: FacebookPagesError,
     });
 
+    const ids = encodeFacebookIds({ page_id });
     const fb = createFacebookClient(token);
-    const page = new Page(page_id, undefined, undefined, fb);
+    const page = new Page(ids.page_id, undefined, undefined, fb);
     const pageInfo = await page.read(['id', 'name', 'access_token']);
     const fields = context.opts?.fields || defaultFields;
     const include_hidden = context.opts?.include_hidden === true;
 
     const posts = await fetchLatestPosts({
       token: pageInfo._data.access_token,
-      page_id,
+      page_id: ids.page_id,
       fields,
       include_hidden,
     });

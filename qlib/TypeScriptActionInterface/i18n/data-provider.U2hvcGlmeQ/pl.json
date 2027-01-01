@@ -4020,8 +4020,8 @@
           "message": "Unikalny identyfikator pozycji"
         },
         "app.U2hvcGlmeQ.action.Y3JlYXRlLWZ1bGZpbGxtZW50.option.ZnVsZmlsbG1lbnRPcmRlckxpbmVJdGVtcw.field.aWQ.desc": {
-          "source": "The specific identifier for an individual line item",
-          "message": "Specyficzny identyfikator pozycji w zamówieniu"
+          "source": "The specific identifier for an individual line item. The list of choices has at most the first 100 line items; for another one, type its ID. Check it: a wrong ID can hit another line item",
+          "message": "Specyficzny identyfikator pozycji w zamówieniu. Do wyboru jest najwyżej pierwszych 100 pozycji; aby użyć innej, wpisz jej ID. Sprawdź go: błędny ID może dotyczyć innej pozycji"
         },
         "app.U2hvcGlmeQ.action.Y3JlYXRlLWZ1bGZpbGxtZW50.option.ZnVsZmlsbG1lbnRPcmRlckxpbmVJdGVtcw.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",

@@ -6,7 +6,7 @@ import {
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { BUSINESS_CENTRAL_APP_NAME, BusinessCentralError } from '../constants';
-import { fetchBusinessCentralRecords } from '../helpers/constants';
+import { fetchBusinessCentralRecords, getObjectPath } from '../helpers/constants';
 import { getBusinessCentralObjectAllowedValues } from '../helpers/get-object-allowed-values';
 import { BusinessCentralFilterOperatorAllowedValues } from '../helpers/get-filter-operator-allowed-values';
 
@@ -18,6 +18,7 @@ const BusinessCentralNewRecordTrigger = QoreAppCreator.createLocalizedTrigger({
     object: {
       type: 'string',
       required: true,
+      allowed_values_creatable: true,
       get_allowed_values: getBusinessCentralObjectAllowedValues,
     },
     filter: {
@@ -43,6 +44,9 @@ const BusinessCentralNewRecordTrigger = QoreAppCreator.createLocalizedTrigger({
       optionFields: ['object'],
       ErrorClass: BusinessCentralError,
     });
+
+    // an error that a poll cannot repair ends the trigger
+    getObjectPath(object);
 
     const { filter } = context.opts || {};
 

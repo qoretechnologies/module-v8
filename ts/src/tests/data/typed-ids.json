@@ -99,7 +99,8 @@
     },
     "business-central": {
       "getBusinessCentralObjectAllowedValues": {
-        "limit": 1000
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 objects; for another one, type its ID"
       }
     },
     "calendly": {
@@ -155,13 +156,16 @@
     },
     "facebook-pages": {
       "getFacebookCommentIdAllowedValues": {
-        "limit": 100
+        "limit": 100,
+        "says": "The list of choices has at most the 100 most recent comments; for another one, type its ID"
       },
       "getFacebookPageIdAllowedValues": {
-        "limit": 100
+        "limit": 100,
+        "says": "The list of choices has at most the first 100 pages; for another one, type its ID"
       },
       "getFacebookPostIdAllowedValues": {
-        "limit": 100
+        "limit": 100,
+        "says": "The list of choices has at most the 100 most recent posts; for another one, type its ID"
       }
     },
     "firestore": {
@@ -418,13 +422,16 @@
     },
     "sendgrid": {
       "getSendGridBlockAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 addresses; for another one, type its ID"
       },
       "getSendGridContactAllowedValues": {
-        "limit": 1000
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 contacts; for another one, type its ID"
       },
       "getSendGridGlobalSuppressionAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 addresses; for another one, type its ID"
       }
     },
     "sentry": {
@@ -439,7 +446,8 @@
     },
     "shopify": {
       "getShopifyFulfillmentOrderLineItemIdAllowedValues": {
-        "limit": 100
+        "limit": 100,
+        "says": "The list of choices has at most the first 100 line items; for another one, type its ID"
       }
     },
     "survey-monkey": {
@@ -515,7 +523,6 @@
       "update_company/companyId",
       "update_deal/dealId"
     ],
-    "business-central": ["new_record/object", "updated_record/object"],
     "calendly": [
       "cancel_event/event_id",
       "create_scheduling_link/event_type",
@@ -525,25 +532,6 @@
       "get_event_type/event_type_id",
       "get_group/group_id",
       "list_event_invitees/event_id"
-    ],
-    "facebook-pages": [
-      "create_page_post/page_id",
-      "get_page/page_id",
-      "get_page_post/page_id",
-      "get_page_post/post_id",
-      "get_page_post_insights/page_id",
-      "get_page_post_insights/post_id",
-      "get_post_comments/page_id",
-      "get_post_comments/post_id",
-      "like_comment/comment_id",
-      "like_comment/page_id",
-      "like_comment/post_id",
-      "new_post/page_id",
-      "new_post_comment/page_id",
-      "new_post_comment/post_id",
-      "reply_to_comment/page_id",
-      "reply_to_comment/post_id",
-      "search_page_posts/page_id"
     ],
     "helpscout": [
       "add_tags/conversationId",
@@ -591,21 +579,15 @@
       "update_customer/customer_id",
       "update_invoice/invoice_id"
     ],
-    "sendgrid": [
-      "delete_contacts/contactIds",
-      "delete_global_suppression/email",
-      "get_block/email",
-      "get_global_suppression/email",
-      "remove_contacts_from_list/contactIds"
-    ],
-    "shopify": ["create-fulfillment/fulfillmentOrderLineItems.id"],
     "zendesk": ["new_custom_object_record/custom_object"]
   },
   "not_sent": {
     "survey-monkey/update_collector/survey_id": "it only chooses the list of the collectors; the address has the collector",
     "survey-monkey/delete_collector/survey_id": "it only chooses the list of the collectors; the address has the collector",
     "odoo/validate_transfer/quantities.product_id": "it finds the move of the transfer, and a product that is not in the transfer is refused",
-    "active-campaign/remove_tag_from_contact/contact": "it only chooses the list of the tags"
+    "active-campaign/remove_tag_from_contact/contact": "it only chooses the list of the tags",
+    "facebook-pages/like_comment/post_id": "it only chooses the list of the comments; the address has the comment",
+    "facebook-pages/reply_to_comment/post_id": "it only chooses the list of the comments; the address has the comment"
   },
   "first_page": {
     "active-directory": [

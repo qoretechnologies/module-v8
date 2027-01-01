@@ -140,6 +140,8 @@ interface IService {
   numbers?: boolean;
   /** values of fields, for an update that needs something to change; also by the name of the action */
   opts?: Record<string, unknown> | ((action: string) => Record<string, unknown>);
+  /** the same for a run with an empty value */
+  emptyOpts?: Record<string, unknown>;
   /** values of dynamic options (from get_dependent_options) not present in item.options */
   extraOpts?: Record<string, unknown>;
   /** an ID of a form of its own, with the form that it has in a request */
@@ -270,6 +272,20 @@ const SERVICES: Record<string, IService> = {
       return { count: TOTAL, results: page((Number(searchParams.get('page')) - 1) * size, size) };
     },
   },
+  'business-central': {
+    page: ({ searchParams }) => ({
+      value: page(Number(searchParams.get('$skip')), Number(searchParams.get('$top'))).map(
+        ({ id }) => ({ name: `o${id}`, kind: 'EntitySet', url: `o${id}` })
+      ),
+    }),
+    answer: () => ({ value: [{ id: '1', systemModifiedAt: '2026-01-01T00:00:00Z' }] }),
+    // an object can be in a company, so that it is a path
+    typed: () => ({
+      id: 'companies(d?1#x)/customers',
+      sent: /\/companies\(d%3F1%23x\)\/customers/,
+      raw: 'd?1',
+    }),
+  },
   canva: {
     page: (_url, number) => ({
       items: page(number * 100, 100).map((item) => ({
@@ -303,6 +319,25 @@ const SERVICES: Record<string, IService> = {
       }
       return pathname.endsWith('/search') ? { results: [{ id: 1 }] } : { id: 1 };
     },
+  },
+  'facebook-pages': {
+    page: ({ pathname }) =>
+      /\/(accounts|posts|comments|next)$/.test(pathname)
+        ? {
+            data: page(0, 100).map(({ id, name }) => ({ id: `p${id}`, name, message: name })),
+            paging: { cursors: { after: 'more' }, next: 'https://graph.facebook.com/next' },
+          }
+        : { id: '1', name: 'n', access_token: 't' },
+    // the SDK takes only the fields that a page or a comment has, and uses the ID of the answer after that
+    answer: ({ pathname, searchParams }) => ({
+      id: pathname.split('/')[2],
+      ...(searchParams.get('fields')?.includes('access_token') && { name: 'n', access_token: 't' }),
+      ...(/\/(posts|comments|insights)$/.test(pathname) && { data: [{ id: '1' }] }),
+    }),
+    opts: (action) => ({
+      limit: 10,
+      ...(action === 'create_page_post' && { message: 'm', scheduled_publish_time: undefined }),
+    }),
   },
   front: {
     page: ({ searchParams }) => {
@@ -540,6 +575,18 @@ const SERVICES: Record<string, IService> = {
     opts: { name: 'n' },
     reads: /\/(search_read|read|fields_get|default_get) /,
   },
+  sendgrid: {
+    page: ({ pathname }) =>
+      pathname.endsWith('/recipients')
+        ? {
+            recipients: page(0, 1000).map(({ id }) => ({ id: `c${id}`, email: `${id}@a.example` })),
+          }
+        : page(0, 500).map(({ id }) => ({ email: `${id}@a.example`, created: 1, reason: 'r' })),
+    answer: () => [{ email: 'a@a.example', created: 1, reason: 'r' }],
+    opts: (action) => (action === 'delete_blocks' ? { deleteAll: false } : {}),
+    // the action needs the addresses or this one
+    emptyOpts: { deleteAll: true },
+  },
   sentry: {
     page: (_url, number) =>
       page(number * 100, 100).map((item) => ({
@@ -553,6 +600,31 @@ const SERVICES: Record<string, IService> = {
     answer: ({ pathname }) =>
       pathname.endsWith('/events/') || pathname.endsWith('/issues/') ? [{ id: '1' }] : { id: '1' },
     opts: { hasSeen: true },
+  },
+  shopify: {
+    page: () => ({
+      data: {
+        fulfillmentOrder: {
+          lineItems: {
+            edges: page(0, 100).map(({ id, name }) => ({
+              node: {
+                id: `gid://shopify/FulfillmentOrderLineItem/${id}`,
+                remainingQuantity: 1,
+                totalQuantity: 1,
+                lineItem: { title: name },
+              },
+            })),
+          },
+        },
+      },
+    }),
+    answer: () => ({
+      data: {
+        fulfillmentCreateV2: { fulfillment: { id: 'gid://shopify/Fulfillment/1' }, userErrors: [] },
+      },
+    }),
+    // a resource name in the body ends with the ID
+    typed: () => ({ id: TEXT.id, sent: /FulfillmentOrderLineItem\/typed\/1\?x#y"/, raw: TEXT.raw }),
   },
   'survey-monkey': {
     page: ({ searchParams }) => {
@@ -623,6 +695,7 @@ const runWith = async (field: IField, id: unknown, empty = false) => {
     ...SERVICES[app].extraOpts,
     ...Object.fromEntries(more),
     ...givenFor(field),
+    ...(empty && SERVICES[app].emptyOpts),
   };
   const last = path[path.length - 1];
   // a field of a list of hashes is in its first entry, which an optional list does not have yet
@@ -635,7 +708,8 @@ const runWith = async (field: IField, id: unknown, empty = false) => {
     .map((name) => (value: any) => (Array.isArray(value[name]) ? value[name][0] : value[name]))
     .reduce((value, next) => next(value), opts);
   const list = empty ? [] : [hasNumber(field) ? 1 : '1', id];
-  parent[last] = several ? list : id;
+  // a list can have its choices for the whole value, too
+  parent[last] = several || field.option.type?.type === 'list' ? list : id;
   const context = { conn_opts: inventedConnection, opts };
   let answered = false;
   // a trigger that sends no request at all ends, too
@@ -861,6 +935,7 @@ const OPTIONAL_DONE = [
   'google-contacts',
   'google-sheets',
   'odoo',
+  'sendgrid',
   'sentry',
   'todoist',
   'zohocrm',

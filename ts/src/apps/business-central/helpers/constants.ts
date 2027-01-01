@@ -3,10 +3,14 @@
 
 import { IQoreAllowedValue, QorusRequest } from '@qoretechnologies/ts-toolkit';
 import { delay } from '../../../global/helpers';
-import { BUSINESS_CENTRAL_APP_NAME } from '../constants';
+import { apiPath, pathNames } from '../../../global/helpers/path-id';
+import { BUSINESS_CENTRAL_APP_NAME, BusinessCentralError } from '../constants';
 
 export const BUSINESS_CENTRAL_ALLOWED_VALUES_TIMEOUT = 60_000;
 export const BUSINESS_CENTRAL_ALLOWED_VALUES_FETCH_DELAY = 100;
+
+/** An object as a part of an address: its name, or a path of names such as "companies(<ID>)/customers" */
+export const getObjectPath = (object: unknown) => pathNames(object, 'object', BusinessCentralError);
 
 export type TFetchBusinessCentralAllowedValuesOptions<ItemType = unknown> = {
   token: string;
@@ -59,7 +63,10 @@ export const fetchBusinessCentralRecords = async <ItemType = unknown>(
       break;
     }
 
-    const path = `/v2.0/${dynamics_env}/api/v2.0/${object}`;
+    // without an object, the service lists the objects
+    const path = object
+      ? apiPath`/v2.0/${dynamics_env}/api/v2.0/${getObjectPath(object)}`
+      : apiPath`/v2.0/${dynamics_env}/api/v2.0/`;
 
     const params: Record<string, string> = {
       $top: limit.toString(),
