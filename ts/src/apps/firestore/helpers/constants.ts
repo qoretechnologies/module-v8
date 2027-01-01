@@ -1,14 +1,10 @@
 // Copyright 2026 Qore Technologies, s.r.o.
 // SPDX-License-Identifier: MIT
 
-import { IQoreAllowedValue, QorusRequest } from '@qoretechnologies/ts-toolkit';
-import { delay } from '../../../global/helpers';
+import { QorusRequest } from '@qoretechnologies/ts-toolkit';
 import { Debugger } from '../../../utils/Debugger';
 import { FIRESTORE_APP_NAME, FirestoreError } from '../constants';
 import axios from 'axios';
-
-export const FIRESTORE_ALLOWED_VALUES_TIMEOUT = 60_000;
-export const FIRESTORE_ALLOWED_VALUES_FETCH_DELAY = 300;
 
 type QorusResponse<T> = {
   data: T;
@@ -28,22 +24,6 @@ export type TFirestoreDocument = {
   fields: Record<string, any>;
   createTime: string;
   updateTime: string;
-};
-
-type TFirestoreListResponse = {
-  documents?: TFirestoreDocument[];
-  nextPageToken?: string;
-};
-
-type TFirestorePaginatedOptions = TFirestoreRequestOptions & {
-  limit?: number;
-  maxResults?: number;
-  fetchDelay?: number;
-  timeout?: number;
-};
-
-type TFirestoreAllowedValuesOptions<ItemType = unknown> = TFirestorePaginatedOptions & {
-  mapItemToAllowedValue: (item: ItemType) => IQoreAllowedValue<any>;
 };
 
 const formatPath = (path: string): string => {
@@ -129,72 +109,6 @@ export const firestoreApiClient = async <ResponseType = unknown>(
     Debugger.log(`Error calling Firestore API for ${endpointData.url}${formattedPath}`, error);
     throw error;
   }
-};
-
-export const fetchFirestorePaginatedDocuments = async <ItemType = TFirestoreDocument>(
-  options: TFirestorePaginatedOptions
-): Promise<ItemType[]> => {
-  const {
-    token,
-    path,
-    method = 'GET',
-    body,
-    maxResults = 500,
-    fetchDelay = FIRESTORE_ALLOWED_VALUES_FETCH_DELAY,
-    timeout = FIRESTORE_ALLOWED_VALUES_TIMEOUT,
-  } = options;
-
-  const items: ItemType[] = [];
-  const startTime = Date.now();
-  let nextPageToken: string | undefined = undefined;
-
-  do {
-    if (Date.now() - startTime >= timeout) {
-      throw new Error(`Timeout fetching Firestore documents for ${path}`);
-    }
-
-    if (items.length >= maxResults) {
-      break;
-    }
-
-    const response: TFirestoreListResponse = await firestoreApiClient<TFirestoreListResponse>({
-      token,
-      path,
-      method,
-      params: {
-        ...options.params,
-        pageSize: String(Math.min(300, maxResults - items.length)),
-        ...(nextPageToken && { pageToken: nextPageToken }),
-      },
-      body,
-    });
-    if (Date.now() - startTime >= timeout) {
-      throw new Error(`Timeout fetching Firestore documents for ${path}`);
-    }
-
-    const documents = response.documents || [];
-
-    if (!documents.length) {
-      break;
-    }
-
-    items.push(...(documents as unknown as ItemType[]));
-
-    nextPageToken = response.nextPageToken;
-
-    if (nextPageToken) {
-      await delay(fetchDelay);
-    }
-  } while (nextPageToken && items.length < maxResults);
-
-  return items;
-};
-
-export const fetchFirestoreAllowedValues = async <ItemType = unknown>(
-  options: TFirestoreAllowedValuesOptions<ItemType>
-): Promise<IQoreAllowedValue<any>[]> => {
-  const items = await fetchFirestorePaginatedDocuments<ItemType>(options);
-  return items.map(options.mapItemToAllowedValue);
 };
 
 export const firestoreValueToJs = (value: any): any => {
@@ -358,4 +272,20 @@ export const buildDocumentPath = (
   }
 
   return `${basePath}/${encodePathName(documentId)}`;
+};
+
+/**
+ * Returns the address and the "from" part of a query of a collection.
+ *
+ * A query finds the collection only directly below the document of its address: that of a subcollection such as
+ * "users/anna/orders" is sent to the address of "users/anna".
+ */
+export const getCollectionQuery = (projectId: string, collectionPath: string) => {
+  const names = String(collectionPath).split('/');
+  const collectionId = names.pop();
+
+  return {
+    path: `${buildDocumentsPath(projectId, names.join('/'))}:runQuery`,
+    from: [{ collectionId }],
+  };
 };

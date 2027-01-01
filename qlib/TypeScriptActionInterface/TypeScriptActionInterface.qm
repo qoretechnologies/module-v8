@@ -992,6 +992,8 @@ rest_modifiers: {
       budgets, bidding strategies, conversion actions and customer lists), Google Chat (spaces and members), Google
       Contacts (contacts and groups), Google Docs (documents), Google Forms (forms), Google Sheets (spreadsheets),
       Google Tasks (task lists), NocoDB (records) and Notion (pages, discussions and database items)
+    - Firestore: "Query documents" returns the documents that it finds; with the path of a subcollection, the documents
+      are listed, queried and polled there and no longer in the collection of the same name at the first level
 
     @section TypeScriptActionInterface_v1_6 TypeScriptActionInterface v1.6
     - the module requires DataProvider 3.71
