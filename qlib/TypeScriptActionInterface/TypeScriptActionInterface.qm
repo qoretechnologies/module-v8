@@ -1022,7 +1022,8 @@ rest_modifiers: {
       purchase, purchase order, refund receipt, sales receipt and vendor fields (required and optional; choices list
       at most the 500 most recent entries) take a typed ID
     - Zendesk: the custom object field of the new custom object record trigger (choices list at most 500 custom
-      objects) takes a typed ID encoded as one path segment, and paginated reads return at most \c maxResults entries
+      objects) takes a typed ID encoded as one path segment (also when reading its fields), and paginated reads return
+      at most \c maxResults entries
 
     @section TypeScriptActionInterface_v1_6 TypeScriptActionInterface v1.6
     - the module requires DataProvider 3.71

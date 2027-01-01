@@ -1465,7 +1465,7 @@ describe('A typed ID of another field', () => {
   /** The apps in which such a function sends a typed ID */
   const WITH_LOOKUPS = [
     ...'active-campaign attio azure-devops bigml calendly facebook-pages firestore'.split(' '),
-    ...'google-ads google-docs google-forms google-sheets google-tasks helpscout survey-monkey'.split(
+    ...'google-ads google-docs google-forms google-sheets google-tasks helpscout survey-monkey zendesk'.split(
       ' '
     ),
   ];

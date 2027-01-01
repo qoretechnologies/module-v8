@@ -114,7 +114,7 @@ const NewCustomObjectRecord = QoreAppCreator.createLocalizedTrigger({
       };
     }
 
-    return getZendeskFieldDynamicTypeFunction(customObject)(context);
+    return getZendeskFieldDynamicTypeFunction(typedId(customObject, 'custom_object'))(context);
   },
 });
 
