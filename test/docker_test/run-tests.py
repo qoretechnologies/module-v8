@@ -73,10 +73,14 @@ NO_CATALOGUE = frozenset((
     "test/hubspot-oauth.qtest", "test/shopify-oauth.qtest", "test/log-values.qtest",
     "test/app-connection-options.qtest", "test/ts-app-initialization.qtest", "test/request-options.qtest",
     "test/ts-post-auth-options.qtest", "test/ts-schema-type-build.qtest", "test/ts-schema-sandbox-first.qtest",
-    "test/connection-client-rules.qtest", "test/sandboxed-copy-logger.qtest", "test/search-app-error-code.qtest",
-    "test/shared-provider-types.qtest", "test/tenant-action-runner.qtest", "test/tenant-redirects.qtest",
+    "test/connection-client-rules.qtest", "test/connection-update-option.qtest",
+    "test/dynamic-type-functions.qtest", "test/sandboxed-copy-logger.qtest", "test/search-app-error-code.qtest",
+    "test/shared-provider-types.qtest", "test/tenant-action-runner.qtest", "test/tenant-call-places.qtest",
+    "test/tenant-compressed-responses.qtest", "test/tenant-converter-access.qtest", "test/tenant-host-scope.qtest",
+    "test/tenant-override-options.qtest", "test/tenant-plain-data-args.qtest", "test/tenant-redirects.qtest",
     "test/tenant-request-callers.qtest", "test/tenant-response-limit.qtest", "test/tenant-response-stream.qtest",
-    "test/tenant-socket-requests.qtest", "test/typescript-secret-url-path.qtest",
+    "test/tenant-socket-requests.qtest", "test/ts-proxy-thread-control.qtest",
+    "test/typescript-secret-url-path.qtest", "test/value-list-owner.qtest",
 ))
 CATALOGUE_VARIABLES = ("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT", "QORE_TYPESCRIPT_ACTION_SCRIPTS",
                        "QORE_TYPESCRIPT_ACTION_TEST_SCRIPTS")
