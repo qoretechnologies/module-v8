@@ -2202,6 +2202,13 @@ class TsaiProcessState {
         try {
             JavaScriptProgram::spinFunctionOnce(c);
         } catch (hash<ExceptionInfo> ex) {
+            # an error that stops the call, also one that ends the wait for the program while another thread uses it,
+            # is the call's: a cancellation or an interrupt must not be lost, and the call would wait again
+            # (qoretechnologies/qore#10082); the stack's limit is met by the call itself
+            if (ex.err == "JAVASCRIPT-PROGRAM-BUSY"
+                    || (ex.err != "STACK-LIMIT-EXCEEDED" && inlist(ex.err, TsaiProcessState::StopErrors))) {
+                rethrow;
+            }
             if (ex.err != "STACK-LIMIT-EXCEEDED") {
                 try {
                     TSAI::error("%y: ignored an exception raised before the call by work left in the program: %s",

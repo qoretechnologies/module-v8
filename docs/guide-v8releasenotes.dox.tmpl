@@ -5,6 +5,14 @@
     @tableofcontents
 
     @section v8_2_6 v8 Module Version 2.6
+    - a thread that waited to enter a program that another thread used had no end: V8's lock of a program cannot be
+      interrupted, so the wait lasted as long as the other thread stayed in the program, for example while it waited
+      for an event function.  A thread now waits at the program's gate, in the order in which it came; the wait ends
+      when the thread is cancelled, when its Program is interrupted or a sandbox limit is reached, when the program is
+      terminated, and at the end of the thread's new @ref V8::JavaScriptEntryLimit "JavaScriptEntryLimit"
+      (<a href="https://github.com/qoretechnologies/qore/issues/10082">issue 10082</a>)
+    - the new class @ref V8::JavaScriptEntryLimit "JavaScriptEntryLimit" limits the time that the thread that makes
+      it waits to enter a program (\c JAVASCRIPT-PROGRAM-BUSY); it does not limit the time that the program's code runs
     - the module needs %Node.js 22 or later to build; an older one that is given explicitly is refused with a message,
       and an older one that is found is passed over if there is a newer one
     - a connection that is kept open for the next request and that the server closed between two calls is no longer used
@@ -13,6 +21,7 @@
       of \c AbortSignal.timeout() (<a href="https://github.com/qoretechnologies/qore/issues/10373">issue 10373</a>)
     - a program that has ended no longer leaves memory behind in a thread that goes on, or in another program that is
       idle (<a href="https://github.com/qoretechnologies/qore/issues/10405">issue 10405</a>)
+    - this version comes with TypeScriptActionInterface 1.7
 
     @section v8_2_5 v8 Module Version 2.5
     - this version comes with TypeScriptActionInterface 1.6; the v8 module itself is that of version 2.4.2

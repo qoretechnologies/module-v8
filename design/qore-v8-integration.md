@@ -547,6 +547,40 @@ All calls into a single `JavaScriptProgram` are serialized via V8's `Locker` mec
 `QoreV8Program::m` mutex. The V8 `Locker` is reentrant within the same thread, which allows
 callback chains (Qore → JS → Qore → JS) to work correctly.
 
+### The Gate of a Program's Entries
+
+A thread that enters a program takes its gate (`QoreV8Program::enterGate()`) before the `Locker`: in
+`QoreV8ProgramHelper`, after the thread is counted in `opcount`, and in `spinOnce()` and `spinEventLoop()`. The gate
+has one owner, which enters it again for its nested entries (a depth), and a queue of the other threads, in the order
+in which they came; the outermost exit of the owner hands it to the first of them, after the `Locker` is released.
+A thread whose promise wait runs the event loop owns the gate for the whole wait, as it owns the `Locker`.
+
+V8's `Locker` cannot be interrupted, so a thread that waited for it while another thread used the program, for
+example one that waits for an event function that never ends, had no end (qoretechnologies/qore#10082). The gate's
+wait is `QoreCondition::waitWithInterrupt()` on the gate's own leaf lock (`gate_m`); it ends:
+
+- when the gate is handed to the thread;
+- when the thread is cancelled, its Program is interrupted or one of its sandbox limits is reached (the exception of
+  the request);
+- when the program is terminated (`terminate()` wakes the queue; `JAVASCRIPT-PROGRAM-ERROR`);
+- at the earliest end of the thread's `JavaScriptEntryLimit` objects (`JAVASCRIPT-PROGRAM-BUSY`).
+
+A thread that leaves the wait leaves the queue, and passes the gate on if it was handed to it meanwhile. The waiting
+thread holds no lock of the program; a caller that holds a lock of its own while it enters a program can still keep
+the owner's callbacks from it, but the wait then ends as above. The limits of a thread are in a thread-local list
+(`QoreV8EntryLimit`), which only the thread itself changes; a limit destroyed in another thread is only marked, and the
+thread drops it at its next wait.
+
+The paths that take the `Locker` without the gate run no JavaScript code and hold it briefly: the creation of the
+program (`initProgram()`, before another thread can use it), its destruction (`deleteIntern()`,
+`drainPlatformTasks()`, `QoreV8SetupDeleter`, when `opcount` is 0, so that no thread owns or waits for the gate), the
+resets of the handles of destroyed objects (`decrementOpcount()`, `waitForResetsLocked()`) and the debug probe
+`qore_v8_dbg_cleanup_probe()`.
+
+TypeScriptActionInterface limits the waits of a direct call with the call's time limit; a call of an event function
+only while it starts, and the thread that waits for the result of a call with a time limit within it too
+(`TypeScriptActionDataProviderBase::execAsyncValueDirectUnchecked()`).
+
 ## Files
 
 | File | Description |
@@ -560,5 +594,6 @@ callback chains (Qore → JS → Qore → JS) to work correctly.
 | `src/QoreV8Environment.h` | Access to the process environment under Qore's environment lock |
 | `src/QoreV8Environment.cpp` | Atomic copy of the environment (`JavaScriptProgram::getEnvironment()`), environment bridge of `process.env` |
 | `src/QoreV8Stdio.h` | Output of programs to the stdout and stderr of the process |
+| `src/QC_JavaScriptEntryLimit.qpp` | `JavaScriptEntryLimit`: the limits of a thread's waits for the gate of a program |
 | `src/QoreV8Stdio.cpp` | Stdio bridge of `process.stdin`, `process.stdout` and `process.stderr` for terminals, pipes and sockets (`kind()`, `read()`, `windowSize()`, `write()`) |
 | `CMakeLists.txt` | Build configuration (new source files added) |

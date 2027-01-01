@@ -1,0 +1,177 @@
+/* -*- mode: c++; indent-tabs-mode: nil -*- */
+/** @file QC_JavaScriptEntryLimit.qpp defines the %Qore JavaScriptEntryLimit class (qoretechnologies/qore#10082) */
+/*
+    Copyright 2026 Qore Technologies, s.r.o.
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+    documentation files (the "Software"), to deal in the Software without restriction, including without limitation
+    the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+    permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all copies or substantial portions of
+    the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+    THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.
+*/
+
+#include "QC_JavaScriptEntryLimit.h"
+
+#include <algorithm>
+#include <chrono>
+#include <limits>
+#include <vector>
+
+namespace {
+// The limits of the calling thread, in the order in which they were made; only the thread itself uses the list
+thread_local std::vector<std::shared_ptr<QoreV8EntryLimit::State>> qore_v8_entry_limits;
+
+// Returns the time of std::chrono::steady_clock in microseconds
+int64 qore_v8_steady_us() {
+    return std::chrono::duration_cast<std::chrono::microseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+// Returns the milliseconds from now to an end, rounded up, or 0 if the end has passed
+int64 qore_v8_remaining_ms(int64 end_us) {
+    int64 now = qore_v8_steady_us();
+    if (end_us <= now) {
+        return 0;
+    }
+    // the end is at most the greatest value, so that this does not wrap
+    int64 us = end_us - now;
+    return us / 1000 + (us % 1000 ? 1 : 0);
+}
+}
+
+QoreV8EntryLimit::QoreV8EntryLimit(int64 ms) : state(std::make_shared<State>()) {
+    assert(ms > 0);
+    int64 now = qore_v8_steady_us();
+    // a limit beyond the greatest time is one at the greatest time
+    state->end_us = ms > (std::numeric_limits<int64>::max() - now) / 1000
+        ? std::numeric_limits<int64>::max()
+        : now + ms * 1000;
+    state->owner = std::this_thread::get_id();
+    qore_v8_entry_limits.push_back(state);
+}
+
+int QoreV8EntryLimit::raiseOtherThread(const char* what, ExceptionSink* xsink) const {
+    xsink->raiseException("JAVASCRIPT-ENTRY-LIMIT-ERROR", "the JavaScriptEntryLimit object was %s in another thread "
+        "than the one that made it; it limits only the waits of the thread that made it", what);
+    return -1;
+}
+
+int QoreV8EntryLimit::release(ExceptionSink* xsink) {
+    if (!state->active.exchange(false)) {
+        return 0;
+    }
+    if (state->owner != std::this_thread::get_id()) {
+        // the list of the thread that made the limit drops it at its next use (see getThreadRemaining())
+        return raiseOtherThread("destroyed", xsink);
+    }
+    auto i = std::find(qore_v8_entry_limits.begin(), qore_v8_entry_limits.end(), state);
+    if (i != qore_v8_entry_limits.end()) {
+        qore_v8_entry_limits.erase(i);
+    }
+    return 0;
+}
+
+int64 QoreV8EntryLimit::getRemaining(ExceptionSink* xsink) const {
+    if (state->owner != std::this_thread::get_id()) {
+        return raiseOtherThread("used", xsink);
+    }
+    return qore_v8_remaining_ms(state->end_us);
+}
+
+bool QoreV8EntryLimit::getThreadRemaining(int64& ms) {
+    bool found = false;
+    int64 end = 0;
+    for (auto i = qore_v8_entry_limits.begin(); i != qore_v8_entry_limits.end();) {
+        // a limit that another thread destroyed
+        if (!(*i)->active.load()) {
+            i = qore_v8_entry_limits.erase(i);
+            continue;
+        }
+        if (!found || (*i)->end_us < end) {
+            end = (*i)->end_us;
+            found = true;
+        }
+        ++i;
+    }
+    if (found) {
+        ms = qore_v8_remaining_ms(end);
+    }
+    return found;
+}
+
+//! Limits the time that the calling thread waits to enter a JavaScript program that another thread uses
+/** One thread at a time runs the code of a JavaScript program: a thread that calls a program, gets or sets a value of
+    it, or runs its event loop while another thread does so waits until the other thread has left the program.  The
+    wait always ends when the waiting thread is cancelled, when its %Qore Program is interrupted or one of its sandbox
+    limits is reached, and when the JavaScript program is terminated; while an object of this class exists, it also
+    ends when the object's time is over, with a \c JAVASCRIPT-PROGRAM-BUSY exception.
+
+    The limit applies to each wait of the thread that makes the object, for every program, from the object's creation
+    until it is destroyed; it does not limit the time that the code of a program runs once the thread has entered it,
+    and it does not apply to other threads, also not to those that the thread starts.  When a thread has more than one
+    of these objects, the earliest end applies; when one of them is destroyed, the others apply as before.  The
+    object belongs to the thread that made it: it cannot be copied, and its use or destruction in another thread raises
+    an exception (the limit then ends, and the limits of the other thread do not change).
+
+    @par Example
+    @code{.py}
+{
+    # the call waits at most 5 seconds for another thread that uses the program
+    JavaScriptEntryLimit limit(5000);
+    auto rv = pgm.getGlobal().getStatus();
+}
+    @endcode
+
+    @since v8 2.6
+*/
+qclass JavaScriptEntryLimit [arg=QoreV8EntryLimit* limit; ns=V8];
+
+//! Starts the limit of the waits of the calling thread to enter JavaScript programs
+/** @param ms the time of the limit in milliseconds from now, greater than 0; a time past the greatest time that the
+    clock can give is the greatest time
+
+    @throw JAVASCRIPT-ENTRY-LIMIT-ERROR \a ms is 0 or less
+*/
+JavaScriptEntryLimit::constructor(int ms) {
+    if (ms <= 0) {
+        xsink->raiseException("JAVASCRIPT-ENTRY-LIMIT-ERROR", "the time of a JavaScriptEntryLimit must be greater "
+            "than 0 ms; got %lld ms", ms);
+        return;
+    }
+    self->setPrivate(CID_JAVASCRIPTENTRYLIMIT, new QoreV8EntryLimit(ms));
+}
+
+//! Ends the limit
+/** @throw JAVASCRIPT-ENTRY-LIMIT-ERROR the object is destroyed in another thread than the one that made it; the limit
+    ends
+*/
+JavaScriptEntryLimit::destructor() {
+    limit->release(xsink);
+    limit->deref(xsink);
+}
+
+//! Objects of this class cannot be copied
+/** @throw JAVASCRIPT-ENTRY-LIMIT-ERROR always: a limit belongs to its thread and its scope
+*/
+JavaScriptEntryLimit::copy() {
+    xsink->raiseException("JAVASCRIPT-ENTRY-LIMIT-ERROR", "a JavaScriptEntryLimit object cannot be copied");
+}
+
+//! Returns the milliseconds that are left until the limit ends
+/** @return the milliseconds, rounded up, or 0 if the limit has ended; the earliest end of all limits of the thread
+    applies to its waits
+
+    @throw JAVASCRIPT-ENTRY-LIMIT-ERROR the method is called in another thread than the one that made the object
+*/
+int JavaScriptEntryLimit::getRemaining() {
+    int64 rv = limit->getRemaining(xsink);
+    return *xsink ? QoreValue() : rv;
+}

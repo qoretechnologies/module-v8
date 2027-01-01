@@ -1,0 +1,391 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# A thread that waits to enter a JavaScript program that another thread uses leaves the wait when it is cancelled,
+# when its Program is interrupted, when the program is terminated and at the end of its JavaScriptEntryLimit
+# (qoretechnologies/qore#10082); the waiting threads enter in the order in which they came
+%no-child-restrictions
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%exec-class JsEntryGateTest
+
+#! The program's code: run() calls a function of the caller while the caller's thread is in the program
+const Source = "globalThis.run = (f) => f();
+globalThis.id = () => 'js';
+globalThis.order = [];
+globalThis.mark = (n) => { globalThis.order.push(n); return n; };
+globalThis.getOrder = () => globalThis.order.join(',');
+";
+
+#! A thread that is in a program until the test lets it leave
+class Holder {
+    public {
+        #! the thread
+        int tid;
+        #! decremented to let the thread leave the program
+        Counter release(1);
+    }
+
+    private {
+        Counter held(1);
+        Queue done();
+        *string result;
+    }
+
+    #! Enters the program with its run() function, and calls \a inside in it, after the program is held
+    constructor(V8::JavaScriptObject global, *code inside) {
+        tid = background sub () {
+            try {
+                global.run(sub () {
+                    held.dec();
+                    release.waitForZero();
+                    if (inside) {
+                        inside();
+                    }
+                });
+                done.push("ok");
+            } catch (hash<ExceptionInfo> ex) {
+                done.push(ex.err);
+            }
+        }();
+        held.waitForZero();
+    }
+
+    #! Lets the thread leave the program, and returns "ok" or the error of the thread; also when called again
+    string end() {
+        # the test can have let it leave already
+        if (release.getCount()) {
+            release.dec();
+        }
+        return result ?? (result = done.get(1m));
+    }
+}
+
+#! A thread that calls code and gives its result or its error
+class Entry {
+    public {
+        int tid;
+    }
+
+    private {
+        Queue result();
+    }
+
+    constructor(code call) {
+        tid = background sub () {
+            try {
+                result.push(call());
+            } catch (hash<ExceptionInfo> ex) {
+                result.push(ex.err);
+            }
+        }();
+    }
+
+    auto get() {
+        return result.get(1m);
+    }
+}
+
+class JsEntryGateTest inherits QUnit::Test {
+    private {
+        #! the threads that wait for a program's gate, from the debug hook
+        Queue waiting();
+    }
+
+    constructor() : Test("js-entry-gate", "1.0", \ARGV) {
+        addTestCase("a waiting thread enters when the other one leaves", \enterAfterTest());
+        addTestCase("the waiting threads enter in the order in which they came", \orderTest());
+        addTestCase("the owner enters again for its nested entries", \nestedTest());
+        addTestCase("a cancellation ends the wait", \cancelTest());
+        addTestCase("a cancellation ends the wait to run the event loop", \cancelSpinTest());
+        addTestCase("an interrupt of the Program ends the wait", \interruptTest());
+        addTestCase("the termination of the program ends the wait", \terminateTest());
+        addTestCase("two threads that enter two programs in opposite order", \oppositeOrderTest());
+        addTestCase("the wait ends with the limit", \limitTest());
+        addTestCase("nested limits: the earlier end applies", \nestedLimitsTest());
+        addTestCase("a limit ends with its scope, also by an exception", \limitScopeTest());
+        addTestCase("the limit's arguments and its copy", \limitArgsTest());
+        addTestCase("a limit is used or destroyed in another thread", \limitOtherThreadTest());
+        set_return_value(main());
+    }
+
+    setUp() {
+        waiting.clear();
+        if (hooks()) {
+            call_function("V8::dbg_gate_wait_hook", sub () { waiting.push(gettid()); });
+        }
+    }
+
+    tearDown() {
+        if (hooks()) {
+            call_function("V8::dbg_gate_wait_hook");
+        }
+    }
+
+    enterAfterTest() {
+        needHooks();
+        JavaScriptProgram js(Source, "gate.js");
+        V8::JavaScriptObject g = js.getGlobal();
+        Holder h(g);
+        on_exit h.end();
+        Entry e(auto sub () { return g.id(); });
+        assertEq(e.tid, waiting.get(1m));
+        assertEq("ok", h.end());
+        assertEq("js", e.get());
+    }
+
+    orderTest() {
+        needHooks();
+        JavaScriptProgram js(Source, "gate.js");
+        V8::JavaScriptObject g = js.getGlobal();
+        Holder h(g);
+        on_exit h.end();
+        Entry b(auto sub () { return g.mark("b"); });
+        assertEq(b.tid, waiting.get(1m));
+        Entry c(auto sub () { return g.mark("c"); });
+        assertEq(c.tid, waiting.get(1m));
+        assertEq("ok", h.end());
+        assertEq("b", b.get());
+        assertEq("c", c.get());
+        assertEq("b,c", g.getOrder());
+    }
+
+    nestedTest() {
+        JavaScriptProgram js(Source, "gate.js");
+        V8::JavaScriptObject g = js.getGlobal();
+        assertEq("js", g.run(auto sub () { return g.run(auto sub () { return g.id(); }); }));
+        # no thread waited, and the gate is free again
+        assertEq("js", g.id());
+        if (hooks()) {
+            assertEq(0, waiting.size());
+        }
+    }
+
+    cancelTest() {
+        needHooks();
+        JavaScriptProgram js(Source, "gate.js");
+        V8::JavaScriptObject g = js.getGlobal();
+        Holder h(g);
+        on_exit h.end();
+        Entry e(auto sub () { return g.id(); });
+        assertEq(e.tid, waiting.get(1m));
+        assertTrue(cancel_thread(e.tid, "test"));
+        assertEq("THREAD-CANCELLED", e.get());
+        assertEq("ok", h.end());
+        # the thread's place in the queue is free: the next entry does not wait
+        assertEq("js", g.id());
+    }
+
+    cancelSpinTest() {
+        needHooks();
+        JavaScriptProgram js(Source, "gate.js");
+        V8::JavaScriptObject g = js.getGlobal();
+        Holder h(g);
+        on_exit h.end();
+        Entry e(auto sub () { return js.spinEventLoop(); });
+        assertEq(e.tid, waiting.get(1m));
+        assertTrue(cancel_thread(e.tid, "test"));
+        assertEq("THREAD-CANCELLED", e.get());
+        assertEq("ok", h.end());
+        assertEq(0, js.spinEventLoop());
+    }
+
+    interruptTest() {
+        needHooks();
+        JavaScriptProgram js(Source, "gate.js");
+        V8::JavaScriptObject g = js.getGlobal();
+        SandboxManager sm();
+        # the governed code only calls the program
+        sm.setUncontrolledApiPolicy(True);
+        sm.setFilesystemDefaultPolicy(True);
+        sm.setNetworkDefaultPolicy(True);
+        sm.setNetworkBindDefaultPolicy(True);
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.setSandboxManager(sm);
+        Holder h(g);
+        on_exit h.end();
+        Entry e(auto sub () { return SandboxManager::callGoverned(auto sub () { return g.id(); }, p); });
+        assertEq(e.tid, waiting.get(1m));
+        sm.requestInterrupt();
+        assertEq("PROGRAM-INTERRUPTED", e.get());
+        assertEq("ok", h.end());
+        assertEq("js", g.id());
+    }
+
+    terminateTest() {
+        needHooks();
+        JavaScriptProgram js(Source, "gate.js");
+        V8::JavaScriptObject g = js.getGlobal();
+        Holder h(g);
+        on_exit h.end();
+        Entry e(auto sub () { return g.id(); });
+        assertEq(e.tid, waiting.get(1m));
+        js.terminate();
+        assertEq("JAVASCRIPT-PROGRAM-ERROR", e.get());
+        h.end();
+        assertTrue(js.isTerminated());
+        # no thread enters the program any more
+        assertThrows("JAVASCRIPT-PROGRAM-ERROR", sub () { g.id(); });
+    }
+
+    oppositeOrderTest() {
+        needHooks();
+        # each thread, in one program, enters the other one, which the other thread is in: the cancellation of one
+        # ends its wait, and it leaves its program, which the other one then enters
+        oppositeOrder(sub (Holder a, Holder b) {
+            assertTrue(cancel_thread(a.tid, "test"));
+        }, NOTHING, ("THREAD-CANCELLED", "js"));
+        # the same with the limit of one of them
+        oppositeOrder(NOTHING, 100, ("JAVASCRIPT-PROGRAM-BUSY", "js"));
+    }
+
+    private oppositeOrder(*code stop, *int a_limit, list<string> expected) {
+        JavaScriptProgram js1(Source, "gate1.js");
+        JavaScriptProgram js2(Source, "gate2.js");
+        V8::JavaScriptObject g1 = js1.getGlobal();
+        V8::JavaScriptObject g2 = js2.getGlobal();
+        Queue a_result();
+        Queue b_result();
+        code enter = sub (V8::JavaScriptObject g, Queue result, *int ms) {
+            try {
+                *JavaScriptEntryLimit limit = ms ? new JavaScriptEntryLimit(ms) : NOTHING;
+                result.push(g.id());
+            } catch (hash<ExceptionInfo> ex) {
+                result.push(ex.err);
+            }
+        };
+        Holder a(g1, sub () { enter(g2, a_result, a_limit); });
+        Holder b(g2, sub () { enter(g1, b_result, NOTHING); });
+        a.release.dec();
+        assertEq(a.tid, waiting.get(1m));
+        b.release.dec();
+        assertEq(b.tid, waiting.get(1m));
+        if (stop) {
+            stop(a, b);
+        }
+        assertEq(expected[0], a_result.get(1m));
+        assertEq(expected[1], b_result.get(1m));
+        assertEq("ok", a.end());
+        assertEq("ok", b.end());
+        assertEq("js", g1.id());
+        assertEq("js", g2.id());
+    }
+
+    limitTest() {
+        JavaScriptProgram js(Source, "gate.js");
+        V8::JavaScriptObject g = js.getGlobal();
+        Holder h(g);
+        on_exit h.end();
+        date start = now_us();
+        {
+            JavaScriptEntryLimit limit(200);
+            assertThrows("JAVASCRIPT-PROGRAM-BUSY", sub () { g.id(); });
+        }
+        assertTrue(now_us() - start >= 200ms, "not before the limit");
+        # without the limit, an entry waits: the owner leaves meanwhile
+        if (hooks()) {
+            call_function("V8::dbg_gate_wait_hook", sub () { h.release.dec(); });
+            assertEq("js", g.id());
+        }
+    }
+
+    nestedLimitsTest() {
+        JavaScriptProgram js(Source, "gate.js");
+        V8::JavaScriptObject g = js.getGlobal();
+        Holder h(g);
+        on_exit h.end();
+        JavaScriptEntryLimit outer(60000);
+        date start = now_us();
+        {
+            JavaScriptEntryLimit inner(100);
+            assertThrows("JAVASCRIPT-PROGRAM-BUSY", sub () { g.id(); });
+        }
+        assertTrue(now_us() - start < 30s, "the inner limit applies");
+        # the outer limit is as before
+        assertGt(50000, outer.getRemaining());
+        assertTrue(outer.getRemaining() <= 60000);
+
+        # an outer limit that ends earlier applies within a later inner one
+        JavaScriptEntryLimit early(100);
+        start = now_us();
+        {
+            JavaScriptEntryLimit late(60000);
+            assertThrows("JAVASCRIPT-PROGRAM-BUSY", sub () { g.id(); });
+        }
+        assertTrue(now_us() - start < 30s, "the outer limit applies");
+    }
+
+    limitScopeTest() {
+        needHooks();
+        JavaScriptProgram js(Source, "gate.js");
+        V8::JavaScriptObject g = js.getGlobal();
+        Holder h(g);
+        JavaScriptEntryLimit outer(60000);
+        try {
+            JavaScriptEntryLimit inner(1);
+            throw "TEST-ERROR";
+        } catch (hash<ExceptionInfo> ex) {
+            assertEq("TEST-ERROR", ex.err);
+        }
+        # the thread waits with the outer limit only: it enters when the owner leaves
+        call_function("V8::dbg_gate_wait_hook", sub () { h.release.dec(); });
+        assertEq("js", g.id());
+        assertEq("ok", h.end());
+        assertGt(50000, outer.getRemaining());
+    }
+
+    limitArgsTest() {
+        assertThrows("JAVASCRIPT-ENTRY-LIMIT-ERROR", sub () { JavaScriptEntryLimit l(0); });
+        assertThrows("JAVASCRIPT-ENTRY-LIMIT-ERROR", sub () { JavaScriptEntryLimit l(-1); });
+        JavaScriptEntryLimit l(1000);
+        assertThrows("JAVASCRIPT-ENTRY-LIMIT-ERROR", "cannot be copied", sub () { l.copy(); });
+        int left = l.getRemaining();
+        assertTrue(left > 0 && left <= 1000);
+        # a time past the greatest one is the greatest one
+        JavaScriptEntryLimit far(MAXINT);
+        assertGt(1000, far.getRemaining());
+        # a program that no other thread uses is entered at once
+        JavaScriptProgram js(Source, "gate.js");
+        assertEq("js", js.getGlobal().id());
+    }
+
+    limitOtherThreadTest() {
+        JavaScriptEntryLimit l(60000);
+        Queue q();
+        background sub () {
+            try {
+                l.getRemaining();
+                q.push("none");
+            } catch (hash<ExceptionInfo> ex) {
+                q.push(ex.err);
+            }
+        }();
+        assertEq("JAVASCRIPT-ENTRY-LIMIT-ERROR", q.get(1m));
+
+        JavaScriptEntryLimit other(60000);
+        background sub () {
+            try {
+                delete other;
+                q.push("none");
+            } catch (hash<ExceptionInfo> ex) {
+                q.push(ex.err);
+            }
+        }();
+        assertEq("JAVASCRIPT-ENTRY-LIMIT-ERROR", q.get(1m));
+        # the limit that this thread made is as before
+        assertGt(50000, l.getRemaining());
+    }
+
+    private static bool hooks() {
+        return existsFunction("V8::dbg_gate_wait_hook");
+    }
+
+    private needHooks() {
+        if (!hooks()) {
+            testSkip("the debug hooks of the v8 module are missing (a module built without debugging)");
+        }
+    }
+}

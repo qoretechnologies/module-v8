@@ -224,6 +224,8 @@ class OnDemandAppProgramsTest inherits QUnit::Test {
         # the pool's initialization registers nothing: the app is registered in the pool's program afterwards
         string script = "var exports = {};
 globalThis.program = String(Math.random());
+// as a catalogue's
+globalThis.runWithTimeout = (p, ms) => p;
 const text = (n) => ({display_name: n, short_desc: n, desc: n});
 exports.actionsCatalogue = {registerAppActions: (api) => {
     api.registerApp({name: 'SharedEvents', ...text('SharedEvents'), groups: ['Other'], logo: 'PHN2Zy8+',
@@ -238,6 +240,8 @@ exports.actionsCatalogue = {registerAppActions: (api) => {
         },
         event_info: {desc: 'events', type: {type: 'hash', fields: {program: {type: 'string',
             display_name: 'p', short_desc: 'p', desc: 'p'}}}}});
+    api.registerAction({app: 'SharedEvents', action: 'where', ...text('where'), action_code: 2,
+        api_function: async () => ({program})});
 }};
 ";
         JavaScriptProgramPool pool(script, getenv("QORE_V8_TEST_APP_DIR") + "/shared-events.js",
@@ -257,8 +261,40 @@ exports.actionsCatalogue = {registerAppActions: (api) => {
             Events events("SharedEvents");
             on_exit events.stop();
             assertEq(shared, events.next().program, sprintf("start %d", i + 1));
+            if (i) {
+                continue;
+            }
+            # a call of the catalogue waits for its program, which the event function holds, until the call's time
+            # limit (qoretechnologies/qore#10082)
+            date limit = TypeScriptActionInterface::getCallTimeout();
+            TypeScriptActionInterface::setCallTimeout(1s);
+            on_exit TypeScriptActionInterface::setCallTimeout(limit);
+            date start = now_us();
+            assertThrows("JAVASCRIPT-PROGRAM-BUSY", sub () { provider("SharedEvents", "where").doRequest({}); });
+            assertTrue(now_us() - start >= 1s, "not before the limit");
+            # a call that waits for the program ends when its thread is cancelled, at its first wait
+            if (existsFunction("V8::dbg_gate_wait_hook")) {
+                Queue waiting();
+                call_function("V8::dbg_gate_wait_hook", sub () { waiting.push(gettid()); });
+                on_exit call_function("V8::dbg_gate_wait_hook");
+                TypeScriptActionInterface::setCallTimeout(1h);
+                Queue result();
+                int tid = background sub () {
+                    try {
+                        result.push(provider("SharedEvents", "where").doRequest({}));
+                    } catch (hash<ExceptionInfo> ex) {
+                        result.push(ex.err);
+                    }
+                }();
+                assertEq(tid, waiting.get(1m));
+                assertTrue(cancel_thread(tid, "test"));
+                assertEq("THREAD-CANCELLED", result.get(1m));
+                assertEq(0, waiting.size(), "no second wait");
+            }
         }
         assertEq(0, programs.size());
+        # the catalogue's program answers when no event function holds it
+        assertEq({"program": shared}, provider("SharedEvents", "where").doRequest({}));
     }
 
     directFailingEventTest() {

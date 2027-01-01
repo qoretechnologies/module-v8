@@ -879,8 +879,14 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             TypeScriptProxy::valueNames(args));
         on_error TSAI::error("%s", TypeScriptActionDataProviderBase::getLoggedException($1, args, api.app));
 
+        # another thread can use the app's program, such as one that waits for an event function in it: each wait of
+        # this call to enter the program ends with JAVASCRIPT-PROGRAM-BUSY at the call's time limit
+        # (qoretechnologies/qore#10082); for an event function, which runs until it is stopped, only its start
+        date entry_end = start + (api.to ?? TsaiProcessState::Internal.getCallTimeout());
+
         auto v;
         try {
+            JavaScriptEntryLimit entry_limit = TypeScriptActionDataProviderBase::getEntryLimit(entry_end);
             # the function is the app's own only for some calls; see guardCall() and guardTableChange() for the others
             TsaiProcessState::spinBeforeCall(api.async_call, api.label);
             v = call_function_args(api.async_call, args);
@@ -903,6 +909,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             JavaScriptProgram js = v.getProgram();
             # an unlimited call (an event function) runs until its events are stopped
             if (!api.unlimited) {
+                JavaScriptEntryLimit entry_limit = TypeScriptActionDataProviderBase::getEntryLimit(entry_end);
                 code run = js.getGlobal().runWithTimeout.toData();
                 int ms = (api.to ?? TsaiProcessState::Internal.getCallTimeout()).durationMilliseconds();
                 TSAI::debug("%y: running Promise with async timeout: %dms", api.label, ms);
@@ -949,6 +956,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             }
 
             try {
+                JavaScriptEntryLimit entry_limit = TypeScriptActionDataProviderBase::getEntryLimit(entry_end);
                 v = v.then(sub (auto val) {
                     push_val("then", val);
                 }, sub (auto e) {
@@ -961,6 +969,11 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 # and the error is the result, so that the call does not wait forever
                 wait_tid = background sub () {
                     try {
+                        # the thread that waits for the result of a call with a time limit waits for the program
+                        # within it too; the one of an event function waits for as long as it runs
+                        *JavaScriptEntryLimit wait_limit = api.unlimited
+                            ? NOTHING
+                            : TypeScriptActionDataProviderBase::getEntryLimit(entry_end);
                         v.wait();
                     } catch (hash<ExceptionInfo> ex) {
                         q.push({
@@ -1049,6 +1062,14 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 && api.type != "search_records") {
             take_update(rv.connection_update);
         }
+    }
+
+    #! Returns the limit of the waits of the calling thread to enter a program, which ends at the given time
+    /** A time that has passed gives the shortest limit: the next wait ends at once
+    */
+    private:internal static JavaScriptEntryLimit getEntryLimit(date end) {
+        int ms = (end - now_us()).durationMilliseconds();
+        return new JavaScriptEntryLimit(ms > 0 ? ms : 1);
     }
 
     #! Returns a text of an error without the logins of addresses, headers and assignments in it

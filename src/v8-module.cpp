@@ -26,6 +26,7 @@
 #include "QC_JavaScriptObject.h"
 #include "QC_JavaScriptPromise.h"
 #include "QC_SandboxCapture.h"
+#include "QC_JavaScriptEntryLimit.h"
 #include "QoreV8CallReference.h"
 #include "QoreV8Program.h"
 #include "QoreV8Environment.h"
@@ -427,6 +428,17 @@ static QoreValue f_dbg_entry_hook(const QoreListNode* args, RuntimeConfig& rc, E
     return QoreValue();
 }
 
+//! Sets the code that a thread calls when it starts to wait for a program that another thread uses
+/** Debug builds only, for tests (qoretechnologies/qore#10082): the thread is in the queue of the program's gate; the
+    hook must not use a JavaScript program
+
+    @param hook the code to call, or no value to remove it
+*/
+static QoreValue f_dbg_gate_wait_hook(const QoreListNode* args, RuntimeConfig& rc, ExceptionSink* xsink) {
+    qore_v8_dbg_set_gate_wait_hook(get_param_value(args, 0).get<const ResolvedCallReferenceNode>(), xsink);
+    return QoreValue();
+}
+
 //! Makes an unused object in the C++ heap of a program that tells when it is finalized
 /** Debug builds only, for tests (see qore_v8_dbg_cleanup_probe())
 
@@ -614,6 +626,7 @@ static QoreStringNode* v8_module_init_intern(bool repeat) {
         V8NS->addSystemClass(initJavaScriptObjectClass(*V8NS));
         V8NS->addSystemClass(initJavaScriptPromiseClass(*V8NS));
         V8NS->addSystemClass(initSandboxCaptureClass(*V8NS));
+        V8NS->addSystemClass(initJavaScriptEntryLimitClass(*V8NS));
 #ifdef QORE_HAVE_PRIVATE_DATA_VALUE_CHECK
         qore_class_set_private_data_visitor(QC_JAVASCRIPTPROGRAM, qore_v8_program_check_values);
         qore_class_set_private_data_visitor(QC_TYPESCRIPTPROGRAM, qore_v8_program_check_values);
@@ -637,6 +650,9 @@ static QoreStringNode* v8_module_init_intern(bool repeat) {
             QDOM_PROCESS | QDOM_UNCONTROLLED_API, nothingTypeInfo, 1, codeOrNothingTypeInfo, QORE_PARAM_NO_ARG,
             "hook");
         V8NS->addBuiltinVariant("dbg_entry_hook", f_dbg_entry_hook, QCF_NO_FLAGS,
+            QDOM_PROCESS | QDOM_UNCONTROLLED_API, nothingTypeInfo, 1, codeOrNothingTypeInfo, QORE_PARAM_NO_ARG,
+            "hook");
+        V8NS->addBuiltinVariant("dbg_gate_wait_hook", f_dbg_gate_wait_hook, QCF_NO_FLAGS,
             QDOM_PROCESS | QDOM_UNCONTROLLED_API, nothingTypeInfo, 1, codeOrNothingTypeInfo, QORE_PARAM_NO_ARG,
             "hook");
         V8NS->addBuiltinVariant("dbg_cleanup_probe", f_dbg_cleanup_probe, QCF_NO_FLAGS,
@@ -765,6 +781,7 @@ static void v8_module_delete() {
         qore_v8_dbg_set_env_write_hook(nullptr, &xsink);
         qore_v8_dbg_set_heap_check_hook(nullptr, &xsink);
         qore_v8_dbg_set_entry_hook(nullptr, &xsink);
+        qore_v8_dbg_set_gate_wait_hook(nullptr, &xsink);
     }
 #endif
     if (V8NS) {

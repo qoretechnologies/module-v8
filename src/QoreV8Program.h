@@ -210,6 +210,8 @@ typedef std::unique_ptr<node::CommonEnvironmentSetup, QoreV8SetupDeleter> qore_v
 #include <memory>
 #include <optional>
 #include <list>
+#include <deque>
+#include <thread>
 
 // Forward declarations for tracking wrapper data
 struct QoreV8NamespaceData;
@@ -353,6 +355,27 @@ public:
 
     //! Terminates the JavaScript code that runs in the program, from any thread; the program cannot be used any more
     DLLLOCAL void terminate();
+
+    //! Enters the gate of the program's entries for the calling thread (qoretechnologies/qore#10082)
+    /** A thread runs code of the program only while it owns the gate: the owner enters it again for its nested
+        entries, and each other thread waits for it, in the order in which they came.  The wait ends when the gate is
+        handed to the thread, when the thread is cancelled, its Program is interrupted or one of its sandbox limits is
+        reached (QoreCondition::waitWithInterrupt()), when the program is terminated, and at the earliest end of the
+        thread's JavaScriptEntryLimit objects.
+
+        Called after the thread is counted as a user of the program (opcount) and before it takes the isolate lock;
+        the thread holds no other lock of the program meanwhile.
+
+        @param xsink for the exception, or nullptr for none
+
+        @return 0 if the thread owns the gate; -1 if not, with the exception in \a xsink
+    */
+    DLLLOCAL int enterGate(ExceptionSink* xsink);
+
+    //! Leaves the gate after an entry for which enterGate() succeeded, after the isolate lock is released
+    /** The outermost entry of the owner hands the gate to the first waiting thread; never throws
+    */
+    DLLLOCAL void leaveGate();
 
     //! Requests a check of the program's heap from any thread: if it exceeds the cap, the code is terminated
     DLLLOCAL void requestHeapCheck(int64 cap);
@@ -1236,6 +1259,44 @@ protected:
     int64 restricted_max_body_size = 0;
     //! set when the program's code is terminated, from another thread (qoretechnologies/qore#6845)
     std::atomic<bool> terminated{false};
+    //! guards the gate of the program's entries (see enterGate()); a leaf lock: no other lock is taken while it is
+    //! held, and no Qore code is run
+    QoreThreadLock gate_m;
+    //! signaled when the gate is handed to a waiting thread, and when the program is terminated
+    QoreCondition gate_cond;
+    //! the thread that owns the gate, or no thread
+    std::thread::id gate_owner;
+    //! the number of the owner's entries
+    unsigned gate_depth = 0;
+    //! the threads that wait for the gate, in the order in which they came
+    std::deque<std::thread::id> gate_queue;
+
+    //! Hands the gate to the first waiting thread, if any; gate_m is held
+    DLLLOCAL void handOnGateLocked();
+
+    //! Gives up the wait of the calling thread for the gate, also if it was handed to it meanwhile; gate_m is held
+    DLLLOCAL void leaveGateQueueLocked(std::thread::id self);
+
+    //! Leaves the gate and then ends the use of the program, at the end of a run of the event loop
+    /** Made after enterGate() has succeeded; destroyed after the isolate lock is released
+    */
+    class QoreV8SpinExit {
+    public:
+        DLLLOCAL QoreV8SpinExit(QoreV8Program* pgm, ExceptionSink* xsink) : pgm(pgm), xsink(xsink) {
+        }
+
+        DLLLOCAL ~QoreV8SpinExit() {
+            pgm->leaveGate();
+            pgm->decrementOpcount(xsink);
+        }
+
+        QoreV8SpinExit(const QoreV8SpinExit&) = delete;
+        QoreV8SpinExit& operator=(const QoreV8SpinExit&) = delete;
+
+    private:
+        QoreV8Program* pgm;
+        ExceptionSink* xsink;
+    };
     //! the end mark of the program: no foreground task of its isolate is run once it is set (see QoreV8Platform)
     std::shared_ptr<QoreV8EndMark> end_mark;
     //! set when the platform's tasks are drained at the end of the program; guarded by the isolate's lock
@@ -1465,6 +1526,15 @@ DLLLOCAL void qore_v8_dbg_set_entry_hook(const ResolvedCallReferenceNode* hook, 
 //! Calls the hook of qore_v8_dbg_set_entry_hook(), if any
 DLLLOCAL void qore_v8_dbg_entry();
 
+//! Sets the code that a thread calls when it starts to wait for the gate of a program (see QoreV8Program::enterGate())
+/** Debug builds only, for tests: the thread is in the queue of the gate, and holds no lock of the program; the hook
+    must not use a JavaScript program or call fork()
+*/
+DLLLOCAL void qore_v8_dbg_set_gate_wait_hook(const ResolvedCallReferenceNode* hook, ExceptionSink* xsink);
+
+//! Calls the hook of qore_v8_dbg_set_gate_wait_hook(), if any
+DLLLOCAL void qore_v8_dbg_gate_wait();
+
 //! Makes an unused object in V8's heap for C++ objects that tells when it is finalized; debug builds only, for tests
 /** @param isolate the isolate of a program, with its lock held; the process has one such object at a time
     @param in_cleanup the object stays used until Node.js cleans up the environment, where a garbage collection finds
@@ -1583,6 +1653,13 @@ public:
         qore_v8_dbg_entry();
 #endif
 
+        // a thread waits here while another thread uses the program, until it is cancelled or interrupted, the program
+        // is terminated or the thread's JavaScriptEntryLimit ends, but not without an end (qoretechnologies/qore#10082)
+        if (pgm->enterGate(silent ? nullptr : xsink)) {
+            return;
+        }
+        gate_entered = true;
+
         // Now opcount > 0, so deleteIntern() will defer destruction — safe to create
         // V8 objects without the Qore mutex (V8 Locker provides its own synchronization)
         locker.emplace(pgm->isolate);
@@ -1647,6 +1724,10 @@ public:
             handle_scope.reset();
             isolate_scope.reset();
             locker.reset();
+            // after the isolate lock: the next owner takes it at once
+            if (gate_entered) {
+                pgm->leaveGate();
+            }
             pgm->decrementOpcount(xsink);
         }
     }
@@ -1688,6 +1769,8 @@ private:
     bool initialized = false;
     //! set when the helper entered the heap check scope of the program
     bool heap_check_scope = false;
+    //! set when the helper owns the gate of the program's entries (see QoreV8Program::enterGate())
+    bool gate_entered = false;
 
     std::optional<v8::Locker> locker;
     std::optional<v8::Isolate::Scope> isolate_scope;

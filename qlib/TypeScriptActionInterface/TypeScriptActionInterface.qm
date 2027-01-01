@@ -53,7 +53,7 @@
 # 2.3.0: the streams of a process are ended by one thread at a time
 %requires process >= 2.3.0
 # 2.4.2: JavaScriptProgram::spinFunctionOnce(), also in a child process created with fork()
-%requires v8 >= 2.4.2
+%requires v8 >= 2.6
 %requires yaml
 %requires uuid
 
@@ -1001,6 +1001,12 @@ rest_modifiers: {
       function ends; an event function whose app the catalogue's new programs cannot load (an app registered in the
       catalogue's program after its initialization, or one with no load path) still runs in the catalogue's program
       (<a href="https://github.com/qoretechnologies/qore/issues/10082">issue 10082</a>)
+    - the module requires v8 2.6; a call without a process server or an in-process pool that waits for its program
+      while another thread uses it, such as one that waits for an event function in the catalogue's program, ends with
+      \c JAVASCRIPT-PROGRAM-BUSY at the call's time limit (the start of an event function likewise), and at once when
+      its thread is cancelled or its Program is interrupted; it waited without an end before.  Such a cancellation or
+      interrupt in the pass of the event loop before a call was ignored, and the call waited again: it now ends the
+      call (<a href="https://github.com/qoretechnologies/qore/issues/10082">issue 10082</a>)
 
     @section TypeScriptActionInterface_v1_6 TypeScriptActionInterface v1.6
     - the module requires DataProvider 3.71

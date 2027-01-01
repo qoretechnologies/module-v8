@@ -24,6 +24,7 @@
 
 #include "QC_JavaScriptObject.h"
 #include "QC_JavaScriptPromise.h"
+#include "QC_JavaScriptEntryLimit.h"
 #include "QoreV8Program.h"
 #include "QoreV8StackLocationHelper.h"
 #include "QoreV8NamespaceWrapper.h"
@@ -392,6 +393,12 @@ void QoreV8Program::terminate() {
     if (end_mark) {
         end_mark->set();
     }
+    // the threads that wait for the gate leave with the error of a terminated program (qoretechnologies/qore#10082);
+    // a forked child has no other thread
+    if (!qore_v8_forked_child()) {
+        AutoLocker al(gate_m);
+        gate_cond.broadcast();
+    }
     // a forked child does not stop the environment it abandons, and takes no lock that another thread of the parent
     // could have held when the process was copied
     if (!qore_v8_forked_child()) {
@@ -466,6 +473,10 @@ std::mutex entry_hook_lock;
 //! the code that a thread calls before it takes the isolate lock; see qore_v8_dbg_set_entry_hook()
 std::atomic<ResolvedCallReferenceNode*> entry_hook{nullptr};
 
+std::mutex gate_wait_hook_lock;
+//! the code that a thread calls when it starts to wait for the gate of a program; see qore_v8_dbg_set_gate_wait_hook()
+std::atomic<ResolvedCallReferenceNode*> gate_wait_hook{nullptr};
+
 //! Calls the hook of qore_v8_dbg_set_heap_check_hook(), if any, with the cap of the check
 void qore_v8_dbg_heap_check(int64 cap) {
     ExceptionSink xsink;
@@ -530,6 +541,37 @@ void qore_v8_dbg_entry() {
     }
     if (xsink) {
         printd(0, "qore_v8_dbg_entry(): the hook raised %s\n", xsink.getExceptionErr().getTypeName());
+        xsink.clear();
+    }
+}
+
+void qore_v8_dbg_set_gate_wait_hook(const ResolvedCallReferenceNode* hook, ExceptionSink* xsink) {
+    ResolvedCallReferenceNode* new_hook = hook ? hook->refRefSelf() : nullptr;
+    ReferenceHolder<ResolvedCallReferenceNode> old(xsink);
+    if (qore_v8_forked_child()) {
+        old = gate_wait_hook.exchange(new_hook);
+        return;
+    }
+    std::lock_guard<std::mutex> l(gate_wait_hook_lock);
+    old = gate_wait_hook.exchange(new_hook);
+}
+
+void qore_v8_dbg_gate_wait() {
+    ExceptionSink xsink;
+    {
+        ReferenceHolder<ResolvedCallReferenceNode> hook(&xsink);
+        {
+            std::lock_guard<std::mutex> l(gate_wait_hook_lock);
+            ResolvedCallReferenceNode* h = gate_wait_hook.load();
+            if (!h) {
+                return;
+            }
+            hook = h->refRefSelf();
+        }
+        ValueHolder rv(hook->execValue(nullptr, &xsink), &xsink);
+    }
+    if (xsink) {
+        printd(0, "qore_v8_dbg_gate_wait(): the hook raised %s\n", xsink.getExceptionErr().getTypeName());
         xsink.clear();
     }
 }
@@ -3402,6 +3444,13 @@ int QoreV8Program::spinOnce(ExceptionSink* xsink, bool wait) {
     qore_v8_dbg_entry();
 #endif
 
+    // a thread waits here while another thread uses the program, but not without an end (see enterGate())
+    if (enterGate(xsink)) {
+        decrementOpcount(xsink);
+        return -1;
+    }
+    QoreV8SpinExit spin_exit(this, xsink);
+
     int rv;
     {
         v8::Locker locker(isolate);
@@ -3471,7 +3520,6 @@ int QoreV8Program::spinOnce(ExceptionSink* xsink, bool wait) {
         resetPendingHandles();
     }
 
-    decrementOpcount(xsink);
     return rv;
 }
 
@@ -3484,6 +3532,13 @@ int QoreV8Program::spinEventLoop(ExceptionSink* xsink) {
 #ifdef DEBUG
     qore_v8_dbg_entry();
 #endif
+
+    // a thread waits here while another thread uses the program, but not without an end (see enterGate())
+    if (enterGate(xsink)) {
+        decrementOpcount(xsink);
+        return -1;
+    }
+    QoreV8SpinExit spin_exit(this, xsink);
 
     int rv;
     {
@@ -3538,8 +3593,91 @@ int QoreV8Program::spinEventLoop(ExceptionSink* xsink) {
         resetPendingHandles();
     }
 
-    decrementOpcount(xsink);
     return rv;
+}
+
+int QoreV8Program::enterGate(ExceptionSink* xsink) {
+    std::thread::id self = std::this_thread::get_id();
+    SafeLocker sl(gate_m);
+    if (gate_owner == self) {
+        ++gate_depth;
+        return 0;
+    }
+    if (gate_owner == std::thread::id() && gate_queue.empty()) {
+        gate_owner = self;
+        gate_depth = 1;
+        return 0;
+    }
+    gate_queue.push_back(self);
+#ifdef DEBUG
+    // without the lock: the hook runs Qore code
+    sl.unlock();
+    qore_v8_dbg_gate_wait();
+    sl.lock();
+#endif
+    while (gate_owner != self) {
+        // the owner of a terminated program leaves it soon, but this thread does not run its code any more
+        if (terminated.load()) {
+            leaveGateQueueLocked(self);
+            if (xsink) {
+                xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "The JavaScriptProgram was terminated and can no "
+                    "longer be used");
+            }
+            return -1;
+        }
+        int64 ms = -1;
+        bool limited = QoreV8EntryLimit::getThreadRemaining(ms);
+        if (limited && ms <= 0) {
+            leaveGateQueueLocked(self);
+            if (xsink) {
+                xsink->raiseException("JAVASCRIPT-PROGRAM-BUSY", "another thread used the JavaScript program until "
+                    "the end of the JavaScriptEntryLimit of this thread");
+            }
+            return -1;
+        }
+        // ends at once for a cancellation of the thread, an interrupt of its Program and a sandbox limit, with the
+        // exception in xsink
+        if (gate_cond.waitWithInterrupt(&gate_m, limited ? ms : -1, xsink) == QORE_COND_RESULT_INTERRUPTED) {
+            leaveGateQueueLocked(self);
+            return -1;
+        }
+    }
+    assert(gate_depth == 1);
+    return 0;
+}
+
+void QoreV8Program::leaveGate() {
+    AutoLocker al(gate_m);
+    assert(gate_owner == std::this_thread::get_id());
+    assert(gate_depth);
+    if (--gate_depth) {
+        return;
+    }
+    handOnGateLocked();
+}
+
+void QoreV8Program::handOnGateLocked() {
+    if (gate_queue.empty()) {
+        gate_owner = std::thread::id();
+        return;
+    }
+    gate_owner = gate_queue.front();
+    gate_queue.pop_front();
+    gate_depth = 1;
+    // each waiting thread checks whether it is the new owner
+    gate_cond.broadcast();
+}
+
+void QoreV8Program::leaveGateQueueLocked(std::thread::id self) {
+    if (gate_owner == self) {
+        // the gate was handed to this thread while it ended its wait
+        gate_depth = 0;
+        handOnGateLocked();
+        return;
+    }
+    auto i = std::find(gate_queue.begin(), gate_queue.end(), self);
+    assert(i != gate_queue.end());
+    gate_queue.erase(i);
 }
 
 void QoreV8OwnedFunctionData::setFunction(v8::Isolate* isolate, v8::Local<v8::Function> func) {
