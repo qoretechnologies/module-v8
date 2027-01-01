@@ -336,6 +336,25 @@ const SERVICES: Record<string, IService> = {
     },
     opts: { description: 'd', name: 'n', status: 'open' },
   },
+  firestore: {
+    page: ({ pathname }) =>
+      pathname.endsWith(':listCollectionIds')
+        ? { collectionIds: page(0, 1000).map(({ id }) => `c${id}`) }
+        : page(0, 500).map(({ id }) => ({
+            document: { name: `p/documents/c/d${id}`, fields: {} },
+          })),
+    answer: ({ pathname }) =>
+      pathname.endsWith(':runQuery')
+        ? [{ document: { name: 'p/documents/c/d', fields: {} } }]
+        : { name: 'p/documents/c/d', fields: {} },
+    opts: { data: { a: 1 }, merge: true },
+    reads: /:(runQuery|listCollectionIds) /,
+    // the path of a collection has an odd number of names; the ID of a document is one name
+    typed: ({ path }) =>
+      path[0] === 'collection_path'
+        ? { id: 'c/d?1#x/e', sent: /\/c\/d%3F1%23x(\/e|:runQuery)/, raw: 'd?1' }
+        : { id: 'd?1#x', sent: /\/d%3F1%23x/, raw: 'd?1' },
+  },
   'google-ads': {
     // the query names the number of the rows, and the service gives no more
     page: () => ({

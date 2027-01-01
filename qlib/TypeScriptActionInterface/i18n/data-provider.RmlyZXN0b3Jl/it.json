@@ -492,8 +492,8 @@
           "message": "Il percorso della raccolta Firestore"
         },
         "app.RmlyZXN0b3Jl.action.Z2V0X2RvY3VtZW50.option.Y29sbGVjdGlvbl9wYXRo.desc": {
-          "source": "The full path to the collection containing the document. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection",
-          "message": "Il percorso completo della raccolta contenente il documento. Per le raccolte nidificate, usa il formato: parent_collection/parent_doc_id/nested_collection"
+          "source": "The full path to the collection containing the document. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection. The list of choices has at most the first 1000 collections; for another one, type its ID (users/anna/orders)",
+          "message": "Il percorso completo della raccolta contenente il documento. Per le raccolte nidificate, usa il formato: parent_collection/parent_doc_id/nested_collection. Le opzioni comprendono al massimo le prime 1000 raccolte; per un'altra, digita il suo ID (users/anna/orders)"
         },
         "app.RmlyZXN0b3Jl.action.Z2V0X2RvY3VtZW50.option.ZG9jdW1lbnRfaWQ.display_name": {
           "source": "Document ID",
@@ -504,8 +504,8 @@
           "message": "L'ID del documento da recuperare"
         },
         "app.RmlyZXN0b3Jl.action.Z2V0X2RvY3VtZW50.option.ZG9jdW1lbnRfaWQ.desc": {
-          "source": "The unique identifier of the document you want to retrieve. This is the document ID that was either auto-generated or specified when the document was created.",
-          "message": "L'identificatore univoco del documento che desideri recuperare. È l'ID documento generato automaticamente o specificato al momento della creazione del documento."
+          "source": "The unique identifier of the document you want to retrieve. This is the document ID that was either auto-generated or specified when the document was created. The list of choices has at most the first 500 documents; for another one, type its ID.",
+          "message": "L'identificatore univoco del documento che desideri recuperare. È l'ID documento generato automaticamente o specificato al momento della creazione del documento. Le opzioni comprendono al massimo i primi 500 documenti; per un altro, digita il suo ID."
         },
         "app.RmlyZXN0b3Jl.action.dXBkYXRlX2RvY3VtZW50.display_name": {
           "source": "Update document",
@@ -540,8 +540,8 @@
           "message": "Il percorso della raccolta Firestore"
         },
         "app.RmlyZXN0b3Jl.action.dXBkYXRlX2RvY3VtZW50.option.Y29sbGVjdGlvbl9wYXRo.desc": {
-          "source": "The full path to the collection containing the document. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection",
-          "message": "Il percorso completo della raccolta contenente il documento. Per le raccolte nidificate, usa il formato: parent_collection/parent_doc_id/nested_collection"
+          "source": "The full path to the collection containing the document. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection. The list of choices has at most the first 1000 collections; for another one, type its ID (users/anna/orders). Check it: a wrong ID can hit another collection",
+          "message": "Il percorso completo della raccolta contenente il documento. Per le raccolte nidificate, usa il formato: parent_collection/parent_doc_id/nested_collection. Le opzioni comprendono al massimo le prime 1000 raccolte; per un'altra, digita il suo ID (users/anna/orders). Controllalo: un ID errato può riguardare un'altra raccolta"
         },
         "app.RmlyZXN0b3Jl.action.dXBkYXRlX2RvY3VtZW50.option.ZG9jdW1lbnRfaWQ.display_name": {
           "source": "Document ID",
@@ -552,8 +552,8 @@
           "message": "L'ID del documento da aggiornare"
         },
         "app.RmlyZXN0b3Jl.action.dXBkYXRlX2RvY3VtZW50.option.ZG9jdW1lbnRfaWQ.desc": {
-          "source": "The unique identifier of the document you want to update. The document must exist or the operation will fail.",
-          "message": "L'identificatore univoco del documento che si desidera aggiornare. Il documento deve esistere, altrimenti l'operazione non riuscirà."
+          "source": "The unique identifier of the document you want to update. The document must exist or the operation will fail. The list of choices has at most the first 500 documents; for another one, type its ID. Check it: a wrong ID can hit another document.",
+          "message": "L'identificatore univoco del documento che si desidera aggiornare. Il documento deve esistere, altrimenti l'operazione non riuscirà. Le opzioni comprendono al massimo i primi 500 documenti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro documento."
         },
         "app.RmlyZXN0b3Jl.action.dXBkYXRlX2RvY3VtZW50.option.ZGF0YQ.display_name": {
           "source": "Document data",
@@ -624,8 +624,8 @@
           "message": "Il percorso della raccolta Firestore"
         },
         "app.RmlyZXN0b3Jl.action.ZGVsZXRlX2RvY3VtZW50.option.Y29sbGVjdGlvbl9wYXRo.desc": {
-          "source": "The full path to the collection containing the document. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection",
-          "message": "Il percorso completo della raccolta contenente il documento. Per le raccolte nidificate, usa il formato: parent_collection/parent_doc_id/nested_collection"
+          "source": "The full path to the collection containing the document. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection. The list of choices has at most the first 1000 collections; for another one, type its ID (users/anna/orders). Check it: a wrong ID can hit another collection",
+          "message": "Il percorso completo della raccolta contenente il documento. Per le raccolte nidificate, usa il formato: parent_collection/parent_doc_id/nested_collection. Le opzioni comprendono al massimo le prime 1000 raccolte; per un'altra, digita il suo ID (users/anna/orders). Controllalo: un ID errato può riguardare un'altra raccolta"
         },
         "app.RmlyZXN0b3Jl.action.ZGVsZXRlX2RvY3VtZW50.option.ZG9jdW1lbnRfaWQ.display_name": {
           "source": "Document ID",
@@ -636,8 +636,8 @@
           "message": "L'ID del documento da eliminare"
         },
         "app.RmlyZXN0b3Jl.action.ZGVsZXRlX2RvY3VtZW50.option.ZG9jdW1lbnRfaWQ.desc": {
-          "source": "The unique identifier of the document you want to delete. The document must exist or the operation will fail.",
-          "message": "L'identificatore univoco del documento che desideri eliminare. Il documento deve esistere, altrimenti l'operazione non riuscirà."
+          "source": "The unique identifier of the document you want to delete. The document must exist or the operation will fail. The list of choices has at most the first 500 documents; for another one, type its ID. Check it: a wrong ID can hit another document.",
+          "message": "L'identificatore univoco del documento che desideri eliminare. Il documento deve esistere, altrimenti l'operazione non riuscirà. Le opzioni comprendono al massimo i primi 500 documenti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro documento."
         },
         "app.RmlyZXN0b3Jl.action.bGlzdF9kb2N1bWVudHM.display_name": {
           "source": "List documents",
@@ -672,8 +672,8 @@
           "message": "Il percorso della raccolta Firestore"
         },
         "app.RmlyZXN0b3Jl.action.bGlzdF9kb2N1bWVudHM.option.Y29sbGVjdGlvbl9wYXRo.desc": {
-          "source": "The full path to the collection whose documents you want to list. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection",
-          "message": "Il percorso completo della collezione di cui elencare i documenti. Per le collezioni nidificate, utilizzare il formato: parent_collection/parent_doc_id/nested_collection"
+          "source": "The full path to the collection whose documents you want to list. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection. The list of choices has at most the first 1000 collections; for another one, type its ID (users/anna/orders)",
+          "message": "Il percorso completo della collezione di cui elencare i documenti. Per le collezioni nidificate, utilizzare il formato: parent_collection/parent_doc_id/nested_collection. Le opzioni comprendono al massimo le prime 1000 raccolte; per un'altra, digita il suo ID (users/anna/orders)"
         },
         "app.RmlyZXN0b3Jl.action.bGlzdF9kb2N1bWVudHM.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -860,8 +860,8 @@
           "message": "Il percorso della raccolta Firestore"
         },
         "app.RmlyZXN0b3Jl.action.cXVlcnlfZG9jdW1lbnRz.option.Y29sbGVjdGlvbl9wYXRo.desc": {
-          "source": "The full path to the collection you want to query. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection",
-          "message": "Il percorso completo della collezione su cui eseguire la query. Per le collezioni nidificate, utilizzare il formato: parent_collection/parent_doc_id/nested_collection"
+          "source": "The full path to the collection you want to query. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection. The list of choices has at most the first 1000 collections; for another one, type its ID (users/anna/orders)",
+          "message": "Il percorso completo della collezione su cui eseguire la query. Per le collezioni nidificate, utilizzare il formato: parent_collection/parent_doc_id/nested_collection. Le opzioni comprendono al massimo le prime 1000 raccolte; per un'altra, digita il suo ID (users/anna/orders)"
         },
         "app.RmlyZXN0b3Jl.action.cXVlcnlfZG9jdW1lbnRz.option.ZmlsdGVycw.display_name": {
           "source": "Filters",
@@ -1136,8 +1136,8 @@
           "message": "Il percorso della raccolta Firestore"
         },
         "app.RmlyZXN0b3Jl.action.bmV3X2RvY3VtZW50.option.Y29sbGVjdGlvbl9wYXRo.desc": {
-          "source": "The full path to the collection you want to monitor. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection",
-          "message": "Il percorso completo della collezione da monitorare. Per le collezioni nidificate, utilizzare il formato: parent_collection/parent_doc_id/nested_collection"
+          "source": "The full path to the collection you want to monitor. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection. The list of choices has at most the first 1000 collections; for another one, type its ID (users/anna/orders)",
+          "message": "Il percorso completo della collezione da monitorare. Per le collezioni nidificate, utilizzare il formato: parent_collection/parent_doc_id/nested_collection. Le opzioni comprendono al massimo le prime 1000 raccolte; per un'altra, digita il suo ID (users/anna/orders)"
         },
         "app.RmlyZXN0b3Jl.action.bmV3X2RvY3VtZW50.option.ZmlsdGVycw.display_name": {
           "source": "Filters",

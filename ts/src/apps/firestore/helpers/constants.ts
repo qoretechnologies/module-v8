@@ -4,6 +4,7 @@
 import { QorusRequest } from '@qoretechnologies/ts-toolkit';
 import { Debugger } from '../../../utils/Debugger';
 import { FIRESTORE_APP_NAME, FirestoreError } from '../constants';
+import { checkDocumentId, collectionNames } from './typed-id';
 import axios from 'axios';
 
 type QorusResponse<T> = {
@@ -259,19 +260,14 @@ export const buildDocumentPath = (
   collectionPath: string,
   documentId?: string | null
 ): string => {
-  const basePath = `${buildDocumentsPath(projectId)}/${encodeNamesOfPath(collectionPath)}`;
+  const names = collectionNames(collectionPath);
 
-  if (!documentId) {
-    return basePath;
+  // 0 is an ID, too
+  if (documentId !== undefined && documentId !== null && documentId !== '') {
+    names.push(checkDocumentId(documentId));
   }
 
-  if (String(documentId).includes('/')) {
-    throw new FirestoreError(
-      `The document ID "${documentId}" contains a slash; put the path of the subcollection into the collection path`
-    );
-  }
-
-  return `${basePath}/${encodePathName(documentId)}`;
+  return buildDocumentsPath(projectId, names.join('/'));
 };
 
 /**
@@ -281,7 +277,7 @@ export const buildDocumentPath = (
  * "users/anna/orders" is sent to the address of "users/anna".
  */
 export const getCollectionQuery = (projectId: string, collectionPath: string) => {
-  const names = String(collectionPath).split('/');
+  const names = collectionNames(collectionPath);
   const collectionId = names.pop();
 
   return {

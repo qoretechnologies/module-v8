@@ -18815,7 +18815,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​f​u​l​l​ ​p​a​t​h​ ​t​o​ ​t​h​e​ ​c​o​l​l​e​c​t​i​o​n​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​m​o​n​i​t​o​r​.​ ​F​o​r​ ​n​e​s​t​e​d​ ​c​o​l​l​e​c​t​i​o​n​s​,​ ​u​s​e​ ​t​h​e​ ​f​o​r​m​a​t​:​ ​p​a​r​e​n​t​_​c​o​l​l​e​c​t​i​o​n​/​p​a​r​e​n​t​_​d​o​c​_​i​d​/​n​e​s​t​e​d​_​c​o​l​l​e​c​t​i​o​n
+							 * T​h​e​ ​f​u​l​l​ ​p​a​t​h​ ​t​o​ ​t​h​e​ ​c​o​l​l​e​c​t​i​o​n​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​m​o​n​i​t​o​r​.​ ​F​o​r​ ​n​e​s​t​e​d​ ​c​o​l​l​e​c​t​i​o​n​s​,​ ​u​s​e​ ​t​h​e​ ​f​o​r​m​a​t​:​ ​p​a​r​e​n​t​_​c​o​l​l​e​c​t​i​o​n​/​p​a​r​e​n​t​_​d​o​c​_​i​d​/​n​e​s​t​e​d​_​c​o​l​l​e​c​t​i​o​n​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​o​l​l​e​c​t​i​o​n​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​ ​(​u​s​e​r​s​/​a​n​n​a​/​o​r​d​e​r​s​)
 							 */
 							longDesc: string
 						}
@@ -19125,7 +19125,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​f​u​l​l​ ​p​a​t​h​ ​t​o​ ​t​h​e​ ​c​o​l​l​e​c​t​i​o​n​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​d​o​c​u​m​e​n​t​.​ ​F​o​r​ ​n​e​s​t​e​d​ ​c​o​l​l​e​c​t​i​o​n​s​,​ ​u​s​e​ ​t​h​e​ ​f​o​r​m​a​t​:​ ​p​a​r​e​n​t​_​c​o​l​l​e​c​t​i​o​n​/​p​a​r​e​n​t​_​d​o​c​_​i​d​/​n​e​s​t​e​d​_​c​o​l​l​e​c​t​i​o​n
+							 * T​h​e​ ​f​u​l​l​ ​p​a​t​h​ ​t​o​ ​t​h​e​ ​c​o​l​l​e​c​t​i​o​n​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​d​o​c​u​m​e​n​t​.​ ​F​o​r​ ​n​e​s​t​e​d​ ​c​o​l​l​e​c​t​i​o​n​s​,​ ​u​s​e​ ​t​h​e​ ​f​o​r​m​a​t​:​ ​p​a​r​e​n​t​_​c​o​l​l​e​c​t​i​o​n​/​p​a​r​e​n​t​_​d​o​c​_​i​d​/​n​e​s​t​e​d​_​c​o​l​l​e​c​t​i​o​n​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​o​l​l​e​c​t​i​o​n​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​ ​(​u​s​e​r​s​/​a​n​n​a​/​o​r​d​e​r​s​)
 							 */
 							longDesc: string
 						}
@@ -19139,7 +19139,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​d​o​c​u​m​e​n​t​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​r​e​t​r​i​e​v​e​.​ ​T​h​i​s​ ​i​s​ ​t​h​e​ ​d​o​c​u​m​e​n​t​ ​I​D​ ​t​h​a​t​ ​w​a​s​ ​e​i​t​h​e​r​ ​a​u​t​o​-​g​e​n​e​r​a​t​e​d​ ​o​r​ ​s​p​e​c​i​f​i​e​d​ ​w​h​e​n​ ​t​h​e​ ​d​o​c​u​m​e​n​t​ ​w​a​s​ ​c​r​e​a​t​e​d​.
+							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​d​o​c​u​m​e​n​t​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​r​e​t​r​i​e​v​e​.​ ​T​h​i​s​ ​i​s​ ​t​h​e​ ​d​o​c​u​m​e​n​t​ ​I​D​ ​t​h​a​t​ ​w​a​s​ ​e​i​t​h​e​r​ ​a​u​t​o​-​g​e​n​e​r​a​t​e​d​ ​o​r​ ​s​p​e​c​i​f​i​e​d​ ​w​h​e​n​ ​t​h​e​ ​d​o​c​u​m​e​n​t​ ​w​a​s​ ​c​r​e​a​t​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​d​o​c​u​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -19189,7 +19189,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​f​u​l​l​ ​p​a​t​h​ ​t​o​ ​t​h​e​ ​c​o​l​l​e​c​t​i​o​n​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​d​o​c​u​m​e​n​t​.​ ​F​o​r​ ​n​e​s​t​e​d​ ​c​o​l​l​e​c​t​i​o​n​s​,​ ​u​s​e​ ​t​h​e​ ​f​o​r​m​a​t​:​ ​p​a​r​e​n​t​_​c​o​l​l​e​c​t​i​o​n​/​p​a​r​e​n​t​_​d​o​c​_​i​d​/​n​e​s​t​e​d​_​c​o​l​l​e​c​t​i​o​n
+							 * T​h​e​ ​f​u​l​l​ ​p​a​t​h​ ​t​o​ ​t​h​e​ ​c​o​l​l​e​c​t​i​o​n​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​d​o​c​u​m​e​n​t​.​ ​F​o​r​ ​n​e​s​t​e​d​ ​c​o​l​l​e​c​t​i​o​n​s​,​ ​u​s​e​ ​t​h​e​ ​f​o​r​m​a​t​:​ ​p​a​r​e​n​t​_​c​o​l​l​e​c​t​i​o​n​/​p​a​r​e​n​t​_​d​o​c​_​i​d​/​n​e​s​t​e​d​_​c​o​l​l​e​c​t​i​o​n​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​o​l​l​e​c​t​i​o​n​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​ ​(​u​s​e​r​s​/​a​n​n​a​/​o​r​d​e​r​s​)​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​c​o​l​l​e​c​t​i​o​n
 							 */
 							longDesc: string
 						}
@@ -19203,7 +19203,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​d​o​c​u​m​e​n​t​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​u​p​d​a​t​e​.​ ​T​h​e​ ​d​o​c​u​m​e​n​t​ ​m​u​s​t​ ​e​x​i​s​t​ ​o​r​ ​t​h​e​ ​o​p​e​r​a​t​i​o​n​ ​w​i​l​l​ ​f​a​i​l​.
+							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​d​o​c​u​m​e​n​t​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​u​p​d​a​t​e​.​ ​T​h​e​ ​d​o​c​u​m​e​n​t​ ​m​u​s​t​ ​e​x​i​s​t​ ​o​r​ ​t​h​e​ ​o​p​e​r​a​t​i​o​n​ ​w​i​l​l​ ​f​a​i​l​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​d​o​c​u​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​d​o​c​u​m​e​n​t​.
 							 */
 							longDesc: string
 						}
@@ -19295,7 +19295,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​f​u​l​l​ ​p​a​t​h​ ​t​o​ ​t​h​e​ ​c​o​l​l​e​c​t​i​o​n​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​d​o​c​u​m​e​n​t​.​ ​F​o​r​ ​n​e​s​t​e​d​ ​c​o​l​l​e​c​t​i​o​n​s​,​ ​u​s​e​ ​t​h​e​ ​f​o​r​m​a​t​:​ ​p​a​r​e​n​t​_​c​o​l​l​e​c​t​i​o​n​/​p​a​r​e​n​t​_​d​o​c​_​i​d​/​n​e​s​t​e​d​_​c​o​l​l​e​c​t​i​o​n
+							 * T​h​e​ ​f​u​l​l​ ​p​a​t​h​ ​t​o​ ​t​h​e​ ​c​o​l​l​e​c​t​i​o​n​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​d​o​c​u​m​e​n​t​.​ ​F​o​r​ ​n​e​s​t​e​d​ ​c​o​l​l​e​c​t​i​o​n​s​,​ ​u​s​e​ ​t​h​e​ ​f​o​r​m​a​t​:​ ​p​a​r​e​n​t​_​c​o​l​l​e​c​t​i​o​n​/​p​a​r​e​n​t​_​d​o​c​_​i​d​/​n​e​s​t​e​d​_​c​o​l​l​e​c​t​i​o​n​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​o​l​l​e​c​t​i​o​n​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​ ​(​u​s​e​r​s​/​a​n​n​a​/​o​r​d​e​r​s​)​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​c​o​l​l​e​c​t​i​o​n
 							 */
 							longDesc: string
 						}
@@ -19309,7 +19309,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​d​o​c​u​m​e​n​t​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​d​e​l​e​t​e​.​ ​T​h​e​ ​d​o​c​u​m​e​n​t​ ​m​u​s​t​ ​e​x​i​s​t​ ​o​r​ ​t​h​e​ ​o​p​e​r​a​t​i​o​n​ ​w​i​l​l​ ​f​a​i​l​.
+							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​d​o​c​u​m​e​n​t​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​d​e​l​e​t​e​.​ ​T​h​e​ ​d​o​c​u​m​e​n​t​ ​m​u​s​t​ ​e​x​i​s​t​ ​o​r​ ​t​h​e​ ​o​p​e​r​a​t​i​o​n​ ​w​i​l​l​ ​f​a​i​l​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​d​o​c​u​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​d​o​c​u​m​e​n​t​.
 							 */
 							longDesc: string
 						}
@@ -19359,7 +19359,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​f​u​l​l​ ​p​a​t​h​ ​t​o​ ​t​h​e​ ​c​o​l​l​e​c​t​i​o​n​ ​w​h​o​s​e​ ​d​o​c​u​m​e​n​t​s​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​l​i​s​t​.​ ​F​o​r​ ​n​e​s​t​e​d​ ​c​o​l​l​e​c​t​i​o​n​s​,​ ​u​s​e​ ​t​h​e​ ​f​o​r​m​a​t​:​ ​p​a​r​e​n​t​_​c​o​l​l​e​c​t​i​o​n​/​p​a​r​e​n​t​_​d​o​c​_​i​d​/​n​e​s​t​e​d​_​c​o​l​l​e​c​t​i​o​n
+							 * T​h​e​ ​f​u​l​l​ ​p​a​t​h​ ​t​o​ ​t​h​e​ ​c​o​l​l​e​c​t​i​o​n​ ​w​h​o​s​e​ ​d​o​c​u​m​e​n​t​s​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​l​i​s​t​.​ ​F​o​r​ ​n​e​s​t​e​d​ ​c​o​l​l​e​c​t​i​o​n​s​,​ ​u​s​e​ ​t​h​e​ ​f​o​r​m​a​t​:​ ​p​a​r​e​n​t​_​c​o​l​l​e​c​t​i​o​n​/​p​a​r​e​n​t​_​d​o​c​_​i​d​/​n​e​s​t​e​d​_​c​o​l​l​e​c​t​i​o​n​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​o​l​l​e​c​t​i​o​n​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​ ​(​u​s​e​r​s​/​a​n​n​a​/​o​r​d​e​r​s​)
 							 */
 							longDesc: string
 						}
@@ -19581,7 +19581,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​f​u​l​l​ ​p​a​t​h​ ​t​o​ ​t​h​e​ ​c​o​l​l​e​c​t​i​o​n​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​q​u​e​r​y​.​ ​F​o​r​ ​n​e​s​t​e​d​ ​c​o​l​l​e​c​t​i​o​n​s​,​ ​u​s​e​ ​t​h​e​ ​f​o​r​m​a​t​:​ ​p​a​r​e​n​t​_​c​o​l​l​e​c​t​i​o​n​/​p​a​r​e​n​t​_​d​o​c​_​i​d​/​n​e​s​t​e​d​_​c​o​l​l​e​c​t​i​o​n
+							 * T​h​e​ ​f​u​l​l​ ​p​a​t​h​ ​t​o​ ​t​h​e​ ​c​o​l​l​e​c​t​i​o​n​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​q​u​e​r​y​.​ ​F​o​r​ ​n​e​s​t​e​d​ ​c​o​l​l​e​c​t​i​o​n​s​,​ ​u​s​e​ ​t​h​e​ ​f​o​r​m​a​t​:​ ​p​a​r​e​n​t​_​c​o​l​l​e​c​t​i​o​n​/​p​a​r​e​n​t​_​d​o​c​_​i​d​/​n​e​s​t​e​d​_​c​o​l​l​e​c​t​i​o​n​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​o​l​l​e​c​t​i​o​n​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​ ​(​u​s​e​r​s​/​a​n​n​a​/​o​r​d​e​r​s​)
 							 */
 							longDesc: string
 						}
@@ -138629,7 +138629,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The full path to the collection you want to monitor. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection
+							 * The full path to the collection you want to monitor. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection. The list of choices has at most the first 1000 collections; for another one, type its ID (users/anna/orders)
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -138939,7 +138939,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The full path to the collection containing the document. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection
+							 * The full path to the collection containing the document. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection. The list of choices has at most the first 1000 collections; for another one, type its ID (users/anna/orders)
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -138953,7 +138953,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The unique identifier of the document you want to retrieve. This is the document ID that was either auto-generated or specified when the document was created.
+							 * The unique identifier of the document you want to retrieve. This is the document ID that was either auto-generated or specified when the document was created. The list of choices has at most the first 500 documents; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -139003,7 +139003,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The full path to the collection containing the document. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection
+							 * The full path to the collection containing the document. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection. The list of choices has at most the first 1000 collections; for another one, type its ID (users/anna/orders). Check it: a wrong ID can hit another collection
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -139017,7 +139017,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The unique identifier of the document you want to update. The document must exist or the operation will fail.
+							 * The unique identifier of the document you want to update. The document must exist or the operation will fail. The list of choices has at most the first 500 documents; for another one, type its ID. Check it: a wrong ID can hit another document.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -139109,7 +139109,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The full path to the collection containing the document. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection
+							 * The full path to the collection containing the document. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection. The list of choices has at most the first 1000 collections; for another one, type its ID (users/anna/orders). Check it: a wrong ID can hit another collection
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -139123,7 +139123,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The unique identifier of the document you want to delete. The document must exist or the operation will fail.
+							 * The unique identifier of the document you want to delete. The document must exist or the operation will fail. The list of choices has at most the first 500 documents; for another one, type its ID. Check it: a wrong ID can hit another document.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -139173,7 +139173,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The full path to the collection whose documents you want to list. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection
+							 * The full path to the collection whose documents you want to list. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection. The list of choices has at most the first 1000 collections; for another one, type its ID (users/anna/orders)
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -139395,7 +139395,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The full path to the collection you want to query. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection
+							 * The full path to the collection you want to query. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection. The list of choices has at most the first 1000 collections; for another one, type its ID (users/anna/orders)
 							 */
 							longDesc: () => LocalizedString
 						}

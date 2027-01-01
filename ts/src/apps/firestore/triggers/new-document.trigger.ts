@@ -10,6 +10,7 @@ import {
   firestoreDocumentToJs,
   getCollectionQuery,
 } from '../helpers/constants';
+import { collectionNames } from '../helpers/typed-id';
 import { getFirestoreProjectIdAllowedValues } from '../helpers/get-project-id-allowed-values';
 import { getFirestoreCollectionPathAllowedValues } from '../helpers/get-collection-path-allowed-values';
 import { getFirestoreCollectionFieldAllowedValues } from '../helpers/get-collection-fields';
@@ -106,6 +107,9 @@ const FirestoreNewDocumentTrigger = QoreAppCreator.createLocalizedTrigger({
       optionFields: ['project_id', 'collection_path'],
       ErrorClass: FirestoreError,
     });
+
+    // an error that a poll cannot repair ends the trigger
+    collectionNames(collection_path);
 
     const { filters, order_by } = context.opts || {};
 

@@ -226,16 +226,30 @@ describe('names that Firestore does not allow', () => {
     for (const action of actions) {
       await expect(
         run(action, { collection_path: 'orders', document_id: id, data: { state: 'x' } })
-      ).rejects.toThrow(/(contains a slash; put the path of the subcollection|cannot be "\.\.?")/);
+      ).rejects.toThrow(
+        /"document_id" needs an ID; .*(contains a slash; put the path of the subcollection|is not one|has a part)/
+      );
     }
     expect(requests).toEqual([]);
   });
+
+  it.each(['orders/a', 'orders//lines', 'orders/', '/'])(
+    'the collection "%s", which is not the path of one, is refused',
+    async (path) => {
+      for (const action of [...actions, ListFirestoreDocuments, QueryFirestoreDocuments]) {
+        await expect(
+          run(action, { collection_path: path, document_id: 'a', data: { state: 'x' } })
+        ).rejects.toThrow('"collection_path" must be the ID of a collection');
+      }
+      expect(requests).toEqual([]);
+    }
+  );
 
   it.each(['orders/a/..', 'orders/./lines'])('the collection "%s" is refused', async (path) => {
     for (const action of actions) {
       await expect(
         run(action, { collection_path: path, document_id: 'a', data: { state: 'x' } })
-      ).rejects.toThrow(/cannot be "\.\.?"/);
+      ).rejects.toThrow('"collection_path" needs an ID; ');
     }
     expect(requests).toEqual([]);
   });

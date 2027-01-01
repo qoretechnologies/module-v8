@@ -76,7 +76,7 @@ const createDocument = QoreAppCreator.createLocalizedAction<typeof options>({
       let response;
       let createdDocId;
 
-      if (document_id) {
+      if (document_id !== undefined && document_id !== null && document_id !== '') {
         response = await firestoreApiClient<TFirestoreDocument>({
           token,
           path: documentPath,

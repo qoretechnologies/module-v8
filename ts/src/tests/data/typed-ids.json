@@ -166,10 +166,12 @@
     },
     "firestore": {
       "getFirestoreCollectionPathAllowedValues": {
-        "limit": 1000
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 collections; for another one, type its ID (users/anna/orders)"
       },
       "getFirestoreDocumentIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 documents; for another one, type its ID"
       }
     },
     "front": {
@@ -542,14 +544,6 @@
       "reply_to_comment/page_id",
       "reply_to_comment/post_id",
       "search_page_posts/page_id"
-    ],
-    "firestore": [
-      "delete_document/collection_path",
-      "delete_document/document_id",
-      "get_document/collection_path",
-      "get_document/document_id",
-      "update_document/collection_path",
-      "update_document/document_id"
     ],
     "helpscout": [
       "add_tags/conversationId",

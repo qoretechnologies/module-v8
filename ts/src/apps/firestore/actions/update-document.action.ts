@@ -34,11 +34,13 @@ const options = {
     type: 'string',
     on_change: ['refetch'],
     depends_on: ['project_id'],
+    allowed_values_creatable: true,
     get_allowed_values: getFirestoreCollectionPathAllowedValues,
   },
   document_id: {
     required: true,
     type: 'string',
+    allowed_values_creatable: true,
     get_allowed_values: getFirestoreDocumentIdAllowedValues,
     depends_on: ['project_id', 'collection_path'],
   },

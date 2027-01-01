@@ -22,7 +22,7 @@ const FirestoreAppEn = {
           displayName: 'Collection path',
           shortDesc: 'The path to the Firestore collection',
           longDesc:
-            'The full path to the collection you want to monitor. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection',
+            'The full path to the collection you want to monitor. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection. The list of choices has at most the first 1000 collections; for another one, type its ID (users/anna/orders)',
         },
         filters: {
           displayName: 'Filters',
@@ -160,13 +160,13 @@ const FirestoreAppEn = {
           displayName: 'Collection path',
           shortDesc: 'The path to the Firestore collection',
           longDesc:
-            'The full path to the collection containing the document. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection',
+            'The full path to the collection containing the document. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection. The list of choices has at most the first 1000 collections; for another one, type its ID (users/anna/orders)',
         },
         document_id: {
           displayName: 'Document ID',
           shortDesc: 'The ID of the document to retrieve',
           longDesc:
-            'The unique identifier of the document you want to retrieve. This is the document ID that was either auto-generated or specified when the document was created.',
+            'The unique identifier of the document you want to retrieve. This is the document ID that was either auto-generated or specified when the document was created. The list of choices has at most the first 500 documents; for another one, type its ID.',
         },
       },
     },
@@ -187,13 +187,13 @@ const FirestoreAppEn = {
           displayName: 'Collection path',
           shortDesc: 'The path to the Firestore collection',
           longDesc:
-            'The full path to the collection containing the document. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection',
+            'The full path to the collection containing the document. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection. The list of choices has at most the first 1000 collections; for another one, type its ID (users/anna/orders). Check it: a wrong ID can hit another collection',
         },
         document_id: {
           displayName: 'Document ID',
           shortDesc: 'The ID of the document to update',
           longDesc:
-            'The unique identifier of the document you want to update. The document must exist or the operation will fail.',
+            'The unique identifier of the document you want to update. The document must exist or the operation will fail. The list of choices has at most the first 500 documents; for another one, type its ID. Check it: a wrong ID can hit another document.',
         },
         data: {
           displayName: 'Document data',
@@ -232,13 +232,13 @@ const FirestoreAppEn = {
           displayName: 'Collection path',
           shortDesc: 'The path to the Firestore collection',
           longDesc:
-            'The full path to the collection containing the document. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection',
+            'The full path to the collection containing the document. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection. The list of choices has at most the first 1000 collections; for another one, type its ID (users/anna/orders). Check it: a wrong ID can hit another collection',
         },
         document_id: {
           displayName: 'Document ID',
           shortDesc: 'The ID of the document to delete',
           longDesc:
-            'The unique identifier of the document you want to delete. The document must exist or the operation will fail.',
+            'The unique identifier of the document you want to delete. The document must exist or the operation will fail. The list of choices has at most the first 500 documents; for another one, type its ID. Check it: a wrong ID can hit another document.',
         },
       },
     },
@@ -259,7 +259,7 @@ const FirestoreAppEn = {
           displayName: 'Collection path',
           shortDesc: 'The path to the Firestore collection',
           longDesc:
-            'The full path to the collection whose documents you want to list. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection',
+            'The full path to the collection whose documents you want to list. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection. The list of choices has at most the first 1000 collections; for another one, type its ID (users/anna/orders)',
         },
         limit: {
           displayName: 'Limit',
@@ -356,7 +356,7 @@ const FirestoreAppEn = {
           displayName: 'Collection path',
           shortDesc: 'The path to the Firestore collection',
           longDesc:
-            'The full path to the collection you want to query. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection',
+            'The full path to the collection you want to query. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection. The list of choices has at most the first 1000 collections; for another one, type its ID (users/anna/orders)',
         },
         filters: {
           displayName: 'Filters',
