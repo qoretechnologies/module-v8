@@ -1199,6 +1199,48 @@ rest_modifiers: {
       its events, also if several providers share the event source: the call raises \c UPDATE-CONNECTION-ERROR
     - an update of the connection of an event data provider stops its events without a call of \c stop(), so a subclass
       that overrides \c stop() is not called then
+    - @b behaviour @b change: a request of an app's functions that writes is not repeated at another server when the
+      service redirects it there, also if it has no body: the action ends with an error that names the other server;
+      the apps of the next entry have the error given there. Check the address in the connection, and change it only
+      if you know that the other server belongs to the service; see @ref typescriptactioninterface_redirects and
+      @ref typescriptactioninterface_tenants
+    - @b behaviour @b change: Active Directory, Airtable, Contentful, Outlook, QuickBooks, Teams and Typeform: a
+      redirect of a request that writes is followed only at the same host, at most five times in Airtable,
+      Contentful, QuickBooks and Typeform; otherwise the action ends with an error that says that the service didn't
+      confirm the request and that it may have been carried out.  In Active Directory, Outlook and Teams, a redirect
+      with the HTTP status 303 also ends with this error
+    - @b behaviour @b change: Airtable, QuickBooks and Typeform: a request that writes ends with the same error if
+      the service gives a server error, an answer that can't be read, or no answer after the request was sent.
+      Airtable repeats such a request only after the HTTP status 429
+    - @b behaviour @b change: Patreon: every request goes to \c www.patreon.com, the address of the connection,
+      where most went to \c patreon.com before.  If a policy for network access names only \c patreon.com, add
+      \c www.patreon.com
+    - @b behaviour @b change: at a redirect to another server, a request for a tenant keeps only headers that tell
+      nothing of the program, such as \c Accept and \c User-Agent; see @ref typescriptactioninterface_tenants
+    - @b behaviour @b change: \c http.request() and \c https.request() in a tenant's program return a redirect as an
+      answer, as in Node.js, and the library that made the request follows it
+    - a redirect of a tenant's request to an address whose path or query contains a URL with user information goes
+      to exactly this address
+    - @b behaviour @b change: \c fetch(), \c Headers and \c Request in a tenant's program take headers as Node.js
+      does: also from a \c Map or an iterator; a value that is \c undefined is sent as this text, and a list of
+      values is sent with commas without spaces
+    - @b behaviour @b change: \c fetch() in a tenant's program refuses a header that Node.js refuses with a
+      \c TypeError, and the request is not made: for example a value with a character outside of Latin-1, such as a
+      euro sign, or a name with a space.  An app can encode such a value, for example with \c encodeURIComponent(),
+      if the service accepts that
+    - @b behaviour @b change: Azure DevOps: a redirect of a request that writes is followed only at the same host,
+      at most five times; otherwise the action ends with an error that says that the service didn't confirm the
+      request and that it may have been carried out.  The method decides what writes: the search for work items is a
+      \c POST request, so this applies to it, too
+    - @b behaviour @b change: Azure DevOps: a redirect of a request that writes is followed as in \c fetch(): after
+      the HTTP status 303, and after 301 or 302 for a \c POST request, with a \c GET request without the body; before,
+      such a request, also the search for work items, was sent again with its body
+    - @b behaviour @b change: Active Directory, Azure DevOps, Outlook and Teams: a request that only reads gets no
+      login at another host when the service redirects it there; in Azure DevOps, such a request is redirected at
+      most 20 times
+    - Azure DevOps: a redirect to a relative address is followed
+    - the error of a tenant's request that writes and that the service redirects to another server also says that
+      the first server may have carried out the request
 
     @section TypeScriptActionInterface_v1_6 TypeScriptActionInterface v1.6
     - the module requires DataProvider 3.71

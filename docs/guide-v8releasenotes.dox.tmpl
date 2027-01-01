@@ -35,6 +35,8 @@
       10 minutes, except for one, and can limit the number of event sources that run in child processes (see the release
       notes of the TypeScriptActionInterface module)
       (<a href="https://github.com/qoretechnologies/qore/issues/10466">issue 10466</a>)
+    - @b Behaviour @b change: in a restricted program, \c http.request() and \c https.request() return a redirect as an
+      answer, as in Node.js, so that the library that made the request follows it
     - this version comes with TypeScriptActionInterface 1.7
 
     @section v8_2_5 v8 Module Version 2.5
