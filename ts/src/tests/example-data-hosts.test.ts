@@ -181,7 +181,13 @@ const conn_opts = {
 };
 
 /** The options that need a particular value */
-const OPTIONS = { accountSid: 'AC1', city: 'x', city_name: 'x', cityName: 'x' };
+const OPTIONS = {
+  accountSid: 'AC1',
+  city: 'x',
+  city_name: 'x',
+  cityName: 'x',
+  spaceId: 'spaces/x',
+};
 
 /** Makes a value for an option */
 const value = (option: any): any => {

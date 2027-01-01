@@ -65,6 +65,9 @@ const fields: Record<string, unknown> = new Proxy(
     url: 'https://example.invalid',
     base_uri: 'example.invalid',
     login_customer_id: '1234567890',
+    // the lists of Google Ads take only whole numbers
+    campaign_id: '1',
+    ad_group_id: '2',
   },
   {
     get: (target, key) => Reflect.get(target, key) ?? 'fixture',
