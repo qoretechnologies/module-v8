@@ -624,8 +624,10 @@ exports.actionsCatalogue = {
 
         api.registerAction(action("reject-text", () => Promise.reject("plain rejection")));
 
+        // an error with changed options that is thrown, rejected, returned without a promise, or that a promise is
+        // fulfilled with (qoretechnologies/qore#10089)
         for (const action of ["update-throw", "update-reject", "update-store", "update-invalid", "update-timeout",
-            "update-late", "update-cancel"]) {
+            "update-late", "update-cancel", "update-returned", "update-fulfilled"]) {
             api.registerAction({
                 "app": "tenant-conn",
                 action,
@@ -647,6 +649,12 @@ exports.actionsCatalogue = {
                     if (action === "update-reject") {
                         error.connection_update.tls_test = "invented-tls";
                         return Promise.reject(error);
+                    }
+                    if (action === "update-returned") {
+                        return error;
+                    }
+                    if (action === "update-fulfilled") {
+                        return Promise.resolve(error);
                     }
                     throw error;
                 },

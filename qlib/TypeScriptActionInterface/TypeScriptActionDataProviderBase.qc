@@ -915,7 +915,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 if (TypeScriptActionDataProviderBase::isErrorValue(v)) {
                     # an error that a function returns without a promise is an error of the app as well
                     call_err = TypeScriptActionDataProviderBase::getCallError("returned an error",
-                        TypeScriptActionDataProviderBase::getQueuedError(v.getProgram(), v));
+                        TypeScriptActionDataProviderBase::getQueuedError(v.getProgram(), v), take_update);
                 } else {
                     TypeScriptActionDataProviderBase::takeResponseUpdate(v, take_response);
                     v = TypeScriptActionDataProviderBase::resultData(v);
@@ -982,13 +982,14 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                     if (w != "then" || TypeScriptActionDataProviderBase::isErrorValue(v)) {
                         # a promise that is fulfilled with an error is an error of the app, as if it were rejected;
                         # its result would be lost otherwise, and the call would seem to have succeeded without one;
-                        # a rejected promise gives the app's changed options with its error
+                        # an error of the app gives its changed options, also one that the promise is fulfilled
+                        # with; an error of the module's own callback gives none
                         first = ({
                             "where": w,
                             "call_err": TypeScriptActionDataProviderBase::getCallError(
                                 "promise " + (w == "then" ? "fulfilled with an error" : w),
                                 TypeScriptActionDataProviderBase::getQueuedError(js, v),
-                                w == "rejected" ? take_update : NOTHING),
+                                w == "exception caught" ? NOTHING : take_update),
                         });
                     } else {
                         # before the conversion, which a limit can end with an error
@@ -1140,7 +1141,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
 
         @param errloc where the error was raised
         @param err the error, as processError() takes it
-        @param take_update takes the changed options that the app gives with its error
+        @param take_update takes the changed options that the app gives with its error: thrown, rejected, returned
+        or one that a promise is fulfilled with
 
         @return a hash with \c errloc, \c desc, \c arg and \c text
     */

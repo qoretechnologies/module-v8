@@ -1052,7 +1052,8 @@ rest_modifiers: {
     - @ref TypeScriptActionInterface::TenantActionRunner::setConnectionUpdateHandler() "the host's handler" of the
       changed options of a connection is not ended any more by a cancellation or a limit of the caller. The caller
       ends only when the handler returns, so a handler must limit its own waits, for example for a database. The handler
-      also gets the options if a limit ends the call after the app has given its response
+      also gets the options if a limit ends the call after the app has given its response, and also those of an error
+      that the app returns or with which its promise is fulfilled, as it got those of a thrown or rejected one
     - with the @ref TypeScriptActionInterface::JavaScriptInProcessPool "in-process pool", the actions and event
       functions of an app that the master catalogue loads on demand failed with \c POOL-CALL-ERROR: the app is now
       loaded into the pool's program at its first call there
