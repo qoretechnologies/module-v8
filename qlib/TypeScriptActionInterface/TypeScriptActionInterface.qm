@@ -1075,6 +1075,24 @@ rest_modifiers: {
 
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
+    @section TypeScriptActionInterface_v1_8 TypeScriptActionInterface v1.8
+    - @b Behaviour @b change: a request that an app's code makes while its program is built ends after
+      \c TsTenantLimits::max_timeout, 30 minutes by default
+    - @b Behaviour @b change: an update of the connection of an event data provider by sandboxed code with limits is
+      refused with \c TS-TENANT-ERROR before anything changes if the provider has events running; the host's own code
+      under a sandbox without limits starts the events again with the new connection
+    - @b Behaviour @b change: an update of the connection of a webhook trigger registers its webhook again with the new
+      connection.  The new attribute \c webhook_single of a trigger tells that the service keeps only one webhook: the
+      former one is then removed first
+    - @b Behaviour @b change: the request of an action with a REST schema has the time limit of the caller's other
+      calls: 30 minutes by default for the main system, which a long upload or download can reach
+      (\c REQUEST-TIMEOUT-ERROR); raise it with
+      @ref TypeScriptActionInterface::TypeScriptActionInterface::setCallTimeout() "setCallTimeout()",
+      \c QORE_TYPESCRIPT_CALL_TIMEOUT_SECS or \c io_timeout_secs of the action, which now applies to all functions of
+      the action.  For tenants, it is the rest of the call's time or \c TsTenantLimits::max_timeout
+      (\c TS-TENANT-TIMEOUT)
+    - Azure DevOps: the connection of a redirect's answer is closed without reading its body
+
     @section TypeScriptActionInterface_v1_7 TypeScriptActionInterface v1.7
     - the choices of a Google Docs document have at most the first 1000 documents, and those of a Facebook Pages post
       the latest 100 posts, read from as many pages as it takes; the choices of a Notion page and of a Shopify
