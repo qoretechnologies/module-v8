@@ -391,16 +391,21 @@ class RunTestsTest(unittest.TestCase):
         self.assertGreaterEqual(int(limit[1]) * 60, run_tests.GITHUB_RUN_TIME + 1800)
 
     def test_the_longest_files_are_named(self):
-        self.script("short", ":")
+        # the times are given: how long a file takes depends on what else the machine does
+        durations = {f"test/long-{i:02}.qtest": 5.0 for i in reversed(range(run_tests.LONGEST_FILES))}
+        durations |= {"test/short.qtest": 1.0, "test/longest.qtest": 61.6}
+        expected = ["  test/longest.qtest: 62 s"]
+        expected += [f"  test/long-{i:02}.qtest: 5 s" for i in range(run_tests.LONGEST_FILES - 1)]
+        self.assertEqual(expected, run_tests.longest_files(durations))
+        self.assertEqual(["  test/short.qtest: 1 s"], run_tests.longest_files({"test/short.qtest": 1.0}))
+
+    def test_a_run_names_its_longest_files(self):
         for i in range(run_tests.LONGEST_FILES):
-            self.script(f"long-{i}", "sleep 1")
-        self.script("longest", "sleep 2")
+            self.script(f"file-{i}", ":")
         output = self.run_all().stdout
         lines = output.split("Tests that took the longest:\n")[1].splitlines()[:run_tests.LONGEST_FILES + 1]
-        named = [line for line in lines if line.startswith("  test/")]
-        self.assertEqual(run_tests.LONGEST_FILES, len(named), output)
-        self.assertRegex(named[0], r"^  test/longest\.qtest: \d+ s$")
-        self.assertNotIn("test/short.qtest", "".join(named))
+        named = [line for line in lines if re.search(r"^  test/\S+\.qtest: \d+ s$", line)]
+        self.assertEqual(run_tests.LONGEST_FILES, len(set(named)), output)
 
     def check_summary_fault(self, body, summary, reason):
         """Run a file that ends with 0, but not as a test that passed, among files that pass."""
