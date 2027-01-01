@@ -98,6 +98,35 @@ it("sends the data source of Notion as one name in the address when a field's ch
   expect(sent.filter((request) => !request.split(' ')[1].includes(SENT))).toEqual([]);
 });
 
+describe('The tags of Help Scout', () => {
+  const call = (name: string, more: Record<string, unknown>) => {
+    const item = itemOf('helpscout', name);
+    const opts = { ...inventedOptions(item.options, true), ...more };
+
+    return run(() => item.api_function(opts, {}, { conn_opts: inventedConnection, opts }));
+  };
+
+  it('can be typed as names, which are one value of the query', async () => {
+    const { tag } = itemOf('helpscout', 'list_conversations').options;
+    expect(tag.allowed_values_creatable).toBe(true);
+    expect(tag.desc).toContain('at most the first 500 tags; for another one, type its name');
+    const { requests } = await call('list_conversations', { tag: 'a&b,c d' });
+    expect(requests).toHaveLength(1);
+    expect(new URL(requests[0].split(' ')[1], 'http://x').searchParams.get('tag')).toBe('a&b,c d');
+  });
+
+  it.each(['get_company_report', 'get_email_report'])(
+    'are not sent by %s without a value',
+    async (name) => {
+      for (const tags of [undefined, null, '']) {
+        const { requests, error } = await call(name, { tags });
+        expect([tags, error, requests.length]).toEqual([tags, undefined, 1]);
+        expect(requests[0]).not.toContain('tags=');
+      }
+    }
+  );
+});
+
 describe('A text in a query of Google Drive', () => {
   it.each([
     ['google-docs', 'search_documents'],

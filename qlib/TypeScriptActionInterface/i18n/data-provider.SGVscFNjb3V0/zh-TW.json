@@ -452,8 +452,8 @@
           "message": "要新增的標籤"
         },
         "app.SGVscFNjb3V0.action.YWRkX3RhZ3M.option.dGFncw.desc": {
-          "source": "A list of tag names to add to the conversation. Tags are case-insensitive and will be created if they do not already exist.",
-          "message": "要新增至對話的標籤名稱清單。標籤不區分大小寫，若尚不存在則會自動建立。"
+          "source": "A list of tag names to add to the conversation. Tags are case-insensitive and will be created if they do not already exist. The list of choices has at most the first 500 tags; for another one, type its name.",
+          "message": "要新增至對話的標籤名稱清單。標籤不區分大小寫，若尚不存在則會自動建立。選項最多包含前 500 個標籤；如需其他標籤，請輸入其名稱。"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.display_name": {
           "source": "Create conversation",
@@ -628,8 +628,8 @@
           "message": "要新增至對話的標籤"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.dGFncw.desc": {
-          "source": "A list of tag names to add to the conversation. Tags help organize and categorize conversations for easier filtering and reporting.",
-          "message": "要新增至對話的標籤名稱清單。標籤有助於組織和分類對話，以方便篩選和產生報表。"
+          "source": "A list of tag names to add to the conversation. Tags help organize and categorize conversations for easier filtering and reporting. The list of choices has at most the first 500 tags; for another one, type its name.",
+          "message": "要新增至對話的標籤名稱清單。標籤有助於組織和分類對話，以方便篩選和產生報表。選項最多包含前 500 個標籤；如需其他標籤，請輸入其名稱。"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.YXV0b1JlcGx5.display_name": {
           "source": "Auto reply",
@@ -772,8 +772,8 @@
           "message": "依標籤篩選"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.option.dGFn.desc": {
-          "source": "Only return conversations with this tag. You can specify multiple tags separated by commas.",
-          "message": "僅傳回具有此標籤的對話。您可以使用逗號分隔指定多個標籤。"
+          "source": "Only return conversations with this tag. You can specify multiple tags separated by commas. The list of choices has at most the first 500 tags; for another one, type its name.",
+          "message": "僅傳回具有此標籤的對話。您可以使用逗號分隔指定多個標籤。選項最多包含前 500 個標籤；如需其他標籤，請輸入其名稱。"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.option.bW9kaWZpZWRTaW5jZQ.display_name": {
           "source": "Modified since",
@@ -1112,8 +1112,8 @@
           "message": "客戶公司或組織"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2N1c3RvbWVy.option.b3JnYW5pemF0aW9uSWQ.desc": {
-          "source": "The company or organization the customer belongs to.",
-          "message": "客戶所屬的公司或組織。"
+          "source": "The company or organization the customer belongs to. The list of choices has at most the first 500 organizations; for another one, type its ID. Check it: a wrong ID can hit another organization.",
+          "message": "客戶所屬的公司或組織。選項最多包含前 500 個組織；如需其他組織，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他組織。"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2N1c3RvbWVy.option.bG9jYXRpb24.display_name": {
           "source": "Location",
@@ -1628,8 +1628,8 @@
           "message": "依標籤 ID 篩選"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2NvbXBhbnlfcmVwb3J0.option.dGFncw.desc": {
-          "source": "Comma-separated list of tag IDs to filter the report by.",
-          "message": "用於篩選報表的標籤 ID 逗號分隔清單。"
+          "source": "Comma-separated list of tag IDs to filter the report by. The list of choices has at most the first 500 tags; for another one, type its ID.",
+          "message": "用於篩選報表的標籤 ID 逗號分隔清單。選項最多包含前 500 個標籤；如需其他標籤，請輸入其 ID。"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2NvbXBhbnlfcmVwb3J0.option.dHlwZXM.display_name": {
           "source": "Types",
@@ -1748,8 +1748,8 @@
           "message": "依標籤 ID 篩選"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2VtYWlsX3JlcG9ydA.option.dGFncw.desc": {
-          "source": "Comma-separated list of tag IDs to filter the report by.",
-          "message": "用於篩選報表的標籤 ID 逗號分隔清單。"
+          "source": "Comma-separated list of tag IDs to filter the report by. The list of choices has at most the first 500 tags; for another one, type its ID.",
+          "message": "用於篩選報表的標籤 ID 逗號分隔清單。選項最多包含前 500 個標籤；如需其他標籤，請輸入其 ID。"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2VtYWlsX3JlcG9ydA.option.Zm9sZGVycw.display_name": {
           "source": "Folders",

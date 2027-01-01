@@ -77201,7 +77201,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * A​ ​l​i​s​t​ ​o​f​ ​t​a​g​ ​n​a​m​e​s​ ​t​o​ ​a​d​d​ ​t​o​ ​t​h​e​ ​c​o​n​v​e​r​s​a​t​i​o​n​.​ ​T​a​g​s​ ​h​e​l​p​ ​o​r​g​a​n​i​z​e​ ​a​n​d​ ​c​a​t​e​g​o​r​i​z​e​ ​c​o​n​v​e​r​s​a​t​i​o​n​s​ ​f​o​r​ ​e​a​s​i​e​r​ ​f​i​l​t​e​r​i​n​g​ ​a​n​d​ ​r​e​p​o​r​t​i​n​g​.
+							 * A​ ​l​i​s​t​ ​o​f​ ​t​a​g​ ​n​a​m​e​s​ ​t​o​ ​a​d​d​ ​t​o​ ​t​h​e​ ​c​o​n​v​e​r​s​a​t​i​o​n​.​ ​T​a​g​s​ ​h​e​l​p​ ​o​r​g​a​n​i​z​e​ ​a​n​d​ ​c​a​t​e​g​o​r​i​z​e​ ​c​o​n​v​e​r​s​a​t​i​o​n​s​ ​f​o​r​ ​e​a​s​i​e​r​ ​f​i​l​t​e​r​i​n​g​ ​a​n​d​ ​r​e​p​o​r​t​i​n​g​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​t​a​g​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​n​a​m​e​.
 							 */
 							longDesc: string
 						}
@@ -77349,7 +77349,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​c​o​m​p​a​n​y​ ​o​r​ ​o​r​g​a​n​i​z​a​t​i​o​n​ ​t​h​e​ ​c​u​s​t​o​m​e​r​ ​b​e​l​o​n​g​s​ ​t​o​.
+							 * T​h​e​ ​c​o​m​p​a​n​y​ ​o​r​ ​o​r​g​a​n​i​z​a​t​i​o​n​ ​t​h​e​ ​c​u​s​t​o​m​e​r​ ​b​e​l​o​n​g​s​ ​t​o​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​o​r​g​a​n​i​z​a​t​i​o​n​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​o​r​g​a​n​i​z​a​t​i​o​n​.
 							 */
 							longDesc: string
 						}
@@ -77913,7 +77913,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * O​n​l​y​ ​r​e​t​u​r​n​ ​c​o​n​v​e​r​s​a​t​i​o​n​s​ ​w​i​t​h​ ​t​h​i​s​ ​t​a​g​.​ ​Y​o​u​ ​c​a​n​ ​s​p​e​c​i​f​y​ ​m​u​l​t​i​p​l​e​ ​t​a​g​s​ ​s​e​p​a​r​a​t​e​d​ ​b​y​ ​c​o​m​m​a​s​.
+							 * O​n​l​y​ ​r​e​t​u​r​n​ ​c​o​n​v​e​r​s​a​t​i​o​n​s​ ​w​i​t​h​ ​t​h​i​s​ ​t​a​g​.​ ​Y​o​u​ ​c​a​n​ ​s​p​e​c​i​f​y​ ​m​u​l​t​i​p​l​e​ ​t​a​g​s​ ​s​e​p​a​r​a​t​e​d​ ​b​y​ ​c​o​m​m​a​s​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​t​a​g​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​n​a​m​e​.
 							 */
 							longDesc: string
 						}
@@ -78189,7 +78189,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * C​o​m​m​a​-​s​e​p​a​r​a​t​e​d​ ​l​i​s​t​ ​o​f​ ​t​a​g​ ​I​D​s​ ​t​o​ ​f​i​l​t​e​r​ ​t​h​e​ ​r​e​p​o​r​t​ ​b​y​.
+							 * C​o​m​m​a​-​s​e​p​a​r​a​t​e​d​ ​l​i​s​t​ ​o​f​ ​t​a​g​ ​I​D​s​ ​t​o​ ​f​i​l​t​e​r​ ​t​h​e​ ​r​e​p​o​r​t​ ​b​y​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​t​a​g​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -78323,7 +78323,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * C​o​m​m​a​-​s​e​p​a​r​a​t​e​d​ ​l​i​s​t​ ​o​f​ ​t​a​g​ ​I​D​s​ ​t​o​ ​f​i​l​t​e​r​ ​t​h​e​ ​r​e​p​o​r​t​ ​b​y​.
+							 * C​o​m​m​a​-​s​e​p​a​r​a​t​e​d​ ​l​i​s​t​ ​o​f​ ​t​a​g​ ​I​D​s​ ​t​o​ ​f​i​l​t​e​r​ ​t​h​e​ ​r​e​p​o​r​t​ ​b​y​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​t​a​g​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -78551,7 +78551,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * A​ ​l​i​s​t​ ​o​f​ ​t​a​g​ ​n​a​m​e​s​ ​t​o​ ​a​d​d​ ​t​o​ ​t​h​e​ ​c​o​n​v​e​r​s​a​t​i​o​n​.​ ​T​a​g​s​ ​a​r​e​ ​c​a​s​e​-​i​n​s​e​n​s​i​t​i​v​e​ ​a​n​d​ ​w​i​l​l​ ​b​e​ ​c​r​e​a​t​e​d​ ​i​f​ ​t​h​e​y​ ​d​o​ ​n​o​t​ ​a​l​r​e​a​d​y​ ​e​x​i​s​t​.
+							 * A​ ​l​i​s​t​ ​o​f​ ​t​a​g​ ​n​a​m​e​s​ ​t​o​ ​a​d​d​ ​t​o​ ​t​h​e​ ​c​o​n​v​e​r​s​a​t​i​o​n​.​ ​T​a​g​s​ ​a​r​e​ ​c​a​s​e​-​i​n​s​e​n​s​i​t​i​v​e​ ​a​n​d​ ​w​i​l​l​ ​b​e​ ​c​r​e​a​t​e​d​ ​i​f​ ​t​h​e​y​ ​d​o​ ​n​o​t​ ​a​l​r​e​a​d​y​ ​e​x​i​s​t​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​5​0​0​ ​t​a​g​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​n​a​m​e​.
 							 */
 							longDesc: string
 						}
@@ -197015,7 +197015,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * A list of tag names to add to the conversation. Tags help organize and categorize conversations for easier filtering and reporting.
+							 * A list of tag names to add to the conversation. Tags help organize and categorize conversations for easier filtering and reporting. The list of choices has at most the first 500 tags; for another one, type its name.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -197163,7 +197163,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The company or organization the customer belongs to.
+							 * The company or organization the customer belongs to. The list of choices has at most the first 500 organizations; for another one, type its ID. Check it: a wrong ID can hit another organization.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -197727,7 +197727,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Only return conversations with this tag. You can specify multiple tags separated by commas.
+							 * Only return conversations with this tag. You can specify multiple tags separated by commas. The list of choices has at most the first 500 tags; for another one, type its name.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -198003,7 +198003,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Comma-separated list of tag IDs to filter the report by.
+							 * Comma-separated list of tag IDs to filter the report by. The list of choices has at most the first 500 tags; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -198137,7 +198137,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Comma-separated list of tag IDs to filter the report by.
+							 * Comma-separated list of tag IDs to filter the report by. The list of choices has at most the first 500 tags; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -198365,7 +198365,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * A list of tag names to add to the conversation. Tags are case-insensitive and will be created if they do not already exist.
+							 * A list of tag names to add to the conversation. Tags are case-insensitive and will be created if they do not already exist. The list of choices has at most the first 500 tags; for another one, type its name.
 							 */
 							longDesc: () => LocalizedString
 						}

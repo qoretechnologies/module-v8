@@ -4,6 +4,7 @@ import { HELPSCOUT_APP_NAME, HelpScoutError } from '../constants';
 import { helpScoutApiClient } from '../helpers/constants';
 import { getHelpScoutFolderAllowedValues } from '../helpers/get-folder-allowed-values';
 import { getHelpScoutTagAllowedValues } from '../helpers/get-tag-allowed-values';
+import { optionalTypedIds } from '../helpers/typed-id';
 import { HelpScoutCompanyReportResponseType } from '../response-types/company-report';
 
 const action = 'get_company_report';
@@ -44,6 +45,7 @@ const options = {
       element_type: 'integer',
     },
     get_element_allowed_values: getHelpScoutTagAllowedValues,
+    element_allowed_values_creatable: true,
     required: false,
   },
   types: {
@@ -80,6 +82,8 @@ const getHelpScoutCompanyReport = QoreAppCreator.createLocalizedAction<typeof op
 
     const { previousStart, previousEnd, mailboxes, tags, types, folders } = obj || {};
 
+    const checkedTags = optionalTypedIds(tags, 'tags');
+
     try {
       const params: Record<string, string> = {
         start: new Date(start).toISOString(),
@@ -89,7 +93,7 @@ const getHelpScoutCompanyReport = QoreAppCreator.createLocalizedAction<typeof op
       if (previousStart) params.previousStart = new Date(previousStart).toISOString();
       if (previousEnd) params.previousEnd = new Date(previousEnd).toISOString();
       if (mailboxes) params.mailboxes = mailboxes.join(',');
-      if (tags) params.tags = tags.join(',');
+      if (checkedTags) params.tags = checkedTags.join(',');
       if (types) params.types = types.join(',');
       if (folders) params.folders = folders.join(',');
 

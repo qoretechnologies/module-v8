@@ -1212,8 +1212,9 @@ rest_modifiers: {
       Airtable (bases and records), Asana (projects and tasks), ClickUp (documents and chat channels), Contentful
       (spaces, environments, content types, entries and assets), HubSpot (lists), Patreon (campaigns, members and
       posts), SendGrid (templates) and YouTube (channels, playlists and videos)
-    - so do more fields of these apps: Brevo (contacts, lists and folders), CopperCRM (users), Odoo (users, campaigns,
-      sources, tags, categories of partners, states and locations), SendGrid (bounces) and Todoist (sections)
+    - so do more fields of these apps: Brevo (contacts, lists and folders), CopperCRM (users), Help Scout (organizations
+      and tags), Odoo (users, campaigns, sources, tags, categories of partners, states and locations), SendGrid
+      (bounces) and Todoist (sections)
     - the choices of Airtable (bases), Asana (projects and tasks), Patreon (campaigns, members and posts) and SendGrid
       (templates) have up to 1000 entries; before, they had only the first page of the service
     - Airtable: "list bases" starts at the given offset; before, the offset was ignored

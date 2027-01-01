@@ -45,8 +45,15 @@ const LOCALES = 'cs de es fr it ja ko pl sk uk zh-Hant zh-TW'.split(' ');
 
 /** A text that is no ID of a list, with characters that change an address; its form in an address and in a body */
 const TEXT = { id: 'typed/1?x#y', sent: /typed%2F1%3Fx%23y|"typed\/1\?x#y"/, raw: 'typed/1' };
-/** A number that is no ID of a list; its form in an address and in a body, where it is no text */
-const NUMBER = { id: '1234567', sent: /(?<![\w"-])1234567(?![\w".-])/, raw: undefined };
+/**
+ * A number that is no ID of a list; its form in an address, where a list has encoded commas, and in a body, where it is
+ * no text
+ */
+const NUMBER = {
+  id: '1234567',
+  sent: /((?<![\w"-])|(?<=%2C))1234567(?![\w".-])/,
+  raw: undefined,
+};
 /** The same in a field for a text */
 const NUMBER_TEXT = { ...NUMBER, sent: /"1234567"|(?<![\w"-])1234567(?![\w".-])/ };
 /** Texts that are no ID: in an address they lead to another one */
@@ -1480,6 +1487,16 @@ const OPTIONAL_EXTRA: Record<string, Record<string, IIncomplete>> = {
     getFrontInboxAllowedValues: {
       limit: 500,
       says: 'The list of choices has at most the first 500 inboxes; for another one, type its ID',
+    },
+  },
+  helpscout: {
+    getHelpScoutOrganizationAllowedValues: {
+      limit: 500,
+      says: 'The list of choices has at most the first 500 organizations; for another one, type its ID',
+    },
+    getHelpScoutTagAllowedValues: {
+      limit: 500,
+      says: 'The list of choices has at most the first 500 tags; for another one, type its ID',
     },
   },
   odoo: {

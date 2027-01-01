@@ -452,8 +452,8 @@
           "message": "Štítky k přidání"
         },
         "app.SGVscFNjb3V0.action.YWRkX3RhZ3M.option.dGFncw.desc": {
-          "source": "A list of tag names to add to the conversation. Tags are case-insensitive and will be created if they do not already exist.",
-          "message": "Seznam názvů štítků, které se mají přidat do konverzace. Ve štítcích se nerozlišují velká a malá písmena a pokud ještě neexistují, budou vytvořeny."
+          "source": "A list of tag names to add to the conversation. Tags are case-insensitive and will be created if they do not already exist. The list of choices has at most the first 500 tags; for another one, type its name.",
+          "message": "Seznam názvů štítků, které se mají přidat do konverzace. Ve štítcích se nerozlišují velká a malá písmena a pokud ještě neexistují, budou vytvořeny. Nabídka obsahuje nejvýše prvních 500 štítků; pro jiný zadejte jeho název."
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.display_name": {
           "source": "Create conversation",
@@ -628,8 +628,8 @@
           "message": "Štítky k přidání do konverzace"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.dGFncw.desc": {
-          "source": "A list of tag names to add to the conversation. Tags help organize and categorize conversations for easier filtering and reporting.",
-          "message": "Seznam názvů štítků, které se mají přidat do konverzace. Štítky pomáhají organizovat a kategorizovat konverzace pro snazší filtrování a reporting."
+          "source": "A list of tag names to add to the conversation. Tags help organize and categorize conversations for easier filtering and reporting. The list of choices has at most the first 500 tags; for another one, type its name.",
+          "message": "Seznam názvů štítků, které se mají přidat do konverzace. Štítky pomáhají organizovat a kategorizovat konverzace pro snazší filtrování a reporting. Nabídka obsahuje nejvýše prvních 500 štítků; pro jiný zadejte jeho název."
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.YXV0b1JlcGx5.display_name": {
           "source": "Auto reply",
@@ -772,8 +772,8 @@
           "message": "Filtrovat podle štítku"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.option.dGFn.desc": {
-          "source": "Only return conversations with this tag. You can specify multiple tags separated by commas.",
-          "message": "Vrátit pouze konverzace s tímto štítkem. Můžete zadat více štítků oddělených čárkami."
+          "source": "Only return conversations with this tag. You can specify multiple tags separated by commas. The list of choices has at most the first 500 tags; for another one, type its name.",
+          "message": "Vrátit pouze konverzace s tímto štítkem. Můžete zadat více štítků oddělených čárkami. Nabídka obsahuje nejvýše prvních 500 štítků; pro jiný zadejte jeho název."
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.option.bW9kaWZpZWRTaW5jZQ.display_name": {
           "source": "Modified since",
@@ -1112,8 +1112,8 @@
           "message": "Společnost nebo organizace zákazníka"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2N1c3RvbWVy.option.b3JnYW5pemF0aW9uSWQ.desc": {
-          "source": "The company or organization the customer belongs to.",
-          "message": "Společnost nebo organizace, ke které zákazník patří."
+          "source": "The company or organization the customer belongs to. The list of choices has at most the first 500 organizations; for another one, type its ID. Check it: a wrong ID can hit another organization.",
+          "message": "Společnost nebo organizace, ke které zákazník patří. Nabídka obsahuje nejvýše prvních 500 organizací; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou organizaci."
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2N1c3RvbWVy.option.bG9jYXRpb24.display_name": {
           "source": "Location",
@@ -1628,8 +1628,8 @@
           "message": "Filtrovat podle ID štítků"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2NvbXBhbnlfcmVwb3J0.option.dGFncw.desc": {
-          "source": "Comma-separated list of tag IDs to filter the report by.",
-          "message": "Čárkami oddělený seznam ID štítků pro filtrování přehledu."
+          "source": "Comma-separated list of tag IDs to filter the report by. The list of choices has at most the first 500 tags; for another one, type its ID.",
+          "message": "Čárkami oddělený seznam ID štítků pro filtrování přehledu. Nabídka obsahuje nejvýše prvních 500 štítků; pro jiný zadejte jeho ID."
         },
         "app.SGVscFNjb3V0.action.Z2V0X2NvbXBhbnlfcmVwb3J0.option.dHlwZXM.display_name": {
           "source": "Types",
@@ -1748,8 +1748,8 @@
           "message": "Filtrovat podle ID štítků"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2VtYWlsX3JlcG9ydA.option.dGFncw.desc": {
-          "source": "Comma-separated list of tag IDs to filter the report by.",
-          "message": "Čárkami oddělený seznam ID štítků pro filtrování přehledu."
+          "source": "Comma-separated list of tag IDs to filter the report by. The list of choices has at most the first 500 tags; for another one, type its ID.",
+          "message": "Čárkami oddělený seznam ID štítků pro filtrování přehledu. Nabídka obsahuje nejvýše prvních 500 štítků; pro jiný zadejte jeho ID."
         },
         "app.SGVscFNjb3V0.action.Z2V0X2VtYWlsX3JlcG9ydA.option.Zm9sZGVycw.display_name": {
           "source": "Folders",

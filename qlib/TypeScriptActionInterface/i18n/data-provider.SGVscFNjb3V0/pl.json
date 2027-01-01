@@ -452,8 +452,8 @@
           "message": "Tagi do dodania"
         },
         "app.SGVscFNjb3V0.action.YWRkX3RhZ3M.option.dGFncw.desc": {
-          "source": "A list of tag names to add to the conversation. Tags are case-insensitive and will be created if they do not already exist.",
-          "message": "Lista nazw tagów do dodania do konwersacji. W tagach nie jest rozróżniana wielkość liter i zostaną one utworzone, jeśli jeszcze nie istnieją."
+          "source": "A list of tag names to add to the conversation. Tags are case-insensitive and will be created if they do not already exist. The list of choices has at most the first 500 tags; for another one, type its name.",
+          "message": "Lista nazw tagów do dodania do konwersacji. W tagach nie jest rozróżniana wielkość liter i zostaną one utworzone, jeśli jeszcze nie istnieją. Do wyboru jest najwyżej pierwszych 500 tagów; aby użyć innego, wpisz jego nazwę."
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.display_name": {
           "source": "Create conversation",
@@ -628,8 +628,8 @@
           "message": "Tagi do dodania do konwersacji"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.dGFncw.desc": {
-          "source": "A list of tag names to add to the conversation. Tags help organize and categorize conversations for easier filtering and reporting.",
-          "message": "Lista nazw tagów do dodania do konwersacji. Tagi pomagają organizować i kategoryzować konwersacje w celu łatwiejszego filtrowania i raportowania."
+          "source": "A list of tag names to add to the conversation. Tags help organize and categorize conversations for easier filtering and reporting. The list of choices has at most the first 500 tags; for another one, type its name.",
+          "message": "Lista nazw tagów do dodania do konwersacji. Tagi pomagają organizować i kategoryzować konwersacje w celu łatwiejszego filtrowania i raportowania. Do wyboru jest najwyżej pierwszych 500 tagów; aby użyć innego, wpisz jego nazwę."
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.YXV0b1JlcGx5.display_name": {
           "source": "Auto reply",
@@ -772,8 +772,8 @@
           "message": "Filtruj według tagu"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.option.dGFn.desc": {
-          "source": "Only return conversations with this tag. You can specify multiple tags separated by commas.",
-          "message": "Zwracaj tylko konwersacje z tym tagiem. Możesz określić wiele tagów oddzielonych przecinkami."
+          "source": "Only return conversations with this tag. You can specify multiple tags separated by commas. The list of choices has at most the first 500 tags; for another one, type its name.",
+          "message": "Zwracaj tylko konwersacje z tym tagiem. Możesz określić wiele tagów oddzielonych przecinkami. Do wyboru jest najwyżej pierwszych 500 tagów; aby użyć innego, wpisz jego nazwę."
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.option.bW9kaWZpZWRTaW5jZQ.display_name": {
           "source": "Modified since",
@@ -1112,8 +1112,8 @@
           "message": "Firma lub organizacja klienta"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2N1c3RvbWVy.option.b3JnYW5pemF0aW9uSWQ.desc": {
-          "source": "The company or organization the customer belongs to.",
-          "message": "Firma lub organizacja, do której należy klient."
+          "source": "The company or organization the customer belongs to. The list of choices has at most the first 500 organizations; for another one, type its ID. Check it: a wrong ID can hit another organization.",
+          "message": "Firma lub organizacja, do której należy klient. Do wyboru jest najwyżej pierwszych 500 organizacji; aby użyć innej, wpisz jej ID. Sprawdź go: błędny ID może dotyczyć innej organizacji."
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2N1c3RvbWVy.option.bG9jYXRpb24.display_name": {
           "source": "Location",
@@ -1628,8 +1628,8 @@
           "message": "Filtruj według identyfikatorów tagów"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2NvbXBhbnlfcmVwb3J0.option.dGFncw.desc": {
-          "source": "Comma-separated list of tag IDs to filter the report by.",
-          "message": "Rozdzielona przecinkami lista identyfikatorów tagów do filtrowania raportu."
+          "source": "Comma-separated list of tag IDs to filter the report by. The list of choices has at most the first 500 tags; for another one, type its ID.",
+          "message": "Rozdzielona przecinkami lista identyfikatorów tagów do filtrowania raportu. Do wyboru jest najwyżej pierwszych 500 tagów; aby użyć innego, wpisz jego ID."
         },
         "app.SGVscFNjb3V0.action.Z2V0X2NvbXBhbnlfcmVwb3J0.option.dHlwZXM.display_name": {
           "source": "Types",
@@ -1748,8 +1748,8 @@
           "message": "Filtruj według identyfikatorów tagów"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2VtYWlsX3JlcG9ydA.option.dGFncw.desc": {
-          "source": "Comma-separated list of tag IDs to filter the report by.",
-          "message": "Rozdzielona przecinkami lista identyfikatorów tagów do filtrowania raportu."
+          "source": "Comma-separated list of tag IDs to filter the report by. The list of choices has at most the first 500 tags; for another one, type its ID.",
+          "message": "Rozdzielona przecinkami lista identyfikatorów tagów do filtrowania raportu. Do wyboru jest najwyżej pierwszych 500 tagów; aby użyć innego, wpisz jego ID."
         },
         "app.SGVscFNjb3V0.action.Z2V0X2VtYWlsX3JlcG9ydA.option.Zm9sZGVycw.display_name": {
           "source": "Folders",

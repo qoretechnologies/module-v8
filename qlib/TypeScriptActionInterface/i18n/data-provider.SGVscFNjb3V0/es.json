@@ -452,8 +452,8 @@
           "message": "Etiquetas para añadir"
         },
         "app.SGVscFNjb3V0.action.YWRkX3RhZ3M.option.dGFncw.desc": {
-          "source": "A list of tag names to add to the conversation. Tags are case-insensitive and will be created if they do not already exist.",
-          "message": "Una lista de nombres de etiquetas para añadir a la conversación. Las etiquetas no distinguen entre mayúsculas y minúsculas y se crearán si aún no existen."
+          "source": "A list of tag names to add to the conversation. Tags are case-insensitive and will be created if they do not already exist. The list of choices has at most the first 500 tags; for another one, type its name.",
+          "message": "Una lista de nombres de etiquetas para añadir a la conversación. Las etiquetas no distinguen entre mayúsculas y minúsculas y se crearán si aún no existen. Las opciones incluyen como máximo las primeras 500 etiquetas; para otra, escriba su nombre."
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.display_name": {
           "source": "Create conversation",
@@ -628,8 +628,8 @@
           "message": "Etiquetas para añadir a la conversación"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.dGFncw.desc": {
-          "source": "A list of tag names to add to the conversation. Tags help organize and categorize conversations for easier filtering and reporting.",
-          "message": "Una lista de nombres de etiquetas para añadir a la conversación. Las etiquetas ayudan a organizar y categorizar las conversaciones para facilitar el filtrado y los informes."
+          "source": "A list of tag names to add to the conversation. Tags help organize and categorize conversations for easier filtering and reporting. The list of choices has at most the first 500 tags; for another one, type its name.",
+          "message": "Una lista de nombres de etiquetas para añadir a la conversación. Las etiquetas ayudan a organizar y categorizar las conversaciones para facilitar el filtrado y los informes. Las opciones incluyen como máximo las primeras 500 etiquetas; para otra, escriba su nombre."
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.YXV0b1JlcGx5.display_name": {
           "source": "Auto reply",
@@ -772,8 +772,8 @@
           "message": "Filtrar por etiqueta"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.option.dGFn.desc": {
-          "source": "Only return conversations with this tag. You can specify multiple tags separated by commas.",
-          "message": "Solo devolver conversaciones con esta etiqueta. Puede especificar varias etiquetas separadas por comas."
+          "source": "Only return conversations with this tag. You can specify multiple tags separated by commas. The list of choices has at most the first 500 tags; for another one, type its name.",
+          "message": "Solo devolver conversaciones con esta etiqueta. Puede especificar varias etiquetas separadas por comas. Las opciones incluyen como máximo las primeras 500 etiquetas; para otra, escriba su nombre."
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.option.bW9kaWZpZWRTaW5jZQ.display_name": {
           "source": "Modified since",
@@ -1112,8 +1112,8 @@
           "message": "La empresa u organización del cliente"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2N1c3RvbWVy.option.b3JnYW5pemF0aW9uSWQ.desc": {
-          "source": "The company or organization the customer belongs to.",
-          "message": "La empresa u organización a la que pertenece el cliente."
+          "source": "The company or organization the customer belongs to. The list of choices has at most the first 500 organizations; for another one, type its ID. Check it: a wrong ID can hit another organization.",
+          "message": "La empresa u organización a la que pertenece el cliente. Las opciones incluyen como máximo las primeras 500 organizaciones; para otra, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otra organización."
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2N1c3RvbWVy.option.bG9jYXRpb24.display_name": {
           "source": "Location",
@@ -1628,8 +1628,8 @@
           "message": "Filtrar por ID de etiquetas"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2NvbXBhbnlfcmVwb3J0.option.dGFncw.desc": {
-          "source": "Comma-separated list of tag IDs to filter the report by.",
-          "message": "Lista separada por comas de ID de etiquetas para filtrar el informe."
+          "source": "Comma-separated list of tag IDs to filter the report by. The list of choices has at most the first 500 tags; for another one, type its ID.",
+          "message": "Lista separada por comas de ID de etiquetas para filtrar el informe. Las opciones incluyen como máximo las primeras 500 etiquetas; para otra, escriba su ID."
         },
         "app.SGVscFNjb3V0.action.Z2V0X2NvbXBhbnlfcmVwb3J0.option.dHlwZXM.display_name": {
           "source": "Types",
@@ -1748,8 +1748,8 @@
           "message": "Filtrar por ID de etiquetas"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2VtYWlsX3JlcG9ydA.option.dGFncw.desc": {
-          "source": "Comma-separated list of tag IDs to filter the report by.",
-          "message": "Lista separada por comas de ID de etiquetas para filtrar el informe."
+          "source": "Comma-separated list of tag IDs to filter the report by. The list of choices has at most the first 500 tags; for another one, type its ID.",
+          "message": "Lista separada por comas de ID de etiquetas para filtrar el informe. Las opciones incluyen como máximo las primeras 500 etiquetas; para otra, escriba su ID."
         },
         "app.SGVscFNjb3V0.action.Z2V0X2VtYWlsX3JlcG9ydA.option.Zm9sZGVycw.display_name": {
           "source": "Folders",

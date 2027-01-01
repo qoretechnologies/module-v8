@@ -452,8 +452,8 @@
           "message": "Hinzuzufügende Tags"
         },
         "app.SGVscFNjb3V0.action.YWRkX3RhZ3M.option.dGFncw.desc": {
-          "source": "A list of tag names to add to the conversation. Tags are case-insensitive and will be created if they do not already exist.",
-          "message": "Eine Liste von Tag-Namen, die der Konversation hinzugefügt werden sollen. Bei Tags wird nicht zwischen Groß- und Kleinschreibung unterschieden; sie werden erstellt, falls sie noch nicht existieren."
+          "source": "A list of tag names to add to the conversation. Tags are case-insensitive and will be created if they do not already exist. The list of choices has at most the first 500 tags; for another one, type its name.",
+          "message": "Eine Liste von Tag-Namen, die der Konversation hinzugefügt werden sollen. Bei Tags wird nicht zwischen Groß- und Kleinschreibung unterschieden; sie werden erstellt, falls sie noch nicht existieren. Zur Auswahl stehen höchstens die ersten 500 Tags; geben Sie für ein anderes dessen Namen ein."
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.display_name": {
           "source": "Create conversation",
@@ -628,8 +628,8 @@
           "message": "Tags, die der Konversation hinzugefügt werden sollen"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.dGFncw.desc": {
-          "source": "A list of tag names to add to the conversation. Tags help organize and categorize conversations for easier filtering and reporting.",
-          "message": "Eine Liste von Tag-Namen, die der Konversation hinzugefügt werden sollen. Tags helfen beim Organisieren und Kategorisieren von Konversationen für einfacheres Filtern und Berichten."
+          "source": "A list of tag names to add to the conversation. Tags help organize and categorize conversations for easier filtering and reporting. The list of choices has at most the first 500 tags; for another one, type its name.",
+          "message": "Eine Liste von Tag-Namen, die der Konversation hinzugefügt werden sollen. Tags helfen beim Organisieren und Kategorisieren von Konversationen für einfacheres Filtern und Berichten. Zur Auswahl stehen höchstens die ersten 500 Tags; geben Sie für ein anderes dessen Namen ein."
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.YXV0b1JlcGx5.display_name": {
           "source": "Auto reply",
@@ -772,8 +772,8 @@
           "message": "Nach Tag filtern"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.option.dGFn.desc": {
-          "source": "Only return conversations with this tag. You can specify multiple tags separated by commas.",
-          "message": "Nur Konversationen mit diesem Tag zurückgeben. Sie können mehrere Tags durch Kommas getrennt angeben."
+          "source": "Only return conversations with this tag. You can specify multiple tags separated by commas. The list of choices has at most the first 500 tags; for another one, type its name.",
+          "message": "Nur Konversationen mit diesem Tag zurückgeben. Sie können mehrere Tags durch Kommas getrennt angeben. Zur Auswahl stehen höchstens die ersten 500 Tags; geben Sie für ein anderes dessen Namen ein."
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.option.bW9kaWZpZWRTaW5jZQ.display_name": {
           "source": "Modified since",
@@ -1112,8 +1112,8 @@
           "message": "Das Unternehmen oder die Organisation des Kunden"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2N1c3RvbWVy.option.b3JnYW5pemF0aW9uSWQ.desc": {
-          "source": "The company or organization the customer belongs to.",
-          "message": "Das Unternehmen oder die Organisation, zu der der Kunde gehört."
+          "source": "The company or organization the customer belongs to. The list of choices has at most the first 500 organizations; for another one, type its ID. Check it: a wrong ID can hit another organization.",
+          "message": "Das Unternehmen oder die Organisation, zu der der Kunde gehört. Zur Auswahl stehen höchstens die ersten 500 Organisationen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Organisation treffen."
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2N1c3RvbWVy.option.bG9jYXRpb24.display_name": {
           "source": "Location",
@@ -1628,8 +1628,8 @@
           "message": "Nach Tag-IDs filtern"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2NvbXBhbnlfcmVwb3J0.option.dGFncw.desc": {
-          "source": "Comma-separated list of tag IDs to filter the report by.",
-          "message": "Kommagetrennte Liste von Tag-IDs, nach denen der Bericht gefiltert werden soll."
+          "source": "Comma-separated list of tag IDs to filter the report by. The list of choices has at most the first 500 tags; for another one, type its ID.",
+          "message": "Kommagetrennte Liste von Tag-IDs, nach denen der Bericht gefiltert werden soll. Zur Auswahl stehen höchstens die ersten 500 Tags; geben Sie für ein anderes dessen ID ein."
         },
         "app.SGVscFNjb3V0.action.Z2V0X2NvbXBhbnlfcmVwb3J0.option.dHlwZXM.display_name": {
           "source": "Types",
@@ -1748,8 +1748,8 @@
           "message": "Nach Tag-IDs filtern"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2VtYWlsX3JlcG9ydA.option.dGFncw.desc": {
-          "source": "Comma-separated list of tag IDs to filter the report by.",
-          "message": "Kommagetrennte Liste von Tag-IDs, nach denen der Bericht gefiltert werden soll."
+          "source": "Comma-separated list of tag IDs to filter the report by. The list of choices has at most the first 500 tags; for another one, type its ID.",
+          "message": "Kommagetrennte Liste von Tag-IDs, nach denen der Bericht gefiltert werden soll. Zur Auswahl stehen höchstens die ersten 500 Tags; geben Sie für ein anderes dessen ID ein."
         },
         "app.SGVscFNjb3V0.action.Z2V0X2VtYWlsX3JlcG9ydA.option.Zm9sZGVycw.display_name": {
           "source": "Folders",
