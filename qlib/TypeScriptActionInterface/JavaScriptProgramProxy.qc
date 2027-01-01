@@ -63,6 +63,21 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
         */
         const ChildEndTimeout = 60s;
 
+        #! The least time that the master listener waits for the complete first message of a connection
+        /** It waits for the startup timeout if that is longer (see setStartupTimeout()).  Other connections do not
+            wait meanwhile
+        */
+        const FirstMessageTimeout = 60s;
+
+        #! The greatest size of the first message of a connection in bytes
+        /** The message has the type, the key of the proxy, the PID of the child and, for an event connection, the
+            number of the event source: little more than 100 bytes
+        */
+        const MaxFirstMessageSize = 4096;
+
+        #! The most connections whose first message the master listener waits for at the same time
+        const MaxFirstMessages = 256;
+
         #! The types of the functions of an app that only read or compute a value (see AsyncCallInfo)
         /** A call of such a function is sent again when its child process ended before it answered.  Any other call,
             such as that of an action, a webhook registration, a transaction or a function that runs after a login, can
@@ -2573,14 +2588,19 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 }
             }
         }
-        softlist<hash<SocketPollInfo>> poll_list = (sem_info_local, <SocketPollInfo>{
-            "events": SOCK_POLLIN,
-            "socket": master_sock,
-        });
+        # the connections whose first message is not complete, in the order of their arrival
+        list<FirstMessageReader> readers();
+        on_exit map $1.close(), readers;
         while (True) {
+            list<hash<SocketPollInfo>> ready;
             # setup polling
             try {
-                Socket::poll(poll_list, -1);
+                softlist<hash<SocketPollInfo>> poll_list = (sem_info_local, <SocketPollInfo>{
+                    "events": SOCK_POLLIN,
+                    "socket": master_sock,
+                });
+                map poll_list += $1.getPollInfo(), readers;
+                ready = Socket::poll(poll_list, FirstMessageReader::getPollTimeout(readers));
             } catch (hash<ExceptionInfo> ex) {
                 if (master_listener_stop) {
                     break;
@@ -2591,10 +2611,18 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             if (master_listener_stop) {
                 break;
             }
+            # what has arrived is read before another connection is accepted, as that can close the oldest silent one
+            readers = select readers, !readFirstMessage($1);
+            if (!(select ready, $1.socket == master_sock)) {
+                continue;
+            }
             timeout to = 1s;
             *Socket s0;
             try {
                 s0 = master_sock.accept(to);
+                if (s0) {
+                    TSAI::debug("Got connection from %y", s0.getPeerInfo());
+                }
             } catch (hash<ExceptionInfo> ex) {
                 if (master_listener_stop) {
                     break;
@@ -2603,92 +2631,145 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 continue;
             }
             if (s0) {
-                bool handed_off = False;
-                on_exit if (!handed_off) {
-                    try {
-                        s0.close();
-                    } catch () {
+                FirstMessageReader reader(s0, getFirstMessageTimeout());
+                if (!readFirstMessage(reader)) {
+                    # a message that has arrived since the other connections were read is not taken for a silent one
+                    int max = getMaxFirstMessages();
+                    if (readers.size() >= max) {
+                        readers = select readers, !readFirstMessage($1);
                     }
-                }
-                TSAI::debug("Got connection from %y", s0.getPeerInfo());
-                try {
-                    # first read message size
-                    int i = s0.recvi8(to);
-                    string yaml = s0.recv(i, to);
-                    auto v = parse_yaml(yaml);
-                    if (v.typeCode() != NT_HASH) {
-                        TSAI::error("Proxy connection: expecting type \"hash\"; got %y; closing", v.fullType());
-                        continue;
-                    }
-                    if (v.cmd.typeCode() != NT_STRING) {
-                        TSAI::error("Proxy connection: expecting \"cmd\" as a string; got %y; closing",
-                            v.cmd.fullType());
-                        continue;
-                    }
-                    # the proxies are not used here, except for an event connection: a proxy can be destroyed by
-                    # another thread at any time, but not while it is in the event proxy map, which keeps it alive
-                    if (v.cmd == CC_EVENT_START) {
-                        *JavaScriptProgramProxy proxy;
-                        {
-                            AutoLock al(global_lock);
-                            proxy = emap{v.pkey};
-                        }
-                        if (!proxy) {
-                            TSAI::error("Proxy connection: no proxy with an event source for the key of PID %y; "
-                                "known keys: %d; ignoring message: %y", v.pid, emap.size(),
-                                TypeScriptProxy::valueNames(v));
-                            continue;
-                        }
-                        # the reference taken here can be the last one of the proxy when this returns, so the
-                        # destructor can run in this thread (see removeProxy())
-                        handed_off = True;
-                        proxy.startEventListener(s0, v);
-                        continue;
-                    }
-                    if (v.cmd != CC_STARTED) {
-                        TSAI::error("Proxy connection: expecting \"cmd\" = %y; got %y instead; closing", CC_STARTED,
-                            v.cmd);
-                        continue;
-                    }
-                    # the command queue of the proxy
-                    *Queue q;
-                    {
-                        AutoLock al(global_lock);
-                        q = qmap{v.pkey};
-                    }
-                    if (!q) {
-                        TSAI::error("Proxy connection: invalid proxy key of PID %y; known keys: %d; ignoring "
-                            "message: %y", v.pid, qmap.size(), TypeScriptProxy::valueNames(v));
-                        continue;
-                    }
-                    TSAI::debug("Got message from proxy PID %d: %y", v.pid, TypeScriptProxy::valueNames(v));
-                    hash<auto> msg = {
-                        "cmd": CC_OK,
-                        "socket": s0,
-                        "pid": v.pid,
-                    };
-                    TSAI::info("Received startup confirmation message for proxy PID %d; sending notification on msg "
-                        "queue", v.pid);
-                    @debug {
-                        *code hhook = test_master_hold_cc_ok_hook;
-                        if (hhook) {
-                            *string action = hhook(v.pid, q, s0);
-                            if (action == "close") {
-                                continue;
-                            }
-                            if (action == "retain") {
-                                handed_off = True;
-                                continue;
-                            }
-                        }
-                    }
-                    handed_off = True;
-                    q.push(msg);
-                } catch (hash<ExceptionInfo> ex) {
-                    TSAI::error("Proxy connection: error processing request: %s", TSAI::getExceptionText(ex));
+                    readers = FirstMessageReader::makeRoom(readers, max);
+                    readers += reader;
                 }
             }
         }
+    }
+
+    #! Returns the time that the master listener waits for the first message of a connection that it accepts now
+    /** The startup timeout can be lowered later; a child that was started before then has the longer time
+    */
+    static private:internal date getFirstMessageTimeout() {
+        date rv = startup_timeout > FirstMessageTimeout ? startup_timeout : FirstMessageTimeout;
+        @debug {
+            *string ms = getenv("TS_PROXY_TEST_FIRST_MESSAGE_TIMEOUT_MS");
+            if (ms.val() && ms.toInt() > 0) {
+                rv = ms.toInt() * 1ms;
+            }
+        }
+        TSAI::debug("Waiting up to %y for the first message of the connection", rv);
+        return rv;
+    }
+
+    #! Returns the most connections whose first message is waited for
+    static private:internal int getMaxFirstMessages() {
+        int rv = MaxFirstMessages;
+        @debug {
+            *string max = getenv("TS_PROXY_TEST_MAX_FIRST_MESSAGES");
+            if (max.val() && max.toInt() > 0) {
+                rv = max.toInt();
+            }
+        }
+        return rv;
+    }
+
+    #! Reads what has arrived of the first message of a connection, without waiting, and handles the complete message
+    /** @param reader the connection
+
+        @return False if the rest of the message is waited for; True if the connection has been handled or closed
+    */
+    static private:internal bool readFirstMessage(FirstMessageReader reader) {
+        try {
+            # handleFirstMessage() closes the connection itself, unless it has given it to the proxy
+            bool complete = False;
+            on_error if (!complete) {
+                reader.close();
+            }
+            *string yaml = reader.read();
+            if (!exists yaml) {
+                return False;
+            }
+            auto v = parse_yaml(yaml);
+            complete = True;
+            handleFirstMessage(reader.sock, v);
+        } catch (hash<ExceptionInfo> ex) {
+            TSAI::error("Proxy connection: error processing request: %s", TSAI::getExceptionText(ex));
+        }
+        return True;
+    }
+
+    #! Gives a connection with its first message to its proxy, or closes it
+    static private:internal handleFirstMessage(Socket s0, auto v) {
+        bool handed_off = False;
+        on_exit if (!handed_off) {
+            try {
+                s0.close();
+            } catch () {
+            }
+        }
+        if (v.typeCode() != NT_HASH) {
+            TSAI::error("Proxy connection: expecting type \"hash\"; got %y; closing", v.fullType());
+            return;
+        }
+        if (v.cmd.typeCode() != NT_STRING) {
+            TSAI::error("Proxy connection: expecting \"cmd\" as a string; got %y; closing", v.cmd.fullType());
+            return;
+        }
+        # the proxies are not used here, except for an event connection: a proxy can be destroyed by another thread at
+        # any time, but not while it is in the event proxy map, which keeps it alive
+        if (v.cmd == CC_EVENT_START) {
+            *JavaScriptProgramProxy proxy;
+            {
+                AutoLock al(global_lock);
+                proxy = emap{v.pkey};
+            }
+            if (!proxy) {
+                TSAI::error("Proxy connection: no proxy with an event source for the key of PID %y; known keys: %d; "
+                    "ignoring message: %y", v.pid, emap.size(), TypeScriptProxy::valueNames(v));
+                return;
+            }
+            # the reference taken here can be the last one of the proxy when this returns, so the destructor can run in
+            # this thread (see removeProxy())
+            handed_off = True;
+            proxy.startEventListener(s0, v);
+            return;
+        }
+        if (v.cmd != CC_STARTED) {
+            TSAI::error("Proxy connection: expecting \"cmd\" = %y; got %y instead; closing", CC_STARTED, v.cmd);
+            return;
+        }
+        # the command queue of the proxy
+        *Queue q;
+        {
+            AutoLock al(global_lock);
+            q = qmap{v.pkey};
+        }
+        if (!q) {
+            TSAI::error("Proxy connection: invalid proxy key of PID %y; known keys: %d; ignoring message: %y", v.pid,
+                qmap.size(), TypeScriptProxy::valueNames(v));
+            return;
+        }
+        TSAI::debug("Got message from proxy PID %d: %y", v.pid, TypeScriptProxy::valueNames(v));
+        hash<auto> msg = {
+            "cmd": CC_OK,
+            "socket": s0,
+            "pid": v.pid,
+        };
+        TSAI::info("Received startup confirmation message for proxy PID %d; sending notification on msg queue", v.pid);
+        @debug {
+            *code hhook = test_master_hold_cc_ok_hook;
+            if (hhook) {
+                *string action = hhook(v.pid, q, s0);
+                if (action == "close") {
+                    return;
+                }
+                if (action == "retain") {
+                    handed_off = True;
+                    return;
+                }
+            }
+        }
+        handed_off = True;
+        q.push(msg);
     }
 
     #! Returns True if the object was made in a parent of this process, which was created with fork()
@@ -4467,6 +4548,113 @@ hashdecl EventSourceInfo {
     #! the children whose event connections ended before \a ready was set, by their unique hashes
     *hash<string, Process> lost_children;
 }
+
+#! Reads the first message of a connection to the master listener without waiting for it
+/** One thread reads these messages for all connections, so a connection whose message is late must not hold up the
+    others.  Nothing is read beyond the message, as the child can send more after it
+*/
+class FirstMessageReader {
+    public {
+        #! the connection
+        Socket sock;
+    }
+
+    private:internal {
+        #! the size of the size of a message
+        const SizeBytes = 8;
+
+        #! what has been read: the size of the message, and then its text
+        binary data = binary();
+
+        #! the size of the text, when it has been read
+        *int size;
+
+        #! the time by which the message must be complete
+        date deadline;
+
+        #! the time that the message has in all
+        date limit;
+    }
+
+    constructor(Socket sock, date limit) {
+        self.sock = sock;
+        self.limit = limit;
+        deadline = now_us() + limit;
+    }
+
+    #! Reads what has arrived
+    /** @return the text of the message when it is complete
+
+        @throw SOCKET-CLOSED the connection was closed before the message was complete
+        @throw SOCKET-TIMEOUT the message was not complete in time
+        @throw CMD-ERROR the size of the message is invalid
+    */
+    *string read() {
+        # one byte at a time: a read that ends after a part of its data closes the socket, and one without a size would
+        # take what follows the message
+        while (sock.isDataAvailable(0)) {
+            data += sock.recvBinary(1, 0);
+            if (!exists size && data.size() == SizeBytes) {
+                size = get_word_64(data);
+                if (size < 1 || size > JavaScriptProgramProxy::MaxFirstMessageSize) {
+                    throw "CMD-ERROR", sprintf("the first message of a connection has %d bytes; expecting 1 to %d",
+                        size, JavaScriptProgramProxy::MaxFirstMessageSize);
+                }
+            } else if (exists size && data.size() == SizeBytes + size) {
+                return binary_to_string(data.substr(SizeBytes), "UTF-8");
+            }
+        }
+        if (now_us() >= deadline) {
+            throw "SOCKET-TIMEOUT", sprintf("the first message of a connection was not complete after %y (%d bytes "
+                "arrived)", limit, data.size());
+        }
+    }
+
+    #! Returns the poll descriptor of the connection
+    hash<SocketPollInfo> getPollInfo() {
+        return <SocketPollInfo>{
+            "events": SOCK_POLLIN,
+            "socket": sock,
+        };
+    }
+
+    #! Closes the connection
+    close() {
+        try {
+            sock.close();
+        } catch () {
+        }
+    }
+
+    #! Returns the time until the first of the messages must be complete, in milliseconds; -1 if there is none
+    static int getPollTimeout(list<FirstMessageReader> readers) {
+        if (!readers) {
+            return -1;
+        }
+        int ms = (min((map $1.deadline, readers)) - now_us()).durationMilliseconds();
+        # rounded up, so that the time has passed when the poll ends
+        return ms < 0 ? 0 : ms + 1;
+    }
+
+    #! Returns the list with room for another connection
+    /** The oldest connection that has sent nothing is closed if the list is full, or the oldest one if all have sent a
+        part of their message
+
+        @param readers the connections in the order of their arrival
+        @param max the most connections
+    */
+    static list<FirstMessageReader> makeRoom(list<FirstMessageReader> readers, int max) {
+        while (readers.size() >= max) {
+            FirstMessageReader oldest = (select readers, !$1.data)[0] ?? readers[0];
+            TSAI::error("Proxy connection: %d connections have not sent their first message completely; closing the "
+                "oldest one (%d bytes arrived)", readers.size(), oldest.data.size());
+            oldest.close();
+            readers = select readers, $1 != oldest;
+        }
+        return readers;
+    }
+}
+
 #! The control of an event listener thread of a JavaScriptProgramProxy
 /** Each listener thread has its own, so that a thread that ends by itself never removes the pipe or the stop flag of
     a listener started after it (module-v8#298)

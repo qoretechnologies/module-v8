@@ -38,6 +38,15 @@ manage event listeners without blocking core worker threads.
    passed with the child's own variables: `TS_PROXY_PROCESS_KEY` and the parent's
    call time limit in `QORE_TYPESCRIPT_CALL_TIMEOUT_SECS`, so the child applies it
    to the calls it runs.
+   One thread, the master listener, accepts the connections of all children and reads the first message of each
+   (`CC_STARTED`, or `CC_EVENT_START` for an event connection). It polls the connections whose message is not complete
+   together with the listening socket (`FirstMessageReader`), so a child that is slow does not hold up the others, and
+   its message can arrive in parts. A message has the startup timeout to arrive, as set when the connection is
+   accepted, and at least 60s (`FirstMessageTimeout`); then the connection is closed. A child that was started before
+   the startup timeout was lowered waits for the longer time, but its connection can have the shorter one. A size below
+   1 or above 4096 bytes (`MaxFirstMessageSize`) is refused before anything more is read. When 256 connections
+   (`MaxFirstMessages`) have no complete message, another one takes the place of the oldest one that has sent nothing,
+   or of the oldest one; this can be a child that is slow, whose start then fails.
 2) Parent sends commands with `sendCommandArgs()`:
    - `APP-CALL`, `SETUP-EVENT`, `GET-DYNAMIC-OPTIONS`, etc.
    - an `APP-CALL` has the directory of a dynamic app as an argument of its own,
@@ -377,7 +386,8 @@ command (`no`), and a status message has none.
 - the text of a message can arrive in parts with any time between them: it is read with one call that waits for all of
   it (`JavaScriptProgramProxy::recv()`), as a socket is closed when a read times out after a part of its data
 - the master listener reads only the first message of a command connection, which is the startup message: the
-  handler sends nothing before it (see above)
+  handler sends nothing before it (see above). Nothing after this message is read, as a status message or the first
+  messages of an event source can follow at once
 - the event socket carries only messages that the child sends of its own accord (`CC_EVENT`, `CC_EVENT_CHECKPOINT`,
   `CC_EVENT_TERMINATED`), and no replies: its listener logs and skips a message of an unknown type
 - `PC_EXIT` has no reply: the parent does not read the command socket after sending it
@@ -468,6 +478,10 @@ propagated correctly.
 is terminated: a child that never starts, for the startup timeout test.
 `TS_PROXY_TEST_RESPONSE_TIMEOUT_MS` sets the time the parent waits for any
 command's answer.
+
+`TS_PROXY_TEST_FIRST_MESSAGE_TIMEOUT_MS` and `TS_PROXY_TEST_MAX_FIRST_MESSAGES` replace the time for the first
+message of a connection and the number of connections whose first message is waited for
+(`test/ts-proxy-first-message.qtest`).
 
 `TS_PROXY_TEST_FORCE_SEND_ERROR` forces the next parent socket send to fail
 after startup, simulating EPIPE/SOCKET-CLOSED behavior when responding to a

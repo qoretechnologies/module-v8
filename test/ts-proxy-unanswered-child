@@ -3,8 +3,9 @@
 # Copyright 2026 Qore Technologies, s.r.o.
 # SPDX-License-Identifier: MIT
 #
-# Stands for the ts-proxy child process in ts-proxy-unanswered.qtest and ts-proxy-restart-cancel.qtest, which install it
-# as "ts-proxy" in a directory of their own: it answers each command as TS_PROXY_UNANSWERED_MODE says
+# Stands for the ts-proxy child process in ts-proxy-unanswered.qtest, ts-proxy-restart-cancel.qtest and
+# ts-proxy-first-message.qtest, which install it as "ts-proxy" in a directory of their own: it answers each command as
+# TS_PROXY_UNANSWERED_MODE says
 %modern
 %requires yaml
 %requires TypeScriptProxy
@@ -22,7 +23,29 @@ class Child inherits TypeScriptProxy::TypeScriptProxy {
         }
         string path = (map regex_subst($1, "^-s=", ""), ARGV, $1 =~ /^-s=/)[0];
         s.connectUNIX(path);
-        sendString(makeSend(CC_STARTED, {"pkey": getenv("TS_PROXY_PROCESS_KEY"), "pid": getpid()}));
+        string start = makeSend(CC_STARTED, {"pkey": getenv("TS_PROXY_PROCESS_KEY"), "pid": getpid()});
+        if (mode =~ /^start-late/) {
+            # tells when it has connected, and sends its start message, or the rest of it, when it is told to
+            if (mode == "start-late-part") {
+                s.sendi8(start.size());
+                s.send(start.substr(0, 10));
+            }
+            {
+                File f();
+                f.open2(getenv("TS_PROXY_UNANSWERED_READY"), O_WRONLY);
+                f.write("1");
+            }
+            ReadOnlyFile release(getenv("TS_PROXY_UNANSWERED_RELEASE"));
+            release.read(1);
+            if (mode == "start-late-part") {
+                # a status message follows in the same send
+                string status = makeSend(CC_STATUS, {"info": "status"});
+                s.send(binary(start.substr(10)) + parse_hex_string(sprintf("%016x", status.size())) + binary(status));
+            }
+        }
+        if (mode != "start-late-part") {
+            sendString(start);
+        }
         *string log = getenv("TS_PROXY_UNANSWERED_LOG");
         if (mode == "end-unread" && !ReadOnlyFile::readTextFile(log).val()) {
             # ends when a command has arrived, without reading it
