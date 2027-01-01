@@ -155,6 +155,7 @@ class TenantRequestUrlsTest inherits QUnit::Test {
         addTestCase("the URLs are those of Node.js", \nodeTest());
         addTestCase("characters that no URI has are encoded", \encodedTest());
         addTestCase("URLs that are refused", \refusedTest());
+        addTestCase("a line end in the value of a header", \headerTest());
         addTestCase("the egress policy gets the URL that is sent", \policyTest());
         addTestCase("the encoding of a request target", \encodeTargetTest());
         addTestCase("the time of the encoding", \encodeTimeTest());
@@ -271,6 +272,21 @@ class TenantRequestUrlsTest inherits QUnit::Test {
         AutoLock al(lck);
         assertEq((server.origin.split("/")[2],), keys (map {sprintf("%s:%d", $1.host, $1.port): True}, asked));
         assertEq((), (select asked, $1.path !~ /^\/hop\//));
+    }
+
+    headerTest() {
+        RawServer own();
+        hash<auto> r;
+        {
+            # all that arrived is known once the server has ended
+            on_exit own.stop();
+            r = run("headers", NOTHING, own.origin);
+        }
+        assertEq("/x", r."a value");
+        assertRegex("^error ", r."a line end in a value");
+        list<string> heads = own.take();
+        assertEq(1, (select heads, $1 =~ /X-Injected/i).size());
+        assertEq(1, (select heads, $1 =~ /HTTP\/1\.1/).size());
     }
 
     policyTest() {
@@ -445,12 +461,12 @@ class TenantRequestUrlsTest inherits QUnit::Test {
         assertEq((), (select heads, $1 !~ /^GET \/[!-~]* HTTP\/1\.1\r\n/ || $1 =~ /\nx-injected/i));
     }
 
-    private hash<auto> run(string kind, timeout limit = 60s) {
+    private hash<auto> run(string kind, *timeout limit, *string origin) {
         hash<auto> r = TenantActionRunner::exec(<TsTenantContext>{
             "tenant": "a",
-            "conn_opts": {"url": "https://conn.example.com", "origin": server.origin, "kind": kind,
+            "conn_opts": {"url": "https://conn.example.com", "origin": origin ?? server.origin, "kind": kind,
                 "other": other.origin},
-            "timeout": limit,
+            "timeout": limit ?? 60s,
         }, "request-urls-test", "go", {});
         return parse_json(r.json);
     }

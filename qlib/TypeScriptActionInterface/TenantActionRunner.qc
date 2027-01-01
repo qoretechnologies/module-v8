@@ -4831,10 +4831,10 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         # the message of the action only: no stack with host paths, no request data; the dispatch wraps the error of
         # the action, whose message follows the last "Error: " of the first line
         string message;
-        # as a plain hash: reading a member that a hashdecl does not have would raise another error in place of this one
-        *hash<auto> arg = ex.arg.typeCode() == NT_HASH ? cast<hash>(ex.arg) : NOTHING;
-        if (arg.message.typeCode() == NT_STRING && arg.message.val()) {
-            message = (arg.message =~ x/^([^\n]*)/)[0] ?? "";
+        # the argument can be of any type, also one that raises an exception for a key that it does not have
+        auto arg_message = TSAI::getArgValue(ex.arg, "message");
+        if (arg_message.typeCode() == NT_STRING && arg_message.val()) {
+            message = (arg_message =~ x/^([^\n]*)/)[0] ?? "";
         } else {
             string line = (desc =~ x/^([^\n]*)/)[0] ?? "";
             int i = line.rfind("Error: ");
@@ -4842,9 +4842,11 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         }
         # an option that an app's function refuses (the TypeScript ConnectionOptionError) keeps its code, which the
         # connection raises (qoretechnologies/qore#8493)
-        if (ex.err == "CONNECTION-OPTION-ERROR" || arg.err === "CONNECTION-OPTION-ERROR") {
+        if (ex.err == "CONNECTION-OPTION-ERROR"
+            || TSAI::getArgValue(ex.arg, "err") === "CONNECTION-OPTION-ERROR") {
+            auto option = TSAI::getArgValue(ex.arg, "option");
             throw "CONNECTION-OPTION-ERROR", message ?: "a connection option was refused",
-                arg.option.typeCode() == NT_STRING ? {"option": arg.option} : NOTHING;
+                option.typeCode() == NT_STRING ? {"option": option} : NOTHING;
         }
         # which records a call created before its error: numbers and IDs only, all other args of the app are left out
         throw ErrorAction, message ?: "the action failed", TypeScriptActionDataProviderBase::getCreationArg(ex.arg);

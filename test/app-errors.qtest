@@ -1,0 +1,390 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# The error of an app is given with its text, its status and its code, and without the request of the app's library
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires v8
+%requires Logger
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires ConnectionProvider
+%requires DataProvider
+%requires TypeScriptActionInterface
+%endif
+
+%exec-class AppErrorsTest
+
+#! Keeps the messages of the log
+class CaptureAppender inherits LoggerAppenderWithLayout {
+    public {
+        list<string> lines = ();
+    }
+
+    constructor() : LoggerAppenderWithLayout("capture", new LoggerLayoutPattern("%m")) {
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG) {
+            lines += sprintf("%y", params);
+        }
+    }
+}
+
+%ifndef MISSING_EXTERNAL_MODULE
+public class AppErrorsTest inherits QUnit::Test {
+    public {
+        const App = "app-errors";
+
+        #! The made-up login of the connection of each caller
+        const Logins = {
+            "host": "made-up-host-login-22",
+            "process": "made-up-host-login-22",
+            "workspace": "made-up-workspace-login-11",
+        };
+
+        const Own = "the app's own message";
+        const Library = "Request failed with status code 401";
+        const Range = "Unable to parse range: X!A1";
+
+        #! The errors of a promise: the start of the text and the argument in the main system, and the workspace's text
+        const Rejected = {
+            "plain": (" (promise rejected) detail: Error: " + Own, {"name": "Error", "message": Own}, Own),
+            "wrapped": (": AxiosError: ERR_BAD_REQUEST: 401 Unauthorized: " + Library + " detail: Error: " + Own,
+                {"name": "Error", "message": Own, "status": 401}, Own),
+            "wrapped-no-response": (": AxiosError: ERR_BAD_REQUEST: " + Library + " detail: Error: " + Own,
+                {"name": "Error", "message": Own}, Own),
+            "wrapped-summary": (": AxiosError: ERR_BAD_REQUEST: 401 Unauthorized: \"expired_access_token/\": " + Library
+                + " detail: Error: " + Own, {"name": "Error", "message": Own, "status": 401}, Own),
+            "library": (": AxiosError: " + Library + ": {reason: \"expired\"} detail: AxiosError: " + Library,
+                {"name": "AxiosError", "message": Library, "status": 401}, Library),
+            "library-no-response": (" (promise rejected) detail: AxiosError: " + Library,
+                {"name": "AxiosError", "message": Library}, Library),
+            "google": (": GaxiosError: " + Range + ": {error: {message: \"" + Range + "\"}} detail: GaxiosError: "
+                + Range, {"name": "GaxiosError", "message": Range, "status": 400}, Range),
+            "google-no-response": (" (promise rejected) detail: GaxiosError: " + Range,
+                {"name": "GaxiosError", "message": Range, "status": 400}, Range),
+            "unreadable": (" (promise rejected) detail: Error: " + Own,
+                {"name": "Error", "message": Own, "status": 409}, Own),
+            "unreadable-name": (" (promise rejected)", {"message": Own, "err": "MADE-UP-CODE",
+                "option": "shop_name"}, Own),
+            "unreadable-message": (" (promise rejected) Error", NOTHING,
+                "Error in async request (promise rejected) Error"),
+            "unreadable-data": (": Error: " + Own + ": <data that cannot be read> detail: Error: " + Own,
+                {"name": "Error", "message": Own, "status": 401}, Own),
+            # an answer whose data is an object of the library, or leads to one, or has no end
+            "stream": (": Error: " + Own + ": \"<data that is not text>\" detail: Error: " + Own,
+                {"name": "Error", "message": Own, "status": 401}, Own),
+            "stream-inside": (": Error: " + Own + ": {reason: \"expired\", parts: [1, \"<data that is not text>\"]} "
+                "detail: Error: " + Own, {"name": "Error", "message": Own, "status": 401}, Own),
+            "endless": (": Error: " + Own + ": {next: {next: {next: {next: {next: {next: {next: {next: {next: {next: "
+                "{next: \"...\"}}}}}}}}}}} detail: Error: " + Own,
+                {"name": "Error", "message": Own, "status": 401}, Own),
+            "created": (" (promise rejected) detail: Error: " + Own, {"name": "Error", "message": Own,
+                "created": ({"record": 1, "id": "a"}, {"id": 7}), "not_created": (2,)}, Own),
+            "created-wrapped": (": AxiosError: ERR_BAD_REQUEST: 401 Unauthorized: " + Library + " detail: Error: "
+                + Own, {"name": "Error", "message": Own, "status": 401,
+                "created": ({"record": 1, "id": "a"}, {"id": 7}), "not_created": (2,)}, Own),
+            "created-other": (" (promise rejected) detail: Error: " + Own, {"name": "Error", "message": Own}, Own),
+            "unreadable-list": (" (promise rejected) detail: Error: " + Own,
+                {"name": "Error", "message": Own, "status": 401}, Own),
+            "code": (" (promise rejected) detail: Error: " + Own, {"name": "Error", "message": Own,
+                "err": "MADE-UP-CODE", "option": "shop_name"}, Own),
+            "code-login": (" (promise rejected) detail: Error: " + Own, {"name": "Error", "message": Own}, Own),
+            "code-bearer": (" (promise rejected) detail: Error: " + Own, {"name": "Error", "message": Own}, Own),
+            "code-lines": (" (promise rejected) detail: Error: " + Own, {"name": "Error", "message": Own}, Own),
+            "code-long": (" (promise rejected) detail: Error: " + Own, {"name": "Error", "message": Own}, Own),
+            "code-object": (" (promise rejected) detail: Error: " + Own, {"name": "Error", "message": Own}, Own),
+            "status-range": (" (promise rejected) detail: Error: " + Own, {"name": "Error", "message": Own}, Own),
+            "status-code": (" (promise rejected) detail: Error: " + Own, {"name": "Error", "message": Own,
+                "status": 401}, Own),
+            "text": (" (promise rejected) detail: a thrown text", {"message": "a thrown text"}, "a thrown text"),
+            "number": (" (promise rejected) detail: 42", {"message": "42"}, "42"),
+            "null": (" (promise rejected)", NOTHING, "Error in async request (promise rejected)"),
+            "undefined": (" (promise rejected)", NOTHING, "Error in async request (promise rejected)"),
+            "object": (" (promise rejected)", NOTHING, "Error in async request (promise rejected)"),
+            "object-status": (" (promise rejected)", {"status": 404}, "Error in async request (promise rejected)"),
+            "object-no-text": (" (promise rejected)", NOTHING, "Error in async request (promise rejected)"),
+        };
+
+        #! The errors that a function throws before it returns a promise: the text and the argument
+        const Thrown = {
+            "plain": ("Error: " + Own, NOTHING),
+            "wrapped": ("Error: " + Own, {"status": 401}),
+            "wrapped-no-response": ("Error: " + Own, NOTHING),
+            "library": ("AxiosError: " + Library, {"name": "AxiosError", "message": Library, "status": 401}),
+            "library-no-response": ("AxiosError: " + Library, {"name": "AxiosError", "message": Library}),
+            "code": ("Error: " + Own, {"err": "MADE-UP-CODE", "option": "shop_name"}),
+            "created": ("Error: " + Own, {"created": ({"record": 1, "id": "a"}, {"id": 7}), "not_created": (2,)}),
+            "created-wrapped": ("Error: " + Own, {"status": 401,
+                "created": ({"record": 1, "id": "a"}, {"id": 7}), "not_created": (2,)}),
+            "created-other": ("Error: " + Own, NOTHING),
+            "stream": ("Error: " + Own, {"status": 401}),
+            # the conversion of the exception reads every listed property: the error of reading one arrives
+            "unreadable": ("cannot be read: err", NOTHING),
+            "google": ("ERR_INVALID_THIS", NOTHING),
+            "code-login": ("Error: " + Own, NOTHING),
+            "code-bearer": ("Error: " + Own, NOTHING),
+            "code-lines": ("Error: " + Own, NOTHING),
+            "code-long": ("Error: " + Own, NOTHING),
+            "code-object": ("Error: " + Own, NOTHING),
+            "status-range": ("Error: " + Own, NOTHING),
+            # a thrown error arrives with its own enumerable properties only: statusCode is not one
+            "status-code": ("Error: " + Own, NOTHING),
+            "text": ("a thrown text", NOTHING),
+            "number": ("42", NOTHING),
+            "null": ("null", NOTHING),
+            "undefined": ("undefined", NOTHING),
+            "object": ("[object Object]", NOTHING),
+            "object-status": ("[object Object]", {"status": 404}),
+        };
+    }
+
+    private {
+        #! "host", "process" or "workspace"
+        string caller = "host";
+        Program workspace;
+        CaptureAppender capture();
+    }
+
+    constructor() : Test("AppErrors", "1.0") {
+        capture.open();
+        Logger logger("app-errors", LoggerLevel::LevelAll);
+        logger.addAppender(capture);
+        DataProvider::setGlobalLogger(logger);
+        # before the process server is started, which then has the calls of the main system
+        addTestCase("a long text", \longTest());
+        addTestCase("an answer with many values", \wideTest());
+        foreach string c in ("host", "workspace", "process") {
+            addTestCase(c + ": errors of a promise", \rejectedTest(), c);
+            addTestCase(c + ": errors of a function that throws at once", \thrownTest(), c);
+            addTestCase(c + ": a refused option", \optionTest(), c);
+            addTestCase(c + ": the search for the login", \loginTest(), c);
+            # the workspace's row is in the test of qoretechnologies/qore#10379
+            if (c != "workspace") {
+                addTestCase(c + ": an error of the module", \moduleTest(), c);
+            }
+        }
+        addTestCase("a program that is stopped", \waitTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string script = get_script_dir() + "/app-errors-catalogue.js";
+        # the child process loads the app, and the module of this source tree
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        setenv("QORE_MODULE_DIR", get_script_dir() + "/../qlib"
+            + ((*string md = getenv("QORE_MODULE_DIR")).val() ? ":" + md : ""));
+        JavaScriptProgramPool pool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(
+                    TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), pool);
+        TypeScriptActionInterface::initApp(App, True);
+        TenantActionRunner::setTenantContextResolver(AppErrorsTest::getResolver());
+        workspace = new Program(PO_MODERN | PO_NO_CHILD_PO_RESTRICTIONS);
+        SandboxManager sm();
+        sm.setEnforcementLevel(QSEL_TENANT_ISOLATION);
+        sm.setIsolationDomain("a");
+        workspace.setSandboxManager(sm);
+        workspace.loadModule("TypeScriptActionInterface");
+        workspace.disableParseOptions(PO_NO_CHILD_PO_RESTRICTIONS);
+        workspace.parse("
+            auto sub create(object prov, hash<auto> recs) { return prov.createRecordsBulk(recs); }", "workspace");
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+    }
+
+    #! The whole value as text, with what the objects in it hold
+    private static string deep(auto v) {
+        switch (v.typeCode()) {
+            case NT_HASH:
+                return "{" + (map $1.key + ": " + AppErrorsTest::deep($1.value), v.pairIterator()).join(", ") + "}";
+            case NT_LIST:
+                return "(" + (map AppErrorsTest::deep($1), v).join(", ") + ")";
+            case NT_OBJECT:
+                return v instanceof JavaScriptObject ? AppErrorsTest::deep(v.toData()) : v.className();
+        }
+        return sprintf("%y", v);
+    }
+
+    #! Returns the exception of a call, and everything that the caller and the log get, as one text
+    private list<auto> fail(string c, string table) {
+        start(c);
+        capture.lines = ();
+        try {
+            create(table, {"name": ("a", "b")});
+        } catch (hash<ExceptionInfo> ex) {
+            string all = get_exception_string(ex) + capture.lines.join("\n");
+            for (*hash<ExceptionInfo> e = ex; e; e = e.next) {
+                all += sprintf("%s: %s %s\n", e.err, e.desc, AppErrorsTest::deep(e.arg));
+            }
+            return (ex.arg.ex, all);
+        }
+        throw "TEST-ERROR", sprintf("%s: %s: no error", c, table);
+    }
+
+    #! Each error has its text, and the argument has nothing else than what is expected
+    rejectedTest(string c) {
+        foreach hash<auto> i in (Rejected.pairIterator()) {
+            string label = c + ": " + i.key;
+            (hash<ExceptionInfo> ex, string all) = fail(c, i.key);
+            (string text, *hash<auto> arg, string message) = i.value;
+            assertFalse(all.find("made-up-") >= 0, label);
+            if (c == "workspace") {
+                assertEq("TS-TENANT-ACTION-ERROR", ex.err, label + ": " + ex.desc);
+                assertTrue(ex.desc.equalPartial(message + " (context: "), label + ": " + ex.desc);
+                assertEq(arg{"created", "not_created"} ?? {}, ex.arg ?? {}, label);
+                continue;
+            }
+            assertEq("JAVASCRIPT-ASYNC-ERROR", ex.err, label);
+            assertTrue(ex.desc.find("Error in async request" + text) >= 0, label + ": " + ex.desc);
+            assertEq(arg ?? {}, ex.arg ?? {}, label);
+        }
+    }
+
+    #! As the errors of a promise, with the code of an exception of JavaScript
+    thrownTest(string c) {
+        foreach hash<auto> i in (Thrown.pairIterator()) {
+            string label = c + ": " + i.key;
+            (hash<ExceptionInfo> ex, string all) = fail(c, "now:" + i.key);
+            (string text, *hash<auto> arg) = i.value;
+            assertFalse(all.find("made-up-") >= 0, label);
+            assertEq(c == "workspace" ? "TS-TENANT-ACTION-ERROR" : "JAVASCRIPT-EXCEPTION", ex.err, label);
+            assertTrue(ex.desc.find(c == "workspace" ? (text =~ x/^(?:\w*Error: )?(.*)$/)[0] : text) >= 0,
+                label + ": " + ex.desc);
+            assertEq((c == "workspace" ? arg{"created", "not_created"} : arg) ?? {}, ex.arg ?? {}, label);
+        }
+    }
+
+    #! The code and the name of an option that an app refuses arrive
+    optionTest(string c) {
+        optionTest(c, "option", {"name": "Error", "message": "connection option \"shop\" is refused"});
+        optionTest(c, "now:option", {});
+    }
+
+    private optionTest(string c, string table, hash<auto> more) {
+        (hash<ExceptionInfo> ex, string all) = fail(c, table);
+        assertRegex("connection option \"shop\" is refused", ex.desc);
+        assertFalse(all.find("made-up-") >= 0);
+        switch (c) {
+            case "host":
+            case "process":
+                assertEq(more + {"err": "CONNECTION-OPTION-ERROR", "option": "shop"}, ex.arg);
+                break;
+            case "workspace":
+                assertEq("CONNECTION-OPTION-ERROR", ex.err);
+                assertEq({"option": "shop"}, ex.arg);
+                break;
+        }
+    }
+
+    #! An error that the module raises in a call arrives with its text and its argument, a hash with a declared type
+    moduleTest(string c) {
+        *hash<ExceptionInfo> ex = fail(c, "text-result")[0];
+        assertEq("RUNTIME-TYPE-ERROR", ex.err, ex.desc);
+        assertEq(NT_HASH, ex.arg.typeCode());
+        assertFalse(ex.arg.hasKey("message"));
+        assertRegex("string", ex.desc);
+    }
+
+    #! A login that is in the message itself is found: the search in the other cases works
+    loginTest(string c) {
+        assertTrue(fail(c, "in-message")[1].find(Logins{c}) >= 0);
+        assertTrue(fail(c, "now:in-message")[1].find(Logins{c}) >= 0);
+    }
+
+    #! A text is not longer than its limit
+    longTest() {
+        hash<ExceptionInfo> ex = fail("host", "long")[0];
+        assertEq(strmul("m", 9997) + "...", ex.arg.message);
+        assertLt(21000, ex.desc.length());
+    }
+
+    #! No more values of an answer than the limit are read, and the text has them
+    wideTest() {
+        hash<ExceptionInfo> ex = fail("host", "wide")[0];
+        assertEq(499, (ex.desc =~ x/\{n: ([0-9]+)\}/g).size());
+    }
+
+    #! The program is stopped while the caller waits for the promise
+    /** The event loop runs the timer only once the wait has begun
+    */
+    waitTest() {
+        JavaScriptProgram js("globalThis.runWithTimeout = (p) => p;
+            globalThis.never = (started) => { setTimeout(started, 0); return new Promise(() => {}); };", "wait.js");
+        Counter started(1);
+        code c = sub () { started.dec(); };
+        background sub () {
+            started.waitForZero();
+            js.terminate();
+        }();
+        hash<ExceptionInfo> ex;
+        try {
+            TypeScriptActionDataProviderBase::execAsyncValueDirect(NOTHING, <AsyncCallInfo>{
+                "key": "wait", "app": App, "action": "wait", "type": "test", "label": "wait",
+                "async_call": js.getGlobal().never.toData(),
+            }, (c,));
+        } catch (hash<ExceptionInfo> ex0) {
+            ex = ex0;
+        }
+        assertEq("JAVASCRIPT-ASYNC-ERROR", ex.err);
+        assertEq("Error in async request (promise wait) detail: JAVASCRIPT-PROGRAM-ERROR: " + ex.arg.message, ex.desc);
+        assertRegex("terminated", ex.arg.message);
+        assertEq({"name": "JAVASCRIPT-PROGRAM-ERROR"}, ex.arg - "message");
+    }
+
+    private start(string c) {
+        if (c == "process" && caller != "process") {
+            assertTrue(TypeScriptActionInterface::startServer());
+        }
+        caller = c;
+    }
+
+    private AbstractDataProvider getProvider(string table) {
+        TypeScriptAppRestConnection conn({"name": caller == "workspace" ? "own" : "hosts",
+            "url": "tsrest-app-errors://",
+            "opts": {"token": caller == "workspace" ? Logins.workspace : Logins.host}});
+        return conn.getDataProvider().getChildProviderEx("tables").getChildProviderEx(table);
+    }
+
+    private *hash<auto> create(string table, hash<auto> recs) {
+        AbstractDataProvider prov = getProvider(table);
+        return caller == "workspace"
+            ? workspace.callFunction("create", prov, recs)
+            : prov.createRecordsBulk(recs);
+    }
+
+    #! In a static method: the closure holds nothing of the test
+    private static code getResolver() {
+        return *hash<auto> sub (AbstractConnection conn) {
+            if (conn.name == "own") {
+                return {"tenant": "a", "connection": "own", "conn_opts": {"token": "made-up-workspace-login-11"}};
+            }
+        };
+    }
+}
+%else
+class AppErrorsTest inherits QUnit::Test {
+    constructor() : Test("AppErrors", "1.0") {
+        addTestCase("skip", sub () { testSkip("json, process or uuid module is not available"); });
+        set_return_value(main());
+    }
+}
+%endif

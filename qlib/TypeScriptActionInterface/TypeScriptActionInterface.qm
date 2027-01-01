@@ -45,7 +45,8 @@
 %requires FsUtil
 %requires Util
 # 1.5: LoggerWrapper::getLoggerForCaller()
-%requires Logger >= 1.5
+# from 1.9 the argument of a masked error always has the same type (qoretechnologies/qore#10064)
+%requires Logger >= 1.9
 %requires AsyncSocketIo >= 3.10
 %requires GoogleDataProvider
 
@@ -835,6 +836,40 @@ billing: { model: 'metered', unit: 'page', source: 'https://vendor.example.com/t
     \c UNCONTROLLED_API) can read and write files whatever its file-system restriction, so a host that restricts code
     from the file system restricts it from \c EMBEDDED_LOGIC as well (\c PO_NO_EMBEDDED_LOGIC)
 
+    @section typescriptactioninterface_app_errors Errors of an App's Functions
+
+    A function of an app fails when it throws, when its promise is rejected, and when it returns an error, or its promise
+    is fulfilled with one: an error that is returned or fulfilled is an error of the app.  A value is an error by its
+    kind, as the JavaScript engine made it: an \c Error of any subclass, also of another realm and without a message
+    (@ref V8::JavaScriptObject::isNativeError() "JavaScriptObject::isNativeError()"); a plain
+    object with the properties \c name, \c message and \c stack, such as an entry of an error tracker, is data, and so
+    are an object whose prototype is \c Error.prototype, a \c Proxy (also around an error) and an error in a property
+    of a result.
+
+    An abort is an error as well: the reason of an aborted signal is a \c DOMException, which the engine makes as an
+    error with every version of Node.js that the v8 module supports (22.20 or a newer 22.x, and 24.3 or newer).
+
+    The exception that the call raises:
+    - a function that throws before it returns a promise: \c JAVASCRIPT-EXCEPTION, whose text is the error's own
+      text (<tt>Error: ...</tt>); its argument is made of the error's own enumerable properties only, so it has
+      \c name and \c message only if the error has them as such (as the error of an HTTP client has), not for a
+      plain \c Error, whose \c name and \c message are not enumerable
+    - any other error: \c JAVASCRIPT-ASYNC-ERROR, whose text says how the error came, for example
+      <tt>Error in async request (promise rejected)</tt>, <tt>(promise fulfilled with an error)</tt> or
+      <tt>(returned an error)</tt>; its argument has \c name and \c message if the error has a message
+    - a workspace gets \c TS-TENANT-ACTION-ERROR with the app's message, shortened to its first line; the argument
+      has only the records that the call created, and the option that an app refuses
+
+    The argument has only checked values of the error: besides \c name and \c message, \c status (the HTTP status:
+    \c status of the error or of its \c response, or \c statusCode, as the shared client of the apps gives it; an
+    integer from 100 to 599), \c err, \c option and the records that the call created.  \c err is the code that the
+    error gives in its property \c err: the app's own code (such as \c CONNECTION-OPTION-ERROR for a refused option)
+    or the code of a library that the app uses (such as \c ERR_BAD_REQUEST of an HTTP client); it is given only in
+    the form of such a code, with \c - or \c _ between its parts, so a code such as \c ECONNRESET is left out.
+
+    @note An error does not mean that nothing was done: the app can have carried out the request, or a part of it,
+    before its function failed
+
     @section typescriptactioninterface_connection_errors Connection Errors of Apps
 
     An app's post-auth functions (\c set_options_post_auth and \c set_options_post_auth_code in its REST modifiers)
@@ -1046,6 +1081,24 @@ rest_modifiers: {
       connection (see @ref typescriptactioninterface_post_auth_due)
     - the public \c safe_url of a restored TypeScriptAppRestConnection is masked by the app's rule for the secret parts
       of its URLs, and as a whole path until the rule is known, as the information of the connection shows it
+    - the module requires Logger 1.9 or newer
+    - fixed the request that an action with a path of a schema and a function of its own gives the function: the values
+      were the names of the options, and the names were the values
+    - an error of an app's library is given with its class, message and status: the argument of the exception has only
+      \c name, \c message, \c status, \c err and \c option, each one if the error has it, and the records that a call
+      created, also if the process server runs: a refused connection option then has its own error code there as well
+    - @b Behaviour @b change: an error that a function of an app returns without a promise is an error of the app, and
+      an error is one by its kind, as the JavaScript engine made it, also without a message; a plain object with the
+      properties \c name, \c message and \c stack is data; before, a returned error and one without a message were
+      taken as data, and such an object was taken as an error; see @ref typescriptactioninterface_app_errors
+    - an error whose argument is a typed hash or an object without the values that the module reads (such as the
+      argument of a runtime error of %Qore) keeps its code and text in a workspace's call, in a post-auth function, in
+      the login of a Magento connection and in a request of HubSpot's CMS; before, it was replaced by an
+      \c INVALID-MEMBER error
+    - the error of a post-auth function that has an HTTP status but no answer of a service gives its own message;
+      before, only "Error in async request (promise rejected)" was given; the message of a post-auth function's
+      error, \c CONNECTION-OPTION-ERROR included, is its first line with text
+    - the HTTP status of an app's error is also taken from \c statusCode, which the shared client of the apps sets
 
     @section TypeScriptActionInterface_v1_6 TypeScriptActionInterface v1.6
     - the module requires DataProvider 3.71

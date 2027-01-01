@@ -1060,35 +1060,33 @@ public class TypeScriptAppRestClient inherits RestClient {
         }
         *string server_msg;
         *int status_code;
-        # as a plain hash: reading a member that a hashdecl does not have would raise another error in place of this one
-        if (*hash<auto> arg = ex.arg.typeCode() == NT_HASH ? cast<hash>(ex.arg) : NOTHING) {
-            if (arg.status_code.typeCode() == NT_INT) {
-                status_code = arg.status_code;
-            }
-            # the bodies can be hashdecls too
-            *hash<auto> deserialized_body = arg.deserialized_body.typeCode() == NT_HASH
-                ? cast<hash>(arg.deserialized_body) : NOTHING;
-            *hash<auto> body = arg.body.typeCode() == NT_HASH ? cast<hash>(arg.body) : NOTHING;
-            if (deserialized_body.message.typeCode() == NT_STRING && deserialized_body.message.val()) {
-                server_msg = deserialized_body.message;
-            } else if (body.message.typeCode() == NT_STRING && body.message.val()) {
-                server_msg = body.message;
-            } else if (arg.body.typeCode() == NT_STRING && arg.body.val()) {
-                string raw_body = trim(arg.body);
-                if (raw_body =~ /^\{/) {
-                    try {
-                        auto parsed = parse_json(raw_body);
-                        if (parsed.typeCode() == NT_HASH && parsed.message.typeCode() == NT_STRING
-                                && parsed.message.val()) {
-                            server_msg = parsed.message;
-                        }
-                    } catch () {
-                        # keep raw body below
+        # the argument can be of any type, also one that raises an exception for a key that it does not have
+        auto status = TSAI::getArgValue(ex.arg, "status_code");
+        if (status.typeCode() == NT_INT) {
+            status_code = status;
+        }
+        auto deserialized_body = TSAI::getArgValue(ex.arg, "deserialized_body");
+        auto body = TSAI::getArgValue(ex.arg, "body");
+        auto msg = TSAI::getArgValue(deserialized_body, "message");
+        if (msg.typeCode() == NT_STRING && msg.val()) {
+            server_msg = msg;
+        } else if ((msg = TSAI::getArgValue(body, "message")).typeCode() == NT_STRING && msg.val()) {
+            server_msg = msg;
+        } else if (body.typeCode() == NT_STRING && body.val()) {
+            string raw_body = trim(body);
+            if (raw_body =~ /^\{/) {
+                try {
+                    auto parsed = parse_json(raw_body);
+                    if (parsed.typeCode() == NT_HASH && parsed.message.typeCode() == NT_STRING
+                            && parsed.message.val()) {
+                        server_msg = parsed.message;
                     }
+                } catch () {
+                    # keep raw body below
                 }
-                if (!server_msg.val()) {
-                    server_msg = raw_body;
-                }
+            }
+            if (!server_msg.val()) {
+                server_msg = raw_body;
             }
         }
         string detail = server_msg ?? desc;
@@ -3446,6 +3444,19 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         return url;
     }
 
+    #! Returns the first line of a text that has more than white space, or @ref nothing "NOTHING" if none has
+    private:internal static *string getFirstTextLine(string text) {
+        # two anchored patterns whose steps grow with the length of the text: one pattern that looks for a line with
+        # text after white space needs steps that grow with the square of its length, and a text of some thousand
+        # blanks reached the limit of the regular expression engine, whose error replaced the app's error
+        text =~ s/^[ \t\r\n]+//;
+        if (!text.size()) {
+            return;
+        }
+        # after the white space, the first line begins with text
+        return (text =~ x/^([^\n]*)/)[0];
+    }
+
     #! Raises the error that a post-auth function of an app reported, for the user
     /** An app's \c set_options_post_auth or \c set_options_post_auth_code function derives connection options
         (its URL, headers, ping) from the connection's own; when it fails, the connection cannot work as configured.
@@ -3471,13 +3482,19 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     */
     static raisePostAuthError(string app, string label, hash<ExceptionInfo> ex) {
         *string display_name = ConnectionSchemeCache::getScheme("tsrest-" + app.lwr()).display_name;
-        # as a plain hash: reading a member that a hashdecl does not have would raise another error in place of this one
-        *hash<auto> arg = ex.arg.typeCode() == NT_HASH ? cast<hash>(ex.arg) : NOTHING;
-        bool option_error = ex.err == "CONNECTION-OPTION-ERROR" || arg.err === "CONNECTION-OPTION-ERROR";
+        bool option_error = ex.err == "CONNECTION-OPTION-ERROR"
+            || TSAI::getArgValue(ex.arg, "err") === "CONNECTION-OPTION-ERROR";
         string message;
-        if (arg.message.typeCode() == NT_STRING && arg.message.val()) {
-            # the message of a rejected promise's error
-            message = arg.message;
+        # the argument can be of any type, also one that raises an exception for a key that it does not have
+        auto arg_message = TSAI::getArgValue(ex.arg, "message");
+        # the error's own message, if it has a line with text
+        *string own_line = arg_message.typeCode() == NT_STRING
+            ? TypeScriptAppRestConnection::getFirstTextLine(arg_message)
+            : NOTHING;
+        if (!exists TSAI::getArgValue(ex.arg, "status") && exists own_line) {
+            # the message of a rejected promise's error; that of an HTTP client's error does not have the service's
+            # answer, which only the description has then
+            message = arg_message;
         } else {
             message = ex.desc;
             # the call adds the function's description, which the error's arg gives
@@ -3493,7 +3510,20 @@ public class TypeScriptAppRestConnection inherits RestConnection {
                 # a JavaScript exception's description starts with the error's class name ("TypeError: ...")
                 message =~ s/^[A-Za-z0-9_$]*(Error|Exception): //;
             }
+            # the description has the answer of a service only if the error had one (see processError()); its text
+            # then goes on with ": ".  Else it is only the general text, with how the error came ("(promise
+            # rejected)", "(returned an error)", ...) and its name, and the error's own message says more
+            if (message =~ /^Error in async request(?!:)/ && exists own_line) {
+                message = arg_message;
+            }
         }
+        # one line, as everywhere else that a workspace gets the message of an app: the error's own message can have
+        # several lines
+        # with no text of the error's own (a message of white space that was thrown at once): the class of the error,
+        # as the description names it, or else the code of the exception
+        message = TypeScriptAppRestConnection::getFirstTextLine(message)
+            ?? (ex.desc =~ x/^([A-Za-z0-9_$]*(?:Error|Exception))\b/)[0]
+            ?? ex.err;
         throw option_error ? "CONNECTION-OPTION-ERROR" : "TYPESCRIPT-POST-AUTH-ERROR",
             sprintf("%s: %s", display_name ?? app, message), {
                 "app": app,

@@ -3571,7 +3571,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         if (v.cmd == CC_ERR) {
             logChildOutput();
             _ts_child_error = {"desc": v.ex.desc, "text": v.ex.text ?? v.ex.err};
-            throw v.ex.err, v.ex.desc, v.ex.arg;
+            # checked again: the child can have another version of the module
+            throw v.ex.err, v.ex.desc, TypeScriptActionDataProviderBase::getSentErrorArg(v.ex.err, v.ex.arg);
         }
         return v;
     }
