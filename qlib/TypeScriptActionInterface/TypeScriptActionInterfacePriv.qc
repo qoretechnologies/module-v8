@@ -2214,7 +2214,7 @@ class TsaiProcessState {
         int cond = call.type == "update_records" ? 2 : 1;
         return auto sub (...) {
             TsaiProcessState::checkTableChange(app, argv[cond + 1].table, argv[cond]);
-            TsaiProcessState::spinBeforeCall(c, label);
+            TsaiProcessState::spinBeforeCall(c);
             return call_function_args(c, argv);
         };
     }
@@ -2224,15 +2224,15 @@ class TsaiProcessState {
         connection that was kept open for the next request, and a request on it fails.  It is one pass, which does not
         wait.
 
-        An error here is not an error of the call: it comes from work that an earlier call left in the program.  It is
-        logged as such, without the label or the data of the call that is about to be made, which it does not belong
-        to.  A program that can't be used any more, and a cancellation of the thread, are reported by the call itself.
+        An error here is not an error of the call: it comes from work that was left in the program before it, by an
+        earlier call or by the load of the app.  It is logged as such, without the label or the data of the call that
+        is about to be made, which it does not belong to.  A program that can't be used any more, and a cancellation
+        of the thread, are reported by the call itself.
 
         @param c the function; nothing is done if it is no function of a JavaScript program, and if the thread is
         running code of its program already
-        @param label the label of the call; it is not logged
     */
-    static spinBeforeCall(code c, string label) {
+    static spinBeforeCall(code c) {
         try {
             JavaScriptProgram::spinFunctionOnce(c);
         } catch (hash<ExceptionInfo> ex) {
@@ -2245,8 +2245,8 @@ class TsaiProcessState {
             }
             if (ex.err != "STACK-LIMIT-EXCEEDED") {
                 try {
-                    TSAI::error("ignored an exception raised by work of an earlier call that was left in the program "
-                        "of an app's catalogue: %s", ex.err);
+                    TSAI::error("ignored an exception raised by work that was left in the program before this call: "
+                        "%s", ex.err);
                 } catch () {
                     # the call is made also when the message cannot be logged
                 }
@@ -2263,7 +2263,7 @@ class TsaiProcessState {
     static code guardCall(code c, string label) {
         return auto sub (...) {
             TenantActionRunner::refuseSandboxed("the function of an app's call");
-            TsaiProcessState::spinBeforeCall(c, label);
+            TsaiProcessState::spinBeforeCall(c);
             return call_function_args(c, argv);
         };
     }

@@ -760,9 +760,13 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 AutoLock al(event_program_lock);
                 shared_event_calls{shared_key} = True;
             }
-            TSAI::warn("%y: app %y: the programs of the catalogue's pool do not have the event function, so it runs in "
-                "the catalogue's program, which is held while the event function runs: the catalogue's other calls "
-                "wait for it", api.label, api.app);
+            try {
+                TSAI::warn("%y: app %y: the programs of the catalogue's pool do not have the event function, so it "
+                    "runs in the catalogue's program, which is held while the event function runs: the catalogue's "
+                    "other calls wait for it", api.label, api.app);
+            } catch () {
+                # the event function is started also when the message cannot be logged
+            }
             return execAsyncValueDirectUnchecked(logger, api, args);
         }
         JavaScriptProgram pgm = own.pgm;
@@ -991,7 +995,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         try {
             JavaScriptEntryLimit entry_limit = TypeScriptActionDataProviderBase::getEntryLimit(entry_end);
             # the function is the app's own only for some calls; see guardCall() and guardTableChange() for the others
-            TsaiProcessState::spinBeforeCall(api.async_call, api.label);
+            TsaiProcessState::spinBeforeCall(api.async_call);
             v = call_function_args(api.async_call, args);
             called = True;
             # a result that is not a promise is converted within the call's limit

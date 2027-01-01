@@ -11,6 +11,7 @@
 %requires QUnit
 %requires ConnectionProvider
 %requires DataProvider
+%requires Logger
 %requires v8
 %requires TypeScriptActionInterface
 %exec-class EventRunScopeTest
@@ -22,6 +23,23 @@ class EventObserver inherits DataProvider::Observer {
 
     update(string event_id, hash<auto> data_) {
         q.push(data_);
+    }
+}
+
+#! Refuses the warning of the fallback to the catalogue's program
+class RefusingLogger inherits Logger {
+    public {
+        int refused = 0;
+    }
+
+    constructor() : Logger("event-run-scope-refusing", LoggerLevel::getLevelAll()) {
+    }
+
+    logArgs(LoggerLevel level, string fmt, auto args) {
+        if (fmt =~ /runs in the catalogue's program/) {
+            ++refused;
+            throw "LOGGER-ERROR", "the message is refused";
+        }
     }
 }
 
@@ -66,6 +84,7 @@ exports.actionsCatalogue = {registerAppActions: (api) => {
     constructor() : QUnit::Test("EventRunScope", "1.0", \ARGV) {
         addTestCase("a stop waits for the run, whose closures are gone after it", \stopTest());
         addTestCase("the closures of a run that was restarted cannot be called", \restartTest());
+        addTestCase("a logger that refuses the warning of the fallback does not stop the start", \refusedWarningTest());
         set_return_value(main());
     }
 
@@ -93,14 +112,30 @@ exports.actionsCatalogue = {registerAppActions: (api) => {
         int run = -observer.q.get(1m).n - 1;
         # the stop waits for the function: its events and its checkpoint after the stop are the run's own
         events.stopEvents();
-        assertEq(({"n": 100}, {"n": 101}), (observer.q.get(0), observer.q.get(0)));
-        assertEq({"version": 1, "seq": 1, "state": {"n": 100}}, saved.get(0));
+        assertEq(({"n": 100}, {"n": 101}), (observer.q.get(-1), observer.q.get(-1)));
+        assertEq({"version": 1, "seq": 1, "state": {"n": 100}}, saved.get(-1));
         assertEq(0, saved.size());
         # the call has returned: its closures are gone
         assertThrows("JAVASCRIPT-EXCEPTION", "CALLBACK-ERROR", sub () { global.emit(run, 2); });
         assertThrows("JAVASCRIPT-EXCEPTION", "CALLBACK-ERROR", sub () { global.stopped(run); });
         assertThrows("JAVASCRIPT-EXCEPTION", "CALLBACK-ERROR", sub () { global.store(run, 2); });
+        assertThrows("JAVASCRIPT-EXCEPTION", "CALLBACK-ERROR", sub () { global.poll(run, 2); });
         assertEq(0, observer.q.size());
+    }
+
+    refusedWarningTest() {
+        RefusingLogger refusing();
+        TypeScriptActionInterface::registerLogger(refusing);
+        on_exit TypeScriptActionInterface::registerLogger(new Logger("event-run-scope", LoggerLevel::getLevelInfo()));
+        TypeScriptAppRestConnection conn({"name": "runscope", "url": "tsrest-runscope://app.example"});
+        TypeScriptActionEventDataProvider events = cast<TypeScriptActionEventDataProvider>(
+            conn.getDataProvider().getChildProviderEx("events"));
+        EventObserver observer();
+        events.registerObserver(observer);
+        events.observersReady();
+        on_exit events.stopEvents();
+        assertLt(0, observer.q.get(1m).n);
+        assertEq(1, refusing.refused);
     }
 
     restartTest() {
@@ -119,7 +154,7 @@ exports.actionsCatalogue = {registerAppActions: (api) => {
         int second = -observer.q.get(1m).n - 1;
         assertEq(first + 1, second);
         events.stopEvents();
-        assertEq(({"n": 100}, {"n": 101}), (observer.q.get(0), observer.q.get(0)));
+        assertEq(({"n": 100}, {"n": 101}), (observer.q.get(-1), observer.q.get(-1)));
         # the closures of both runs are gone
         assertThrows("JAVASCRIPT-EXCEPTION", "CALLBACK-ERROR", sub () { global.emit(first, 10); });
         assertThrows("JAVASCRIPT-EXCEPTION", "CALLBACK-ERROR", sub () { global.emit(second, 20); });

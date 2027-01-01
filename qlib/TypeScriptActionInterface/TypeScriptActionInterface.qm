@@ -460,9 +460,10 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     The catalogue's program, the programs of the in-process pool and the programs of the children of the process
     server are shared by the calls.  A call that ends at its time limit, or whose caller stops waiting, does not stop
     the app's work: its requests and timers go on in the program, and use the time and the memory of the calls that
-    come next.  What this work gives later is not the answer of any call: changed options of the connection
-    (\c connection_update) that come with it are not taken, and an error of it is logged as work of an earlier call,
-    without the label of the next call.  The closures that the module gives an event function live as long as its
+    come next.  What this work gives later is not the answer of any call.  A call of the host's own code takes no
+    changed options of the connection (\c connection_update), neither in time nor later; those of a tenant's call are
+    taken while the call runs.  An error of the work is logged as work that was left in the program before the next
+    call, without the label of that call.  The closures that the module gives an event function live as long as its
     call: a stop of its events waits for the function, whose events and checkpoints until its return are still the
     run's own, and what an event function leaves running after its return can't deliver events or store a checkpoint.
     A tenant's program is terminated when its call ends, so no work of a tenant's call is left.

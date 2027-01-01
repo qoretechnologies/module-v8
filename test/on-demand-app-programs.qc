@@ -30,7 +30,6 @@ class EventObserver inherits DataProvider::Observer {
     }
 }
 
-#! The events of an event provider of an app
 #! Keeps the messages of the log, and writes them to the standard output as well: the module keeps the last global
 #! logger
 class CaptureAppender inherits LoggerAppenderWithLayout {
@@ -50,6 +49,7 @@ class CaptureAppender inherits LoggerAppenderWithLayout {
     }
 }
 
+#! The events of an event provider of an app
 class Events {
     private {
         AbstractDataProvider events;
