@@ -53,8 +53,8 @@
 %requires json
 # 2.3.0: the streams of a process are ended by one thread at a time
 %requires process >= 2.3.0
-# 2.4.2: JavaScriptProgram::spinFunctionOnce(), also in a child process created with fork()
-%requires v8 >= 2.6
+# 2.7: JavaScriptProgram::isRunningInThread()
+%requires v8 >= 2.7
 %requires yaml
 %requires uuid
 
@@ -64,7 +64,7 @@
 %endtry
 
 module TypeScriptActionInterface {
-    version = "1.7";
+    version = "1.8";
     desc = "User module providing an API for Qore DataProvider app actions in TypeScript";
     author = "David Nichols <david@qore.org>";
     url = "http://qore.org";
@@ -457,16 +457,17 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     @endcode
 
     @par Work That a Call Leaves in a Shared Program
-    The catalogue's program, the programs of the in-process pool and the programs of the children of the process
-    server are shared by the calls.  A call that ends at its time limit, or whose caller stops waiting, does not stop
-    the app's work: its requests and timers go on in the program, and use the time and the memory of the calls that
-    come next.  What this work gives later is not the answer of any call.  A call of the host's own code takes no
-    changed options of the connection (\c connection_update), neither in time nor later; those of a tenant's call are
-    taken while the call runs.  An error of the work is logged as work that was left in the program before the next
-    call, without the label of that call.  The closures that the module gives an event function live as long as its
-    call: a stop of its events waits for the function, whose events and checkpoints until its return are still the
-    run's own, and what an event function leaves running after its return can't deliver events or store a checkpoint.
-    A tenant's program is terminated when its call ends, so no work of a tenant's call is left.
+    The catalogue's program, the programs of the in-process pool and the programs of the children of the process server
+    are shared by the calls.  Work that an app leaves there when its call has ended, such as a request or a timer that
+    it does not wait for, goes on in the program, and uses the time and the memory of the calls that come next.  A call
+    that reaches its time limit leaves its work only in the catalogue's program; the other programs are not used again
+    then, as described above.  What this work gives later is not the answer of any call.  A call of the host's own code
+    takes no changed options of the connection (\c connection_update), neither in time nor later; those of a tenant's
+    call are taken while the call runs.  An error of the work is logged as work that was left in the program before the
+    next call, without the label of that call.  The closures that the module gives an event function live as long as its
+    call: a stop of its events waits for the function, whose events and checkpoints until its return are still the run's
+    own, and what an event function leaves running after its return can't deliver events or store a checkpoint. A
+    tenant's program is terminated when its call ends, so no work of a tenant's call is left.
 
     When an action with a \c response_data_converter function has the answer of the service, and the function then fails
     or no process can run it, the action fails with \c RESPONSE-CONVERSION-ERROR. The service has already carried out
@@ -1184,6 +1185,11 @@ rest_modifiers: {
     - a command reads its reply only from the child process that got it
     - a child process that has to end is ended also if looking after older ones raises an error
     - Azure DevOps: the connection of a redirect's answer is closed without reading its body
+    - @b Behaviour @b change: a host that sets a hook for tenants (the connection update handler, the egress meter or
+      policy, the limits of tenants or the sandbox of the tenant calls of trusted code) has tenants: until it has set a
+      tenant context resolver, every connection is refused when trusted code uses it (\c TS-TENANT-HOOK-MISSING).  Set
+      the resolver first; see @ref typescriptactioninterface_tenant_hooks_order
+    - the module requires v8 2.7
 
     @section TypeScriptActionInterface_v1_7 TypeScriptActionInterface v1.7
     - the choices of a Google Docs document have at most the first 1000 documents, and those of a Facebook Pages post

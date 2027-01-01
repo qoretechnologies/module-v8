@@ -1045,8 +1045,8 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
         The request, with the receipt of the answer, has the time limit of the caller's other calls: for the host's
         code, that of the action (\c io_timeout_secs) or else TypeScriptActionInterface::setCallTimeout(), and for a
         tenant's code, the end of its call or else TsTenantLimits::max_timeout.  A login of the connection before it has
-        the limits of its client, and a function of the app that converts the request or the answer has the time limit of
-        such a call
+        the limits of its client, and a function of the app that converts the request or the answer has the time limit
+        of such a call
 
         @return the response to the request
 
