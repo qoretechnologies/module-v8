@@ -359,6 +359,9 @@ command (`no`), and a status message has none.
 - the parent reads the command socket only in `waitForResponse()`, while a command waits for its reply, and does not
   read it between commands; a status message sent while no command runs therefore waits in the socket and is read by
   the next command
+- a reply is read only from the socket of the child that got the command: another thread can start a new child while a
+  command waits, and the new child's socket has the replies to other commands. The waiting command then ends with the
+  error of its own socket, which was closed
 - `waitForResponse()` logs a status message (at info level, with the stacks of the child's threads) and goes on
   waiting for the reply, so each command gets its own reply (module-v8#299). The message does not extend the wait,
   and does not count as the start of a reply (`reply_started`): a child that ends after it and before its reply is

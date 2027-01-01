@@ -92,6 +92,26 @@ class PidObserver inherits Observer {
     }
 }
 
+#! Runs code once, in the thread that logs a message with the text
+class HookAppender inherits LoggerAppenderWithLayout {
+    private {
+        string text;
+        *code hook;
+    }
+
+    constructor(string text, code hook) : LoggerAppenderWithLayout("hook", new LoggerLayoutPattern("%m")) {
+        self.text = text;
+        self.hook = hook;
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG && hook && params.find(text) >= 0) {
+            code c = remove hook;
+            c();
+        }
+    }
+}
+
 class TsProxyUnansweredTest inherits QUnit::Test {
     public {
         #! Safety ceiling for each wait: no wait is expected to take it
@@ -141,6 +161,7 @@ class TsProxyUnansweredTest inherits QUnit::Test {
         addTestCase("a call whose child ends before its answer", \endedChildTest());
         addTestCase("a call whose child ends before it has read the command", \unreadCommandTest());
         addTestCase("a call whose command socket is closed before its answer", \closedSocketTest());
+        addTestCase("a call whose child is replaced by another thread", \replacedChildTest());
         addTestCase("a child that ends while no command runs", \idleEndTest());
         addTestCase("a command whose new child does not start", \failedStartTest());
         addTestCase("a command whose new child does not start after the command was sent", \failedSecondStartTest());
@@ -544,6 +565,59 @@ class TsProxyUnansweredTest inherits QUnit::Test {
         assertEq("quick b", call(proxy, "b"));
         assertNeq(pid, proxy.getInfo()."proxy-pid");
         assertEq(1, proxy.getInfo()."restart-count");
+    }
+
+    #! The call waits for its answer from its own child only, and leaves the messages of the new one alone
+    replacedChildTest() {
+        if (!JavaScriptProgramProxy::testHooksActive()) {
+            testSkip("the test hooks need the module with debugging enabled (--enable-debug)");
+        }
+        string ready = dir.path + "/replaced";
+        mkfifo(ready);
+        setenv("TS_PROXY_UNANSWERED_READY", ready);
+        JavaScriptProgramProxy proxy = standIn("silent-output");
+        int pid = proxy.getInfo()."proxy-pid";
+
+        # the waiting thread is held between two reads, where it logs the output of its child
+        *LoggerInterface global_logger = DataProvider::getGlobalLogger();
+        on_exit DataProvider::setGlobalLogger(global_logger);
+        Queue held();
+        Counter gate(1);
+        bool released = False;
+        on_exit if (!released) {
+            gate.dec();
+        }
+        HookAppender appender("the command has arrived", sub () {
+            held.push(gettid());
+            gate.waitForZero();
+        });
+        appender.open();
+        Logger logger("hook", LoggerLevel::getLevelInfo());
+        logger.addAppender(appender);
+        DataProvider::setGlobalLogger(logger);
+        hash<auto> t = startCall(proxy);
+        assertEq(t.tid, held.get(Guard));
+
+        # another call gets a new child, which sends a second message that nobody has read yet
+        proxy.testKillCurrentChild();
+        setenv("TS_PROXY_UNANSWERED_MODE", "extra");
+        int new_pid = callType(proxy, "api_function").answer[0];
+        assertNeq(pid, new_pid);
+        assertEq("1", openFifo(ready, O_RDONLY).read(1));
+        setenv("TS_PROXY_UNANSWERED_MODE", "right");
+
+        released = True;
+        gate.dec();
+        hash<auto> r = t.q.get(Guard);
+        assertEq("CHILD-PROCESS-ENDED", r.err, r.desc);
+        assertEq("SOCKET-NOT-OPEN", r.arg.err);
+        assertTrue(r.arg.may_have_completed === True);
+        assertFalse(Process::checkPid(pid));
+        # the new child still runs, and its message is still there: it is no answer to the next call, which goes to
+        # another child
+        assertTrue(Process::checkPid(new_pid));
+        assertNeq(new_pid, callType(proxy, "api_function").answer[0]);
+        assertEq(("APP-CALL", "APP-CALL", "APP-CALL"), getLog());
     }
 
     #! The next call starts a new child and does not fail

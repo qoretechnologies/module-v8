@@ -3461,7 +3461,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 sendString(cmd_sock, yaml);
                 sent = True;
                 on_exit remove command_in_progress;
-                h = waitForResponse(response_timeout, deadline, no, \pending, \answered, \limit_reached);
+                h = waitForResponse(response_timeout, deadline, no, \pending, \answered, \limit_reached, cmd_sock,
+                    cmd_proc);
                 if (limit_reached) {
                     endUnansweredChild(cmd, cmd_proc, cmd_sock, True);
                 }
@@ -3609,7 +3610,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         type
         @param pending set to False when the complete reply has been read
         @param answered set to True when the complete reply has been read
+        @param sock the command socket of the child that got the command; the present one if not given.  Another thread
+        can start a new child while the reply is waited for, whose socket has the replies to other commands
+        @param target the child that got the command; the present one if not given
 
+        @throw SOCKET-NOT-OPEN the socket has been closed, as when another thread has ended the child
         @throw SOCKET-TIMEOUT no reply has arrived in time
         @throw CMD-ERROR the reply cannot be read, or is not the reply to the command
 
@@ -3617,9 +3622,12 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         the calls of trusted code in a child process with the host's catalogues
     */
     hash<auto> waitForResponse(date to = DefaultIoTimeout, *bool deadline, *int no, *reference<bool> pending,
-            *reference<bool> answered, *reference<bool> limit_reached) [dom=PROCESS_CONTROL] {
+            *reference<bool> answered, *reference<bool> limit_reached, *Socket sock,
+            *Process target) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use a TypeScript action program proxy");
-        int pid = proc.id();
+        sock = sock ?? s;
+        target = target ?? proc;
+        int pid = target.id();
         auto v;
         date start = now_us();
         while (True) {
@@ -3631,7 +3639,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 if (getenv("TS_PROXY_TEST_FORCE_SOCKET_CLOSE").val()) {
                     unsetenv("TS_PROXY_TEST_FORCE_SOCKET_CLOSE");
                     info("TEST: forcing command socket close to simulate a peer reset mid-command");
-                    s.close();
+                    sock.close();
                 }
                 # TEST: simulate a command that ALWAYS breaks the command channel (e.g. a
                 # webhook_register that drops the socket during lazy-init on every attempt);
@@ -3639,23 +3647,23 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 # restart/respawn loop and verifies the RetryCounter::MaxRestarts bound
                 if (getenv("TS_PROXY_TEST_FORCE_SOCKET_CLOSE_ALWAYS").val()) {
                     info("TEST: forcing command socket close on every command (deterministic failure)");
-                    s.close();
+                    sock.close();
                 }
             }
             try {
                 # first read message size
                 if (deadline) {
                     # the read ends when the reply arrives or at the deadline
-                    i = s.recvi8(getTimeLeft(start, to));
+                    i = sock.recvi8(getTimeLeft(start, to));
                 } else {
-                    i = s.recvi8(1s);
+                    i = sock.recvi8(1s);
                 }
                 reply_started = True;
                 if (!i) {
                     throw "CMD-ERROR", sprintf("Invalid response received from proxy with PID %d", pid);
                 }
             } catch (hash<ExceptionInfo> ex) {
-                logChildOutput();
+                logChildOutput(False, target);
                 if (ex.err == "SOCKET-TIMEOUT") {
                     date d = now_us() - start;
                     if (deadline || d > to) {
@@ -3668,7 +3676,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             }
             # once its size has arrived, the reply is being sent: the child sends its text at once after its size,
             # and fails a send that the parent does not read within DefaultIoTimeout
-            string yaml = deadline ? s.recv(i, DefaultIoTimeout) : recv(i, to);
+            string yaml = deadline ? sock.recv(i, DefaultIoTimeout) : recv(i, to, sock);
             if (!yaml.val()) {
                 throw "CMD-ERROR", sprintf("Missing response payload of size %d", i);
             }
@@ -3710,7 +3718,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             }
         }
         if (v.cmd == CC_ERR) {
-            logChildOutput();
+            logChildOutput(False, target);
             _ts_child_error = {"desc": v.ex.desc, "text": v.ex.text ?? v.ex.err};
             # checked again: the child can have another version of the module
             throw v.ex.err, v.ex.desc, TypeScriptActionDataProviderBase::getSentErrorArg(v.ex.err, v.ex.arg);
@@ -3732,17 +3740,19 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
 
         @param size the size of the text in bytes
         @param to the time to wait for the complete text; without it, there is no limit
+        @param sock the command socket that the size was read from; the present one if not given
 
         @throw SOCKET-TIMEOUT the complete text has not arrived in time
 
         @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the proxies run
         the calls of trusted code in a child process with the host's catalogues
     */
-    string recv(int size, *date to) [dom=PROCESS_CONTROL] {
+    string recv(int size, *date to, *Socket sock) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use a TypeScript action program proxy");
+        sock = sock ?? s;
         date start = now_us();
         try {
-            return to ? s.recv(size, to) : s.recv(size);
+            return to ? sock.recv(size, to) : sock.recv(size);
         } catch (hash<ExceptionInfo> ex) {
             if (ex.err == "SOCKET-TIMEOUT") {
                 rethrow "SOCKET-TIMEOUT", sprintf("Operation interrupted after waiting %y for data",

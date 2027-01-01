@@ -137,6 +137,10 @@ class Child inherits TypeScriptProxy::TypeScriptProxy {
                 continue;
             } else if (mode == "no-answer" || (mode == "silent-records" && h.cmd == PC_GET_RECORDS)) {
                 continue;
+            } else if (mode == "silent-output") {
+                # tells in the output, which the parent logs while it waits, that the command has arrived
+                stdout.print("the command has arrived\n");
+                continue;
             } else if (mode == "silent") {
                 # tells the test that the command has arrived
                 File f();
