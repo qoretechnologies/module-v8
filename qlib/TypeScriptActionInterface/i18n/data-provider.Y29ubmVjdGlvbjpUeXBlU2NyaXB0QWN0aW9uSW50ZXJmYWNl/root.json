@@ -35,6 +35,18 @@
           "source": "For example, `https://<your_account>.activehosted.com`.\n\nTo get your ActiveCampaign instance URL:\n- Go to your ActiveCampaign account settings\n- Go to developer settings\n- Copy the url value",
           "message": "For example, `https://<your_account>.activehosted.com`.\n\nTo get your ActiveCampaign instance URL:\n- Go to your ActiveCampaign account settings\n- Go to developer settings\n- Copy the url value"
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFjdGl2ZWNhbXBhaWdu.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFjdGl2ZWNhbXBhaWdu.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFjdGl2ZWNhbXBhaWdu.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFjdGl2ZWNhbXBhaWdu.option.dG9rZW4.display_name": {
           "source": "API key",
           "message": "API key"
@@ -59,6 +71,18 @@
           "source": "The Active Directory integration provides comprehensive actions and triggers to interact with Microsoft Graph API for user and group management. Automate user provisioning, group membership management, and organizational administration tasks with enterprise-grade security and compliance.",
           "message": "The Active Directory integration provides comprehensive actions and triggers to interact with Microsoft Graph API for user and group management. Automate user provisioning, group membership management, and organizational administration tasks with enterprise-grade security and compliance."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWF6dXJlYWN0aXZlZGlyZWN0b3J5.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWF6dXJlYWN0aXZlZGlyZWN0b3J5.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWF6dXJlYWN0aXZlZGlyZWN0b3J5.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFpcnRhYmxl.display_name": {
           "source": "Airtable",
           "message": "Airtable"
@@ -70,6 +94,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFpcnRhYmxl.desc": {
           "source": "Airtable combines the simplicity of a spreadsheet with the power of a database. Create and manage bases, tables, and records with ease. Perfect for project management, CRM, content planning, and team collaboration.",
           "message": "Airtable combines the simplicity of a spreadsheet with the power of a database. Create and manage bases, tables, and records with ease. Perfect for project management, CRM, content planning, and team collaboration."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFpcnRhYmxl.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFpcnRhYmxl.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFpcnRhYmxl.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFtYXpvbmNsb3VkZnJvbnQ.display_name": {
           "source": "Amazon CloudFront",
@@ -102,6 +138,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.YWNjZXNzX2tleV9pZA.desc": {
           "source": "This should be a severely restricted key that only has access to the specific resources you want to use. We recommend you create a new user in the (IAM console)[https://console.aws.amazon.com/iam/home#users]",
           "message": "This should be a severely restricted key that only has access to the specific resources you want to use. We recommend you create a new user in the (IAM console)[https://console.aws.amazon.com/iam/home#users]"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFtYXpvbmNsb3VkZnJvbnQ.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFtYXpvbmNsb3VkZnJvbnQ.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFtYXpvbmNsb3VkZnJvbnQ.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.VHlwZVNjcmlwdEF3c0FwcFJlc3RDb25uZWN0aW9u.option.cmVnaW9u.display_name": {
           "source": "AWS region",
@@ -159,6 +207,18 @@
           "source": "To connect to Amazon CloudWatch, you will need your **AWS Access Key ID**, **Secret Access Key**, and **Region**.\n\n## Creating AWS Credentials\n\n1. Sign in to the [AWS Management Console](https://console.aws.amazon.com/iam/)\n2. Navigate to **IAM** → **Users** → **Create user**\n3. Enter a username and click **Next**\n4. Attach the **CloudWatchFullAccess** policy (or create a custom policy with minimum required permissions)\n5. Click **Create user**\n6. Select the user → **Security credentials** tab → **Create access key**\n7. Choose **Third-party service** and create the key\n8. Save your **Access Key ID** and **Secret Access Key** securely\n\n## Connection Details\n\n### Access Key ID\nYour AWS access key ID (starts with `AKIA`)\n\n### Secret Access Key\nYour AWS secret access key (only shown once when created)\n\n### Region\nThe AWS region for your CloudWatch operations (e.g., `us-east-1`, `eu-west-1`)\n\n**Note:** For security, create a dedicated IAM user with only the permissions needed for your use case. Avoid using root account credentials.",
           "message": "To connect to Amazon CloudWatch, you will need your **AWS Access Key ID**, **Secret Access Key**, and **Region**.\n\n## Creating AWS Credentials\n\n1. Sign in to the [AWS Management Console](https://console.aws.amazon.com/iam/)\n2. Navigate to **IAM** → **Users** → **Create user**\n3. Enter a username and click **Next**\n4. Attach the **CloudWatchFullAccess** policy (or create a custom policy with minimum required permissions)\n5. Click **Create user**\n6. Select the user → **Security credentials** tab → **Create access key**\n7. Choose **Third-party service** and create the key\n8. Save your **Access Key ID** and **Secret Access Key** securely\n\n## Connection Details\n\n### Access Key ID\nYour AWS access key ID (starts with `AKIA`)\n\n### Secret Access Key\nYour AWS secret access key (only shown once when created)\n\n### Region\nThe AWS region for your CloudWatch operations (e.g., `us-east-1`, `eu-west-1`)\n\n**Note:** For security, create a dedicated IAM user with only the permissions needed for your use case. Avoid using root account credentials."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFtYXpvbmNsb3Vkd2F0Y2g.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFtYXpvbmNsb3Vkd2F0Y2g.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFtYXpvbmNsb3Vkd2F0Y2g.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFtYXpvbmVjMg.display_name": {
           "source": "Amazon EC2",
           "message": "Amazon EC2"
@@ -178,6 +238,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFtYXpvbmVjMg.message.c2V0dXA.content": {
           "source": "To connect to Amazon EC2, you will need your **AWS Access Key ID**, **Secret Access Key**, and **Region**.\n\n## Creating AWS Credentials\n\n1. Sign in to the [AWS Management Console](https://console.aws.amazon.com/iam/)\n2. Navigate to **IAM** → **Users** → **Create user**\n3. Enter a username and click **Next**\n4. Attach the **AmazonEC2FullAccess** policy (or create a custom policy with minimum required permissions)\n5. Click **Create user**\n6. Select the user → **Security credentials** tab → **Create access key**\n7. Choose **Third-party service** and create the key\n8. Save your **Access Key ID** and **Secret Access Key** securely\n\n## Connection Details\n\n### Access Key ID\nYour AWS access key ID (starts with `AKIA`)\n\n### Secret Access Key\nYour AWS secret access key (only shown once when created)\n\n### Region\nThe AWS region for your EC2 operations (e.g., `us-east-1`, `eu-west-1`)\n\n**Note:** For security, create a dedicated IAM user with only the permissions needed for your use case. Avoid using root account credentials.",
           "message": "To connect to Amazon EC2, you will need your **AWS Access Key ID**, **Secret Access Key**, and **Region**.\n\n## Creating AWS Credentials\n\n1. Sign in to the [AWS Management Console](https://console.aws.amazon.com/iam/)\n2. Navigate to **IAM** → **Users** → **Create user**\n3. Enter a username and click **Next**\n4. Attach the **AmazonEC2FullAccess** policy (or create a custom policy with minimum required permissions)\n5. Click **Create user**\n6. Select the user → **Security credentials** tab → **Create access key**\n7. Choose **Third-party service** and create the key\n8. Save your **Access Key ID** and **Secret Access Key** securely\n\n## Connection Details\n\n### Access Key ID\nYour AWS access key ID (starts with `AKIA`)\n\n### Secret Access Key\nYour AWS secret access key (only shown once when created)\n\n### Region\nThe AWS region for your EC2 operations (e.g., `us-east-1`, `eu-west-1`)\n\n**Note:** For security, create a dedicated IAM user with only the permissions needed for your use case. Avoid using root account credentials."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFtYXpvbmVjMg.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFtYXpvbmVjMg.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFtYXpvbmVjMg.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFtYXpvbmxhbWJkYQ.display_name": {
           "source": "AWS Lambda",
@@ -199,6 +271,18 @@
           "source": "To connect to AWS Lambda, you will need your **AWS Access Key ID**, **Secret Access Key**, and **Region**.\n\n## Creating AWS Credentials\n\n1. Sign in to the [AWS Management Console](https://console.aws.amazon.com/iam/)\n2. Navigate to **IAM** → **Users** → **Create user**\n3. Enter a username and click **Next**\n4. Attach the **AWSLambda_FullAccess** policy (or create a custom policy with minimum required permissions)\n5. Click **Create user**\n6. Select the user → **Security credentials** tab → **Create access key**\n7. Choose **Third-party service** and create the key\n8. Save your **Access Key ID** and **Secret Access Key** securely\n\n## Connection Details\n\n### Access Key ID\nYour AWS access key ID (starts with `AKIA`)\n\n### Secret Access Key\nYour AWS secret access key (only shown once when created)\n\n### Region\nThe AWS region for your Lambda operations (e.g., `us-east-1`, `eu-west-1`)\n\n**Note:** For security, create a dedicated IAM user with only the permissions needed for your use case. Avoid using root account credentials.",
           "message": "To connect to AWS Lambda, you will need your **AWS Access Key ID**, **Secret Access Key**, and **Region**.\n\n## Creating AWS Credentials\n\n1. Sign in to the [AWS Management Console](https://console.aws.amazon.com/iam/)\n2. Navigate to **IAM** → **Users** → **Create user**\n3. Enter a username and click **Next**\n4. Attach the **AWSLambda_FullAccess** policy (or create a custom policy with minimum required permissions)\n5. Click **Create user**\n6. Select the user → **Security credentials** tab → **Create access key**\n7. Choose **Third-party service** and create the key\n8. Save your **Access Key ID** and **Secret Access Key** securely\n\n## Connection Details\n\n### Access Key ID\nYour AWS access key ID (starts with `AKIA`)\n\n### Secret Access Key\nYour AWS secret access key (only shown once when created)\n\n### Region\nThe AWS region for your Lambda operations (e.g., `us-east-1`, `eu-west-1`)\n\n**Note:** For security, create a dedicated IAM user with only the permissions needed for your use case. Avoid using root account credentials."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFtYXpvbmxhbWJkYQ.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFtYXpvbmxhbWJkYQ.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFtYXpvbmxhbWJkYQ.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFtYXpvbnNlcw.display_name": {
           "source": "Amazon SES",
           "message": "Amazon SES"
@@ -219,6 +303,18 @@
           "source": "To connect to Amazon SES, you will need your **AWS Access Key ID**, **Secret Access Key**, and **Region**.\n\n## Creating AWS Credentials\n\n1. Sign in to the [AWS Management Console](https://console.aws.amazon.com/iam/)\n2. Navigate to **IAM** → **Users** → **Create user**\n3. Enter a username and click **Next**\n4. Attach the **AmazonSESFullAccess** policy (or create a custom policy with minimum required permissions)\n5. Click **Create user**\n6. Select the user → **Security credentials** tab → **Create access key**\n7. Choose **Third-party service** and create the key\n8. Save your **Access Key ID** and **Secret Access Key** securely\n\n## Connection Details\n\n### Access Key ID\nYour AWS access key ID (starts with `AKIA`)\n\n### Secret Access Key\nYour AWS secret access key (only shown once when created)\n\n### Region\nThe AWS region for your SES operations (e.g., `us-east-1`, `eu-west-1`)\n\n**Note:** Before sending emails, you must verify sender email addresses or domains in your SES console. For security, create a dedicated IAM user with only the permissions needed for your use case.",
           "message": "To connect to Amazon SES, you will need your **AWS Access Key ID**, **Secret Access Key**, and **Region**.\n\n## Creating AWS Credentials\n\n1. Sign in to the [AWS Management Console](https://console.aws.amazon.com/iam/)\n2. Navigate to **IAM** → **Users** → **Create user**\n3. Enter a username and click **Next**\n4. Attach the **AmazonSESFullAccess** policy (or create a custom policy with minimum required permissions)\n5. Click **Create user**\n6. Select the user → **Security credentials** tab → **Create access key**\n7. Choose **Third-party service** and create the key\n8. Save your **Access Key ID** and **Secret Access Key** securely\n\n## Connection Details\n\n### Access Key ID\nYour AWS access key ID (starts with `AKIA`)\n\n### Secret Access Key\nYour AWS secret access key (only shown once when created)\n\n### Region\nThe AWS region for your SES operations (e.g., `us-east-1`, `eu-west-1`)\n\n**Note:** Before sending emails, you must verify sender email addresses or domains in your SES console. For security, create a dedicated IAM user with only the permissions needed for your use case."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFtYXpvbnNlcw.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFtYXpvbnNlcw.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFtYXpvbnNlcw.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFtYXpvbnNucw.display_name": {
           "source": "Amazon SNS",
           "message": "Amazon SNS"
@@ -230,6 +326,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFtYXpvbnNucw.desc": {
           "source": "The Amazon SNS integration enables you to create topics, send messages, manage subscribers, and monitor notifications through Amazon Simple Notification Service. Perfect for building scalable messaging systems, sending alerts, and coordinating distributed applications with reliable message delivery.",
           "message": "The Amazon SNS integration enables you to create topics, send messages, manage subscribers, and monitor notifications through Amazon Simple Notification Service. Perfect for building scalable messaging systems, sending alerts, and coordinating distributed applications with reliable message delivery."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFtYXpvbnNucw.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFtYXpvbnNucw.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFtYXpvbnNucw.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFtYXpvbnNxcw.display_name": {
           "source": "Amazon SQS",
@@ -251,6 +359,18 @@
           "source": "To connect to Amazon SQS, you will need your **AWS Access Key ID**, **Secret Access Key**, and **Region**.\n\n## Creating AWS Credentials\n\n1. Sign in to the [AWS Management Console](https://console.aws.amazon.com/iam/)\n2. Navigate to **IAM** → **Users** → **Create user**\n3. Enter a username and click **Next**\n4. Attach the **AmazonSQSFullAccess** policy (or create a custom policy with minimum required permissions)\n5. Click **Create user**\n6. Select the user → **Security credentials** tab → **Create access key**\n7. Choose **Third-party service** and create the key\n8. Save your **Access Key ID** and **Secret Access Key** securely\n\n## Connection Details\n\n### Access Key ID\nYour AWS access key ID (starts with `AKIA`)\n\n### Secret Access Key\nYour AWS secret access key (only shown once when created)\n\n### Region\nThe AWS region for your SQS operations (e.g., `us-east-1`, `eu-west-1`)\n\n**Note:** For security, create a dedicated IAM user with only the permissions needed for your use case. Avoid using root account credentials.",
           "message": "To connect to Amazon SQS, you will need your **AWS Access Key ID**, **Secret Access Key**, and **Region**.\n\n## Creating AWS Credentials\n\n1. Sign in to the [AWS Management Console](https://console.aws.amazon.com/iam/)\n2. Navigate to **IAM** → **Users** → **Create user**\n3. Enter a username and click **Next**\n4. Attach the **AmazonSQSFullAccess** policy (or create a custom policy with minimum required permissions)\n5. Click **Create user**\n6. Select the user → **Security credentials** tab → **Create access key**\n7. Choose **Third-party service** and create the key\n8. Save your **Access Key ID** and **Secret Access Key** securely\n\n## Connection Details\n\n### Access Key ID\nYour AWS access key ID (starts with `AKIA`)\n\n### Secret Access Key\nYour AWS secret access key (only shown once when created)\n\n### Region\nThe AWS region for your SQS operations (e.g., `us-east-1`, `eu-west-1`)\n\n**Note:** For security, create a dedicated IAM user with only the permissions needed for your use case. Avoid using root account credentials."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFtYXpvbnNxcw.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFtYXpvbnNxcw.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFtYXpvbnNxcw.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFzYW5h.display_name": {
           "source": "Asana",
           "message": "Asana"
@@ -263,6 +383,18 @@
           "source": "Connect to Asana to automate task management, project monitoring, and team collaboration workflows. Use these triggers to respond to changes in tasks, projects, and workspaces.",
           "message": "Connect to Asana to automate task management, project monitoring, and team collaboration workflows. Use these triggers to respond to changes in tasks, projects, and workspaces."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFzYW5h.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFzYW5h.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWFzYW5h.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWF0dGlv.display_name": {
           "source": "Attio",
           "message": "Attio"
@@ -274,6 +406,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWF0dGlv.desc": {
           "source": "Integrate with Attio to manage your contacts, companies, and data. This integration allows you to perform actions and respond to events in your Attio workspace, enabling you to automate workflows and enhance your productivity.",
           "message": "Integrate with Attio to manage your contacts, companies, and data. This integration allows you to perform actions and respond to events in your Attio workspace, enabling you to automate workflows and enhance your productivity."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWF0dGlv.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWF0dGlv.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWF0dGlv.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWF6dXJlZGV2b3Bz.display_name": {
           "source": "Azure DevOps",
@@ -299,6 +443,18 @@
           "source": "The organization name in `https://dev.azure.com/<your_organization>`.",
           "message": "The organization name in `https://dev.azure.com/<your_organization>`."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWF6dXJlZGV2b3Bz.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWF6dXJlZGV2b3Bz.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWF6dXJlZGV2b3Bz.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWJhbWJvb2hy.display_name": {
           "source": "BambooHR",
           "message": "BambooHR"
@@ -323,6 +479,18 @@
           "source": "The subdomain of your BambooHR account. For example, if you access BambooHR at https://mycompany.bamboohr.com, your company domain is \"mycompany\".",
           "message": "The subdomain of your BambooHR account. For example, if you access BambooHR at https://mycompany.bamboohr.com, your company domain is \"mycompany\"."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWJhbWJvb2hy.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWJhbWJvb2hy.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWJhbWJvb2hy.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWJhc2Vyb3c.display_name": {
           "source": "Baserow",
           "message": "Baserow"
@@ -342,6 +510,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWJhc2Vyb3c.message.c2V0dXA.content": {
           "source": "To connect to Baserow, you will need your **Baserow URL** and a **Database Token**.\n\n## Getting Your Database Token\n\n1. Log in to your Baserow instance\n2. Click on your **profile icon** in the top right corner\n3. Select **Settings** from the dropdown menu\n4. Navigate to **Database tokens** in the left sidebar\n5. Click **Create token**\n6. Give your token a descriptive name (e.g., \"Qore Integration\")\n7. Select the **workspace** the token should have access to\n8. Configure **table-level permissions** (create, read, update, delete) as needed\n9. Click **Create token** and copy the generated token\n\n## Connection Details\n\n### Baserow URL\nThe base URL of your Baserow instance:\n- **Baserow Cloud**: Use `https://api.baserow.io`\n- **Self-hosted**: Use your instance URL (e.g., `https://baserow.yourcompany.com`)\n\n### Database Token\nYour database token that grants access to specific workspaces and tables. Tokens are scoped to a single workspace with granular table-level permissions.\n\n**Note:** Database tokens provide more granular control than API tokens. Each token can be restricted to specific operations (create, read, update, delete) on individual tables within a workspace.",
           "message": "To connect to Baserow, you will need your **Baserow URL** and a **Database Token**.\n\n## Getting Your Database Token\n\n1. Log in to your Baserow instance\n2. Click on your **profile icon** in the top right corner\n3. Select **Settings** from the dropdown menu\n4. Navigate to **Database tokens** in the left sidebar\n5. Click **Create token**\n6. Give your token a descriptive name (e.g., \"Qore Integration\")\n7. Select the **workspace** the token should have access to\n8. Configure **table-level permissions** (create, read, update, delete) as needed\n9. Click **Create token** and copy the generated token\n\n## Connection Details\n\n### Baserow URL\nThe base URL of your Baserow instance:\n- **Baserow Cloud**: Use `https://api.baserow.io`\n- **Self-hosted**: Use your instance URL (e.g., `https://baserow.yourcompany.com`)\n\n### Database Token\nYour database token that grants access to specific workspaces and tables. Tokens are scoped to a single workspace with granular table-level permissions.\n\n**Note:** Database tokens provide more granular control than API tokens. Each token can be restricted to specific operations (create, read, update, delete) on individual tables within a workspace."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWJhc2Vyb3c.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWJhc2Vyb3c.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWJhc2Vyb3c.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWJhc2Vyb3c.option.dG9rZW4.display_name": {
           "source": "Baserow API token",
@@ -387,6 +567,18 @@
           "source": "To connect to BigML, you will need your **Username** and **API Key**.\n\n## Getting Your API Key\n\n1. Log in to your [BigML Dashboard](https://bigml.com/dashboard)\n2. Click on the **gear icon** (configuration) in the top right corner\n3. Select **API Key** from the menu\n4. Your API key will be displayed on this page\n\nYou can also access your API key directly at [bigml.com/account/apikey](https://bigml.com/account/apikey)\n\n## Connection Details\n\n### Username\nYour BigML username or the email address you use to log in to BigML.\n\n### API Key\nYour BigML API key that authenticates requests to the API. This key is unique to your account and should be kept secure.\n\n**Note:** Your API key provides full access to your BigML resources. Keep it secure and never share it publicly. If you suspect your key has been compromised, you can regenerate it from the API Key settings page.",
           "message": "To connect to BigML, you will need your **Username** and **API Key**.\n\n## Getting Your API Key\n\n1. Log in to your [BigML Dashboard](https://bigml.com/dashboard)\n2. Click on the **gear icon** (configuration) in the top right corner\n3. Select **API Key** from the menu\n4. Your API key will be displayed on this page\n\nYou can also access your API key directly at [bigml.com/account/apikey](https://bigml.com/account/apikey)\n\n## Connection Details\n\n### Username\nYour BigML username or the email address you use to log in to BigML.\n\n### API Key\nYour BigML API key that authenticates requests to the API. This key is unique to your account and should be kept secure.\n\n**Note:** Your API key provides full access to your BigML resources. Keep it secure and never share it publicly. If you suspect your key has been compromised, you can regenerate it from the API Key settings page."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWJpZ21s.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWJpZ21s.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWJpZ21s.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWJpZ21s.option.dG9rZW4.display_name": {
           "source": "API key",
           "message": "API key"
@@ -422,6 +614,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWJyZXZv.message.c2V0dXA.content": {
           "source": "To connect your Brevo account, you will need your **API Key**.\n\n## Getting Your API Key\n\n1. Sign in to your [Brevo account](https://app.brevo.com/)\n2. Navigate to **Settings** → **SMTP & API** → **API Keys**\n3. Click **Generate a new API key**\n4. Give your API key a descriptive name (e.g., \"Qore Integration\")\n5. Copy the generated API key immediately (it won't be shown again)\n\nYou can also access the API keys page directly at [app.brevo.com/settings/keys/api](https://app.brevo.com/settings/keys/api)\n\n## Connection Details\n\n### API Key\nYour Brevo API key starting with `xkeysib-`. This key authenticates all API requests to your Brevo account.\n\n**Note:** Keep your API key secure and never share it publicly. You can revoke and regenerate keys at any time from the API Keys settings page.",
           "message": "To connect your Brevo account, you will need your **API Key**.\n\n## Getting Your API Key\n\n1. Sign in to your [Brevo account](https://app.brevo.com/)\n2. Navigate to **Settings** → **SMTP & API** → **API Keys**\n3. Click **Generate a new API key**\n4. Give your API key a descriptive name (e.g., \"Qore Integration\")\n5. Copy the generated API key immediately (it won't be shown again)\n\nYou can also access the API keys page directly at [app.brevo.com/settings/keys/api](https://app.brevo.com/settings/keys/api)\n\n## Connection Details\n\n### API Key\nYour Brevo API key starting with `xkeysib-`. This key authenticates all API requests to your Brevo account.\n\n**Note:** Keep your API key secure and never share it publicly. You can revoke and regenerate keys at any time from the API Keys settings page."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWJyZXZv.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWJyZXZv.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWJyZXZv.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWJyZXZv.option.dG9rZW4.display_name": {
           "source": "API key",
@@ -467,6 +671,18 @@
           "source": "To get your API key:\n- Go to your workspace\n- Select the api section\n- Create a new API key\n",
           "message": "To get your API key:\n- Go to your workspace\n- Select the api section\n- Create a new API key\n"
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWJyb3dzZWFp.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWJyb3dzZWFp.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWJyb3dzZWFp.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNhbGVuZGx5.display_name": {
           "source": "Calendly",
           "message": "Calendly"
@@ -478,6 +694,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNhbGVuZGx5.desc": {
           "source": "Connect to Calendly to automate scheduling workflows, manage event types, and sync calendar data with your automation processes.",
           "message": "Connect to Calendly to automate scheduling workflows, manage event types, and sync calendar data with your automation processes."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNhbGVuZGx5.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNhbGVuZGx5.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNhbGVuZGx5.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNhbnZh.display_name": {
           "source": "Canva",
@@ -491,6 +719,18 @@
           "source": "Canva is a graphic design platform that allows users to create social media graphics, presentations, posters, documents and other visual content. It provides a drag-and-drop interface and access to millions of photographs, graphics and fonts.",
           "message": "Canva is a graphic design platform that allows users to create social media graphics, presentations, posters, documents and other visual content. It provides a drag-and-drop interface and access to millions of photographs, graphics and fonts."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNhbnZh.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNhbnZh.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNhbnZh.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNsaWNrdXA.display_name": {
           "source": "ClickUp",
           "message": "ClickUp"
@@ -502,6 +742,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNsaWNrdXA.desc": {
           "source": "ClickUp is a comprehensive productivity platform designed to help teams streamline their workflows, manage tasks, and collaborate effectively. It offers a wide range of features including task management, time tracking, goal setting, and document sharing, all within a customizable interface. ClickUp aims to enhance team productivity by providing tools that adapt to various work styles and project requirements.",
           "message": "ClickUp is a comprehensive productivity platform designed to help teams streamline their workflows, manage tasks, and collaborate effectively. It offers a wide range of features including task management, time tracking, goal setting, and document sharing, all within a customizable interface. ClickUp aims to enhance team productivity by providing tools that adapt to various work styles and project requirements."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNsaWNrdXA.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNsaWNrdXA.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNsaWNrdXA.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNvbnRlbnRmdWw.display_name": {
           "source": "Contentful",
@@ -522,6 +774,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNvbnRlbnRmdWw.message.c2V0dXA.content": {
           "source": "To connect to Contentful, you will need a **Content Management API (CMA) Token**.\n\n## Getting Your CMA Token\n\n1. Log in to your [Contentful](https://app.contentful.com) account\n2. Go to **Settings** (gear icon in the top navigation)\n3. Select **CMA tokens** from the left sidebar\n4. Click **Create personal access token**\n5. Give your token a descriptive name (e.g., \"Qore Integration\")\n6. Click **Generate** and copy the generated token\n\n**Important:** The token is only shown once. Make sure to copy and save it securely.\n\n## Authorizing Your Token for an Organization\n\nIf your Contentful account belongs to an organization, you must **authorize your token** for that organization before it can access spaces:\n\n1. Go to your [Personal Access Tokens](https://app.contentful.com/account/profile/cma_tokens) page\n2. Find your token in the list\n3. Click **Authorize** next to the organization you want the token to access\n\nWithout this step, API requests will fail with an `OrganizationAccessGrantRequired` error, even though the token is valid.\n\n## Permissions\n\nThe CMA token inherits the permissions of the user who created it. Ensure the user has appropriate access to the spaces and environments you want to manage.",
           "message": "To connect to Contentful, you will need a **Content Management API (CMA) Token**.\n\n## Getting Your CMA Token\n\n1. Log in to your [Contentful](https://app.contentful.com) account\n2. Go to **Settings** (gear icon in the top navigation)\n3. Select **CMA tokens** from the left sidebar\n4. Click **Create personal access token**\n5. Give your token a descriptive name (e.g., \"Qore Integration\")\n6. Click **Generate** and copy the generated token\n\n**Important:** The token is only shown once. Make sure to copy and save it securely.\n\n## Authorizing Your Token for an Organization\n\nIf your Contentful account belongs to an organization, you must **authorize your token** for that organization before it can access spaces:\n\n1. Go to your [Personal Access Tokens](https://app.contentful.com/account/profile/cma_tokens) page\n2. Find your token in the list\n3. Click **Authorize** next to the organization you want the token to access\n\nWithout this step, API requests will fail with an `OrganizationAccessGrantRequired` error, even though the token is valid.\n\n## Permissions\n\nThe CMA token inherits the permissions of the user who created it. Ensure the user has appropriate access to the spaces and environments you want to manage."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNvbnRlbnRmdWw.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNvbnRlbnRmdWw.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNvbnRlbnRmdWw.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNvbnRlbnRmdWw.option.dG9rZW4.display_name": {
           "source": "Content management API token",
@@ -547,6 +811,18 @@
           "source": "The CopperCRM integration provides comprehensive access to your CRM data with actions and triggers for managing leads, people, companies, opportunities, and tasks. Built specifically for Google Workspace users, CopperCRM helps you track customer interactions, manage your sales pipeline, and automate your workflow. This integration enables you to create, retrieve, update, delete, and search across all major CopperCRM entities, while triggers keep you informed of new records as they are created in your CRM.",
           "message": "The CopperCRM integration provides comprehensive access to your CRM data with actions and triggers for managing leads, people, companies, opportunities, and tasks. Built specifically for Google Workspace users, CopperCRM helps you track customer interactions, manage your sales pipeline, and automate your workflow. This integration enables you to create, retrieve, update, delete, and search across all major CopperCRM entities, while triggers keep you informed of new records as they are created in your CRM."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNvcHBlcmNybQ.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNvcHBlcmNybQ.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNvcHBlcmNybQ.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNyYWZ0.display_name": {
           "source": "Craft",
           "message": "Craft"
@@ -566,6 +842,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNyYWZ0.message.c2V0dXA.content": {
           "source": "To connect to Craft, you will need to create an **API connection** in the Craft app.\n\n## Creating Your API Connection\n\n1. Open the **Craft** app on your Mac or iOS device\n2. Navigate to the **Imagine** tab (AI features section)\n3. Click **Add Your First API Connection** or **+ Add API**\n4. Choose the type of API you want to create:\n   - **Daily notes & Tasks**: For task management and daily note operations\n   - **Selected Documents**: For document, collection, and block operations\n5. Follow the prompts to configure your API connection\n6. Copy the generated **API URL** and **Token** (if provided)\n\n## Connection Details\n\n### API URL\nThe URL provided by Craft for your API connection. This URL is specific to your account and the type of API you created.\n\n### API Token (Optional)\nSome API configurations may include a token for additional authentication. If provided, include it in your connection settings.\n\n## API Types and Capabilities\n\n### Daily Notes & Tasks API\nRequired for:\n- List Tasks, Create Task, Update Task, Delete Tasks\n- Get Daily Note Blocks\n\n### Selected Documents API\nRequired for:\n- Documents: List Documents\n- Collections: List Collections, Create/Update/Delete Collection Items\n- Blocks: List Blocks, Insert Block, Delete Blocks\n\n**Note:** You may need to create multiple API connections if you want to use both task-related actions and document-related actions. Each API type provides access to different sets of functionality.",
           "message": "To connect to Craft, you will need to create an **API connection** in the Craft app.\n\n## Creating Your API Connection\n\n1. Open the **Craft** app on your Mac or iOS device\n2. Navigate to the **Imagine** tab (AI features section)\n3. Click **Add Your First API Connection** or **+ Add API**\n4. Choose the type of API you want to create:\n   - **Daily notes & Tasks**: For task management and daily note operations\n   - **Selected Documents**: For document, collection, and block operations\n5. Follow the prompts to configure your API connection\n6. Copy the generated **API URL** and **Token** (if provided)\n\n## Connection Details\n\n### API URL\nThe URL provided by Craft for your API connection. This URL is specific to your account and the type of API you created.\n\n### API Token (Optional)\nSome API configurations may include a token for additional authentication. If provided, include it in your connection settings.\n\n## API Types and Capabilities\n\n### Daily Notes & Tasks API\nRequired for:\n- List Tasks, Create Task, Update Task, Delete Tasks\n- Get Daily Note Blocks\n\n### Selected Documents API\nRequired for:\n- Documents: List Documents\n- Collections: List Collections, Create/Update/Delete Collection Items\n- Blocks: List Blocks, Insert Block, Delete Blocks\n\n**Note:** You may need to create multiple API connections if you want to use both task-related actions and document-related actions. Each API type provides access to different sets of functionality."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNyYWZ0.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNyYWZ0.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNyYWZ0.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWNyYWZ0.option.dG9rZW4.display_name": {
           "source": "Craft API token (optional)",
@@ -655,6 +943,18 @@
           "source": "Production",
           "message": "Production"
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWRvY3VzaWduZXNpZ25hdHVyZQ.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWRvY3VzaWduZXNpZ25hdHVyZQ.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWRvY3VzaWduZXNpZ25hdHVyZQ.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWZhY2Vib29rcGFnZXM.display_name": {
           "source": "Facebook Pages",
           "message": "Facebook Pages"
@@ -666,6 +966,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWZhY2Vib29rcGFnZXM.desc": {
           "source": "Connect your Facebook account to manage your pages, posts, and comments directly from Qore. You can create, read, update, and delete posts on your Facebook pages, as well as manage comments and reactions.",
           "message": "Connect your Facebook account to manage your pages, posts, and comments directly from Qore. You can create, read, update, and delete posts on your Facebook pages, as well as manage comments and reactions."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWZhY2Vib29rcGFnZXM.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWZhY2Vib29rcGFnZXM.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWZhY2Vib29rcGFnZXM.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWZpZ21h.display_name": {
           "source": "Figma",
@@ -679,6 +991,18 @@
           "source": "Figma is a collaborative interface design tool that allows teams to create, prototype, and collaborate on digital designs in real-time. Connect to access files, comments, projects, and team data.",
           "message": "Figma is a collaborative interface design tool that allows teams to create, prototype, and collaborate on digital designs in real-time. Connect to access files, comments, projects, and team data."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWZpZ21h.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWZpZ21h.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWZpZ21h.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWZpcmViYXNl.display_name": {
           "source": "Firebase",
           "message": "Firebase"
@@ -691,6 +1015,18 @@
           "source": "The Firebase integration provides comprehensive access to Firebase services including Cloud Storage for file management, Authentication for user management, and Firebase Cloud Messaging for push notifications. Automate file uploads, user account operations, and notification delivery across your Firebase projects.",
           "message": "The Firebase integration provides comprehensive access to Firebase services including Cloud Storage for file management, Authentication for user management, and Firebase Cloud Messaging for push notifications. Automate file uploads, user account operations, and notification delivery across your Firebase projects."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWZpcmViYXNl.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWZpcmViYXNl.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWZpcmViYXNl.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWZpcmVzdG9yZQ.display_name": {
           "source": "Firestore",
           "message": "Firestore"
@@ -702,6 +1038,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWZpcmVzdG9yZQ.desc": {
           "source": "The Firestore integration enables you to interact with Google Cloud Firestore, a flexible, scalable NoSQL cloud database. Create, read, update, and delete documents, manage collections, and execute queries to automate your document database operations seamlessly.",
           "message": "The Firestore integration enables you to interact with Google Cloud Firestore, a flexible, scalable NoSQL cloud database. Create, read, update, and delete documents, manage collections, and execute queries to automate your document database operations seamlessly."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWZpcmVzdG9yZQ.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWZpcmVzdG9yZQ.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWZpcmVzdG9yZQ.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWZyZXNoZGVzaw.display_name": {
           "source": "Freshdesk",
@@ -735,6 +1083,18 @@
           "source": "To get your API key:\n\n- Go to your Freshdesk account\n\n- On top right corner press on your profile icon\n\n- Go to Profile settings\n\n- Press View Api Key\n\n- Copy your API key",
           "message": "To get your API key:\n\n- Go to your Freshdesk account\n\n- On top right corner press on your profile icon\n\n- Go to Profile settings\n\n- Press View Api Key\n\n- Copy your API key"
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWZyZXNoZGVzaw.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWZyZXNoZGVzaw.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWZyZXNoZGVzaw.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWZyZXNoZGVzaw.option.c3ViZG9tYWlu.display_name": {
           "source": "Subdomain",
           "message": "Subdomain"
@@ -758,6 +1118,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWZyb250.desc": {
           "source": "Integrate with Front to manage your team shared inboxes, contacts, accounts, and customer conversations. Front is a customer communication platform that brings email and messaging into a shared inbox. This integration enables you to automate contact management, organize accounts, and streamline team collaboration.",
           "message": "Integrate with Front to manage your team shared inboxes, contacts, accounts, and customer conversations. Front is a customer communication platform that brings email and messaging into a shared inbox. This integration enables you to automate contact management, organize accounts, and streamline team collaboration."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWZyb250.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWZyb250.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWZyb250.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWFkcw.display_name": {
           "source": "Google Ads",
@@ -803,6 +1175,18 @@
           "source": "The Google Ads Manager Account ID (10 digits, without hyphens). Required only when using a manager account to access client accounts.",
           "message": "The Google Ads Manager Account ID (10 digits, without hyphens). Required only when using a manager account to access client accounts."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWFkcw.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWFkcw.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWFkcw.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWFuYWx5dGljcw.display_name": {
           "source": "Google Analytics",
           "message": "Google Analytics"
@@ -814,6 +1198,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWFuYWx5dGljcw.desc": {
           "source": "Integrate with Google Analytics 4 (GA4) to run reports, access real-time data, and analyze metrics and dimensions. This integration supports standard reports, real-time analytics, metadata discovery, batch reporting, and compatibility checks for your analytics properties.",
           "message": "Integrate with Google Analytics 4 (GA4) to run reports, access real-time data, and analyze metrics and dimensions. This integration supports standard reports, real-time analytics, metadata discovery, batch reporting, and compatibility checks for your analytics properties."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWFuYWx5dGljcw.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWFuYWx5dGljcw.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWFuYWx5dGljcw.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWNoYXQ.display_name": {
           "source": "Google Chat",
@@ -827,6 +1223,18 @@
           "source": "Connect to Google Chat to send direct messages, post to spaces, manage conversations, and interact with your team collaboration platform. Automate notifications, respond to messages, and streamline your Google Workspace communication workflows.",
           "message": "Connect to Google Chat to send direct messages, post to spaces, manage conversations, and interact with your team collaboration platform. Automate notifications, respond to messages, and streamline your Google Workspace communication workflows."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWNoYXQ.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWNoYXQ.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWNoYXQ.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWNvbnRhY3Rz.display_name": {
           "source": "Google Contacts",
           "message": "Google Contacts"
@@ -838,6 +1246,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWNvbnRhY3Rz.desc": {
           "source": "Connect to Google Contacts to manage your contacts directly from your application. Create, update, and delete contacts seamlessly.",
           "message": "Connect to Google Contacts to manage your contacts directly from your application. Create, update, and delete contacts seamlessly."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWNvbnRhY3Rz.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWNvbnRhY3Rz.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWNvbnRhY3Rz.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWRvY3M.display_name": {
           "source": "Google Docs",
@@ -851,6 +1271,18 @@
           "source": "Integrate with Google Docs to create, update, and manage your documents. This integration allows you to perform actions and respond to events in your Google Docs account, enabling you to automate document management and collaboration workflows.",
           "message": "Integrate with Google Docs to create, update, and manage your documents. This integration allows you to perform actions and respond to events in your Google Docs account, enabling you to automate document management and collaboration workflows."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWRvY3M.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWRvY3M.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWRvY3M.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWZvcm1z.display_name": {
           "source": "Google Forms",
           "message": "Google Forms"
@@ -862,6 +1294,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWZvcm1z.desc": {
           "source": "Integrate with Google Forms to create, update, and manage your forms and responses. This integration allows you to perform actions and respond to events in your Google Forms account, enabling you to automate form management and data collection workflows.",
           "message": "Integrate with Google Forms to create, update, and manage your forms and responses. This integration allows you to perform actions and respond to events in your Google Forms account, enabling you to automate form management and data collection workflows."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWZvcm1z.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWZvcm1z.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZWZvcm1z.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZW1lZXQ.display_name": {
           "source": "Google Meet",
@@ -875,6 +1319,18 @@
           "source": "Integrate with Google Meet to manage your meetings and events. This integration allows you to perform actions and respond to events in your Google Meet account, enabling you to automate meeting management and scheduling workflows.",
           "message": "Integrate with Google Meet to manage your meetings and events. This integration allows you to perform actions and respond to events in your Google Meet account, enabling you to automate meeting management and scheduling workflows."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZW1lZXQ.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZW1lZXQ.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZW1lZXQ.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZXNoZWV0cw.display_name": {
           "source": "Google Sheets",
           "message": "Google Sheets"
@@ -887,6 +1343,18 @@
           "source": "Integrate with Google Sheets to create, update, and manage your spreadsheets. This integration allows you to perform actions and respond to events in your Google Sheets account, enabling you to automate data management and reporting workflows.",
           "message": "Integrate with Google Sheets to create, update, and manage your spreadsheets. This integration allows you to perform actions and respond to events in your Google Sheets account, enabling you to automate data management and reporting workflows."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZXNoZWV0cw.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZXNoZWV0cw.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZXNoZWV0cw.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZXRhc2tz.display_name": {
           "source": "Google Tasks",
           "message": "Google Tasks"
@@ -898,6 +1366,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZXRhc2tz.desc": {
           "source": "The Google Tasks integration provides comprehensive actions and triggers to interact with the Google Tasks API. Manage task lists, create and update tasks, set due dates, and organize your productivity workflow with seamless automation capabilities.",
           "message": "The Google Tasks integration provides comprehensive actions and triggers to interact with the Google Tasks API. Manage task lists, create and update tasks, set due dates, and organize your productivity workflow with seamless automation capabilities."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZXRhc2tz.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZXRhc2tz.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWdvb2dsZXRhc2tz.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWhlbHBzY291dA.display_name": {
           "source": "Help Scout",
@@ -919,6 +1399,18 @@
           "source": "Help Scout uses OAuth 2.0 for authentication. You will be redirected to Help Scout to authorize access to your account.",
           "message": "Help Scout uses OAuth 2.0 for authentication. You will be redirected to Help Scout to authorize access to your account."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWhlbHBzY291dA.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWhlbHBzY291dA.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWhlbHBzY291dA.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWh1YnNwb3Q.display_name": {
           "source": "HubSpot",
           "message": "HubSpot"
@@ -930,6 +1422,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWh1YnNwb3Q.desc": {
           "source": "The HubSpot integration provides a comprehensive collection of actions and triggers to interact with the HubSpot API. Whether you need to manage companies, contacts, deals, or custom objects, this integration simplifies your workflow automation and CRM management.",
           "message": "The HubSpot integration provides a comprehensive collection of actions and triggers to interact with the HubSpot API. Whether you need to manage companies, contacts, deals, or custom objects, this integration simplifies your workflow automation and CRM management."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWh1YnNwb3Q.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWh1YnNwb3Q.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWh1YnNwb3Q.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWppcmE.display_name": {
           "source": "Jira",
@@ -962,6 +1466,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWppcmE.option.cGluZ19wYXRo.desc": {
           "source": "The path to ping",
           "message": "The path to ping"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWppcmE.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWppcmE.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWppcmE.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LWppcmE.option.c3dhZ2dlcl9iYXNlX3BhdGg.display_name": {
           "source": "Swagger base path",
@@ -1055,6 +1571,18 @@
           "source": "The Magento admin password, used with username when admin two-factor authentication (2FA) is disabled on the store.",
           "message": "The Magento admin password, used with username when admin two-factor authentication (2FA) is disabled on the store."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hZ2VudG8.option.dXNlcm5hbWU.display_name": {
           "source": "Admin username",
           "message": "Admin username"
@@ -1090,6 +1618,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1haWxjaGltcA.option.ZGF0YWNlbnRlcg.desc": {
           "source": "Datacenter",
           "message": "Datacenter"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1haWxjaGltcA.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1haWxjaGltcA.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1haWxjaGltcA.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hdXRpYw.display_name": {
           "source": "Mautic",
@@ -1131,6 +1671,18 @@
           "source": "Your Mautic login password.\n\nThis is used for Basic Authentication with the Mautic API.",
           "message": "Your Mautic login password.\n\nThis is used for Basic Authentication with the Mautic API."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hdXRpYw.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hdXRpYw.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hdXRpYw.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1hdXRpYw.option.dXNlcm5hbWU.short_desc": {
           "source": "Your Mautic username or email",
           "message": "Your Mautic username or email"
@@ -1159,6 +1711,18 @@
           "source": "To connect to 360 Messenger for WhatsApp, you will need your **API Key**.\n\n## Getting Your API Key\n\n1. Sign in to your [360 Messenger Dashboard](https://360messenger.com/)\n2. Navigate to **Settings** or **API Settings**\n3. Locate your API key or generate a new one\n4. Copy the API key for use in your integration\n\n## Connection Details\n\n### API Key\nYour 360 Messenger API key that authenticates requests to send and receive WhatsApp messages through the platform.\n\n**Note:** Keep your API key secure and never share it publicly. Your API key grants full access to send messages on behalf of your WhatsApp Business account.",
           "message": "To connect to 360 Messenger for WhatsApp, you will need your **API Key**.\n\n## Getting Your API Key\n\n1. Sign in to your [360 Messenger Dashboard](https://360messenger.com/)\n2. Navigate to **Settings** or **API Settings**\n3. Locate your API key or generate a new one\n4. Copy the API key for use in your integration\n\n## Connection Details\n\n### API Key\nYour 360 Messenger API key that authenticates requests to send and receive WhatsApp messages through the platform.\n\n**Note:** Keep your API key secure and never share it publicly. Your API key grants full access to send messages on behalf of your WhatsApp Business account."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1lc3NlbmdlcjM2MA.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1lc3NlbmdlcjM2MA.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1lc3NlbmdlcjM2MA.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1lc3NlbmdlcjM2MA.option.dG9rZW4.display_name": {
           "source": "API key",
           "message": "API key"
@@ -1182,6 +1746,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1vbmRheQ.desc": {
           "source": "The Monday.com integration provides comprehensive access to your work operating system. Create and manage boards, items, groups, and columns. Track work progress, update item statuses, manage column values, and monitor board changes. Automate workflows by creating items, updating records, moving items between groups, and receiving notifications when boards or items are modified. Perfect for project management, task tracking, team collaboration, and workflow automation across your organization.",
           "message": "The Monday.com integration provides comprehensive access to your work operating system. Create and manage boards, items, groups, and columns. Track work progress, update item statuses, manage column values, and monitor board changes. Automate workflows by creating items, updating records, moving items between groups, and receiving notifications when boards or items are modified. Perfect for project management, task tracking, team collaboration, and workflow automation across your organization."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1vbmRheQ.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1vbmRheQ.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW1vbmRheQ.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW5ldHN1aXRl.display_name": {
           "source": "NetSuite",
@@ -1227,6 +1803,18 @@
           "source": "The OAuth2 token URL",
           "message": "The OAuth2 token URL"
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW5ldHN1aXRl.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW5ldHN1aXRl.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW5ldHN1aXRl.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW5vY29kYg.display_name": {
           "source": "NocoDB",
           "message": "NocoDB"
@@ -1246,6 +1834,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW5vY29kYg.message.c2V0dXA.content": {
           "source": "To connect to NocoDB, you will need your **NocoDB URL** and an **API Token**.\n\n## Getting Your API Token\n\n1. Log in to your NocoDB instance\n2. Click on your **profile icon** in the top right corner\n3. Select **Copy Auth Token** from the dropdown menu\n4. Alternatively, go to **Account Settings** → **Tokens** to create a new API token\n\n## Connection Details\n\n### NocoDB URL\nThe base URL of your NocoDB instance:\n- **NocoDB Cloud**: Use `https://app.nocodb.com`\n- **Self-hosted**: Use your instance URL (e.g., `https://nocodb.yourcompany.com`)\n\n### API Token\nYour API token that grants access to NocoDB. Tokens can be created in your account settings and provide access to all operations within the authorized workspaces and bases.\n\n**Note:** API tokens provide full access to the workspaces and bases you have permissions for. Ensure you keep your tokens secure and only use them in trusted environments.",
           "message": "To connect to NocoDB, you will need your **NocoDB URL** and an **API Token**.\n\n## Getting Your API Token\n\n1. Log in to your NocoDB instance\n2. Click on your **profile icon** in the top right corner\n3. Select **Copy Auth Token** from the dropdown menu\n4. Alternatively, go to **Account Settings** → **Tokens** to create a new API token\n\n## Connection Details\n\n### NocoDB URL\nThe base URL of your NocoDB instance:\n- **NocoDB Cloud**: Use `https://app.nocodb.com`\n- **Self-hosted**: Use your instance URL (e.g., `https://nocodb.yourcompany.com`)\n\n### API Token\nYour API token that grants access to NocoDB. Tokens can be created in your account settings and provide access to all operations within the authorized workspaces and bases.\n\n**Note:** API tokens provide full access to the workspaces and bases you have permissions for. Ensure you keep your tokens secure and only use them in trusted environments."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW5vY29kYg.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW5vY29kYg.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW5vY29kYg.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW5vY29kYg.option.dG9rZW4.display_name": {
           "source": "NocoDB API token",
@@ -1282,6 +1882,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW5vdGlvbg.desc": {
           "source": "The Notion integration provides comprehensive actions and triggers to interact with the Notion API. Manage pages, databases, comments, discussions, and users. Create, read, update, and monitor changes to your Notion workspace content.",
           "message": "The Notion integration provides comprehensive actions and triggers to interact with the Notion API. Manage pages, databases, comments, discussions, and users. Create, read, update, and monitor changes to your Notion workspace content."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW5vdGlvbg.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW5vdGlvbg.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW5vdGlvbg.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.display_name": {
           "source": "Odoo",
@@ -1347,6 +1959,18 @@
           "source": "The password of your Odoo user, or an [API key](https://www.odoo.com/documentation/master/developer/reference/external_api.html) in its place. Odoo Online needs an API key when the user signs in with two-factor authentication or an external provider.",
           "message": "The password of your Odoo user, or an [API key](https://www.odoo.com/documentation/master/developer/reference/external_api.html) in its place. Odoo Online needs an API key when the user signs in with two-factor authentication or an external provider."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9kb28.option.c3ViZG9tYWlu.display_name": {
           "source": "Odoo Online subdomain",
           "message": "Odoo Online subdomain"
@@ -1387,6 +2011,18 @@
           "source": "To connect to OpenWeatherMap, you will need your **API Key**.\n\n## Getting Your API Key\n\n1. Sign up for a free account at [OpenWeatherMap](https://openweathermap.org/)\n2. After signing in, go to your account → **My API keys**\n3. You'll see a default API key, or click **Generate** to create a new one\n4. Give your API key a descriptive name\n5. Copy the API key\n\nYou can access the API keys page directly at [home.openweathermap.org/api_keys](https://home.openweathermap.org/api_keys)\n\n## Connection Details\n\n### API Key\nYour OpenWeatherMap API key that authenticates requests to the weather data APIs.\n\n**Note:** New API keys may take a few hours to activate. The free tier includes access to current weather and 5-day forecasts with limited calls per minute. Paid plans offer additional features and higher rate limits.",
           "message": "To connect to OpenWeatherMap, you will need your **API Key**.\n\n## Getting Your API Key\n\n1. Sign up for a free account at [OpenWeatherMap](https://openweathermap.org/)\n2. After signing in, go to your account → **My API keys**\n3. You'll see a default API key, or click **Generate** to create a new one\n4. Give your API key a descriptive name\n5. Copy the API key\n\nYou can access the API keys page directly at [home.openweathermap.org/api_keys](https://home.openweathermap.org/api_keys)\n\n## Connection Details\n\n### API Key\nYour OpenWeatherMap API key that authenticates requests to the weather data APIs.\n\n**Note:** New API keys may take a few hours to activate. The free tier includes access to current weather and 5-day forecasts with limited calls per minute. Paid plans offer additional features and higher rate limits."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9wZW53ZWF0aGVybWFw.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9wZW53ZWF0aGVybWFw.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9wZW53ZWF0aGVybWFw.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9wZW53ZWF0aGVybWFw.option.dG9rZW4.display_name": {
           "source": "API key",
           "message": "API key"
@@ -1419,6 +2055,18 @@
           "source": "To connect to OpenRouter, you will need your **API Key**.\n\n## Getting Your API Key\n\n1. Sign in to your [OpenRouter account](https://openrouter.ai/)\n2. Navigate to **Settings** → **Keys** or go directly to the keys page\n3. Click **Create Key**\n4. Give your API key a descriptive name (e.g., \"Qore Integration\")\n5. Optionally set a credit limit for the key\n6. Copy the generated API key immediately\n\nYou can access the API keys page directly at [openrouter.ai/settings/keys](https://openrouter.ai/settings/keys)\n\n## Connection Details\n\n### API Key\nYour OpenRouter API key starting with `sk-or-`. This key authenticates all requests to access AI models through OpenRouter.\n\n**Note:** Keep your API key secure and never share it publicly. OpenRouter operates on a pay-per-use model. You can add credits and set spending limits in your account settings.",
           "message": "To connect to OpenRouter, you will need your **API Key**.\n\n## Getting Your API Key\n\n1. Sign in to your [OpenRouter account](https://openrouter.ai/)\n2. Navigate to **Settings** → **Keys** or go directly to the keys page\n3. Click **Create Key**\n4. Give your API key a descriptive name (e.g., \"Qore Integration\")\n5. Optionally set a credit limit for the key\n6. Copy the generated API key immediately\n\nYou can access the API keys page directly at [openrouter.ai/settings/keys](https://openrouter.ai/settings/keys)\n\n## Connection Details\n\n### API Key\nYour OpenRouter API key starting with `sk-or-`. This key authenticates all requests to access AI models through OpenRouter.\n\n**Note:** Keep your API key secure and never share it publicly. OpenRouter operates on a pay-per-use model. You can add credits and set spending limits in your account settings."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9wZW5yb3V0ZXI.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9wZW5yb3V0ZXI.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9wZW5yb3V0ZXI.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW9wZW5yb3V0ZXI.option.dG9rZW4.display_name": {
           "source": "API key",
           "message": "API key"
@@ -1443,6 +2091,18 @@
           "source": "Microsoft Outlook is a personal information manager software system from Microsoft, available as a part of the Microsoft Office suite. Primarily an email application, it also includes a calendar, task manager, contact manager, note taking, journal, and web browsing. Connect your Outlook account to create and manage contacts, calendar events, and send emails.",
           "message": "Microsoft Outlook is a personal information manager software system from Microsoft, available as a part of the Microsoft Office suite. Primarily an email application, it also includes a calendar, task manager, contact manager, note taking, journal, and web browsing. Connect your Outlook account to create and manage contacts, calendar events, and send emails."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW91dGxvb2s.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW91dGxvb2s.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LW91dGxvb2s.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXBhdHJlb24.display_name": {
           "source": "Patreon",
           "message": "Patreon"
@@ -1454,6 +2114,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXBhdHJlb24.desc": {
           "source": "The Patreon integration enables creators to automate their patron management workflows. Access patron data, manage memberships, track campaigns, and engage with your community through comprehensive API actions and real-time triggers for patron activities.",
           "message": "The Patreon integration enables creators to automate their patron management workflows. Access patron data, manage memberships, track campaigns, and engage with your community through comprehensive API actions and real-time triggers for patron activities."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXBhdHJlb24.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXBhdHJlb24.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXBhdHJlb24.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXBheXBhbA.display_name": {
           "source": "PayPal",
@@ -1511,6 +2183,18 @@
           "source": "You can see how to get your PayPal client ID and secret in the [docs](https://developer.paypal.com/api/rest/#link-getclientidandclientsecret).",
           "message": "You can see how to get your PayPal client ID and secret in the [docs](https://developer.paypal.com/api/rest/#link-getclientidandclientsecret)."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXBheXBhbA.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXBheXBhbA.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXBheXBhbA.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXBpcGVkcml2ZQ.display_name": {
           "source": "Pipedrive",
           "message": "Pipedrive"
@@ -1522,6 +2206,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXBpcGVkcml2ZQ.desc": {
           "source": "Pipedrive is a sales management tool designed to help small sales teams manage intricate or lengthy sales processes.",
           "message": "Pipedrive is a sales management tool designed to help small sales teams manage intricate or lengthy sales processes."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXBpcGVkcml2ZQ.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXBpcGVkcml2ZQ.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXBpcGVkcml2ZQ.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXB1c2hvdmVy.display_name": {
           "source": "Pushover",
@@ -1542,6 +2238,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXB1c2hvdmVy.message.c2V0dXA.content": {
           "source": "To connect your Pushover account, you will need your **Application API Token** and **User Key**.\n\n1. Create an application at https://pushover.net/apps/build to get your API token\n2. Find your User Key on your Pushover dashboard at https://pushover.net\n\nBoth values are 30-character alphanumeric strings.",
           "message": "To connect your Pushover account, you will need your **Application API Token** and **User Key**.\n\n1. Create an application at https://pushover.net/apps/build to get your API token\n2. Find your User Key on your Pushover dashboard at https://pushover.net\n\nBoth values are 30-character alphanumeric strings."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXB1c2hvdmVy.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXB1c2hvdmVy.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXB1c2hvdmVy.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXB1c2hvdmVy.option.dG9rZW4.display_name": {
           "source": "Application API token",
@@ -1595,6 +2303,18 @@
           "source": "Sandbox",
           "message": "Sandbox"
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXF1aWNrYm9va3M.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXF1aWNrYm9va3M.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXF1aWNrYm9va3M.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXF1aWNrYm9va3M.option.cmVhbG1faWQ.display_name": {
           "source": "Realm ID",
           "message": "Realm ID"
@@ -1622,6 +2342,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNlYXRhYmxl.message.c2V0dXA.content": {
           "source": "To connect to SeaTable, you will need your **SeaTable Server URL** and an **API Token**.\n\n## Getting Your API Token\n\n1. Log in to your SeaTable instance\n2. Open the base you want to connect to\n3. Click on the **dropdown arrow** next to the base name\n4. Select **API Token** from the menu\n5. Create a new token with the desired permissions (read or read/write)\n\nFor detailed instructions, see the [SeaTable API Token Guide](https://seatable.com/help/create-api-tokens/).\n\n## Connection Details\n\n### SeaTable Server URL\nThe base URL of your SeaTable instance:\n- **SeaTable Cloud**: Use `https://cloud.seatable.io`\n- **Self-hosted**: Use your instance URL (e.g., `https://seatable.yourcompany.com`)\n\n### API Token\nYour API token grants access to a specific base. Each token can have read-only or read-write permissions.\n\n**Note:** API tokens are scoped to a single base. If you need to access multiple bases, you'll need to create separate connections for each one.",
           "message": "To connect to SeaTable, you will need your **SeaTable Server URL** and an **API Token**.\n\n## Getting Your API Token\n\n1. Log in to your SeaTable instance\n2. Open the base you want to connect to\n3. Click on the **dropdown arrow** next to the base name\n4. Select **API Token** from the menu\n5. Create a new token with the desired permissions (read or read/write)\n\nFor detailed instructions, see the [SeaTable API Token Guide](https://seatable.com/help/create-api-tokens/).\n\n## Connection Details\n\n### SeaTable Server URL\nThe base URL of your SeaTable instance:\n- **SeaTable Cloud**: Use `https://cloud.seatable.io`\n- **Self-hosted**: Use your instance URL (e.g., `https://seatable.yourcompany.com`)\n\n### API Token\nYour API token grants access to a specific base. Each token can have read-only or read-write permissions.\n\n**Note:** API tokens are scoped to a single base. If you need to access multiple bases, you'll need to create separate connections for each one."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNlYXRhYmxl.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNlYXRhYmxl.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNlYXRhYmxl.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNlYXRhYmxl.option.dG9rZW4.display_name": {
           "source": "SeaTable API token",
@@ -1667,6 +2399,18 @@
           "source": "To connect your SendGrid account, you'll need an API key. You can create one in your SendGrid dashboard at https://app.sendgrid.com/settings/api_keys. Ensure your API key has the appropriate permissions for the features you want to use: Mail Send for sending emails, Email Validation for deliverability checks, Suppressions for managing blocks/bounces/unsubscribes, and Marketing for contact management.",
           "message": "To connect your SendGrid account, you'll need an API key. You can create one in your SendGrid dashboard at https://app.sendgrid.com/settings/api_keys. Ensure your API key has the appropriate permissions for the features you want to use: Mail Send for sending emails, Email Validation for deliverability checks, Suppressions for managing blocks/bounces/unsubscribes, and Marketing for contact management."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNlbmRncmlk.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNlbmRncmlk.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNlbmRncmlk.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNlbmRncmlk.option.dG9rZW4.display_name": {
           "source": "API key",
           "message": "API key"
@@ -1711,6 +2455,18 @@
           "source": "Find the organization slug in your Sentry URL: for example, `qorus-dev` in `https://qorus-dev.sentry.io/`.",
           "message": "Find the organization slug in your Sentry URL: for example, `qorus-dev` in `https://qorus-dev.sentry.io/`."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNlbnRyeQ.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNlbnRyeQ.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNlbnRyeQ.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNlbnRyeQ.option.dG9rZW4.display_name": {
           "source": "Auth token",
           "message": "Auth token"
@@ -1743,6 +2499,18 @@
           "source": "To connect to Serenity AI Hub, you will need your **API Key**.\n\n## Getting Your API Key\n\n1. Sign in to your [Serenity AI Hub](https://serenity.qore.ai/) account\n2. Navigate to **Developer Tools** or **API Settings**\n3. Generate a new API key or copy your existing key\n4. Give your API key a descriptive name for identification\n\n## Connection Details\n\n### API Key\nYour Serenity API key that authenticates requests to execute agents, manage conversations, and interact with the Serenity AI Hub platform.\n\n**Note:** Keep your API key secure and never share it publicly. Your API key grants access to your organization's AI agents and conversations.",
           "message": "To connect to Serenity AI Hub, you will need your **API Key**.\n\n## Getting Your API Key\n\n1. Sign in to your [Serenity AI Hub](https://serenity.qore.ai/) account\n2. Navigate to **Developer Tools** or **API Settings**\n3. Generate a new API key or copy your existing key\n4. Give your API key a descriptive name for identification\n\n## Connection Details\n\n### API Key\nYour Serenity API key that authenticates requests to execute agents, manage conversations, and interact with the Serenity AI Hub platform.\n\n**Note:** Keep your API key secure and never share it publicly. Your API key grants access to your organization's AI agents and conversations."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNlcmVuaXR5.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNlcmVuaXR5.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNlcmVuaXR5.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNlcmVuaXR5.option.dG9rZW4.display_name": {
           "source": "API key",
           "message": "API key"
@@ -1766,6 +2534,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNob3BpZnk.desc": {
           "source": "Shopify is a comprehensive commerce platform that allows businesses to start, grow, and manage an online store, sell in multiple places, and synchronize online and in-person sales.",
           "message": "Shopify is a comprehensive commerce platform that allows businesses to start, grow, and manage an online store, sell in multiple places, and synchronize online and in-person sales."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNob3BpZnk.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNob3BpZnk.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNob3BpZnk.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNob3BpZnk.option.c2hvcA.display_name": {
           "source": "Shop domain",
@@ -1795,6 +2575,18 @@
           "source": "Authenticated user information including user token",
           "message": "Authenticated user information including user token"
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNsYWNr.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNsYWNr.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXNsYWNr.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXN1cGFiYXNl.display_name": {
           "source": "Supabase",
           "message": "Supabase"
@@ -1814,6 +2606,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXN1cGFiYXNl.message.c2V0dXA.content": {
           "source": "To connect to Supabase, you will need your **Project ID** (or Project URL) and a **service_role API Key**.\n\n## Finding Your Project ID\n\n1. Log in to the [Supabase Dashboard](https://supabase.com/dashboard)\n2. Select your project\n3. Go to **Project Settings** (gear icon) → **General**\n4. Find your **Reference ID** (this is your Project ID)\n\nAlternatively, your Project URL format is: `https://<project-id>.supabase.co`\n\n## Getting Your API Key\n\n1. In your project dashboard, go to **Project Settings** → **API**\n2. Find the **Project API keys** section\n3. Copy the **service_role** key (labeled \"secret\")\n\n⚠️ **Important**: Use the `service_role` key, NOT the `anon` key. The service_role key bypasses Row Level Security (RLS) and has full access to your database.\n\n## Connection Details\n\n### Project ID / Project URL\nEither your project's Reference ID or the full project URL:\n- Reference ID: `abcdefghijklmnop`\n- Project URL: `https://abcdefghijklmnop.supabase.co`\n\n### API Key (service_role)\nThe `service_role` secret key from your project's API settings. This key:\n- Bypasses Row Level Security (RLS)\n- Has full access to all database operations\n- Should only be used server-side, never in client applications\n\n## API Key Types\n\n| Key Type | Use Case |\n|----------|----------|\n| `anon` (public) | Client-side apps, respects RLS |\n| `service_role` (secret) | Server-side operations, bypasses RLS |\n\n**Note:** The `service_role` key is extremely powerful and should be kept secure. Never expose it in client-side code or public repositories. For this integration, the service_role key is required to perform administrative operations.",
           "message": "To connect to Supabase, you will need your **Project ID** (or Project URL) and a **service_role API Key**.\n\n## Finding Your Project ID\n\n1. Log in to the [Supabase Dashboard](https://supabase.com/dashboard)\n2. Select your project\n3. Go to **Project Settings** (gear icon) → **General**\n4. Find your **Reference ID** (this is your Project ID)\n\nAlternatively, your Project URL format is: `https://<project-id>.supabase.co`\n\n## Getting Your API Key\n\n1. In your project dashboard, go to **Project Settings** → **API**\n2. Find the **Project API keys** section\n3. Copy the **service_role** key (labeled \"secret\")\n\n⚠️ **Important**: Use the `service_role` key, NOT the `anon` key. The service_role key bypasses Row Level Security (RLS) and has full access to your database.\n\n## Connection Details\n\n### Project ID / Project URL\nEither your project's Reference ID or the full project URL:\n- Reference ID: `abcdefghijklmnop`\n- Project URL: `https://abcdefghijklmnop.supabase.co`\n\n### API Key (service_role)\nThe `service_role` secret key from your project's API settings. This key:\n- Bypasses Row Level Security (RLS)\n- Has full access to all database operations\n- Should only be used server-side, never in client applications\n\n## API Key Types\n\n| Key Type | Use Case |\n|----------|----------|\n| `anon` (public) | Client-side apps, respects RLS |\n| `service_role` (secret) | Server-side operations, bypasses RLS |\n\n**Note:** The `service_role` key is extremely powerful and should be kept secure. Never expose it in client-side code or public repositories. For this integration, the service_role key is required to perform administrative operations."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXN1cGFiYXNl.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXN1cGFiYXNl.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXN1cGFiYXNl.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXN1cGFiYXNl.option.cHJvamVjdElk.display_name": {
           "source": "Project ID",
@@ -1851,6 +2655,18 @@
           "source": "Connect your SurveyMonkey account to automate survey management, collect responses, and manage contacts. Create collectors, send surveys, retrieve responses, and set up webhooks for real-time response notifications all from within Qore.",
           "message": "Connect your SurveyMonkey account to automate survey management, collect responses, and manage contacts. Create collectors, send surveys, retrieve responses, and set up webhooks for real-time response notifications all from within Qore."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXN1cnZleW1vbmtleQ.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXN1cnZleW1vbmtleQ.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXN1cnZleW1vbmtleQ.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXRlYW1z.display_name": {
           "source": "Microsoft Teams",
           "message": "Microsoft Teams"
@@ -1862,6 +2678,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXRlYW1z.desc": {
           "source": "Microsoft Teams is a collaboration platform that enables messaging, file sharing, video meetings, and app integration within your organization.",
           "message": "Microsoft Teams is a collaboration platform that enables messaging, file sharing, video meetings, and app integration within your organization."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXRlYW1z.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXRlYW1z.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXRlYW1z.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXRlbGVncmFt.display_name": {
           "source": "Telegram",
@@ -1882,6 +2710,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXRlbGVncmFt.message.c2V0dXA.content": {
           "source": "To connect to Telegram, you will need your **Bot Token** from BotFather.\n\n## Creating a Telegram Bot\n\n1. Open Telegram and search for [@BotFather](https://t.me/BotFather)\n2. Start a chat and send the command `/newbot`\n3. Follow the prompts to:\n   - Choose a **display name** for your bot (e.g., \"My Automation Bot\")\n   - Choose a **username** for your bot (must end in \"bot\", e.g., \"my_automation_bot\")\n4. BotFather will respond with your **Bot Token**\n5. Copy the token (format: `123456789:ABCdefGHIjklMNOpqrsTUVwxyz`)\n\n## Managing Existing Bots\n\nTo get the token for an existing bot:\n1. Open [@BotFather](https://t.me/BotFather)\n2. Send `/mybots`\n3. Select your bot\n4. Click **API Token** to view or regenerate the token\n\n## Connection Details\n\n### Bot Token\nYour Telegram Bot Token in the format `123456789:ABCdefGHIjklMNOpqrsTUVwxyz`. This token authenticates your bot with the Telegram API.\n\n**Note:** Keep your bot token secure and never share it publicly. Anyone with your token can control your bot. If compromised, regenerate it immediately via BotFather.",
           "message": "To connect to Telegram, you will need your **Bot Token** from BotFather.\n\n## Creating a Telegram Bot\n\n1. Open Telegram and search for [@BotFather](https://t.me/BotFather)\n2. Start a chat and send the command `/newbot`\n3. Follow the prompts to:\n   - Choose a **display name** for your bot (e.g., \"My Automation Bot\")\n   - Choose a **username** for your bot (must end in \"bot\", e.g., \"my_automation_bot\")\n4. BotFather will respond with your **Bot Token**\n5. Copy the token (format: `123456789:ABCdefGHIjklMNOpqrsTUVwxyz`)\n\n## Managing Existing Bots\n\nTo get the token for an existing bot:\n1. Open [@BotFather](https://t.me/BotFather)\n2. Send `/mybots`\n3. Select your bot\n4. Click **API Token** to view or regenerate the token\n\n## Connection Details\n\n### Bot Token\nYour Telegram Bot Token in the format `123456789:ABCdefGHIjklMNOpqrsTUVwxyz`. This token authenticates your bot with the Telegram API.\n\n**Note:** Keep your bot token secure and never share it publicly. Anyone with your token can control your bot. If compromised, regenerate it immediately via BotFather."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXRlbGVncmFt.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXRlbGVncmFt.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXRlbGVncmFt.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXRlbGVncmFt.option.dG9rZW4.display_name": {
           "source": "Bot token",
@@ -1907,6 +2747,18 @@
           "source": "The Todoist integration enables you to seamlessly interact with the Todoist API to manage tasks, projects, labels, and comments. Automate your task management workflows, sync project data, and streamline team collaboration with comprehensive actions and triggers.",
           "message": "The Todoist integration enables you to seamlessly interact with the Todoist API to manage tasks, projects, labels, and comments. Automate your task management workflows, sync project data, and streamline team collaboration with comprehensive actions and triggers."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXRvZG9pc3Q.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXRvZG9pc3Q.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXRvZG9pc3Q.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXRyZWxsbw.display_name": {
           "source": "Trello",
           "message": "Trello"
@@ -1930,6 +2782,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXRyZWxsbw.option.a2V5.desc": {
           "source": "Trello API Key. Leave empty to use the default Qore cloud-provided key.",
           "message": "Trello API Key. Leave empty to use the default Qore cloud-provided key."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXRyZWxsbw.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXRyZWxsbw.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXRyZWxsbw.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXR3aWxpbw.display_name": {
           "source": "Twilio",
@@ -1963,6 +2827,18 @@
           "source": "Log into your Twilio account and find \"API Credentials\" on this page https://www.twilio.com/console",
           "message": "Log into your Twilio account and find \"API Credentials\" on this page https://www.twilio.com/console"
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXR3aWxpbw.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXR3aWxpbw.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXR3aWxpbw.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXR3aWxpbw.option.dXNlcm5hbWU.display_name": {
           "source": "Account SID",
           "message": "Account SID"
@@ -1987,6 +2863,18 @@
           "source": "Typeform is a versatile form builder that allows you to create engaging, conversational forms, surveys, quizzes, and polls. With its intuitive interface and powerful features, you can collect responses, analyze data, and integrate with other tools to streamline your workflow. Perfect for lead generation, customer feedback, event registration, and market research.",
           "message": "Typeform is a versatile form builder that allows you to create engaging, conversational forms, surveys, quizzes, and polls. With its intuitive interface and powerful features, you can collect responses, analyze data, and integrate with other tools to streamline your workflow. Perfect for lead generation, customer feedback, event registration, and market research."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXR5cGVmb3Jt.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXR5cGVmb3Jt.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXR5cGVmb3Jt.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXdlYmZsb3c.display_name": {
           "source": "Webflow",
           "message": "Webflow"
@@ -1998,6 +2886,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXdlYmZsb3c.desc": {
           "source": "Webflow is a powerful web design tool that combines the flexibility of a CMS with the ease of use of a visual editor. It allows users to create responsive websites without writing code, making it accessible for designers and developers alike. With Webflow, you can design, build, and launch websites all in one platform, streamlining the web development process.",
           "message": "Webflow is a powerful web design tool that combines the flexibility of a CMS with the ease of use of a visual editor. It allows users to create responsive websites without writing code, making it accessible for designers and developers alike. With Webflow, you can design, build, and launch websites all in one platform, streamlining the web development process."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXdlYmZsb3c.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXdlYmZsb3c.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXdlYmZsb3c.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXlvdXR1YmU.display_name": {
           "source": "YouTube",
@@ -2011,6 +2911,18 @@
           "source": "YouTube integration allows you to manage videos, playlists, channels, and interact with the YouTube platform programmatically.",
           "message": "YouTube integration allows you to manage videos, playlists, channels, and interact with the YouTube platform programmatically."
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXlvdXR1YmU.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXlvdXR1YmU.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXlvdXR1YmU.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXplbmRlc2s.display_name": {
           "source": "Zendesk",
           "message": "Zendesk"
@@ -2022,6 +2934,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXplbmRlc2s.desc": {
           "source": "Collection of actions to interact with the Zendesk API",
           "message": "Collection of actions to interact with the Zendesk API"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXplbmRlc2s.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXplbmRlc2s.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXplbmRlc2s.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXplbmRlc2s.option.c3ViZG9tYWlu.display_name": {
           "source": "Subdomain",
@@ -2071,6 +2995,18 @@
           "source": "The data center location for your Zoho CRM account (e.g., com, eu, in, cn, au)",
           "message": "The data center location for your Zoho CRM account (e.g., com, eu, in, cn, au)"
         },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXpvaG9jcm0.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXpvaG9jcm0.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXpvaG9jcm0.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
+        },
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXpvb20.display_name": {
           "source": "Zoom",
           "message": "Zoom"
@@ -2082,6 +3018,18 @@
         "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXpvb20.desc": {
           "source": "Zoom is a video conferencing and online meeting platform that allows users to host and join virtual meetings, webinars, and video conferences. It offers features such as screen sharing, recording, and chat functionalities to enhance collaboration and communication among participants.",
           "message": "Zoom is a video conferencing and online meeting platform that allows users to host and join virtual meetings, webinars, and video conferences. It offers features such as screen sharing, recording, and chat functionalities to enhance collaboration and communication among participants."
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXpvb20.option.cG9zdF9hdXRoX2R1ZQ.display_name": {
+          "source": "Post-auth functions due",
+          "message": "Post-auth functions due"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXpvb20.option.cG9zdF9hdXRoX2R1ZQ.short_desc": {
+          "source": "Set by the module: the app's post-auth functions are due for the last login",
+          "message": "Set by the module: the app's post-auth functions are due for the last login"
+        },
+        "connection.VHlwZVNjcmlwdEFjdGlvbkludGVyZmFjZQ.scheme.dHNyZXN0LXpvb20.option.cG9zdF9hdXRoX2R1ZQ.desc": {
+          "source": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request",
+          "message": "Set by the module, not by a user: the answer of the last login without its tokens, while the app's post-auth functions have not given their options for it; they are called with it before the next request"
         }
       }
     }
