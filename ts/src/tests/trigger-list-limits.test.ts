@@ -107,8 +107,20 @@ const VALUES: Record<string, { conn_opts?: TValues; opts?: TValues }> = {
   'Firestore.new_document': { opts: { filters: undefined, order_by: undefined } },
   'GoogleAds.new_lead_form_submission': {
     conn_opts: { login_customer_id: '1234567890' },
-    opts: { customer_id: '1234567890', campaign_id: '1234567890' },
+    // each ID is checked before a request
+    opts: {
+      customer_id: '1234567890',
+      campaign_id: '1',
+      ad_group_id: '2',
+      ad_id: '3',
+      criterion_id: '4',
+      budget_id: '5',
+      strategy_id: '6',
+      conversion_action_id: '7',
+      user_list_id: '8',
+    },
   },
+  'GoogleChat.new_message': { opts: { spaceId: 'spaces/fixture' } },
   'GoogleSheets.new_spreadsheet_row': { opts: { sheet_id: '7', sheetId: '7' } },
   'Notion.new_database_item': { opts: { filter_properties: {} } },
   'Notion.updated_database_item': { opts: { filter_properties: {} } },
