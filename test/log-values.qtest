@@ -209,7 +209,8 @@ class LogValuesTest inherits QUnit::Test {
             if (action == "rejects") {
                 assertRegex("made-up-token", ex.desc, "the caller gets the answer of the service");
             } else {
-                assertNRegex("made-up-token", sprintf("%s %y", ex.desc, ex.arg), "the caller gets no data of the error");
+                assertNRegex("made-up-token", sprintf("%s %y", ex.desc, ex.arg),
+                    "the caller gets no data of the error");
                 assertRegex("status: 401", sprintf("%s %y", ex.desc, ex.arg), "the caller gets the status");
             }
             lines = checkLog(action);

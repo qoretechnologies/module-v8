@@ -169,7 +169,8 @@ class TsConnectionErrorsTest inherits QUnit::Test {
             "    if (mode === 'blank-long') { return Promise.reject(new Error(' '.repeat(9000))); }\n"
             "    if (mode === 'blank-long-thrown') { throw new Error(' '.repeat(9000)); }\n"
             "    if (mode === 'status-lines') {\n"
-            "        return Promise.reject(Object.assign(new Error('the key was refused\\nsecond line'), {status: 403}));\n"
+            "        return Promise.reject(Object.assign(new Error('the key was refused\\nsecond line'),\n"
+            "            {status: 403}));\n"
             "    }\n"
             # the error of an HTTP client: its response, and a stack that names the bundle's files
             "    if (mode === 'http') {\n"

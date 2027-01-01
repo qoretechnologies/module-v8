@@ -838,13 +838,12 @@ billing: { model: 'metered', unit: 'page', source: 'https://vendor.example.com/t
 
     @section typescriptactioninterface_app_errors Errors of an App's Functions
 
-    A function of an app fails when it throws, when its promise is rejected, and when it returns an error, or its promise
-    is fulfilled with one: an error that is returned or fulfilled is an error of the app.  A value is an error by its
-    kind, as the JavaScript engine made it: an \c Error of any subclass, also of another realm and without a message
-    (@ref V8::JavaScriptObject::isNativeError() "JavaScriptObject::isNativeError()"); a plain
-    object with the properties \c name, \c message and \c stack, such as an entry of an error tracker, is data, and so
-    are an object whose prototype is \c Error.prototype, a \c Proxy (also around an error) and an error in a property
-    of a result.
+    A function of an app fails when it throws, when its promise is rejected, and when it returns an error, or its
+    promise is fulfilled with one: an error that is returned or fulfilled is an error of the app.  A value is an error
+    by its kind, as the JavaScript engine made it: an \c Error of any subclass, also of another realm and without a
+    message (@ref V8::JavaScriptObject::isNativeError() "JavaScriptObject::isNativeError()"); a plain object with the
+    properties \c name, \c message and \c stack, such as an entry of an error tracker, is data, and so are an object
+    whose prototype is \c Error.prototype, a \c Proxy (also around an error) and an error in a property of a result.
 
     An abort is an error as well: the reason of an aborted signal is a \c DOMException, which the engine makes as an
     error with every version of Node.js that the v8 module supports (22.20 or a newer 22.x, and 24.3 or newer).
