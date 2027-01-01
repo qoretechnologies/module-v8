@@ -119,7 +119,10 @@ bool QoreV8EntryLimit::getThreadRemaining(int64& ms) {
     and it does not apply to other threads, also not to those that the thread starts.  When a thread has more than one
     of these objects, the earliest end applies; when one of them is destroyed, the others apply as before.  The
     object belongs to the thread that made it: it cannot be copied, and its use or destruction in another thread raises
-    an exception (the limit then ends, and the limits of the other thread do not change).
+    an exception (the limit then ends, and the limits of the other thread do not change).  An object should not be
+    kept past the call that made it: the thread can serve other calls later, and its waits would have the limit too.
+    Like the other classes of this module, it is not available to code that may not use embedded logic or
+    uncontrolled APIs.
 
     @par Example
     @code{.py}
@@ -132,7 +135,7 @@ bool QoreV8EntryLimit::getThreadRemaining(int64& ms) {
 
     @since v8 2.6
 */
-qclass JavaScriptEntryLimit [arg=QoreV8EntryLimit* limit; ns=V8];
+qclass JavaScriptEntryLimit [arg=QoreV8EntryLimit* limit; ns=V8; dom=EMBEDDED_LOGIC,UNCONTROLLED_API];
 
 //! Starts the limit of the waits of the calling thread to enter JavaScript programs
 /** @param ms the time of the limit in milliseconds from now, greater than 0; a time past the greatest time that the

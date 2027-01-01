@@ -210,7 +210,6 @@ typedef std::unique_ptr<node::CommonEnvironmentSetup, QoreV8SetupDeleter> qore_v
 #include <memory>
 #include <optional>
 #include <list>
-#include <deque>
 #include <thread>
 
 // Forward declarations for tracking wrapper data
@@ -1262,20 +1261,31 @@ protected:
     //! guards the gate of the program's entries (see enterGate()); a leaf lock: no other lock is taken while it is
     //! held, and no Qore code is run
     QoreThreadLock gate_m;
-    //! signaled when the gate is handed to a waiting thread, and when the program is terminated
-    QoreCondition gate_cond;
+    //! A thread that waits for the gate: on the thread's stack, so that the wait needs no memory
+    struct GateWaiter {
+        //! the waiting thread
+        std::thread::id id;
+        //! signaled when the gate is handed to the thread, and when the program is terminated
+        QoreCondition cond;
+        GateWaiter* prev = nullptr;
+        GateWaiter* next = nullptr;
+    };
     //! the thread that owns the gate, or no thread
     std::thread::id gate_owner;
     //! the number of the owner's entries
     unsigned gate_depth = 0;
     //! the threads that wait for the gate, in the order in which they came
-    std::deque<std::thread::id> gate_queue;
+    GateWaiter* gate_head = nullptr;
+    GateWaiter* gate_tail = nullptr;
 
-    //! Hands the gate to the first waiting thread, if any; gate_m is held
+    //! Hands the gate to the first waiting thread, if any, and wakes only that one; gate_m is held
     DLLLOCAL void handOnGateLocked();
 
-    //! Gives up the wait of the calling thread for the gate, also if it was handed to it meanwhile; gate_m is held
-    DLLLOCAL void leaveGateQueueLocked(std::thread::id self);
+    //! Gives up the wait of a thread for the gate, also if it was handed to it meanwhile; gate_m is held
+    DLLLOCAL void leaveGateQueueLocked(GateWaiter& w);
+
+    //! Removes a waiter from the queue; gate_m is held
+    DLLLOCAL void unlinkGateWaiterLocked(GateWaiter& w);
 
     //! Leaves the gate and then ends the use of the program, at the end of a run of the event loop
     /** Made after enterGate() has succeeded; destroyed after the isolate lock is released

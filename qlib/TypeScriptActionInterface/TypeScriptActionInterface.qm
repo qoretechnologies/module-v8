@@ -1004,7 +1004,13 @@ rest_modifiers: {
     - the module requires v8 2.6; a call without a process server or an in-process pool that waits for its program
       while another thread uses it, such as one that waits for an event function in the catalogue's program, ends with
       \c JAVASCRIPT-PROGRAM-BUSY at the call's time limit (the start of an event function likewise), and at once when
-      its thread is cancelled or its Program is interrupted; it waited without an end before.  Such a cancellation or
+      its thread is cancelled or its Program is interrupted; it waited without an end before.  When the wait ends
+      after the app's function was called, the error is \c JAVASCRIPT-CALL-BUSY: the action can have begun, and a
+      repeat can make it again, unlike after \c JAVASCRIPT-PROGRAM-BUSY.  A call that has its result no longer enters
+      the program again: its values are converted while its waiting thread has the program, and the pass of the event
+      loop after the call is skipped if another thread has the program.  A call whose program is stopped
+      after its result is known now returns the result also when it is an object of JavaScript; it ended with
+      \c JAVASCRIPT-PROGRAM-ERROR before.  Such a cancellation or
       interrupt in the pass of the event loop before a call was ignored, and the call waited again: it now ends the
       call (<a href="https://github.com/qoretechnologies/qore/issues/10082">issue 10082</a>)
 

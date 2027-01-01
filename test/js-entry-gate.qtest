@@ -64,6 +64,40 @@ class Holder {
     }
 }
 
+#! Called by the first code of a program while it is being created
+class GateCreation {
+    public {
+        #! the threads that wait for a program's gate, from the debug hook
+        static Queue waiting();
+        #! the results of the thread of give()
+        static Queue results();
+        #! the thread of give()
+        static int tid;
+    }
+
+    #! Calls the given function of the program in another thread
+    static give(V8::JavaScriptObject fobj) {
+        # a nested entry of the creating thread
+        code f = fobj.toData();
+        GateCreation::tid = background sub () {
+            try {
+                GateCreation::results.push(f());
+            } catch (hash<ExceptionInfo> ex) {
+                GateCreation::results.push(ex.err);
+            }
+        }();
+    }
+
+    #! Calls the given function of the program after the thread of give() waits for the program; returns its result
+    static auto callBack(V8::JavaScriptObject fobj) {
+        if (GateCreation::waiting.get(1m) != GateCreation::tid) {
+            throw "GATE-CREATION-ERROR", "another thread waits for the program";
+        }
+        code f = fobj.toData();
+        return f();
+    }
+}
+
 #! A thread that calls code and gives its result or its error
 class Entry {
     public {
@@ -104,6 +138,9 @@ class JsEntryGateTest inherits QUnit::Test {
         addTestCase("an interrupt of the Program ends the wait", \interruptTest());
         addTestCase("the termination of the program ends the wait", \terminateTest());
         addTestCase("two threads that enter two programs in opposite order", \oppositeOrderTest());
+        addTestCase("the first code of a program gives a function to another thread and is called back",
+            \creationTest());
+        addTestCase("the limit is refused to code without embedded logic or uncontrolled APIs", \limitDomainTest());
         addTestCase("the wait ends with the limit", \limitTest());
         addTestCase("nested limits: the earlier end applies", \nestedLimitsTest());
         addTestCase("a limit ends with its scope, also by an exception", \limitScopeTest());
@@ -272,6 +309,31 @@ class JsEntryGateTest inherits QUnit::Test {
         assertEq("ok", b.end());
         assertEq("js", g1.id());
         assertEq("js", g2.id());
+    }
+
+    creationTest() {
+        needHooks();
+        call_function("V8::dbg_gate_wait_hook", sub () { GateCreation::waiting.push(gettid()); });
+        # the creating thread owns the program's gate: the other thread waits at it, and the call back is a nested
+        # entry of the creating thread
+        JavaScriptProgram js("qore.GateCreation.give(() => 'value');
+globalThis.nested = qore.GateCreation.callBack(() => 'nested');", "creation.js");
+        assertEq("nested", js.getGlobal().nested);
+        # the other thread enters when the creation has ended
+        assertEq("value", GateCreation::results.get(1m));
+    }
+
+    limitDomainTest() {
+        string code = "int sub t() { V8::JavaScriptEntryLimit l(1000); return l.getRemaining(); }";
+        # the class is there for code without restrictions
+        Program ok(PO_NEW_STYLE);
+        ok.parse(code, "ok");
+        assertGt(0, ok.callFunction("t"));
+        foreach int opt in ((PO_NO_EMBEDDED_LOGIC, PO_NO_UNCONTROLLED_APIS)) {
+            Program p(PO_NEW_STYLE | opt);
+            assertThrows("ILLEGAL-CLASS-INSTANTIATION", "JavaScriptEntryLimit", \p.parse(), (code, "restricted"),
+                sprintf("option %d", opt));
+        }
     }
 
     limitTest() {

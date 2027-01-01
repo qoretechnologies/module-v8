@@ -837,8 +837,9 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         left in the program.  It is not raised, and one message without its details is logged.  A thread with too little
         stack left for the event loop skips the pass.
 
-        A stop of the program during this pass is raised.  The pass is not made in a program that was stopped before it:
-        the call then keeps its result, unless the program must still convert it.
+        A stop of the program during this pass is raised.  The pass is not made in a program that was stopped before it,
+        and it is skipped when another thread has the program: the call keeps its result, which was converted while
+        its waiting thread had the program.
 
         A cancellation of the thread or an interrupt of the caller stays set.
 
@@ -852,8 +853,14 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     */
     private:internal static spinAfterCall(JavaScriptProgram js, string label) {
         try {
+            # a best-effort pass: it is skipped when another thread has the program, which runs the loop itself; the
+            # call has its result, and must not wait for it (qoretechnologies/qore#10082)
+            JavaScriptEntryLimit limit(1);
             js.spinOnce();
         } catch (hash<ExceptionInfo> ex) {
+            if (ex.err == "JAVASCRIPT-PROGRAM-BUSY") {
+                return;
+            }
             if (js.isTerminated()) {
                 throw "JAVASCRIPT-PROGRAM-ERROR", "The JavaScriptProgram was terminated and can no longer be used";
             }
@@ -884,13 +891,32 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         # (qoretechnologies/qore#10082); for an event function, which runs until it is stopped, only its start
         date entry_end = start + (api.to ?? TsaiProcessState::Internal.getCallTimeout());
 
+        # takes the changed options of a response.  The functions of a record action (_tenant_call.take_update), a
+        # search and a block of records give none with a response.  Found here, as _tenant_call is data of this thread,
+        # and another one converts the result of a promise
+        *code take_response;
+        if (take_update && !_tenant_call.take_update && api.type != "get_records" && api.type != "search_records") {
+            take_response = take_update;
+        }
+
         auto v;
+        # set when the app's function has been called: an end of a wait for the program after it is told apart
+        bool called;
         try {
             JavaScriptEntryLimit entry_limit = TypeScriptActionDataProviderBase::getEntryLimit(entry_end);
             # the function is the app's own only for some calls; see guardCall() and guardTableChange() for the others
             TsaiProcessState::spinBeforeCall(api.async_call, api.label);
             v = call_function_args(api.async_call, args);
+            called = True;
+            # a result that is not a promise is converted within the call's limit
+            if (!(v instanceof JavaScriptPromise)) {
+                TypeScriptActionDataProviderBase::takeResponseUpdate(v, take_response);
+                v = TypeScriptActionDataProviderBase::resultData(v);
+            }
         } catch (hash<ExceptionInfo> ex) {
+            if (called) {
+                TypeScriptActionDataProviderBase::checkBusyAfterCall(ex, api.label);
+            }
             if (take_update && ex.err == "JAVASCRIPT-EXCEPTION" && ex.arg.typeCode() == NT_HASH
                     && ex.arg.hasKey("connection_update")) {
                 take_update(remove ex.arg.connection_update);
@@ -909,34 +935,52 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             JavaScriptProgram js = v.getProgram();
             # an unlimited call (an event function) runs until its events are stopped
             if (!api.unlimited) {
-                JavaScriptEntryLimit entry_limit = TypeScriptActionDataProviderBase::getEntryLimit(entry_end);
-                code run = js.getGlobal().runWithTimeout.toData();
-                int ms = (api.to ?? TsaiProcessState::Internal.getCallTimeout()).durationMilliseconds();
-                TSAI::debug("%y: running Promise with async timeout: %dms", api.label, ms);
-                v = run(v, ms);
+                try {
+                    JavaScriptEntryLimit entry_limit = TypeScriptActionDataProviderBase::getEntryLimit(entry_end);
+                    code run = js.getGlobal().runWithTimeout.toData();
+                    int ms = (api.to ?? TsaiProcessState::Internal.getCallTimeout()).durationMilliseconds();
+                    TSAI::debug("%y: running Promise with async timeout: %dms", api.label, ms);
+                    v = run(v, ms);
+                } catch (hash<ExceptionInfo> ex) {
+                    TypeScriptActionDataProviderBase::checkBusyAfterCall(ex, api.label);
+                    rethrow;
+                }
             }
             Queue q();
+            # the values are converted here, in the thread that waits for the result while it has the program: the
+            # caller does not enter the program again for them, and does not wait for another thread that gets the
+            # program next, such as one of an event function (qoretechnologies/qore#10082); an error of a conversion
+            # is raised by the caller as it is
             code push_val = sub (string w, auto v) {
-                if (w == "rejected" || (v.name && v.message && v.stack)) {
-                    # the parts of an error are read one by one, can have the same text and are copied for the error
-                    # that is raised: together they are in the program's limit
-                    if (js.isRestricted()) {
-                        js.setConversionLimit(js.getConversionLimit() / 8 ?: 1);
+                try {
+                    if (w == "rejected" || (v.name && v.message && v.stack)) {
+                        # the parts of an error are read one by one, can have the same text and are copied for the
+                        # error that is raised: together they are in the program's limit
+                        if (js.isRestricted()) {
+                            js.setConversionLimit(js.getConversionLimit() / 8 ?: 1);
+                        }
+                        q.push({
+                            "where": w,
+                            "err": {
+                                'name': v.name,
+                                'message': v.message,
+                                'stack': v.stack,
+                                'errstr': v.toString(),
+                                'err': TypeScriptActionDataProviderBase::resultData(v),
+                            },
+                        });
+                    } else {
+                        # before the conversion, which a limit can end with an error
+                        TypeScriptActionDataProviderBase::takeResponseUpdate(v, take_response);
+                        q.push({
+                            "where": w,
+                            "val": TypeScriptActionDataProviderBase::resultData(v),
+                        });
                     }
+                } catch (hash<ExceptionInfo> ex) {
                     q.push({
                         "where": w,
-                        "err": {
-                            'name': v.name,
-                            'message': v.message,
-                            'stack': v.stack,
-                            'errstr': v.toString(),
-                            'err': v,
-                        },
-                    });
-                } else {
-                    q.push({
-                        "where": w,
-                        "val": v,
+                        "ex": ex,
                     });
                 }
             };
@@ -978,6 +1022,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                     } catch (hash<ExceptionInfo> ex) {
                         q.push({
                             "where": "wait",
+                            "busy": ex.err == "JAVASCRIPT-PROGRAM-BUSY",
                             "err": {
                                 "name": ex.err,
                                 "message": ex.desc,
@@ -990,10 +1035,14 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 # this will return a value as soon as the first value is ready
                 rv = q.get();
                 remove wait_tid;
+                if (rv.ex) {
+                    throw rv.ex.err, rv.ex.desc, rv.ex.arg;
+                }
+                if (rv.busy) {
+                    TypeScriptActionDataProviderBase::throwBusyAfterCall(api.label);
+                }
                 if (rv."where" == "then" && rv.hasKey("val")) {
                     rv = rv.val;
-                    # before the pass of the event loop at the end of this block, which a limit can end with an error
-                    TypeScriptActionDataProviderBase::takeResponseUpdate(api, rv, take_update);
                 } else {
                     # a promise that is fulfilled with an error is an error of the app, as if it were rejected; its
                     # result would be lost otherwise, and the call would seem to have succeeded without one
@@ -1005,6 +1054,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 }
             } catch (hash<ExceptionInfo> ex) {
                 TSAI::error("Error waiting for async JavaScript request %y: %s", api.label, TSAI::getExceptionText(ex));
+                TypeScriptActionDataProviderBase::checkBusyAfterCall(ex, api.label);
                 rethrow;
             }
 
@@ -1021,7 +1071,6 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             }
         } else {
             rv = v;
-            TypeScriptActionDataProviderBase::takeResponseUpdate(api, rv, take_update);
         }
 
         if (rv instanceof JavaScriptObject) {
@@ -1045,23 +1094,44 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         return rv;
     }
 
-    #! Takes the changed options of an action's response before anything else is done with the response
-    /** The time or memory limit can end the call in what follows: in a callback that the app left in the program, or
-        while the rest of the response is converted.
+    #! Takes the changed options of an action's response before the response is converted
+    /** The time or memory limit can end the call in what follows: while the rest of the response is converted, or in a
+        callback that the app left in the program.  Called in the thread that converts the response.
 
-        The functions of a record action (_tenant_call.take_update), a search and a block of records give no options
-        with a response.
-
-        @param api the call
-        @param rv the response
-        @param take_update takes the options, if the call is one of the tenant action runner; it raises no error
-            for them
+        @param rv the response as the app gave it
+        @param take_response takes the options, if the call can give any with a response; it raises no error for them
     */
-    private:internal static takeResponseUpdate(hash<AsyncCallInfo> api, auto rv, *code take_update) {
-        if (take_update && rv instanceof JavaScriptObject && !_tenant_call.take_update && api.type != "get_records"
-                && api.type != "search_records") {
-            take_update(rv.connection_update);
+    private:internal static takeResponseUpdate(auto rv, *code take_response) {
+        if (take_response && rv instanceof JavaScriptObject) {
+            take_response(rv.connection_update);
         }
+    }
+
+    #! Returns a result or an error of an app's function as data; called while the thread can enter the program
+    private:internal static auto resultData(auto v) {
+        if (v instanceof JavaScriptObject) {
+            return v.toData();
+        }
+        if (v.typeCode() == NT_LIST && (v[0] instanceof JavaScriptObject)) {
+            return TypeScriptActionDataProviderBase::listToData(v);
+        }
+        return v;
+    }
+
+    #! Raises JAVASCRIPT-CALL-BUSY for an end of a wait for the program after the app's function was called
+    /** The action can have begun: a repeat can make it twice, unlike after JAVASCRIPT-PROGRAM-BUSY, which a call
+        raises before the function is called
+    */
+    private:internal static checkBusyAfterCall(hash<ExceptionInfo> ex, string label) {
+        if (ex.err == "JAVASCRIPT-PROGRAM-BUSY") {
+            TypeScriptActionDataProviderBase::throwBusyAfterCall(label);
+        }
+    }
+
+    #! Raises JAVASCRIPT-CALL-BUSY; see checkBusyAfterCall()
+    private:internal static throwBusyAfterCall(string label) {
+        throw "JAVASCRIPT-CALL-BUSY", sprintf("%s: the app's function was called, but another thread used its "
+            "program until the call's time limit: the action can have begun, and a repeat can make it again", label);
     }
 
     #! Returns the limit of the waits of the calling thread to enter a program, which ends at the given time
@@ -1264,9 +1334,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         *string message;
         *string errstr;
         *string stack;
-        # push_val wraps every rejection, also an error whose message or stack is empty.
+        # push_val wraps every rejection, also an error whose message or stack is empty; its error is converted
+        # already, and an Error object of JavaScript is an empty hash then
         if (take_update || (err.typeCode() == NT_HASH && err.size() == 5 && err.name
-                && err.message && err.stack && err.errstr && err.err)) {
+                && err.message && err.stack && err.errstr && err.hasKey("err"))) {
             name = err.name;
             message = err.message;
             stack = err.stack;

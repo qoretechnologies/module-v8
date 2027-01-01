@@ -226,6 +226,9 @@ class OnDemandAppProgramsTest inherits QUnit::Test {
 globalThis.program = String(Math.random());
 // as a catalogue's
 globalThis.runWithTimeout = (p, ms) => p;
+// calls a function of the caller while the caller's thread is in the program
+globalThis.run = (f) => f();
+const fs = require('fs');
 const text = (n) => ({display_name: n, short_desc: n, desc: n});
 exports.actionsCatalogue = {registerAppActions: (api) => {
     api.registerApp({name: 'SharedEvents', ...text('SharedEvents'), groups: ['Other'], logo: 'PHN2Zy8+',
@@ -242,8 +245,19 @@ exports.actionsCatalogue = {registerAppActions: (api) => {
             display_name: 'p', short_desc: 'p', desc: 'p'}}}}});
     api.registerAction({app: 'SharedEvents', action: 'where', ...text('where'), action_code: 2,
         api_function: async () => ({program})});
+    // tells the test through a pipe when the thread that waits for its result has the program, and returns when the
+    // test writes to another one
+    api.registerAction({app: 'SharedEvents', action: 'hold', ...text('hold'), action_code: 2,
+        api_function: async () => {
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            await fs.promises.writeFile('FIFO_DIR/holding', 'x');
+            await fs.promises.readFile('FIFO_DIR/release');
+            return {program};
+        }});
 }};
 ";
+        string fifo_dir = getenv("QORE_V8_TEST_APP_DIR") + "/fifo";
+        script = replace(script, "FIFO_DIR", fifo_dir);
         JavaScriptProgramPool pool(script, getenv("QORE_V8_TEST_APP_DIR") + "/shared-events.js",
             sub (V8::JavaScriptProgram pgm) {});
         pool.getProgram().getGlobal().exports.actionsCatalogue.registerAppActions(
@@ -295,6 +309,56 @@ exports.actionsCatalogue = {registerAppActions: (api) => {
         assertEq(0, programs.size());
         # the catalogue's program answers when no event function holds it
         assertEq({"program": shared}, provider("SharedEvents", "where").doRequest({}));
+
+        # a call that has its result does not wait for the thread that gets the program next, such as one of an event
+        # function: its values are converted while its waiting thread has the program, and the pass of the loop after
+        # the call is skipped
+        if (!existsFunction("V8::dbg_gate_wait_hook")) {
+            return;
+        }
+        mkdir(fifo_dir);
+        foreach string fifo in (("holding", "release")) {
+            assertEq(0, mkfifo(fifo_dir + "/" + fifo));
+        }
+        V8::JavaScriptObject global = pool.getProgram().getGlobal();
+        Queue waiting();
+        call_function("V8::dbg_gate_wait_hook", sub () { waiting.push(gettid()); });
+        on_exit call_function("V8::dbg_gate_wait_hook");
+        Queue result();
+        background sub () {
+            try {
+                result.push(provider("SharedEvents", "hold").doRequest({}));
+            } catch (hash<ExceptionInfo> ex) {
+                result.push(ex.err);
+            }
+        }();
+        # the thread that waits for the call's result has the program
+        {
+            ReadOnlyFile holding(fifo_dir + "/holding");
+            assertEq("x", holding.read(-1));
+        }
+        # another thread waits for the program, and gets it next
+        Counter held(1);
+        Counter release(1);
+        on_exit if (release.getCount()) {
+            release.dec();
+        }
+        int tid = background sub () {
+            global.run(sub () {
+                held.dec();
+                release.waitForZero();
+            });
+        }();
+        assertEq(tid, waiting.get(1m));
+        {
+            File f();
+            f.open2(fifo_dir + "/release", O_WRONLY);
+            f.write("x");
+        }
+        held.waitForZero();
+        # the call returns while the other thread has the program
+        assertEq({"program": shared}, result.get(1m));
+        release.dec();
     }
 
     directFailingEventTest() {

@@ -361,7 +361,8 @@ async function runWithTimeout(promise, delay) {
 
     #! A call that has its result when the program is stopped, before the last pass, returns the result
     /** @param mode the mode
-        @param action the action; a result that the stopped program must convert cannot be returned
+        @param action the action; a result that is an object of JavaScript is converted before the stop, while the
+        thread that waits for it has the program (qoretechnologies/qore#10082)
     */
     terminateBeforeTest(string mode, string action = "text-then-hook") {
         # the calling thread goes on when the program is stopped, and finds the result of the call
@@ -375,12 +376,11 @@ async function runWithTimeout(promise, delay) {
         }, LateErrorTest::getApp(mode, True));
         assertEq(False, in_last_pass);
         assertTrue(pgm && pgm.isTerminated());
+        assertNothing(rv.ex);
         if (action == "text-then-hook") {
-            assertNothing(rv.ex);
             assertEq("second", rv.result);
         } else {
-            assertEq("JAVASCRIPT-PROGRAM-ERROR", rv.ex.err);
-            assertNothing(rv.result);
+            assertEq({"label": "second"}, rv.result);
         }
         checkReplaced(mode);
     }
