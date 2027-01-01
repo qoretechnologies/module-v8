@@ -115,8 +115,9 @@ exports.actionsCatalogue = {registerAppActions: (api) => {
         on_exit call_function("V8::dbg_gate_wait_hook");
         Counter held(1);
         Counter release(1);
-        # the second thread has left the program
-        Counter done(1);
+        # the second thread has left the program; counted only once it is started, so that a hook that is not called
+        # does not hold the test
+        Counter done();
         on_exit {
             if (release.getCount()) {
                 release.dec();
@@ -127,6 +128,7 @@ exports.actionsCatalogue = {registerAppActions: (api) => {
         # when the caller leaves, before the caller reads the next part
         # the program keeps a reference to the closure only while this one exists
         code hook = sub () {
+            done.inc();
             int tid = background sub () {
                 on_exit done.dec();
                 global.run(sub () {
