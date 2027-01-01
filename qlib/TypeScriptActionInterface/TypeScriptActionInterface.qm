@@ -1008,7 +1008,9 @@ rest_modifiers: {
       after the app's function was called, the error is \c JAVASCRIPT-CALL-BUSY: the action can have begun, and a
       repeat can make it again, unlike after \c JAVASCRIPT-PROGRAM-BUSY.  A call that has its result no longer enters
       the program again: its values are converted while its waiting thread has the program, and the pass of the event
-      loop after the call is skipped if another thread has the program.  A call whose program is stopped
+      loop after the call is skipped if another thread has the program.  The result of a call is given when the
+      turn of the event loop in which it came has ended; a call whose result is known keeps it, also when its time
+      limit ends or its program is stopped before the wait has returned, as the first result won before as well.  A call whose program is stopped
       after its result is known now returns the result also when it is an object of JavaScript; it ended with
       \c JAVASCRIPT-PROGRAM-ERROR before.  Such a cancellation or
       interrupt in the pass of the event loop before a call was ignored, and the call waited again: it now ends the

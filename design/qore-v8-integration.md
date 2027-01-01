@@ -585,8 +585,11 @@ TypeScriptActionInterface limits the waits of a direct call with the call's time
 only while it starts, and the thread that waits for the result of a call with a time limit within it too
 (`TypeScriptActionDataProviderBase::execAsyncValueDirectUnchecked()`). An end of such a wait after the app's function
 was called is `JAVASCRIPT-CALL-BUSY`, as the action can have begun. A call that has its result does not enter the
-program again: the waiting thread converts the values in the promise's callbacks, while it has the program, and the
-pass of the loop after the call waits at most 1 ms for the gate and is skipped if another thread has it.
+program again: the waiting thread converts the values in the promise's callbacks, while it has the program, keeps
+the first one and gives it to the caller when `v.wait()` has returned, when it has left the gate (the result comes
+when the turn of the loop in which it came has ended). The pass of the loop after the call waits at most 1 ms for the
+gate and is skipped if another thread has it. The node of a waiting thread is unlinked on every way out of
+`enterGate()`, also by an exception (`GateWaitGuard`).
 
 ## Files
 

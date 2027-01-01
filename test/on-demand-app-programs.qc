@@ -334,8 +334,26 @@ exports.actionsCatalogue = {registerAppActions: (api) => {
         }();
         # the thread that waits for the call's result has the program
         {
-            ReadOnlyFile holding(fifo_dir + "/holding");
-            assertEq("x", holding.read(-1));
+            # read in another thread, so that the test waits for the writer at most a minute
+            string holding = fifo_dir + "/holding";
+            Queue hq();
+            background sub () {
+                try {
+                    ReadOnlyFile f(holding);
+                    hq.push(f.read(-1));
+                } catch (hash<ExceptionInfo> ex) {
+                    hq.push(ex.err);
+                }
+            }();
+            *string got;
+            try {
+                got = hq.get(1m);
+            } catch (hash<ExceptionInfo> ex) {
+                # the reader is let go: it gets an end of the file
+                File w();
+                w.open2(holding, O_WRONLY | O_NONBLOCK);
+            }
+            assertEq("x", got);
         }
         # another thread waits for the program, and gets it next
         Counter held(1);
@@ -355,7 +373,7 @@ exports.actionsCatalogue = {registerAppActions: (api) => {
             f.open2(fifo_dir + "/release", O_WRONLY);
             f.write("x");
         }
-        held.waitForZero();
+        assertEq(0, held.waitForZero(1m));
         # the call returns while the other thread has the program
         assertEq({"program": shared}, result.get(1m));
         release.dec();

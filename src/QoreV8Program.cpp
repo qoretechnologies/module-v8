@@ -3626,7 +3626,8 @@ int QoreV8Program::enterGate(ExceptionSink* xsink) {
         gate_depth = 1;
         return 0;
     }
-    // the node is linked while gate_m is held and unlinked before this function returns; nothing here allocates
+    // the node is linked while gate_m is held and unlinked before this function returns, on every way out, also by
+    // an exception; nothing here allocates
     GateWaiter w;
     w.id = self;
     w.prev = gate_tail;
@@ -3636,16 +3637,36 @@ int QoreV8Program::enterGate(ExceptionSink* xsink) {
         gate_head = &w;
     }
     gate_tail = &w;
+    // destroyed before w and before sl: leaves the queue, or passes the gate on if it was handed to this thread,
+    // unless the thread got the gate
+    struct GateWaitGuard {
+        QoreV8Program* pgm;
+        GateWaiter& w;
+        SafeLocker& sl;
+        bool locked = true;
+        bool entered = false;
+
+        ~GateWaitGuard() {
+            if (entered) {
+                return;
+            }
+            if (!locked) {
+                sl.lock();
+            }
+            pgm->leaveGateQueueLocked(w);
+        }
+    } guard{this, w, sl};
 #ifdef DEBUG
     // without the lock: the hook runs Qore code
     sl.unlock();
+    guard.locked = false;
     qore_v8_dbg_gate_wait();
     sl.lock();
+    guard.locked = true;
 #endif
     while (gate_owner != self) {
         // the owner of a terminated program leaves it soon, but this thread does not run its code any more
         if (terminated.load()) {
-            leaveGateQueueLocked(w);
             if (xsink) {
                 xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "The JavaScriptProgram was terminated and can no "
                     "longer be used");
@@ -3655,7 +3676,6 @@ int QoreV8Program::enterGate(ExceptionSink* xsink) {
         int64 ms = -1;
         bool limited = QoreV8EntryLimit::getThreadRemaining(ms);
         if (limited && ms <= 0) {
-            leaveGateQueueLocked(w);
             if (xsink) {
                 xsink->raiseException("JAVASCRIPT-PROGRAM-BUSY", "another thread used the JavaScript program until "
                     "the end of the JavaScriptEntryLimit of this thread");
@@ -3665,12 +3685,12 @@ int QoreV8Program::enterGate(ExceptionSink* xsink) {
         // ends at once for a cancellation of the thread, an interrupt of its Program and a sandbox limit, with the
         // exception in xsink
         if (w.cond.waitWithInterrupt(&gate_m, limited ? ms : -1, xsink) == QORE_COND_RESULT_INTERRUPTED) {
-            leaveGateQueueLocked(w);
             return -1;
         }
     }
     // handOnGateLocked() has unlinked the node
     assert(gate_depth == 1);
+    guard.entered = true;
     return 0;
 }
 

@@ -142,6 +142,8 @@ class JsEntryGateTest inherits QUnit::Test {
             \creationTest());
         addTestCase("the limit is refused to code without embedded logic or uncontrolled APIs", \limitDomainTest());
         addTestCase("the wait ends with the limit", \limitTest());
+        addTestCase("a busy program in a function of another program is an exception of that function",
+            \limitInFunctionTest());
         addTestCase("nested limits: the earlier end applies", \nestedLimitsTest());
         addTestCase("a limit ends with its scope, also by an exception", \limitScopeTest());
         addTestCase("the limit's arguments and its copy", \limitArgsTest());
@@ -352,6 +354,27 @@ globalThis.nested = qore.GateCreation.callBack(() => 'nested');", "creation.js")
             call_function("V8::dbg_gate_wait_hook", sub () { h.release.dec(); });
             assertEq("js", g.id());
         }
+    }
+
+    #! A function of one program whose wait for another program ends raises an exception of JavaScript to its caller,
+    #! not JAVASCRIPT-PROGRAM-BUSY, which means that no function was called
+    limitInFunctionTest() {
+        JavaScriptProgram busy(Source, "busy.js");
+        V8::JavaScriptObject bg = busy.getGlobal();
+        Holder h(bg);
+        on_exit h.end();
+        JavaScriptProgram outer(Source, "outer.js");
+        V8::JavaScriptObject og = outer.getGlobal();
+        JavaScriptEntryLimit limit(200);
+        hash<ExceptionInfo> ex;
+        try {
+            og.run(sub () { bg.id(); });
+            assertTrue(False, "the call of the busy program returned");
+        } catch (hash<ExceptionInfo> ex0) {
+            ex = ex0;
+        }
+        assertEq("JAVASCRIPT-EXCEPTION", ex.err);
+        assertRegex("JAVASCRIPT-PROGRAM-BUSY", ex.desc);
     }
 
     nestedLimitsTest() {

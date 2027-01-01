@@ -947,11 +947,18 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 }
             }
             Queue q();
+            # the first result of the callbacks; the thread that waits for the I/O gives it to the caller when its wait
+            # has returned and it has left the program, so that the pass after the call finds the program free unless
+            # another thread uses it
+            *hash<auto> first;
             # the values are converted here, in the thread that waits for the result while it has the program: the
             # caller does not enter the program again for them, and does not wait for another thread that gets the
             # program next, such as one of an event function (qoretechnologies/qore#10082); an error of a conversion
-            # is raised by the caller as it is
+            # is raised by the caller as it is; the first value wins
             code push_val = sub (string w, auto v) {
+                if (first) {
+                    return;
+                }
                 try {
                     if (w == "rejected" || (v.name && v.message && v.stack)) {
                         # the parts of an error are read one by one, can have the same text and are copied for the
@@ -959,7 +966,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                         if (js.isRestricted()) {
                             js.setConversionLimit(js.getConversionLimit() / 8 ?: 1);
                         }
-                        q.push({
+                        first = ({
                             "where": w,
                             "err": {
                                 'name': v.name,
@@ -972,13 +979,13 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                     } else {
                         # before the conversion, which a limit can end with an error
                         TypeScriptActionDataProviderBase::takeResponseUpdate(v, take_response);
-                        q.push({
+                        first = ({
                             "where": w,
                             "val": TypeScriptActionDataProviderBase::resultData(v),
                         });
                     }
                 } catch (hash<ExceptionInfo> ex) {
-                    q.push({
+                    first = ({
                         "where": w,
                         "ex": ex,
                     });
@@ -1020,6 +1027,11 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                             : TypeScriptActionDataProviderBase::getEntryLimit(entry_end);
                         v.wait();
                     } catch (hash<ExceptionInfo> ex) {
+                        # a call that has its result keeps it; the error of the wait is the result only without one
+                        if (first) {
+                            q.push(first);
+                            return;
+                        }
                         q.push({
                             "where": "wait",
                             "busy": ex.err == "JAVASCRIPT-PROGRAM-BUSY",
@@ -1029,10 +1041,21 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                                 "errstr": sprintf("%s: %s", ex.err, ex.desc),
                             },
                         });
+                        return;
                     }
+                    # the wait has returned when the promise of the callbacks is settled: one of them has run; with no
+                    # result, which cannot be, the caller would wait forever
+                    q.push(first ?? {
+                        "where": "wait",
+                        "err": {
+                            "name": "JAVASCRIPT-PROGRAM-ERROR",
+                            "message": "the promise was settled without a result",
+                            "errstr": "JAVASCRIPT-PROGRAM-ERROR: the promise was settled without a result",
+                        },
+                    });
                 }();
                 TSAI::debug("Waiting for result");
-                # this will return a value as soon as the first value is ready
+                # returns the first value when the thread that waits for the I/O has left the program
                 rv = q.get();
                 remove wait_tid;
                 if (rv.ex) {
@@ -1120,7 +1143,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
 
     #! Raises JAVASCRIPT-CALL-BUSY for an end of a wait for the program after the app's function was called
     /** The action can have begun: a repeat can make it twice, unlike after JAVASCRIPT-PROGRAM-BUSY, which a call
-        raises before the function is called
+        raises before the function is called.  A wait for another program in the app's function itself reaches the
+        caller as JAVASCRIPT-EXCEPTION, as an exception of the function.
     */
     private:internal static checkBusyAfterCall(hash<ExceptionInfo> ex, string label) {
         if (ex.err == "JAVASCRIPT-PROGRAM-BUSY") {
