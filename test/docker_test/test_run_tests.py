@@ -31,6 +31,9 @@ SUMMARY = "Ran 1 test case, 1 succeeded (1 assertion)"
 # what the runner says of a file that ended with 0 without it
 NO_SUMMARY = " without QUnit's summary: it did not run to its end"
 
+# the files that every directory of a test has
+FIXTURES = len(run_tests.NO_CATALOGUE)
+
 
 class RunTestsTest(unittest.TestCase):
     def setUp(self):
@@ -148,7 +151,7 @@ class RunTestsTest(unittest.TestCase):
     def test_two_files_run_at_the_same_time(self):
         self.pair()
         result = self.run_all("--jobs", "2")
-        self.assertIn("11 test files, 11 ran, 0 failed", result.stdout)
+        self.assertIn(f"{FIXTURES + 2} test files, {FIXTURES + 2} ran, 0 failed", result.stdout)
 
     def test_exclusive_files_run_alone_and_first(self):
         for name in ("a", "b", "c"):
@@ -352,7 +355,7 @@ class RunTestsTest(unittest.TestCase):
         self.assertIn("-- passed: test/first.qtest, ", output)
         self.assertIn("stuck output\n-- FAILED (ended at the end of the time of the run): test/stuck.qtest, ", output)
         names = "".join(f"  {test}\n" for test in sorted({"test/later.qtest"} | run_tests.NO_CATALOGUE))
-        self.assertIn("-- 12 test files, 2 ran, 1 failed, ", output)
+        self.assertIn(f"-- {FIXTURES + 3} test files, 2 ran, 1 failed, ", output)
         self.assertTrue(output.endswith(f"Tests that did not run:\n{names}Failed tests:\n  test/stuck.qtest\n"),
                         output)
         self.assertFalse((self.directory / "ran").exists())
@@ -363,7 +366,7 @@ class RunTestsTest(unittest.TestCase):
         result = self.run_changed(
             "run = module.TestRun.run\n"
             "module.TestRun.run = lambda self, test: None if 'lost' in test.path else run(self, test)\n", status=1)
-        self.assertIn("-- 10 test files, 9 ran, 0 failed, ", result.stdout)
+        self.assertIn(f"-- {FIXTURES + 1} test files, {FIXTURES} ran, 0 failed, ", result.stdout)
         self.assertTrue(result.stdout.endswith("Tests that did not run:\n  test/lost.qtest\n"), result.stdout)
 
     def test_the_time_of_a_run(self):
@@ -414,7 +417,7 @@ class RunTestsTest(unittest.TestCase):
         output = self.run_all(status=1).stdout
         self.assertIn(f"-- FAILED (exit status 0{reason}): test/faulty.qtest, ", output)
         self.assertIn("-- passed: test/good.qtest, ", output)
-        self.assertIn("-- 11 test files, 11 ran, 1 failed, ", output)
+        self.assertIn(f"-- {FIXTURES + 2} test files, {FIXTURES + 2} ran, 1 failed, ", output)
         self.assertTrue(output.endswith("Failed tests:\n  test/faulty.qtest\n"), output)
 
     def test_a_launcher_that_skips_a_file(self):
@@ -427,7 +430,7 @@ class RunTestsTest(unittest.TestCase):
         output = self.run_all("--jobs", "2", str(launcher), status=1).stdout
         self.assertFalse((self.directory / "marker").exists())
         self.assertIn(f"-- FAILED (exit status 0{NO_SUMMARY}): test/sentinel.qtest, ", output)
-        self.assertIn("-- 11 test files, 11 ran, 1 failed, ", output)
+        self.assertIn(f"-- {FIXTURES + 2} test files, {FIXTURES + 2} ran, 1 failed, ", output)
         self.assertTrue(output.endswith("Failed tests:\n  test/sentinel.qtest\n"), output)
 
     def test_a_file_that_ends_before_its_first_case(self):
@@ -531,7 +534,7 @@ class RunTestsTest(unittest.TestCase):
         self.env["PATH"] = str(self.directory / "bin")
         result = self.run_all(status=1)
         self.assertIn("FileNotFoundError", result.stdout)
-        self.assertIn("-- 9 test files, 9 ran, 9 failed", result.stdout)
+        self.assertIn(f"-- {FIXTURES} test files, {FIXTURES} ran, {FIXTURES} failed", result.stdout)
         self.assertNotIn("passed", result.stdout)
 
     def test_invalid_markers(self):
