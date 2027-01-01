@@ -5,10 +5,13 @@ import http, { Server } from 'node:http';
 import https from 'node:https';
 import { AddressInfo } from 'node:net';
 import { checkPathId, encodePathId, idNumber } from '../global/helpers/path-id';
+import { appsOfThisFile, eachOf } from './helpers/test-parts';
 
 // The address of every request that deletes, removes, archives, cancels, disables or unpublishes by an ID, and of
 // changes through a client library that does not encode an ID, as a server on the loopback interface gets it: an ID is
-// one name in it, and an ID that would lead to another address is refused before any request
+// one name in it, and an ID that would lead to another address is refused before any request.
+// The files delete-path-ids-<number>.test.ts run these tests, each for its share of the apps (see
+// helpers/test-parts.ts)
 
 let server: Server;
 let liked = false;
@@ -998,7 +1001,31 @@ const LITERAL_ROWS: TRow[] = [
   ),
 ];
 
-describe('encodePathId()', () => {
+/** The tests that need no app */
+const NO_APP = '';
+const ALL_ROWS = [ROWS, CLIENT_ROWS, NOTION_ROWS, MESSAGE_ROWS, LITERAL_ROWS, NUMBER_ROWS].flat();
+const OTHER_APPS = ['facebook-pages', 'google-sheets', NO_APP];
+// an app takes time to load, and then for each of its rows
+const mine = appsOfThisFile(
+  Object.fromEntries(
+    [...ALL_ROWS.map(([app]) => app), ...OTHER_APPS].map((app) => [
+      app,
+      3 + ALL_ROWS.filter((entry) => entry[0] === app).length,
+    ])
+  )
+);
+const none = Object.assign(() => undefined, { each: () => () => undefined });
+/** describe() for the tests of an app, if this file has them */
+const testsOf = (
+  app: string
+): Pick<jest.Describe, 'each'> & ((name: string, body: () => void) => void) => {
+  if (!ALL_ROWS.some(([name]) => name === app) && !OTHER_APPS.includes(app)) {
+    throw new Error(`OTHER_APPS needs the app ${app}: no file has its tests`);
+  }
+  return mine.has(app) ? describe : (none as unknown as jest.Describe);
+};
+
+testsOf(NO_APP)('encodePathId()', () => {
   it.each(IDS)('%j is %j', (id, expected) => expect(encodePathId(id, 'id')).toBe(expected));
 
   it.each([
@@ -1042,7 +1069,7 @@ describe('encodePathId()', () => {
   });
 });
 
-describe('idNumber()', () => {
+testsOf(NO_APP)('idNumber()', () => {
   it.each([
     [5, 5],
     ['5', 5],
@@ -1071,7 +1098,7 @@ describe('idNumber()', () => {
   });
 });
 
-describe.each([
+testsOf('brevo').each([
   ['delete_list', 'DELETE /v3/contacts/lists/7'],
   ['remove_contacts_from_list', 'POST /v3/contacts/lists/7/contacts/remove'],
 ])('Brevo: %s', (action, target) => {
@@ -1089,7 +1116,7 @@ describe.each([
   });
 });
 
-describe('Azure DevOps: the project of a work item', () => {
+testsOf('azure-devops')('Azure DevOps: the project of a work item', () => {
   const remove = (project?: string) =>
     run('azure-devops', 'delete_work_item', { id: 5, project }).catch((error) => ({ error }));
 
@@ -1117,7 +1144,10 @@ describe.each([
   ['an ID that the client encodes', LITERAL_ROWS, LITERAL_IDS, REFUSED],
   ['an ID that is a number', NUMBER_ROWS, NUMBER_IDS, REFUSED_NUMBERS],
 ])('the address with %s', (_kind, rows, ids, refused) => {
-  describe.each(rows)('%s %s', (app, action, opts, target) => {
+  eachOf(
+    describe,
+    rows.filter(([app]) => mine.has(app))
+  )('%s %s', (app, action, opts, target) => {
     it(`${target('<id>')}: the ID is one name`, async () => {
       const got: Record<string, string | undefined> = {};
       for (const [id] of ids) {
@@ -1142,7 +1172,7 @@ describe.each([
   });
 });
 
-describe('Google Chat: the name of a message', () => {
+testsOf('google-chat')('Google Chat: the name of a message', () => {
   it.each([
     'spaces/A',
     'B',
@@ -1162,7 +1192,7 @@ describe('Google Chat: the name of a message', () => {
   });
 });
 
-describe('Microsoft Teams: the member that is removed from a channel', () => {
+testsOf('teams')('Microsoft Teams: the member that is removed from a channel', () => {
   const FIELD = 'microsoft.graph.aadUserConversationMember/userId eq ';
   const remove = (...removeMembers: string[]) =>
     run('teams', 'update-channel', { teamId: 't', channelId: 'c', removeMembers });
@@ -1247,7 +1277,7 @@ describe('Microsoft Teams: the member that is removed from a channel', () => {
   });
 });
 
-describe('QuickBooks: the transaction that is voided', () => {
+testsOf('quickbooks')('QuickBooks: the transaction that is voided', () => {
   const voidOne = (transaction_type: string) =>
     run('quickbooks', 'void_transaction', { transaction_type, transaction_id: ' 7 ' });
   // the random ID of a request is left out
@@ -1329,7 +1359,7 @@ describe('QuickBooks: the transaction that is voided', () => {
   );
 });
 
-describe('Active Directory: the user that is added to a group', () => {
+testsOf('active-directory')('Active Directory: the user that is added to a group', () => {
   // the body names the user by an address, in which the ID is one name
   it.each([
     ['0f0a1b2c-1111-4222-8333-444455556666', '0f0a1b2c-1111-4222-8333-444455556666'],
@@ -1345,7 +1375,7 @@ describe('Active Directory: the user that is added to a group', () => {
   });
 });
 
-describe('Contentful: a published item is unpublished before it is deleted', () => {
+testsOf('contentful')('Contentful: a published item is unpublished before it is deleted', () => {
   beforeEach(() => {
     published = true;
   });
@@ -1370,7 +1400,7 @@ describe('Contentful: a published item is unpublished before it is deleted', () 
   });
 });
 
-describe('Contentful: the environment', () => {
+testsOf('contentful')('Contentful: the environment', () => {
   const unpublish = (environment_id?: string) =>
     run('contentful', 'unpublish_entry', { entry_id: 'e', environment_id });
 
@@ -1397,7 +1427,7 @@ describe('Contentful: the environment', () => {
   );
 });
 
-describe.each([
+testsOf('facebook-pages').each([
   ['like_comment', 'like'],
   ['like_comment', 'unlike'],
   ['reply_to_comment', undefined],
@@ -1430,7 +1460,7 @@ describe.each([
   });
 });
 
-describe('Facebook: create a post', () => {
+testsOf('facebook-pages')('Facebook: create a post', () => {
   const post = (page_id: string) =>
     run('facebook-pages', 'create_page_post', { page_id, message: 'm' });
 
@@ -1446,7 +1476,7 @@ describe('Facebook: create a post', () => {
   });
 });
 
-describe('Notion: create a database item', () => {
+testsOf('notion')('Notion: create a database item', () => {
   const create = (data_source_id: string) =>
     run('notion', 'create_database_item', { data_source_id, properties: { Name: 'a' } });
 
@@ -1469,7 +1499,7 @@ describe('Notion: create a database item', () => {
   });
 });
 
-describe('Google Sheets: the rows and the sheet', () => {
+testsOf('google-sheets')('Google Sheets: the rows and the sheet', () => {
   const sheet = { spreadsheet_id: 'D', sheet_id: '7' };
   const changes = () => requests.filter((request) => request.startsWith('POST'));
 

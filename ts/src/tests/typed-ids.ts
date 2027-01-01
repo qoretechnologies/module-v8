@@ -7,6 +7,7 @@ import { QoreApiClient } from '../global/helpers/QoreApiClient';
 import known from './data/typed-ids.json';
 import { inventedConnection, inventedOptions } from './helpers/invented-values';
 import { StandInService } from './helpers/stand-in-service';
+import { appsOfThisFile, eachOf } from './helpers/test-parts';
 
 // Some lists of choices have only the first entries of the service, and a required field with such a list takes a typed
 // ID, too: its description says so.  data/typed-ids.json has
@@ -20,7 +21,8 @@ import { StandInService } from './helpers/stand-in-service';
 // A function without a name stands with the name of its field in brackets.  Optional fields are looked at only in the
 // apps of OPTIONAL_DONE, and only if their function is known here; fields that appear only after another choice
 // (get_dependent_options) are not looked at.
-// A typed ID is checked for its form before any request, and is one name in an address
+// A typed ID is checked for its form before any request, and is one name in an address.
+// The files typed-ids-<number>.test.ts run these tests, each for its share of the apps (see helpers/test-parts.ts)
 
 interface IIncomplete {
   limit: number;
@@ -115,8 +117,23 @@ const unsentId = (field: IField) =>
   SERVICES[field.app].typed?.(field).id ?? (isNumber(field) ? NUMBER.id : 'typed-1');
 const table = (list: IField[]) => list.map((field) => [nameOf(field), field] as const);
 
-const apps = readdirSync(APPS).filter((app) => existsSync(join(APPS, app, 'index.ts')));
-const cut = Object.keys(incomplete);
+// every app that there is or that a list names, also one that there is no more: its tests fail
+const everyApp = new Set([
+  ...readdirSync(APPS).filter((app) => existsSync(join(APPS, app, 'index.ts'))),
+  ...[incomplete, open, firstPage, ...complete].flatMap((group) => Object.keys(group)),
+  ...Object.keys(notSent).map((name) => name.split('/')[0]),
+]);
+// most of the time goes into the fields of the lists that are not complete and take a typed ID
+const mine = appsOfThisFile(
+  Object.fromEntries(
+    [...everyApp].map((app) => [
+      app,
+      1 + (app in open ? 0 : 5 * Object.keys(incomplete[app] ?? {}).length),
+    ])
+  )
+);
+const apps = [...everyApp].filter((app) => mine.has(app)).sort();
+const cut = Object.keys(incomplete).filter((app) => mine.has(app));
 const done = cut.filter((app) => !(app in open));
 const fields = new Map(apps.map((app) => [app, fieldsOf(app)]));
 const typedFields = done.flatMap((app) => fields.get(app)!.filter(limitOf));
@@ -768,18 +785,21 @@ const longList = (app: string) => {
 };
 
 describe('A required field with a list of choices that is not complete', () => {
-  it.each(done)('takes a typed ID in %s', (app) => {
+  eachOf(it, done)('takes a typed ID in %s', (app) => {
     const closed = fields.get(app)!.filter((field) => limitOf(field) && !field.typed);
     expect(closed.map(nameOf)).toEqual([]);
     expect(fields.get(app)!.some(limitOf)).toBe(true);
   });
 
-  it.each(Object.keys(open))('is in the list of the open ones in %s', (app) => {
+  eachOf(
+    it,
+    Object.keys(open).filter((app) => mine.has(app))
+  )('is in the list of the open ones in %s', (app) => {
     const closed = fields.get(app)!.filter((field) => limitOf(field) && !field.typed);
     expect(closed.map(entryOf).sort()).toEqual(open[app]);
   });
 
-  it.each(cut)('has a function of %s that the list knows, and something to call', (app) => {
+  eachOf(it, cut)('has a function of %s that the list knows, and something to call', (app) => {
     const used = fields.get(app)!.filter(limitOf);
     const getters = new Set(used.map(({ getter }) => getter));
     expect(Object.keys(incomplete[app]).filter((getter) => !getters.has(getter))).toEqual([]);
@@ -789,7 +809,7 @@ describe('A required field with a list of choices that is not complete', () => {
     expect(idle.map(nameOf)).toEqual([]);
   });
 
-  it.each(table(typedFields))(
+  eachOf(it, table(typedFields))(
     'gives in %s as many entries of a longer list as its description says',
     async (_name, field) => {
       const { limit, says } = optionalLimitOf(field)!;
@@ -807,7 +827,7 @@ describe('A required field with a list of choices that is not complete', () => {
     }
   );
 
-  it.each(done)('says the number of entries in every language in %s', (app) => {
+  eachOf(it, done)('says the number of entries in every language in %s', (app) => {
     const encode = (name: string) => Buffer.from(name).toString('base64url');
     const { name } = require(`../apps/${app}`).default('en');
     const directory = join(CATALOGUES, `data-provider.${encode(name)}`);
@@ -835,7 +855,7 @@ describe('A required field that takes only an entry of its list', () => {
       .flatMap((group) => group[app] ?? [])
       .concat(Object.keys(incomplete[app] ?? {}));
 
-  it.each(apps)('has a function of %s whose length somebody looked at', (app) => {
+  eachOf(it, apps)('has a function of %s whose length somebody looked at', (app) => {
     const closed = fields.get(app)!.filter(({ typed }) => !typed);
     const names = new Set(closed.map(({ getter }) => getter));
     const typed = new Set(typedFields.map(({ getter }) => getter));
@@ -879,7 +899,7 @@ describe('A required field that takes only an entry of its list', () => {
 describe('A typed ID', () => {
   const sent = typedFields.filter((field) => !(nameOf(field) in notSent));
 
-  it.each(table(sent))(
+  eachOf(it, table(sent))(
     'of %s is one name in the address, or a value in the body, and the text warns of a wrong one',
     async (_name, field) => {
       const typed = typedOf(field);
@@ -899,7 +919,8 @@ describe('A typed ID', () => {
     }
   );
 
-  it.each(
+  eachOf(
+    it,
     sent.flatMap((field) =>
       (isNumber(field) ? NO_NUMBERS : NO_TEXTS).map((id) => [nameOf(field), id, field] as const)
     )
@@ -920,7 +941,11 @@ describe('A typed ID', () => {
 
   it('is in no request of the fields in the list, which has only such fields', async () => {
     const others = typedFields.filter((field) => nameOf(field) in notSent);
-    expect(others.map(nameOf).sort()).toEqual(Object.keys(notSent).sort());
+    expect(others.map(nameOf).sort()).toEqual(
+      Object.keys(notSent)
+        .filter((name) => mine.has(name.split('/')[0]))
+        .sort()
+    );
     for (const field of others) {
       const id = unsentId(field);
       for (const { error, requests } of await run(field, id)) {
@@ -948,7 +973,12 @@ const OPTIONAL_DONE = [
   'sentry',
   'todoist',
   'zohocrm',
-];
+].filter((app) => {
+  if (!everyApp.has(app)) {
+    throw new Error(`there is no app ${app}`);
+  }
+  return mine.has(app);
+});
 /** Cut-list getters used only on optional fields (not in typed-ids.json's required-field incomplete map) */
 const OPTIONAL_EXTRA: Record<string, Record<string, IIncomplete>> = {
   front: {
@@ -1032,13 +1062,13 @@ const optionalNotSentFields = optionalTypedFields.filter((field) =>
 );
 
 describe('An optional field with a list of choices that is not complete', () => {
-  it.each(OPTIONAL_DONE)('takes a typed ID in %s', (app) => {
+  eachOf(it, OPTIONAL_DONE)('takes a typed ID in %s', (app) => {
     const appFields = optionalTypedFields.filter((field) => field.app === app);
     expect(appFields.length).toBeGreaterThan(0);
     expect(appFields.filter((field) => !field.typed).map(nameOf)).toEqual([]);
   });
 
-  it.each(table(optionalTypedFields))(
+  eachOf(it, table(optionalTypedFields))(
     'gives in %s as many entries of a longer list as its description says',
     async (_name, field) => {
       const { limit, says } = optionalLimitOf(field)!;
@@ -1054,7 +1084,7 @@ describe('An optional field with a list of choices that is not complete', () => 
     }
   );
 
-  it.each(OPTIONAL_DONE)('says the number of entries in every language in %s', (app) => {
+  eachOf(it, OPTIONAL_DONE)('says the number of entries in every language in %s', (app) => {
     const encode = (name: string) => Buffer.from(name).toString('base64url');
     const { name } = require(`../apps/${app}`).default('en');
     const directory = join(CATALOGUES, `data-provider.${encode(name)}`);
@@ -1074,7 +1104,7 @@ describe('An optional field with a list of choices that is not complete', () => 
     }
   });
 
-  it.each(table(optionalSentFields))(
+  eachOf(it, table(optionalSentFields))(
     'of %s is one name in the address, or a value in the body, and the text warns of a wrong one',
     async (_name, field) => {
       const typed = typedOf(field);
@@ -1093,7 +1123,7 @@ describe('An optional field with a list of choices that is not complete', () => 
     }
   );
 
-  it.each(table(optionalNotSentFields))(
+  eachOf(it, table(optionalNotSentFields))(
     'of %s is in no request of the action',
     async (_name, field) => {
       const id = unsentId(field);
@@ -1105,7 +1135,7 @@ describe('An optional field with a list of choices that is not complete', () => 
     }
   );
 
-  it.each(table(optionalTypedFields))(
+  eachOf(it, table(optionalTypedFields))(
     'of %s accepts an empty value without error, as on develop',
     async (_name, field) => {
       const emptyCalls = await runEmpty(field);
@@ -1118,7 +1148,8 @@ describe('An optional field with a list of choices that is not complete', () => 
     }
   );
 
-  it.each(
+  eachOf(
+    it,
     optionalSentFields.flatMap((field) =>
       (isNumber(field) ? NO_NUMBERS : NO_TEXTS).map((id) => [nameOf(field), id, field] as const)
     )
@@ -1182,7 +1213,7 @@ describe('A typed ID of another field', () => {
     return place === 'options' && !!field.item.options[option]?.depends_on?.includes(field.path[0]);
   };
 
-  it.each(done)(
+  eachOf(it, done)(
     'is refused by every lookup of %s that sends it, if it is no ID',
     async (app) => {
       const wrong: string[] = [];
