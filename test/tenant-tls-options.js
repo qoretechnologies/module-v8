@@ -8,7 +8,7 @@ const viaHttp = (url, init) => new Promise((resolve, reject) => {
     const r = require(url.startsWith("https:") ? "https" : "http").request(url, init, (res) => {
         let text = "";
         res.on("data", (d) => { text += d; });
-        res.on("end", () => resolve({"status": res.statusCode, "text": text}));
+        res.on("end", () => resolve({"status": res.statusCode, "text": text, "location": res.headers.location}));
     });
     r.on("error", reject);
     r.end(init.body);
@@ -31,7 +31,12 @@ const go = async (r, ctx) => {
         changed = {"changed": JSON.parse(JSON.stringify({"url": r.url}))};
     }
     try {
-        return {...await (r.via === "http" ? viaHttp : viaFetch)(r.url, r.init || {}), ...changed};
+        const rv = await (r.via === "http" ? viaHttp : viaFetch)(r.url, r.init || {});
+        // http.request() gives a redirect as its answer, as in Node.js: the app follows it with a request of its own
+        if (r.follow && rv.location) {
+            return {...await viaHttp(new URL(rv.location, r.url).href, {}), ...changed};
+        }
+        return {...rv, ...changed};
     } catch (e) {
         return {"error": String(e.message), ...changed};
     } finally {

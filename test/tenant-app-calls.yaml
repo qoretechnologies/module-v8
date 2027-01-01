@@ -53,7 +53,7 @@ Odoo: {"action": "list_companies", "login": {"base_url": "https://files.example.
 OpenRouter: {"action": "list_models", "sent": ["GET openrouter.ai/api/v1/models"]}
 OpenWeatherMap: {"action": "get_current_weather", "request": {"city": "London", "location_type": "city_name"}, "sent": ["GET api.openweathermap.org/data/2.5/weather"]}
 Outlook: {"action": "list-contacts", "sent": ["GET graph.microsoft.com/v1.0/me/contacts"]}
-Patreon: {"action": "list_campaigns", "sent": ["GET patreon.com/api/oauth2/v2/campaigns"]}
+Patreon: {"action": "list_campaigns", "sent": ["GET www.patreon.com/api/oauth2/v2/campaigns"]}
 PayPal: {"action": "list_invoices", "login": {"environment": "api-m"}, "sent": ["GET api-m.paypal.com/v2/invoicing/invoices"]}
 Pipedrive: {}
 Pushover: {"action": "validate_user", "login": {"user": "7"}, "answer": {"status": 1}, "sent": ["POST api.pushover.net/1/users/validate.json"]}

@@ -521,7 +521,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
       @ref TypeScriptActionInterface::TenantActionRunner::setEgressPolicy() "setEgressPolicy()" and meter the bytes
       with @ref TypeScriptActionInterface::TenantActionRunner::setEgressMeter() "setEgressMeter()"
     - at a redirect to another origin (scheme, host or port), only headers that tell nothing of the program are sent:
-      \c Accept and the headers whose names start with \c Accept-, \c Cache-Control, \c Pragma, \c Range,
+      \c Accept, \c Accept-Charset, \c Accept-Encoding, \c Accept-Language, \c Cache-Control, \c Pragma, \c Range,
       \c User-Agent and the conditions of a request (such as \c If-None-Match).  Every other header can carry a login
       and is removed for the rest of the redirects, also if a later one leads back
     - a request of the program that writes, which is one with another method than \c GET, \c HEAD, \c OPTIONS and

@@ -23,7 +23,7 @@ class ConversionLimitTest inherits QUnit::Test {
             "string-list", "string-hash", "record-list", "matrix", "nested-list", "nested-hash", "keys",
             "empty-objects", "numbers", "dates", "functions", "holes", "holes-list", "typed-array",
             "typed-arrays", "string-object", "getter", "sync",
-            "error-message", "error-data", "error-stack", "error-cause", "error-string", "error-to-string",
+            "error-message", "error-data", "error-stack", "error-string", "error-to-string",
             "error-sync", "event-value",
         );
 
@@ -213,6 +213,7 @@ globalThis.types = () => ({'s': 'ab', 'i': 1, 'f': 1.5, 'b': true, 'n': null, 'd
         }
         addPartCase(3, "events that are polled do not count any more", \eventsTest());
         addPartCase(3, "the message of an error below the limit", \errorTest());
+        addPartCase(2, "the cause of an error is not converted", \causeTest());
         set_return_value(main());
     }
 
@@ -647,6 +648,15 @@ globalThis.types = () => ({'s': 'ab', 'i': 1, 'f': 1.5, 'b': true, 'n': null, 'd
 
     eventsTest() {
         assertEq(12, run("event-parts").count);
+    }
+
+    #! an error's cause is none of the parts that the module reads: the call ends with the action's own error, and
+    #! nothing large is made from the cause
+    causeTest() {
+        hash<auto> rv = run("error-cause");
+        assertEq("TS-TENANT-ACTION-ERROR", rv.err, sprintf("%y", rv));
+        assertEq("x", rv.desc);
+        assertGe(rv.mb, MaxMemory, sprintf("%y", rv));
     }
 
     errorTest() {

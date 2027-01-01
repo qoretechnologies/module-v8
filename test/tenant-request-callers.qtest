@@ -364,12 +364,14 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn, string
         assertEq((), other.take());
     }
 
-    #! Only the headers with credentials are left out at another origin
+    #! At another origin only the headers that tell nothing of the program are kept; any other one can carry a login
     headerTest() {
         hash<auto> credentials = {"Authorization": "a", "X-Auth-Token": "b", "ocp-apim-subscription-key": "c",
             "X-Goog-Api-Key": "d", "Proxy-Authorization": "e"};
-        hash<auto> others = {"Accept": "text/plain", "Accept-Language": "cs", "Notion-Version": "2022-06-28",
-            "If-Match": "f", "X-Request": "g"};
+        # a header of a vendor, one of the program, and one that starts with "Accept-" but is none of the kept ones
+        hash<auto> dropped = {"Notion-Version": "2022-06-28", "X-Request": "g", "Accept-Datetime": "h"};
+        hash<auto> kept = {"Accept": "text/plain", "Accept-Language": "cs", "If-Match": "f"};
+        hash<auto> others = kept + dropped;
         code got = hash<auto> sub (hash<auto> request) {
             return map {$1: request.hdr{$1.lwr()}}, keys (credentials + others), exists request.hdr{$1.lwr()};
         };
@@ -379,23 +381,29 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn, string
         assertEq((credentials - "Proxy-Authorization" + others,),
             (map got($1) - "Proxy-Authorization", server.take()));
         list<hash<auto>> l = other.take();
-        assertEq((others,), (map got($1), l));
+        assertEq((kept,), (map got($1), l));
         # the server gets its own name
         assertEq((other_authority,), (map $1.host, l));
     }
 
-    #! The error that reaches the caller has neither the address nor the body
+    #! The error that reaches the caller names at most the other server (its scheme, host and port), never the path,
+    #! the query or the body
     redirectErrorTest() {
         foreach hash<auto> init in ({"method": "POST", "body": "the body"}, {"redirect": "error"}) {
             foreach int status in (307, 308) {
                 string label = sprintf("%d %y", status, init);
                 try {
                     TenantRequestCallersTest::call("an action", {"url": hop(status, "http://" + other_authority
-                        + "/end"), "init": init});
+                        + "/end?q=made-up-query"), "init": init});
                     fail("no exception: " + label);
                 } catch (hash<ExceptionInfo> ex) {
                     assertEq("TS-TENANT-EGRESS-DENIED", ex.err, label);
-                    assertNRegex("127\\.0\\.0|/end|the body", ex.desc, label);
+                    assertNRegex("/end|made-up-query|the body", ex.desc, label);
+                    if (init.method) {
+                        # a request that writes: the error names the other server, so that the user can check it
+                        assertRegex("another server \\(http://" + replace(other_authority, ".", "\\.") + "\\)", ex.desc,
+                            label);
+                    }
                 }
                 assertEq((1, 0), (server.take().size(), other.take().size()), label);
             }
