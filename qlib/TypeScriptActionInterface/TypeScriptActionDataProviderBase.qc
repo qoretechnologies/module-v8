@@ -1771,7 +1771,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         try {
             rv += TypeScriptActionDataProviderBase::getCreationArg(
                 map {$1: TypeScriptActionDataProviderBase::getCreationList(err, $1)}, ("created", "not_created"));
-        } catch () {
+        } catch (hash<ExceptionInfo> ex) {
+            TypeScriptActionDataProviderBase::checkErrorReadBusy(ex);
             # a list that is not plain data is left out
         }
         return rv;
@@ -1822,7 +1823,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             int left = MaxErrorDataValues;
             return TypeScriptActionDataProviderBase::cutErrorText(
                 sprintf("%y", TypeScriptActionDataProviderBase::getPlainData(v, \left)));
-        } catch () {
+        } catch (hash<ExceptionInfo> ex) {
+            TypeScriptActionDataProviderBase::checkErrorReadBusy(ex);
             return "<data that cannot be read>";
         }
     }
@@ -1892,7 +1894,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         } else if (err instanceof JavaScriptObject) {
             try {
                 listed = map {$1: True}, err.getPropertyList();
-            } catch () {
+            } catch (hash<ExceptionInfo> ex) {
+                TypeScriptActionDataProviderBase::checkErrorReadBusy(ex);
                 return False;
             }
         }
