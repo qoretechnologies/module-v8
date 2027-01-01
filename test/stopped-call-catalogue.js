@@ -54,8 +54,11 @@ exports.actionsCatalogue = {
             Object.defineProperty(err, "stack", {get() { stopped(); }});
             throw err;
         }}));
-        // the error is an object whose conversion to a string runs code
-        api.registerAction(base("string", 2, {"api_function": async () => { throw {toString() { stopped(); }}; }}));
+        // the error is an object whose conversion to a string runs code: with a message, as the module asks only such
+        // an error for its text
+        api.registerAction(base("string", 2, {"api_function": async () => {
+            throw {"message": "m", toString() { stopped(); }};
+        }}));
         // the same with more than one property, which are read one after the other
         api.registerAction(base("list", 2, {"api_function": async () => getters([], [0, 1, 2])}));
         api.registerAction(base("nested", 2, {"api_function": async () => [getters([], [0, 1]), getters([], [0, 1])]}));
