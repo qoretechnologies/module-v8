@@ -345,8 +345,8 @@ hash<ExceptionInfo> sub get_timeout_error(string what, hash<TsTimeLimit> limit, 
     - the app runs in a restricted program of the tenant's own (see @ref v8restricted), which the module builds and
       seals in a trusted build, before the program runs anything for a tenant: no data of the tenant reaches the load
       of the app
-    - programs are kept per tenant and app, and never shared between tenants: no global, cache or module state of one
-      tenant's calls is visible to another tenant's
+    - each call gets a new program of the app, which is discarded when the call ends: no global, cache or module
+      state of one call is visible to another call, of the same tenant or of another one
     - only plain data crosses into the program (see @ref tenant_plain_data "the plain-data rule" below); the result
       is copied out as plain data
     - a sandboxed caller acts only for its own tenant: the tenant of its call must be the isolation domain of its

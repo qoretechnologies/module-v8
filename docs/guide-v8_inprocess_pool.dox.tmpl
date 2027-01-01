@@ -14,6 +14,12 @@
     creates programs on demand when all existing ones are busy, up to an optional maximum size. When the
     maximum is reached, requesting threads block until a program becomes available.
 
+    A program of the pool serves one call after another and is not reset between them; the same holds for the
+    program of direct dispatch and those of the \c ts-proxy child processes.  An app's function should therefore
+    end its timers and wait for its promises before it returns.  The
+    @ref TypeScriptActionInterface::TenantActionRunner "TenantActionRunner" makes a program for each call and ends
+    it with the call.
+
     @section v8_inprocess_pool_dispatch Dispatch Priority
 
     When a data provider executes an async call, the dispatch order is:
