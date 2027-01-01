@@ -2,6 +2,7 @@ import { EQoreAppActionCode, QoreAppCreator, QorusRequest, TQoreOptions } from '
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { CONTENTFUL_APP_NAME, CONTENTFUL_API_URL, ContentfulError } from '../constants';
 import { contentfulBaseOptions } from '../helpers/shared-options';
+import { apiPath, checkPathId, idText } from '../../../global/helpers/path-id';
 
 const action = 'watch_event';
 
@@ -53,6 +54,13 @@ const WatchEvent = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: ContentfulError,
     });
 
+    checkPathId(space_id, 'space_id', ContentfulError);
+    const environment = idText(
+      context.opts?.environment_id || 'master',
+      'environment_id',
+      ContentfulError
+    );
+
     const eventTypes = (context.opts?.event_types as string[]) || ['Entry.create'];
 
     try {
@@ -66,9 +74,13 @@ const WatchEvent = QoreAppCreator.createLocalizedTrigger({
             name: `Qore Webhook - ${eventTypes.join(', ')}`,
             url,
             topics: eventTypes.map((t) => `${t}.*`),
-            filters: [],
+            // without a filter the service sends only the events of "master", also if this is an alias, which the
+            // events don't name
+            ...(environment !== 'master' && {
+              filters: [{ equals: [{ doc: 'sys.environment.sys.id' }, environment] }],
+            }),
           },
-          path: `/spaces/${space_id}/webhook_definitions`,
+          path: apiPath`/spaces/${space_id}/webhook_definitions`,
         },
         { url: CONTENTFUL_API_URL, endpointId: CONTENTFUL_APP_NAME }
       );
@@ -103,7 +115,7 @@ const WatchEvent = QoreAppCreator.createLocalizedTrigger({
           headers: {
             Authorization: `Bearer ${token}`,
           },
-          path: `/spaces/${space_id}/webhook_definitions/${webhookId}`,
+          path: apiPath`/spaces/${space_id}/webhook_definitions/${webhookId}`,
         },
         { url: CONTENTFUL_API_URL, endpointId: CONTENTFUL_APP_NAME }
       );
