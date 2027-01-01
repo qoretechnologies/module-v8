@@ -1168,6 +1168,21 @@ rest_modifiers: {
       before, only "Error in async request (promise rejected)" was given; the message of a post-auth function's
       error, \c CONNECTION-OPTION-ERROR included, is its first line with text
     - the HTTP status of an app's error is also taken from \c statusCode, which the shared client of the apps sets
+    - with the process server, a trigger whose start fails or is cancelled runs in no child process, and one whose
+      child process ends while it is started or started again gets a new one
+    - a trigger or a search of the host that refuses its caller stays as it is, and the host can go on with it
+    - @b Behaviour @b change: a \c ts-proxy child process that has been unused for 10 minutes is ended, except for one;
+      @ref TypeScriptActionInterface::TypeScriptActionInterface::setChildIdleTimeout() "setChildIdleTimeout()" sets the
+      time or switches this off (see @ref typescriptactioninterface_child_processes)
+      (<a href="https://github.com/qoretechnologies/qore/issues/10466">issue 10466</a>)
+    - @ref TypeScriptActionInterface::TypeScriptActionInterface::setMaxEventSources() "setMaxEventSources()" limits the
+      number of event sources that run in child processes at the same time; there is no limit by default
+    - updates of the connection of one event data provider in several threads run one after the other, and the provider
+      has one event source afterwards; events that are stopped during an update stay stopped
+    - an observer cannot update the connection of an event data provider or start the provider while it handles one of
+      its events, also if several providers share the event source: the call raises \c UPDATE-CONNECTION-ERROR
+    - an update of the connection of an event data provider stops its events without a call of \c stop(), so a subclass
+      that overrides \c stop() is not called then
 
     @section TypeScriptActionInterface_v1_6 TypeScriptActionInterface v1.6
     - the module requires DataProvider 3.71
