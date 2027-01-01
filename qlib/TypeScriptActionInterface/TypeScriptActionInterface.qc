@@ -224,7 +224,7 @@ public class TypeScriptActionInterface {
             @ref typescriptactioninterface_post_auth_due)
         */
         const PostAuthDueOption = <ConnectionOptionInfo>{
-            "display_name": "Post-Auth Functions Due",
+            "display_name": "Post-auth functions due",
             "short_desc": "Set by the module: the app's post-auth functions are due for the last login",
             "desc": "Set by the module, not by a user: the answer of the last login without its tokens, while the "
                 "app's post-auth functions have not given their options for it; they are called with it before the "
