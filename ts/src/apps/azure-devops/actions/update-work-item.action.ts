@@ -42,9 +42,16 @@ const options = {
         ErrorClass: AzureDevOpsError,
       });
 
+      const checkedProject = typedId(project, 'project');
       const client = createAzureDevOpsClient({ token, organization });
       const witApi = await client.getWorkItemTrackingApi();
-      const workItem = await witApi.getWorkItem(itemId, undefined, undefined, undefined, project);
+      const workItem = await witApi.getWorkItem(
+        itemId,
+        undefined,
+        undefined,
+        undefined,
+        checkedProject
+      );
 
       return getAzureDevOpsWorkItemFieldOptions({
         ...context,

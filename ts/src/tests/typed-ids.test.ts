@@ -367,6 +367,8 @@ const SERVICES: Record<string, IService> = {
       };
     },
     answer: () => ({ resource: 'res/1', code: 201 }),
+    // the kind of the resource is a part of its ID
+    typed: ({ path: [name] }) => nameId(`${name}/typed-1`),
   },
   brevo: {
     page: ({ searchParams }) => {
@@ -1462,8 +1464,10 @@ describe('A typed ID of another field', () => {
   ];
   /** The apps in which such a function sends a typed ID */
   const WITH_LOOKUPS = [
-    ...'active-campaign attio facebook-pages firestore google-ads google-docs'.split(' '),
-    ...'google-forms google-sheets google-tasks survey-monkey'.split(' '),
+    ...'active-campaign attio azure-devops bigml calendly facebook-pages firestore'.split(' '),
+    ...'google-ads google-docs google-forms google-sheets google-tasks helpscout survey-monkey'.split(
+      ' '
+    ),
   ];
   /** The functions of an action that ask the service for something while the user fills in the form */
   const lookupsOf = (item: any) => {

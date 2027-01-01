@@ -8,7 +8,7 @@ import { bigMlApiClient } from '../helpers/constants';
 import { mapBigMlDatasetFieldsToQoreOptions } from '../helpers/get-dataset-fields';
 import { getBigMlProjectAllowedValues } from '../helpers/get-project-id-allowed-values';
 import { getBigMlTopicModelAllowedValues } from '../helpers/get-topic-model-allowed-values';
-import { typedId } from '../helpers/typed-id';
+import { resourcePath, typedId } from '../helpers/typed-id';
 
 const action = 'create_topic_distribution';
 
@@ -36,7 +36,7 @@ const options = {
         token,
         username,
         method: 'GET',
-        path: topicmodel,
+        path: resourcePath(topicmodel, 'topicmodel', 'topicmodel'),
       });
 
       if (!response.dataset) {

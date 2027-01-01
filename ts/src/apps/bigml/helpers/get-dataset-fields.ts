@@ -1,5 +1,6 @@
 import { TQoreAnyType, TQoreOptions, TQoreType } from '@qoretechnologies/ts-toolkit';
 import { bigMlApiClient } from './constants';
+import { resourcePath } from './typed-id';
 
 export const BigMlFieldTypeToQoreType: Record<string, TQoreType> = {
   int8: 'integer',
@@ -38,7 +39,7 @@ export const getBigMlDatasetFields = async (
     token,
     username,
     method: 'GET',
-    path: dataset,
+    path: resourcePath(dataset, 'dataset', 'dataset'),
   });
 
   return Object.values(datasetResponse.fields);

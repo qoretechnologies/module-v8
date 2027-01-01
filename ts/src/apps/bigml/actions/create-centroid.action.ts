@@ -8,7 +8,7 @@ import { bigMlApiClient } from '../helpers/constants';
 import { getBigMlClusterAllowedValues } from '../helpers/get-cluster-allowed-values';
 import { mapBigMlDatasetFieldsToQoreOptions } from '../helpers/get-dataset-fields';
 import { getBigMlProjectAllowedValues } from '../helpers/get-project-id-allowed-values';
-import { typedId } from '../helpers/typed-id';
+import { resourcePath, typedId } from '../helpers/typed-id';
 
 const action = 'create_centroid';
 
@@ -36,7 +36,7 @@ const options = {
         token,
         username,
         method: 'GET',
-        path: cluster,
+        path: resourcePath(cluster, 'cluster', 'cluster'),
       });
 
       if (!response.dataset) {

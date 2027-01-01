@@ -8,7 +8,7 @@ import { bigMlApiClient } from '../helpers/constants';
 import { getBigMlAnomalyDetectorAllowedValues } from '../helpers/get-anomaly-detector-allowed-values';
 import { mapBigMlDatasetFieldsToQoreOptions } from '../helpers/get-dataset-fields';
 import { getBigMlProjectAllowedValues } from '../helpers/get-project-id-allowed-values';
-import { typedId } from '../helpers/typed-id';
+import { resourcePath, typedId } from '../helpers/typed-id';
 
 const action = 'create_anomaly_score';
 
@@ -36,7 +36,7 @@ const options = {
         token,
         username,
         method: 'GET',
-        path: anomaly,
+        path: resourcePath(anomaly, 'anomaly', 'anomaly'),
       });
 
       if (!response.dataset) {

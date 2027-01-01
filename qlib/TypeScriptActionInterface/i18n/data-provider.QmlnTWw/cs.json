@@ -360,8 +360,8 @@
           "message": "Detektor anomálií určený k výpočtu skóre"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2Fub21hbHlfc2NvcmU.option.YW5vbWFseQ.desc": {
-          "source": "Select the trained anomaly detector model that will be used to generate the anomaly score for the input data. The list of choices has at most the first 500 anomaly detectors; for another one, type its ID. Check it: a wrong ID can hit another anomaly detector.",
-          "message": "Vyberte trénovaný model detektoru anomálií, který bude použit k vygenerování skóre anomálie pro vstupní data. Nabídka obsahuje nejvýše prvních 500 detektorů anomálií; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný detektor anomálií."
+          "source": "Select the trained anomaly detector model that will be used to generate the anomaly score for the input data. The list of choices has at most the first 500 anomaly detectors; for another one, type its ID (anomaly/abc123). Check it: a wrong ID can hit another anomaly detector.",
+          "message": "Vyberte trénovaný model detektoru anomálií, který bude použit k vygenerování skóre anomálie pro vstupní data. Nabídka obsahuje nejvýše prvních 500 detektorů anomálií; pro jiný zadejte jeho ID (anomaly/abc123). Zkontrolujte ho: chybné ID může zasáhnout jiný detektor anomálií."
         },
         "app.QmlnTWw.action.Y3JlYXRlX2Fub21hbHlfc2NvcmU.option.aW5wdXRfZGF0YQ.display_name": {
           "source": "Input data",
@@ -444,8 +444,8 @@
           "message": "Detektor anomálií k použití pro dávkové skórování"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2JhdGNoX2Fub21hbHlfc2NvcmU.option.YW5vbWFseQ.desc": {
-          "source": "Select the trained anomaly detector model that will be used to generate anomaly scores for all data points in the dataset. The list of choices has at most the first 500 anomaly detectors; for another one, type its ID. Check it: a wrong ID can hit another anomaly detector.",
-          "message": "Vyberte trénovaný model detektoru anomálií, který se použije k generování skóre anomálií pro všechny datové body v datové sadě. Nabídka obsahuje nejvýše prvních 500 detektorů anomálií; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný detektor anomálií."
+          "source": "Select the trained anomaly detector model that will be used to generate anomaly scores for all data points in the dataset. The list of choices has at most the first 500 anomaly detectors; for another one, type its ID (anomaly/abc123). Check it: a wrong ID can hit another anomaly detector.",
+          "message": "Vyberte trénovaný model detektoru anomálií, který se použije k generování skóre anomálií pro všechny datové body v datové sadě. Nabídka obsahuje nejvýše prvních 500 detektorů anomálií; pro jiný zadejte jeho ID (anomaly/abc123). Zkontrolujte ho: chybné ID může zasáhnout jiný detektor anomálií."
         },
         "app.QmlnTWw.action.Y3JlYXRlX2JhdGNoX2Fub21hbHlfc2NvcmU.option.ZGF0YXNldA.display_name": {
           "source": "Dataset",
@@ -456,8 +456,8 @@
           "message": "Datová sada k analýze na přítomnost anomálií"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2JhdGNoX2Fub21hbHlfc2NvcmU.option.ZGF0YXNldA.desc": {
-          "source": "Select the dataset containing multiple data points that you want to analyze for anomalies using the selected anomaly detector. The list of choices has at most the first 500 datasets; for another one, type its ID. Check it: a wrong ID can hit another dataset.",
-          "message": "Vyberte datovou sadu obsahující více datových bodů, které chcete analyzovat na přítomnost anomálií pomocí vybraného detektoru anomálií. Nabídka obsahuje nejvýše prvních 500 datových sad; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou datovou sadu."
+          "source": "Select the dataset containing multiple data points that you want to analyze for anomalies using the selected anomaly detector. The list of choices has at most the first 500 datasets; for another one, type its ID (dataset/abc123). Check it: a wrong ID can hit another dataset.",
+          "message": "Vyberte datovou sadu obsahující více datových bodů, které chcete analyzovat na přítomnost anomálií pomocí vybraného detektoru anomálií. Nabídka obsahuje nejvýše prvních 500 datových sad; pro jinou zadejte její ID (dataset/abc123). Zkontrolujte ho: chybné ID může zasáhnout jinou datovou sadu."
         },
         "app.QmlnTWw.action.Y3JlYXRlX2JhdGNoX2Fub21hbHlfc2NvcmU.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -4648,8 +4648,8 @@
           "message": "Model shlukování k použití pro výpočet centroidu"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2NlbnRyb2lk.option.Y2x1c3Rlcg.desc": {
-          "source": "Select the trained cluster model that will be used to find the closest centroid for the input data. The list of choices has at most the first 500 clusters; for another one, type its ID. Check it: a wrong ID can hit another cluster.",
-          "message": "Vyberte trénovaný model shlukování, který bude použit k nalezení nejbližšího centroidu pro vstupní data. Nabídka obsahuje nejvýše prvních 500 shluků; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný shluk."
+          "source": "Select the trained cluster model that will be used to find the closest centroid for the input data. The list of choices has at most the first 500 clusters; for another one, type its ID (cluster/abc123). Check it: a wrong ID can hit another cluster.",
+          "message": "Vyberte trénovaný model shlukování, který bude použit k nalezení nejbližšího centroidu pro vstupní data. Nabídka obsahuje nejvýše prvních 500 shluků; pro jiný zadejte jeho ID (cluster/abc123). Zkontrolujte ho: chybné ID může zasáhnout jiný shluk."
         },
         "app.QmlnTWw.action.Y3JlYXRlX2NlbnRyb2lk.option.aW5wdXRfZGF0YQ.display_name": {
           "source": "Input data",
@@ -5368,8 +5368,8 @@
           "message": "Model témat k použití pro analýzu distribuce"
         },
         "app.QmlnTWw.action.Y3JlYXRlX3RvcGljX2Rpc3RyaWJ1dGlvbg.option.dG9waWNtb2RlbA.desc": {
-          "source": "Select the trained topic model that will be used to generate topic distributions for the input text data. The list of choices has at most the first 500 topic models; for another one, type its ID. Check it: a wrong ID can hit another topic model.",
-          "message": "Vyberte natrénovaný model témat, který se použije k vygenerování distribucí témat pro vstupní textová data. Nabídka obsahuje nejvýše prvních 500 tématických modelů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný tématický model."
+          "source": "Select the trained topic model that will be used to generate topic distributions for the input text data. The list of choices has at most the first 500 topic models; for another one, type its ID (topicmodel/abc123). Check it: a wrong ID can hit another topic model.",
+          "message": "Vyberte natrénovaný model témat, který se použije k vygenerování distribucí témat pro vstupní textová data. Nabídka obsahuje nejvýše prvních 500 tématických modelů; pro jiný zadejte jeho ID (topicmodel/abc123). Zkontrolujte ho: chybné ID může zasáhnout jiný tématický model."
         },
         "app.QmlnTWw.action.Y3JlYXRlX3RvcGljX2Rpc3RyaWJ1dGlvbg.option.aW5wdXRfZGF0YQ.display_name": {
           "source": "Input data",
