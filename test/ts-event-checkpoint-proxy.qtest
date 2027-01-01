@@ -53,6 +53,9 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
     private {
         #! the logger of a test case that is kept longer than the test case; see checkReleased()
         *LoggerInterface last_logger;
+
+        #! releases the event source of releasedSetupTest(); the logger that calls it does not hold it
+        static *code release_call;
     }
 
     constructor() : Test("TsEventCheckpointProxyTest", "1.0") {
@@ -805,10 +808,15 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
         int tid = gettid();
         bool released = False;
         {
+            # a process-wide logger must not hold the proxy: its Process object cannot be registered for the process
+            release_call = sub () {
+                withGlobalLock(sub () { proxy.releaseEventSourceLocked(a, EventKey); });
+            };
+            on_exit remove release_call;
             DataProvider::setGlobalLogger(new ReadyCallLogger(sub () {
                 if (gettid() == tid && !released) {
                     released = True;
-                    withGlobalLock(sub () { proxy.releaseEventSourceLocked(a, EventKey); });
+                    release_call();
                 }
             }, moment));
             on_exit DataProvider::setGlobalLogger(previous);
