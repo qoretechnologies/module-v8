@@ -12,6 +12,7 @@
 %requires TypeScriptActionInterface
 %requires ConnectionProvider
 %requires DataProvider
+%requires Logger
 %exec-class IdleConnectionsTest
 
 #! A service that keeps each connection open after its answer until the test closes it
@@ -143,6 +144,24 @@ class IdleService {
     }
 }
 
+#! Keeps the messages about the work of earlier calls, and writes every message to the standard output
+class EarlierWorkLogger inherits Logger {
+    public {
+        Queue lines();
+    }
+
+    constructor() : Logger("ts-idle-connections", LoggerLevel::getLevelAll()) {
+    }
+
+    logArgs(LoggerLevel level, string fmt, auto args) {
+        string msg = vsprintf(fmt, args);
+        stdout.printf("%s\n", msg);
+        if (msg =~ /work of an earlier call/) {
+            lines.push(msg);
+        }
+    }
+}
+
 class IdleConnectionsTest inherits QUnit::Test {
     public {
         const App = "idle-connections";
@@ -164,6 +183,7 @@ async function runWithTimeout(promise, delay) {
         IdleService https_service;
         #! the one that the test case uses
         IdleService service;
+        EarlierWorkLogger logger();
     }
 
     constructor() : QUnit::Test("IdleConnections", "1.0", \ARGV) {
@@ -184,6 +204,7 @@ async function runWithTimeout(promise, delay) {
     }
 
     globalSetUp() {
+        TypeScriptActionInterface::registerLogger(logger);
         string script = get_script_dir() + "/ts-idle-connections-catalogue.js";
         # the server's child processes load the app from the script
         setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
@@ -329,9 +350,24 @@ async function runWithTimeout(promise, delay) {
         assertEq(1, service.closeAll());
 
         # the error of the earlier call's work is not the error of the next call
+        while (logger.lines.size()) {
+            logger.lines.get();
+        }
         assertEq({"reused": "false"}, call("throws-later"));
         assertEq(1, service.closeAll());
         assertEq({"reused": "false"}, call("node"), "after an error between the calls");
         assertEq(1, service.closeAll());
+        # it is logged as work of an earlier call, without the label of the next call (in this process only: a child
+        # process of the server logs in its own output)
+        if (mode != "server") {
+            list<string> lines = ();
+            while (logger.lines.size()) {
+                lines += logger.lines.get();
+            }
+            assertEq(1, lines.size(), sprintf("%y", lines));
+            assertRegex("^ignored an exception raised by work of an earlier call that was left in the program",
+                lines[0] ?? "");
+            assertNRegex("node|throws-later", lines[0] ?? "");
+        }
     }
 }

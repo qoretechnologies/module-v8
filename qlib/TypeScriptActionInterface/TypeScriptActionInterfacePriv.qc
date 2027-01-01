@@ -2224,12 +2224,13 @@ class TsaiProcessState {
         connection that was kept open for the next request, and a request on it fails.  It is one pass, which does not
         wait.
 
-        An error here is not an error of the call: it comes from work that an earlier call left in the program.  A
-        program that can't be used any more, and a cancellation of the thread, are reported by the call itself.
+        An error here is not an error of the call: it comes from work that an earlier call left in the program.  It is
+        logged as such, without the label or the data of the call that is about to be made, which it does not belong
+        to.  A program that can't be used any more, and a cancellation of the thread, are reported by the call itself.
 
         @param c the function; nothing is done if it is no function of a JavaScript program, and if the thread is
         running code of its program already
-        @param label the label of the call for the log message
+        @param label the label of the call; it is not logged
     */
     static spinBeforeCall(code c, string label) {
         try {
@@ -2244,8 +2245,8 @@ class TsaiProcessState {
             }
             if (ex.err != "STACK-LIMIT-EXCEEDED") {
                 try {
-                    TSAI::error("%y: ignored an exception raised before the call by work left in the program: %s",
-                        label, ex.err);
+                    TSAI::error("ignored an exception raised by work of an earlier call that was left in the program "
+                        "of an app's catalogue: %s", ex.err);
                 } catch () {
                     # the call is made also when the message cannot be logged
                 }

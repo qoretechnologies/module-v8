@@ -9,6 +9,7 @@
 %requires FsUtil
 %requires ConnectionProvider
 %requires DataProvider
+%requires Logger
 %requires v8
 %requires TypeScriptActionInterface
 %exec-class OnDemandAppProgramsTest
@@ -30,6 +31,25 @@ class EventObserver inherits DataProvider::Observer {
 }
 
 #! The events of an event provider of an app
+#! Keeps the messages of the log, and writes them to the standard output as well: the module keeps the last global
+#! logger
+class CaptureAppender inherits LoggerAppenderWithLayout {
+    public {
+        Queue lines();
+    }
+
+    constructor() : LoggerAppenderWithLayout("capture", new LoggerLayoutPattern("%m")) {
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG) {
+            string line = sprintf("%s", params);
+            lines.push(line);
+            stdout.printf("%s\n", line);
+        }
+    }
+}
+
 class Events {
     private {
         AbstractDataProvider events;
@@ -270,11 +290,26 @@ exports.actionsCatalogue = {registerAppActions: (api) => {
             programs.push(pgm);
         });
         on_exit TypeScriptActionDataProviderBase::setTestEventProgramHook();
+        CaptureAppender capture();
+        capture.open();
+        Logger logger("on-demand-app-programs", LoggerLevel::LevelAll);
+        logger.addAppender(capture);
+        TypeScriptActionInterface::registerLogger(logger);
         # the event function runs in the catalogue's program, as without this module's programs, also the second time
         foreach int i in (xrange(2)) {
             Events events("SharedEvents");
             on_exit events.stop();
             assertEq(shared, events.next().program, sprintf("start %d", i + 1));
+            # each start warns that the catalogue's program is held
+            list<string> warned = ();
+            while (capture.lines.size()) {
+                string line = capture.lines.get();
+                if (line =~ /so it runs in the catalogue's program, which is held while the event function runs/) {
+                    warned += line;
+                }
+            }
+            assertEq(1, warned.size(), sprintf("start %d: %y", i + 1, warned));
+            assertRegex("app \"SharedEvents\"", warned[0] ?? "", sprintf("start %d", i + 1));
             if (i) {
                 continue;
             }

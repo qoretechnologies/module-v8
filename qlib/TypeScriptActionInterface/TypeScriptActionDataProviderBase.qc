@@ -732,9 +732,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         so that no thread waits for it any more, and removed from the program map.
 
         An event function that such a program does not have, as the pool's initialization does not register its app
-        (the app was registered in the catalogue's program by other code), runs in the catalogue's program, as before;
-        this is noted for the pool, the load path of the app and the call, so that no program is made for it again
-        until the app has another load path.
+        (the app was registered in the catalogue's program by other code), runs in the catalogue's program, without a
+        limit; each start of it logs a warning that names the app, as the catalogue's program is held while the event
+        function runs.  This is noted for the pool, the load path of the app and the call, so that no program is made
+        for it again until the app has another load path.
 
         @param logger optional logger for post-processing callbacks
         @param pool the pool of the app's catalogue
@@ -756,11 +757,12 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         *hash<auto> own = shared ? NOTHING : TypeScriptActionDataProviderBase::makeEventProgram(pool, api);
         if (!own) {
             if (!shared) {
-                TSAI::info("%y: the programs of the catalogue's pool do not have the event function; it runs in the "
-                    "catalogue's program", api.label);
                 AutoLock al(event_program_lock);
                 shared_event_calls{shared_key} = True;
             }
+            TSAI::warn("%y: app %y: the programs of the catalogue's pool do not have the event function, so it runs in "
+                "the catalogue's program, which is held while the event function runs: the catalogue's other calls "
+                "wait for it", api.label, api.app);
             return execAsyncValueDirectUnchecked(logger, api, args);
         }
         JavaScriptProgram pgm = own.pgm;

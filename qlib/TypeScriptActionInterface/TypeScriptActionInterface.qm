@@ -202,6 +202,12 @@ api.registerApp({ ...myApp, external_io: true });
     The fields are those of the action catalog's @ref DataProvider::DataProviderAppInfo "DataProviderAppInfo"; see
     @ref dataprovider_external_io for the rule and for the sandboxes that it applies to.
 
+    @subsection typescriptactioninterface_qore_global The qore Global in the Programs of Apps
+    The programs that this module shares between calls are not restricted and have the \c qore global of
+    @ref v8_qore_importguide: the catalogue's program, the programs of the in-process pool and of its event functions,
+    and the programs of the children of the process server.  An app's code in them can call %Qore with the rights of
+    the host's program.  A tenant's program is restricted and never has it.
+
     @section typescriptactioninterface_failed_apps Apps That Cannot Be Started
 
     An app that cannot be started does not make the other apps unavailable.  The app itself is refused by its name, and
@@ -449,6 +455,17 @@ TypeScriptActionInterface::setMaxEventSources(40);
 TypeScriptActionInterface::setCallTimeout(1h);
 JavaScriptProgramProxy::setStartupTimeout(2m);
     @endcode
+
+    @par Work That a Call Leaves in a Shared Program
+    The catalogue's program, the programs of the in-process pool and the programs of the children of the process
+    server are shared by the calls.  A call that ends at its time limit, or whose caller stops waiting, does not stop
+    the app's work: its requests and timers go on in the program, and use the time and the memory of the calls that
+    come next.  What this work gives later is not the answer of any call: changed options of the connection
+    (\c connection_update) that come with it are not taken, and an error of it is logged as work of an earlier call,
+    without the label of the next call.  The closures that the module gives an event function live as long as its
+    call: a stop of its events waits for the function, whose events and checkpoints until its return are still the
+    run's own, and what an event function leaves running after its return can't deliver events or store a checkpoint.
+    A tenant's program is terminated when its call ends, so no work of a tenant's call is left.
 
     When an action with a \c response_data_converter function has the answer of the service, and the function then fails
     or no process can run it, the action fails with \c RESPONSE-CONVERSION-ERROR. The service has already carried out

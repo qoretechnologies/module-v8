@@ -1,0 +1,128 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# The closures of a run of an event function in this process live as long as its call: the stop of its events waits
+# for the function, whose events and final checkpoint until then are the run's own (qoretechnologies/qore#7940), and
+# after the call has returned, work that is left in the program cannot call them; so no work of a run reaches a later
+# run (qoretechnologies/qore#10082)
+%no-child-restrictions
+%disable-warning deprecated
+%requires QUnit
+%requires ConnectionProvider
+%requires DataProvider
+%requires v8
+%requires TypeScriptActionInterface
+%exec-class EventRunScopeTest
+
+class EventObserver inherits DataProvider::Observer {
+    public {
+        Queue q();
+    }
+
+    update(string event_id, hash<auto> data_) {
+        q.push(data_);
+    }
+}
+
+class EventRunScopeTest inherits QUnit::Test {
+    private {
+        JavaScriptProgramPool pool;
+        V8::JavaScriptObject global;
+
+        const Script = "var exports = {};
+globalThis.runWithTimeout = (p, ms) => p;
+globalThis.run = (f) => f();
+// the closures of each run, in the order of the runs
+globalThis.runs = [];
+globalThis.emit = (i, n) => runs[i].update({n});
+globalThis.stopped = (i) => runs[i].should_stop();
+globalThis.store = (i, n) => runs[i].checkpoint.set({n});
+globalThis.poll = (i, n) => runs[i].checkpoint.reportPoll(n);
+const text = (n) => ({display_name: n, short_desc: n, desc: n});
+exports.actionsCatalogue = {registerAppActions: (api) => {
+    api.registerApp({name: 'RunScope', ...text('RunScope'), groups: ['Other'], logo: 'PHN2Zy8+',
+        logo_file_name: 'test.svg', logo_mime_type: 'image/svg+xml',
+        rest: {data: 'json', url: 'tsrest-runscope://app.example', oauth2_grant_type: 'none'}});
+    // keeps its closures, runs until it is told to stop, and then gives an event, a checkpoint and a poll state
+    api.registerAction({app: 'RunScope', action: 'events', ...text('events'), action_code: 1,
+        event_function: async (ctx, update, should_stop, checkpoint) => {
+            runs.push({update, should_stop, checkpoint});
+            update({n: -runs.length});
+            while (!should_stop()) {
+                await new Promise((resolve) => setTimeout(resolve, 10));
+            }
+            update({n: 100});
+            await checkpoint.set({n: 100});
+            checkpoint.reportPoll(1);
+            update({n: 101});
+        },
+        event_info: {desc: 'events', type: {type: 'hash', fields: {n: {type: 'int',
+            display_name: 'n', short_desc: 'n', desc: 'n'}}}}});
+}};
+";
+    }
+
+    constructor() : QUnit::Test("EventRunScope", "1.0", \ARGV) {
+        addTestCase("a stop waits for the run, whose closures are gone after it", \stopTest());
+        addTestCase("the closures of a run that was restarted cannot be called", \restartTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        pool = new JavaScriptProgramPool(Script, "run-scope.js", sub (V8::JavaScriptProgram pgm) {});
+        global = pool.getProgram().getGlobal();
+        global.exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+        TypeScriptActionInterface::initApp("RunScope", True);
+    }
+
+    stopTest() {
+        TypeScriptAppRestConnection conn({"name": "runscope", "url": "tsrest-runscope://app.example"});
+        TypeScriptActionEventDataProvider events = cast<TypeScriptActionEventDataProvider>(
+            conn.getDataProvider().getChildProviderEx("events"));
+        EventObserver observer();
+        events.registerObserver(observer);
+        Queue saved();
+        events.setCheckpointPersistence(NOTHING, sub (hash<auto> checkpoint) {
+            saved.push(checkpoint);
+        });
+        events.observersReady();
+        on_exit events.stopEvents();
+        # the first event of a run gives its number; the function holds the catalogue's program while it runs, so the
+        # test does not call into it until the stop
+        int run = -observer.q.get(1m).n - 1;
+        # the stop waits for the function: its events and its checkpoint after the stop are the run's own
+        events.stopEvents();
+        assertEq(({"n": 100}, {"n": 101}), (observer.q.get(0), observer.q.get(0)));
+        assertEq({"version": 1, "seq": 1, "state": {"n": 100}}, saved.get(0));
+        assertEq(0, saved.size());
+        # the call has returned: its closures are gone
+        assertThrows("JAVASCRIPT-EXCEPTION", "CALLBACK-ERROR", sub () { global.emit(run, 2); });
+        assertThrows("JAVASCRIPT-EXCEPTION", "CALLBACK-ERROR", sub () { global.stopped(run); });
+        assertThrows("JAVASCRIPT-EXCEPTION", "CALLBACK-ERROR", sub () { global.store(run, 2); });
+        assertEq(0, observer.q.size());
+    }
+
+    restartTest() {
+        TypeScriptAppRestConnection conn({"name": "runscope", "url": "tsrest-runscope://app.example"});
+        TypeScriptActionEventDataProvider events = cast<TypeScriptActionEventDataProvider>(
+            conn.getDataProvider().getChildProviderEx("events"));
+        EventObserver observer();
+        events.registerObserver(observer);
+        events.observersReady();
+        on_exit events.stopEvents();
+        int first = -observer.q.get(1m).n - 1;
+        # the provider starts a new run with a new connection: the first run's last events come before the new run's
+        TypeScriptAppRestConnection conn2({"name": "runscope", "url": "tsrest-runscope://app.example"});
+        events.updateConnectionObjects(conn2, conn2.get(False));
+        assertEq(({"n": 100}, {"n": 101}), (observer.q.get(1m), observer.q.get(1m)));
+        int second = -observer.q.get(1m).n - 1;
+        assertEq(first + 1, second);
+        events.stopEvents();
+        assertEq(({"n": 100}, {"n": 101}), (observer.q.get(0), observer.q.get(0)));
+        # the closures of both runs are gone
+        assertThrows("JAVASCRIPT-EXCEPTION", "CALLBACK-ERROR", sub () { global.emit(first, 10); });
+        assertThrows("JAVASCRIPT-EXCEPTION", "CALLBACK-ERROR", sub () { global.emit(second, 20); });
+        assertEq(0, observer.q.size());
+    }
+}
