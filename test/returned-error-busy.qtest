@@ -1,0 +1,124 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+#
+# An error that an app's function returns without a promise is read after the call has left the program: if another
+# thread has the program until the call's limit, the caller gets JAVASCRIPT-CALL-BUSY, not the error without its text
+# and without its changed options
+%no-child-restrictions
+%disable-warning deprecated
+%requires QUnit
+%requires ConnectionProvider
+%requires DataProvider
+%requires v8
+%requires TypeScriptActionInterface
+%exec-class ReturnedErrorBusyTest
+
+class ReturnedErrorBusyTest inherits QUnit::Test {
+    private {
+        JavaScriptProgramPool pool;
+
+        const Script = "var exports = {};
+// as a catalogue's
+globalThis.runWithTimeout = (p, ms) => p;
+// calls a function of the caller while the caller's thread is in the program
+globalThis.run = (f) => f();
+const text = (n) => ({display_name: n, short_desc: n, desc: n});
+exports.actionsCatalogue = {registerAppActions: (api) => {
+    api.registerApp({name: 'BusyError', ...text('BusyError'), groups: ['Other'], logo: 'PHN2Zy8+',
+        logo_file_name: 'test.svg', logo_mime_type: 'image/svg+xml',
+        rest: {data: 'json', url: 'tsrest-busyerror://app.example', oauth2_grant_type: 'none'}});
+    // returns an error; reading its name calls the test's hook once, while the caller reads the error
+    api.registerAction({app: 'BusyError', action: 'returns-error', ...text('returns-error'), action_code: 2,
+        api_function: () => {
+            const err = new Error('the error of the app');
+            Object.defineProperty(err, 'name', {get() {
+                const hook = globalThis.hook;
+                globalThis.hook = undefined;
+                if (hook) {
+                    hook();
+                }
+                return 'Error';
+            }});
+            err.connection_update = {token: 'made-up-new'};
+            return err;
+        }});
+}};
+";
+    }
+
+    constructor() : QUnit::Test("ReturnedErrorBusy", "1.0", \ARGV) {
+        addTestCase("a part of a returned error that cannot be read for a busy program", \busyTest());
+        addTestCase("a returned error without another thread", \errorTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        pool = new JavaScriptProgramPool(Script, "busy-error.js", sub (V8::JavaScriptProgram pgm) {});
+        pool.getProgram().getGlobal().exports.actionsCatalogue.registerAppActions(
+            TypeScriptActionInterface::getInterface());
+        TypeScriptActionInterface::initApp("BusyError", True);
+    }
+
+    busyTest() {
+        if (!existsFunction("V8::dbg_gate_wait_hook")) {
+            testSkip("no V8::dbg_gate_wait_hook() in this build");
+        }
+        V8::JavaScriptObject global = pool.getProgram().getGlobal();
+        # the threads that wait to enter the program
+        Queue waiting();
+        call_function("V8::dbg_gate_wait_hook", sub () { waiting.push(gettid()); });
+        on_exit call_function("V8::dbg_gate_wait_hook");
+        Counter held(1);
+        Counter release(1);
+        on_exit {
+            if (release.getCount()) {
+                release.dec();
+            }
+        }
+        # called while the caller reads the first part of the error: another thread asks for the program and gets it
+        # when the caller leaves, before the caller reads the next part
+        # the program keeps a reference to the closure only while this one exists
+        code hook = sub () {
+            int tid = background global.run(sub () {
+                held.dec();
+                release.waitForZero();
+            });
+            while (waiting.get(1m) != tid) {
+            }
+        };
+        global.setProperty("hook", hook);
+        date limit = TypeScriptActionInterface::getCallTimeout();
+        TypeScriptActionInterface::setCallTimeout(1s);
+        on_exit TypeScriptActionInterface::setCallTimeout(limit);
+        date start = now_us();
+        *hash<ExceptionInfo> ex;
+        try {
+            call("returns-error");
+        } catch (hash<ExceptionInfo> ex0) {
+            ex = ex0;
+        }
+        # the other thread had the program while the caller waited for it
+        assertEq(0, held.getCount());
+        assertEq("JAVASCRIPT-CALL-BUSY", ex.err, sprintf("%y", ex));
+        assertTrue(now_us() - start >= 1s, "not before the limit");
+        # neither the error's text nor its options are given
+        assertNRegex("the error of the app|made-up", sprintf("%s %y", ex.desc, ex.arg));
+    }
+
+    errorTest() {
+        *hash<ExceptionInfo> ex;
+        try {
+            call("returns-error");
+        } catch (hash<ExceptionInfo> ex0) {
+            ex = ex0;
+        }
+        assertRegex("the error of the app", ex.desc, sprintf("%y", ex));
+        assertNRegex("made-up", sprintf("%s %y", ex.desc, ex.arg));
+    }
+
+    private static auto call(string action) {
+        TypeScriptAppRestConnection conn({"name": "busyerror", "url": "tsrest-busyerror://app.example"});
+        return conn.getDataProvider().getChildProviderEx(action).doRequest({});
+    }
+}

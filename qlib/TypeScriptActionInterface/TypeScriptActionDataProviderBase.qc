@@ -1361,6 +1361,18 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         }
     }
 
+    #! Raises the error of a part of an app's error that cannot be read because another thread has the program
+    /** An error that a function returns without a promise is read after the call has left the program: if another
+        thread has it until the call's limit, the error would be raised without its text, and changed options would be
+        lost without a word.  The caller raises JAVASCRIPT-CALL-BUSY in its place (checkBusyAfterCall()); any other
+        error of a part leaves that part out
+    */
+    private:internal static checkErrorReadBusy(hash<ExceptionInfo> ex) {
+        if (ex.err == "JAVASCRIPT-PROGRAM-BUSY") {
+            throw ex.err, ex.desc, ex.arg;
+        }
+    }
+
     #! Raises JAVASCRIPT-CALL-BUSY; see checkBusyAfterCall()
     private:internal static throwBusyAfterCall(string label) {
         throw "JAVASCRIPT-CALL-BUSY", sprintf("%s: the app's function was called, but another thread used its "
@@ -1674,7 +1686,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         return TypeScriptActionDataProviderBase::getErrorValues(v);
     }
 
-    #! Returns what processError() needs of a thrown value; never raises an exception for a property
+    #! Returns what processError() needs of a thrown value; raises an exception for a property only if another thread
+    #! has the program (checkErrorReadBusy())
     private:internal static hash<auto> getErrorValues(auto v) {
         hash<auto!> rv = {
             "name": TypeScriptActionDataProviderBase::getErrorString(v, "name", MaxErrorName),
@@ -1689,7 +1702,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         } else if (exists rv.message || exists rv.stack) {
             try {
                 rv.errstr = TypeScriptActionDataProviderBase::cutErrorText(v.toString());
-            } catch () {
+            } catch (hash<ExceptionInfo> ex) {
+                TypeScriptActionDataProviderBase::checkErrorReadBusy(ex);
                 # the error has no text of its own
             }
         }
@@ -1899,7 +1913,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         if (err instanceof JavaScriptObject) {
             try {
                 return err.getProperty(key);
-            } catch () {
+            } catch (hash<ExceptionInfo> ex) {
+                TypeScriptActionDataProviderBase::checkErrorReadBusy(ex);
                 # the other properties are given
             }
         }
