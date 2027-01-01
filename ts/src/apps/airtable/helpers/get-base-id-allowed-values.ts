@@ -9,6 +9,7 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { AIRTABLE_APP_NAME, AirtableError } from '../constants';
+import { readChoices } from '../../../global/helpers/choice-list';
 
 type Base = {
   id: string;
@@ -32,22 +33,25 @@ export const getAirtableBaseIdAllowedValues: TQoreGetAllowedValuesFunction<
     ErrorClass: AirtableError,
   });
 
-  const items: IQoreAllowedValue<string>[] = [];
+  return await readChoices(
+    'Airtable, bases',
+    async (offset) => {
+      const response = await QorusRequest.get<{ data: { bases: Base[]; offset?: string } }>(
+        {
+          path: '/v0/meta/bases',
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          ...(offset && { params: { offset } }),
+        },
+        {
+          url: 'https://api.airtable.com',
+          endpointId: AIRTABLE_APP_NAME,
+        }
+      );
 
-  const response = await QorusRequest.get<{ data: { bases: Base[] } }>(
-    {
-      path: '/v0/meta/bases',
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      return { items: response?.data.bases, next: response?.data.offset };
     },
-    {
-      url: 'https://api.airtable.com',
-      endpointId: AIRTABLE_APP_NAME,
-    }
+    mapAirtableItemToAllowedValue
   );
-
-  items.push(...(response?.data.bases || []).map((base) => mapAirtableItemToAllowedValue(base)));
-
-  return items;
 };

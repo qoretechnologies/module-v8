@@ -396,8 +396,8 @@
           "message": "ID kampane, z ktorej sa majú načítať členovia"
         },
         "app.UGF0cmVvbg.action.bGlzdF9jYW1wYWlnbl9tZW1iZXJz.option.Y2FtcGFpZ25JZA.desc": {
-          "source": "Select the campaign whose members you want to retrieve. This is a required field.",
-          "message": "Vyberte kampaň, ktorej členov chcete získať. Toto pole je povinné."
+          "source": "Select the campaign whose members you want to retrieve. This is a required field. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.",
+          "message": "Vyberte kampaň, ktorej členov chcete získať. Toto pole je povinné. Ponuka obsahuje najviac 1000 najnovších kampaní; pre inú zadajte jej ID."
         },
         "app.UGF0cmVvbg.action.bGlzdF9jYW1wYWlnbl9tZW1iZXJz.option.Y291bnQ.display_name": {
           "source": "Count",
@@ -444,8 +444,8 @@
           "message": "ID kampane na načítanie"
         },
         "app.UGF0cmVvbg.action.Z2V0X2NhbXBhaWdu.option.Y2FtcGFpZ25JZA.desc": {
-          "source": "Select the campaign you want to get detailed information about. This is a required field.",
-          "message": "Vyberte kampaň, o ktorej chcete získať podrobné informácie. Toto pole je povinné."
+          "source": "Select the campaign you want to get detailed information about. This is a required field. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.",
+          "message": "Vyberte kampaň, o ktorej chcete získať podrobné informácie. Toto pole je povinné. Ponuka obsahuje najviac 1000 najnovších kampaní; pre inú zadajte jej ID."
         },
         "app.UGF0cmVvbg.action.Z2V0X21lbWJlcg.display_name": {
           "source": "Get member",
@@ -468,8 +468,8 @@
           "message": "Kampaň, z ktorej sa majú filtrovať členovia"
         },
         "app.UGF0cmVvbg.action.Z2V0X21lbWJlcg.option.Y2FtcGFpZ25JZA.desc": {
-          "source": "Optionally select a campaign to filter the member selection. This helps narrow down the member list when searching.",
-          "message": "Voliteľne vyberte kampaň na filtrovanie výberu členov. Pomôže to zúžiť zoznam členov pri vyhľadávaní."
+          "source": "Optionally select a campaign to filter the member selection. This helps narrow down the member list when searching. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.",
+          "message": "Voliteľne vyberte kampaň na filtrovanie výberu členov. Pomôže to zúžiť zoznam členov pri vyhľadávaní. Ponuka obsahuje najviac 1000 najnovších kampaní; pre inú zadajte jej ID."
         },
         "app.UGF0cmVvbg.action.Z2V0X21lbWJlcg.option.bWVtYmVySWQ.display_name": {
           "source": "Member ID",
@@ -480,8 +480,8 @@
           "message": "ID člena, ktorého chcete získať"
         },
         "app.UGF0cmVvbg.action.Z2V0X21lbWJlcg.option.bWVtYmVySWQ.desc": {
-          "source": "Select or enter the ID of the member (patron) whose details you want to retrieve. This is a required field.",
-          "message": "Vyberte alebo zadajte ID člena (patróna), ktorého podrobnosti chcete získať. Toto pole je povinné."
+          "source": "Select or enter the ID of the member (patron) whose details you want to retrieve. This is a required field. The list of choices has at most the first 1000 members; for another one, type its ID.",
+          "message": "Vyberte alebo zadajte ID člena (patróna), ktorého podrobnosti chcete získať. Toto pole je povinné. Ponuka obsahuje najviac prvých 1000 členov; pre iného zadajte jeho ID."
         },
         "app.UGF0cmVvbg.action.bGlzdF9wb3N0cw.display_name": {
           "source": "List posts",
@@ -504,8 +504,8 @@
           "message": "ID kampane, z ktorej sa majú načítať príspevky"
         },
         "app.UGF0cmVvbg.action.bGlzdF9wb3N0cw.option.Y2FtcGFpZ25JZA.desc": {
-          "source": "Select the campaign whose posts you want to retrieve. This is a required field.",
-          "message": "Vyberte kampaň, ktorej príspevky chcete načítať. Toto pole je povinné."
+          "source": "Select the campaign whose posts you want to retrieve. This is a required field. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.",
+          "message": "Vyberte kampaň, ktorej príspevky chcete načítať. Toto pole je povinné. Ponuka obsahuje najviac 1000 najnovších kampaní; pre inú zadajte jej ID."
         },
         "app.UGF0cmVvbg.action.bGlzdF9wb3N0cw.option.Y291bnQ.display_name": {
           "source": "Count",
@@ -552,8 +552,8 @@
           "message": "Kampaň, z ktorej sa majú filtrovať príspevky"
         },
         "app.UGF0cmVvbg.action.Z2V0X3Bvc3Q.option.Y2FtcGFpZ25JZA.desc": {
-          "source": "Optionally select a campaign to filter the post selection. This helps narrow down the post list when searching.",
-          "message": "Voliteľne vyberte kampaň na filtrovanie výberu príspevkov. Pomôže to zúžiť zoznam príspevkov pri vyhľadávaní."
+          "source": "Optionally select a campaign to filter the post selection. This helps narrow down the post list when searching. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.",
+          "message": "Voliteľne vyberte kampaň na filtrovanie výberu príspevkov. Pomôže to zúžiť zoznam príspevkov pri vyhľadávaní. Ponuka obsahuje najviac 1000 najnovších kampaní; pre inú zadajte jej ID."
         },
         "app.UGF0cmVvbg.action.Z2V0X3Bvc3Q.option.cG9zdElk.display_name": {
           "source": "Post ID",
@@ -564,8 +564,8 @@
           "message": "ID príspevku, ktorý sa má získať"
         },
         "app.UGF0cmVvbg.action.Z2V0X3Bvc3Q.option.cG9zdElk.desc": {
-          "source": "Select or enter the ID of the post whose details you want to retrieve. This is a required field.",
-          "message": "Vyberte alebo zadajte ID príspevku, ktorého podrobnosti chcete získať. Toto pole je povinné."
+          "source": "Select or enter the ID of the post whose details you want to retrieve. This is a required field. The list of choices has at most the first 1000 posts; for another one, type its ID.",
+          "message": "Vyberte alebo zadajte ID príspevku, ktorého podrobnosti chcete získať. Toto pole je povinné. Ponuka obsahuje najviac prvých 1000 príspevkov; pre iný zadajte jeho ID."
         },
         "app.UGF0cmVvbg.action.cGxlZGdlX3RyaWdnZXI.display_name": {
           "source": "Pledge event",
@@ -588,8 +588,8 @@
           "message": "Kampaň na monitorovanie udalostí príspevkov (pledge)"
         },
         "app.UGF0cmVvbg.action.cGxlZGdlX3RyaWdnZXI.option.Y2FtcGFpZ25JZA.desc": {
-          "source": "Select the campaign you want to monitor for pledge-related events. This is a required field.",
-          "message": "Vyberte kampaň, ktorú chcete monitorovať na udalosti súvisiace s príspevkami (pledge). Toto pole je povinné."
+          "source": "Select the campaign you want to monitor for pledge-related events. This is a required field. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.",
+          "message": "Vyberte kampaň, ktorú chcete monitorovať na udalosti súvisiace s príspevkami (pledge). Toto pole je povinné. Ponuka obsahuje najviac 1000 najnovších kampaní; pre inú zadajte jej ID."
         },
         "app.UGF0cmVvbg.action.cGxlZGdlX3RyaWdnZXI.option.dHJpZ2dlcg.display_name": {
           "source": "Trigger event",
@@ -648,8 +648,8 @@
           "message": "Kampaň na monitorovanie udalostí členov"
         },
         "app.UGF0cmVvbg.action.bWVtYmVyX3RyaWdnZXI.option.Y2FtcGFpZ25JZA.desc": {
-          "source": "Select the campaign you want to monitor for member-related events. This is a required field.",
-          "message": "Vyberte kampaň, ktorú chcete monitorovať na udalosti súvisiace s členmi. Toto pole je povinné."
+          "source": "Select the campaign you want to monitor for member-related events. This is a required field. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.",
+          "message": "Vyberte kampaň, ktorú chcete monitorovať na udalosti súvisiace s členmi. Toto pole je povinné. Ponuka obsahuje najviac 1000 najnovších kampaní; pre inú zadajte jej ID."
         },
         "app.UGF0cmVvbg.action.bWVtYmVyX3RyaWdnZXI.option.dHJpZ2dlcg.display_name": {
           "source": "Trigger event",
@@ -708,8 +708,8 @@
           "message": "Kampaň na monitorovanie udalostí príspevkov"
         },
         "app.UGF0cmVvbg.action.cG9zdF90cmlnZ2Vy.option.Y2FtcGFpZ25JZA.desc": {
-          "source": "Select the campaign you want to monitor for post-related events. This is a required field.",
-          "message": "Vyberte kampaň, ktorú chcete monitorovať na udalosti súvisiace s príspevkami. Toto pole je povinné."
+          "source": "Select the campaign you want to monitor for post-related events. This is a required field. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.",
+          "message": "Vyberte kampaň, ktorú chcete monitorovať na udalosti súvisiace s príspevkami. Toto pole je povinné. Ponuka obsahuje najviac 1000 najnovších kampaní; pre inú zadajte jej ID."
         },
         "app.UGF0cmVvbg.action.cG9zdF90cmlnZ2Vy.option.dHJpZ2dlcg.display_name": {
           "source": "Trigger event",

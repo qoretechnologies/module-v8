@@ -480,8 +480,8 @@
           "message": "El ID de la base de Airtable"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.YmFzZV9pZA.desc": {
-          "source": "Select the Airtable base that contains the table you want to query",
-          "message": "Seleccione la base de Airtable que contiene la tabla que desea consultar"
+          "source": "Select the Airtable base that contains the table you want to query. The list of choices has at most the first 1000 bases; for another one, type its ID",
+          "message": "Seleccione la base de Airtable que contiene la tabla que desea consultar. Las opciones incluyen como máximo las primeras 1000 bases; para otra, escriba su ID"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.dGFibGVfaWQ.display_name": {
           "source": "Table ID",
@@ -2460,8 +2460,8 @@
           "message": "El ID de la base de Airtable"
         },
         "app.QWlydGFibGU.action.Z2V0X3JlY29yZA.option.YmFzZV9pZA.desc": {
-          "source": "Select the Airtable base that contains the table with the record you want to retrieve",
-          "message": "Seleccione la base de Airtable que contiene la tabla con el registro que desea recuperar"
+          "source": "Select the Airtable base that contains the table with the record you want to retrieve. The list of choices has at most the first 1000 bases; for another one, type its ID",
+          "message": "Seleccione la base de Airtable que contiene la tabla con el registro que desea recuperar. Las opciones incluyen como máximo las primeras 1000 bases; para otra, escriba su ID"
         },
         "app.QWlydGFibGU.action.Z2V0X3JlY29yZA.option.dGFibGVfaWQ.display_name": {
           "source": "Table ID",
@@ -2508,8 +2508,8 @@
           "message": "El ID de la base de Airtable"
         },
         "app.QWlydGFibGU.action.Y3JlYXRlX3JlY29yZA.option.YmFzZV9pZA.desc": {
-          "source": "Select the Airtable base where you want to create the new record",
-          "message": "Seleccione la base de Airtable donde desea crear el nuevo registro"
+          "source": "Select the Airtable base where you want to create the new record. The list of choices has at most the first 1000 bases; for another one, type its ID. Check it: a wrong ID can hit another base",
+          "message": "Seleccione la base de Airtable donde desea crear el nuevo registro. Las opciones incluyen como máximo las primeras 1000 bases; para otra, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otra base"
         },
         "app.QWlydGFibGU.action.Y3JlYXRlX3JlY29yZA.option.dGFibGVfaWQ.display_name": {
           "source": "Table ID",
@@ -2544,8 +2544,8 @@
           "message": "El ID de la base de Airtable"
         },
         "app.QWlydGFibGU.action.ZGVsZXRlX3JlY29yZA.option.YmFzZV9pZA.desc": {
-          "source": "Select the Airtable base that contains the table with the record to delete",
-          "message": "Seleccione la base de Airtable que contiene la tabla con el registro a eliminar"
+          "source": "Select the Airtable base that contains the table with the record to delete. The list of choices has at most the first 1000 bases; for another one, type its ID. Check it: a wrong ID can hit another base",
+          "message": "Seleccione la base de Airtable que contiene la tabla con el registro a eliminar. Las opciones incluyen como máximo las primeras 1000 bases; para otra, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otra base"
         },
         "app.QWlydGFibGU.action.ZGVsZXRlX3JlY29yZA.option.dGFibGVfaWQ.display_name": {
           "source": "Table ID",
@@ -2616,8 +2616,8 @@
           "message": "El ID de la base de Airtable"
         },
         "app.QWlydGFibGU.action.bGlzdF90YWJsZXM.option.YmFzZV9pZA.desc": {
-          "source": "Select the Airtable base for which you want to list all available tables",
-          "message": "Seleccione la base de Airtable para la cual desea listar todas las tablas disponibles"
+          "source": "Select the Airtable base for which you want to list all available tables. The list of choices has at most the first 1000 bases; for another one, type its ID",
+          "message": "Seleccione la base de Airtable para la cual desea listar todas las tablas disponibles. Las opciones incluyen como máximo las primeras 1000 bases; para otra, escriba su ID"
         },
         "app.QWlydGFibGU.action.bmV3X3JlY29yZA.display_name": {
           "source": "New record",
@@ -2640,8 +2640,8 @@
           "message": "El ID de la base de Airtable a supervisar"
         },
         "app.QWlydGFibGU.action.bmV3X3JlY29yZA.option.YmFzZV9pZA.desc": {
-          "source": "Select the Airtable base that contains the table you want to monitor for new records",
-          "message": "Seleccione la base de Airtable que contiene la tabla que desea supervisar en busca de nuevos registros"
+          "source": "Select the Airtable base that contains the table you want to monitor for new records. The list of choices has at most the first 1000 bases; for another one, type its ID",
+          "message": "Seleccione la base de Airtable que contiene la tabla que desea supervisar en busca de nuevos registros. Las opciones incluyen como máximo las primeras 1000 bases; para otra, escriba su ID"
         },
         "app.QWlydGFibGU.action.bmV3X3JlY29yZA.option.dGFibGVfaWQ.display_name": {
           "source": "Table ID",
@@ -2688,8 +2688,8 @@
           "message": "El ID de la base de Airtable a supervisar"
         },
         "app.QWlydGFibGU.action.dXBkYXRlZF9yZWNvcmQ.option.YmFzZV9pZA.desc": {
-          "source": "Select the Airtable base that contains the table you want to monitor for record updates",
-          "message": "Seleccione la base de Airtable que contiene la tabla que desea supervisar en busca de actualizaciones de registros"
+          "source": "Select the Airtable base that contains the table you want to monitor for record updates. The list of choices has at most the first 1000 bases; for another one, type its ID",
+          "message": "Seleccione la base de Airtable que contiene la tabla que desea supervisar en busca de actualizaciones de registros. Las opciones incluyen como máximo las primeras 1000 bases; para otra, escriba su ID"
         },
         "app.QWlydGFibGU.action.dXBkYXRlZF9yZWNvcmQ.option.dGFibGVfaWQ.display_name": {
           "source": "Table ID",

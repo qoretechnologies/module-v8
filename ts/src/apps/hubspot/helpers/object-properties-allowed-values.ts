@@ -4,6 +4,7 @@ import {
   TCustomConnOptions,
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
+import { apiPath } from '../../../global/helpers/path-id';
 
 type THubspotObjectProperty = {
   name: 'string';
@@ -161,7 +162,7 @@ export const getHubspotListObjectPropertiesAllowedValues: TQoreGetAllowedValuesF
       headers: {
         Authorization: `Bearer ${token}`,
       },
-      path: `/crm/v3/lists/${listId}`,
+      path: apiPath`/crm/v3/lists/${listId}`,
     },
     {
       endpointId: 'Hubspot',

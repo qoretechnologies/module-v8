@@ -1752,8 +1752,8 @@
           "message": "Projekt obsahující úkoly s přílohami"
         },
         "app.QXNhbmE.action.YXR0YWNobWVudF9hZGRlZA.option.cHJvamVjdA.desc": {
-          "source": "The unique identifier of the project where attachment activities will be monitored",
-          "message": "Unikátní identifikátor projektu, kde budou sledovány aktivity příloh"
+          "source": "The unique identifier of the project where attachment activities will be monitored. The list of choices has at most the first 1000 projects; for another one, type its ID",
+          "message": "Unikátní identifikátor projektu, kde budou sledovány aktivity příloh. Nabídka obsahuje nejvýše prvních 1000 projektů; pro jiný zadejte jeho ID"
         },
         "app.QXNhbmE.action.YXR0YWNobWVudF9hZGRlZA.option.dGFzaw.display_name": {
           "source": "Task ID (optional)",
@@ -1764,8 +1764,8 @@
           "message": "Konkrétní úkol pro sledování příloh"
         },
         "app.QXNhbmE.action.YXR0YWNobWVudF9hZGRlZA.option.dGFzaw.desc": {
-          "source": "The unique identifier of a specific task to monitor. If not provided, attachments from all tasks in the project will trigger the workflow",
-          "message": "Unikátní identifikátor konkrétního úkolu k monitorování. Pokud není zadán, pracovní postup spustí přílohy ze všech úkolů v projektu"
+          "source": "The unique identifier of a specific task to monitor. If not provided, attachments from all tasks in the project will trigger the workflow. The list of choices has at most the first 1000 tasks; for another one, type its ID",
+          "message": "Unikátní identifikátor konkrétního úkolu k monitorování. Pokud není zadán, pracovní postup spustí přílohy ze všech úkolů v projektu. Nabídka obsahuje nejvýše prvních 1000 úkolů; pro jiný zadejte jeho ID"
         },
         "app.QXNhbmE.action.c3VidGFza19jb21wbGV0ZWQ.display_name": {
           "source": "Subtask completed",
@@ -1800,8 +1800,8 @@
           "message": "Projekt obsahující nadřazený úkol"
         },
         "app.QXNhbmE.action.c3VidGFza19jb21wbGV0ZWQ.option.cHJvamVjdA.desc": {
-          "source": "The unique identifier of the project where the parent task exists",
-          "message": "Jedinečný identifikátor projektu, ve kterém existuje nadřazený úkol"
+          "source": "The unique identifier of the project where the parent task exists. The list of choices has at most the first 1000 projects; for another one, type its ID",
+          "message": "Jedinečný identifikátor projektu, ve kterém existuje nadřazený úkol. Nabídka obsahuje nejvýše prvních 1000 projektů; pro jiný zadejte jeho ID"
         },
         "app.QXNhbmE.action.c3VidGFza19jb21wbGV0ZWQ.option.dGFzaw.display_name": {
           "source": "Parent task ID",
@@ -1812,8 +1812,8 @@
           "message": "Nadřazený úkol obsahující podúkoly"
         },
         "app.QXNhbmE.action.c3VidGFza19jb21wbGV0ZWQ.option.dGFzaw.desc": {
-          "source": "The unique identifier of the parent task whose subtasks will be monitored for completion",
-          "message": "Jedinečný identifikátor nadřazeného úkolu, jehož podúkoly budou sledovány z hlediska dokončení"
+          "source": "The unique identifier of the parent task whose subtasks will be monitored for completion. The list of choices has at most the first 1000 tasks; for another one, type its ID",
+          "message": "Jedinečný identifikátor nadřazeného úkolu, jehož podúkoly budou sledovány z hlediska dokončení. Nabídka obsahuje nejvýše prvních 1000 úkolů; pro jiný zadejte jeho ID"
         },
         "app.QXNhbmE.action.dGFza19jb21wbGV0ZWQ.display_name": {
           "source": "Task completed",
@@ -1848,8 +1848,8 @@
           "message": "Projekt obsahující dokončené úkoly"
         },
         "app.QXNhbmE.action.dGFza19jb21wbGV0ZWQ.option.cHJvamVjdA.desc": {
-          "source": "The unique identifier of the project where task completions will be monitored",
-          "message": "Jedinečný identifikátor projektu, ve kterém bude sledováno dokončování úkolů"
+          "source": "The unique identifier of the project where task completions will be monitored. The list of choices has at most the first 1000 projects; for another one, type its ID",
+          "message": "Jedinečný identifikátor projektu, ve kterém bude sledováno dokončování úkolů. Nabídka obsahuje nejvýše prvních 1000 projektů; pro jiný zadejte jeho ID"
         },
         "app.QXNhbmE.action.cHJvamVjdF90YXNrX2FkZGVk.display_name": {
           "source": "Project task added",
@@ -1884,8 +1884,8 @@
           "message": "Projekt určený ke sledování nových úkolů"
         },
         "app.QXNhbmE.action.cHJvamVjdF90YXNrX2FkZGVk.option.cHJvamVjdA.desc": {
-          "source": "The unique identifier of the project where new task creation will be monitored",
-          "message": "Jedinečný identifikátor projektu, ve kterém bude sledována tvorba nových úkolů"
+          "source": "The unique identifier of the project where new task creation will be monitored. The list of choices has at most the first 1000 projects; for another one, type its ID",
+          "message": "Jedinečný identifikátor projektu, ve kterém bude sledována tvorba nových úkolů. Nabídka obsahuje nejvýše prvních 1000 projektů; pro jiný zadejte jeho ID"
         },
         "app.QXNhbmE.action.cHJvamVjdF9hZGRlZA.display_name": {
           "source": "Project added",
@@ -1944,8 +1944,8 @@
           "message": "Projekt obsahující úkol"
         },
         "app.QXNhbmE.action.dGFza19jb21tZW50X2FkZGVk.option.cHJvamVjdA.desc": {
-          "source": "The unique identifier of the project where the task exists",
-          "message": "Jedinečný identifikátor projektu, ve kterém existuje úkol"
+          "source": "The unique identifier of the project where the task exists. The list of choices has at most the first 1000 projects; for another one, type its ID",
+          "message": "Jedinečný identifikátor projektu, ve kterém existuje úkol. Nabídka obsahuje nejvýše prvních 1000 projektů; pro jiný zadejte jeho ID"
         },
         "app.QXNhbmE.action.dGFza19jb21tZW50X2FkZGVk.option.dGFzaw.display_name": {
           "source": "Task ID",
@@ -1956,8 +1956,8 @@
           "message": "Konkrétní úkol určený ke sledování komentářů"
         },
         "app.QXNhbmE.action.dGFza19jb21tZW50X2FkZGVk.option.dGFzaw.desc": {
-          "source": "The unique identifier of the task where comments will be monitored",
-          "message": "Jedinečný identifikátor úkolu, u kterého budou sledovány komentáře"
+          "source": "The unique identifier of the task where comments will be monitored. The list of choices has at most the first 1000 tasks; for another one, type its ID",
+          "message": "Jedinečný identifikátor úkolu, u kterého budou sledovány komentáře. Nabídka obsahuje nejvýše prvních 1000 úkolů; pro jiný zadejte jeho ID"
         },
         "app.QXNhbmE.action.dGFza19zdG9yeV9hZGRlZA.display_name": {
           "source": "Task story added",
@@ -1992,8 +1992,8 @@
           "message": "Projekt obsahující úkol"
         },
         "app.QXNhbmE.action.dGFza19zdG9yeV9hZGRlZA.option.cHJvamVjdA.desc": {
-          "source": "The unique identifier of the project where the task exists",
-          "message": "Jedinečný identifikátor projektu, ve kterém existuje úkol"
+          "source": "The unique identifier of the project where the task exists. The list of choices has at most the first 1000 projects; for another one, type its ID",
+          "message": "Jedinečný identifikátor projektu, ve kterém existuje úkol. Nabídka obsahuje nejvýše prvních 1000 projektů; pro jiný zadejte jeho ID"
         },
         "app.QXNhbmE.action.dGFza19zdG9yeV9hZGRlZA.option.dGFzaw.display_name": {
           "source": "Task ID",
@@ -2004,8 +2004,8 @@
           "message": "Konkrétní úkol, jehož aktivita má být sledována"
         },
         "app.QXNhbmE.action.dGFza19zdG9yeV9hZGRlZA.option.dGFzaw.desc": {
-          "source": "The unique identifier of the task where all activity will be monitored",
-          "message": "Unikátní identifikátor úkolu, u kterého bude sledována veškerá aktivita"
+          "source": "The unique identifier of the task where all activity will be monitored. The list of choices has at most the first 1000 tasks; for another one, type its ID",
+          "message": "Unikátní identifikátor úkolu, u kterého bude sledována veškerá aktivita. Nabídka obsahuje nejvýše prvních 1000 úkolů; pro jiný zadejte jeho ID"
         },
         "app.QXNhbmE.action.dGFza19zdWJ0YXNrX2FkZGVk.display_name": {
           "source": "Task subtask added",
@@ -2040,8 +2040,8 @@
           "message": "Projekt obsahující nadřazený úkol"
         },
         "app.QXNhbmE.action.dGFza19zdWJ0YXNrX2FkZGVk.option.cHJvamVjdA.desc": {
-          "source": "The unique identifier of the project where the parent task exists",
-          "message": "Jedinečný identifikátor projektu, ve kterém existuje nadřazený úkol"
+          "source": "The unique identifier of the project where the parent task exists. The list of choices has at most the first 1000 projects; for another one, type its ID",
+          "message": "Jedinečný identifikátor projektu, ve kterém existuje nadřazený úkol. Nabídka obsahuje nejvýše prvních 1000 projektů; pro jiný zadejte jeho ID"
         },
         "app.QXNhbmE.action.dGFza19zdWJ0YXNrX2FkZGVk.option.dGFzaw.display_name": {
           "source": "Parent task ID",
@@ -2052,8 +2052,8 @@
           "message": "Nadřazený úkol, ve kterém se mají sledovat nové podúkoly"
         },
         "app.QXNhbmE.action.dGFza19zdWJ0YXNrX2FkZGVk.option.dGFzaw.desc": {
-          "source": "The unique identifier of the parent task where subtask creation will be monitored",
-          "message": "Unikátní identifikátor nadřazeného úkolu, u kterého bude sledováno vytváření podúkolů"
+          "source": "The unique identifier of the parent task where subtask creation will be monitored. The list of choices has at most the first 1000 tasks; for another one, type its ID",
+          "message": "Unikátní identifikátor nadřazeného úkolu, u kterého bude sledováno vytváření podúkolů. Nabídka obsahuje nejvýše prvních 1000 úkolů; pro jiný zadejte jeho ID"
         },
         "app.QXNhbmE.action.dGFza190YWdfYWRkZWQ.display_name": {
           "source": "Task tag added",
@@ -2088,8 +2088,8 @@
           "message": "Projekt obsahující úkol"
         },
         "app.QXNhbmE.action.dGFza190YWdfYWRkZWQ.option.cHJvamVjdA.desc": {
-          "source": "The unique identifier of the project where the task exists",
-          "message": "Jedinečný identifikátor projektu, ve kterém existuje úkol"
+          "source": "The unique identifier of the project where the task exists. The list of choices has at most the first 1000 projects; for another one, type its ID",
+          "message": "Jedinečný identifikátor projektu, ve kterém existuje úkol. Nabídka obsahuje nejvýše prvních 1000 projektů; pro jiný zadejte jeho ID"
         },
         "app.QXNhbmE.action.dGFza190YWdfYWRkZWQ.option.dGFzaw.display_name": {
           "source": "Task ID",
@@ -2100,8 +2100,8 @@
           "message": "Konkrétní úkol určený ke sledování přidávání štítků"
         },
         "app.QXNhbmE.action.dGFza190YWdfYWRkZWQ.option.dGFzaw.desc": {
-          "source": "The unique identifier of the task where tag additions will be monitored",
-          "message": "Jedinečný identifikátor úkolu, u kterého bude sledováno přidávání štítků"
+          "source": "The unique identifier of the task where tag additions will be monitored. The list of choices has at most the first 1000 tasks; for another one, type its ID",
+          "message": "Jedinečný identifikátor úkolu, u kterého bude sledováno přidávání štítků. Nabídka obsahuje nejvýše prvních 1000 úkolů; pro jiný zadejte jeho ID"
         },
         "app.QXNhbmE.action.dGVhbV9hZGRlZA.display_name": {
           "source": "Team added",
@@ -2208,8 +2208,8 @@
           "message": "Projekt obsahující sekce a úkoly"
         },
         "app.QXNhbmE.action.dGFza19tb3ZlZF90b19zZWN0aW9u.option.cHJvamVjdA.desc": {
-          "source": "The unique identifier of the project where task movements between sections will be monitored",
-          "message": "Unikátní identifikátor projektu, ve kterém budou sledovány přesuny úkolů mezi sekcemi"
+          "source": "The unique identifier of the project where task movements between sections will be monitored. The list of choices has at most the first 1000 projects; for another one, type its ID",
+          "message": "Unikátní identifikátor projektu, ve kterém budou sledovány přesuny úkolů mezi sekcemi. Nabídka obsahuje nejvýše prvních 1000 projektů; pro jiný zadejte jeho ID"
         }
       }
     }

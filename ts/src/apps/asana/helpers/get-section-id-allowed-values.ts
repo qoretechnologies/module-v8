@@ -3,6 +3,7 @@ import {
   QorusRequest,
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
+import { apiPath } from '../../../global/helpers/path-id';
 
 export const getAsanaSectionIdAllowedValues: TQoreGetAllowedValuesFunction = async (
   context
@@ -26,7 +27,7 @@ export const getAsanaSectionIdAllowedValues: TQoreGetAllowedValuesFunction = asy
       headers: {
         Authorization: `Bearer ${token}`,
       },
-      path: `/api/1.0/projects/${project}/sections`,
+      path: apiPath`/api/1.0/projects/${project}/sections`,
     },
     { url: `https://app.asana.com`, endpointId: 'Asana' }
   );

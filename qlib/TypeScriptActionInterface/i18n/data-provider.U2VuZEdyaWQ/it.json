@@ -1176,8 +1176,8 @@
           "message": "Il template SendGrid da usare"
         },
         "app.U2VuZEdyaWQ.action.c2VuZF90ZW1wbGF0ZV9lbWFpbA.option.dGVtcGxhdGVJZA.desc": {
-          "source": "Select the dynamic template to use for this email. The template must be created in your SendGrid account.",
-          "message": "Seleziona il template dinamico da usare per questa email. Il template deve essere creato nel tuo account SendGrid."
+          "source": "Select the dynamic template to use for this email. The template must be created in your SendGrid account. The list of choices has at most the first 1000 templates; for another one, type its ID. Check it: a wrong ID can hit another template.",
+          "message": "Seleziona il template dinamico da usare per questa email. Il template deve essere creato nel tuo account SendGrid. Le opzioni comprendono al massimo i primi 1000 template; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro template."
         },
         "app.U2VuZEdyaWQ.action.c2VuZF90ZW1wbGF0ZV9lbWFpbA.option.dmFsdWVz.display_name": {
           "source": "Template values",

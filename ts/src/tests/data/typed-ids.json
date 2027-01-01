@@ -52,6 +52,20 @@
       "getAirtableRecordAllowedValues": {
         "limit": 1000,
         "says": "The list of choices has at most the first 1000 records; for another one, type its ID"
+      },
+      "getAirtableBaseIdAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 bases; for another one, type its ID"
+      }
+    },
+    "asana": {
+      "getAsanaTaskIdAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 tasks; for another one, type its ID"
+      },
+      "getAsanaWorkspaceProjectIdAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 projects; for another one, type its ID"
       }
     },
     "attio": {
@@ -356,7 +370,8 @@
     },
     "hubspot": {
       "getHubspotListAllowedValues": {
-        "limit": 1000
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 lists; for another one, type its ID"
       }
     },
     "mautic": {
@@ -429,6 +444,20 @@
       "getOdooTransferAllowedValues": {
         "limit": 1000,
         "says": "The list of choices has at most the 1000 most recent transfers; for another one, type its ID"
+      }
+    },
+    "patreon": {
+      "getPatreonCampaignAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the 1000 most recent campaigns; for another one, type its ID"
+      },
+      "getPatreonMemberAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 members; for another one, type its ID"
+      },
+      "getPatreonPostAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 posts; for another one, type its ID"
       }
     },
     "quickbooks": {
@@ -505,6 +534,10 @@
       "getSendGridGlobalSuppressionAllowedValues": {
         "limit": 500,
         "says": "The list of choices has at most the first 500 addresses; for another one, type its ID"
+      },
+      "getSendGridTemplateAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 templates; for another one, type its ID"
       }
     },
     "sentry": {
@@ -588,9 +621,7 @@
       }
     }
   },
-  "open": {
-    "hubspot": ["get_list_records/listId"]
-  },
+  "open": {},
   "not_sent": {
     "survey-monkey/update_collector/survey_id": "it only chooses the list of the collectors; the address has the collector",
     "survey-monkey/delete_collector/survey_id": "it only chooses the list of the collectors; the address has the collector",
@@ -604,19 +635,20 @@
     "contentful/unpublish_entry/content_type_id": "it only chooses the list of the entries; the address has the entry",
     "contentful/update_entry/content_type_id": "it only chooses the list of the entries; the address has the entry",
     "contentful/get_entry/content_type_id": "it only chooses the list of the entries; the address has the entry",
-    "contentful/get_entry_with_replacement/content_type_id": "it only chooses the list of the entries; the address has the entry"
+    "contentful/get_entry_with_replacement/content_type_id": "it only chooses the list of the entries; the address has the entry",
+    "asana/subtask_completed/project": "it only chooses the list of the tasks; the request has the task",
+    "asana/task_comment_added/project": "it only chooses the list of the tasks; the request has the task",
+    "asana/task_story_added/project": "it only chooses the list of the tasks; the request has the task",
+    "asana/task_subtask_added/project": "it only chooses the list of the tasks; the request has the task",
+    "asana/task_tag_added/project": "it only chooses the list of the tasks; the request has the task"
   },
   "first_page": {
-    "airtable": ["getAirtableBaseIdAllowedValues"],
-    "asana": ["getAsanaTaskIdAllowedValues", "getAsanaWorkspaceProjectIdAllowedValues"],
-    "brevo": ["getBrevoFolderAllowedValues", "getBrevoListAllowedValues"],
-    "browse-ai": ["getBrowseAiRobotIdAllowedValues"],
-    "patreon": ["getPatreonCampaignAllowedValues"],
-    "sendgrid": ["getSendGridTemplateAllowedValues"]
+    "brevo": ["getBrevoFolderAllowedValues", "getBrevoListAllowedValues"]
   },
   "one_answer": {
     "active-campaign": ["getActiveCampaignContactTagAllowedValues"],
     "baserow": ["getBaserowTableAllowedValues", "getBaserowTableFieldNamesAllowedValues"],
+    "browse-ai": ["getBrowseAiRobotIdAllowedValues"],
     "clickup": ["getClickUpWorkspaceIdAllowedValues"]
   },
   "others": {

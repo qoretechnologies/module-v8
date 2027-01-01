@@ -7,6 +7,7 @@ import {
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { AIRTABLE_APP_NAME, AirtableError } from '../constants';
 import { getAirtableBaseIdAllowedValues } from '../helpers/get-base-id-allowed-values';
+import { apiPath, checkPathId } from '../../../global/helpers/path-id';
 
 type Table = {
   id: string;
@@ -17,6 +18,7 @@ const options = {
   base_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getAirtableBaseIdAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -34,10 +36,12 @@ const listTables = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: AirtableError,
     });
 
+    const path = apiPath`/v0/meta/bases/${checkPathId(base_id, 'base_id', AirtableError)}/tables`;
+
     try {
       const response = await QorusRequest.get<{ data: { tables: Table[] } }>(
         {
-          path: `/v0/meta/bases/${base_id}/tables`,
+          path,
           headers: {
             Authorization: `Bearer ${token}`,
           },

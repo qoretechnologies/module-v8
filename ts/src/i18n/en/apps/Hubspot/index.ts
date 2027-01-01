@@ -319,7 +319,8 @@ const HubspotAppEn = {
         listId: {
           displayName: 'List ID',
           shortDesc: 'The HubSpot list to retrieve records from',
-          longDesc: 'The unique identifier of the HubSpot list to fetch records from.',
+          longDesc:
+            'The unique identifier of the HubSpot list to fetch records from. The list of choices has at most the first 1000 lists; for another one, type its ID.',
         },
         after: {
           displayName: 'After',

@@ -6,6 +6,7 @@ import {
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { PATREON_APP_NAME, PATREON_URL, PatreonError } from '../constants';
 import { createPatreonClient } from '../helpers/constants';
+import { apiPath, checkPathId } from '../../../global/helpers/path-id';
 
 export const DeregisterPatreonWebhook: TWebhookDeregisterFunction = async (
   context,
@@ -27,7 +28,7 @@ export const DeregisterPatreonWebhook: TWebhookDeregisterFunction = async (
 
     await QorusRequest.deleteReq(
       {
-        path: `/api/oauth2/v2/webhooks/${webhookId}`,
+        path: apiPath`/api/oauth2/v2/webhooks/${webhookId}`,
         headers: {
           Authorization: `Bearer ${token}`,
           Accept: 'application/json',
@@ -50,6 +51,8 @@ export const RegisterPatreonWebhook: TWebhookRegisterFunction = async (context, 
     optionFields: ['campaignId', 'trigger'],
     ErrorClass: PatreonError,
   });
+
+  checkPathId(campaignId, 'campaignId', PatreonError);
 
   try {
     const client = createPatreonClient(token);

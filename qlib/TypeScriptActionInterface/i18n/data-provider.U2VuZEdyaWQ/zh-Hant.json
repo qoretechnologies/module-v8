@@ -1176,8 +1176,8 @@
           "message": "要使用的 SendGrid 範本"
         },
         "app.U2VuZEdyaWQ.action.c2VuZF90ZW1wbGF0ZV9lbWFpbA.option.dGVtcGxhdGVJZA.desc": {
-          "source": "Select the dynamic template to use for this email. The template must be created in your SendGrid account.",
-          "message": "選取此電子郵件要使用的動態範本。該範本必須已在您的 SendGrid 帳戶中建立。"
+          "source": "Select the dynamic template to use for this email. The template must be created in your SendGrid account. The list of choices has at most the first 1000 templates; for another one, type its ID. Check it: a wrong ID can hit another template.",
+          "message": "選取此電子郵件要使用的動態範本。該範本必須已在您的 SendGrid 帳戶中建立。選項最多包含前 1000 個範本；如需其他範本，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他範本。"
         },
         "app.U2VuZEdyaWQ.action.c2VuZF90ZW1wbGF0ZV9lbWFpbA.option.dmFsdWVz.display_name": {
           "source": "Template values",

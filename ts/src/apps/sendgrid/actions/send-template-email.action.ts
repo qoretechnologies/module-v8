@@ -10,7 +10,7 @@ import { SENDGRID_APP_NAME, SendGridError } from '../constants';
 import { createSendGridClient } from '../helpers/constants';
 import { getSendGridSenderAllowedValues } from '../helpers/get-sender-allowed-values';
 import { getSendGridTemplateAllowedValues } from '../helpers/get-template-allowed-values';
-import { apiPath } from '../../../global/helpers/path-id';
+import { apiPath, checkPathId } from '../../../global/helpers/path-id';
 
 const action = 'send_template_email';
 
@@ -88,6 +88,7 @@ const options = {
   templateId: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getSendGridTemplateAllowedValues,
     on_change: ['refetch'],
   },
@@ -163,6 +164,8 @@ const sendSendGridTemplateEmail = QoreAppCreator.createLocalizedAction<typeof op
       connectionFields: ['token'],
       ErrorClass: SendGridError,
     });
+
+    checkPathId(templateId, 'templateId', SendGridError);
 
     const client = createSendGridClient(token);
 

@@ -1,4 +1,5 @@
 import { PatreonCreatorClient } from 'patreon-api.ts';
+import { IChoicePage } from '../../../global/helpers/choice-list';
 import { fetchConfirmed } from '../../../global/helpers/redirected-write';
 import { PATREON_URL } from '../constants';
 
@@ -22,3 +23,12 @@ export const createPatreonClient = (token: string) => {
 
   return client;
 };
+
+/** The service gives the position of the next page; the last page has none */
+export const toPatreonChoicePage = <Item>(response: {
+  data: Item[];
+  meta?: { pagination?: { cursors?: { next?: string | null } | null } };
+}): IChoicePage<Item> => ({
+  items: response.data,
+  next: response.meta?.pagination?.cursors?.next,
+});

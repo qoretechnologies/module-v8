@@ -4,6 +4,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { PATREON_APP_NAME, PatreonError } from '../constants';
 import { createPatreonClient } from '../helpers/constants';
 import { getPatreonCampaignAllowedValues } from '../helpers/get-campaign-allowed-values';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'list_posts';
 
@@ -11,6 +12,7 @@ const options = {
   campaignId: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getPatreonCampaignAllowedValues,
   },
   count: {
@@ -38,6 +40,8 @@ const listPosts = QoreAppCreator.createLocalizedAction<typeof options>({
 
     const { count = 20, cursor } = obj || {};
 
+    const campaign = encodePathId(campaignId, 'campaignId', PatreonError);
+
     try {
       const client = createPatreonClient(token);
       const query = QueryBuilder.campaignPosts
@@ -60,7 +64,7 @@ const listPosts = QoreAppCreator.createLocalizedAction<typeof options>({
           count,
         });
 
-      const response = await client.fetchCampaignPosts(campaignId, query);
+      const response = await client.fetchCampaignPosts(campaign, query);
 
       return {
         posts: response.data.map((post) => {

@@ -8,6 +8,7 @@ import { asanaStoryEventInfoType } from '../response-types';
 import { deregisterAsanaWebhook } from './helpers';
 import { Debugger } from '../../../utils/Debugger';
 import { asanaClient } from '../client';
+import { apiPath, checkPathId } from '../../../global/helpers/path-id';
 
 const asanaNewTaskStoryTrigger = QoreAppCreator.createLocalizedTrigger({
   app: ASANA_APP_NAME,
@@ -24,12 +25,14 @@ const asanaNewTaskStoryTrigger = QoreAppCreator.createLocalizedTrigger({
       type: 'string',
       required: true,
       depends_on: ['workspace'],
+      allowed_values_creatable: true,
       get_allowed_values: getAsanaWorkspaceProjectIdAllowedValues,
     },
     task: {
       type: 'string',
       required: true,
       depends_on: ['project'],
+      allowed_values_creatable: true,
       get_allowed_values: getAsanaTaskIdAllowedValues,
     },
   },
@@ -44,6 +47,8 @@ const asanaNewTaskStoryTrigger = QoreAppCreator.createLocalizedTrigger({
     if (!task) {
       throw new Error('Task is required to register New Task Story Asana webhook');
     }
+
+    checkPathId(task, 'task');
 
     const { data } = await QorusRequest.post<any>(
       {
@@ -154,11 +159,13 @@ const asanaNewTaskStoryTrigger = QoreAppCreator.createLocalizedTrigger({
       return mockData;
     }
 
+    checkPathId(task, 'task');
+
     try {
       const [userResult, parentResult, storiesResult] = await Promise.allSettled([
         asanaClient.get('users/me', { token, objectPath: 'data' }),
-        asanaClient.get(`tasks/${task}`, { token, objectPath: 'data' }),
-        asanaClient.get(`tasks/${task}/stories`, { token, objectPath: 'data' }),
+        asanaClient.get(apiPath`tasks/${task}`, { token, objectPath: 'data' }),
+        asanaClient.get(apiPath`tasks/${task}/stories`, { token, objectPath: 'data' }),
       ]);
 
       const event = { ...mockData };

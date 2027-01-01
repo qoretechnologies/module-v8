@@ -18,7 +18,8 @@ const AsanaAppEn = {
         project: {
           displayName: 'Project ID',
           shortDesc: 'The project containing the completed tasks',
-          longDesc: 'The unique identifier of the project where task completions will be monitored',
+          longDesc:
+            'The unique identifier of the project where task completions will be monitored. The list of choices has at most the first 1000 projects; for another one, type its ID',
         },
         workspace: {
           displayName: 'Workspace ID',
@@ -38,13 +39,13 @@ const AsanaAppEn = {
           displayName: 'Project ID',
           shortDesc: 'The project containing the tasks with attachments',
           longDesc:
-            'The unique identifier of the project where attachment activities will be monitored',
+            'The unique identifier of the project where attachment activities will be monitored. The list of choices has at most the first 1000 projects; for another one, type its ID',
         },
         task: {
           displayName: 'Task ID (optional)',
           shortDesc: 'Specific task to monitor for attachments',
           longDesc:
-            'The unique identifier of a specific task to monitor. If not provided, attachments from all tasks in the project will trigger the workflow',
+            'The unique identifier of a specific task to monitor. If not provided, attachments from all tasks in the project will trigger the workflow. The list of choices has at most the first 1000 tasks; for another one, type its ID',
         },
         workspace: {
           displayName: 'Workspace ID',
@@ -63,7 +64,8 @@ const AsanaAppEn = {
         project: {
           displayName: 'Project ID',
           shortDesc: 'The project containing the parent task',
-          longDesc: 'The unique identifier of the project where the parent task exists',
+          longDesc:
+            'The unique identifier of the project where the parent task exists. The list of choices has at most the first 1000 projects; for another one, type its ID',
         },
         workspace: {
           displayName: 'Workspace ID',
@@ -74,7 +76,7 @@ const AsanaAppEn = {
           displayName: 'Parent task ID',
           shortDesc: 'The parent task containing the subtasks',
           longDesc:
-            'The unique identifier of the parent task whose subtasks will be monitored for completion',
+            'The unique identifier of the parent task whose subtasks will be monitored for completion. The list of choices has at most the first 1000 tasks; for another one, type its ID',
         },
       },
       event_info: AsanaEventInfo,
@@ -89,7 +91,7 @@ const AsanaAppEn = {
           displayName: 'Project ID',
           shortDesc: 'The project to monitor for new tasks',
           longDesc:
-            'The unique identifier of the project where new task creation will be monitored',
+            'The unique identifier of the project where new task creation will be monitored. The list of choices has at most the first 1000 projects; for another one, type its ID',
         },
         workspace: {
           displayName: 'Workspace ID',
@@ -123,7 +125,8 @@ const AsanaAppEn = {
         project: {
           displayName: 'Project ID',
           shortDesc: 'The project containing the task',
-          longDesc: 'The unique identifier of the project where the task exists',
+          longDesc:
+            'The unique identifier of the project where the task exists. The list of choices has at most the first 1000 projects; for another one, type its ID',
         },
         workspace: {
           displayName: 'Workspace ID',
@@ -133,7 +136,8 @@ const AsanaAppEn = {
         task: {
           displayName: 'Task ID',
           shortDesc: 'The specific task to monitor for comments',
-          longDesc: 'The unique identifier of the task where comments will be monitored',
+          longDesc:
+            'The unique identifier of the task where comments will be monitored. The list of choices has at most the first 1000 tasks; for another one, type its ID',
         },
       },
       event_info: AsanaEventInfo,
@@ -147,7 +151,8 @@ const AsanaAppEn = {
         project: {
           displayName: 'Project ID',
           shortDesc: 'The project containing the task',
-          longDesc: 'The unique identifier of the project where the task exists',
+          longDesc:
+            'The unique identifier of the project where the task exists. The list of choices has at most the first 1000 projects; for another one, type its ID',
         },
         workspace: {
           displayName: 'Workspace ID',
@@ -157,7 +162,8 @@ const AsanaAppEn = {
         task: {
           displayName: 'Task ID',
           shortDesc: 'The specific task to monitor for activity',
-          longDesc: 'The unique identifier of the task where all activity will be monitored',
+          longDesc:
+            'The unique identifier of the task where all activity will be monitored. The list of choices has at most the first 1000 tasks; for another one, type its ID',
         },
       },
       event_info: AsanaEventInfo,
@@ -171,7 +177,8 @@ const AsanaAppEn = {
         project: {
           displayName: 'Project ID',
           shortDesc: 'The project containing the parent task',
-          longDesc: 'The unique identifier of the project where the parent task exists',
+          longDesc:
+            'The unique identifier of the project where the parent task exists. The list of choices has at most the first 1000 projects; for another one, type its ID',
         },
         workspace: {
           displayName: 'Workspace ID',
@@ -182,7 +189,7 @@ const AsanaAppEn = {
           displayName: 'Parent task ID',
           shortDesc: 'The parent task to monitor for new subtasks',
           longDesc:
-            'The unique identifier of the parent task where subtask creation will be monitored',
+            'The unique identifier of the parent task where subtask creation will be monitored. The list of choices has at most the first 1000 tasks; for another one, type its ID',
         },
       },
       event_info: AsanaEventInfo,
@@ -196,7 +203,8 @@ const AsanaAppEn = {
         project: {
           displayName: 'Project ID',
           shortDesc: 'The project containing the task',
-          longDesc: 'The unique identifier of the project where the task exists',
+          longDesc:
+            'The unique identifier of the project where the task exists. The list of choices has at most the first 1000 projects; for another one, type its ID',
         },
         workspace: {
           displayName: 'Workspace ID',
@@ -206,7 +214,8 @@ const AsanaAppEn = {
         task: {
           displayName: 'Task ID',
           shortDesc: 'The specific task to monitor for tag additions',
-          longDesc: 'The unique identifier of the task where tag additions will be monitored',
+          longDesc:
+            'The unique identifier of the task where tag additions will be monitored. The list of choices has at most the first 1000 tasks; for another one, type its ID',
         },
       },
       event_info: AsanaEventInfo,
@@ -266,7 +275,7 @@ const AsanaAppEn = {
           displayName: 'Project ID',
           shortDesc: 'The project containing the sections and tasks',
           longDesc:
-            'The unique identifier of the project where task movements between sections will be monitored',
+            'The unique identifier of the project where task movements between sections will be monitored. The list of choices has at most the first 1000 projects; for another one, type its ID',
         },
         workspace: {
           displayName: 'Workspace ID',

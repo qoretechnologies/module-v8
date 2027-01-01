@@ -396,8 +396,8 @@
           "message": "멤버를 조회할 캠페인 ID"
         },
         "app.UGF0cmVvbg.action.bGlzdF9jYW1wYWlnbl9tZW1iZXJz.option.Y2FtcGFpZ25JZA.desc": {
-          "source": "Select the campaign whose members you want to retrieve. This is a required field.",
-          "message": "멤버를 조회할 캠페인을 선택하세요. 필수 입력란입니다."
+          "source": "Select the campaign whose members you want to retrieve. This is a required field. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.",
+          "message": "멤버를 조회할 캠페인을 선택하세요. 필수 입력란입니다. 선택 항목에는 최근 1000개까지의 캠페인만 표시됩니다. 다른 캠페인은 ID를 입력하세요."
         },
         "app.UGF0cmVvbg.action.bGlzdF9jYW1wYWlnbl9tZW1iZXJz.option.Y291bnQ.display_name": {
           "source": "Count",
@@ -444,8 +444,8 @@
           "message": "조회할 캠페인의 ID"
         },
         "app.UGF0cmVvbg.action.Z2V0X2NhbXBhaWdu.option.Y2FtcGFpZ25JZA.desc": {
-          "source": "Select the campaign you want to get detailed information about. This is a required field.",
-          "message": "세부 정보를 가져올 캠페인을 선택하세요. 필수 입력란입니다."
+          "source": "Select the campaign you want to get detailed information about. This is a required field. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.",
+          "message": "세부 정보를 가져올 캠페인을 선택하세요. 필수 입력란입니다. 선택 항목에는 최근 1000개까지의 캠페인만 표시됩니다. 다른 캠페인은 ID를 입력하세요."
         },
         "app.UGF0cmVvbg.action.Z2V0X21lbWJlcg.display_name": {
           "source": "Get member",
@@ -468,8 +468,8 @@
           "message": "멤버를 필터링할 캠페인"
         },
         "app.UGF0cmVvbg.action.Z2V0X21lbWJlcg.option.Y2FtcGFpZ25JZA.desc": {
-          "source": "Optionally select a campaign to filter the member selection. This helps narrow down the member list when searching.",
-          "message": "멤버 선택을 필터링하려면 캠페인을 선택할 수 있습니다. 이를 통해 검색 시 멤버 목록을 좁힐 수 있습니다."
+          "source": "Optionally select a campaign to filter the member selection. This helps narrow down the member list when searching. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.",
+          "message": "멤버 선택을 필터링하려면 캠페인을 선택할 수 있습니다. 이를 통해 검색 시 멤버 목록을 좁힐 수 있습니다. 선택 항목에는 최근 1000개까지의 캠페인만 표시됩니다. 다른 캠페인은 ID를 입력하세요."
         },
         "app.UGF0cmVvbg.action.Z2V0X21lbWJlcg.option.bWVtYmVySWQ.display_name": {
           "source": "Member ID",
@@ -480,8 +480,8 @@
           "message": "가져올 멤버의 ID"
         },
         "app.UGF0cmVvbg.action.Z2V0X21lbWJlcg.option.bWVtYmVySWQ.desc": {
-          "source": "Select or enter the ID of the member (patron) whose details you want to retrieve. This is a required field.",
-          "message": "세부 정보를 조회할 멤버(후원자)의 ID를 선택하거나 입력하세요. 필수 입력란입니다."
+          "source": "Select or enter the ID of the member (patron) whose details you want to retrieve. This is a required field. The list of choices has at most the first 1000 members; for another one, type its ID.",
+          "message": "세부 정보를 조회할 멤버(후원자)의 ID를 선택하거나 입력하세요. 필수 입력란입니다. 선택 항목에는 처음 1000개까지의 멤버만 표시됩니다. 다른 멤버는 ID를 입력하세요."
         },
         "app.UGF0cmVvbg.action.bGlzdF9wb3N0cw.display_name": {
           "source": "List posts",
@@ -504,8 +504,8 @@
           "message": "게시물을 검색할 캠페인의 ID"
         },
         "app.UGF0cmVvbg.action.bGlzdF9wb3N0cw.option.Y2FtcGFpZ25JZA.desc": {
-          "source": "Select the campaign whose posts you want to retrieve. This is a required field.",
-          "message": "게시물을 조회할 캠페인을 선택합니다. 필수 필드입니다."
+          "source": "Select the campaign whose posts you want to retrieve. This is a required field. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.",
+          "message": "게시물을 조회할 캠페인을 선택합니다. 필수 필드입니다. 선택 항목에는 최근 1000개까지의 캠페인만 표시됩니다. 다른 캠페인은 ID를 입력하세요."
         },
         "app.UGF0cmVvbg.action.bGlzdF9wb3N0cw.option.Y291bnQ.display_name": {
           "source": "Count",
@@ -552,8 +552,8 @@
           "message": "게시물을 필터링할 캠페인"
         },
         "app.UGF0cmVvbg.action.Z2V0X3Bvc3Q.option.Y2FtcGFpZ25JZA.desc": {
-          "source": "Optionally select a campaign to filter the post selection. This helps narrow down the post list when searching.",
-          "message": "게시물 선택을 필터링하려면 캠페인을 선택할 수 있습니다. 이를 통해 검색 시 게시물 목록을 좁힐 수 있습니다."
+          "source": "Optionally select a campaign to filter the post selection. This helps narrow down the post list when searching. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.",
+          "message": "게시물 선택을 필터링하려면 캠페인을 선택할 수 있습니다. 이를 통해 검색 시 게시물 목록을 좁힐 수 있습니다. 선택 항목에는 최근 1000개까지의 캠페인만 표시됩니다. 다른 캠페인은 ID를 입력하세요."
         },
         "app.UGF0cmVvbg.action.Z2V0X3Bvc3Q.option.cG9zdElk.display_name": {
           "source": "Post ID",
@@ -564,8 +564,8 @@
           "message": "조회할 게시물 ID"
         },
         "app.UGF0cmVvbg.action.Z2V0X3Bvc3Q.option.cG9zdElk.desc": {
-          "source": "Select or enter the ID of the post whose details you want to retrieve. This is a required field.",
-          "message": "세부 정보를 조회할 게시물의 ID를 선택하거나 입력하세요. 필수 입력란입니다."
+          "source": "Select or enter the ID of the post whose details you want to retrieve. This is a required field. The list of choices has at most the first 1000 posts; for another one, type its ID.",
+          "message": "세부 정보를 조회할 게시물의 ID를 선택하거나 입력하세요. 필수 입력란입니다. 선택 항목에는 처음 1000개까지의 게시물만 표시됩니다. 다른 게시물은 ID를 입력하세요."
         },
         "app.UGF0cmVvbg.action.cGxlZGdlX3RyaWdnZXI.display_name": {
           "source": "Pledge event",
@@ -588,8 +588,8 @@
           "message": "후원금 이벤트를 모니터링할 캠페인"
         },
         "app.UGF0cmVvbg.action.cGxlZGdlX3RyaWdnZXI.option.Y2FtcGFpZ25JZA.desc": {
-          "source": "Select the campaign you want to monitor for pledge-related events. This is a required field.",
-          "message": "후원금 관련 이벤트를 모니터링할 캠페인을 선택합니다. 필수 필드입니다."
+          "source": "Select the campaign you want to monitor for pledge-related events. This is a required field. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.",
+          "message": "후원금 관련 이벤트를 모니터링할 캠페인을 선택합니다. 필수 필드입니다. 선택 항목에는 최근 1000개까지의 캠페인만 표시됩니다. 다른 캠페인은 ID를 입력하세요."
         },
         "app.UGF0cmVvbg.action.cGxlZGdlX3RyaWdnZXI.option.dHJpZ2dlcg.display_name": {
           "source": "Trigger event",
@@ -648,8 +648,8 @@
           "message": "멤버 이벤트를 모니터링할 캠페인"
         },
         "app.UGF0cmVvbg.action.bWVtYmVyX3RyaWdnZXI.option.Y2FtcGFpZ25JZA.desc": {
-          "source": "Select the campaign you want to monitor for member-related events. This is a required field.",
-          "message": "멤버 관련 이벤트를 모니터링할 캠페인을 선택합니다. 필수 필드입니다."
+          "source": "Select the campaign you want to monitor for member-related events. This is a required field. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.",
+          "message": "멤버 관련 이벤트를 모니터링할 캠페인을 선택합니다. 필수 필드입니다. 선택 항목에는 최근 1000개까지의 캠페인만 표시됩니다. 다른 캠페인은 ID를 입력하세요."
         },
         "app.UGF0cmVvbg.action.bWVtYmVyX3RyaWdnZXI.option.dHJpZ2dlcg.display_name": {
           "source": "Trigger event",
@@ -708,8 +708,8 @@
           "message": "게시물 이벤트를 모니터링할 캠페인"
         },
         "app.UGF0cmVvbg.action.cG9zdF90cmlnZ2Vy.option.Y2FtcGFpZ25JZA.desc": {
-          "source": "Select the campaign you want to monitor for post-related events. This is a required field.",
-          "message": "게시물 관련 이벤트를 모니터링할 캠페인을 선택합니다. 필수 필드입니다."
+          "source": "Select the campaign you want to monitor for post-related events. This is a required field. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.",
+          "message": "게시물 관련 이벤트를 모니터링할 캠페인을 선택합니다. 필수 필드입니다. 선택 항목에는 최근 1000개까지의 캠페인만 표시됩니다. 다른 캠페인은 ID를 입력하세요."
         },
         "app.UGF0cmVvbg.action.cG9zdF90cmlnZ2Vy.option.dHJpZ2dlcg.display_name": {
           "source": "Trigger event",

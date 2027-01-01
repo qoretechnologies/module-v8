@@ -1176,8 +1176,8 @@
           "message": "사용할 SendGrid 템플릿"
         },
         "app.U2VuZEdyaWQ.action.c2VuZF90ZW1wbGF0ZV9lbWFpbA.option.dGVtcGxhdGVJZA.desc": {
-          "source": "Select the dynamic template to use for this email. The template must be created in your SendGrid account.",
-          "message": "이 이메일에 사용할 동적 템플릿을 선택합니다. 템플릿은 SendGrid 계정에 생성되어 있어야 합니다."
+          "source": "Select the dynamic template to use for this email. The template must be created in your SendGrid account. The list of choices has at most the first 1000 templates; for another one, type its ID. Check it: a wrong ID can hit another template.",
+          "message": "이 이메일에 사용할 동적 템플릿을 선택합니다. 템플릿은 SendGrid 계정에 생성되어 있어야 합니다. 선택 항목에는 처음 1000개까지의 템플릿만 표시됩니다. 다른 템플릿은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 템플릿에 영향을 줄 수 있습니다."
         },
         "app.U2VuZEdyaWQ.action.c2VuZF90ZW1wbGF0ZV9lbWFpbA.option.dmFsdWVz.display_name": {
           "source": "Template values",

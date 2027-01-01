@@ -37,7 +37,7 @@ const PatreonAppEn = {
           displayName: 'Campaign ID',
           shortDesc: 'The ID of the campaign to retrieve members from',
           longDesc:
-            'Select the campaign whose members you want to retrieve. This is a required field.',
+            'Select the campaign whose members you want to retrieve. This is a required field. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.',
         },
         count: {
           displayName: 'Count',
@@ -63,7 +63,7 @@ const PatreonAppEn = {
           displayName: 'Campaign ID',
           shortDesc: 'The ID of the campaign to retrieve',
           longDesc:
-            'Select the campaign you want to get detailed information about. This is a required field.',
+            'Select the campaign you want to get detailed information about. This is a required field. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.',
         },
       },
     },
@@ -77,13 +77,13 @@ const PatreonAppEn = {
           displayName: 'Campaign ID',
           shortDesc: 'The campaign to filter members from',
           longDesc:
-            'Optionally select a campaign to filter the member selection. This helps narrow down the member list when searching.',
+            'Optionally select a campaign to filter the member selection. This helps narrow down the member list when searching. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.',
         },
         memberId: {
           displayName: 'Member ID',
           shortDesc: 'The ID of the member to retrieve',
           longDesc:
-            'Select or enter the ID of the member (patron) whose details you want to retrieve. This is a required field.',
+            'Select or enter the ID of the member (patron) whose details you want to retrieve. This is a required field. The list of choices has at most the first 1000 members; for another one, type its ID.',
         },
       },
     },
@@ -97,7 +97,7 @@ const PatreonAppEn = {
           displayName: 'Campaign ID',
           shortDesc: 'The ID of the campaign to retrieve posts from',
           longDesc:
-            'Select the campaign whose posts you want to retrieve. This is a required field.',
+            'Select the campaign whose posts you want to retrieve. This is a required field. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.',
         },
         count: {
           displayName: 'Count',
@@ -123,13 +123,13 @@ const PatreonAppEn = {
           displayName: 'Campaign ID',
           shortDesc: 'The campaign to filter posts from',
           longDesc:
-            'Optionally select a campaign to filter the post selection. This helps narrow down the post list when searching.',
+            'Optionally select a campaign to filter the post selection. This helps narrow down the post list when searching. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.',
         },
         postId: {
           displayName: 'Post ID',
           shortDesc: 'The ID of the post to retrieve',
           longDesc:
-            'Select or enter the ID of the post whose details you want to retrieve. This is a required field.',
+            'Select or enter the ID of the post whose details you want to retrieve. This is a required field. The list of choices has at most the first 1000 posts; for another one, type its ID.',
         },
       },
     },
@@ -145,7 +145,7 @@ const PatreonAppEn = {
           displayName: 'Campaign ID',
           shortDesc: 'The campaign to monitor for pledge events',
           longDesc:
-            'Select the campaign you want to monitor for pledge-related events. This is a required field.',
+            'Select the campaign you want to monitor for pledge-related events. This is a required field. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.',
         },
         trigger: {
           displayName: 'Trigger event',
@@ -165,7 +165,7 @@ const PatreonAppEn = {
           displayName: 'Campaign ID',
           shortDesc: 'The campaign to monitor for member events',
           longDesc:
-            'Select the campaign you want to monitor for member-related events. This is a required field.',
+            'Select the campaign you want to monitor for member-related events. This is a required field. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.',
         },
         trigger: {
           displayName: 'Trigger event',
@@ -185,7 +185,7 @@ const PatreonAppEn = {
           displayName: 'Campaign ID',
           shortDesc: 'The campaign to monitor for post events',
           longDesc:
-            'Select the campaign you want to monitor for post-related events. This is a required field.',
+            'Select the campaign you want to monitor for post-related events. This is a required field. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.',
         },
         trigger: {
           displayName: 'Trigger event',

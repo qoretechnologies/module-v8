@@ -2,6 +2,7 @@ import { IQoreAllowedValue, TQoreGetAllowedValuesFunction } from '@qoretechnolog
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { SENDGRID_CONN_OPTIONS, SendGridError } from '../constants';
 import { createSendGridClient } from './constants';
+import { readChoices } from '../../../global/helpers/choice-list';
 
 interface ISendGridTemplate {
   id: string;
@@ -14,9 +15,30 @@ interface ISendGridTemplate {
   }>;
 }
 
+/** With a page size the service gives the templates in "result", and the address of the next page */
 interface ISendGridTemplatesResponse {
-  templates: ISendGridTemplate[];
+  result?: ISendGridTemplate[];
+  templates?: ISendGridTemplate[];
+  _metadata?: { next?: string };
 }
+
+const PAGE_SIZE = 200;
+
+/** The token of the next page stands in its address */
+const getNextPageToken = (next?: string): string | undefined => {
+  if (!next) {
+    return undefined;
+  }
+  const token = new URL(next, 'https://api.sendgrid.com').searchParams.get('page_token');
+
+  if (!token) {
+    throw new SendGridError(
+      'The list is incomplete: the service said that it has more entries, but not where they start'
+    );
+  }
+
+  return token;
+};
 
 const mapTemplateToAllowedValue = (template: ISendGridTemplate): IQoreAllowedValue<string> => {
   const version = template.versions.find((v) => v.active === 1);
@@ -41,15 +63,27 @@ export const getSendGridTemplateAllowedValues: TQoreGetAllowedValuesFunction<
   const client = createSendGridClient(token);
 
   try {
-    const [response] = await client.request({
-      url: '/v3/templates',
-      qs: { generations: 'dynamic' },
-      method: 'GET',
-    });
+    return await readChoices(
+      'SendGrid, templates',
+      async (position) => {
+        const [response] = await client.request({
+          url: '/v3/templates',
+          qs: {
+            generations: 'dynamic',
+            page_size: PAGE_SIZE,
+            ...(position && { page_token: position }),
+          },
+          method: 'GET',
+        });
+        const data = response.body as ISendGridTemplatesResponse;
 
-    const data = response.body as ISendGridTemplatesResponse;
-
-    return (data.templates || []).map(mapTemplateToAllowedValue);
+        return {
+          items: data.result ?? data.templates,
+          next: getNextPageToken(data._metadata?.next),
+        };
+      },
+      mapTemplateToAllowedValue
+    );
   } catch (error) {
     throw new SendGridError(
       `Failed to fetch allowed values for templates: ${error.message || error}`

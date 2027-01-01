@@ -4,6 +4,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { PATREON_APP_NAME, PatreonError } from '../constants';
 import { createPatreonClient } from '../helpers/constants';
 import { getPatreonCampaignAllowedValues } from '../helpers/get-campaign-allowed-values';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'get_campaign';
 
@@ -11,6 +12,7 @@ const options = {
   campaignId: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getPatreonCampaignAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -27,6 +29,8 @@ const getCampaign = QoreAppCreator.createLocalizedAction<typeof options>({
       optionFields: ['campaignId'],
       ErrorClass: PatreonError,
     });
+
+    const campaign = encodePathId(campaignId, 'campaignId', PatreonError);
 
     try {
       const client = createPatreonClient(token);
@@ -59,7 +63,7 @@ const getCampaign = QoreAppCreator.createLocalizedAction<typeof options>({
         ],
       });
 
-      const response = await client.fetchCampaign(campaignId, query);
+      const response = await client.fetchCampaign(campaign, query);
 
       return {
         id: response.data.id,

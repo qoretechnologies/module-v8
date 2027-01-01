@@ -1176,8 +1176,8 @@
           "message": "Šablóna SendGrid, ktorá sa má použiť"
         },
         "app.U2VuZEdyaWQ.action.c2VuZF90ZW1wbGF0ZV9lbWFpbA.option.dGVtcGxhdGVJZA.desc": {
-          "source": "Select the dynamic template to use for this email. The template must be created in your SendGrid account.",
-          "message": "Vyberte dynamickú šablónu, ktorá sa má použiť pre tento e-mail. Šablóna musí byť vytvorená vo vašom účte SendGrid."
+          "source": "Select the dynamic template to use for this email. The template must be created in your SendGrid account. The list of choices has at most the first 1000 templates; for another one, type its ID. Check it: a wrong ID can hit another template.",
+          "message": "Vyberte dynamickú šablónu, ktorá sa má použiť pre tento e-mail. Šablóna musí byť vytvorená vo vašom účte SendGrid. Ponuka obsahuje najviac prvých 1000 šablón; pre inú zadajte jej ID. Skontrolujte ho: nesprávne ID môže zasiahnuť inú šablónu."
         },
         "app.U2VuZEdyaWQ.action.c2VuZF90ZW1wbGF0ZV9lbWFpbA.option.dmFsdWVz.display_name": {
           "source": "Template values",

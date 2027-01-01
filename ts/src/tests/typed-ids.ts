@@ -237,23 +237,36 @@ const SERVICES: Record<string, IService> = {
   },
   airtable: {
     page: ({ pathname }, number) =>
-      pathname.startsWith('/v0/meta/')
-        ? { tables: [{ id: '7', name: 't', fields: [], primaryFieldId: 'f1' }] }
-        : {
-            records: page(number * 100, 100).map(({ id, name }) => ({
-              id: `rec${id}`,
-              fields: { f1: name },
-            })),
-            // the service stops at the number of records that it is asked for; the first answer has the table
-            ...(number < 10 && { offset: `o${number + 1}` }),
-          },
+      pathname === '/v0/meta/bases'
+        ? {
+            bases: page(number * 1000, 1000).map(({ id, name }) => ({ id: `app${id}`, name })),
+            offset: `o${number + 1}`,
+          }
+        : pathname.startsWith('/v0/meta/')
+          ? { tables: [{ id: '7', name: 't', fields: [], primaryFieldId: 'f1' }] }
+          : {
+              records: page(number * 100, 100).map(({ id, name }) => ({
+                id: `rec${id}`,
+                fields: { f1: name },
+              })),
+              // the service stops at the number of records that it is asked for; the first answer has the table
+              ...(number < 10 && { offset: `o${number + 1}` }),
+            },
     // the answer to a deletion has the ID of the record, as the address has it
     answer: ({ pathname }) => ({
       id: pathname.split('/').pop(),
       deleted: true,
       fields: {},
       tables: [],
+      records: [],
     }),
+  },
+  asana: {
+    page: (_url, number) => ({
+      data: page(number * 100, 100).map(({ id, name }) => ({ gid: `${id}`, name })),
+      next_page: { offset: `o${number + 1}` },
+    }),
+    answer: () => ({ data: { gid: '1' } }),
   },
   attio: {
     page: (url) => {
@@ -899,6 +912,24 @@ const SERVICES: Record<string, IService> = {
     opts: { properties: {} },
     reads: /\/search |\/query /,
   },
+  hubspot: {
+    page: (_url, number) => ({
+      hasMore: true,
+      offset: number + 1,
+      lists: page(number * 100, 100).map(({ id, name }) => ({ listId: `${id}`, name })),
+    }),
+    answer: () => ({ list: { objectTypeId: '0-1' }, results: [], total: 0 }),
+  },
+  patreon: {
+    page: (_url, number) => ({
+      data: page(number * 100, 100).map(({ id }) => ({ id: `${id}`, attributes: {} })),
+      meta: { pagination: { total: TOTAL, cursors: { next: `c${number + 1}` } } },
+    }),
+    answer: ({ pathname }) =>
+      /\/(posts|members)$/.test(pathname)
+        ? { data: [], meta: { pagination: { total: 0, cursors: { next: null } } } }
+        : { data: { id: '1', attributes: {} } },
+  },
   odoo: {
     page: ({ pathname }, number) =>
       pathname.endsWith('/fields_get') ? ODOO_FIELDS : page(number * 500, 500),
@@ -961,13 +992,28 @@ const SERVICES: Record<string, IService> = {
     extraOpts: { line_items: [{ amount: 1, account_id: '1', item_id: '1' }] },
   },
   sendgrid: {
-    page: ({ pathname }) =>
-      pathname.endsWith('/recipients')
+    page: ({ pathname }, number) =>
+      pathname === '/v3/templates'
         ? {
-            recipients: page(0, 1000).map(({ id }) => ({ id: `c${id}`, email: `${id}@a.example` })),
+            result: page(number * 200, 200).map(({ id, name }) => ({
+              id: `d-${id}`,
+              name,
+              versions: [],
+            })),
+            _metadata: { next: `https://api.sendgrid.com/v3/templates?page_token=t${number + 1}` },
           }
-        : page(0, 500).map(({ id }) => ({ email: `${id}@a.example`, created: 1, reason: 'r' })),
-    answer: () => [{ email: 'a@a.example', created: 1, reason: 'r' }],
+        : pathname.endsWith('/recipients')
+          ? {
+              recipients: page(0, 1000).map(({ id }) => ({
+                id: `c${id}`,
+                email: `${id}@a.example`,
+              })),
+            }
+          : page(0, 500).map(({ id }) => ({ email: `${id}@a.example`, created: 1, reason: 'r' })),
+    answer: ({ pathname }) =>
+      pathname.startsWith('/v3/templates')
+        ? { id: 'd-1', versions: [] }
+        : [{ email: 'a@a.example', created: 1, reason: 'r' }],
     opts: (action) => (action === 'delete_blocks' ? { deleteAll: false } : {}),
     // the action needs the addresses or this one
     emptyOpts: { deleteAll: true },
@@ -1369,6 +1415,7 @@ describe('A typed ID', () => {
 const OPTIONAL_DONE = [
   'active-campaign',
   'active-directory',
+  'asana',
   'attio',
   'azure-devops',
   'brevo',
@@ -1382,6 +1429,7 @@ const OPTIONAL_DONE = [
   'google-sheets',
   'helpscout',
   'odoo',
+  'patreon',
   'quickbooks',
   'sendgrid',
   'sentry',
@@ -1419,6 +1467,8 @@ const optionalLimitOf = ({ app, getter }: IField): IIncomplete | undefined =>
   incomplete[app]?.[getter] ?? OPTIONAL_EXTRA[app]?.[getter];
 /** Optional fields whose value only chooses another option's list and is not sent by the action */
 const OPTIONAL_NOT_SENT = new Set([
+  'patreon/get_member/campaignId',
+  'patreon/get_post/campaignId',
   'google-chat/delete_message/spaceId',
   'google-chat/get_member/spaceId',
   'google-chat/get_message/spaceId',
@@ -1716,11 +1766,9 @@ describe('A typed ID of another field', () => {
   ];
   /** The apps in which such a function sends a typed ID */
   const WITH_LOOKUPS = [
-    ...'active-campaign attio azure-devops bigml calendly contentful facebook-pages'.split(' '),
-    ...'firestore google-ads google-docs google-forms google-sheets google-tasks helpscout'.split(
-      ' '
-    ),
-    ...'survey-monkey zendesk'.split(' '),
+    ...'active-campaign airtable asana attio azure-devops bigml calendly contentful'.split(' '),
+    ...'facebook-pages firestore google-ads google-docs google-forms google-sheets'.split(' '),
+    ...'google-tasks helpscout hubspot sendgrid survey-monkey zendesk'.split(' '),
   ];
   /** The functions of an action that ask the service for something while the user fills in the form */
   const lookupsOf = (item: any) => {

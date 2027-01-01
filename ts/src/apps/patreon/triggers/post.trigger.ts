@@ -5,6 +5,7 @@ import { PATREON_APP_NAME, PatreonError } from '../constants';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
 import { createPatreonClient } from '../helpers/constants';
 import { QueryBuilder } from 'patreon-api.ts';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'post_trigger';
 
@@ -12,6 +13,7 @@ const options = {
   campaignId: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getPatreonCampaignAllowedValues,
   },
   trigger: {
@@ -53,6 +55,8 @@ const PostTrigger = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: PatreonError,
     });
 
+    const campaign = encodePathId(campaignId, 'campaignId', PatreonError);
+
     try {
       const client = createPatreonClient(token);
       const query = QueryBuilder.campaignPosts
@@ -77,7 +81,7 @@ const PostTrigger = QoreAppCreator.createLocalizedTrigger({
           count: 1,
         });
 
-      const response = await client.fetchCampaignPosts(campaignId, query);
+      const response = await client.fetchCampaignPosts(campaign, query);
 
       return response.data[0];
     } catch (error) {

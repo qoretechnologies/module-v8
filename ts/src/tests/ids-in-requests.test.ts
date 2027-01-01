@@ -202,3 +202,25 @@ describe('A request of Airtable', () => {
     expect(result).toBe('appLast');
   });
 });
+
+it.each(['get_member/memberId', 'get_post/postId'])(
+  'checks the campaign of Patreon before the choices of %s are read',
+  async (name) => {
+    const [action, option] = name.split('/');
+    const { get_allowed_values } = itemOf('patreon', action).options[option];
+    const call = (campaignId: string) =>
+      run(() => get_allowed_values({ conn_opts: inventedConnection, opts: { campaignId } }), {
+        data: [],
+        meta: { pagination: { total: 0, cursors: { next: null } } },
+      });
+    const { requests, error } = await call(ID);
+    expect(error).toBeUndefined();
+    expect(requests).toHaveLength(1);
+    expect(requests[0].split(' ')[1]).toContain(`/campaigns/${SENT}/`);
+    for (const id of WRONG) {
+      const { requests: sent, error: refused } = await call(id);
+      expect([id, sent]).toEqual([id, []]);
+      expect(refused?.message).toContain('campaignId');
+    }
+  }
+);

@@ -1209,8 +1209,14 @@ rest_modifiers: {
       the resolver first; see @ref typescriptactioninterface_tenant_hooks_order
     - a field whose list of choices has only the first or the most recent entries of the service also takes a typed ID in
       these apps, too, with the same checks and descriptions as in version 1.6: Active Directory (users and groups),
-      Airtable (records), ClickUp (documents and chat channels), Contentful (spaces, environments, content types,
-      entries and assets) and YouTube (channels, playlists and videos)
+      Airtable (bases and records), Asana (projects and tasks), ClickUp (documents and chat channels), Contentful
+      (spaces, environments, content types, entries and assets), HubSpot (lists), Patreon (campaigns, members and
+      posts), SendGrid (templates) and YouTube (channels, playlists and videos)
+    - the choices of Airtable (bases), Asana (projects and tasks), Patreon (campaigns, members and posts) and SendGrid
+      (templates) have up to 1000 entries; before, they had only the first page of the service
+    - Airtable: "list bases" starts at the given offset; before, the offset was ignored
+    - Airtable: a quote or a backslash in the filter of "list records" is part of the value, and a backslash in a search
+      in a table, too; a base of a table is found by its name also if the account has more than 1000 bases
     - Contentful: the trigger "watch event" gets the events of the chosen environment; before, it got those of "master"
       for every choice
     - Active Directory: a quote in the filter of "list users" and "new user" is part of the value

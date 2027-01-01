@@ -8,6 +8,7 @@ import { asanaTaskTagEventInfoType } from '../response-types';
 import { deregisterAsanaWebhook } from './helpers';
 import { Debugger } from '../../../utils/Debugger';
 import { asanaClient } from '../client';
+import { apiPath, checkPathId } from '../../../global/helpers/path-id';
 
 const asanaNewTaskTagTrigger = QoreAppCreator.createLocalizedTrigger({
   app: ASANA_APP_NAME,
@@ -24,12 +25,14 @@ const asanaNewTaskTagTrigger = QoreAppCreator.createLocalizedTrigger({
       type: 'string',
       required: true,
       depends_on: ['workspace'],
+      allowed_values_creatable: true,
       get_allowed_values: getAsanaWorkspaceProjectIdAllowedValues,
     },
     task: {
       type: 'string',
       required: true,
       depends_on: ['project'],
+      allowed_values_creatable: true,
       get_allowed_values: getAsanaTaskIdAllowedValues,
     },
   },
@@ -44,6 +47,8 @@ const asanaNewTaskTagTrigger = QoreAppCreator.createLocalizedTrigger({
     if (!task) {
       throw new Error('Task is required to register New Task Tag Asana webhook');
     }
+
+    checkPathId(task, 'task');
 
     const { data } = await QorusRequest.post<any>(
       {
@@ -152,11 +157,13 @@ const asanaNewTaskTagTrigger = QoreAppCreator.createLocalizedTrigger({
       return mockData;
     }
 
+    checkPathId(taskId, 'task');
+
     try {
       const [userResult, parentResult, tagsResult] = await Promise.allSettled([
         asanaClient.get('users/me', { token, objectPath: 'data' }),
-        asanaClient.get(`tasks/${taskId}`, { token, objectPath: 'data' }),
-        asanaClient.get(`tasks/${taskId}/tags`, { token, objectPath: 'data' }),
+        asanaClient.get(apiPath`tasks/${taskId}`, { token, objectPath: 'data' }),
+        asanaClient.get(apiPath`tasks/${taskId}/tags`, { token, objectPath: 'data' }),
       ]);
 
       const event = { ...mockData };

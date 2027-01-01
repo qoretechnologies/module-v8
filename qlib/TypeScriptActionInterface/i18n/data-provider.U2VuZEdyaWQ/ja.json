@@ -1176,8 +1176,8 @@
           "message": "使用するSendGridテンプレート"
         },
         "app.U2VuZEdyaWQ.action.c2VuZF90ZW1wbGF0ZV9lbWFpbA.option.dGVtcGxhdGVJZA.desc": {
-          "source": "Select the dynamic template to use for this email. The template must be created in your SendGrid account.",
-          "message": "このメールに使用するダイナミックテンプレートを選択します。テンプレートはSendGridアカウントで作成されている必要があります。"
+          "source": "Select the dynamic template to use for this email. The template must be created in your SendGrid account. The list of choices has at most the first 1000 templates; for another one, type its ID. Check it: a wrong ID can hit another template.",
+          "message": "このメールに使用するダイナミックテンプレートを選択します。テンプレートはSendGridアカウントで作成されている必要があります。選択肢に表示されるのは最初の 1000 件までのテンプレートです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のテンプレートに影響することがあります。"
         },
         "app.U2VuZEdyaWQ.action.c2VuZF90ZW1wbGF0ZV9lbWFpbA.option.dmFsdWVz.display_name": {
           "source": "Template values",

@@ -480,8 +480,8 @@
           "message": "Airtable Base 的 ID"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.YmFzZV9pZA.desc": {
-          "source": "Select the Airtable base that contains the table you want to query",
-          "message": "選擇包含您想要查詢之資料表的 Airtable Base"
+          "source": "Select the Airtable base that contains the table you want to query. The list of choices has at most the first 1000 bases; for another one, type its ID",
+          "message": "選擇包含您想要查詢之資料表的 Airtable Base。選項最多包含前 1000 個 Base；如需其他 Base，請輸入其 ID"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.dGFibGVfaWQ.display_name": {
           "source": "Table ID",
@@ -2460,8 +2460,8 @@
           "message": "Airtable Base 的 ID"
         },
         "app.QWlydGFibGU.action.Z2V0X3JlY29yZA.option.YmFzZV9pZA.desc": {
-          "source": "Select the Airtable base that contains the table with the record you want to retrieve",
-          "message": "選擇包含您要擷取記錄之資料表的 Airtable Base"
+          "source": "Select the Airtable base that contains the table with the record you want to retrieve. The list of choices has at most the first 1000 bases; for another one, type its ID",
+          "message": "選擇包含您要擷取記錄之資料表的 Airtable Base。選項最多包含前 1000 個 Base；如需其他 Base，請輸入其 ID"
         },
         "app.QWlydGFibGU.action.Z2V0X3JlY29yZA.option.dGFibGVfaWQ.display_name": {
           "source": "Table ID",
@@ -2508,8 +2508,8 @@
           "message": "Airtable Base 的 ID"
         },
         "app.QWlydGFibGU.action.Y3JlYXRlX3JlY29yZA.option.YmFzZV9pZA.desc": {
-          "source": "Select the Airtable base where you want to create the new record",
-          "message": "選擇要在其中建立新記錄的 Airtable Base"
+          "source": "Select the Airtable base where you want to create the new record. The list of choices has at most the first 1000 bases; for another one, type its ID. Check it: a wrong ID can hit another base",
+          "message": "選擇要在其中建立新記錄的 Airtable Base。選項最多包含前 1000 個 Base；如需其他 Base，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他 Base"
         },
         "app.QWlydGFibGU.action.Y3JlYXRlX3JlY29yZA.option.dGFibGVfaWQ.display_name": {
           "source": "Table ID",
@@ -2544,8 +2544,8 @@
           "message": "Airtable Base 的 ID"
         },
         "app.QWlydGFibGU.action.ZGVsZXRlX3JlY29yZA.option.YmFzZV9pZA.desc": {
-          "source": "Select the Airtable base that contains the table with the record to delete",
-          "message": "選擇包含要刪除之記錄資料表的 Airtable Base"
+          "source": "Select the Airtable base that contains the table with the record to delete. The list of choices has at most the first 1000 bases; for another one, type its ID. Check it: a wrong ID can hit another base",
+          "message": "選擇包含要刪除之記錄資料表的 Airtable Base。選項最多包含前 1000 個 Base；如需其他 Base，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他 Base"
         },
         "app.QWlydGFibGU.action.ZGVsZXRlX3JlY29yZA.option.dGFibGVfaWQ.display_name": {
           "source": "Table ID",
@@ -2616,8 +2616,8 @@
           "message": "Airtable Base 的 ID"
         },
         "app.QWlydGFibGU.action.bGlzdF90YWJsZXM.option.YmFzZV9pZA.desc": {
-          "source": "Select the Airtable base for which you want to list all available tables",
-          "message": "選擇您想要列出所有可用資料表的 Airtable Base"
+          "source": "Select the Airtable base for which you want to list all available tables. The list of choices has at most the first 1000 bases; for another one, type its ID",
+          "message": "選擇您想要列出所有可用資料表的 Airtable Base。選項最多包含前 1000 個 Base；如需其他 Base，請輸入其 ID"
         },
         "app.QWlydGFibGU.action.bmV3X3JlY29yZA.display_name": {
           "source": "New record",
@@ -2640,8 +2640,8 @@
           "message": "要監控的 Airtable Base ID"
         },
         "app.QWlydGFibGU.action.bmV3X3JlY29yZA.option.YmFzZV9pZA.desc": {
-          "source": "Select the Airtable base that contains the table you want to monitor for new records",
-          "message": "選擇包含您要監控新增記錄之資料表的 Airtable Base"
+          "source": "Select the Airtable base that contains the table you want to monitor for new records. The list of choices has at most the first 1000 bases; for another one, type its ID",
+          "message": "選擇包含您要監控新增記錄之資料表的 Airtable Base。選項最多包含前 1000 個 Base；如需其他 Base，請輸入其 ID"
         },
         "app.QWlydGFibGU.action.bmV3X3JlY29yZA.option.dGFibGVfaWQ.display_name": {
           "source": "Table ID",
@@ -2688,8 +2688,8 @@
           "message": "要監控的 Airtable Base ID"
         },
         "app.QWlydGFibGU.action.dXBkYXRlZF9yZWNvcmQ.option.YmFzZV9pZA.desc": {
-          "source": "Select the Airtable base that contains the table you want to monitor for record updates",
-          "message": "選擇包含您要監控記錄更新之資料表的 Airtable Base"
+          "source": "Select the Airtable base that contains the table you want to monitor for record updates. The list of choices has at most the first 1000 bases; for another one, type its ID",
+          "message": "選擇包含您要監控記錄更新之資料表的 Airtable Base。選項最多包含前 1000 個 Base；如需其他 Base，請輸入其 ID"
         },
         "app.QWlydGFibGU.action.dXBkYXRlZF9yZWNvcmQ.option.dGFibGVfaWQ.display_name": {
           "source": "Table ID",

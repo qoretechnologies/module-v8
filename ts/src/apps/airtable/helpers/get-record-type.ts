@@ -9,6 +9,7 @@ import { fromPairs, map } from 'lodash';
 import { AIRTABLE_APP_NAME, AirtableError } from '../constants';
 import { AirtableReadTypeToQoreTypeMap, AirtableWriteTypeToQoreTypeMap } from './constants';
 import { getAirtableRecordAllowedValues } from './get-record-id-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
 
 export type TAirtableField = {
   id: string;
@@ -43,7 +44,7 @@ export const getAirtableRecordResponseType = async (options: {
   try {
     const response = await QorusRequest.get<{ data: { tables: Table[] } }>(
       {
-        path: `/v0/meta/bases/${base_id}/tables`,
+        path: apiPath`/v0/meta/bases/${base_id}/tables`,
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -95,7 +96,7 @@ export const getAirtableRecordCreateOptions = async (options: {
   try {
     const response = await QorusRequest.get<{ data: { tables: Table[] } }>(
       {
-        path: `/v0/meta/bases/${base_id}/tables`,
+        path: apiPath`/v0/meta/bases/${base_id}/tables`,
         headers: {
           Authorization: `Bearer ${token}`,
         },

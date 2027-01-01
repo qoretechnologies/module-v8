@@ -10,11 +10,13 @@ import { getAirtableTableIdAllowedValues } from '../helpers/get-table-id-allowed
 import { AirtableTimezoneAllowedValues } from '../helpers/get-timezone-allowed-values';
 import { getAirtableViewsAllowedValues } from '../helpers/get-view-id-allowed-values';
 import { escapeFormulaValue } from '../helpers/record-based/apply-where-condition';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const options = {
   base_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getAirtableBaseIdAllowedValues,
     on_change: ['refetch'],
   },
@@ -128,6 +130,7 @@ const listRecords = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: AirtableError,
     });
 
+    const base = encodePathId(base_id, 'base_id', AirtableError);
     const fields = obj?.fields;
     const pageSize = obj?.page_size || 100;
     const offset = obj?.offset;
@@ -152,9 +155,7 @@ const listRecords = QoreAppCreator.createLocalizedAction<typeof options>({
       }
     }
 
-    const client = endRepeatedAirtablePages(
-      createAirtableClient(token).base(base_id).table(table_id)
-    );
+    const client = endRepeatedAirtablePages(createAirtableClient(token).base(base).table(table_id));
 
     const records: any[] = [];
 

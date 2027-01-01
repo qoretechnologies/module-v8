@@ -1,5 +1,7 @@
 import { QorusRequest, TCustomConnOptions } from '@qoretechnologies/ts-toolkit';
 import { IQoreAllowedValue, TQoreGetAllowedValuesFunction } from '@qoretechnologies/ts-toolkit';
+import { readChoices } from '../../../global/helpers/choice-list';
+import { checkPathId } from '../../../global/helpers/path-id';
 
 export const getAsanaTaskIdAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -17,29 +19,30 @@ export const getAsanaTaskIdAllowedValues: TQoreGetAllowedValuesFunction<
     throw new Error('Project is required to get Asana tasks allowed values');
   }
 
-  const tasks: IQoreAllowedValue<string>[] = [];
+  return await readChoices(
+    'Asana, tasks of a project',
+    async (offset) => {
+      const { data } = await QorusRequest.get<any>(
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          path: '/api/1.0/tasks',
+          params: {
+            project: checkPathId(project, 'project'),
+            limit: '100',
+            ...(offset && { offset }),
+          },
+        },
+        { url: `https://app.asana.com`, endpointId: 'Asana' }
+      );
 
-  const { data } = await QorusRequest.get<any>(
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-      path: `/api/1.0/tasks?project=${project}`,
+      return { items: data.data, next: data.next_page?.offset };
     },
-    { url: `https://app.asana.com`, endpointId: 'Asana' }
+    (item: any) => ({
+      value: item.gid,
+      display_name: item.name,
+      short_desc: item.gid,
+    })
   );
-
-  const { data: fetchedTasks } = data;
-
-  tasks.push(
-    ...fetchedTasks.map(
-      (item: any): IQoreAllowedValue => ({
-        value: item.gid,
-        display_name: item.name,
-        short_desc: item.gid,
-      })
-    )
-  );
-
-  return tasks;
 };

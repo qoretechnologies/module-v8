@@ -4,6 +4,8 @@ import {
   TCustomConnOptions,
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
+import { readChoices } from '../../../global/helpers/choice-list';
+import { apiPath } from '../../../global/helpers/path-id';
 
 export const getAsanaWorkspaceProjectIdAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -21,29 +23,29 @@ export const getAsanaWorkspaceProjectIdAllowedValues: TQoreGetAllowedValuesFunct
     throw new Error('Workspace is required to get Asana projects allowed values');
   }
 
-  const projects: IQoreAllowedValue<string>[] = [];
+  return await readChoices(
+    'Asana, projects of a workspace',
+    async (offset) => {
+      const { data } = await QorusRequest.get<any>(
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          path: apiPath`/api/1.0/workspaces/${workspace}/projects`,
+          params: {
+            limit: '100',
+            ...(offset && { offset }),
+          },
+        },
+        { url: `https://app.asana.com`, endpointId: 'Asana' }
+      );
 
-  const { data } = await QorusRequest.get<any>(
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-      path: `/api/1.0/workspaces/${workspace}/projects`,
+      return { items: data.data, next: data.next_page?.offset };
     },
-    { url: `https://app.asana.com`, endpointId: 'Asana' }
+    (item: any) => ({
+      value: item.gid,
+      display_name: item.name,
+      short_desc: item.gid,
+    })
   );
-
-  const { data: fetchedProjects } = data;
-
-  projects.push(
-    ...fetchedProjects.map(
-      (project: any): IQoreAllowedValue => ({
-        value: project.gid,
-        display_name: project.name,
-        short_desc: project.gid,
-      })
-    )
-  );
-
-  return projects;
 };

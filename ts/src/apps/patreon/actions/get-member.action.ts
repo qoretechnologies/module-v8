@@ -5,6 +5,7 @@ import { PATREON_APP_NAME, PatreonError } from '../constants';
 import { createPatreonClient } from '../helpers/constants';
 import { getPatreonCampaignAllowedValues } from '../helpers/get-campaign-allowed-values';
 import { getPatreonMemberAllowedValues } from '../helpers/get-member-allowed-values';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'get_member';
 
@@ -13,6 +14,7 @@ const options = {
     type: 'string',
     required: false,
     preselected: true,
+    allowed_values_creatable: true,
     get_allowed_values: getPatreonCampaignAllowedValues,
     on_change: ['refetch'],
   },
@@ -37,6 +39,8 @@ const getMember = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: PatreonError,
     });
 
+    const member = encodePathId(memberId, 'memberId', PatreonError);
+
     try {
       const client = createPatreonClient(token);
       const query = QueryBuilder.member.setAttributes({
@@ -60,7 +64,7 @@ const getMember = QoreAppCreator.createLocalizedAction<typeof options>({
         ],
       });
 
-      const response = await client.fetchMember(memberId, query);
+      const response = await client.fetchMember(member, query);
 
       return {
         id: response.data.id,
