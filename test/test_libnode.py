@@ -114,13 +114,17 @@ class LibnodeTest(unittest.TestCase):
             (prefix / "lib" / name).touch()
         return inc
 
-    def configure_only(self, prefix, *args):
-        """Configures with only one prefix to search, so that a Node of the host is not found."""
+    def search_only(self, prefix, **env):
+        """Leaves only one prefix to search, so that a Node of the host is not found; env selects an installation."""
         lists = self.root / "CMakeLists.txt"
         text = lists.read_text()
         if "CMAKE_SYSTEM_PREFIX_PATH" not in text:
             lists.write_text(text.replace("include(", f'set(CMAKE_SYSTEM_PREFIX_PATH "{prefix}")\ninclude(', 1))
-        self.env = {k: v for k, v in self.env.items() if not k.startswith(("NODE_", "CMAKE_"))}
+        self.env = {k: v for k, v in self.env.items() if not k.startswith(("NODE_", "CMAKE_"))} | env
+
+    def configure_only(self, prefix, *args):
+        """Configures with only one prefix to search."""
+        self.search_only(prefix)
         return self.configure(*args)
 
     def assert_selected(self, directory):
@@ -164,7 +168,7 @@ class LibnodeTest(unittest.TestCase):
         self.add_node(opt / "nodejs-22", 127, (22, 21, 1), (12, 4))
         for env in ({"NODE_INCLUDE_DIR": str(inc)}, {"NODE_LIB_DIR": str(opt / "nodejs" / "lib")}):
             with self.subTest(env=list(env)):
-                self.env = {k: v for k, v in self.env.items() if not k.startswith("NODE_")} | env
+                self.search_only(opt / "nodejs", **env)
                 result = self.configure()
                 self.assertNotEqual(result.returncode, 0)
                 stderr = "".join(result.stderr.split())
@@ -176,6 +180,16 @@ class LibnodeTest(unittest.TestCase):
         result = self.configure_only(opt / "nodejs", f"-DLIBNODE={library}")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("is not supported", " ".join(result.stderr.split()))
+
+    def test_prefix_with_a_slash_at_its_end(self):
+        # as the prefix "/", below which an installation can be in /opt
+        inc = self.add_node(self.root / "old", 115, (20, 19, 5), (11, 3))
+        self.add_node(self.root / "opt" / "nodejs-22", 127, (22, 21, 1), (12, 4))
+        self.search_only(f"{self.root}/", NODE_INCLUDE_DIR=str(inc))
+        result = self.configure()
+        self.assertNotEqual(result.returncode, 0)
+        stderr = "".join(result.stderr.split())
+        self.assertIn(f"setNODE_INCLUDE_DIR={self.root}/opt/nodejs-22/include/nodeand", stderr)
 
     def test_oldest_supported(self):
         self.add_node(self.root / "opt" / "nodejs", 127, (22, 20, 0), (12, 4))
