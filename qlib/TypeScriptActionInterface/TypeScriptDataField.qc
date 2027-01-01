@@ -65,14 +65,17 @@ public class TypeScriptDataField inherits DataProvider::QoreDataField {
         # static metadata, such as the data provider index, never depends on a call context
         if (attr.dynamic_type && !DataProviderStaticMetadataHelper::get()) {
             *TypeScriptActionDataProviderBase prov = ActionProviderContextHelper::get();
+            # the provider is read once through its weak reference: this strong reference holds it until the call
+            # has ended, so the check and the call have the same source
+            *TypeScriptActionDataProviderBase src = prov ? NOTHING : getSource();
             # a tenant's field whose provider is gone: no call can be made for it, and the declared type is left
-            if (!prov && tenant_field && !getSource()) {
+            if (!prov && tenant_field && !src) {
                 return QoreDataField::getType();
             }
             # the call of the provider in context or of the provider that the field was created for, as a call
             # registered for a sandboxed caller is kept in its own provider (qoretechnologies/qore#7185)
             hash<AsyncCallInfo> call = own_calls{attr.dynamic_type}
-                ?? TsaiProcessState::findCall(prov ?? fctx, attr.dynamic_type);
+                ?? TsaiProcessState::findCall(prov ?? src ?? fctx, attr.dynamic_type);
             try {
                 auto res;
                 if (prov) {
@@ -81,7 +84,7 @@ public class TypeScriptDataField inherits DataProvider::QoreDataField {
                         "key": sprintf("dynamic-type-%s", attr.dynamic_type),
                     } + own_key, prov.getCallContextInfo(TSAI::getDataContext()));
                 } else {
-                    res = TypeScriptActionDataProviderBase::getAsyncValueArgs(getSource(), call, NOTHING, {
+                    res = TypeScriptActionDataProviderBase::getAsyncValueArgs(src, call, NOTHING, {
                         "key": sprintf("dynamic-type-%s", attr.dynamic_type),
                     } + own_key);
                 }
@@ -131,12 +134,13 @@ AbstractDataProviderType declared_type = field.getDeclaredType();
         if (attr.get_default_value.val() && !DataProviderStaticMetadataHelper::get()) {
             *TypeScriptActionDataProviderBase prov = ActionProviderContextHelper::get();
             # see getType()
-            if (!prov && tenant_field && !getSource()) {
+            *TypeScriptActionDataProviderBase src = prov ? NOTHING : getSource();
+            if (!prov && tenant_field && !src) {
                 return QoreDataField::getDefaultValue();
             }
             # see getType()
             hash<AsyncCallInfo> call = own_calls{attr.get_default_value}
-                ?? TsaiProcessState::findCall(prov ?? fctx, attr.get_default_value);
+                ?? TsaiProcessState::findCall(prov ?? src ?? fctx, attr.get_default_value);
             try {
                 if (prov) {
                     return prov.getAsyncValueWithCache(call, {
@@ -144,7 +148,7 @@ AbstractDataProviderType declared_type = field.getDeclaredType();
                         "key": sprintf("default-value-%s", attr.get_default_value),
                     } + own_key, prov.getCallContextInfo(TSAI::getDataContext()));
                 } else {
-                    return TypeScriptActionDataProviderBase::getAsyncValueArgs(getSource(), call, NOTHING, {
+                    return TypeScriptActionDataProviderBase::getAsyncValueArgs(src, call, NOTHING, {
                         "key": sprintf("default-value-%s", attr.get_default_value),
                     } + own_key);
                 }
