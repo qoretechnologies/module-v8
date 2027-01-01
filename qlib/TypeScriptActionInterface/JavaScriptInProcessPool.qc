@@ -277,6 +277,10 @@ pool.setWaitObserver(sub (int count) { waiting.dec(); });
             on_exit --waiting;
             # a thread that is cancelled just after it was woken passes the wake-up on
             on_error cond.signal();
+            # the start of an event function does not wait for a place, which its caller can hold: it returns now.  Told
+            # with the lock held that decides that there is none; the provider's lock, which this takes, is never held
+            # when that of a pool is acquired
+            TsaiProcessState::Internal.endEventStart();
             if (wait_observer) {
                 wait_observer(waiting);
             }

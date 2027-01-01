@@ -70,6 +70,12 @@ class OnDemandAppProgramsLauncher {
                 },
                 event_info: {desc: 'events', type: {type: 'hash', fields: {program: {type: 'string',
                     display_name: 'p', short_desc: 'p', desc: 'p'}}}}});
+            api.registerAction({app, action: 'failing-at-once', ...text('failing-at-once'), action_code: 1,
+                event_function: async () => {
+                    throw new Error('the events failed at once');
+                },
+                event_info: {desc: 'events', type: {type: 'hash', fields: {program: {type: 'string',
+                    display_name: 'p', short_desc: 'p', desc: 'p'}}}}});
             return app;
         },
     };

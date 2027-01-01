@@ -291,7 +291,18 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         another thread, which starts the events itself if they ran before
 
         It returns when the event function has been called, and raises the error if this fails or if the event function
-        ends with an error at once: before its first \c await and before it uses what it was given
+        ends with an error at once: before its first \c await and before it uses what it was given.  For an event
+        function that runs in this process, it also waits for the creation of the program of the event function, and for
+        the load of an app that is loaded on demand.
+
+        It does not wait for a program that is in use, as its own caller can have it.  In these cases, it returns before
+        the event function is called, and every error of the event function is reported late:
+        - the in-process pool has its maximum size and no free program: the event function is called when there is one
+        - the event function runs in the program of its catalogue, as no other program has its app (each start logs a
+          warning then)
+
+        An error that is reported late ends the events: it is not raised here, but written to the standard error output
+        by the thread of the event function, and isActive() returns @ref False
 
         @throw EVENT-THREAD-ERROR the event function could not be called in this process or ended with an error at once
     */
@@ -758,8 +769,9 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         }
         # before the above: the other thread gets its entry while the run is still the current one
         on_exit tell();
-        # called when the event function has been called, unless it has ended with an error already; the functions that
-        # it gets call "tell" as well: they can wait for other code, which can wait for the end of the start
+        # called when the event function has been called, unless it has ended with an error already, and before this
+        # thread waits for a program that another thread can have (see endEventStart()); the functions that it gets call
+        # "tell" as well: they can wait for other code, which can wait for the end of the start
         _ts_event_called = sub () { tell(); };
         on_exit remove _ts_event_called;
         try {

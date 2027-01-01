@@ -122,6 +122,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         static bool internal_set = TsaiProcessState::setInternal({
             "execAsyncValueDirect": \TypeScriptActionDataProviderBase::execAsyncValueDirectUnchecked(),
             "clearAppCache": \TypeScriptActionDataProviderBase::clearAppCacheUnchecked(),
+            "endEventStart": \TypeScriptActionDataProviderBase::endEventStart(),
             "getLogins": \TypeScriptActionDataProviderBase::getLogins(),
             "getCleanText": \TypeScriptActionDataProviderBase::getCleanText(),
             "baseCheckCallerAccess": \TypeScriptActionDataProviderBase::checkCallerAccessInternal(),
@@ -718,9 +719,22 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             if (*JavaScriptProgramPool pool = TsaiProcessState::app_pools{api.app}) {
                 return TypeScriptActionDataProviderBase::execInOwnProgram(logger, pool, api, args);
             }
+            # as in execInOwnProgram()
+            TypeScriptActionDataProviderBase::endEventStart();
         }
 
         return execAsyncValueDirectUnchecked(logger, api, args);
+    }
+
+    #! Ends the start of an event function that the calling thread runs: the thread that starts it goes on
+    /** Called before this thread waits for a program that another thread can have: the caller of the start can have
+        it, and both would wait for each other.  The start does not raise an error of the event function from then on.
+        Does nothing in a thread that runs no event function, or whose start has ended
+    */
+    private:internal static endEventStart() {
+        if (*code started = _ts_event_called) {
+            started();
+        }
     }
 
     #! Runs an event function or the removal of a webhook in a program of its own, made from the pool of the catalogue
@@ -798,6 +812,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             } catch () {
                 # the function is called also when the message cannot be logged
             }
+            # the catalogue's program can be in use, also by the caller of the start of an event function
+            TypeScriptActionDataProviderBase::endEventStart();
             return execAsyncValueDirectUnchecked(logger, api, args);
         }
         JavaScriptProgram pgm = own.pgm;

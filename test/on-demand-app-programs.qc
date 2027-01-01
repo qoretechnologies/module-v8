@@ -30,6 +30,58 @@ class EventObserver inherits DataProvider::Observer {
     }
 }
 
+#! Starts another event provider when it gets its first event, in the thread that runs the app's code
+class StartingObserver inherits EventObserver {
+    public {
+        #! gets "started", or the error of the start
+        Queue starts();
+
+        #! the thread that runs the app's code
+        *int tid;
+    }
+
+    private {
+        AbstractDataProvider other;
+        #! called after the start
+        *code after;
+        bool called = False;
+    }
+
+    constructor(AbstractDataProvider other, *code after) {
+        self.other = other;
+        self.after = after;
+    }
+
+    update(string event_id, hash<auto> data_) {
+        if (!called) {
+            called = True;
+            tid = gettid();
+            starts.push(OnDemandAppProgramsTest::start(other));
+            if (after) {
+                after();
+            }
+        }
+        q.push(data_);
+    }
+}
+
+#! Tells when the thread of an event function ends
+class RunEndAppender inherits LoggerAppenderWithLayout {
+    public {
+        Queue ended();
+    }
+
+    constructor() : LoggerAppenderWithLayout("run-end", new LoggerLayoutPattern("%m")) {
+        open();
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG && params =~ /Terminated JavaScript I\/O event thread/) {
+            ended.push(True);
+        }
+    }
+}
+
 #! Keeps the messages of the log, and writes them to the standard output as well: the module keeps the last global
 #! logger
 class CaptureAppender inherits LoggerAppenderWithLayout {
@@ -90,12 +142,18 @@ class OnDemandAppProgramsTest inherits QUnit::Test {
         addTestCase("the in-process pool: the event function of an app loaded on demand", \poolEventTest());
         addTestCase("the in-process pool: two apps in one program", \poolTwoAppsTest());
         addTestCase("the in-process pool: an app whose load fails", \poolLoadFailsTest());
+        addTestCase("the in-process pool: code that an event function calls starts a provider while the pool is full",
+            \nestedStartTest(), True);
+        addTestCase("the in-process pool: a start while the pool is full", \fullPoolStartTest());
         addTestCase("direct mode: the event function runs in a program of its own", \directEventTest());
         addTestCase("direct mode: a call and a second event function while one runs, stopped in its order",
             \directEventsTest(), True);
         addTestCase("direct mode: a call and a second event function while one runs, stopped in the other order",
             \directEventsTest(), False);
         addTestCase("direct mode: an event function that the pool's programs do not have", \directSharedEventTest());
+        addTestCase("direct mode: code that an event function in the catalogue's program calls starts a provider there",
+            \nestedStartTest(), False);
+        addTestCase("direct mode: an error at once in the catalogue's program is late", \sharedErrorTest());
         addTestCase("direct mode: an event function that ends with an error", \directFailingEventTest());
         addTestCase("direct mode: the load path of an app that ran in the catalogue's program is recorded",
             \directLoadPathTest());
@@ -176,6 +234,120 @@ class OnDemandAppProgramsTest inherits QUnit::Test {
         unlink(marker);
         hash<auto> rv = locate(Loads);
         assertEq({"program": first.program, "loads": 1}, rv);
+    }
+
+    #! Starts a provider; returns "started", or the error
+    static string start(AbstractDataProvider events) {
+        try {
+            events.observersReady();
+            return "started";
+        } catch (hash<ExceptionInfo> ex) {
+            return sprintf("%s: %s", ex.err, ex.desc);
+        }
+    }
+
+    #! Returns the error of a start in a thread of its own, or "started"
+    private static string startInThread(AbstractDataProvider events) {
+        Queue q();
+        background sub () { q.push(OnDemandAppProgramsTest::start(events)); }();
+        return q.get(1m);
+    }
+
+    #! Code that an event function calls starts another event provider, whose event function needs the same program
+    /** The start returns while this code has the program, and both event functions run
+
+        @param pool True for a pool with one program, False for the catalogue's program
+    */
+    nestedStartTest(bool pool) {
+        string app = pool ? First : "SharedEvents";
+        if (pool) {
+            startPool();
+        }
+        AbstractDataProvider second = provider(app, "events");
+        EventObserver second_observer();
+        second.registerObserver(second_observer);
+        AbstractDataProvider first = provider(app, "events");
+        # how many events the second one has when its start has returned: no other thread can be in the program then
+        Queue sizes();
+        StartingObserver observer(second, sub () { sizes.push(second_observer.q.size()); });
+        first.registerObserver(observer);
+        on_exit {
+            # in this order: in the pool, the second one gets the program when the first one has ended
+            first.stopEvents();
+            second.stopEvents();
+        }
+        # ends a start that waits for its own caller, so that the stops above return
+        on_error if (observer.tid) {
+            cancel_thread(observer.tid);
+        }
+        assertEq("started", startInThread(first));
+        assertEq("started", observer.starts.get(1m), "the start by code that has the program");
+        assertEq(0, sizes.get(1m), "the start has returned before the event function was called");
+        string program = observer.next().program;
+        assertTrue(first.isActive());
+        assertTrue(second.isActive());
+        if (pool) {
+            # the first event function keeps the program until it ends
+            assertTrue(second_observer.q.empty());
+            first.stopEvents();
+            assertEq(program, second_observer.next().program);
+        } else {
+            # the first one gives the catalogue's program free while it waits for its timer: both run
+            assertEq(program, second_observer.next().program);
+            assertTrue(first.isActive());
+        }
+        assertTrue(second.isActive());
+    }
+
+    #! A start returns when the only program of the pool is in use; an error of the event function is late then
+    fullPoolStartTest() {
+        startPool();
+        foreach string action in (("events", "failing-at-once")) {
+            AbstractDataProvider first = provider(First, "events");
+            EventObserver observer();
+            first.registerObserver(observer);
+            AbstractDataProvider second = provider(First, action);
+            EventObserver second_observer();
+            second.registerObserver(second_observer);
+            RunEndAppender log();
+            Logger logger("run-end", LoggerLevel::LevelAll);
+            logger.addAppender(log);
+            second.setLogger(logger);
+            on_exit {
+                first.stopEvents();
+                second.stopEvents();
+            }
+            assertEq("started", startInThread(first));
+            string program = observer.next().program;
+            assertEq("started", startInThread(second), action);
+            assertTrue(second.isActive(), action);
+            first.stopEvents();
+            if (action == "events") {
+                assertEq(program, second_observer.next().program);
+                assertTrue(second.isActive());
+            } else {
+                assertTrue(log.ended.get(1m));
+                assertFalse(second.isActive());
+            }
+        }
+        # with a free program, the start raises the error
+        assertRegex("^EVENT-THREAD-ERROR: .*the events failed at once",
+            startInThread(provider(First, "failing-at-once")));
+    }
+
+    #! The start of an event function in the catalogue's program does not wait for it: an error is late
+    sharedErrorTest() {
+        AbstractDataProvider events = provider("SharedEvents", "failing-at-once");
+        RunEndAppender log();
+        Logger logger("run-end", LoggerLevel::LevelAll);
+        logger.addAppender(log);
+        events.setLogger(logger);
+        assertEq("started", startInThread(events));
+        assertTrue(log.ended.get(1m));
+        assertFalse(events.isActive());
+        # in a program of its own, the start raises the error
+        assertRegex("^EVENT-THREAD-ERROR: .*the events failed at once",
+            startInThread(provider(First, "failing-at-once")));
     }
 
     directEventTest() {
@@ -260,6 +432,12 @@ exports.actionsCatalogue = {registerAppActions: (api) => {
             while (!should_stop()) {
                 await new Promise((resolve) => setTimeout(resolve, 10));
             }
+        },
+        event_info: {desc: 'events', type: {type: 'hash', fields: {program: {type: 'string',
+            display_name: 'p', short_desc: 'p', desc: 'p'}}}}});
+    api.registerAction({app: 'SharedEvents', action: 'failing-at-once', ...text('failing-at-once'), action_code: 1,
+        event_function: async () => {
+            throw new Error('the events failed at once');
         },
         event_info: {desc: 'events', type: {type: 'hash', fields: {program: {type: 'string',
             display_name: 'p', short_desc: 'p', desc: 'p'}}}}});

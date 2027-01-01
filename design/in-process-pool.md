@@ -55,6 +55,12 @@ so every other call of the catalogue would wait for it. `execAsyncValueArgs()` g
 function ends, also by an error or a cancellation of the thread, the program is terminated, which ends a thread that
 still waits for it, and removed from the program map. Each running event function costs one program of its catalogue.
 
+The start of an event function waits until the function has been called, so that it can raise an error of the function.
+It never waits for a program that another thread can have, as its own caller can be that thread: the thread of the
+event function ends the start (`endEventStart()`) before it waits for a place in the in-process pool, with the lock of
+the pool held that decides that there is none, and before it runs the function in the catalogue's program. The maximum
+size of the pool counts for such a function as for any other, as it holds its program until it is stopped.
+
 The function that removes a webhook at the service (`webhook_deregister`) gets such a program as well, until its call
 ends: the stop of a trigger does not wait for another call of the catalogue, such as the registration of an update that
 waits for the service. If no program can be made for it, or the pool's new programs do not have it, the call is made in
