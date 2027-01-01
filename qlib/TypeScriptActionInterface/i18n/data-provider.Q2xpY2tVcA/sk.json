@@ -612,8 +612,8 @@
           "message": "Cieľový dokument"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX2RvY3VtZW50X3BhZ2U.option.ZG9jdW1lbnQ.desc": {
-          "source": "The ClickUp document to add the page to",
-          "message": "Dokument ClickUp, do ktorého sa má stránka pridať"
+          "source": "The ClickUp document to add the page to. The list of choices has at most the first 1000 documents; for another one, type its ID. Check it: a wrong ID can hit another document",
+          "message": "Dokument ClickUp, do ktorého sa má stránka pridať. Ponuka obsahuje najviac prvých 1000 dokumentov; pre iný zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iný dokument"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX2RvY3VtZW50X3BhZ2U.option.bmFtZQ.display_name": {
           "source": "Page name",
@@ -1356,8 +1356,8 @@
           "message": "Cieľový dokument"
         },
         "app.Q2xpY2tVcA.action.Z2V0X2RvY3VtZW50.option.ZG9jdW1lbnQ.desc": {
-          "source": "The ClickUp document to retrieve",
-          "message": "Dokument ClickUp na získanie"
+          "source": "The ClickUp document to retrieve. The list of choices has at most the first 1000 documents; for another one, type its ID",
+          "message": "Dokument ClickUp na získanie. Ponuka obsahuje najviac prvých 1000 dokumentov; pre iný zadajte jeho ID"
         },
         "app.Q2xpY2tVcA.action.Z2V0X2ZvbGRlcg.display_name": {
           "source": "Get folder",
@@ -2216,8 +2216,8 @@
           "message": "Cieľový kanál"
         },
         "app.Q2xpY2tVcA.action.c2VuZF9jaGFubmVsX21lc3NhZ2U.option.Y2hhbm5lbA.desc": {
-          "source": "The ClickUp channel to send the message to",
-          "message": "Kanál ClickUp, do ktorého sa má odoslať správa"
+          "source": "The ClickUp channel to send the message to. The list of choices has at most the first 1000 channels; for another one, type its ID. Check it: a wrong ID can hit another channel",
+          "message": "Kanál ClickUp, do ktorého sa má odoslať správa. Ponuka obsahuje najviac prvých 1000 kanálov; pre iný zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iný kanál"
         },
         "app.Q2xpY2tVcA.action.c2VuZF9jaGFubmVsX21lc3NhZ2U.option.YXNzaWduZWU.display_name": {
           "source": "Assignee",

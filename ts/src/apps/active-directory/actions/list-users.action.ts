@@ -3,6 +3,8 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { ACTIVE_DIRECTORY_APP_NAME, ActiveDirectoryError } from '../constants';
 import { createActiveDirectoryClient, getActiveDirectoryFilterString } from '../helpers/constants';
 import { getActiveDirectoryGroupAllowedValues } from '../helpers/get-group-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
+import { optionalId } from '../helpers/typed-id';
 
 const action = 'list_users';
 
@@ -19,6 +21,7 @@ const options = {
   group_id: {
     type: 'string',
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getActiveDirectoryGroupAllowedValues,
   },
   filter: {
@@ -73,15 +76,17 @@ const listUsers = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: ActiveDirectoryError,
     });
 
+    const { limit = 20, filter, next_page_token } = obj || {};
+    const groupId = optionalId(obj?.group_id, 'group_id');
+
     try {
       const client = createActiveDirectoryClient(token);
-      const { limit = 20, filter, next_page_token, group_id } = obj || {};
 
       let request;
 
-      if (group_id) {
+      if (groupId) {
         request = client
-          .api(`/groups/${group_id}/members/microsoft.graph.user`)
+          .api(apiPath`/groups/${groupId}/members/microsoft.graph.user`)
           .select('*')
           .top(limit)
           .orderby('createdDateTime desc')

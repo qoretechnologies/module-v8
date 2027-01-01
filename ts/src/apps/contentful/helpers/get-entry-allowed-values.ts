@@ -5,6 +5,8 @@ import { TCustomConnOptions, TQoreGetAllowedValuesFunction } from '@qoretechnolo
 import { getContentfulScopedClient } from '../client';
 import { getDefaultLocale } from './contentful-type-mapping';
 import { readContentfulChoices } from './read-choices';
+import { idText } from '../../../global/helpers/path-id';
+import { ContentfulError } from '../constants';
 
 export const getContentfulEntryAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -12,12 +14,14 @@ export const getContentfulEntryAllowedValues: TQoreGetAllowedValuesFunction<
 > = async (context) => {
   const spaceId = context?.opts?.space_id;
   const environmentId = context?.opts?.environment_id || 'master';
-  const contentTypeId = context?.opts?.content_type_id;
 
   if (!context?.conn_opts?.token || !spaceId) {
     return [];
   }
 
+  // the ID is checked before the first request, which reads the default locale
+  const contentType = context?.opts?.content_type_id;
+  const contentTypeId = contentType && idText(contentType, 'content_type_id', ContentfulError);
   const client = getContentfulScopedClient(context, spaceId, environmentId);
   const defaultLocale = await getDefaultLocale(client);
 

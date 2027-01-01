@@ -2484,8 +2484,8 @@
           "message": "要擷取的記錄 ID"
         },
         "app.QWlydGFibGU.action.Z2V0X3JlY29yZA.option.cmVjb3JkX2lk.desc": {
-          "source": "Select or enter the ID of the specific record you want to retrieve",
-          "message": "選擇或輸入您想要擷取之特定記錄的 ID"
+          "source": "Select or enter the ID of the specific record you want to retrieve. The list of choices has at most the first 1000 records; for another one, type its ID",
+          "message": "選擇或輸入您想要擷取之特定記錄的 ID。選項最多包含前 1000 筆記錄；如需其他記錄，請輸入其 ID"
         },
         "app.QWlydGFibGU.action.Y3JlYXRlX3JlY29yZA.display_name": {
           "source": "Create record",
@@ -2568,8 +2568,8 @@
           "message": "要刪除的記錄 ID"
         },
         "app.QWlydGFibGU.action.ZGVsZXRlX3JlY29yZA.option.cmVjb3JkX2lk.desc": {
-          "source": "Select or enter the ID of the specific record you want to delete",
-          "message": "選擇或輸入您想要刪除之特定記錄的 ID"
+          "source": "Select or enter the ID of the specific record you want to delete. The list of choices has at most the first 1000 records; for another one, type its ID. Check it: a wrong ID can hit another record",
+          "message": "選擇或輸入您想要刪除之特定記錄的 ID。選項最多包含前 1000 筆記錄；如需其他記錄，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他記錄"
         },
         "app.QWlydGFibGU.action.bGlzdF9iYXNlcw.display_name": {
           "source": "List bases",

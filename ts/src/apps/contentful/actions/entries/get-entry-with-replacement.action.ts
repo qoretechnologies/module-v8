@@ -7,6 +7,7 @@ import { contentfulBaseWithContentTypeOptions } from '../../helpers/shared-optio
 import { flattenEntry, getDefaultLocale } from '../../helpers/contentful-type-mapping';
 import { getContentfulEntryDynamicResponseType } from '../../helpers/get-dynamic-entry-type';
 import { ContentfulEntryResponseType } from '../../response-types';
+import { encodePathId } from '../../../../global/helpers/path-id';
 
 const action = 'get_entry_with_replacement';
 
@@ -15,6 +16,7 @@ const options = {
   entry_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getContentfulEntryAllowedValues,
     depends_on: ['content_type_id'],
   },
@@ -50,9 +52,11 @@ const GetEntryWithReplacement = QoreAppCreator.createLocalizedAction<typeof opti
     const environmentId = obj?.environment_id || 'master';
 
     try {
+      // the ID is checked before the first request, which reads the default locale
+      const entryId = encodePathId(entry_id, 'entry_id', ContentfulError);
       const client = getContentfulScopedClient(context, space_id, environmentId);
       const defaultLocale = await getDefaultLocale(client);
-      const entry = await client.entry.get({ entryId: entry_id });
+      const entry = await client.entry.get({ entryId });
       const flattened = flattenEntry(entry, defaultLocale);
 
       const replacementList = replacements as Array<{ tag: string; value: string }>;

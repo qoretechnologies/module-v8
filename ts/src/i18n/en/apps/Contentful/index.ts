@@ -45,23 +45,26 @@ The CMA token inherits the permissions of the user who created it. Ensure the us
         space_id: {
           displayName: 'Space',
           shortDesc: 'The Contentful space to use',
-          longDesc: 'Select the Contentful space containing the entry.',
+          longDesc:
+            'Select the Contentful space containing the entry. The list of choices has at most the first 1000 spaces; for another one, type its ID.',
         },
         environment_id: {
           displayName: 'Environment',
           shortDesc: 'The environment to use (default: master)',
           longDesc:
-            'Select the environment within the space. Defaults to "master" if not specified.',
+            'Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID.',
         },
         content_type_id: {
           displayName: 'Content type',
           shortDesc: 'The content type of the entry',
-          longDesc: 'Select the content type to filter entries by type.',
+          longDesc:
+            'Select the content type to filter entries by type. The list of choices has at most the first 1000 content types; for another one, type its ID.',
         },
         entry_id: {
           displayName: 'Entry',
           shortDesc: 'The entry to retrieve',
-          longDesc: 'Select or enter the ID of the entry to retrieve.',
+          longDesc:
+            'Select or enter the ID of the entry to retrieve. The list of choices has at most the 1000 most recent entries; for another one, type its ID.',
         },
       },
     },
@@ -75,23 +78,26 @@ The CMA token inherits the permissions of the user who created it. Ensure the us
         space_id: {
           displayName: 'Space',
           shortDesc: 'The Contentful space to use',
-          longDesc: 'Select the Contentful space containing the entry.',
+          longDesc:
+            'Select the Contentful space containing the entry. The list of choices has at most the first 1000 spaces; for another one, type its ID.',
         },
         environment_id: {
           displayName: 'Environment',
           shortDesc: 'The environment to use (default: master)',
           longDesc:
-            'Select the environment within the space. Defaults to "master" if not specified.',
+            'Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID.',
         },
         content_type_id: {
           displayName: 'Content type',
           shortDesc: 'The content type of the entry',
-          longDesc: 'Select the content type to filter entries by type.',
+          longDesc:
+            'Select the content type to filter entries by type. The list of choices has at most the first 1000 content types; for another one, type its ID.',
         },
         entry_id: {
           displayName: 'Entry',
           shortDesc: 'The entry to retrieve and apply replacements to',
-          longDesc: 'Select or enter the ID of the entry to retrieve.',
+          longDesc:
+            'Select or enter the ID of the entry to retrieve. The list of choices has at most the 1000 most recent entries; for another one, type its ID.',
         },
         replacements: {
           displayName: 'Replacements',
@@ -127,18 +133,20 @@ The CMA token inherits the permissions of the user who created it. Ensure the us
         space_id: {
           displayName: 'Space',
           shortDesc: 'The Contentful space to use',
-          longDesc: 'Select the Contentful space where the entry will be created.',
+          longDesc:
+            'Select the Contentful space where the entry will be created. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.',
         },
         environment_id: {
           displayName: 'Environment',
           shortDesc: 'The environment to use (default: master)',
           longDesc:
-            'Select the environment within the space. Defaults to "master" if not specified.',
+            'Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.',
         },
         content_type_id: {
           displayName: 'Content type',
           shortDesc: 'The content type for the new entry',
-          longDesc: 'Select the content type that defines the schema for the new entry.',
+          longDesc:
+            'Select the content type that defines the schema for the new entry. The list of choices has at most the first 1000 content types; for another one, type its ID. Check it: a wrong ID can hit another content type.',
         },
         fields: {
           displayName: 'Fields',
@@ -164,23 +172,26 @@ The CMA token inherits the permissions of the user who created it. Ensure the us
         space_id: {
           displayName: 'Space',
           shortDesc: 'The Contentful space to use',
-          longDesc: 'Select the Contentful space containing the entry.',
+          longDesc:
+            'Select the Contentful space containing the entry. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.',
         },
         environment_id: {
           displayName: 'Environment',
           shortDesc: 'The environment to use (default: master)',
           longDesc:
-            'Select the environment within the space. Defaults to "master" if not specified.',
+            'Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.',
         },
         content_type_id: {
           displayName: 'Content type',
           shortDesc: 'The content type of the entry',
-          longDesc: 'Select the content type to filter entries by type.',
+          longDesc:
+            'Select the content type to filter entries by type. The list of choices has at most the first 1000 content types; for another one, type its ID.',
         },
         entry_id: {
           displayName: 'Entry',
           shortDesc: 'The entry to update',
-          longDesc: 'Select or enter the ID of the entry to update.',
+          longDesc:
+            'Select or enter the ID of the entry to update. The list of choices has at most the 1000 most recent entries; for another one, type its ID. Check it: a wrong ID can hit another entry.',
         },
         fields: {
           displayName: 'Fields',
@@ -200,23 +211,26 @@ The CMA token inherits the permissions of the user who created it. Ensure the us
         space_id: {
           displayName: 'Space',
           shortDesc: 'The Contentful space to use',
-          longDesc: 'Select the Contentful space containing the entry.',
+          longDesc:
+            'Select the Contentful space containing the entry. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.',
         },
         environment_id: {
           displayName: 'Environment',
           shortDesc: 'The environment to use (default: master)',
           longDesc:
-            'Select the environment within the space. Defaults to "master" if not specified.',
+            'Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.',
         },
         content_type_id: {
           displayName: 'Content type',
           shortDesc: 'The content type of the entry',
-          longDesc: 'Select the content type to filter entries by type.',
+          longDesc:
+            'Select the content type to filter entries by type. The list of choices has at most the first 1000 content types; for another one, type its ID.',
         },
         entry_id: {
           displayName: 'Entry',
           shortDesc: 'The entry to delete',
-          longDesc: 'Select or enter the ID of the entry to permanently remove.',
+          longDesc:
+            'Select or enter the ID of the entry to permanently remove. The list of choices has at most the 1000 most recent entries; for another one, type its ID. Check it: a wrong ID can hit another entry.',
         },
       },
     },
@@ -230,23 +244,26 @@ The CMA token inherits the permissions of the user who created it. Ensure the us
         space_id: {
           displayName: 'Space',
           shortDesc: 'The Contentful space to use',
-          longDesc: 'Select the Contentful space containing the entry.',
+          longDesc:
+            'Select the Contentful space containing the entry. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.',
         },
         environment_id: {
           displayName: 'Environment',
           shortDesc: 'The environment to use (default: master)',
           longDesc:
-            'Select the environment within the space. Defaults to "master" if not specified.',
+            'Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.',
         },
         content_type_id: {
           displayName: 'Content type',
           shortDesc: 'The content type to filter entries',
-          longDesc: 'Select the content type to filter the entry dropdown.',
+          longDesc:
+            'Select the content type to filter the entry dropdown. The list of choices has at most the first 1000 content types; for another one, type its ID.',
         },
         entry_id: {
           displayName: 'Entry',
           shortDesc: 'The entry to publish',
-          longDesc: 'Select or enter the ID of the entry to publish.',
+          longDesc:
+            'Select or enter the ID of the entry to publish. The list of choices has at most the 1000 most recent entries; for another one, type its ID. Check it: a wrong ID can hit another entry.',
         },
       },
     },
@@ -260,23 +277,26 @@ The CMA token inherits the permissions of the user who created it. Ensure the us
         space_id: {
           displayName: 'Space',
           shortDesc: 'The Contentful space to use',
-          longDesc: 'Select the Contentful space containing the entry.',
+          longDesc:
+            'Select the Contentful space containing the entry. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.',
         },
         environment_id: {
           displayName: 'Environment',
           shortDesc: 'The environment to use (default: master)',
           longDesc:
-            'Select the environment within the space. Defaults to "master" if not specified.',
+            'Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.',
         },
         content_type_id: {
           displayName: 'Content type',
           shortDesc: 'The content type to filter entries',
-          longDesc: 'Select the content type to filter the entry dropdown.',
+          longDesc:
+            'Select the content type to filter the entry dropdown. The list of choices has at most the first 1000 content types; for another one, type its ID.',
         },
         entry_id: {
           displayName: 'Entry',
           shortDesc: 'The entry to unpublish',
-          longDesc: 'Select or enter the ID of the entry to unpublish.',
+          longDesc:
+            'Select or enter the ID of the entry to unpublish. The list of choices has at most the 1000 most recent entries; for another one, type its ID. Check it: a wrong ID can hit another entry.',
         },
       },
     },
@@ -290,23 +310,26 @@ The CMA token inherits the permissions of the user who created it. Ensure the us
         space_id: {
           displayName: 'Space',
           shortDesc: 'The Contentful space to use',
-          longDesc: 'Select the Contentful space containing the entry.',
+          longDesc:
+            'Select the Contentful space containing the entry. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.',
         },
         environment_id: {
           displayName: 'Environment',
           shortDesc: 'The environment to use (default: master)',
           longDesc:
-            'Select the environment within the space. Defaults to "master" if not specified.',
+            'Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.',
         },
         content_type_id: {
           displayName: 'Content type',
           shortDesc: 'The content type to filter entries',
-          longDesc: 'Select the content type to filter the entry dropdown.',
+          longDesc:
+            'Select the content type to filter the entry dropdown. The list of choices has at most the first 1000 content types; for another one, type its ID.',
         },
         entry_id: {
           displayName: 'Entry',
           shortDesc: 'The entry to archive or unarchive',
-          longDesc: 'Select or enter the ID of the entry.',
+          longDesc:
+            'Select or enter the ID of the entry. The list of choices has at most the 1000 most recent entries; for another one, type its ID. Check it: a wrong ID can hit another entry.',
         },
         archive: {
           displayName: 'Archive',
@@ -326,18 +349,20 @@ The CMA token inherits the permissions of the user who created it. Ensure the us
         space_id: {
           displayName: 'Space',
           shortDesc: 'The Contentful space to search',
-          longDesc: 'Select the Contentful space to search in.',
+          longDesc:
+            'Select the Contentful space to search in. The list of choices has at most the first 1000 spaces; for another one, type its ID.',
         },
         environment_id: {
           displayName: 'Environment',
           shortDesc: 'The environment to use (default: master)',
           longDesc:
-            'Select the environment within the space. Defaults to "master" if not specified.',
+            'Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID.',
         },
         content_type_id: {
           displayName: 'Content type',
           shortDesc: 'The content type to search',
-          longDesc: 'Select the content type to filter results by.',
+          longDesc:
+            'Select the content type to filter results by. The list of choices has at most the first 1000 content types; for another one, type its ID.',
         },
         query: {
           displayName: 'Search query',
@@ -368,18 +393,20 @@ The CMA token inherits the permissions of the user who created it. Ensure the us
         space_id: {
           displayName: 'Space',
           shortDesc: 'The Contentful space to use',
-          longDesc: 'Select the Contentful space containing the asset.',
+          longDesc:
+            'Select the Contentful space containing the asset. The list of choices has at most the first 1000 spaces; for another one, type its ID.',
         },
         environment_id: {
           displayName: 'Environment',
           shortDesc: 'The environment to use (default: master)',
           longDesc:
-            'Select the environment within the space. Defaults to "master" if not specified.',
+            'Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID.',
         },
         asset_id: {
           displayName: 'Asset',
           shortDesc: 'The asset to retrieve',
-          longDesc: 'Select or enter the ID of the asset to retrieve.',
+          longDesc:
+            'Select or enter the ID of the asset to retrieve. The list of choices has at most the 1000 most recent assets; for another one, type its ID.',
         },
       },
     },
@@ -393,13 +420,14 @@ The CMA token inherits the permissions of the user who created it. Ensure the us
         space_id: {
           displayName: 'Space',
           shortDesc: 'The Contentful space to use',
-          longDesc: 'Select the Contentful space where the asset will be created.',
+          longDesc:
+            'Select the Contentful space where the asset will be created. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.',
         },
         environment_id: {
           displayName: 'Environment',
           shortDesc: 'The environment to use (default: master)',
           longDesc:
-            'Select the environment within the space. Defaults to "master" if not specified.',
+            'Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.',
         },
         title: {
           displayName: 'Title',
@@ -443,18 +471,20 @@ The CMA token inherits the permissions of the user who created it. Ensure the us
         space_id: {
           displayName: 'Space',
           shortDesc: 'The Contentful space to use',
-          longDesc: 'Select the Contentful space containing the asset.',
+          longDesc:
+            'Select the Contentful space containing the asset. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.',
         },
         environment_id: {
           displayName: 'Environment',
           shortDesc: 'The environment to use (default: master)',
           longDesc:
-            'Select the environment within the space. Defaults to "master" if not specified.',
+            'Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.',
         },
         asset_id: {
           displayName: 'Asset',
           shortDesc: 'The asset to update',
-          longDesc: 'Select or enter the ID of the asset to update.',
+          longDesc:
+            'Select or enter the ID of the asset to update. The list of choices has at most the 1000 most recent assets; for another one, type its ID. Check it: a wrong ID can hit another asset.',
         },
         title: {
           displayName: 'Title',
@@ -478,18 +508,20 @@ The CMA token inherits the permissions of the user who created it. Ensure the us
         space_id: {
           displayName: 'Space',
           shortDesc: 'The Contentful space to use',
-          longDesc: 'Select the Contentful space containing the asset.',
+          longDesc:
+            'Select the Contentful space containing the asset. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.',
         },
         environment_id: {
           displayName: 'Environment',
           shortDesc: 'The environment to use (default: master)',
           longDesc:
-            'Select the environment within the space. Defaults to "master" if not specified.',
+            'Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.',
         },
         asset_id: {
           displayName: 'Asset',
           shortDesc: 'The asset to delete',
-          longDesc: 'Select or enter the ID of the asset to permanently remove.',
+          longDesc:
+            'Select or enter the ID of the asset to permanently remove. The list of choices has at most the 1000 most recent assets; for another one, type its ID. Check it: a wrong ID can hit another asset.',
         },
       },
     },
@@ -502,18 +534,20 @@ The CMA token inherits the permissions of the user who created it. Ensure the us
         space_id: {
           displayName: 'Space',
           shortDesc: 'The Contentful space to use',
-          longDesc: 'Select the Contentful space containing the asset.',
+          longDesc:
+            'Select the Contentful space containing the asset. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.',
         },
         environment_id: {
           displayName: 'Environment',
           shortDesc: 'The environment to use (default: master)',
           longDesc:
-            'Select the environment within the space. Defaults to "master" if not specified.',
+            'Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.',
         },
         asset_id: {
           displayName: 'Asset',
           shortDesc: 'The asset to publish',
-          longDesc: 'Select or enter the ID of the asset to publish.',
+          longDesc:
+            'Select or enter the ID of the asset to publish. The list of choices has at most the 1000 most recent assets; for another one, type its ID. Check it: a wrong ID can hit another asset.',
         },
       },
     },
@@ -527,18 +561,20 @@ The CMA token inherits the permissions of the user who created it. Ensure the us
         space_id: {
           displayName: 'Space',
           shortDesc: 'The Contentful space to use',
-          longDesc: 'Select the Contentful space containing the asset.',
+          longDesc:
+            'Select the Contentful space containing the asset. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.',
         },
         environment_id: {
           displayName: 'Environment',
           shortDesc: 'The environment to use (default: master)',
           longDesc:
-            'Select the environment within the space. Defaults to "master" if not specified.',
+            'Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.',
         },
         asset_id: {
           displayName: 'Asset',
           shortDesc: 'The asset to unpublish',
-          longDesc: 'Select or enter the ID of the asset to unpublish.',
+          longDesc:
+            'Select or enter the ID of the asset to unpublish. The list of choices has at most the 1000 most recent assets; for another one, type its ID. Check it: a wrong ID can hit another asset.',
         },
       },
     },
@@ -552,18 +588,20 @@ The CMA token inherits the permissions of the user who created it. Ensure the us
         space_id: {
           displayName: 'Space',
           shortDesc: 'The Contentful space to use',
-          longDesc: 'Select the Contentful space containing the asset.',
+          longDesc:
+            'Select the Contentful space containing the asset. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.',
         },
         environment_id: {
           displayName: 'Environment',
           shortDesc: 'The environment to use (default: master)',
           longDesc:
-            'Select the environment within the space. Defaults to "master" if not specified.',
+            'Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.',
         },
         asset_id: {
           displayName: 'Asset',
           shortDesc: 'The asset to archive or unarchive',
-          longDesc: 'Select or enter the ID of the asset.',
+          longDesc:
+            'Select or enter the ID of the asset. The list of choices has at most the 1000 most recent assets; for another one, type its ID. Check it: a wrong ID can hit another asset.',
         },
         archive: {
           displayName: 'Archive',
@@ -583,13 +621,14 @@ The CMA token inherits the permissions of the user who created it. Ensure the us
         space_id: {
           displayName: 'Space',
           shortDesc: 'The Contentful space to search',
-          longDesc: 'Select the Contentful space to search in.',
+          longDesc:
+            'Select the Contentful space to search in. The list of choices has at most the first 1000 spaces; for another one, type its ID.',
         },
         environment_id: {
           displayName: 'Environment',
           shortDesc: 'The environment to use (default: master)',
           longDesc:
-            'Select the environment within the space. Defaults to "master" if not specified.',
+            'Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID.',
         },
         query: {
           displayName: 'Search query',
@@ -626,18 +665,20 @@ The CMA token inherits the permissions of the user who created it. Ensure the us
         space_id: {
           displayName: 'Space',
           shortDesc: 'The Contentful space to use',
-          longDesc: 'Select the Contentful space containing the content type.',
+          longDesc:
+            'Select the Contentful space containing the content type. The list of choices has at most the first 1000 spaces; for another one, type its ID.',
         },
         environment_id: {
           displayName: 'Environment',
           shortDesc: 'The environment to use (default: master)',
           longDesc:
-            'Select the environment within the space. Defaults to "master" if not specified.',
+            'Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID.',
         },
         content_type_id: {
           displayName: 'Content type',
           shortDesc: 'The content type to retrieve',
-          longDesc: 'Select the content type to retrieve details for.',
+          longDesc:
+            'Select the content type to retrieve details for. The list of choices has at most the first 1000 content types; for another one, type its ID.',
         },
       },
     },
@@ -651,13 +692,14 @@ The CMA token inherits the permissions of the user who created it. Ensure the us
         space_id: {
           displayName: 'Space',
           shortDesc: 'The Contentful space to use',
-          longDesc: 'Select the Contentful space where the content type will be created.',
+          longDesc:
+            'Select the Contentful space where the content type will be created. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.',
         },
         environment_id: {
           displayName: 'Environment',
           shortDesc: 'The environment to use (default: master)',
           longDesc:
-            'Select the environment within the space. Defaults to "master" if not specified.',
+            'Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.',
         },
         name: {
           displayName: 'Name',
@@ -717,18 +759,20 @@ The CMA token inherits the permissions of the user who created it. Ensure the us
         space_id: {
           displayName: 'Space',
           shortDesc: 'The Contentful space to use',
-          longDesc: 'Select the Contentful space containing the content type.',
+          longDesc:
+            'Select the Contentful space containing the content type. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.',
         },
         environment_id: {
           displayName: 'Environment',
           shortDesc: 'The environment to use (default: master)',
           longDesc:
-            'Select the environment within the space. Defaults to "master" if not specified.',
+            'Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.',
         },
         content_type_id: {
           displayName: 'Content type',
           shortDesc: 'The content type to update',
-          longDesc: 'Select the content type to update.',
+          longDesc:
+            'Select the content type to update. The list of choices has at most the first 1000 content types; for another one, type its ID. Check it: a wrong ID can hit another content type.',
         },
         name: {
           displayName: 'Name',
@@ -752,18 +796,20 @@ The CMA token inherits the permissions of the user who created it. Ensure the us
         space_id: {
           displayName: 'Space',
           shortDesc: 'The Contentful space to use',
-          longDesc: 'Select the Contentful space containing the content type.',
+          longDesc:
+            'Select the Contentful space containing the content type. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.',
         },
         environment_id: {
           displayName: 'Environment',
           shortDesc: 'The environment to use (default: master)',
           longDesc:
-            'Select the environment within the space. Defaults to "master" if not specified.',
+            'Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.',
         },
         content_type_id: {
           displayName: 'Content type',
           shortDesc: 'The content type to delete',
-          longDesc: 'Select the content type to permanently remove.',
+          longDesc:
+            'Select the content type to permanently remove. The list of choices has at most the first 1000 content types; for another one, type its ID. Check it: a wrong ID can hit another content type.',
         },
       },
     },
@@ -777,18 +823,20 @@ The CMA token inherits the permissions of the user who created it. Ensure the us
         space_id: {
           displayName: 'Space',
           shortDesc: 'The Contentful space to use',
-          longDesc: 'Select the Contentful space containing the content type.',
+          longDesc:
+            'Select the Contentful space containing the content type. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.',
         },
         environment_id: {
           displayName: 'Environment',
           shortDesc: 'The environment to use (default: master)',
           longDesc:
-            'Select the environment within the space. Defaults to "master" if not specified.',
+            'Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.',
         },
         content_type_id: {
           displayName: 'Content type',
           shortDesc: 'The content type to activate',
-          longDesc: 'Select the content type to activate (publish).',
+          longDesc:
+            'Select the content type to activate (publish). The list of choices has at most the first 1000 content types; for another one, type its ID. Check it: a wrong ID can hit another content type.',
         },
       },
     },
@@ -802,18 +850,20 @@ The CMA token inherits the permissions of the user who created it. Ensure the us
         space_id: {
           displayName: 'Space',
           shortDesc: 'The Contentful space to use',
-          longDesc: 'Select the Contentful space containing the content type.',
+          longDesc:
+            'Select the Contentful space containing the content type. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.',
         },
         environment_id: {
           displayName: 'Environment',
           shortDesc: 'The environment to use (default: master)',
           longDesc:
-            'Select the environment within the space. Defaults to "master" if not specified.',
+            'Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.',
         },
         content_type_id: {
           displayName: 'Content type',
           shortDesc: 'The content type to deactivate',
-          longDesc: 'Select the content type to deactivate (unpublish).',
+          longDesc:
+            'Select the content type to deactivate (unpublish). The list of choices has at most the first 1000 content types; for another one, type its ID. Check it: a wrong ID can hit another content type.',
         },
       },
     },
@@ -827,18 +877,20 @@ The CMA token inherits the permissions of the user who created it. Ensure the us
         space_id: {
           displayName: 'Space',
           shortDesc: 'The Contentful space to use',
-          longDesc: 'Select the Contentful space containing the content type.',
+          longDesc:
+            'Select the Contentful space containing the content type. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.',
         },
         environment_id: {
           displayName: 'Environment',
           shortDesc: 'The environment to use (default: master)',
           longDesc:
-            'Select the environment within the space. Defaults to "master" if not specified.',
+            'Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.',
         },
         content_type_id: {
           displayName: 'Content type',
           shortDesc: 'The content type to add the field to',
-          longDesc: 'Select the content type to modify.',
+          longDesc:
+            'Select the content type to modify. The list of choices has at most the first 1000 content types; for another one, type its ID. Check it: a wrong ID can hit another content type.',
         },
         field_id: {
           displayName: 'Field ID',
@@ -878,18 +930,20 @@ The CMA token inherits the permissions of the user who created it. Ensure the us
         space_id: {
           displayName: 'Space',
           shortDesc: 'The Contentful space to use',
-          longDesc: 'Select the Contentful space containing the content type.',
+          longDesc:
+            'Select the Contentful space containing the content type. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.',
         },
         environment_id: {
           displayName: 'Environment',
           shortDesc: 'The environment to use (default: master)',
           longDesc:
-            'Select the environment within the space. Defaults to "master" if not specified.',
+            'Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.',
         },
         content_type_id: {
           displayName: 'Content type',
           shortDesc: 'The content type containing the field',
-          longDesc: 'Select the content type to modify.',
+          longDesc:
+            'Select the content type to modify. The list of choices has at most the first 1000 content types; for another one, type its ID. Check it: a wrong ID can hit another content type.',
         },
         field_id: {
           displayName: 'Field',
@@ -923,18 +977,20 @@ The CMA token inherits the permissions of the user who created it. Ensure the us
         space_id: {
           displayName: 'Space',
           shortDesc: 'The Contentful space to use',
-          longDesc: 'Select the Contentful space containing the content type.',
+          longDesc:
+            'Select the Contentful space containing the content type. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.',
         },
         environment_id: {
           displayName: 'Environment',
           shortDesc: 'The environment to use (default: master)',
           longDesc:
-            'Select the environment within the space. Defaults to "master" if not specified.',
+            'Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.',
         },
         content_type_id: {
           displayName: 'Content type',
           shortDesc: 'The content type containing the field',
-          longDesc: 'Select the content type to modify.',
+          longDesc:
+            'Select the content type to modify. The list of choices has at most the first 1000 content types; for another one, type its ID. Check it: a wrong ID can hit another content type.',
         },
         field_id: {
           displayName: 'Field',
@@ -953,13 +1009,14 @@ The CMA token inherits the permissions of the user who created it. Ensure the us
         space_id: {
           displayName: 'Space',
           shortDesc: 'The Contentful space to search',
-          longDesc: 'Select the Contentful space to search in.',
+          longDesc:
+            'Select the Contentful space to search in. The list of choices has at most the first 1000 spaces; for another one, type its ID.',
         },
         environment_id: {
           displayName: 'Environment',
           shortDesc: 'The environment to use (default: master)',
           longDesc:
-            'Select the environment within the space. Defaults to "master" if not specified.',
+            'Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID.',
         },
         query: {
           displayName: 'Search query',
@@ -990,13 +1047,14 @@ The CMA token inherits the permissions of the user who created it. Ensure the us
         space_id: {
           displayName: 'Space',
           shortDesc: 'The Contentful space to monitor',
-          longDesc: 'Select the Contentful space to monitor for events.',
+          longDesc:
+            'Select the Contentful space to monitor for events. The list of choices has at most the first 1000 spaces; for another one, type its ID.',
         },
         environment_id: {
           displayName: 'Environment',
           shortDesc: 'The environment to use (default: master)',
           longDesc:
-            'Select the environment within the space. Defaults to "master" if not specified.',
+            'Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID.',
         },
         event_types: {
           displayName: 'Event types',

@@ -4,6 +4,7 @@ import { ACTIVE_DIRECTORY_APP_NAME, ActiveDirectoryError } from '../constants';
 import { createActiveDirectoryClient } from '../helpers/constants';
 import { getActiveDirectoryUserAllowedValues } from '../helpers/get-user-allowed-values';
 import { omit } from 'lodash';
+import { apiPath, checkPathId } from '../../../global/helpers/path-id';
 
 const action = 'get_user';
 
@@ -11,6 +12,7 @@ const options = {
   user_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getActiveDirectoryUserAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -28,10 +30,15 @@ const getUser = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: ActiveDirectoryError,
     });
 
+    checkPathId(user_id, 'user_id', ActiveDirectoryError);
+
     try {
       const client = createActiveDirectoryClient(token);
 
-      const response = await client.api(`/users/${user_id}`).select('*').get();
+      const response = await client
+        .api(apiPath`/users/${user_id}`)
+        .select('*')
+        .get();
 
       return omit(response, ['@odata.context']);
     } catch (error) {

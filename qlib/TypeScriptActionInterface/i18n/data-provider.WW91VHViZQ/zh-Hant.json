@@ -360,8 +360,8 @@
           "message": "要新增影片的播放清單 ID"
         },
         "app.WW91VHViZQ.action.YWRkX3ZpZGVvX3RvX3BsYXlsaXN0.option.cGxheWxpc3RJZA.desc": {
-          "source": "The unique identifier of the YouTube playlist where the video will be added",
-          "message": "要新增影片的 YouTube 播放清單唯一識別碼"
+          "source": "The unique identifier of the YouTube playlist where the video will be added. The list of choices has at most the first 1000 playlists; for another one, type its ID. Check it: a wrong ID can hit another playlist",
+          "message": "要新增影片的 YouTube 播放清單唯一識別碼。選項最多包含前 1000 個播放清單；如需其他播放清單，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他播放清單"
         },
         "app.WW91VHViZQ.action.YWRkX3ZpZGVvX3RvX3BsYXlsaXN0.option.dmlkZW9JZA.display_name": {
           "source": "Video ID",
@@ -372,8 +372,8 @@
           "message": "要新增至播放清單的影片 ID"
         },
         "app.WW91VHViZQ.action.YWRkX3ZpZGVvX3RvX3BsYXlsaXN0.option.dmlkZW9JZA.desc": {
-          "source": "The unique identifier of the YouTube video to be added to the playlist",
-          "message": "要新增至播放清單的 YouTube 影片唯一識別碼"
+          "source": "The unique identifier of the YouTube video to be added to the playlist. The list of choices has at most the first 1000 videos; for another one, type its ID. Check it: a wrong ID can hit another video",
+          "message": "要新增至播放清單的 YouTube 影片唯一識別碼。選項最多包含前 1000 部影片；如需其他影片，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他影片"
         },
         "app.WW91VHViZQ.action.YWRkX3ZpZGVvX3RvX3BsYXlsaXN0.option.cG9zaXRpb24.display_name": {
           "source": "Position",
@@ -940,8 +940,8 @@
           "message": "要取得分析數據的頻道"
         },
         "app.WW91VHViZQ.action.Z2V0X3JlcG9ydA.option.Y2hhbm5lbA.desc": {
-          "source": "The YouTube channel ID to retrieve analytics data for",
-          "message": "要擷取分析數據的 YouTube 頻道 ID"
+          "source": "The YouTube channel ID to retrieve analytics data for. The list of choices has at most the first 1000 channels; for another one, type its ID",
+          "message": "要擷取分析數據的 YouTube 頻道 ID。選項最多包含前 1000 個頻道；如需其他頻道，請輸入其 ID"
         },
         "app.WW91VHViZQ.action.Z2V0X3JlcG9ydA.option.bWF4UmVzdWx0cw.display_name": {
           "source": "Maximum results",
@@ -1060,8 +1060,8 @@
           "message": "要取得評論的影片 ID"
         },
         "app.WW91VHViZQ.action.bGlzdF92aWRlb19jb21tZW50cw.option.dmlkZW9JZA.desc": {
-          "source": "The unique identifier of the YouTube video to retrieve comments from",
-          "message": "要檢索評論之 YouTube 影片的唯一識別碼"
+          "source": "The unique identifier of the YouTube video to retrieve comments from. The list of choices has at most the first 1000 videos; for another one, type its ID",
+          "message": "要檢索評論之 YouTube 影片的唯一識別碼。選項最多包含前 1000 部影片；如需其他影片，請輸入其 ID"
         },
         "app.WW91VHViZQ.action.bGlzdF92aWRlb19jb21tZW50cw.option.b3JkZXI.display_name": {
           "source": "Sort order",
@@ -1244,8 +1244,8 @@
           "message": "要更新的影片"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.option.dmlkZW8.desc": {
-          "source": "The YouTube video to update",
-          "message": "要更新的 YouTube 影片"
+          "source": "The YouTube video to update. The list of choices has at most the first 1000 videos; for another one, type its ID. Check it: a wrong ID can hit another video",
+          "message": "要更新的 YouTube 影片。選項最多包含前 1000 部影片；如需其他影片，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他影片"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.option.Y2F0ZWdvcnk.display_name": {
           "source": "Category",
@@ -1592,8 +1592,8 @@
           "message": "要監控評論的 YouTube 影片"
         },
         "app.WW91VHViZQ.action.bmV3X3ZpZGVvX2NvbW1lbnQ.option.dmlkZW8.desc": {
-          "source": "Select the YouTube video to monitor for new comments",
-          "message": "選擇要監控新評論的 YouTube 影片"
+          "source": "Select the YouTube video to monitor for new comments. The list of choices has at most the first 1000 videos; for another one, type its ID",
+          "message": "選擇要監控新評論的 YouTube 影片。選項最多包含前 1000 部影片；如需其他影片，請輸入其 ID"
         },
         "app.WW91VHViZQ.action.bmV3X2NoYW5uZWxfdmlkZW8.display_name": {
           "source": "New channel video",
@@ -1616,8 +1616,8 @@
           "message": "要監控的 YouTube 頻道"
         },
         "app.WW91VHViZQ.action.bmV3X2NoYW5uZWxfdmlkZW8.option.Y2hhbm5lbA.desc": {
-          "source": "Select the YouTube channel to monitor for new video uploads",
-          "message": "選擇要監控新影片上傳的 YouTube 頻道"
+          "source": "Select the YouTube channel to monitor for new video uploads. The list of choices has at most the first 1000 channels; for another one, type its ID",
+          "message": "選擇要監控新影片上傳的 YouTube 頻道。選項最多包含前 1000 個頻道；如需其他頻道，請輸入其 ID"
         },
         "app.WW91VHViZQ.action.bmV3X2NoYW5uZWxfdmlkZW8.option.Y2hhbm5lbF91cmw.display_name": {
           "source": "Channel URL",
@@ -1676,8 +1676,8 @@
           "message": "要監控直播的 YouTube 頻道"
         },
         "app.WW91VHViZQ.action.bmV3X2xpdmVzdHJlYW0.option.Y2hhbm5lbA.desc": {
-          "source": "Optionally filter livestreams by a specific channel. Leave empty to monitor all livestreams.",
-          "message": "可選擇依特定頻道篩選直播。留空以監控所有直播。"
+          "source": "Optionally filter livestreams by a specific channel. Leave empty to monitor all livestreams. The list of choices has at most the first 1000 channels; for another one, type its ID.",
+          "message": "可選擇依特定頻道篩選直播。留空以監控所有直播。選項最多包含前 1000 個頻道；如需其他頻道，請輸入其 ID。"
         },
         "app.WW91VHViZQ.action.bmV3X2xpdmVzdHJlYW0.option.Y2hhbm5lbF91cmw.display_name": {
           "source": "Channel URL",

@@ -5,6 +5,8 @@ import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-trigge
 import { ACTIVE_DIRECTORY_APP_NAME, ActiveDirectoryError } from '../constants';
 import { createActiveDirectoryClient, getActiveDirectoryFilterString } from '../helpers/constants';
 import { getActiveDirectoryGroupAllowedValues } from '../helpers/get-group-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
+import { optionalId } from '../helpers/typed-id';
 
 const action = 'new_user';
 
@@ -12,6 +14,7 @@ const options = {
   group_id: {
     type: 'string',
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getActiveDirectoryGroupAllowedValues,
   },
   filter: {
@@ -66,7 +69,8 @@ const NewUser = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: ActiveDirectoryError,
     });
 
-    const { filter, group_id } = context?.opts || {};
+    const { filter } = context?.opts || {};
+    const group_id = optionalId(context?.opts?.group_id, 'group_id');
 
     const getItems = () => {
       return fetchLatestItems({
@@ -94,7 +98,8 @@ const NewUser = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: ActiveDirectoryError,
     });
 
-    const { filter, group_id } = context?.opts || {};
+    const { filter } = context?.opts || {};
+    const group_id = optionalId(context?.opts?.group_id, 'group_id');
 
     const items = await fetchLatestItems({
       token,
@@ -145,7 +150,7 @@ const fetchLatestItems = async (options: {
 
     if (group_id) {
       request = client
-        .api(`/groups/${group_id}/members/microsoft.graph.user`)
+        .api(apiPath`/groups/${group_id}/members/microsoft.graph.user`)
         .select('*')
         .top(maxResults)
         .orderby('createdDateTime desc')

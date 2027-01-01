@@ -4,6 +4,7 @@ import { YOUTUBE_APP_NAME, YouTubeError } from '../constants';
 import { createYouTubeClient } from '../helpers/constants';
 import { getYouTubeUserVideosAllowedValues } from '../helpers/get-user-video-allowed-values';
 import { getYouTubeUserPlaylistsAllowedValues } from '../helpers/get-playlist-allowed-values';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'add_video_to_playlist';
 
@@ -11,11 +12,13 @@ const options = {
   playlistId: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getYouTubeUserPlaylistsAllowedValues,
   },
   videoId: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getYouTubeUserVideosAllowedValues,
   },
   position: {
@@ -37,6 +40,8 @@ const addVideoToPlaylist = QoreAppCreator.createLocalizedAction<typeof options>(
       ErrorClass: YouTubeError,
     });
 
+    const playlist = typedId(playlistId, 'playlistId');
+    const video = typedId(videoId, 'videoId');
     const client = createYouTubeClient(token);
 
     const { position } = obj || {};
@@ -46,10 +51,10 @@ const addVideoToPlaylist = QoreAppCreator.createLocalizedAction<typeof options>(
         part: ['snippet', 'contentDetails'],
         requestBody: {
           snippet: {
-            playlistId,
+            playlistId: playlist,
             resourceId: {
               kind: 'youtube#video',
-              videoId,
+              videoId: video,
             },
             ...(position !== undefined && { position }),
           },

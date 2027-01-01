@@ -7,8 +7,8 @@ import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-trigge
 import { YOUTUBE_APP_NAME, YouTubeError } from '../constants';
 import { createYouTubeClient } from '../helpers/constants';
 import { extractYouTubeChannelId } from '../helpers/extract-channel-id-from-url';
-import { getYouTubeUserChannelsAllowedValues } from '../helpers/get-user-channel-allowed-values';
-import { getYouTubeUserSubscriptionsAllowedValues } from '../helpers/get-user-subscriptions-allowed-values';
+import { getYouTubeChannelAllowedValues } from '../helpers/get-channel-allowed-values';
+import { optionalId } from '../helpers/typed-id';
 
 const YouTubeNewChannelVideoTrigger = QoreAppCreator.createLocalizedTrigger({
   app: YOUTUBE_APP_NAME,
@@ -18,15 +18,8 @@ const YouTubeNewChannelVideoTrigger = QoreAppCreator.createLocalizedTrigger({
     channel: {
       type: 'string',
       required_groups: ['channel_selection'],
-      get_allowed_values: async (context) => {
-        const [channels, subscriptions] = await Promise.all([
-          getYouTubeUserChannelsAllowedValues(context),
-          getYouTubeUserSubscriptionsAllowedValues(context),
-        ]);
-
-        return [...channels, ...subscriptions];
-      },
       allowed_values_creatable: true,
+      get_allowed_values: getYouTubeChannelAllowedValues,
     },
     channel_url: {
       type: 'string',
@@ -40,7 +33,7 @@ const YouTubeNewChannelVideoTrigger = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: YouTubeError,
     });
 
-    const channelId = context?.opts?.channel;
+    const channelId = optionalId(context?.opts?.channel, 'channel');
     const channelUrl = context?.opts?.channel_url;
 
     if (!channelId && !channelUrl) {
@@ -81,7 +74,7 @@ const YouTubeNewChannelVideoTrigger = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: YouTubeError,
     });
 
-    const channelId = context?.opts?.channel;
+    const channelId = optionalId(context?.opts?.channel, 'channel');
     const channelUrl = context?.opts?.channel_url;
 
     if (!channelId && !channelUrl) {

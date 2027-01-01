@@ -1207,6 +1207,14 @@ rest_modifiers: {
       policy, the limits of tenants or the sandbox of the tenant calls of trusted code) has tenants: until it has set a
       tenant context resolver, every connection is refused when trusted code uses it (\c TS-TENANT-HOOK-MISSING).  Set
       the resolver first; see @ref typescriptactioninterface_tenant_hooks_order
+    - a field whose list of choices has only the first or the most recent entries of the service also takes a typed ID in
+      these apps, too, with the same checks and descriptions as in version 1.6: Active Directory (users and groups),
+      Airtable (records), ClickUp (documents and chat channels), Contentful (spaces, environments, content types,
+      entries and assets) and YouTube (channels, playlists and videos)
+    - Contentful: the trigger "watch event" gets the events of the chosen environment; before, it got those of "master"
+      for every choice
+    - Active Directory: a quote in the filter of "list users" and "new user" is part of the value
+    - YouTube: the choice of a channel for the triggers has each channel only once, and at most 1000 channels
     - the module requires v8 2.7
 
     @section TypeScriptActionInterface_v1_7 TypeScriptActionInterface v1.7

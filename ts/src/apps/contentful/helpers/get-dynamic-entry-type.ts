@@ -6,6 +6,7 @@ import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { ContentfulError } from '../constants';
 import { getContentfulScopedClient } from '../client';
 import { mapContentfulFieldTypeToQoreType } from './contentful-type-mapping';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 /**
  * Returns dynamic option types for entry fields based on the selected content type.
@@ -21,7 +22,9 @@ export const getContentfulEntryFieldOptions: TQoreGetDynamicTypeFunction = async
   const environmentId = (context?.opts?.environment_id as string) || 'master';
 
   const client = getContentfulScopedClient(context, space_id, environmentId);
-  const contentType = await client.contentType.get({ contentTypeId: content_type_id });
+  const contentType = await client.contentType.get({
+    contentTypeId: encodePathId(content_type_id, 'content_type_id', ContentfulError),
+  });
 
   const qoreOptions: TQoreOptions = {};
 
@@ -67,7 +70,9 @@ export const getContentfulEntryDynamicResponseType: TQoreGetDynamicTypeFunction 
   const environmentId = (context?.opts?.environment_id as string) || 'master';
 
   const client = getContentfulScopedClient(context, space_id, environmentId);
-  const contentType = await client.contentType.get({ contentTypeId: content_type_id });
+  const contentType = await client.contentType.get({
+    contentTypeId: encodePathId(content_type_id, 'content_type_id', ContentfulError),
+  });
 
   const fields: TQoreOptions = {
     id: { type: 'string', short_desc: 'Entry ID' },

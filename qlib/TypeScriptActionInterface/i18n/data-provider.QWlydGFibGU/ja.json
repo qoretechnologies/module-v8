@@ -2484,8 +2484,8 @@
           "message": "取得するレコードのID"
         },
         "app.QWlydGFibGU.action.Z2V0X3JlY29yZA.option.cmVjb3JkX2lk.desc": {
-          "source": "Select or enter the ID of the specific record you want to retrieve",
-          "message": "取得する特定のレコードのIDを選択または入力してください"
+          "source": "Select or enter the ID of the specific record you want to retrieve. The list of choices has at most the first 1000 records; for another one, type its ID",
+          "message": "取得する特定のレコードのIDを選択または入力してください。選択肢に表示されるのは最初の 1000 件までのレコードです。それ以外は ID を入力してください"
         },
         "app.QWlydGFibGU.action.Y3JlYXRlX3JlY29yZA.display_name": {
           "source": "Create record",
@@ -2568,8 +2568,8 @@
           "message": "削除するレコードのID"
         },
         "app.QWlydGFibGU.action.ZGVsZXRlX3JlY29yZA.option.cmVjb3JkX2lk.desc": {
-          "source": "Select or enter the ID of the specific record you want to delete",
-          "message": "削除する特定のレコードのIDを選択または入力してください"
+          "source": "Select or enter the ID of the specific record you want to delete. The list of choices has at most the first 1000 records; for another one, type its ID. Check it: a wrong ID can hit another record",
+          "message": "削除する特定のレコードのIDを選択または入力してください。選択肢に表示されるのは最初の 1000 件までのレコードです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のレコードに影響することがあります"
         },
         "app.QWlydGFibGU.action.bGlzdF9iYXNlcw.display_name": {
           "source": "List bases",

@@ -232,7 +232,8 @@ const ClickUpAppEn = {
         document: {
           displayName: 'Document',
           shortDesc: 'Target document',
-          longDesc: 'The ClickUp document to add the page to',
+          longDesc:
+            'The ClickUp document to add the page to. The list of choices has at most the first 1000 documents; for another one, type its ID. Check it: a wrong ID can hit another document',
         },
         name: {
           displayName: 'Page name',
@@ -518,7 +519,8 @@ const ClickUpAppEn = {
         document: {
           displayName: 'Document',
           shortDesc: 'Target document',
-          longDesc: 'The ClickUp document to retrieve',
+          longDesc:
+            'The ClickUp document to retrieve. The list of choices has at most the first 1000 documents; for another one, type its ID',
         },
       },
     },
@@ -793,7 +795,8 @@ const ClickUpAppEn = {
         channel: {
           displayName: 'Channel',
           shortDesc: 'Target channel',
-          longDesc: 'The ClickUp channel to send the message to',
+          longDesc:
+            'The ClickUp channel to send the message to. The list of choices has at most the first 1000 channels; for another one, type its ID. Check it: a wrong ID can hit another channel',
         },
         assignee: {
           displayName: 'Assignee',

@@ -612,8 +612,8 @@
           "message": "대상 문서"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX2RvY3VtZW50X3BhZ2U.option.ZG9jdW1lbnQ.desc": {
-          "source": "The ClickUp document to add the page to",
-          "message": "페이지를 추가할 ClickUp 문서"
+          "source": "The ClickUp document to add the page to. The list of choices has at most the first 1000 documents; for another one, type its ID. Check it: a wrong ID can hit another document",
+          "message": "페이지를 추가할 ClickUp 문서. 선택 항목에는 처음 1000개까지의 문서만 표시됩니다. 다른 문서는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 문서에 영향을 줄 수 있습니다"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX2RvY3VtZW50X3BhZ2U.option.bmFtZQ.display_name": {
           "source": "Page name",
@@ -1356,8 +1356,8 @@
           "message": "대상 문서"
         },
         "app.Q2xpY2tVcA.action.Z2V0X2RvY3VtZW50.option.ZG9jdW1lbnQ.desc": {
-          "source": "The ClickUp document to retrieve",
-          "message": "가져올 ClickUp 문서"
+          "source": "The ClickUp document to retrieve. The list of choices has at most the first 1000 documents; for another one, type its ID",
+          "message": "가져올 ClickUp 문서. 선택 항목에는 처음 1000개까지의 문서만 표시됩니다. 다른 문서는 ID를 입력하세요"
         },
         "app.Q2xpY2tVcA.action.Z2V0X2ZvbGRlcg.display_name": {
           "source": "Get folder",
@@ -2216,8 +2216,8 @@
           "message": "대상 채널"
         },
         "app.Q2xpY2tVcA.action.c2VuZF9jaGFubmVsX21lc3NhZ2U.option.Y2hhbm5lbA.desc": {
-          "source": "The ClickUp channel to send the message to",
-          "message": "메시지를 보낼 ClickUp 채널"
+          "source": "The ClickUp channel to send the message to. The list of choices has at most the first 1000 channels; for another one, type its ID. Check it: a wrong ID can hit another channel",
+          "message": "메시지를 보낼 ClickUp 채널. 선택 항목에는 처음 1000개까지의 채널만 표시됩니다. 다른 채널은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 채널에 영향을 줄 수 있습니다"
         },
         "app.Q2xpY2tVcA.action.c2VuZF9jaGFubmVsX21lc3NhZ2U.option.YXNzaWduZWU.display_name": {
           "source": "Assignee",

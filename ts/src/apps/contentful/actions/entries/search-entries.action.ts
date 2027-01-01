@@ -6,6 +6,7 @@ import { contentfulBaseWithContentTypeOptions } from '../../helpers/shared-optio
 import { flattenEntry, getDefaultLocale } from '../../helpers/contentful-type-mapping';
 import { getContentfulEntryDynamicResponseType } from '../../helpers/get-dynamic-entry-type';
 import { ContentfulEntryListResponseType } from '../../response-types';
+import { idText } from '../../../../global/helpers/path-id';
 
 const action = 'search_entries';
 
@@ -47,11 +48,13 @@ const SearchEntries = QoreAppCreator.createLocalizedAction<typeof options>({
     const queryText = obj?.query as string | undefined;
 
     try {
+      // the ID is checked before the first request, which reads the default locale
+      const contentTypeId = idText(content_type_id, 'content_type_id', ContentfulError);
       const client = getContentfulScopedClient(context, space_id, environmentId);
       const defaultLocale = await getDefaultLocale(client);
 
       const query: Record<string, unknown> = {
-        content_type: content_type_id,
+        content_type: contentTypeId,
         limit,
         skip,
       };

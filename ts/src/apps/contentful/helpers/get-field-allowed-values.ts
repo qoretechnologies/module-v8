@@ -3,6 +3,8 @@
 
 import { TCustomConnOptions, TQoreGetAllowedValuesFunction } from '@qoretechnologies/ts-toolkit';
 import { getContentfulScopedClient } from '../client';
+import { ContentfulError } from '../constants';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 export const getContentfulFieldAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -17,7 +19,9 @@ export const getContentfulFieldAllowedValues: TQoreGetAllowedValuesFunction<
   }
 
   const client = getContentfulScopedClient(context, spaceId, environmentId);
-  const contentType = await client.contentType.get({ contentTypeId });
+  const contentType = await client.contentType.get({
+    contentTypeId: encodePathId(contentTypeId, 'content_type_id', ContentfulError),
+  });
 
   return contentType.fields.map((field) => ({
     value: field.id,

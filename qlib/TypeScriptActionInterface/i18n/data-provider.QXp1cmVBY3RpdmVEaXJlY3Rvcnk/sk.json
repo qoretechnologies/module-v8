@@ -384,8 +384,8 @@
           "message": "Filtrovať používateľov podľa členstva v skupine"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.bGlzdF91c2Vycw.option.Z3JvdXBfaWQ.desc": {
-          "source": "Optional group identifier to filter users who are members of a specific group. When specified, only users belonging to this group will be returned.",
-          "message": "Voliteľný identifikátor skupiny na filtrovanie používateľov, ktorí sú členmi konkrétnej skupiny. Ak je zadaný, vrátia sa len používatelia patriaci do tejto skupiny."
+          "source": "Optional group identifier to filter users who are members of a specific group. When specified, only users belonging to this group will be returned. The list of choices has at most the 1000 most recent groups; for another one, type its ID.",
+          "message": "Voliteľný identifikátor skupiny na filtrovanie používateľov, ktorí sú členmi konkrétnej skupiny. Ak je zadaný, vrátia sa len používatelia patriaci do tejto skupiny. Ponuka obsahuje najviac 1000 najnovších skupín; pre inú zadajte jej ID."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.bGlzdF91c2Vycw.option.ZmlsdGVy.display_name": {
           "source": "Filter criteria",
@@ -512,8 +512,8 @@
           "message": "Identifikátor používateľa na odstránenie"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.ZGVsZXRlX3VzZXI.option.dXNlcl9pZA.desc": {
-          "source": "The unique identifier of the user account to be deleted. Select from existing users in your directory.",
-          "message": "Unikátny identifikátor používateľského účtu, ktorý sa má odstrániť. Vyberte zo existujúcich používateľov vo vašom adresári."
+          "source": "The unique identifier of the user account to be deleted. Select from existing users in your directory. The list of choices has at most the 1000 most recent users; for another one, type its ID. Check it: a wrong ID can hit another user.",
+          "message": "Unikátny identifikátor používateľského účtu, ktorý sa má odstrániť. Vyberte zo existujúcich používateľov vo vašom adresári. Ponuka obsahuje najviac 1000 najnovších používateľov; pre iného zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iného používateľa."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.Z2V0X3VzZXI.display_name": {
           "source": "Get user",
@@ -536,8 +536,8 @@
           "message": "Identifikátor používateľa na získanie"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.Z2V0X3VzZXI.option.dXNlcl9pZA.desc": {
-          "source": "The unique identifier of the user account to retrieve information for. Select from existing users in your directory.",
-          "message": "Jedinečný identifikátor používateľského účtu, pre ktorý sa majú získať informácie. Vyberte z existujúcich používateľov vo vašom adresári."
+          "source": "The unique identifier of the user account to retrieve information for. Select from existing users in your directory. The list of choices has at most the 1000 most recent users; for another one, type its ID.",
+          "message": "Jedinečný identifikátor používateľského účtu, pre ktorý sa majú získať informácie. Vyberte z existujúcich používateľov vo vašom adresári. Ponuka obsahuje najviac 1000 najnovších používateľov; pre iného zadajte jeho ID."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.ZGlzYWJsZV91c2Vy.display_name": {
           "source": "Disable user",
@@ -864,8 +864,8 @@
           "message": "Identifikátor používateľa na aktualizáciu"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.dXBkYXRlX3VzZXI.option.dXNlcl9pZA.desc": {
-          "source": "The unique identifier of the user account to be updated. Select from existing users in your directory.",
-          "message": "Jedinečný identifikátor používateľského účtu, ktorý sa má aktualizovať. Vyberte zo zoznamu existujúcich používateľov vo vašom adresári."
+          "source": "The unique identifier of the user account to be updated. Select from existing users in your directory. The list of choices has at most the 1000 most recent users; for another one, type its ID. Check it: a wrong ID can hit another user.",
+          "message": "Jedinečný identifikátor používateľského účtu, ktorý sa má aktualizovať. Vyberte zo zoznamu existujúcich používateľov vo vašom adresári. Ponuka obsahuje najviac 1000 najnovších používateľov; pre iného zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iného používateľa."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.dXBkYXRlX3VzZXI.option.ZGlzcGxheU5hbWU.display_name": {
           "source": "Display name",
@@ -1108,8 +1108,8 @@
           "message": "Používateľ na pridanie do skupiny"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.YWRkX3VzZXJfdG9fZ3JvdXA.option.dXNlcl9pZA.desc": {
-          "source": "The unique identifier of the user to be added to the group. Select from existing users in your directory.",
-          "message": "Jedinečný identifikátor používateľa, ktorý sa má pridať do skupiny. Vyberte z existujúcich používateľov vo vašom adresári."
+          "source": "The unique identifier of the user to be added to the group. Select from existing users in your directory. The list of choices has at most the 1000 most recent users; for another one, type its ID. Check it: a wrong ID can hit another user.",
+          "message": "Jedinečný identifikátor používateľa, ktorý sa má pridať do skupiny. Vyberte z existujúcich používateľov vo vašom adresári. Ponuka obsahuje najviac 1000 najnovších používateľov; pre iného zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iného používateľa."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.YWRkX3VzZXJfdG9fZ3JvdXA.option.Z3JvdXBfaWQ.display_name": {
           "source": "Group ID",
@@ -1120,8 +1120,8 @@
           "message": "Cieľová skupina"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.YWRkX3VzZXJfdG9fZ3JvdXA.option.Z3JvdXBfaWQ.desc": {
-          "source": "The unique identifier of the group to add the user to. Select from existing groups in your directory.",
-          "message": "Jedinečný identifikátor skupiny, do ktorej sa má používateľ pridať. Vyberte z existujúcich skupín vo vašom adresári."
+          "source": "The unique identifier of the group to add the user to. Select from existing groups in your directory. The list of choices has at most the 1000 most recent groups; for another one, type its ID. Check it: a wrong ID can hit another group.",
+          "message": "Jedinečný identifikátor skupiny, do ktorej sa má používateľ pridať. Vyberte z existujúcich skupín vo vašom adresári. Ponuka obsahuje najviac 1000 najnovších skupín; pre inú zadajte jej ID. Skontrolujte ho: nesprávne ID môže zasiahnuť inú skupinu."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.cmVtb3ZlX3VzZXJfZnJvbV9ncm91cA.display_name": {
           "source": "Remove user from group",
@@ -1144,8 +1144,8 @@
           "message": "Zdrojová skupina"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.cmVtb3ZlX3VzZXJfZnJvbV9ncm91cA.option.Z3JvdXBfaWQ.desc": {
-          "source": "The unique identifier of the group to remove the user from. Select from existing groups in your directory.",
-          "message": "Unikátny identifikátor skupiny, z ktorej sa má používateľ odstrániť. Vyberte zo existujúcich skupín vo vašom adresári."
+          "source": "The unique identifier of the group to remove the user from. Select from existing groups in your directory. The list of choices has at most the 1000 most recent groups; for another one, type its ID. Check it: a wrong ID can hit another group.",
+          "message": "Unikátny identifikátor skupiny, z ktorej sa má používateľ odstrániť. Vyberte zo existujúcich skupín vo vašom adresári. Ponuka obsahuje najviac 1000 najnovších skupín; pre inú zadajte jej ID. Skontrolujte ho: nesprávne ID môže zasiahnuť inú skupinu."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.cmVtb3ZlX3VzZXJfZnJvbV9ncm91cA.option.dXNlcl9pZA.display_name": {
           "source": "User ID",
@@ -1156,8 +1156,8 @@
           "message": "Používateľ na odstránenie zo skupiny"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.cmVtb3ZlX3VzZXJfZnJvbV9ncm91cA.option.dXNlcl9pZA.desc": {
-          "source": "The unique identifier of the user to be removed from the group. Select from existing users in your directory.",
-          "message": "Unikátny identifikátor používateľa, ktorý sa má odstrániť zo skupiny. Vyberte zo existujúcich používateľov vo vašom adresári."
+          "source": "The unique identifier of the user to be removed from the group. Select from existing users in your directory. The list of choices has at most the 1000 most recent users; for another one, type its ID. Check it: a wrong ID can hit another user.",
+          "message": "Unikátny identifikátor používateľa, ktorý sa má odstrániť zo skupiny. Vyberte zo existujúcich používateľov vo vašom adresári. Ponuka obsahuje najviac 1000 najnovších používateľov; pre iného zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iného používateľa."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.bGlzdF9ncm91cHM.display_name": {
           "source": "List groups",
@@ -1372,8 +1372,8 @@
           "message": "Identifikátor skupiny na odstránenie"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.ZGVsZXRlX2dyb3Vw.option.Z3JvdXBfaWQ.desc": {
-          "source": "The unique identifier of the group to be deleted. Select from existing groups in your directory.",
-          "message": "Unikátny identifikátor skupiny, ktorá sa má odstrániť. Vyberte zo existujúcich skupín vo vašom adresári."
+          "source": "The unique identifier of the group to be deleted. Select from existing groups in your directory. The list of choices has at most the 1000 most recent groups; for another one, type its ID. Check it: a wrong ID can hit another group.",
+          "message": "Unikátny identifikátor skupiny, ktorá sa má odstrániť. Vyberte zo existujúcich skupín vo vašom adresári. Ponuka obsahuje najviac 1000 najnovších skupín; pre inú zadajte jej ID. Skontrolujte ho: nesprávne ID môže zasiahnuť inú skupinu."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.Z2V0X2dyb3Vw.display_name": {
           "source": "Get group",
@@ -1396,8 +1396,8 @@
           "message": "Identifikátor skupiny na načítanie"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.Z2V0X2dyb3Vw.option.Z3JvdXBfaWQ.desc": {
-          "source": "The unique identifier of the group to retrieve information for. Select from existing groups in your directory.",
-          "message": "Jedinečný identifikátor skupiny, pre ktorú sa majú získať informácie. Vyberte z existujúcich skupín vo vašom adresári."
+          "source": "The unique identifier of the group to retrieve information for. Select from existing groups in your directory. The list of choices has at most the 1000 most recent groups; for another one, type its ID.",
+          "message": "Jedinečný identifikátor skupiny, pre ktorú sa majú získať informácie. Vyberte z existujúcich skupín vo vašom adresári. Ponuka obsahuje najviac 1000 najnovších skupín; pre inú zadajte jej ID."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.Y3JlYXRlX2dyb3Vw.display_name": {
           "source": "Create group",
@@ -1568,8 +1568,8 @@
           "message": "Identifikátor skupiny na aktualizáciu"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.dXBkYXRlX2dyb3Vw.option.Z3JvdXBfaWQ.desc": {
-          "source": "The unique identifier of the group to be updated. Select from existing groups in your directory.",
-          "message": "Unikátny identifikátor skupiny, ktorá sa má aktualizovať. Vyberte zo existujúcich skupín vo vašom adresári."
+          "source": "The unique identifier of the group to be updated. Select from existing groups in your directory. The list of choices has at most the 1000 most recent groups; for another one, type its ID. Check it: a wrong ID can hit another group.",
+          "message": "Unikátny identifikátor skupiny, ktorá sa má aktualizovať. Vyberte zo existujúcich skupín vo vašom adresári. Ponuka obsahuje najviac 1000 najnovších skupín; pre inú zadajte jej ID. Skontrolujte ho: nesprávne ID môže zasiahnuť inú skupinu."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.dXBkYXRlX2dyb3Vw.option.ZGlzcGxheU5hbWU.display_name": {
           "source": "Display name",
@@ -1760,8 +1760,8 @@
           "message": "Monitorovať používateľov pridaných do konkrétnej skupiny"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.bmV3X3VzZXI.option.Z3JvdXBfaWQ.desc": {
-          "source": "Optional group identifier to monitor for new user additions. When specified, the trigger will only fire for users added to this particular group.",
-          "message": "Voliteľný identifikátor skupiny na monitorovanie pridaní nových používateľov. Ak je zadaný, spúšťač sa aktivuje len pre používateľov pridaných do tejto konkrétnej skupiny."
+          "source": "Optional group identifier to monitor for new user additions. When specified, the trigger will only fire for users added to this particular group. The list of choices has at most the 1000 most recent groups; for another one, type its ID.",
+          "message": "Voliteľný identifikátor skupiny na monitorovanie pridaní nových používateľov. Ak je zadaný, spúšťač sa aktivuje len pre používateľov pridaných do tejto konkrétnej skupiny. Ponuka obsahuje najviac 1000 najnovších skupín; pre inú zadajte jej ID."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.bmV3X3VzZXI.option.ZmlsdGVy.display_name": {
           "source": "Filter criteria",

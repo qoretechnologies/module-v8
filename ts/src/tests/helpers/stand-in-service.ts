@@ -29,7 +29,7 @@ export type TOutcome =
   | 'long 307';
 
 export interface IRequest {
-  /** method, path and body: the same for a repeated request */
+  /** method, path and body, and the content type of a new entry of Contentful: the same for a repeated request */
   key: string;
   write: boolean;
   /** the host that the request named; not given if the service did not get the request */
@@ -247,8 +247,11 @@ export class StandInService {
       return;
     }
     const host = String(request.headers['x-host']);
+    // the library of Contentful sends this ID in a header
+    const type = request.headers['x-contentful-content-type'];
+    const more = type ? ` ${JSON.stringify(type)}` : '';
     run.requests.push({
-      key: `${method} ${request.url} ${body}`,
+      key: `${method} ${request.url} ${body}${more}`,
       write,
       host,
       login: !!request.headers.authorization,

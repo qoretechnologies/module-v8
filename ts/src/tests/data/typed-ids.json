@@ -38,6 +38,22 @@
         "says": "The list of choices has at most the first 500 users; for another one, type its ID"
       }
     },
+    "active-directory": {
+      "getActiveDirectoryUserAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the 1000 most recent users; for another one, type its ID"
+      },
+      "getActiveDirectoryGroupAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the 1000 most recent groups; for another one, type its ID"
+      }
+    },
+    "airtable": {
+      "getAirtableRecordAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 records; for another one, type its ID"
+      }
+    },
     "attio": {
       "getAttioListApiSlugAllowedValues": {
         "limit": 500,
@@ -142,6 +158,32 @@
       "getClickUpTaskIdAllowedValues": {
         "limit": 500,
         "says": "The list of choices has at most the first 500 tasks; for another one, type its ID"
+      },
+      "getClickUpChannelIdAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 channels; for another one, type its ID"
+      },
+      "getClickUpDocumentIdAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 documents; for another one, type its ID"
+      }
+    },
+    "contentful": {
+      "getContentfulSpaceAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 spaces; for another one, type its ID"
+      },
+      "getContentfulContentTypeAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 content types; for another one, type its ID"
+      },
+      "getContentfulEntryAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the 1000 most recent entries; for another one, type its ID"
+      },
+      "getContentfulAssetAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the 1000 most recent assets; for another one, type its ID"
       }
     },
     "coppercrm": {
@@ -519,6 +561,20 @@
         "says": "The list of choices has at most the first 500 orders; for another one, type its ID"
       }
     },
+    "youtube": {
+      "getYouTubeUserChannelsAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 channels; for another one, type its ID"
+      },
+      "getYouTubeUserPlaylistsAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 playlists; for another one, type its ID"
+      },
+      "getYouTubeUserVideosAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 videos; for another one, type its ID"
+      }
+    },
     "zendesk": {
       "getCustomObjectAllowedValues": {
         "limit": 500,
@@ -541,31 +597,22 @@
     "odoo/validate_transfer/quantities.product_id": "it finds the move of the transfer, and a product that is not in the transfer is refused",
     "active-campaign/remove_tag_from_contact/contact": "it only chooses the list of the tags",
     "facebook-pages/like_comment/post_id": "it only chooses the list of the comments; the address has the comment",
-    "facebook-pages/reply_to_comment/post_id": "it only chooses the list of the comments; the address has the comment"
+    "facebook-pages/reply_to_comment/post_id": "it only chooses the list of the comments; the address has the comment",
+    "contentful/archive_entry/content_type_id": "it only chooses the list of the entries; the address has the entry",
+    "contentful/delete_entry/content_type_id": "it only chooses the list of the entries; the address has the entry",
+    "contentful/publish_entry/content_type_id": "it only chooses the list of the entries; the address has the entry",
+    "contentful/unpublish_entry/content_type_id": "it only chooses the list of the entries; the address has the entry",
+    "contentful/update_entry/content_type_id": "it only chooses the list of the entries; the address has the entry",
+    "contentful/get_entry/content_type_id": "it only chooses the list of the entries; the address has the entry",
+    "contentful/get_entry_with_replacement/content_type_id": "it only chooses the list of the entries; the address has the entry"
   },
   "first_page": {
-    "active-directory": [
-      "getActiveDirectoryGroupAllowedValues",
-      "getActiveDirectoryUserAllowedValues"
-    ],
     "airtable": ["getAirtableBaseIdAllowedValues"],
     "asana": ["getAsanaTaskIdAllowedValues", "getAsanaWorkspaceProjectIdAllowedValues"],
     "brevo": ["getBrevoFolderAllowedValues", "getBrevoListAllowedValues"],
     "browse-ai": ["getBrowseAiRobotIdAllowedValues"],
-    "clickup": ["getClickUpChannelIdAllowedValues", "getClickUpDocumentIdAllowedValues"],
-    "contentful": [
-      "getContentfulAssetAllowedValues",
-      "getContentfulContentTypeAllowedValues",
-      "getContentfulEntryAllowedValues",
-      "getContentfulSpaceAllowedValues"
-    ],
     "patreon": ["getPatreonCampaignAllowedValues"],
-    "sendgrid": ["getSendGridTemplateAllowedValues"],
-    "youtube": [
-      "getYouTubeUserChannelsAllowedValues",
-      "getYouTubeUserPlaylistsAllowedValues",
-      "getYouTubeUserVideosAllowedValues"
-    ]
+    "sendgrid": ["getSendGridTemplateAllowedValues"]
   },
   "one_answer": {
     "active-campaign": ["getActiveCampaignContactTagAllowedValues"],

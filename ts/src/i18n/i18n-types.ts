@@ -28181,7 +28181,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * O​p​t​i​o​n​a​l​ ​g​r​o​u​p​ ​i​d​e​n​t​i​f​i​e​r​ ​t​o​ ​m​o​n​i​t​o​r​ ​f​o​r​ ​n​e​w​ ​u​s​e​r​ ​a​d​d​i​t​i​o​n​s​.​ ​W​h​e​n​ ​s​p​e​c​i​f​i​e​d​,​ ​t​h​e​ ​t​r​i​g​g​e​r​ ​w​i​l​l​ ​o​n​l​y​ ​f​i​r​e​ ​f​o​r​ ​u​s​e​r​s​ ​a​d​d​e​d​ ​t​o​ ​t​h​i​s​ ​p​a​r​t​i​c​u​l​a​r​ ​g​r​o​u​p​.
+							 * O​p​t​i​o​n​a​l​ ​g​r​o​u​p​ ​i​d​e​n​t​i​f​i​e​r​ ​t​o​ ​m​o​n​i​t​o​r​ ​f​o​r​ ​n​e​w​ ​u​s​e​r​ ​a​d​d​i​t​i​o​n​s​.​ ​W​h​e​n​ ​s​p​e​c​i​f​i​e​d​,​ ​t​h​e​ ​t​r​i​g​g​e​r​ ​w​i​l​l​ ​o​n​l​y​ ​f​i​r​e​ ​f​o​r​ ​u​s​e​r​s​ ​a​d​d​e​d​ ​t​o​ ​t​h​i​s​ ​p​a​r​t​i​c​u​l​a​r​ ​g​r​o​u​p​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​1​0​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​g​r​o​u​p​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -28631,7 +28631,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​u​s​e​r​ ​a​c​c​o​u​n​t​ ​t​o​ ​b​e​ ​u​p​d​a​t​e​d​.​ ​S​e​l​e​c​t​ ​f​r​o​m​ ​e​x​i​s​t​i​n​g​ ​u​s​e​r​s​ ​i​n​ ​y​o​u​r​ ​d​i​r​e​c​t​o​r​y​.
+							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​u​s​e​r​ ​a​c​c​o​u​n​t​ ​t​o​ ​b​e​ ​u​p​d​a​t​e​d​.​ ​S​e​l​e​c​t​ ​f​r​o​m​ ​e​x​i​s​t​i​n​g​ ​u​s​e​r​s​ ​i​n​ ​y​o​u​r​ ​d​i​r​e​c​t​o​r​y​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​1​0​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​u​s​e​r​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​u​s​e​r​.
 							 */
 							longDesc: string
 						}
@@ -28871,7 +28871,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​u​s​e​r​ ​a​c​c​o​u​n​t​ ​t​o​ ​r​e​t​r​i​e​v​e​ ​i​n​f​o​r​m​a​t​i​o​n​ ​f​o​r​.​ ​S​e​l​e​c​t​ ​f​r​o​m​ ​e​x​i​s​t​i​n​g​ ​u​s​e​r​s​ ​i​n​ ​y​o​u​r​ ​d​i​r​e​c​t​o​r​y​.
+							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​u​s​e​r​ ​a​c​c​o​u​n​t​ ​t​o​ ​r​e​t​r​i​e​v​e​ ​i​n​f​o​r​m​a​t​i​o​n​ ​f​o​r​.​ ​S​e​l​e​c​t​ ​f​r​o​m​ ​e​x​i​s​t​i​n​g​ ​u​s​e​r​s​ ​i​n​ ​y​o​u​r​ ​d​i​r​e​c​t​o​r​y​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​1​0​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​u​s​e​r​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -28901,7 +28901,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​u​s​e​r​ ​a​c​c​o​u​n​t​ ​t​o​ ​b​e​ ​d​e​l​e​t​e​d​.​ ​S​e​l​e​c​t​ ​f​r​o​m​ ​e​x​i​s​t​i​n​g​ ​u​s​e​r​s​ ​i​n​ ​y​o​u​r​ ​d​i​r​e​c​t​o​r​y​.
+							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​u​s​e​r​ ​a​c​c​o​u​n​t​ ​t​o​ ​b​e​ ​d​e​l​e​t​e​d​.​ ​S​e​l​e​c​t​ ​f​r​o​m​ ​e​x​i​s​t​i​n​g​ ​u​s​e​r​s​ ​i​n​ ​y​o​u​r​ ​d​i​r​e​c​t​o​r​y​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​1​0​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​u​s​e​r​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​u​s​e​r​.
 							 */
 							longDesc: string
 						}
@@ -28989,7 +28989,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * O​p​t​i​o​n​a​l​ ​g​r​o​u​p​ ​i​d​e​n​t​i​f​i​e​r​ ​t​o​ ​f​i​l​t​e​r​ ​u​s​e​r​s​ ​w​h​o​ ​a​r​e​ ​m​e​m​b​e​r​s​ ​o​f​ ​a​ ​s​p​e​c​i​f​i​c​ ​g​r​o​u​p​.​ ​W​h​e​n​ ​s​p​e​c​i​f​i​e​d​,​ ​o​n​l​y​ ​u​s​e​r​s​ ​b​e​l​o​n​g​i​n​g​ ​t​o​ ​t​h​i​s​ ​g​r​o​u​p​ ​w​i​l​l​ ​b​e​ ​r​e​t​u​r​n​e​d​.
+							 * O​p​t​i​o​n​a​l​ ​g​r​o​u​p​ ​i​d​e​n​t​i​f​i​e​r​ ​t​o​ ​f​i​l​t​e​r​ ​u​s​e​r​s​ ​w​h​o​ ​a​r​e​ ​m​e​m​b​e​r​s​ ​o​f​ ​a​ ​s​p​e​c​i​f​i​c​ ​g​r​o​u​p​.​ ​W​h​e​n​ ​s​p​e​c​i​f​i​e​d​,​ ​o​n​l​y​ ​u​s​e​r​s​ ​b​e​l​o​n​g​i​n​g​ ​t​o​ ​t​h​i​s​ ​g​r​o​u​p​ ​w​i​l​l​ ​b​e​ ​r​e​t​u​r​n​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​1​0​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​g​r​o​u​p​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -29207,7 +29207,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​g​r​o​u​p​ ​t​o​ ​b​e​ ​u​p​d​a​t​e​d​.​ ​S​e​l​e​c​t​ ​f​r​o​m​ ​e​x​i​s​t​i​n​g​ ​g​r​o​u​p​s​ ​i​n​ ​y​o​u​r​ ​d​i​r​e​c​t​o​r​y​.
+							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​g​r​o​u​p​ ​t​o​ ​b​e​ ​u​p​d​a​t​e​d​.​ ​S​e​l​e​c​t​ ​f​r​o​m​ ​e​x​i​s​t​i​n​g​ ​g​r​o​u​p​s​ ​i​n​ ​y​o​u​r​ ​d​i​r​e​c​t​o​r​y​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​1​0​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​g​r​o​u​p​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​g​r​o​u​p​.
 							 */
 							longDesc: string
 						}
@@ -29363,7 +29363,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​g​r​o​u​p​ ​t​o​ ​r​e​t​r​i​e​v​e​ ​i​n​f​o​r​m​a​t​i​o​n​ ​f​o​r​.​ ​S​e​l​e​c​t​ ​f​r​o​m​ ​e​x​i​s​t​i​n​g​ ​g​r​o​u​p​s​ ​i​n​ ​y​o​u​r​ ​d​i​r​e​c​t​o​r​y​.
+							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​g​r​o​u​p​ ​t​o​ ​r​e​t​r​i​e​v​e​ ​i​n​f​o​r​m​a​t​i​o​n​ ​f​o​r​.​ ​S​e​l​e​c​t​ ​f​r​o​m​ ​e​x​i​s​t​i​n​g​ ​g​r​o​u​p​s​ ​i​n​ ​y​o​u​r​ ​d​i​r​e​c​t​o​r​y​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​1​0​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​g​r​o​u​p​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -29393,7 +29393,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​g​r​o​u​p​ ​t​o​ ​b​e​ ​d​e​l​e​t​e​d​.​ ​S​e​l​e​c​t​ ​f​r​o​m​ ​e​x​i​s​t​i​n​g​ ​g​r​o​u​p​s​ ​i​n​ ​y​o​u​r​ ​d​i​r​e​c​t​o​r​y​.
+							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​g​r​o​u​p​ ​t​o​ ​b​e​ ​d​e​l​e​t​e​d​.​ ​S​e​l​e​c​t​ ​f​r​o​m​ ​e​x​i​s​t​i​n​g​ ​g​r​o​u​p​s​ ​i​n​ ​y​o​u​r​ ​d​i​r​e​c​t​o​r​y​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​1​0​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​g​r​o​u​p​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​g​r​o​u​p​.
 							 */
 							longDesc: string
 						}
@@ -29527,7 +29527,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​u​s​e​r​ ​t​o​ ​b​e​ ​a​d​d​e​d​ ​t​o​ ​t​h​e​ ​g​r​o​u​p​.​ ​S​e​l​e​c​t​ ​f​r​o​m​ ​e​x​i​s​t​i​n​g​ ​u​s​e​r​s​ ​i​n​ ​y​o​u​r​ ​d​i​r​e​c​t​o​r​y​.
+							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​u​s​e​r​ ​t​o​ ​b​e​ ​a​d​d​e​d​ ​t​o​ ​t​h​e​ ​g​r​o​u​p​.​ ​S​e​l​e​c​t​ ​f​r​o​m​ ​e​x​i​s​t​i​n​g​ ​u​s​e​r​s​ ​i​n​ ​y​o​u​r​ ​d​i​r​e​c​t​o​r​y​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​1​0​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​u​s​e​r​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​u​s​e​r​.
 							 */
 							longDesc: string
 						}
@@ -29541,7 +29541,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​g​r​o​u​p​ ​t​o​ ​a​d​d​ ​t​h​e​ ​u​s​e​r​ ​t​o​.​ ​S​e​l​e​c​t​ ​f​r​o​m​ ​e​x​i​s​t​i​n​g​ ​g​r​o​u​p​s​ ​i​n​ ​y​o​u​r​ ​d​i​r​e​c​t​o​r​y​.
+							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​g​r​o​u​p​ ​t​o​ ​a​d​d​ ​t​h​e​ ​u​s​e​r​ ​t​o​.​ ​S​e​l​e​c​t​ ​f​r​o​m​ ​e​x​i​s​t​i​n​g​ ​g​r​o​u​p​s​ ​i​n​ ​y​o​u​r​ ​d​i​r​e​c​t​o​r​y​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​1​0​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​g​r​o​u​p​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​g​r​o​u​p​.
 							 */
 							longDesc: string
 						}
@@ -29571,7 +29571,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​g​r​o​u​p​ ​t​o​ ​r​e​m​o​v​e​ ​t​h​e​ ​u​s​e​r​ ​f​r​o​m​.​ ​S​e​l​e​c​t​ ​f​r​o​m​ ​e​x​i​s​t​i​n​g​ ​g​r​o​u​p​s​ ​i​n​ ​y​o​u​r​ ​d​i​r​e​c​t​o​r​y​.
+							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​g​r​o​u​p​ ​t​o​ ​r​e​m​o​v​e​ ​t​h​e​ ​u​s​e​r​ ​f​r​o​m​.​ ​S​e​l​e​c​t​ ​f​r​o​m​ ​e​x​i​s​t​i​n​g​ ​g​r​o​u​p​s​ ​i​n​ ​y​o​u​r​ ​d​i​r​e​c​t​o​r​y​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​1​0​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​g​r​o​u​p​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​g​r​o​u​p​.
 							 */
 							longDesc: string
 						}
@@ -29585,7 +29585,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​u​s​e​r​ ​t​o​ ​b​e​ ​r​e​m​o​v​e​d​ ​f​r​o​m​ ​t​h​e​ ​g​r​o​u​p​.​ ​S​e​l​e​c​t​ ​f​r​o​m​ ​e​x​i​s​t​i​n​g​ ​u​s​e​r​s​ ​i​n​ ​y​o​u​r​ ​d​i​r​e​c​t​o​r​y​.
+							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​u​s​e​r​ ​t​o​ ​b​e​ ​r​e​m​o​v​e​d​ ​f​r​o​m​ ​t​h​e​ ​g​r​o​u​p​.​ ​S​e​l​e​c​t​ ​f​r​o​m​ ​e​x​i​s​t​i​n​g​ ​u​s​e​r​s​ ​i​n​ ​y​o​u​r​ ​d​i​r​e​c​t​o​r​y​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​1​0​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​u​s​e​r​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​u​s​e​r​.
 							 */
 							longDesc: string
 						}
@@ -37586,7 +37586,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​C​l​i​c​k​U​p​ ​d​o​c​u​m​e​n​t​ ​t​o​ ​a​d​d​ ​t​h​e​ ​p​a​g​e​ ​t​o
+							 * T​h​e​ ​C​l​i​c​k​U​p​ ​d​o​c​u​m​e​n​t​ ​t​o​ ​a​d​d​ ​t​h​e​ ​p​a​g​e​ ​t​o​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​d​o​c​u​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​d​o​c​u​m​e​n​t
 							 */
 							longDesc: string
 						}
@@ -38360,7 +38360,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​C​l​i​c​k​U​p​ ​d​o​c​u​m​e​n​t​ ​t​o​ ​r​e​t​r​i​e​v​e
+							 * T​h​e​ ​C​l​i​c​k​U​p​ ​d​o​c​u​m​e​n​t​ ​t​o​ ​r​e​t​r​i​e​v​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​d​o​c​u​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D
 							 */
 							longDesc: string
 						}
@@ -39112,7 +39112,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​C​l​i​c​k​U​p​ ​c​h​a​n​n​e​l​ ​t​o​ ​s​e​n​d​ ​t​h​e​ ​m​e​s​s​a​g​e​ ​t​o
+							 * T​h​e​ ​C​l​i​c​k​U​p​ ​c​h​a​n​n​e​l​ ​t​o​ ​s​e​n​d​ ​t​h​e​ ​m​e​s​s​a​g​e​ ​t​o​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​h​a​n​n​e​l​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​c​h​a​n​n​e​l
 							 */
 							longDesc: string
 						}
@@ -59659,7 +59659,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​s​p​e​c​i​f​i​c​ ​r​e​c​o​r​d​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​r​e​t​r​i​e​v​e
+							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​s​p​e​c​i​f​i​c​ ​r​e​c​o​r​d​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​r​e​t​r​i​e​v​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​r​e​c​o​r​d​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D
 							 */
 							longDesc: string
 						}
@@ -59761,7 +59761,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​s​p​e​c​i​f​i​c​ ​r​e​c​o​r​d​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​d​e​l​e​t​e
+							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​s​p​e​c​i​f​i​c​ ​r​e​c​o​r​d​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​d​e​l​e​t​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​r​e​c​o​r​d​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​r​e​c​o​r​d
 							 */
 							longDesc: string
 						}
@@ -98286,7 +98286,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​e​n​t​r​y​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​e​n​t​r​y​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -98300,7 +98300,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​e​n​v​i​r​o​n​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -98314,7 +98314,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​o​ ​f​i​l​t​e​r​ ​e​n​t​r​i​e​s​ ​b​y​ ​t​y​p​e​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​o​ ​f​i​l​t​e​r​ ​e​n​t​r​i​e​s​ ​b​y​ ​t​y​p​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​o​n​t​e​n​t​ ​t​y​p​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -98328,7 +98328,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​e​n​t​r​y​ ​t​o​ ​r​e​t​r​i​e​v​e​.
+							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​e​n​t​r​y​ ​t​o​ ​r​e​t​r​i​e​v​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​1​0​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​e​n​t​r​i​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -98364,7 +98364,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​e​n​t​r​y​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​e​n​t​r​y​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -98378,7 +98378,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​e​n​v​i​r​o​n​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -98392,7 +98392,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​o​ ​f​i​l​t​e​r​ ​e​n​t​r​i​e​s​ ​b​y​ ​t​y​p​e​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​o​ ​f​i​l​t​e​r​ ​e​n​t​r​i​e​s​ ​b​y​ ​t​y​p​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​o​n​t​e​n​t​ ​t​y​p​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -98406,7 +98406,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​e​n​t​r​y​ ​t​o​ ​r​e​t​r​i​e​v​e​.
+							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​e​n​t​r​y​ ​t​o​ ​r​e​t​r​i​e​v​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​1​0​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​e​n​t​r​i​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -98490,7 +98490,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​w​h​e​r​e​ ​t​h​e​ ​e​n​t​r​y​ ​w​i​l​l​ ​b​e​ ​c​r​e​a​t​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​w​h​e​r​e​ ​t​h​e​ ​e​n​t​r​y​ ​w​i​l​l​ ​b​e​ ​c​r​e​a​t​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​s​p​a​c​e​.
 							 */
 							longDesc: string
 						}
@@ -98504,7 +98504,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​e​n​v​i​r​o​n​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​e​n​v​i​r​o​n​m​e​n​t​.
 							 */
 							longDesc: string
 						}
@@ -98518,7 +98518,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​h​a​t​ ​d​e​f​i​n​e​s​ ​t​h​e​ ​s​c​h​e​m​a​ ​f​o​r​ ​t​h​e​ ​n​e​w​ ​e​n​t​r​y​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​h​a​t​ ​d​e​f​i​n​e​s​ ​t​h​e​ ​s​c​h​e​m​a​ ​f​o​r​ ​t​h​e​ ​n​e​w​ ​e​n​t​r​y​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​o​n​t​e​n​t​ ​t​y​p​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​c​o​n​t​e​n​t​ ​t​y​p​e​.
 							 */
 							longDesc: string
 						}
@@ -98582,7 +98582,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​e​n​t​r​y​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​e​n​t​r​y​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​s​p​a​c​e​.
 							 */
 							longDesc: string
 						}
@@ -98596,7 +98596,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​e​n​v​i​r​o​n​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​e​n​v​i​r​o​n​m​e​n​t​.
 							 */
 							longDesc: string
 						}
@@ -98610,7 +98610,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​o​ ​f​i​l​t​e​r​ ​e​n​t​r​i​e​s​ ​b​y​ ​t​y​p​e​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​o​ ​f​i​l​t​e​r​ ​e​n​t​r​i​e​s​ ​b​y​ ​t​y​p​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​o​n​t​e​n​t​ ​t​y​p​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -98624,7 +98624,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​e​n​t​r​y​ ​t​o​ ​u​p​d​a​t​e​.
+							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​e​n​t​r​y​ ​t​o​ ​u​p​d​a​t​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​1​0​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​e​n​t​r​i​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​e​n​t​r​y​.
 							 */
 							longDesc: string
 						}
@@ -98674,7 +98674,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​e​n​t​r​y​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​e​n​t​r​y​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​s​p​a​c​e​.
 							 */
 							longDesc: string
 						}
@@ -98688,7 +98688,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​e​n​v​i​r​o​n​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​e​n​v​i​r​o​n​m​e​n​t​.
 							 */
 							longDesc: string
 						}
@@ -98702,7 +98702,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​o​ ​f​i​l​t​e​r​ ​e​n​t​r​i​e​s​ ​b​y​ ​t​y​p​e​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​o​ ​f​i​l​t​e​r​ ​e​n​t​r​i​e​s​ ​b​y​ ​t​y​p​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​o​n​t​e​n​t​ ​t​y​p​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -98716,7 +98716,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​e​n​t​r​y​ ​t​o​ ​p​e​r​m​a​n​e​n​t​l​y​ ​r​e​m​o​v​e​.
+							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​e​n​t​r​y​ ​t​o​ ​p​e​r​m​a​n​e​n​t​l​y​ ​r​e​m​o​v​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​1​0​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​e​n​t​r​i​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​e​n​t​r​y​.
 							 */
 							longDesc: string
 						}
@@ -98752,7 +98752,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​e​n​t​r​y​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​e​n​t​r​y​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​s​p​a​c​e​.
 							 */
 							longDesc: string
 						}
@@ -98766,7 +98766,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​e​n​v​i​r​o​n​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​e​n​v​i​r​o​n​m​e​n​t​.
 							 */
 							longDesc: string
 						}
@@ -98780,7 +98780,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​o​ ​f​i​l​t​e​r​ ​t​h​e​ ​e​n​t​r​y​ ​d​r​o​p​d​o​w​n​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​o​ ​f​i​l​t​e​r​ ​t​h​e​ ​e​n​t​r​y​ ​d​r​o​p​d​o​w​n​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​o​n​t​e​n​t​ ​t​y​p​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -98794,7 +98794,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​e​n​t​r​y​ ​t​o​ ​p​u​b​l​i​s​h​.
+							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​e​n​t​r​y​ ​t​o​ ​p​u​b​l​i​s​h​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​1​0​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​e​n​t​r​i​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​e​n​t​r​y​.
 							 */
 							longDesc: string
 						}
@@ -98830,7 +98830,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​e​n​t​r​y​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​e​n​t​r​y​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​s​p​a​c​e​.
 							 */
 							longDesc: string
 						}
@@ -98844,7 +98844,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​e​n​v​i​r​o​n​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​e​n​v​i​r​o​n​m​e​n​t​.
 							 */
 							longDesc: string
 						}
@@ -98858,7 +98858,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​o​ ​f​i​l​t​e​r​ ​t​h​e​ ​e​n​t​r​y​ ​d​r​o​p​d​o​w​n​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​o​ ​f​i​l​t​e​r​ ​t​h​e​ ​e​n​t​r​y​ ​d​r​o​p​d​o​w​n​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​o​n​t​e​n​t​ ​t​y​p​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -98872,7 +98872,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​e​n​t​r​y​ ​t​o​ ​u​n​p​u​b​l​i​s​h​.
+							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​e​n​t​r​y​ ​t​o​ ​u​n​p​u​b​l​i​s​h​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​1​0​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​e​n​t​r​i​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​e​n​t​r​y​.
 							 */
 							longDesc: string
 						}
@@ -98908,7 +98908,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​e​n​t​r​y​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​e​n​t​r​y​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​s​p​a​c​e​.
 							 */
 							longDesc: string
 						}
@@ -98922,7 +98922,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​e​n​v​i​r​o​n​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​e​n​v​i​r​o​n​m​e​n​t​.
 							 */
 							longDesc: string
 						}
@@ -98936,7 +98936,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​o​ ​f​i​l​t​e​r​ ​t​h​e​ ​e​n​t​r​y​ ​d​r​o​p​d​o​w​n​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​o​ ​f​i​l​t​e​r​ ​t​h​e​ ​e​n​t​r​y​ ​d​r​o​p​d​o​w​n​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​o​n​t​e​n​t​ ​t​y​p​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -98950,7 +98950,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​e​n​t​r​y​.
+							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​e​n​t​r​y​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​1​0​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​e​n​t​r​i​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​e​n​t​r​y​.
 							 */
 							longDesc: string
 						}
@@ -99000,7 +99000,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​t​o​ ​s​e​a​r​c​h​ ​i​n​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​t​o​ ​s​e​a​r​c​h​ ​i​n​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -99014,7 +99014,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​e​n​v​i​r​o​n​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -99028,7 +99028,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​o​ ​f​i​l​t​e​r​ ​r​e​s​u​l​t​s​ ​b​y​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​o​ ​f​i​l​t​e​r​ ​r​e​s​u​l​t​s​ ​b​y​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​o​n​t​e​n​t​ ​t​y​p​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -99106,7 +99106,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​a​s​s​e​t​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​a​s​s​e​t​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -99120,7 +99120,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​e​n​v​i​r​o​n​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -99134,7 +99134,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​a​s​s​e​t​ ​t​o​ ​r​e​t​r​i​e​v​e​.
+							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​a​s​s​e​t​ ​t​o​ ​r​e​t​r​i​e​v​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​1​0​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​a​s​s​e​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -99170,7 +99170,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​w​h​e​r​e​ ​t​h​e​ ​a​s​s​e​t​ ​w​i​l​l​ ​b​e​ ​c​r​e​a​t​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​w​h​e​r​e​ ​t​h​e​ ​a​s​s​e​t​ ​w​i​l​l​ ​b​e​ ​c​r​e​a​t​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​s​p​a​c​e​.
 							 */
 							longDesc: string
 						}
@@ -99184,7 +99184,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​e​n​v​i​r​o​n​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​e​n​v​i​r​o​n​m​e​n​t​.
 							 */
 							longDesc: string
 						}
@@ -99304,7 +99304,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​a​s​s​e​t​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​a​s​s​e​t​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​s​p​a​c​e​.
 							 */
 							longDesc: string
 						}
@@ -99318,7 +99318,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​e​n​v​i​r​o​n​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​e​n​v​i​r​o​n​m​e​n​t​.
 							 */
 							longDesc: string
 						}
@@ -99332,7 +99332,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​a​s​s​e​t​ ​t​o​ ​u​p​d​a​t​e​.
+							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​a​s​s​e​t​ ​t​o​ ​u​p​d​a​t​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​1​0​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​a​s​s​e​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​a​s​s​e​t​.
 							 */
 							longDesc: string
 						}
@@ -99396,7 +99396,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​a​s​s​e​t​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​a​s​s​e​t​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​s​p​a​c​e​.
 							 */
 							longDesc: string
 						}
@@ -99410,7 +99410,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​e​n​v​i​r​o​n​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​e​n​v​i​r​o​n​m​e​n​t​.
 							 */
 							longDesc: string
 						}
@@ -99424,7 +99424,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​a​s​s​e​t​ ​t​o​ ​p​e​r​m​a​n​e​n​t​l​y​ ​r​e​m​o​v​e​.
+							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​a​s​s​e​t​ ​t​o​ ​p​e​r​m​a​n​e​n​t​l​y​ ​r​e​m​o​v​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​1​0​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​a​s​s​e​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​a​s​s​e​t​.
 							 */
 							longDesc: string
 						}
@@ -99460,7 +99460,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​a​s​s​e​t​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​a​s​s​e​t​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​s​p​a​c​e​.
 							 */
 							longDesc: string
 						}
@@ -99474,7 +99474,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​e​n​v​i​r​o​n​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​e​n​v​i​r​o​n​m​e​n​t​.
 							 */
 							longDesc: string
 						}
@@ -99488,7 +99488,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​a​s​s​e​t​ ​t​o​ ​p​u​b​l​i​s​h​.
+							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​a​s​s​e​t​ ​t​o​ ​p​u​b​l​i​s​h​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​1​0​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​a​s​s​e​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​a​s​s​e​t​.
 							 */
 							longDesc: string
 						}
@@ -99524,7 +99524,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​a​s​s​e​t​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​a​s​s​e​t​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​s​p​a​c​e​.
 							 */
 							longDesc: string
 						}
@@ -99538,7 +99538,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​e​n​v​i​r​o​n​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​e​n​v​i​r​o​n​m​e​n​t​.
 							 */
 							longDesc: string
 						}
@@ -99552,7 +99552,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​a​s​s​e​t​ ​t​o​ ​u​n​p​u​b​l​i​s​h​.
+							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​a​s​s​e​t​ ​t​o​ ​u​n​p​u​b​l​i​s​h​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​1​0​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​a​s​s​e​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​a​s​s​e​t​.
 							 */
 							longDesc: string
 						}
@@ -99588,7 +99588,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​a​s​s​e​t​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​a​s​s​e​t​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​s​p​a​c​e​.
 							 */
 							longDesc: string
 						}
@@ -99602,7 +99602,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​e​n​v​i​r​o​n​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​e​n​v​i​r​o​n​m​e​n​t​.
 							 */
 							longDesc: string
 						}
@@ -99616,7 +99616,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​a​s​s​e​t​.
+							 * S​e​l​e​c​t​ ​o​r​ ​e​n​t​e​r​ ​t​h​e​ ​I​D​ ​o​f​ ​t​h​e​ ​a​s​s​e​t​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​1​0​0​0​ ​m​o​s​t​ ​r​e​c​e​n​t​ ​a​s​s​e​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​a​s​s​e​t​.
 							 */
 							longDesc: string
 						}
@@ -99666,7 +99666,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​t​o​ ​s​e​a​r​c​h​ ​i​n​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​t​o​ ​s​e​a​r​c​h​ ​i​n​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -99680,7 +99680,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​e​n​v​i​r​o​n​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -99772,7 +99772,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -99786,7 +99786,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​e​n​v​i​r​o​n​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -99800,7 +99800,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​o​ ​r​e​t​r​i​e​v​e​ ​d​e​t​a​i​l​s​ ​f​o​r​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​o​ ​r​e​t​r​i​e​v​e​ ​d​e​t​a​i​l​s​ ​f​o​r​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​o​n​t​e​n​t​ ​t​y​p​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -99836,7 +99836,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​w​h​e​r​e​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​w​i​l​l​ ​b​e​ ​c​r​e​a​t​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​w​h​e​r​e​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​w​i​l​l​ ​b​e​ ​c​r​e​a​t​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​s​p​a​c​e​.
 							 */
 							longDesc: string
 						}
@@ -99850,7 +99850,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​e​n​v​i​r​o​n​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​e​n​v​i​r​o​n​m​e​n​t​.
 							 */
 							longDesc: string
 						}
@@ -100004,7 +100004,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​s​p​a​c​e​.
 							 */
 							longDesc: string
 						}
@@ -100018,7 +100018,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​e​n​v​i​r​o​n​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​e​n​v​i​r​o​n​m​e​n​t​.
 							 */
 							longDesc: string
 						}
@@ -100032,7 +100032,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​o​ ​u​p​d​a​t​e​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​o​ ​u​p​d​a​t​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​o​n​t​e​n​t​ ​t​y​p​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​c​o​n​t​e​n​t​ ​t​y​p​e​.
 							 */
 							longDesc: string
 						}
@@ -100096,7 +100096,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​s​p​a​c​e​.
 							 */
 							longDesc: string
 						}
@@ -100110,7 +100110,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​e​n​v​i​r​o​n​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​e​n​v​i​r​o​n​m​e​n​t​.
 							 */
 							longDesc: string
 						}
@@ -100124,7 +100124,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​o​ ​p​e​r​m​a​n​e​n​t​l​y​ ​r​e​m​o​v​e​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​o​ ​p​e​r​m​a​n​e​n​t​l​y​ ​r​e​m​o​v​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​o​n​t​e​n​t​ ​t​y​p​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​c​o​n​t​e​n​t​ ​t​y​p​e​.
 							 */
 							longDesc: string
 						}
@@ -100160,7 +100160,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​s​p​a​c​e​.
 							 */
 							longDesc: string
 						}
@@ -100174,7 +100174,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​e​n​v​i​r​o​n​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​e​n​v​i​r​o​n​m​e​n​t​.
 							 */
 							longDesc: string
 						}
@@ -100188,7 +100188,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​o​ ​a​c​t​i​v​a​t​e​ ​(​p​u​b​l​i​s​h​)​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​o​ ​a​c​t​i​v​a​t​e​ ​(​p​u​b​l​i​s​h​)​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​o​n​t​e​n​t​ ​t​y​p​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​c​o​n​t​e​n​t​ ​t​y​p​e​.
 							 */
 							longDesc: string
 						}
@@ -100224,7 +100224,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​s​p​a​c​e​.
 							 */
 							longDesc: string
 						}
@@ -100238,7 +100238,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​e​n​v​i​r​o​n​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​e​n​v​i​r​o​n​m​e​n​t​.
 							 */
 							longDesc: string
 						}
@@ -100252,7 +100252,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​o​ ​d​e​a​c​t​i​v​a​t​e​ ​(​u​n​p​u​b​l​i​s​h​)​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​o​ ​d​e​a​c​t​i​v​a​t​e​ ​(​u​n​p​u​b​l​i​s​h​)​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​o​n​t​e​n​t​ ​t​y​p​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​c​o​n​t​e​n​t​ ​t​y​p​e​.
 							 */
 							longDesc: string
 						}
@@ -100288,7 +100288,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​s​p​a​c​e​.
 							 */
 							longDesc: string
 						}
@@ -100302,7 +100302,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​e​n​v​i​r​o​n​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​e​n​v​i​r​o​n​m​e​n​t​.
 							 */
 							longDesc: string
 						}
@@ -100316,7 +100316,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​o​ ​m​o​d​i​f​y​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​o​ ​m​o​d​i​f​y​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​o​n​t​e​n​t​ ​t​y​p​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​c​o​n​t​e​n​t​ ​t​y​p​e​.
 							 */
 							longDesc: string
 						}
@@ -100422,7 +100422,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​s​p​a​c​e​.
 							 */
 							longDesc: string
 						}
@@ -100436,7 +100436,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​e​n​v​i​r​o​n​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​e​n​v​i​r​o​n​m​e​n​t​.
 							 */
 							longDesc: string
 						}
@@ -100450,7 +100450,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​o​ ​m​o​d​i​f​y​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​o​ ​m​o​d​i​f​y​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​o​n​t​e​n​t​ ​t​y​p​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​c​o​n​t​e​n​t​ ​t​y​p​e​.
 							 */
 							longDesc: string
 						}
@@ -100542,7 +100542,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​c​o​n​t​a​i​n​i​n​g​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​s​p​a​c​e​.
 							 */
 							longDesc: string
 						}
@@ -100556,7 +100556,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​e​n​v​i​r​o​n​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​e​n​v​i​r​o​n​m​e​n​t​.
 							 */
 							longDesc: string
 						}
@@ -100570,7 +100570,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​o​ ​m​o​d​i​f​y​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​c​o​n​t​e​n​t​ ​t​y​p​e​ ​t​o​ ​m​o​d​i​f​y​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​o​n​t​e​n​t​ ​t​y​p​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​c​o​n​t​e​n​t​ ​t​y​p​e​.
 							 */
 							longDesc: string
 						}
@@ -100620,7 +100620,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​t​o​ ​s​e​a​r​c​h​ ​i​n​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​t​o​ ​s​e​a​r​c​h​ ​i​n​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -100634,7 +100634,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​e​n​v​i​r​o​n​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -100714,7 +100714,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​t​o​ ​m​o​n​i​t​o​r​ ​f​o​r​ ​e​v​e​n​t​s​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​C​o​n​t​e​n​t​f​u​l​ ​s​p​a​c​e​ ​t​o​ ​m​o​n​i​t​o​r​ ​f​o​r​ ​e​v​e​n​t​s​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​s​p​a​c​e​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -100728,7 +100728,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.
+							 * S​e​l​e​c​t​ ​t​h​e​ ​e​n​v​i​r​o​n​m​e​n​t​ ​w​i​t​h​i​n​ ​t​h​e​ ​s​p​a​c​e​.​ ​D​e​f​a​u​l​t​s​ ​t​o​ ​"​m​a​s​t​e​r​"​ ​i​f​ ​n​o​t​ ​s​p​e​c​i​f​i​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​e​n​v​i​r​o​n​m​e​n​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -105740,7 +105740,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​Y​o​u​T​u​b​e​ ​p​l​a​y​l​i​s​t​ ​w​h​e​r​e​ ​t​h​e​ ​v​i​d​e​o​ ​w​i​l​l​ ​b​e​ ​a​d​d​e​d
+							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​Y​o​u​T​u​b​e​ ​p​l​a​y​l​i​s​t​ ​w​h​e​r​e​ ​t​h​e​ ​v​i​d​e​o​ ​w​i​l​l​ ​b​e​ ​a​d​d​e​d​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​p​l​a​y​l​i​s​t​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​p​l​a​y​l​i​s​t
 							 */
 							longDesc: string
 						}
@@ -105754,7 +105754,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​Y​o​u​T​u​b​e​ ​v​i​d​e​o​ ​t​o​ ​b​e​ ​a​d​d​e​d​ ​t​o​ ​t​h​e​ ​p​l​a​y​l​i​s​t
+							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​Y​o​u​T​u​b​e​ ​v​i​d​e​o​ ​t​o​ ​b​e​ ​a​d​d​e​d​ ​t​o​ ​t​h​e​ ​p​l​a​y​l​i​s​t​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​v​i​d​e​o​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​v​i​d​e​o
 							 */
 							longDesc: string
 						}
@@ -106170,7 +106170,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​Y​o​u​T​u​b​e​ ​c​h​a​n​n​e​l​ ​I​D​ ​t​o​ ​r​e​t​r​i​e​v​e​ ​a​n​a​l​y​t​i​c​s​ ​d​a​t​a​ ​f​o​r
+							 * T​h​e​ ​Y​o​u​T​u​b​e​ ​c​h​a​n​n​e​l​ ​I​D​ ​t​o​ ​r​e​t​r​i​e​v​e​ ​a​n​a​l​y​t​i​c​s​ ​d​a​t​a​ ​f​o​r​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​h​a​n​n​e​l​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D
 							 */
 							longDesc: string
 						}
@@ -106290,7 +106290,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​Y​o​u​T​u​b​e​ ​v​i​d​e​o​ ​t​o​ ​r​e​t​r​i​e​v​e​ ​c​o​m​m​e​n​t​s​ ​f​r​o​m
+							 * T​h​e​ ​u​n​i​q​u​e​ ​i​d​e​n​t​i​f​i​e​r​ ​o​f​ ​t​h​e​ ​Y​o​u​T​u​b​e​ ​v​i​d​e​o​ ​t​o​ ​r​e​t​r​i​e​v​e​ ​c​o​m​m​e​n​t​s​ ​f​r​o​m​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​v​i​d​e​o​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D
 							 */
 							longDesc: string
 						}
@@ -106510,7 +106510,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * T​h​e​ ​Y​o​u​T​u​b​e​ ​v​i​d​e​o​ ​t​o​ ​u​p​d​a​t​e
+							 * T​h​e​ ​Y​o​u​T​u​b​e​ ​v​i​d​e​o​ ​t​o​ ​u​p​d​a​t​e​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​v​i​d​e​o​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.​ ​C​h​e​c​k​ ​i​t​:​ ​a​ ​w​r​o​n​g​ ​I​D​ ​c​a​n​ ​h​i​t​ ​a​n​o​t​h​e​r​ ​v​i​d​e​o
 							 */
 							longDesc: string
 						}
@@ -106746,7 +106746,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​Y​o​u​T​u​b​e​ ​c​h​a​n​n​e​l​ ​t​o​ ​m​o​n​i​t​o​r​ ​f​o​r​ ​n​e​w​ ​v​i​d​e​o​ ​u​p​l​o​a​d​s
+							 * S​e​l​e​c​t​ ​t​h​e​ ​Y​o​u​T​u​b​e​ ​c​h​a​n​n​e​l​ ​t​o​ ​m​o​n​i​t​o​r​ ​f​o​r​ ​n​e​w​ ​v​i​d​e​o​ ​u​p​l​o​a​d​s​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​h​a​n​n​e​l​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D
 							 */
 							longDesc: string
 						}
@@ -106790,7 +106790,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * O​p​t​i​o​n​a​l​l​y​ ​f​i​l​t​e​r​ ​l​i​v​e​s​t​r​e​a​m​s​ ​b​y​ ​a​ ​s​p​e​c​i​f​i​c​ ​c​h​a​n​n​e​l​.​ ​L​e​a​v​e​ ​e​m​p​t​y​ ​t​o​ ​m​o​n​i​t​o​r​ ​a​l​l​ ​l​i​v​e​s​t​r​e​a​m​s​.
+							 * O​p​t​i​o​n​a​l​l​y​ ​f​i​l​t​e​r​ ​l​i​v​e​s​t​r​e​a​m​s​ ​b​y​ ​a​ ​s​p​e​c​i​f​i​c​ ​c​h​a​n​n​e​l​.​ ​L​e​a​v​e​ ​e​m​p​t​y​ ​t​o​ ​m​o​n​i​t​o​r​ ​a​l​l​ ​l​i​v​e​s​t​r​e​a​m​s​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​c​h​a​n​n​e​l​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D​.
 							 */
 							longDesc: string
 						}
@@ -106880,7 +106880,7 @@ type RootTranslation = {
 							 */
 							shortDesc: string
 							/**
-							 * S​e​l​e​c​t​ ​t​h​e​ ​Y​o​u​T​u​b​e​ ​v​i​d​e​o​ ​t​o​ ​m​o​n​i​t​o​r​ ​f​o​r​ ​n​e​w​ ​c​o​m​m​e​n​t​s
+							 * S​e​l​e​c​t​ ​t​h​e​ ​Y​o​u​T​u​b​e​ ​v​i​d​e​o​ ​t​o​ ​m​o​n​i​t​o​r​ ​f​o​r​ ​n​e​w​ ​c​o​m​m​e​n​t​s​.​ ​T​h​e​ ​l​i​s​t​ ​o​f​ ​c​h​o​i​c​e​s​ ​h​a​s​ ​a​t​ ​m​o​s​t​ ​t​h​e​ ​f​i​r​s​t​ ​1​0​0​0​ ​v​i​d​e​o​s​;​ ​f​o​r​ ​a​n​o​t​h​e​r​ ​o​n​e​,​ ​t​y​p​e​ ​i​t​s​ ​I​D
 							 */
 							longDesc: string
 						}
@@ -147995,7 +147995,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Optional group identifier to monitor for new user additions. When specified, the trigger will only fire for users added to this particular group.
+							 * Optional group identifier to monitor for new user additions. When specified, the trigger will only fire for users added to this particular group. The list of choices has at most the 1000 most recent groups; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -148445,7 +148445,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The unique identifier of the user account to be updated. Select from existing users in your directory.
+							 * The unique identifier of the user account to be updated. Select from existing users in your directory. The list of choices has at most the 1000 most recent users; for another one, type its ID. Check it: a wrong ID can hit another user.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -148685,7 +148685,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The unique identifier of the user account to retrieve information for. Select from existing users in your directory.
+							 * The unique identifier of the user account to retrieve information for. Select from existing users in your directory. The list of choices has at most the 1000 most recent users; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -148715,7 +148715,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The unique identifier of the user account to be deleted. Select from existing users in your directory.
+							 * The unique identifier of the user account to be deleted. Select from existing users in your directory. The list of choices has at most the 1000 most recent users; for another one, type its ID. Check it: a wrong ID can hit another user.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -148803,7 +148803,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Optional group identifier to filter users who are members of a specific group. When specified, only users belonging to this group will be returned.
+							 * Optional group identifier to filter users who are members of a specific group. When specified, only users belonging to this group will be returned. The list of choices has at most the 1000 most recent groups; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -149021,7 +149021,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The unique identifier of the group to be updated. Select from existing groups in your directory.
+							 * The unique identifier of the group to be updated. Select from existing groups in your directory. The list of choices has at most the 1000 most recent groups; for another one, type its ID. Check it: a wrong ID can hit another group.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -149177,7 +149177,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The unique identifier of the group to retrieve information for. Select from existing groups in your directory.
+							 * The unique identifier of the group to retrieve information for. Select from existing groups in your directory. The list of choices has at most the 1000 most recent groups; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -149207,7 +149207,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The unique identifier of the group to be deleted. Select from existing groups in your directory.
+							 * The unique identifier of the group to be deleted. Select from existing groups in your directory. The list of choices has at most the 1000 most recent groups; for another one, type its ID. Check it: a wrong ID can hit another group.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -149341,7 +149341,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The unique identifier of the user to be added to the group. Select from existing users in your directory.
+							 * The unique identifier of the user to be added to the group. Select from existing users in your directory. The list of choices has at most the 1000 most recent users; for another one, type its ID. Check it: a wrong ID can hit another user.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -149355,7 +149355,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The unique identifier of the group to add the user to. Select from existing groups in your directory.
+							 * The unique identifier of the group to add the user to. Select from existing groups in your directory. The list of choices has at most the 1000 most recent groups; for another one, type its ID. Check it: a wrong ID can hit another group.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -149385,7 +149385,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The unique identifier of the group to remove the user from. Select from existing groups in your directory.
+							 * The unique identifier of the group to remove the user from. Select from existing groups in your directory. The list of choices has at most the 1000 most recent groups; for another one, type its ID. Check it: a wrong ID can hit another group.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -149399,7 +149399,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The unique identifier of the user to be removed from the group. Select from existing users in your directory.
+							 * The unique identifier of the user to be removed from the group. Select from existing users in your directory. The list of choices has at most the 1000 most recent users; for another one, type its ID. Check it: a wrong ID can hit another user.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -157400,7 +157400,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The ClickUp document to add the page to
+							 * The ClickUp document to add the page to. The list of choices has at most the first 1000 documents; for another one, type its ID. Check it: a wrong ID can hit another document
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -158174,7 +158174,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The ClickUp document to retrieve
+							 * The ClickUp document to retrieve. The list of choices has at most the first 1000 documents; for another one, type its ID
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -158926,7 +158926,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The ClickUp channel to send the message to
+							 * The ClickUp channel to send the message to. The list of choices has at most the first 1000 channels; for another one, type its ID. Check it: a wrong ID can hit another channel
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -179473,7 +179473,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select or enter the ID of the specific record you want to retrieve
+							 * Select or enter the ID of the specific record you want to retrieve. The list of choices has at most the first 1000 records; for another one, type its ID
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -179575,7 +179575,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select or enter the ID of the specific record you want to delete
+							 * Select or enter the ID of the specific record you want to delete. The list of choices has at most the first 1000 records; for another one, type its ID. Check it: a wrong ID can hit another record
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218100,7 +218100,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Contentful space containing the entry.
+							 * Select the Contentful space containing the entry. The list of choices has at most the first 1000 spaces; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218114,7 +218114,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the environment within the space. Defaults to "master" if not specified.
+							 * Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218128,7 +218128,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the content type to filter entries by type.
+							 * Select the content type to filter entries by type. The list of choices has at most the first 1000 content types; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218142,7 +218142,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select or enter the ID of the entry to retrieve.
+							 * Select or enter the ID of the entry to retrieve. The list of choices has at most the 1000 most recent entries; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218178,7 +218178,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Contentful space containing the entry.
+							 * Select the Contentful space containing the entry. The list of choices has at most the first 1000 spaces; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218192,7 +218192,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the environment within the space. Defaults to "master" if not specified.
+							 * Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218206,7 +218206,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the content type to filter entries by type.
+							 * Select the content type to filter entries by type. The list of choices has at most the first 1000 content types; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218220,7 +218220,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select or enter the ID of the entry to retrieve.
+							 * Select or enter the ID of the entry to retrieve. The list of choices has at most the 1000 most recent entries; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218304,7 +218304,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Contentful space where the entry will be created.
+							 * Select the Contentful space where the entry will be created. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218318,7 +218318,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the environment within the space. Defaults to "master" if not specified.
+							 * Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218332,7 +218332,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the content type that defines the schema for the new entry.
+							 * Select the content type that defines the schema for the new entry. The list of choices has at most the first 1000 content types; for another one, type its ID. Check it: a wrong ID can hit another content type.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218396,7 +218396,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Contentful space containing the entry.
+							 * Select the Contentful space containing the entry. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218410,7 +218410,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the environment within the space. Defaults to "master" if not specified.
+							 * Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218424,7 +218424,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the content type to filter entries by type.
+							 * Select the content type to filter entries by type. The list of choices has at most the first 1000 content types; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218438,7 +218438,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select or enter the ID of the entry to update.
+							 * Select or enter the ID of the entry to update. The list of choices has at most the 1000 most recent entries; for another one, type its ID. Check it: a wrong ID can hit another entry.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218488,7 +218488,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Contentful space containing the entry.
+							 * Select the Contentful space containing the entry. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218502,7 +218502,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the environment within the space. Defaults to "master" if not specified.
+							 * Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218516,7 +218516,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the content type to filter entries by type.
+							 * Select the content type to filter entries by type. The list of choices has at most the first 1000 content types; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218530,7 +218530,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select or enter the ID of the entry to permanently remove.
+							 * Select or enter the ID of the entry to permanently remove. The list of choices has at most the 1000 most recent entries; for another one, type its ID. Check it: a wrong ID can hit another entry.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218566,7 +218566,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Contentful space containing the entry.
+							 * Select the Contentful space containing the entry. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218580,7 +218580,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the environment within the space. Defaults to "master" if not specified.
+							 * Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218594,7 +218594,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the content type to filter the entry dropdown.
+							 * Select the content type to filter the entry dropdown. The list of choices has at most the first 1000 content types; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218608,7 +218608,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select or enter the ID of the entry to publish.
+							 * Select or enter the ID of the entry to publish. The list of choices has at most the 1000 most recent entries; for another one, type its ID. Check it: a wrong ID can hit another entry.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218644,7 +218644,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Contentful space containing the entry.
+							 * Select the Contentful space containing the entry. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218658,7 +218658,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the environment within the space. Defaults to "master" if not specified.
+							 * Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218672,7 +218672,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the content type to filter the entry dropdown.
+							 * Select the content type to filter the entry dropdown. The list of choices has at most the first 1000 content types; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218686,7 +218686,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select or enter the ID of the entry to unpublish.
+							 * Select or enter the ID of the entry to unpublish. The list of choices has at most the 1000 most recent entries; for another one, type its ID. Check it: a wrong ID can hit another entry.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218722,7 +218722,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Contentful space containing the entry.
+							 * Select the Contentful space containing the entry. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218736,7 +218736,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the environment within the space. Defaults to "master" if not specified.
+							 * Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218750,7 +218750,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the content type to filter the entry dropdown.
+							 * Select the content type to filter the entry dropdown. The list of choices has at most the first 1000 content types; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218764,7 +218764,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select or enter the ID of the entry.
+							 * Select or enter the ID of the entry. The list of choices has at most the 1000 most recent entries; for another one, type its ID. Check it: a wrong ID can hit another entry.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218814,7 +218814,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Contentful space to search in.
+							 * Select the Contentful space to search in. The list of choices has at most the first 1000 spaces; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218828,7 +218828,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the environment within the space. Defaults to "master" if not specified.
+							 * Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218842,7 +218842,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the content type to filter results by.
+							 * Select the content type to filter results by. The list of choices has at most the first 1000 content types; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218920,7 +218920,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Contentful space containing the asset.
+							 * Select the Contentful space containing the asset. The list of choices has at most the first 1000 spaces; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218934,7 +218934,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the environment within the space. Defaults to "master" if not specified.
+							 * Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218948,7 +218948,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select or enter the ID of the asset to retrieve.
+							 * Select or enter the ID of the asset to retrieve. The list of choices has at most the 1000 most recent assets; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218984,7 +218984,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Contentful space where the asset will be created.
+							 * Select the Contentful space where the asset will be created. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -218998,7 +218998,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the environment within the space. Defaults to "master" if not specified.
+							 * Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -219118,7 +219118,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Contentful space containing the asset.
+							 * Select the Contentful space containing the asset. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -219132,7 +219132,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the environment within the space. Defaults to "master" if not specified.
+							 * Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -219146,7 +219146,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select or enter the ID of the asset to update.
+							 * Select or enter the ID of the asset to update. The list of choices has at most the 1000 most recent assets; for another one, type its ID. Check it: a wrong ID can hit another asset.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -219210,7 +219210,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Contentful space containing the asset.
+							 * Select the Contentful space containing the asset. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -219224,7 +219224,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the environment within the space. Defaults to "master" if not specified.
+							 * Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -219238,7 +219238,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select or enter the ID of the asset to permanently remove.
+							 * Select or enter the ID of the asset to permanently remove. The list of choices has at most the 1000 most recent assets; for another one, type its ID. Check it: a wrong ID can hit another asset.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -219274,7 +219274,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Contentful space containing the asset.
+							 * Select the Contentful space containing the asset. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -219288,7 +219288,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the environment within the space. Defaults to "master" if not specified.
+							 * Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -219302,7 +219302,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select or enter the ID of the asset to publish.
+							 * Select or enter the ID of the asset to publish. The list of choices has at most the 1000 most recent assets; for another one, type its ID. Check it: a wrong ID can hit another asset.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -219338,7 +219338,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Contentful space containing the asset.
+							 * Select the Contentful space containing the asset. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -219352,7 +219352,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the environment within the space. Defaults to "master" if not specified.
+							 * Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -219366,7 +219366,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select or enter the ID of the asset to unpublish.
+							 * Select or enter the ID of the asset to unpublish. The list of choices has at most the 1000 most recent assets; for another one, type its ID. Check it: a wrong ID can hit another asset.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -219402,7 +219402,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Contentful space containing the asset.
+							 * Select the Contentful space containing the asset. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -219416,7 +219416,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the environment within the space. Defaults to "master" if not specified.
+							 * Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -219430,7 +219430,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select or enter the ID of the asset.
+							 * Select or enter the ID of the asset. The list of choices has at most the 1000 most recent assets; for another one, type its ID. Check it: a wrong ID can hit another asset.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -219480,7 +219480,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Contentful space to search in.
+							 * Select the Contentful space to search in. The list of choices has at most the first 1000 spaces; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -219494,7 +219494,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the environment within the space. Defaults to "master" if not specified.
+							 * Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -219586,7 +219586,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Contentful space containing the content type.
+							 * Select the Contentful space containing the content type. The list of choices has at most the first 1000 spaces; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -219600,7 +219600,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the environment within the space. Defaults to "master" if not specified.
+							 * Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -219614,7 +219614,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the content type to retrieve details for.
+							 * Select the content type to retrieve details for. The list of choices has at most the first 1000 content types; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -219650,7 +219650,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Contentful space where the content type will be created.
+							 * Select the Contentful space where the content type will be created. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -219664,7 +219664,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the environment within the space. Defaults to "master" if not specified.
+							 * Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -219818,7 +219818,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Contentful space containing the content type.
+							 * Select the Contentful space containing the content type. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -219832,7 +219832,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the environment within the space. Defaults to "master" if not specified.
+							 * Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -219846,7 +219846,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the content type to update.
+							 * Select the content type to update. The list of choices has at most the first 1000 content types; for another one, type its ID. Check it: a wrong ID can hit another content type.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -219910,7 +219910,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Contentful space containing the content type.
+							 * Select the Contentful space containing the content type. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -219924,7 +219924,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the environment within the space. Defaults to "master" if not specified.
+							 * Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -219938,7 +219938,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the content type to permanently remove.
+							 * Select the content type to permanently remove. The list of choices has at most the first 1000 content types; for another one, type its ID. Check it: a wrong ID can hit another content type.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -219974,7 +219974,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Contentful space containing the content type.
+							 * Select the Contentful space containing the content type. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -219988,7 +219988,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the environment within the space. Defaults to "master" if not specified.
+							 * Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -220002,7 +220002,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the content type to activate (publish).
+							 * Select the content type to activate (publish). The list of choices has at most the first 1000 content types; for another one, type its ID. Check it: a wrong ID can hit another content type.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -220038,7 +220038,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Contentful space containing the content type.
+							 * Select the Contentful space containing the content type. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -220052,7 +220052,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the environment within the space. Defaults to "master" if not specified.
+							 * Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -220066,7 +220066,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the content type to deactivate (unpublish).
+							 * Select the content type to deactivate (unpublish). The list of choices has at most the first 1000 content types; for another one, type its ID. Check it: a wrong ID can hit another content type.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -220102,7 +220102,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Contentful space containing the content type.
+							 * Select the Contentful space containing the content type. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -220116,7 +220116,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the environment within the space. Defaults to "master" if not specified.
+							 * Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -220130,7 +220130,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the content type to modify.
+							 * Select the content type to modify. The list of choices has at most the first 1000 content types; for another one, type its ID. Check it: a wrong ID can hit another content type.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -220236,7 +220236,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Contentful space containing the content type.
+							 * Select the Contentful space containing the content type. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -220250,7 +220250,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the environment within the space. Defaults to "master" if not specified.
+							 * Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -220264,7 +220264,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the content type to modify.
+							 * Select the content type to modify. The list of choices has at most the first 1000 content types; for another one, type its ID. Check it: a wrong ID can hit another content type.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -220356,7 +220356,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Contentful space containing the content type.
+							 * Select the Contentful space containing the content type. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -220370,7 +220370,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the environment within the space. Defaults to "master" if not specified.
+							 * Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -220384,7 +220384,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the content type to modify.
+							 * Select the content type to modify. The list of choices has at most the first 1000 content types; for another one, type its ID. Check it: a wrong ID can hit another content type.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -220434,7 +220434,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Contentful space to search in.
+							 * Select the Contentful space to search in. The list of choices has at most the first 1000 spaces; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -220448,7 +220448,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the environment within the space. Defaults to "master" if not specified.
+							 * Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -220528,7 +220528,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the Contentful space to monitor for events.
+							 * Select the Contentful space to monitor for events. The list of choices has at most the first 1000 spaces; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -220542,7 +220542,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the environment within the space. Defaults to "master" if not specified.
+							 * Select the environment within the space. Defaults to "master" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -225554,7 +225554,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The unique identifier of the YouTube playlist where the video will be added
+							 * The unique identifier of the YouTube playlist where the video will be added. The list of choices has at most the first 1000 playlists; for another one, type its ID. Check it: a wrong ID can hit another playlist
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -225568,7 +225568,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The unique identifier of the YouTube video to be added to the playlist
+							 * The unique identifier of the YouTube video to be added to the playlist. The list of choices has at most the first 1000 videos; for another one, type its ID. Check it: a wrong ID can hit another video
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -225984,7 +225984,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The YouTube channel ID to retrieve analytics data for
+							 * The YouTube channel ID to retrieve analytics data for. The list of choices has at most the first 1000 channels; for another one, type its ID
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -226104,7 +226104,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The unique identifier of the YouTube video to retrieve comments from
+							 * The unique identifier of the YouTube video to retrieve comments from. The list of choices has at most the first 1000 videos; for another one, type its ID
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -226324,7 +226324,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * The YouTube video to update
+							 * The YouTube video to update. The list of choices has at most the first 1000 videos; for another one, type its ID. Check it: a wrong ID can hit another video
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -226560,7 +226560,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the YouTube channel to monitor for new video uploads
+							 * Select the YouTube channel to monitor for new video uploads. The list of choices has at most the first 1000 channels; for another one, type its ID
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -226604,7 +226604,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Optionally filter livestreams by a specific channel. Leave empty to monitor all livestreams.
+							 * Optionally filter livestreams by a specific channel. Leave empty to monitor all livestreams. The list of choices has at most the first 1000 channels; for another one, type its ID.
 							 */
 							longDesc: () => LocalizedString
 						}
@@ -226694,7 +226694,7 @@ export type TranslationFunctions = {
 							 */
 							shortDesc: () => LocalizedString
 							/**
-							 * Select the YouTube video to monitor for new comments
+							 * Select the YouTube video to monitor for new comments. The list of choices has at most the first 1000 videos; for another one, type its ID
 							 */
 							longDesc: () => LocalizedString
 						}

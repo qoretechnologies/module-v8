@@ -384,8 +384,8 @@
           "message": "Filtruj użytkowników według przynależności do grupy"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.bGlzdF91c2Vycw.option.Z3JvdXBfaWQ.desc": {
-          "source": "Optional group identifier to filter users who are members of a specific group. When specified, only users belonging to this group will be returned.",
-          "message": "Opcjonalny identyfikator grupy do filtrowania użytkowników będących członkami określonej grupy. Po określeniu zwróceni zostaną tylko użytkownicy należący do tej grupy."
+          "source": "Optional group identifier to filter users who are members of a specific group. When specified, only users belonging to this group will be returned. The list of choices has at most the 1000 most recent groups; for another one, type its ID.",
+          "message": "Opcjonalny identyfikator grupy do filtrowania użytkowników będących członkami określonej grupy. Po określeniu zwróceni zostaną tylko użytkownicy należący do tej grupy. Do wyboru jest najwyżej 1000 najnowszych grup; aby użyć innej, wpisz jej ID."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.bGlzdF91c2Vycw.option.ZmlsdGVy.display_name": {
           "source": "Filter criteria",
@@ -512,8 +512,8 @@
           "message": "Identyfikator użytkownika do usunięcia"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.ZGVsZXRlX3VzZXI.option.dXNlcl9pZA.desc": {
-          "source": "The unique identifier of the user account to be deleted. Select from existing users in your directory.",
-          "message": "Unikalny identyfikator konta użytkownika do usunięcia. Wybierz z istniejących użytkowników w katalogu."
+          "source": "The unique identifier of the user account to be deleted. Select from existing users in your directory. The list of choices has at most the 1000 most recent users; for another one, type its ID. Check it: a wrong ID can hit another user.",
+          "message": "Unikalny identyfikator konta użytkownika do usunięcia. Wybierz z istniejących użytkowników w katalogu. Do wyboru jest najwyżej 1000 najnowszych użytkowników; aby użyć innego, wpisz jego ID. Sprawdź go: błędny ID może dotyczyć innego użytkownika."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.Z2V0X3VzZXI.display_name": {
           "source": "Get user",
@@ -536,8 +536,8 @@
           "message": "Identyfikator użytkownika do pobrania"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.Z2V0X3VzZXI.option.dXNlcl9pZA.desc": {
-          "source": "The unique identifier of the user account to retrieve information for. Select from existing users in your directory.",
-          "message": "Unikalny identyfikator konta użytkownika, dla którego mają zostać pobrane informacje. Wybierz spośród istniejących użytkowników w swoim katalogu."
+          "source": "The unique identifier of the user account to retrieve information for. Select from existing users in your directory. The list of choices has at most the 1000 most recent users; for another one, type its ID.",
+          "message": "Unikalny identyfikator konta użytkownika, dla którego mają zostać pobrane informacje. Wybierz spośród istniejących użytkowników w swoim katalogu. Do wyboru jest najwyżej 1000 najnowszych użytkowników; aby użyć innego, wpisz jego ID."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.ZGlzYWJsZV91c2Vy.display_name": {
           "source": "Disable user",
@@ -864,8 +864,8 @@
           "message": "Identyfikator użytkownika do zaktualizowania"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.dXBkYXRlX3VzZXI.option.dXNlcl9pZA.desc": {
-          "source": "The unique identifier of the user account to be updated. Select from existing users in your directory.",
-          "message": "Unikalny identyfikator konta użytkownika do zaktualizowania. Wybierz spośród istniejących użytkowników w katalogu."
+          "source": "The unique identifier of the user account to be updated. Select from existing users in your directory. The list of choices has at most the 1000 most recent users; for another one, type its ID. Check it: a wrong ID can hit another user.",
+          "message": "Unikalny identyfikator konta użytkownika do zaktualizowania. Wybierz spośród istniejących użytkowników w katalogu. Do wyboru jest najwyżej 1000 najnowszych użytkowników; aby użyć innego, wpisz jego ID. Sprawdź go: błędny ID może dotyczyć innego użytkownika."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.dXBkYXRlX3VzZXI.option.ZGlzcGxheU5hbWU.display_name": {
           "source": "Display name",
@@ -1108,8 +1108,8 @@
           "message": "Użytkownik do dodania do grupy"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.YWRkX3VzZXJfdG9fZ3JvdXA.option.dXNlcl9pZA.desc": {
-          "source": "The unique identifier of the user to be added to the group. Select from existing users in your directory.",
-          "message": "Unikalny identyfikator użytkownika, który ma zostać dodany do grupy. Wybierz spośród istniejących użytkowników w swoim katalogu."
+          "source": "The unique identifier of the user to be added to the group. Select from existing users in your directory. The list of choices has at most the 1000 most recent users; for another one, type its ID. Check it: a wrong ID can hit another user.",
+          "message": "Unikalny identyfikator użytkownika, który ma zostać dodany do grupy. Wybierz spośród istniejących użytkowników w swoim katalogu. Do wyboru jest najwyżej 1000 najnowszych użytkowników; aby użyć innego, wpisz jego ID. Sprawdź go: błędny ID może dotyczyć innego użytkownika."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.YWRkX3VzZXJfdG9fZ3JvdXA.option.Z3JvdXBfaWQ.display_name": {
           "source": "Group ID",
@@ -1120,8 +1120,8 @@
           "message": "Grupa docelowa"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.YWRkX3VzZXJfdG9fZ3JvdXA.option.Z3JvdXBfaWQ.desc": {
-          "source": "The unique identifier of the group to add the user to. Select from existing groups in your directory.",
-          "message": "Unikalny identyfikator grupy, do której ma zostać dodany użytkownik. Wybierz spośród istniejących grup w swoim katalogu."
+          "source": "The unique identifier of the group to add the user to. Select from existing groups in your directory. The list of choices has at most the 1000 most recent groups; for another one, type its ID. Check it: a wrong ID can hit another group.",
+          "message": "Unikalny identyfikator grupy, do której ma zostać dodany użytkownik. Wybierz spośród istniejących grup w swoim katalogu. Do wyboru jest najwyżej 1000 najnowszych grup; aby użyć innej, wpisz jej ID. Sprawdź go: błędny ID może dotyczyć innej grupy."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.cmVtb3ZlX3VzZXJfZnJvbV9ncm91cA.display_name": {
           "source": "Remove user from group",
@@ -1144,8 +1144,8 @@
           "message": "Grupa źródłowa"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.cmVtb3ZlX3VzZXJfZnJvbV9ncm91cA.option.Z3JvdXBfaWQ.desc": {
-          "source": "The unique identifier of the group to remove the user from. Select from existing groups in your directory.",
-          "message": "Unikalny identyfikator grupy, z której ma zostać usunięty użytkownik. Wybierz z istniejących grup w katalogu."
+          "source": "The unique identifier of the group to remove the user from. Select from existing groups in your directory. The list of choices has at most the 1000 most recent groups; for another one, type its ID. Check it: a wrong ID can hit another group.",
+          "message": "Unikalny identyfikator grupy, z której ma zostać usunięty użytkownik. Wybierz z istniejących grup w katalogu. Do wyboru jest najwyżej 1000 najnowszych grup; aby użyć innej, wpisz jej ID. Sprawdź go: błędny ID może dotyczyć innej grupy."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.cmVtb3ZlX3VzZXJfZnJvbV9ncm91cA.option.dXNlcl9pZA.display_name": {
           "source": "User ID",
@@ -1156,8 +1156,8 @@
           "message": "Użytkownik do usunięcia z grupy"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.cmVtb3ZlX3VzZXJfZnJvbV9ncm91cA.option.dXNlcl9pZA.desc": {
-          "source": "The unique identifier of the user to be removed from the group. Select from existing users in your directory.",
-          "message": "Unikalny identyfikator użytkownika, który ma zostać usunięty z grupy. Wybierz z istniejących użytkowników w katalogu."
+          "source": "The unique identifier of the user to be removed from the group. Select from existing users in your directory. The list of choices has at most the 1000 most recent users; for another one, type its ID. Check it: a wrong ID can hit another user.",
+          "message": "Unikalny identyfikator użytkownika, który ma zostać usunięty z grupy. Wybierz z istniejących użytkowników w katalogu. Do wyboru jest najwyżej 1000 najnowszych użytkowników; aby użyć innego, wpisz jego ID. Sprawdź go: błędny ID może dotyczyć innego użytkownika."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.bGlzdF9ncm91cHM.display_name": {
           "source": "List groups",
@@ -1372,8 +1372,8 @@
           "message": "Identyfikator grupy do usunięcia"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.ZGVsZXRlX2dyb3Vw.option.Z3JvdXBfaWQ.desc": {
-          "source": "The unique identifier of the group to be deleted. Select from existing groups in your directory.",
-          "message": "Unikalny identyfikator grupy do usunięcia. Wybierz z istniejących grup w katalogu."
+          "source": "The unique identifier of the group to be deleted. Select from existing groups in your directory. The list of choices has at most the 1000 most recent groups; for another one, type its ID. Check it: a wrong ID can hit another group.",
+          "message": "Unikalny identyfikator grupy do usunięcia. Wybierz z istniejących grup w katalogu. Do wyboru jest najwyżej 1000 najnowszych grup; aby użyć innej, wpisz jej ID. Sprawdź go: błędny ID może dotyczyć innej grupy."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.Z2V0X2dyb3Vw.display_name": {
           "source": "Get group",
@@ -1396,8 +1396,8 @@
           "message": "Identyfikator pobieranej grupy"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.Z2V0X2dyb3Vw.option.Z3JvdXBfaWQ.desc": {
-          "source": "The unique identifier of the group to retrieve information for. Select from existing groups in your directory.",
-          "message": "Unikalny identyfikator grupy, dla której mają zostać pobrane informacje. Wybierz spośród istniejących grup w swoim katalogu."
+          "source": "The unique identifier of the group to retrieve information for. Select from existing groups in your directory. The list of choices has at most the 1000 most recent groups; for another one, type its ID.",
+          "message": "Unikalny identyfikator grupy, dla której mają zostać pobrane informacje. Wybierz spośród istniejących grup w swoim katalogu. Do wyboru jest najwyżej 1000 najnowszych grup; aby użyć innej, wpisz jej ID."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.Y3JlYXRlX2dyb3Vw.display_name": {
           "source": "Create group",
@@ -1568,8 +1568,8 @@
           "message": "Identyfikator grupy do zaktualizowania"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.dXBkYXRlX2dyb3Vw.option.Z3JvdXBfaWQ.desc": {
-          "source": "The unique identifier of the group to be updated. Select from existing groups in your directory.",
-          "message": "Unikalny identyfikator grupy do zaktualizowania. Wybierz z istniejących grup w katalogu."
+          "source": "The unique identifier of the group to be updated. Select from existing groups in your directory. The list of choices has at most the 1000 most recent groups; for another one, type its ID. Check it: a wrong ID can hit another group.",
+          "message": "Unikalny identyfikator grupy do zaktualizowania. Wybierz z istniejących grup w katalogu. Do wyboru jest najwyżej 1000 najnowszych grup; aby użyć innej, wpisz jej ID. Sprawdź go: błędny ID może dotyczyć innej grupy."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.dXBkYXRlX2dyb3Vw.option.ZGlzcGxheU5hbWU.display_name": {
           "source": "Display name",
@@ -1760,8 +1760,8 @@
           "message": "Monitoruj użytkowników dodanych do określonej grupy"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.bmV3X3VzZXI.option.Z3JvdXBfaWQ.desc": {
-          "source": "Optional group identifier to monitor for new user additions. When specified, the trigger will only fire for users added to this particular group.",
-          "message": "Opcjonalny identyfikator grupy do monitorowania dodawania nowych użytkowników. Po określeniu wyzwalacz będzie uruchamiany tylko dla użytkowników dodanych do tej konkretnej grupy."
+          "source": "Optional group identifier to monitor for new user additions. When specified, the trigger will only fire for users added to this particular group. The list of choices has at most the 1000 most recent groups; for another one, type its ID.",
+          "message": "Opcjonalny identyfikator grupy do monitorowania dodawania nowych użytkowników. Po określeniu wyzwalacz będzie uruchamiany tylko dla użytkowników dodanych do tej konkretnej grupy. Do wyboru jest najwyżej 1000 najnowszych grup; aby użyć innej, wpisz jej ID."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.bmV3X3VzZXI.option.ZmlsdGVy.display_name": {
           "source": "Filter criteria",

@@ -188,6 +188,21 @@ const ODOO_FIELDS = Object.fromEntries(
   )
 );
 
+const CONTENTFUL_LOCALES = { items: [{ code: 'en-US', default: true }], total: 1 };
+
+/** What the actions of YouTube look at in the answers for channels, videos, a search and a report */
+const YOUTUBE_ANSWER = {
+  items: [
+    {
+      id: '1',
+      snippet: { categoryId: '1', resourceId: { videoId: 'v1' } },
+      contentDetails: { relatedPlaylists: { uploads: 'u1' } },
+    },
+  ],
+  columnHeaders: [],
+  rows: [],
+};
+
 /** A page of the files of Google Drive, which has an address for the next one */
 const driveFiles = (mimeType: string) => (url: URL) => {
   const first = Number(url.searchParams.get('pageToken') ?? 0);
@@ -211,6 +226,34 @@ const SERVICES: Record<string, IService> = {
     // the tags of a contact are read after all tags
     answer: () => ({ id: '1', data: [], total: 0, tags: [] }),
     numbers: true,
+  },
+  'active-directory': {
+    page: ({ pathname }, number) => ({
+      value: page(number * 100, 100).map((item) => ({ ...item, displayName: item.name })),
+      '@odata.nextLink': `https://graph.microsoft.com${pathname}?$skiptoken=t${number + 1}`,
+    }),
+    answer: () => ({ id: '1', value: [{ id: '1' }] }),
+    opts: { displayName: 'n' },
+  },
+  airtable: {
+    page: ({ pathname }, number) =>
+      pathname.startsWith('/v0/meta/')
+        ? { tables: [{ id: '7', name: 't', fields: [], primaryFieldId: 'f1' }] }
+        : {
+            records: page(number * 100, 100).map(({ id, name }) => ({
+              id: `rec${id}`,
+              fields: { f1: name },
+            })),
+            // the service stops at the number of records that it is asked for; the first answer has the table
+            ...(number < 10 && { offset: `o${number + 1}` }),
+          },
+    // the answer to a deletion has the ID of the record, as the address has it
+    answer: ({ pathname }) => ({
+      id: pathname.split('/').pop(),
+      deleted: true,
+      fields: {},
+      tables: [],
+    }),
   },
   attio: {
     page: (url) => {
@@ -515,7 +558,12 @@ const SERVICES: Record<string, IService> = {
     answer: () => ({ id: '1', reply: { id: '1' }, thread: { id: '1' }, items: [{ id: '1' }] }),
   },
   clickup: {
-    page: ({ searchParams }) => {
+    page: ({ pathname, searchParams }, count) => {
+      if (pathname.startsWith('/api/v3/')) {
+        const entries = page(count * 100, 100).map((item) => ({ ...item, id: `c${item.id}` }));
+
+        return { docs: entries, data: entries, next_cursor: `p${count + 1}` };
+      }
       const number = Number(searchParams.get('page') ?? 0);
       const size = Number(searchParams.get('limit') ?? 100);
       const items = page(number * size, size).map((item) => ({
@@ -526,6 +574,36 @@ const SERVICES: Record<string, IService> = {
 
       return { tasks: items, last_page: (number + 1) * size >= TOTAL };
     },
+  },
+  contentful: {
+    page: ({ pathname, searchParams }) => {
+      if (pathname.endsWith('/locales')) {
+        return CONTENTFUL_LOCALES;
+      }
+      const items = page(Number(searchParams.get('skip')), Number(searchParams.get('limit')));
+
+      return {
+        items: items.map(({ id, name }) => ({
+          sys: { id: `i${id}` },
+          name,
+          fields: { title: { 'en-US': name } },
+        })),
+        total: TOTAL,
+      };
+    },
+    answer: ({ pathname }) => {
+      if (pathname.endsWith('/locales')) {
+        return CONTENTFUL_LOCALES;
+      }
+      const sys = { id: '1', version: 1, createdAt: '', updatedAt: '' };
+      const fields = /\/content_types(\/|$)/.test(pathname)
+        ? [{ id: 'f1', name: 'n', type: 'Symbol' }]
+        : { title: { 'en-US': 'n' }, file: { 'en-US': { url: 'u' } } };
+      const item = { sys, name: 'n', displayField: 'title', fields };
+
+      return { ...item, items: [item], total: 1 };
+    },
+    opts: { field_id: 'f1', title: 'n' },
   },
   coppercrm: {
     page: (_url, number) => page(number * 200, 200),
@@ -959,6 +1037,30 @@ const SERVICES: Record<string, IService> = {
       return { items, orders: items, pagination: { total: TOTAL } };
     },
   },
+  youtube: {
+    page: ({ pathname, searchParams }) => {
+      if (
+        searchParams.getAll('part').includes('contentDetails') &&
+        pathname.endsWith('/channels')
+      ) {
+        return YOUTUBE_ANSWER;
+      }
+      const first = Number(searchParams.get('pageToken') ?? 0);
+      const size = Number(searchParams.get('maxResults'));
+
+      return {
+        items: page(first, size).map(({ id, name }) => ({
+          id: `y${id}`,
+          snippet: { title: name, resourceId: { videoId: `v${id}`, channelId: `s${id}` } },
+        })),
+        nextPageToken: `${first + size}`,
+      };
+    },
+    answer: () => YOUTUBE_ANSWER,
+    opts: { title: 'n' },
+    // a trigger needs the channel or its address
+    emptyOpts: { channel_url: `https://www.youtube.com/channel/UC${'x'.repeat(22)}` },
+  },
   zohocrm: {
     page: (_url, number) => ({
       data: page(number * 200, 200).map((item) => ({
@@ -1239,7 +1341,7 @@ describe('A typed ID', () => {
     expect(calls.flatMap(({ requests }) => requests)).toEqual([]);
     for (const { error } of calls.filter((_call, index) => sends[index])) {
       expect(error?.message).toMatch(
-        /needs an ID|needs a resource name|must be the ID|is required|missing/i
+        /needs an ID|needs a resource name|must be the ID|is required|missing|given without a value/i
       );
       expect(error?.message).toContain(field.path[field.path.length - 1]);
     }
@@ -1266,10 +1368,12 @@ describe('A typed ID', () => {
 /** Optional fields with a cut list covered by these commits */
 const OPTIONAL_DONE = [
   'active-campaign',
+  'active-directory',
   'attio',
   'azure-devops',
   'brevo',
   'clickup',
+  'contentful',
   'coppercrm',
   'front',
   'google-ads',
@@ -1282,6 +1386,7 @@ const OPTIONAL_DONE = [
   'sendgrid',
   'sentry',
   'todoist',
+  'youtube',
   'zohocrm',
 ].filter((app) => {
   if (!everyApp.has(app)) {
@@ -1291,10 +1396,22 @@ const OPTIONAL_DONE = [
 });
 /** Cut-list getters used only on optional fields (not in typed-ids.json's required-field incomplete map) */
 const OPTIONAL_EXTRA: Record<string, Record<string, IIncomplete>> = {
+  contentful: {
+    getContentfulEnvironmentAllowedValues: {
+      limit: 1000,
+      says: 'The list of choices has at most the first 1000 environments; for another one, type its ID',
+    },
+  },
   front: {
     getFrontInboxAllowedValues: {
       limit: 500,
       says: 'The list of choices has at most the first 500 inboxes; for another one, type its ID',
+    },
+  },
+  youtube: {
+    getYouTubeChannelAllowedValues: {
+      limit: 1000,
+      says: 'The list of choices has at most the first 1000 channels; for another one, type its ID',
     },
   },
 };
@@ -1326,6 +1443,32 @@ const EMPTY_SENT: Record<string, string> = {
   'odoo/update_partner/relationship_info.parent_id': '"parent_id":false',
   'sentry/update_issue/assignedTo': '"assignedTo":""',
 };
+
+/** The actions of Contentful that change something: they refuse an environment that is given without a value */
+const CONTENTFUL_CHANGES = new Set([
+  'activate_content_type',
+  'add_field_to_content_type',
+  'archive_asset',
+  'archive_entry',
+  'create_asset',
+  'create_content_type',
+  'create_entry',
+  'deactivate_content_type',
+  'delete_asset',
+  'delete_content_type',
+  'delete_entry',
+  'delete_field_from_content_type',
+  'publish_asset',
+  'publish_entry',
+  'unpublish_asset',
+  'unpublish_entry',
+  'update_asset',
+  'update_content_type',
+  'update_entry',
+  'update_field_of_content_type',
+]);
+const refusesEmpty = ({ app, item, path }: IField) =>
+  app === 'contentful' && path[0] === 'environment_id' && CONTENTFUL_CHANGES.has(item.action);
 
 const optionalFieldsOf = (app: string): IField[] => {
   const found: IField[] = [];
@@ -1451,7 +1594,17 @@ describe('An optional field with a list of choices that is not complete', () => 
     }
   );
 
-  eachOf(it, table(optionalTypedFields))(
+  eachOf(it, table(optionalTypedFields.filter(refusesEmpty)))(
+    'of %s refuses an empty value before any request, as on develop',
+    async (_name, field) => {
+      for (const { error, requests } of await runEmpty(field)) {
+        expect(error?.message).toContain('is given without a value');
+        expect(requests).toEqual([]);
+      }
+    }
+  );
+
+  eachOf(it, table(optionalTypedFields.filter((field) => !refusesEmpty(field))))(
     'of %s accepts an empty value without error, as on develop',
     async (_name, field) => {
       const emptyCalls = await runEmpty(field);
@@ -1488,7 +1641,7 @@ describe('An optional field with a list of choices that is not complete', () => 
     ).toEqual([]);
     for (const { error } of calls.filter((_call, index) => sends[index])) {
       expect(error?.message).toMatch(
-        /needs an ID|needs a resource name|must be the ID|is required|missing/i
+        /needs an ID|needs a resource name|must be the ID|is required|missing|given without a value/i
       );
       expect(error?.message).toContain(field.path[field.path.length - 1]);
     }
@@ -1563,10 +1716,11 @@ describe('A typed ID of another field', () => {
   ];
   /** The apps in which such a function sends a typed ID */
   const WITH_LOOKUPS = [
-    ...'active-campaign attio azure-devops bigml calendly facebook-pages firestore'.split(' '),
-    ...'google-ads google-docs google-forms google-sheets google-tasks helpscout survey-monkey zendesk'.split(
+    ...'active-campaign attio azure-devops bigml calendly contentful facebook-pages'.split(' '),
+    ...'firestore google-ads google-docs google-forms google-sheets google-tasks helpscout'.split(
       ' '
     ),
+    ...'survey-monkey zendesk'.split(' '),
   ];
   /** The functions of an action that ask the service for something while the user fills in the form */
   const lookupsOf = (item: any) => {
@@ -1588,7 +1742,10 @@ describe('A typed ID of another field', () => {
   };
 
   /** The choices that depend on the ID, and the reason why they do not send it */
-  const LOOKUPS_NOT_SENDING = new Set<string>([]);
+  const LOOKUPS_NOT_SENDING = new Set([
+    // the choice has all users, not only the members of the group
+    'active-directory/remove_user_from_group/group_id: options.user_id.get_allowed_values',
+  ]);
   /** The choices of a field that depends on the ID are made with it */
   const needs = (field: IField, path: string) => {
     const [place, option] = path.split('.');

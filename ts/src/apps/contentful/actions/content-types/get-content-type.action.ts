@@ -4,6 +4,7 @@ import { getContentfulScopedClient } from '../../client';
 import { CONTENTFUL_APP_NAME, ContentfulError } from '../../constants';
 import { contentfulBaseWithContentTypeOptions } from '../../helpers/shared-options';
 import { ContentfulContentTypeResponseType } from '../../response-types';
+import { encodePathId } from '../../../../global/helpers/path-id';
 
 const action = 'get_content_type';
 
@@ -28,7 +29,9 @@ const GetContentType = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const client = getContentfulScopedClient(context, space_id, environmentId);
-      const ct = await client.contentType.get({ contentTypeId: content_type_id });
+      const ct = await client.contentType.get({
+        contentTypeId: encodePathId(content_type_id, 'content_type_id', ContentfulError),
+      });
 
       return {
         id: ct.sys.id,

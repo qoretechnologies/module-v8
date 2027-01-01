@@ -134,7 +134,8 @@ const AirtableAppEn = {
         record_id: {
           displayName: 'Record ID',
           shortDesc: 'The ID of the record to retrieve',
-          longDesc: 'Select or enter the ID of the specific record you want to retrieve',
+          longDesc:
+            'Select or enter the ID of the specific record you want to retrieve. The list of choices has at most the first 1000 records; for another one, type its ID',
         },
       },
     },
@@ -173,7 +174,8 @@ const AirtableAppEn = {
         record_id: {
           displayName: 'Record ID',
           shortDesc: 'The ID of the record to delete',
-          longDesc: 'Select or enter the ID of the specific record you want to delete',
+          longDesc:
+            'Select or enter the ID of the specific record you want to delete. The list of choices has at most the first 1000 records; for another one, type its ID. Check it: a wrong ID can hit another record',
         },
       },
     },

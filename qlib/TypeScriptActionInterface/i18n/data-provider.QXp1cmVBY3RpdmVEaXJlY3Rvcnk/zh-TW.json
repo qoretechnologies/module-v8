@@ -384,8 +384,8 @@
           "message": "依群組成員資格篩選使用者"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.bGlzdF91c2Vycw.option.Z3JvdXBfaWQ.desc": {
-          "source": "Optional group identifier to filter users who are members of a specific group. When specified, only users belonging to this group will be returned.",
-          "message": "用於篩選特定群組成員使用者的選填群組識別碼。指定後，僅會傳回屬於此群組的使用者。"
+          "source": "Optional group identifier to filter users who are members of a specific group. When specified, only users belonging to this group will be returned. The list of choices has at most the 1000 most recent groups; for another one, type its ID.",
+          "message": "用於篩選特定群組成員使用者的選填群組識別碼。指定後，僅會傳回屬於此群組的使用者。選項最多包含最近的 1000 個群組；如需其他群組，請輸入其 ID。"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.bGlzdF91c2Vycw.option.ZmlsdGVy.display_name": {
           "source": "Filter criteria",
@@ -512,8 +512,8 @@
           "message": "要刪除的使用者識別碼"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.ZGVsZXRlX3VzZXI.option.dXNlcl9pZA.desc": {
-          "source": "The unique identifier of the user account to be deleted. Select from existing users in your directory.",
-          "message": "要刪除之使用者帳戶的唯一識別碼。請從目錄中的現有使用者選擇。"
+          "source": "The unique identifier of the user account to be deleted. Select from existing users in your directory. The list of choices has at most the 1000 most recent users; for another one, type its ID. Check it: a wrong ID can hit another user.",
+          "message": "要刪除之使用者帳戶的唯一識別碼。請從目錄中的現有使用者選擇。選項最多包含最近的 1000 位使用者；如需其他使用者，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他使用者。"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.Z2V0X3VzZXI.display_name": {
           "source": "Get user",
@@ -536,8 +536,8 @@
           "message": "要取得的使用者識別碼"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.Z2V0X3VzZXI.option.dXNlcl9pZA.desc": {
-          "source": "The unique identifier of the user account to retrieve information for. Select from existing users in your directory.",
-          "message": "要擷取其資訊之使用者帳戶的唯一識別碼。從您的目錄中現有的使用者中選擇。"
+          "source": "The unique identifier of the user account to retrieve information for. Select from existing users in your directory. The list of choices has at most the 1000 most recent users; for another one, type its ID.",
+          "message": "要擷取其資訊之使用者帳戶的唯一識別碼。從您的目錄中現有的使用者中選擇。選項最多包含最近的 1000 位使用者；如需其他使用者，請輸入其 ID。"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.ZGlzYWJsZV91c2Vy.display_name": {
           "source": "Disable user",
@@ -864,8 +864,8 @@
           "message": "要更新之使用者的識別碼"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.dXBkYXRlX3VzZXI.option.dXNlcl9pZA.desc": {
-          "source": "The unique identifier of the user account to be updated. Select from existing users in your directory.",
-          "message": "要更新之使用者帳戶的唯一識別碼。從目錄中的現有使用者中選擇。"
+          "source": "The unique identifier of the user account to be updated. Select from existing users in your directory. The list of choices has at most the 1000 most recent users; for another one, type its ID. Check it: a wrong ID can hit another user.",
+          "message": "要更新之使用者帳戶的唯一識別碼。從目錄中的現有使用者中選擇。選項最多包含最近的 1000 位使用者；如需其他使用者，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他使用者。"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.dXBkYXRlX3VzZXI.option.ZGlzcGxheU5hbWU.display_name": {
           "source": "Display name",
@@ -1108,8 +1108,8 @@
           "message": "要新增至群組的使用者"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.YWRkX3VzZXJfdG9fZ3JvdXA.option.dXNlcl9pZA.desc": {
-          "source": "The unique identifier of the user to be added to the group. Select from existing users in your directory.",
-          "message": "要新增至群組之使用者的唯一識別碼。從您的目錄中現有的使用者中選擇。"
+          "source": "The unique identifier of the user to be added to the group. Select from existing users in your directory. The list of choices has at most the 1000 most recent users; for another one, type its ID. Check it: a wrong ID can hit another user.",
+          "message": "要新增至群組之使用者的唯一識別碼。從您的目錄中現有的使用者中選擇。選項最多包含最近的 1000 位使用者；如需其他使用者，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他使用者。"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.YWRkX3VzZXJfdG9fZ3JvdXA.option.Z3JvdXBfaWQ.display_name": {
           "source": "Group ID",
@@ -1120,8 +1120,8 @@
           "message": "目標群組"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.YWRkX3VzZXJfdG9fZ3JvdXA.option.Z3JvdXBfaWQ.desc": {
-          "source": "The unique identifier of the group to add the user to. Select from existing groups in your directory.",
-          "message": "要將使用者新增至其中的群組唯一識別碼。從您的目錄中現有的群組中選擇。"
+          "source": "The unique identifier of the group to add the user to. Select from existing groups in your directory. The list of choices has at most the 1000 most recent groups; for another one, type its ID. Check it: a wrong ID can hit another group.",
+          "message": "要將使用者新增至其中的群組唯一識別碼。從您的目錄中現有的群組中選擇。選項最多包含最近的 1000 個群組；如需其他群組，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他群組。"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.cmVtb3ZlX3VzZXJfZnJvbV9ncm91cA.display_name": {
           "source": "Remove user from group",
@@ -1144,8 +1144,8 @@
           "message": "來源群組"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.cmVtb3ZlX3VzZXJfZnJvbV9ncm91cA.option.Z3JvdXBfaWQ.desc": {
-          "source": "The unique identifier of the group to remove the user from. Select from existing groups in your directory.",
-          "message": "要將使用者從中移除之群組的唯一識別碼。請從目錄中的現有群組選擇。"
+          "source": "The unique identifier of the group to remove the user from. Select from existing groups in your directory. The list of choices has at most the 1000 most recent groups; for another one, type its ID. Check it: a wrong ID can hit another group.",
+          "message": "要將使用者從中移除之群組的唯一識別碼。請從目錄中的現有群組選擇。選項最多包含最近的 1000 個群組；如需其他群組，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他群組。"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.cmVtb3ZlX3VzZXJfZnJvbV9ncm91cA.option.dXNlcl9pZA.display_name": {
           "source": "User ID",
@@ -1156,8 +1156,8 @@
           "message": "要從群組移除的使用者"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.cmVtb3ZlX3VzZXJfZnJvbV9ncm91cA.option.dXNlcl9pZA.desc": {
-          "source": "The unique identifier of the user to be removed from the group. Select from existing users in your directory.",
-          "message": "要從群組中移除之使用者的唯一識別碼。請從目錄中的現有使用者選擇。"
+          "source": "The unique identifier of the user to be removed from the group. Select from existing users in your directory. The list of choices has at most the 1000 most recent users; for another one, type its ID. Check it: a wrong ID can hit another user.",
+          "message": "要從群組中移除之使用者的唯一識別碼。請從目錄中的現有使用者選擇。選項最多包含最近的 1000 位使用者；如需其他使用者，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他使用者。"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.bGlzdF9ncm91cHM.display_name": {
           "source": "List groups",
@@ -1372,8 +1372,8 @@
           "message": "要刪除的群組識別碼"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.ZGVsZXRlX2dyb3Vw.option.Z3JvdXBfaWQ.desc": {
-          "source": "The unique identifier of the group to be deleted. Select from existing groups in your directory.",
-          "message": "要刪除之群組的唯一識別碼。請從目錄中的現有群組選擇。"
+          "source": "The unique identifier of the group to be deleted. Select from existing groups in your directory. The list of choices has at most the 1000 most recent groups; for another one, type its ID. Check it: a wrong ID can hit another group.",
+          "message": "要刪除之群組的唯一識別碼。請從目錄中的現有群組選擇。選項最多包含最近的 1000 個群組；如需其他群組，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他群組。"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.Z2V0X2dyb3Vw.display_name": {
           "source": "Get group",
@@ -1396,8 +1396,8 @@
           "message": "要擷取的群組識別碼"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.Z2V0X2dyb3Vw.option.Z3JvdXBfaWQ.desc": {
-          "source": "The unique identifier of the group to retrieve information for. Select from existing groups in your directory.",
-          "message": "要擷取其資訊之群組的唯一識別碼。從您的目錄中現有的群組中選擇。"
+          "source": "The unique identifier of the group to retrieve information for. Select from existing groups in your directory. The list of choices has at most the 1000 most recent groups; for another one, type its ID.",
+          "message": "要擷取其資訊之群組的唯一識別碼。從您的目錄中現有的群組中選擇。選項最多包含最近的 1000 個群組；如需其他群組，請輸入其 ID。"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.Y3JlYXRlX2dyb3Vw.display_name": {
           "source": "Create group",
@@ -1568,8 +1568,8 @@
           "message": "要更新的群組識別碼"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.dXBkYXRlX2dyb3Vw.option.Z3JvdXBfaWQ.desc": {
-          "source": "The unique identifier of the group to be updated. Select from existing groups in your directory.",
-          "message": "要更新之群組的唯一識別碼。請從目錄中的現有群組選擇。"
+          "source": "The unique identifier of the group to be updated. Select from existing groups in your directory. The list of choices has at most the 1000 most recent groups; for another one, type its ID. Check it: a wrong ID can hit another group.",
+          "message": "要更新之群組的唯一識別碼。請從目錄中的現有群組選擇。選項最多包含最近的 1000 個群組；如需其他群組，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他群組。"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.dXBkYXRlX2dyb3Vw.option.ZGlzcGxheU5hbWU.display_name": {
           "source": "Display name",
@@ -1760,8 +1760,8 @@
           "message": "監控新增至特定群組的使用者"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.bmV3X3VzZXI.option.Z3JvdXBfaWQ.desc": {
-          "source": "Optional group identifier to monitor for new user additions. When specified, the trigger will only fire for users added to this particular group.",
-          "message": "用於監控新使用者新增的選填群組識別碼。指定後，觸發條件將僅針對新增至該特定群組的使用者引發。"
+          "source": "Optional group identifier to monitor for new user additions. When specified, the trigger will only fire for users added to this particular group. The list of choices has at most the 1000 most recent groups; for another one, type its ID.",
+          "message": "用於監控新使用者新增的選填群組識別碼。指定後，觸發條件將僅針對新增至該特定群組的使用者引發。選項最多包含最近的 1000 個群組；如需其他群組，請輸入其 ID。"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.bmV3X3VzZXI.option.ZmlsdGVy.display_name": {
           "source": "Filter criteria",

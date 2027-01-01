@@ -8,6 +8,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { YOUTUBE_APP_NAME, YouTubeError } from '../constants';
 import { YouTubeReportMetricsAllowedValues } from '../helpers/get-metrics-allowed-values';
 import { getYouTubeUserChannelsAllowedValues } from '../helpers/get-user-channel-allowed-values';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'get_report';
 
@@ -31,6 +32,7 @@ const options = {
   channel: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getYouTubeUserChannelsAllowedValues,
   },
   maxResults: {
@@ -53,6 +55,7 @@ const getReport = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: YouTubeError,
     });
 
+    const channelId = typedId(channel, 'channel');
     const maxResults = obj?.maxResults;
     const startDate = new Date(obj!.startDate).toISOString().split('T')[0];
     const endDate = new Date(obj!.endDate).toISOString().split('T')[0];
@@ -75,7 +78,7 @@ const getReport = QoreAppCreator.createLocalizedAction<typeof options>({
             sort: 'day',
             dimensions: 'day',
             metrics: metrics.join(','),
-            ids: `channel==${channel}`,
+            ids: `channel==${channelId}`,
             ...(maxResults && { maxResults: maxResults.toString() }),
           },
         },

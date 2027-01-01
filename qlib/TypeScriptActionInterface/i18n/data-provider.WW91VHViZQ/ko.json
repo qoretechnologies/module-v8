@@ -360,8 +360,8 @@
           "message": "비디오를 추가할 재생목록의 ID"
         },
         "app.WW91VHViZQ.action.YWRkX3ZpZGVvX3RvX3BsYXlsaXN0.option.cGxheWxpc3RJZA.desc": {
-          "source": "The unique identifier of the YouTube playlist where the video will be added",
-          "message": "비디오가 추가될 YouTube 재생목록의 고유 식별자"
+          "source": "The unique identifier of the YouTube playlist where the video will be added. The list of choices has at most the first 1000 playlists; for another one, type its ID. Check it: a wrong ID can hit another playlist",
+          "message": "비디오가 추가될 YouTube 재생목록의 고유 식별자. 선택 항목에는 처음 1000개까지의 재생목록만 표시됩니다. 다른 재생목록은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 재생목록에 영향을 줄 수 있습니다"
         },
         "app.WW91VHViZQ.action.YWRkX3ZpZGVvX3RvX3BsYXlsaXN0.option.dmlkZW9JZA.display_name": {
           "source": "Video ID",
@@ -372,8 +372,8 @@
           "message": "재생목록에 추가할 비디오의 ID"
         },
         "app.WW91VHViZQ.action.YWRkX3ZpZGVvX3RvX3BsYXlsaXN0.option.dmlkZW9JZA.desc": {
-          "source": "The unique identifier of the YouTube video to be added to the playlist",
-          "message": "재생목록에 추가할 YouTube 비디오의 고유 식별자"
+          "source": "The unique identifier of the YouTube video to be added to the playlist. The list of choices has at most the first 1000 videos; for another one, type its ID. Check it: a wrong ID can hit another video",
+          "message": "재생목록에 추가할 YouTube 비디오의 고유 식별자. 선택 항목에는 처음 1000개까지의 동영상만 표시됩니다. 다른 동영상은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 동영상에 영향을 줄 수 있습니다"
         },
         "app.WW91VHViZQ.action.YWRkX3ZpZGVvX3RvX3BsYXlsaXN0.option.cG9zaXRpb24.display_name": {
           "source": "Position",
@@ -940,8 +940,8 @@
           "message": "분석을 가져올 채널"
         },
         "app.WW91VHViZQ.action.Z2V0X3JlcG9ydA.option.Y2hhbm5lbA.desc": {
-          "source": "The YouTube channel ID to retrieve analytics data for",
-          "message": "분석 데이터를 검색할 YouTube 채널 ID"
+          "source": "The YouTube channel ID to retrieve analytics data for. The list of choices has at most the first 1000 channels; for another one, type its ID",
+          "message": "분석 데이터를 검색할 YouTube 채널 ID. 선택 항목에는 처음 1000개까지의 채널만 표시됩니다. 다른 채널은 ID를 입력하세요"
         },
         "app.WW91VHViZQ.action.Z2V0X3JlcG9ydA.option.bWF4UmVzdWx0cw.display_name": {
           "source": "Maximum results",
@@ -1060,8 +1060,8 @@
           "message": "댓글을 가져올 동영상의 ID"
         },
         "app.WW91VHViZQ.action.bGlzdF92aWRlb19jb21tZW50cw.option.dmlkZW9JZA.desc": {
-          "source": "The unique identifier of the YouTube video to retrieve comments from",
-          "message": "댓글을 가져올 YouTube 동영상의 고유 식별자"
+          "source": "The unique identifier of the YouTube video to retrieve comments from. The list of choices has at most the first 1000 videos; for another one, type its ID",
+          "message": "댓글을 가져올 YouTube 동영상의 고유 식별자. 선택 항목에는 처음 1000개까지의 동영상만 표시됩니다. 다른 동영상은 ID를 입력하세요"
         },
         "app.WW91VHViZQ.action.bGlzdF92aWRlb19jb21tZW50cw.option.b3JkZXI.display_name": {
           "source": "Sort order",
@@ -1244,8 +1244,8 @@
           "message": "업데이트할 동영상"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.option.dmlkZW8.desc": {
-          "source": "The YouTube video to update",
-          "message": "업데이트할 YouTube 동영상"
+          "source": "The YouTube video to update. The list of choices has at most the first 1000 videos; for another one, type its ID. Check it: a wrong ID can hit another video",
+          "message": "업데이트할 YouTube 동영상. 선택 항목에는 처음 1000개까지의 동영상만 표시됩니다. 다른 동영상은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 동영상에 영향을 줄 수 있습니다"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.option.Y2F0ZWdvcnk.display_name": {
           "source": "Category",
@@ -1592,8 +1592,8 @@
           "message": "댓글을 모니터링할 YouTube 동영상"
         },
         "app.WW91VHViZQ.action.bmV3X3ZpZGVvX2NvbW1lbnQ.option.dmlkZW8.desc": {
-          "source": "Select the YouTube video to monitor for new comments",
-          "message": "새 댓글을 모니터링할 YouTube 동영상을 선택하세요"
+          "source": "Select the YouTube video to monitor for new comments. The list of choices has at most the first 1000 videos; for another one, type its ID",
+          "message": "새 댓글을 모니터링할 YouTube 동영상을 선택하세요. 선택 항목에는 처음 1000개까지의 동영상만 표시됩니다. 다른 동영상은 ID를 입력하세요"
         },
         "app.WW91VHViZQ.action.bmV3X2NoYW5uZWxfdmlkZW8.display_name": {
           "source": "New channel video",
@@ -1616,8 +1616,8 @@
           "message": "모니터링할 YouTube 채널"
         },
         "app.WW91VHViZQ.action.bmV3X2NoYW5uZWxfdmlkZW8.option.Y2hhbm5lbA.desc": {
-          "source": "Select the YouTube channel to monitor for new video uploads",
-          "message": "새 동영상 업로드를 모니터링할 YouTube 채널을 선택하세요"
+          "source": "Select the YouTube channel to monitor for new video uploads. The list of choices has at most the first 1000 channels; for another one, type its ID",
+          "message": "새 동영상 업로드를 모니터링할 YouTube 채널을 선택하세요. 선택 항목에는 처음 1000개까지의 채널만 표시됩니다. 다른 채널은 ID를 입력하세요"
         },
         "app.WW91VHViZQ.action.bmV3X2NoYW5uZWxfdmlkZW8.option.Y2hhbm5lbF91cmw.display_name": {
           "source": "Channel URL",
@@ -1676,8 +1676,8 @@
           "message": "라이브 스트림을 모니터링할 YouTube 채널"
         },
         "app.WW91VHViZQ.action.bmV3X2xpdmVzdHJlYW0.option.Y2hhbm5lbA.desc": {
-          "source": "Optionally filter livestreams by a specific channel. Leave empty to monitor all livestreams.",
-          "message": "선택적으로 특정 채널별로 라이브 스트림을 필터링합니다. 모든 라이브 스트림을 모니터링하려면 비워 두세요."
+          "source": "Optionally filter livestreams by a specific channel. Leave empty to monitor all livestreams. The list of choices has at most the first 1000 channels; for another one, type its ID.",
+          "message": "선택적으로 특정 채널별로 라이브 스트림을 필터링합니다. 모든 라이브 스트림을 모니터링하려면 비워 두세요. 선택 항목에는 처음 1000개까지의 채널만 표시됩니다. 다른 채널은 ID를 입력하세요."
         },
         "app.WW91VHViZQ.action.bmV3X2xpdmVzdHJlYW0.option.Y2hhbm5lbF91cmw.display_name": {
           "source": "Channel URL",

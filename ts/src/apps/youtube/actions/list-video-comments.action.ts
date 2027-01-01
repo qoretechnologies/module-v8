@@ -4,6 +4,7 @@ import { YOUTUBE_APP_NAME, YouTubeError } from '../constants';
 import { createYouTubeClient } from '../helpers/constants';
 import { getYouTubeUserVideosAllowedValues } from '../helpers/get-user-video-allowed-values';
 import { omit } from 'lodash';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'list_video_comments';
 
@@ -60,6 +61,7 @@ const listVideoComments = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: YouTubeError,
     });
 
+    const video = typedId(videoId, 'videoId');
     const client = createYouTubeClient(token);
 
     const {
@@ -73,7 +75,7 @@ const listVideoComments = QoreAppCreator.createLocalizedAction<typeof options>({
     try {
       const response = await client.commentThreads.list({
         part: ['snippet', 'replies'],
-        videoId,
+        videoId: video,
         order,
         ...(searchTerms && { searchTerms }),
         textFormat,

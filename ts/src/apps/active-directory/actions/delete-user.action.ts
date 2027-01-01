@@ -3,7 +3,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { ACTIVE_DIRECTORY_APP_NAME, ActiveDirectoryError } from '../constants';
 import { createActiveDirectoryClient } from '../helpers/constants';
 import { getActiveDirectoryUserAllowedValues } from '../helpers/get-user-allowed-values';
-import { encodePathId } from '../../../global/helpers/path-id';
+import { checkPathId, encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'delete_user';
 
@@ -11,6 +11,7 @@ const options = {
   user_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getActiveDirectoryUserAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -27,6 +28,8 @@ const deleteUser = QoreAppCreator.createLocalizedAction<typeof options>({
       optionFields: ['user_id'],
       ErrorClass: ActiveDirectoryError,
     });
+
+    checkPathId(user_id, 'user_id', ActiveDirectoryError);
 
     try {
       const client = createActiveDirectoryClient(token);

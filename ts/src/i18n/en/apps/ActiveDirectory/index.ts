@@ -17,7 +17,7 @@ const ActiveDirectoryEn = {
           displayName: 'Group ID',
           shortDesc: 'Monitor users added to a specific group',
           longDesc:
-            'Optional group identifier to monitor for new user additions. When specified, the trigger will only fire for users added to this particular group.',
+            'Optional group identifier to monitor for new user additions. When specified, the trigger will only fire for users added to this particular group. The list of choices has at most the 1000 most recent groups; for another one, type its ID.',
         },
         filter: {
           displayName: 'Filter criteria',
@@ -218,7 +218,7 @@ const ActiveDirectoryEn = {
           displayName: 'User ID',
           shortDesc: 'Identifier of the user to update',
           longDesc:
-            'The unique identifier of the user account to be updated. Select from existing users in your directory.',
+            'The unique identifier of the user account to be updated. Select from existing users in your directory. The list of choices has at most the 1000 most recent users; for another one, type its ID. Check it: a wrong ID can hit another user.',
         },
         displayName: {
           displayName: 'Display name',
@@ -311,7 +311,7 @@ const ActiveDirectoryEn = {
           displayName: 'User ID',
           shortDesc: 'Identifier of the user to retrieve',
           longDesc:
-            'The unique identifier of the user account to retrieve information for. Select from existing users in your directory.',
+            'The unique identifier of the user account to retrieve information for. Select from existing users in your directory. The list of choices has at most the 1000 most recent users; for another one, type its ID.',
         },
       },
     },
@@ -325,7 +325,7 @@ const ActiveDirectoryEn = {
           displayName: 'User ID',
           shortDesc: 'Identifier of the user to delete',
           longDesc:
-            'The unique identifier of the user account to be deleted. Select from existing users in your directory.',
+            'The unique identifier of the user account to be deleted. Select from existing users in your directory. The list of choices has at most the 1000 most recent users; for another one, type its ID. Check it: a wrong ID can hit another user.',
         },
       },
     },
@@ -365,7 +365,7 @@ const ActiveDirectoryEn = {
           displayName: 'Group ID',
           shortDesc: 'Filter users by group membership',
           longDesc:
-            'Optional group identifier to filter users who are members of a specific group. When specified, only users belonging to this group will be returned.',
+            'Optional group identifier to filter users who are members of a specific group. When specified, only users belonging to this group will be returned. The list of choices has at most the 1000 most recent groups; for another one, type its ID.',
         },
         filter: {
           displayName: 'Filter criteria',
@@ -460,7 +460,7 @@ const ActiveDirectoryEn = {
           displayName: 'Group ID',
           shortDesc: 'Identifier of the group to update',
           longDesc:
-            'The unique identifier of the group to be updated. Select from existing groups in your directory.',
+            'The unique identifier of the group to be updated. Select from existing groups in your directory. The list of choices has at most the 1000 most recent groups; for another one, type its ID. Check it: a wrong ID can hit another group.',
         },
         displayName: {
           displayName: 'Display name',
@@ -522,7 +522,7 @@ const ActiveDirectoryEn = {
           displayName: 'Group ID',
           shortDesc: 'Identifier of the group to retrieve',
           longDesc:
-            'The unique identifier of the group to retrieve information for. Select from existing groups in your directory.',
+            'The unique identifier of the group to retrieve information for. Select from existing groups in your directory. The list of choices has at most the 1000 most recent groups; for another one, type its ID.',
         },
       },
     },
@@ -536,7 +536,7 @@ const ActiveDirectoryEn = {
           displayName: 'Group ID',
           shortDesc: 'Identifier of the group to delete',
           longDesc:
-            'The unique identifier of the group to be deleted. Select from existing groups in your directory.',
+            'The unique identifier of the group to be deleted. Select from existing groups in your directory. The list of choices has at most the 1000 most recent groups; for another one, type its ID. Check it: a wrong ID can hit another group.',
         },
       },
     },
@@ -596,13 +596,13 @@ const ActiveDirectoryEn = {
           displayName: 'User ID',
           shortDesc: 'User to add to the group',
           longDesc:
-            'The unique identifier of the user to be added to the group. Select from existing users in your directory.',
+            'The unique identifier of the user to be added to the group. Select from existing users in your directory. The list of choices has at most the 1000 most recent users; for another one, type its ID. Check it: a wrong ID can hit another user.',
         },
         group_id: {
           displayName: 'Group ID',
           shortDesc: 'Target group',
           longDesc:
-            'The unique identifier of the group to add the user to. Select from existing groups in your directory.',
+            'The unique identifier of the group to add the user to. Select from existing groups in your directory. The list of choices has at most the 1000 most recent groups; for another one, type its ID. Check it: a wrong ID can hit another group.',
         },
       },
     },
@@ -616,13 +616,13 @@ const ActiveDirectoryEn = {
           displayName: 'Group ID',
           shortDesc: 'Source group',
           longDesc:
-            'The unique identifier of the group to remove the user from. Select from existing groups in your directory.',
+            'The unique identifier of the group to remove the user from. Select from existing groups in your directory. The list of choices has at most the 1000 most recent groups; for another one, type its ID. Check it: a wrong ID can hit another group.',
         },
         user_id: {
           displayName: 'User ID',
           shortDesc: 'User to remove from the group',
           longDesc:
-            'The unique identifier of the user to be removed from the group. Select from existing users in your directory.',
+            'The unique identifier of the user to be removed from the group. Select from existing users in your directory. The list of choices has at most the 1000 most recent users; for another one, type its ID. Check it: a wrong ID can hit another user.',
         },
       },
     },

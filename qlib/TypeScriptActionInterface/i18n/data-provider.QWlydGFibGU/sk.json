@@ -2484,8 +2484,8 @@
           "message": "ID záznamu, ktorý sa má získať"
         },
         "app.QWlydGFibGU.action.Z2V0X3JlY29yZA.option.cmVjb3JkX2lk.desc": {
-          "source": "Select or enter the ID of the specific record you want to retrieve",
-          "message": "Vyberte alebo zadajte ID konkrétneho záznamu, ktorý chcete získať"
+          "source": "Select or enter the ID of the specific record you want to retrieve. The list of choices has at most the first 1000 records; for another one, type its ID",
+          "message": "Vyberte alebo zadajte ID konkrétneho záznamu, ktorý chcete získať. Ponuka obsahuje najviac prvých 1000 záznamov; pre iný zadajte jeho ID"
         },
         "app.QWlydGFibGU.action.Y3JlYXRlX3JlY29yZA.display_name": {
           "source": "Create record",
@@ -2568,8 +2568,8 @@
           "message": "ID záznamu na odstránenie"
         },
         "app.QWlydGFibGU.action.ZGVsZXRlX3JlY29yZA.option.cmVjb3JkX2lk.desc": {
-          "source": "Select or enter the ID of the specific record you want to delete",
-          "message": "Vyberte alebo zadajte ID konkrétneho záznamu, ktorý chcete odstrániť"
+          "source": "Select or enter the ID of the specific record you want to delete. The list of choices has at most the first 1000 records; for another one, type its ID. Check it: a wrong ID can hit another record",
+          "message": "Vyberte alebo zadajte ID konkrétneho záznamu, ktorý chcete odstrániť. Ponuka obsahuje najviac prvých 1000 záznamov; pre iný zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iný záznam"
         },
         "app.QWlydGFibGU.action.bGlzdF9iYXNlcw.display_name": {
           "source": "List bases",

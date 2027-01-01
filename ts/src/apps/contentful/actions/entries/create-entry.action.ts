@@ -15,6 +15,7 @@ import {
 import { ContentfulEntryResponseType } from '../../response-types';
 import { writeAfter } from '../../../../global/helpers/unconfirmed-request';
 import { getGivenOption } from '../../../../global/helpers/given-option';
+import { idText } from '../../../../global/helpers/path-id';
 
 const action = 'create_entry';
 
@@ -52,14 +53,13 @@ const CreateEntry = QoreAppCreator.createLocalizedAction<typeof options>({
     const shouldPublish = obj?.publish === true;
 
     try {
+      // the ID is checked before the first request, which reads the default locale
+      const contentTypeId = idText(content_type_id, 'content_type_id', ContentfulError);
       const client = getContentfulScopedClient(context, space_id, environmentId);
       const defaultLocale = await getDefaultLocale(client);
       const wrappedFields = wrapFieldsWithLocale(fields as Record<string, unknown>, defaultLocale);
 
-      let entry = await client.entry.create(
-        { contentTypeId: content_type_id },
-        { fields: wrappedFields }
-      );
+      let entry = await client.entry.create({ contentTypeId }, { fields: wrappedFields });
 
       if (shouldPublish) {
         const { id, version } = entry.sys;

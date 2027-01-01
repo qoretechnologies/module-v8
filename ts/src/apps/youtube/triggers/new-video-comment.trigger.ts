@@ -5,6 +5,7 @@ import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-trigge
 import { YOUTUBE_APP_NAME, YouTubeError } from '../constants';
 import { getYouTubeUserVideosAllowedValues } from '../helpers/get-user-video-allowed-values';
 import { createYouTubeClient } from '../helpers/constants';
+import { typedId } from '../helpers/typed-id';
 
 const YouTubeNewVideoCommentTrigger = QoreAppCreator.createLocalizedTrigger({
   app: YOUTUBE_APP_NAME,
@@ -26,10 +27,11 @@ const YouTubeNewVideoCommentTrigger = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: YouTubeError,
     });
 
+    const videoId = typedId(video, 'video');
     const getItems = () => {
       return fetchLatestComments({
         token,
-        video,
+        video: videoId,
       });
     };
 
@@ -52,7 +54,7 @@ const YouTubeNewVideoCommentTrigger = QoreAppCreator.createLocalizedTrigger({
 
     const comments = await fetchLatestComments({
       token,
-      video,
+      video: typedId(video, 'video'),
     });
 
     return comments?.length ? comments[0] : null;
