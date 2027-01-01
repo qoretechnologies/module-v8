@@ -87,6 +87,87 @@ class LimitHandler inherits AbstractHttpRequestHandler {
     }
 }
 
+#! Keeps the program of a call in other threads until the time limit of the call has been reached
+/** The hook of the v8 module tells each thread that starts to wait for the program; waiting threads get it in the order
+    in which they came
+*/
+class ProgramHolder {
+    private {
+        #! the threads that wait for the program, in their order
+        Queue waiting();
+        #! the thread that makes the call
+        int caller = gettid();
+        #! True if the program is kept only from another thread than the caller
+        bool pass;
+        #! the threads that this object has started
+        Counter threads();
+        Counter release_program(1);
+    }
+
+    public {
+        #! gets the thread that waits for the program while it is kept
+        Queue kept();
+    }
+
+    #! Creates the object in the thread that makes the call
+    constructor(bool pass) {
+        self.pass = pass;
+    }
+
+    #! Called by the hook in each thread that starts to wait
+    wait() {
+        waiting.push(gettid());
+    }
+
+    #! Returns when a new thread is the next one to get the program; the calling thread has the program
+    /** @param enter a function of the program that calls its argument
+    */
+    start(code enter) {
+        int tid;
+        {
+            threads.inc();
+            # the thread does it when it has been started
+            on_error threads.dec();
+            tid = background run(enter);
+        }
+        while (waiting.get(CallLimitProgramTest::Guard) != tid) {
+        }
+    }
+
+    #! Gives the program free
+    release() {
+        if (release_program.getCount()) {
+            release_program.dec();
+        }
+    }
+
+    #! Returns 0 when all threads have ended
+    int waitForEnd() {
+        return threads.waitForZero(CallLimitProgramTest::Guard);
+    }
+
+    private:internal run(code enter) {
+        on_exit threads.dec();
+        try {
+            enter(sub () { hold(enter); });
+        } catch (hash<ExceptionInfo> ex) {
+            # the program was terminated while this thread was in it
+        }
+    }
+
+    #! Called while the current thread has the program
+    private:internal hold(code enter) {
+        int tid = waiting.get(CallLimitProgramTest::Guard);
+        if (pass && tid == caller) {
+            # the caller gets the program next, and a further thread after it
+            start(enter);
+            return;
+        }
+        kept.push(tid);
+        release_program.waitForZero();
+    }
+}
+
 class CallLimitProgramTest inherits QUnit::Test {
     public {
         #! Safety ceiling for each wait: no wait is expected to take it
@@ -113,6 +194,10 @@ class CallLimitProgramTest inherits QUnit::Test {
         addTestCase("a direct call keeps the program", \directTest());
         addTestCase("a direct call whose thread is cancelled before the limit", \directCancelTest());
         addTestCase("in-process pool: another thread has the program until the limit of a call", \poolBusyTest());
+        addTestCase("in-process pool: another thread has the program when the call waits with its promise",
+            \poolBusyPromiseTest());
+        addTestCase("in-process pool: another thread has the program when the promise is waited for",
+            \poolBusyWaitTest());
         addTestCase("a direct call: another thread has the program until the limit", \directBusyTest());
         set_return_value(main());
     }
@@ -303,54 +388,37 @@ class CallLimitProgramTest inherits QUnit::Test {
         assertEq(("one",), handler.getSecond());
     }
 
-    #! Another thread gets the program as soon as the app's function has returned, and keeps it beyond the limit
-    /** The call then waits for the program until its limit ends
-
-        @param check called when the other thread has left the program
+    #! Other threads have the program when the limit of a call is reached, after the app's function has returned
+    /** @param check called when the other threads have left the program
+        @param action the app's action: "give" lets the other thread in when its function returns, and "give_later" when
+        the time limit of its promise has been set up
+        @param pass True if the caller gets the program for each of its steps, and only the thread that waits for the
+        promise does not get it
     */
-    private busyCall(code check) {
+    private busyCall(code check, string action = "give", bool pass = False) {
         # only a debug build tells when a thread waits for a program
         if (!existsFunction("V8::dbg_gate_wait_hook")) {
             testSkip("the v8 module is not a debug build");
         }
-        Queue waiting();
-        Queue inside();
-        Queue done();
-        Counter release(1);
-        on_exit {
-            if (release.getCount()) {
-                release.dec();
-            }
-        }
-        call_function("V8::dbg_gate_wait_hook", sub () { waiting.push(gettid()); });
+        ProgramHolder holder(pass);
+        on_exit holder.release();
+        call_function("V8::dbg_gate_wait_hook", \holder.wait());
         on_exit call_function("V8::dbg_gate_wait_hook");
 
-        # called by the app's function; returns when the other thread is the next one to get the program
+        # called by the app; returns when the other thread is the next one to get the program
         code take = sub (JavaScriptObject func) {
-            code f = func.toData();
-            int tid = background sub () {
-                on_exit done.push(True);
-                try {
-                    f(sub () {
-                        inside.push(True);
-                        release.waitForZero();
-                    });
-                } catch (hash<ExceptionInfo> ex) {
-                    # the program was terminated while this thread was in it
-                }
-            }();
-            while (waiting.get(Guard) != tid) {
-            }
+            holder.start(func.toData());
         };
-        hash<AsyncCallInfo> api = TypeScriptActionInterface::getCall(sprintf("app-%s-give-api_function", App));
-        api.to = 2s;
+        hash<AsyncCallInfo> api = TypeScriptActionInterface::getCall(sprintf("app-%s-%s-api_function", App, action));
+        # the steps of the caller have to be made within the limit
+        api.to = pass ? 10s : 2s;
         *hash<ExceptionInfo> ex = getError(sub () {
             TypeScriptActionDataProviderBase::execAsyncValueArgs(NOTHING, api, take);
         });
-        assertEq("JAVASCRIPT-CALL-BUSY", ex.err);
-        assertTrue(inside.get(Guard), "the other thread had the program");
-        release.dec();
-        assertTrue(done.get(Guard));
+        assertEq("JAVASCRIPT-CALL-BUSY", ex.err, ex.desc);
+        assertEq(!pass, holder.kept.get(Guard) == gettid(), "the thread that waited for the program");
+        holder.release();
+        assertEq(0, holder.waitForEnd());
         check();
     }
 
@@ -362,6 +430,28 @@ class CallLimitProgramTest inherits QUnit::Test {
             assertEq(1, call("two", "some").calls, "a new program");
             assertEq(2, call("three", "some").calls, "the new program stays");
         });
+    }
+
+    #! The caller waits for the program with the promise of the call, whose time limit has been set up
+    poolBusyPromiseTest() {
+        startPool();
+        on_exit stopPool();
+        assertEq(1, call("zero", "some").calls);
+        busyCall(sub () {
+            assertEq(1, call("two", "some").calls, "a new program");
+            assertEq(2, call("three", "some").calls, "the new program stays");
+        }, "give_later");
+    }
+
+    #! The thread that waits for the promise does not get the program; the caller waits for that thread
+    poolBusyWaitTest() {
+        startPool();
+        on_exit stopPool();
+        assertEq(1, call("zero", "some").calls);
+        busyCall(sub () {
+            assertEq(1, call("two", "some").calls, "a new program");
+            assertEq(2, call("three", "some").calls, "the new program stays");
+        }, "give_later", True);
     }
 
     directBusyTest() {

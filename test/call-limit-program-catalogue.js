@@ -41,6 +41,17 @@ exports.actionsCatalogue = {
         // gives a function of the program to the caller, which can use the program in another thread with it
         api.registerAction({...base("give"),
             "api_function": async (take) => { ++calls; take((f) => f()); return calls; }});
+        // the same, when the module first uses the promise: its then() is called while the time limit is set up
+        api.registerAction({...base("give_later"),
+            "api_function": (take) => {
+                const rv = Promise.resolve(++calls);
+                rv.then = (...args) => {
+                    delete rv.then;
+                    take((f) => f());
+                    return rv.then(...args);
+                };
+                return rv;
+            }});
         api.registerAction({...base("call"), "options": {"what": opt("what")},
             "api_function": async (obj, opts, ctx) => {
                 ++calls;

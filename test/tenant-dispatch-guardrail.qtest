@@ -69,6 +69,16 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                     "the start of the build of a request type",
                 "call_function(build_request_type, app, action);": "the build of a request type",
             },
+            "TypeScriptActionEventDataProvider.qc": {
+                "call_function(restart_events, self, ends);":
+                    "the module's own restart of an event function, only for the host's own code without limits "
+                    "(isHostWithoutLimits()); other sandboxed code is refused before",
+            },
+            "TypeScriptActionWebhookEventDataProvider.qc": {
+                "call_function(update_webhook, self, conn, connobj);":
+                    "the module's own new registration of a webhook, only for the host's own code without limits "
+                    "(isHostWithoutLimits()); other sandboxed code is refused before",
+            },
             "TypeScriptAppRestConnection.qc": {
                 "val = call_function_args(get, argv);": "the caller's own code",
                 "call_function(set_created_mask, client);":

@@ -919,7 +919,7 @@ class WebhookRegistrationTest inherits QUnit::Test {
         AbstractDataProvider prov = getProvider(one);
         start(prov);
         TypeScriptAppRestConnection two = getConnection("made-up-two");
-        code call = *hash<ExceptionInfo> sub (*code limit) {
+        code call = *hash<ExceptionInfo> sub (*code limit, int options = 0) {
             SandboxManager sm();
             sm.setNetworkDefaultPolicy(True);
             sm.setFilesystemDefaultPolicy(True);
@@ -927,7 +927,7 @@ class WebhookRegistrationTest inherits QUnit::Test {
             if (limit) {
                 limit(sm);
             }
-            Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+            Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS | options);
             p.parse("sub update(object prov, object conn, object client) { "
                 "prov.updateConnectionObjects(conn, client); }", "caller");
             p.setSandboxManager(sm);
@@ -936,9 +936,10 @@ class WebhookRegistrationTest inherits QUnit::Test {
         foreach hash<auto> i in ({
             "no network": (sub (SandboxManager sm) { sm.setNetworkDefaultPolicy(False); }, "outside the limits"),
             "no files": (sub (SandboxManager sm) { sm.setFilesystemDefaultPolicy(False); }, "outside the limits"),
+            "options refuse the network and files": (NOTHING, "outside the limits", PO_NO_NETWORK | PO_NO_FILESYSTEM),
             "a workspace": (sub (SandboxManager sm) { sm.setIsolationDomain("a"); }, "sandboxed code cannot update"),
         }.pairIterator()) {
-            *hash<ExceptionInfo> ex = call(i.value[0]);
+            *hash<ExceptionInfo> ex = call(i.value[0], i.value[2] ?? 0);
             assertEq("TS-TENANT-ERROR", ex.err, i.key + ": " + ex.desc);
             assertRegex(i.value[1], ex.desc, i.key);
             checkUpdated(prov, one, ("POST made-up-one",));
