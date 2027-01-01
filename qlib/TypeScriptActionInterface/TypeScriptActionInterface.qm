@@ -31,7 +31,7 @@
 # 3.12: DataProvider::getModuleHostHooks(); 3.31: a published REST schema keeps no types that it builds for code in a
 # sandbox; 3.40.1: code in a sandbox without reflection can use data types (qore#9939); 3.71: WebhookTriggerState
 %requires(reexport) DataProvider >= 3.71
-%requires(reexport) TypeScriptProxy >= 1.2
+%requires(reexport) TypeScriptProxy >= 1.2.1
 # 3.10: AbstractConnection::callerMayUpdateStoredOptions(), which not every ConnectionProvider 3.9 has
 %requires ConnectionProvider >= 3.10
 %requires ProviderIndexUtil
