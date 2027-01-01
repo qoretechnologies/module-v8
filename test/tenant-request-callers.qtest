@@ -403,6 +403,9 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn, string
                         # a request that writes: the error names the other server, so that the user can check it
                         assertRegex("another server \\(http://" + replace(other_authority, ".", "\\.") + "\\)", ex.desc,
                             label);
+                    } else {
+                        # one that doesn't write has the general error, without any address
+                        assertNRegex("127\\.0\\.0", ex.desc, label);
                     }
                 }
                 assertEq((1, 0), (server.take().size(), other.take().size()), label);
