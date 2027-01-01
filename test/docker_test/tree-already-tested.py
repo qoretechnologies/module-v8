@@ -46,8 +46,8 @@ class EvidenceUnavailable(Exception):
 class GitLabApi:
     def __init__(self, env):
         self.base = env["CI_API_V4_URL"].rstrip("/")
-        self.headers = [
-            {header: env[token]}
+        self.tokens = [
+            (header, env[token])
             for header, token in (("JOB-TOKEN", "CI_JOB_TOKEN"),
                                   ("PRIVATE-TOKEN", "QORE_CI_READ_API_TOKEN"))
             if env.get(token)
@@ -55,9 +55,11 @@ class GitLabApi:
 
     def read(self, path):
         # Do not print exceptions, URLs with credentials, response bodies or tokens.
-        for headers in self.headers:
+        for header, token in self.tokens:
             try:
-                request = Request(self.base + path, headers=headers)
+                request = Request(self.base + path)
+                # the token is for this API only: a redirect is followed without it
+                request.add_unredirected_header(header, token)
                 with urlopen(request, timeout=15) as response:
                     return json.load(response)
             except (OSError, URLError, HTTPException, ValueError):
